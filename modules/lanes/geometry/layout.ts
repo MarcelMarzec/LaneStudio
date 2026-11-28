@@ -290,6 +290,23 @@ function fillFromRoad(values: Record<string, string>, tags: Tags, direction: Lan
     return filled;
 }
 
+/** The lane width setting's range and step: every lane is drawn this many times its width */
+export const laneWidthScaleRange = { min: 0.5, max: 1.5, step: 0.05 };
+
+let _widthScale = 1;
+
+/** How many times its width every lane is drawn (the Lane Studio pane's Lane width; 1 when not set) */
+export function laneWidthScale(): number {
+    return _widthScale;
+}
+
+/** Sets how many times its width every lane is drawn, kept within the setting's range and step */
+export function setLaneWidthScale(value: number) {
+    const { min, max, step } = laneWidthScaleRange;
+    const snapped = Math.round(value / step) * step;
+    _widthScale = Number.isFinite(snapped) ? Math.round(Math.max(min, Math.min(max, snapped)) * 100) / 100 : 1;
+}
+
 /** The narrowest lane a tagged `width` is shared out into once the strips on the road are taken off */
 const minimumLaneWidth = 2;
 
@@ -351,6 +368,8 @@ export function laneLayout(way: osmWay, graph: coreGraph, depth = 0): LaneLayout
         perLane = untagged && left / untagged >= minimumLaneWidth ? left / untagged : kerbToKerb / count;
     }
     let assumed = model.countSource !== 'tagged';
+    // the Lane width setting draws every lane wider or narrower, tagged or not
+    const scale = laneWidthScale();
 
     const lanes: LaneInfo[] = refs.map((ref, i) => {
         const values = model.lanes[ref.direction][ref.index].values;
@@ -359,7 +378,7 @@ export function laneLayout(way: osmWay, graph: coreGraph, depth = 0): LaneLayout
         if (tagged === undefined && kerbToKerb === undefined) assumed = true;
         return {
             ref,
-            width: tagged ?? perLane,
+            width: (tagged ?? perLane) * scale,
             kind: kinds[i],
             turn: values['turn:lanes'] ?? '',
             change: parseChange(values['change:lanes'] ?? ''),
@@ -369,8 +388,9 @@ export function laneLayout(way: osmWay, graph: coreGraph, depth = 0): LaneLayout
     });
 
     // lanes changing width along the way, from `width:lanes:start` to `width:lanes:end` (else their width)
-    const startWidths = lanes.map(lane => parseWidth(lane.values['width:lanes:start']) ?? lane.width);
-    const endWidths = lanes.map(lane => parseWidth(lane.values['width:lanes:end']) ?? lane.width);
+    const along = (value: string | undefined) => { const w = parseWidth(value); return w === undefined ? undefined : w * scale; };
+    const startWidths = lanes.map(lane => along(lane.values['width:lanes:start']) ?? lane.width);
+    const endWidths = lanes.map(lane => along(lane.values['width:lanes:end']) ?? lane.width);
     const changing = lanes.some((lane, i) => Math.abs(startWidths[i] - lane.width) > 0.01 || Math.abs(endWidths[i] - lane.width) > 0.01);
 
     const total = lanes.reduce((sum, l) => sum + l.width, 0);

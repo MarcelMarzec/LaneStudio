@@ -92,6 +92,16 @@ export function offsetPolyline(points: Vec2[], distances: number[], ends: { into
         const k = cos > 0.5 ? d / cos : 2 * d;
         result.push(add(points[i], scale(len(mitre) > 0 ? mitre : n1, k)));
     }
+    // on the inside of a bend into another way, the end cut on the bisector lies past the next few offset points: the
+    // line would fold back on itself (a spike in the kerb), so those points close up onto the end
+    if (n > 2 && ends.into) {
+        const along = unit(sub(points[1], points[0]));
+        for (let i = 1; i < n - 1 && dot(sub(result[i], result[0]), along) <= 0; i++) result[i] = result[0];
+    }
+    if (n > 2 && ends.outOf) {
+        const along = unit(sub(points[n - 1], points[n - 2]));
+        for (let i = n - 2; i > 0 && dot(sub(result[n - 1], result[i]), along) <= 0; i--) result[i] = result[n - 1];
+    }
     return result;
 }
 

@@ -8,6 +8,7 @@ import { uiSectionPrivacy } from '../../ui/sections/privacy';
 import { uiTooltip } from '../../ui/tooltip';
 import { laneSettings, defaultSurfaceOpacity, hideOriginalsKey } from '../core/lane_settings';
 import { laneStudioLinks } from '../core/links';
+import { laneWidthScaleRange } from '../geometry/layout';
 import type { SpeedUnitSetting } from '../core/speed_unit';
 import { setWhatsNewEnabled, whatsNewEnabled } from '../core/whats_new';
 import { laneStudioVersion } from '../version';
@@ -70,6 +71,31 @@ function uiSectionLaneDisplay(context: iD.Context) {
                 settings.setSurfaceOpacity(defaultSurfaceOpacity);
             })
             .call(svgIcon('#iD-icon-' + (localizer.textDirection() === 'rtl' ? 'redo' : 'undo'), '') as any);
+
+        // lane width: every lane drawn from half to one and a half times its width
+        const widthSlider = enter.append('label').attr('class', 'display-control display-control-lanes-width');
+        widthSlider.append('span').text(t('_lanes.settings.lane_width'));
+        widthSlider.append('span').attr('class', 'display-option-value');
+        const widthWrap = widthSlider.append('div').attr('class', 'control-wrap');
+        widthWrap.append('input')
+            .attr('class', 'display-option-input')
+            .attr('type', 'range')
+            .attr('min', laneWidthScaleRange.min)
+            .attr('max', laneWidthScaleRange.max)
+            .attr('step', laneWidthScaleRange.step)
+            .attr('aria-label', t('_lanes.settings.lane_width'))
+            .on('input', function(this: HTMLInputElement) {
+                settings.setLaneWidth(parseFloat(this.value));
+            });
+        widthWrap.append('button')
+            .attr('class', 'display-option-reset')
+            .attr('title', t('_lanes.settings.reset_lane_width'))
+            .on('click', (event: MouseEvent) => {
+                if (event.button !== 0) return;
+                settings.setLaneWidth(1);
+            })
+            .call(svgIcon('#iD-icon-' + (localizer.textDirection() === 'rtl' ? 'redo' : 'undo'), '') as any);
+        enter.append('p').attr('class', 'lanes-settings-note').text(t('_lanes.settings.lane_width_note'));
 
         // iD's wireframe (W) hides lane surfaces whatever the slider says (in CSS: .fill-wireframe in 20_lanes_layer.css)
         enter.append('p').attr('class', 'lanes-settings-note lanes-wireframe-note').text(t('_lanes.settings.wireframe_note'));
@@ -155,9 +181,15 @@ function uiSectionLaneDisplay(context: iD.Context) {
         // update
         container = enter.merge(container);
         const opacity = settings.surfaceOpacity();
-        container.select('.display-option-input').property('value', opacity);
-        container.select('.display-option-value').text(`${Math.round(opacity * 100)}%`);
-        container.select('.display-option-reset').classed('disabled', opacity === defaultSurfaceOpacity);
+        const opacityControl = container.select('.display-control-lanes-opacity');
+        opacityControl.select('.display-option-input').property('value', opacity);
+        opacityControl.select('.display-option-value').text(`${Math.round(opacity * 100)}%`);
+        opacityControl.select('.display-option-reset').classed('disabled', opacity === defaultSurfaceOpacity);
+        const width = settings.laneWidth();
+        const widthControl = container.select('.display-control-lanes-width');
+        widthControl.select('.display-option-input').property('value', width);
+        widthControl.select('.display-option-value').text(`${width.toFixed(2)}×`);
+        widthControl.select('.display-option-reset').classed('disabled', width === 1);
         const wireframe = context.map().activeAreaFill() === 'wireframe';
         container.select('.lanes-wireframe-note').classed('hide', !wireframe);
         container.select('.display-control-lanes-opacity').classed('disabled', wireframe);

@@ -10,7 +10,9 @@ import {
 } from './frame';
 import { parseWidth, type LaneLayout } from './layout';
 import { roadMaxspeed, speedTypeOf } from '../model/speed_limits';
-import { cachedLayout, edgesAt, visualShift, miniRoundaboutRadius, type WayVisual } from './road_geometry';
+import { cachedLayout, distancesAlong, edgesAt, miniRoundaboutRadius, type WayVisual } from './road_geometry';
+
+const noShift: WayVisual = { start: 0, end: 0, taperStart: [], taperEnd: [] };
 import { isFord } from './structures';
 import { isTrafficIsland, islandSurface, kerbKind, markingColour, surfaceGroup, type MarkingColour, type SurfaceGroup } from '../model/street_features';
 import { ukMarkings } from '../core/drive_side';
@@ -440,13 +442,23 @@ function crossingStretch(way: osmWay, graph: coreGraph, points: Vec2[], frame: M
             const roadWay = road as osmWay;
             const i = roadWay.nodes.indexOf(id);
             const roadPoints = locs(roadWay, graph).map(frame.toMetres);
-            const cumulative = cumulativeLengths(roadPoints);
-            const shift = visualShift(visual, cumulative[i], cumulative[cumulative.length - 1]);
+            const cumulative = distancesAlong(roadWay, graph);
+            const total = cumulative[cumulative.length - 1];
+            const layout = cachedLayout(roadWay, graph);
+            // how far each kerb is drawn from where the road's own tags put it (its shifts, the areas it keeps off,
+            // the lanes it runs on out of), along the crossing
+            const drawn = edgesAt(layout, visual, cumulative[i], total);
+            const own = edgesAt(layout, noShift, cumulative[i], total);
             const ahead = roadPoints[Math.min(roadPoints.length - 1, i + 1)];
             const behind = roadPoints[Math.max(0, i - 1)];
-            const along = dot(scale(rightNormal(unit(sub(ahead, behind))), shift), dir);
-            if (along > 0) atEnd = Math.max(atEnd, along);
-            else atStart = Math.max(atStart, -along);
+            const across = dot(rightNormal(unit(sub(ahead, behind))), dir);
+            for (const k of [0, drawn.length - 1]) {
+                const along = (drawn[k] - own[k]) * across;
+                // only a kerb moved outwards needs the crossing longer
+                const outwards = (k === 0 ? -1 : 1) * across * along > 0 ? along : 0;
+                if (outwards > 0) atEnd = Math.max(atEnd, outwards);
+                else atStart = Math.max(atStart, -outwards);
+            }
         }
     }
     return [atStart, atEnd];
@@ -847,7 +859,7 @@ function crossSection(way: osmWay, nodeIndex: number, graph: coreGraph, visuals?
     const after = points[Math.min(points.length - 1, nodeIndex + 1)];
     const direction = unit(sub(after, before));
     const layout = cachedLayout(way, graph);
-    const cumulative = cumulativeLengths(points);
+    const cumulative = distancesAlong(way, graph);
     const total = cumulative[cumulative.length - 1];
     // the road as drawn: placement, and any drawing-only shift that lines it up or fits it to its area
     const visual = visuals?.get(way.id);

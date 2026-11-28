@@ -9,7 +9,9 @@ The Routing tool (top bar) shows where traffic in a lane can go. Editing is off 
   to let go.
 - A route's line runs along the lanes and curves through each junction from the lane driven in by to the lane
   driven out by, as the turn is driven: across a dual carriageway's middle link, round a U-turn, and into a road whose
-  lanes begin behind the turning lane (a slip lane joining beyond the node) further on.
+  lanes begin behind the turning lane (a slip lane joining beyond the node) further on. Over a link whose lanes are
+  not drawn (inside a junction), it keeps to where its lane would be, not the road's middle, and where lanes are drawn
+  right up to a node it rounds the corner rather than turning on the spot.
 - Hover a footway or pavement to see the streets reachable on foot and the crossings used.
 - The roads take the colour of their access for the vehicle picked: see [Access](Access.md#on-the-map-routing).
 
@@ -35,6 +37,11 @@ The Routing tool (top bar) shows where traffic in a lane can go. Editing is off 
   furthest to that side (a slip road parting at a shallow angle); an ordinary turn wins over a hairpin sharper than 120°.
 - On a stretch too short to change lanes, a route enters a lane that leads on, not one whose only way on is banned
   (a right turn lane whose turn is a banned U-turn).
+- Unmarked lanes all carry on along a road bending through a junction (the exit nearest straight on, within 60°, with
+  every other exit at least 30° further round), so two right-turn lanes each keep to their own lane beyond it.
+- A lane added where a road widens (a turn lane opening beside the lanes going on) can be entered from the lane beside
+  it, whether or not that lane's arrow says so (Ropewalk, Lincoln: `through|through;slight_right` into
+  `through|through|right`).
 
 ## Roundabouts
 

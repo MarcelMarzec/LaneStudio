@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { isLaneRoad } from '../../../../modules/lanes/core/roads';
 import { metricFrame, polylineLength } from '../../../../modules/lanes/geometry/frame';
-import { edgesAt, isLanePartArea, roadGeometry } from '../../../../modules/lanes/geometry/road_geometry';
+import { edgesAt, isLanePart, roadGeometry } from '../../../../modules/lanes/geometry/road_geometry';
 import { roadMarkingGeometry } from '../../../../modules/lanes/geometry/road_marking';
 import { vehicleRoutes } from '../../../../modules/lanes/geometry/routing';
 import { isCarriagewayArea } from '../../../../modules/lanes/geometry/street';
@@ -28,7 +28,7 @@ function holdingham() {
     const graph = new iD.coreGraph(entities) as any;
     const all = entities.map(e => graph.entity(e.id));
     const ways = all.filter(isLaneRoad);
-    const partAreas = all.filter((e: any) => isLanePartArea(e.tags) && (e.type === 'way' ? e.isClosed() : e.tags.type === 'multipolygon'));
+    const partAreas = all.filter((e: any) => isLanePart(e) && !isLaneRoad(e));
     const islands = all.filter((e: any) => e.type === 'way' && e.isClosed() && isTrafficIsland(e.tags));
     const geometry = roadGeometry(ways, graph, all.filter(isCarriagewayArea), islands, partAreas);
     /** A road's drawn edges at its start and end */
@@ -82,9 +82,12 @@ describe('Holdingham Roundabout: lanes beside painted areas', () => {
         const parts = geometry.visuals.get('w4543597')?.parts ?? [];
         expect(parts.length).toBeGreaterThan(0);
         expect(Math.max(...parts.flatMap(p => p.moves.map(m => m[1])))).toBeGreaterThan(1);
-        // yet meets the Sleaford Bypass where it splits, and the ring, on its own line
+        // yet meets the Sleaford Bypass where it splits on the bypass's own lanes (it runs on out of them), and the ring
+        // on its own line
         const entry = ends('w4543597');
-        entry.start.forEach((e, k) => expect(e).toBeCloseTo(entry.layout.edges[k], 1));
+        const run = geometry.visuals.get('w4543597')?.runs?.find(r => r.atStart);
+        expect(run).toBeDefined();
+        entry.start.forEach((e, k) => expect(e).toBeCloseTo(run!.edges[k] ?? entry.layout.edges[k], 1));
         entry.end.forEach((e, k) => expect(e).toBeCloseTo(entry.layout.edges[k], 1));
     });
 

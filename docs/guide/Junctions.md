@@ -31,14 +31,21 @@ Junctions are drawing only: nothing here writes tags.
 - **A two-way road dividing round an island** into one-way branches is no junction: the space between is road. Two
   branches that meet again (round a pair of bollards) are drawn side by side all the way, however sharply they part.
 - **A two-way road splitting into a pair of one-way roads** (one leaving, one coming back, even where a side road
-  joins at the same node) has no through road: each one-way road is drawn where it is mapped, not shifted onto a lane
-  of the two-way road.
+  joins at the same node) has no through road. Where each has as many lanes as its direction of the two-way road
+  (Brayford Way bridge, Lincoln), each starts on those lanes and runs to its own line, as a fork's branches do;
+  otherwise each one-way road is drawn where it is mapped.
+- **A one-way road dividing lane by lane** into one-way roads (or several joining one), none carrying straight on,
+  is a fork too: each branch starts on the lanes it carries on from (Carholme Road, Lincoln: two lanes into a left
+  road and a right road).
 - **A two-way road dividing into several one-way roads** (or several joining it), all within 50° of straight on, is
   a fork: each lane leads into the branch whose own arrows ([`turn`](https://wiki.openstreetmap.org/wiki/Key:turn) or `turn:lanes`) hold its arrows (`through|through|right|right`
   into a `turn=through` road and a `turn=right` one), else the lanes are shared out in order, left lanes to the left
   branch. There is no junction box: each branch starts on the end of the lanes it carries on from, edge to edge, and
-  its lane lines and kerbs run in straight lines to its own lanes (over 15 m, or more the further they move, at most
-  the branch's length). Roads joining there end on the lanes they merge into the same way. A [`placement`](https://wiki.openstreetmap.org/wiki/Key:placement) other than `transition` keeps a branch where it is mapped.
+  its lane lines and kerbs curve from the direction of the road it leaves onto its own lanes (over 15 m, or more the
+  further they move, at most the branch's length). Roads joining there end on the lanes they merge into the same way. A [`placement`](https://wiki.openstreetmap.org/wiki/Key:placement) other than `transition` keeps a branch where it is mapped.
+- **Lanes going straight on across a junction** into a one-way road of as many lanes (a `left;through` lane beside
+  right-turn lanes) carry straight on: that road starts on their edges and runs to its own line over 15 m or more,
+  rather than starting in the middle of the junction.
 - **Junction boxes** are a shade lighter than the road, with curved kerbs from road to road. Two roads parting at a
   sharp angle, whose kerbs would only meet past the node, get a straight kerb between them. Where no traffic crosses
   the main road (roundabouts, slip roads) the box is only the widening mouth. At a bend, both halves meet on the
