@@ -7,7 +7,9 @@ import type { osmWay } from '../../osm/way';
 import { laneDriveSide } from '../core/drive_side';
 import { isLaneRoad } from '../core/roads';
 import { add, metricFrame, rightNormal, scale, sub, unit, cumulativeLengths, slicePolyline } from './frame';
-import { cachedLayout } from './road_geometry';
+import { cachedLayout, distancesAlong, edgesAt, type WayVisual } from './road_geometry';
+
+const noShift: WayVisual = { start: 0, end: 0, taperStart: [], taperEnd: [] };
 
 /*
  * Traffic signs (wiki: Key:traffic_sign), variable message signs (Tag:traffic_sign=variable_message)
@@ -122,27 +124,34 @@ function roadDirection(tags: Tags): 'forward' | 'backward' | null {
     return value === 'forward' || value === 'backward' ? value : null;
 }
 
+/** A road's kerbs at one of its nodes, as drawn (its placement, and the shifts that line it up or keep it off areas) */
+function kerbsAt(road: osmWay, i: number, graph: coreGraph, visuals?: Map<string, WayVisual>): [number, number] {
+    const layout = cachedLayout(road, graph);
+    const along = distancesAlong(road, graph);
+    const total = along[along.length - 1];
+    const edges = edgesAt(layout, visuals?.get(road.id) ?? noShift, along[i], total);
+    return [edges[0], edges[edges.length - 1]];
+}
+
 /**
  * Where a sign tagged on a road node stands: at the kerb on the near side of the traffic it is for
  * (the left in left-hand traffic), facing that traffic. Without a direction it stands on the node.
  */
-function onRoad(node: osmNode, road: osmWay, graph: coreGraph, direction: 'forward' | 'backward' | null): { anchor: Vec2; facing: number | null } {
+function onRoad(node: osmNode, road: osmWay, graph: coreGraph, direction: 'forward' | 'backward' | null,
+    visuals?: Map<string, WayVisual>): { anchor: Vec2; facing: number | null } {
     const i = road.nodes.indexOf(node.id);
     const frame = metricFrame(node.loc);
     const points = road.nodes.map(id => frame.toMetres((graph.entity(id) as osmNode).loc));
     const along = unit(sub(points[Math.min(points.length - 1, i + 1)], points[Math.max(0, i - 1)]));
     if (!direction) return { anchor: node.loc, facing: null };
     const travel = direction === 'forward' ? along : scale(along, -1);
-    const layout = cachedLayout(road, graph);
-    const total = cumulativeLengths(points);
-    const t = total[total.length - 1] ? total[i] / total[total.length - 1] : 0;
-    const shift = layout.shiftStart + (layout.shiftEnd - layout.shiftStart) * t;
+    const [left, right] = kerbsAt(road, i, graph, visuals);
     // the near side of that traffic, in the way's frame (right of the way positive)
     const leftHand = laneDriveSide(road, graph) === 'left';
     const nearLeftOfTravel = leftHand;
     const travelLeftIsWayLeft = direction === 'forward';
     const wayLeft = nearLeftOfTravel === travelLeftIsWayLeft;
-    const edge = (wayLeft ? layout.edges[0] : layout.edges[layout.edges.length - 1]) + shift;
+    const edge = wayLeft ? left : right;
     const outward = wayLeft ? -1 : 1;
     const anchor = add(scale(rightNormal(along), edge + outward * 0.8), [0, 0]);
     return { anchor: frame.toLoc(anchor), facing: bearingOfVector(scale(travel, -1)) };
@@ -152,10 +161,10 @@ function onRoad(node: osmNode, road: osmWay, graph: coreGraph, direction: 'forwa
  * The signs at each end of a narrow stretch with priority one way (wiki: Key:priority): traffic with priority meets
  * "priority over oncoming vehicles" (GB 811) as it enters, the other way "give way to oncoming vehicles" (GB 615)
  */
-function prioritySigns(way: osmWay, graph: coreGraph): SignShape[] {
+function prioritySigns(way: osmWay, graph: coreGraph, visuals?: Map<string, WayVisual>): SignShape[] {
     const ends = [{ node: way.first(), direction: 'forward' as const }, { node: way.last(), direction: 'backward' as const }];
     return ends.map(({ node, direction }) => {
-        const placed = onRoad(graph.entity(node) as osmNode, way, graph, direction);
+        const placed = onRoad(graph.entity(node) as osmNode, way, graph, direction, visuals);
         const code = way.tags.priority === direction ? 'GB:811' : 'GB:615';
         return { key: `${way.id}-priority-${direction}`, nodeID: way.id, kind: 'sign' as const, anchor: placed.anchor, facing: placed.facing,
             overhead: false, faces: [{ code }] };
@@ -163,19 +172,16 @@ function prioritySigns(way: osmWay, graph: coreGraph): SignShape[] {
 }
 
 /** A line across the road a node is on, kerb to kerb and a metre beyond, for a gantry over it */
-function acrossRoad(node: osmNode, graph: coreGraph): Vec2[] | null {
+function acrossRoad(node: osmNode, graph: coreGraph, visuals?: Map<string, WayVisual>): Vec2[] | null {
     const road = graph.parentWays(node).find(isLaneRoad) as osmWay | undefined;
     if (!road) return null;
     const i = road.nodes.indexOf(node.id);
     const frame = metricFrame(node.loc);
     const points = road.nodes.map(id => frame.toMetres((graph.entity(id) as osmNode).loc));
     const along = unit(sub(points[Math.min(points.length - 1, i + 1)], points[Math.max(0, i - 1)]));
-    const layout = cachedLayout(road, graph);
-    const total = cumulativeLengths(points);
-    const t = total[total.length - 1] ? total[i] / total[total.length - 1] : 0;
-    const shift = layout.shiftStart + (layout.shiftEnd - layout.shiftStart) * t;
+    const [left, right] = kerbsAt(road, i, graph, visuals);
     const normal = rightNormal(along);
-    return [layout.edges[0] + shift - 1, layout.edges[layout.edges.length - 1] + shift + 1].map(d => frame.toLoc(scale(normal, d)));
+    return [left - 1, right + 1].map(d => frame.toLoc(scale(normal, d)));
 }
 
 /** The camera system a camera belongs to, from its enforcement relations */
@@ -208,7 +214,7 @@ export const speedNumber = (value: string | undefined) => value?.match(/\d+/)?.[
 /* ---------- all of it ---------- */
 
 /** Signs, message signs, cameras, gantries and enforcement sections among `entities` */
-export function signGeometry(entities: OsmEntity[], graph: coreGraph): SignGeometry {
+export function signGeometry(entities: OsmEntity[], graph: coreGraph, visuals?: Map<string, WayVisual>): SignGeometry {
     const signs: SignShape[] = [];
     const gantries: GantryShape[] = [];
     const sections: EnforcementSection[] = [];
@@ -229,7 +235,7 @@ export function signGeometry(entities: OsmEntity[], graph: coreGraph): SignGeome
             if (way.tags.man_made === 'gantry' && way.nodes.length > 1) {
                 gantries.push({ id: way.id, line: way.nodes.map(id => (graph.entity(id) as osmNode).loc) });
             }
-            if (isLaneRoad(way) && (way.tags.priority === 'forward' || way.tags.priority === 'backward')) signs.push(...prioritySigns(way, graph));
+            if (isLaneRoad(way) && (way.tags.priority === 'forward' || way.tags.priority === 'backward')) signs.push(...prioritySigns(way, graph, visuals));
             continue;
         }
         if (entity.type !== 'node') continue;
@@ -237,7 +243,7 @@ export function signGeometry(entities: OsmEntity[], graph: coreGraph): SignGeome
         const tags = node.tags;
         // a toll gantry (wiki: Tag:highway=toll_gantry): a gantry across the road
         if (tags.highway === 'toll_gantry') {
-            const across = acrossRoad(node, graph);
+            const across = acrossRoad(node, graph, visuals);
             if (across) gantries.push({ id: node.id, line: across });
         }
         const message = isMessageSign(tags);
@@ -255,7 +261,7 @@ export function signGeometry(entities: OsmEntity[], graph: coreGraph): SignGeome
         let facing = bearingOf(tags.direction ?? tags['camera:direction']);
         if (road && !overhead) {
             const direction = roadDirection(tags) ?? (tags['traffic_sign:forward'] ? 'forward' : tags['traffic_sign:backward'] ? 'backward' : null);
-            const placed = onRoad(node, road, graph, direction);
+            const placed = onRoad(node, road, graph, direction, visuals);
             anchor = placed.anchor;
             facing = placed.facing ?? facing;
         }

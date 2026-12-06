@@ -30,15 +30,22 @@ Files by feature: [Code map](develop/Code-Map.md).
 
 `svgLanes` redraws when the map moves or the graph changes:
 
-1. Collect the lane roads, carriageway areas, islands and street features in view.
+1. Collect the lane roads, carriageway areas, islands and street features in view (the roads and what they keep to
+   from 60 m round it too, so a road at the edge of the view meets its neighbours as it would in the middle).
 2. `roadGeometry` works out the roads: fitted into their carriageway areas; parted round painted areas between lanes
-   (`partsFromAreas`, `road_marking=restriction` ways and multipolygons; rings, areas beyond another road and
-   junction ends stay put); shifted and tapered at each join so lanes
+   and moved off (or in to meet) what they run beside (`partsFromAreas`, `lanePartKind`: `road_marking=restriction`
+   ways and multipolygons, traffic islands, `barrier=kerb` and other barrier lines, walls and fences with
+   `boundarySlack`, pedestrian areas; rings, areas
+   beyond another road and junction ends stay put); shifted and tapered at each join so lanes
    that carry on line up (`alignAt`, `alignBranches`, `alignMerges`, from connectivity relations or `turn:lanes`;
    `alignFork` where a road divides into one-way roads, `forkPairs` saying which lane leads into which branch;
-   `joinRun` where two roads with lanes of different widths meet end to end; both give the way a `ForkRun`);
+   `joinRun` where two roads with lanes of different widths meet end to end; `alignContinuations` where lanes go
+   straight on across a junction into a one-way road of as many lanes; all give the way a `ForkRun`). Every lane's
+   width is multiplied by the Lane width setting (`laneWidthScale` in `layout.ts`, part of each cache's key);
    junctions (`junctionAt`: through road, side roads, the box, flares, splits); road pieces (`buildPieces`: lanes,
-   lines, arrows, labels, roadside strips); guide lines (`junctionConnections`); lanes channelled between islands.
+   lines, arrows, labels, roadside strips; `curveRuns` curves lanes running on out of another road's, `unfold` keeps
+   a line from folding back on a bend); guide lines (`junctionConnections`, ending on the lanes where they are drawn);
+   lanes channelled between islands.
 3. `streetGeometry`, `signGeometry`, `laneSymbols`, the railway and parking geometry use the same shifts; `waterGeometry`
    draws water under it all and `worksGeometry` building work (roadworks cones along the road pieces).
 4. Draw it all with click targets, then mark iD's own features for what was drawn (`markIdFeatures`).

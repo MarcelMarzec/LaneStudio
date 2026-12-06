@@ -6,6 +6,7 @@ import type { osmWay } from '../../osm/way';
 import { isLaneRoad } from '../core/roads';
 import { isStreetParking, parkingOnCarriageway } from '../model/street_features';
 import { metricFrame, sub, add, scale, dot, len, unit, rightNormal, pointAlong, cumulativeLengths } from './frame';
+import { laneWidthScale } from './layout';
 import { cachedLayout } from './road_geometry';
 
 /*
@@ -70,7 +71,7 @@ function longestRun(n: number, test: (i: number) => boolean): number[] {
     return best;
 }
 
-const cache = new WeakMap<osmWay, { deps: OsmEntity[]; shape: ParkingShape }>();
+const cache = new WeakMap<osmWay, { deps: OsmEntity[]; shape: ParkingShape; scale: number }>();
 
 function parkingShape(area: osmWay, roads: osmWay[], graph: coreGraph): ParkingShape {
     const frame = metricFrame((graph.entity(area.first()) as osmNode).loc);
@@ -139,12 +140,13 @@ export function parkingGeometry(entities: OsmEntity[], graph: coreGraph): Parkin
         const deps: OsmEntity[] = [area, ...area.nodes.map(id => graph.entity(id)),
             ...near.flatMap(road => [road, ...road.nodes.map(id => graph.entity(id))])];
         const cached = cache.get(area);
-        if (cached && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) {
+        // (the Lane width setting moves the kerbs)
+        if (cached && cached.scale === laneWidthScale() && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) {
             result.push(cached.shape);
             continue;
         }
         const shape = parkingShape(area, near, graph);
-        cache.set(area, { deps, shape });
+        cache.set(area, { deps, shape, scale: laneWidthScale() });
         result.push(shape);
     }
     return result;
