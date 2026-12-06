@@ -2,9 +2,9 @@ import type { Vec2 } from '../../geo/vector';
 import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
 import { laneRouting, routeColours, routesFor, type RoutingFocus } from '../core/lane_routing';
-import { pointAlong, pointInPolygon, polylineLength, slicePolyline } from '../geometry/frame';
+import { pointAlong, pointInPolygon, polylineLength, slicePolyline, sub } from '../geometry/frame';
 import type { LaneRun, Route } from '../geometry/routing';
-import { junctionRules, type RoadPiece } from '../geometry/road_geometry';
+import { junctionRules, laneLine, type RoadPiece, type WayVisual } from '../geometry/road_geometry';
 import type { LaneRef } from '../model';
 import { attrChanged } from './street';
 
@@ -85,20 +85,25 @@ const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 /**
  * A run's line on screen: along the lane driven into, moving over to the lane left by (a lane change) in its
- * middle stretch; along the road's own line where its lanes are not drawn.
+ * middle stretch; where its lanes are not drawn (a short link inside a junction), along where the lane would be, and
+ * only failing that along the road's own line.
  */
-function runLine(run: LaneRun, graph: iD.Graph, piecesByWay: Map<string, RoadPiece[]>, project: (loc: Vec2) => Vec2): Vec2[] {
+function runLine(run: LaneRun, graph: iD.Graph, piecesByWay: Map<string, RoadPiece[]>, project: (loc: Vec2) => Vec2,
+    visuals?: Map<string, WayVisual>): Vec2[] {
     const way = graph.entity(run.wayID) as osmWay;
     const pieces = piecesByWay.get(run.wayID) ?? [];
     const forward = run.from <= run.to;
     const orient = (line: Vec2[]) => (forward ? line : line.slice().reverse()).map(project);
-    const enter = laneCentre(pieces, way, run.from, run.to, run.enter);
+    // (in the way's direction, as the drawn lanes' centres are)
+    const undrawn = (ref: LaneRef) => laneLine(way, graph, visuals?.get(run.wayID), ref, Math.min(run.from, run.to), Math.max(run.from, run.to));
+    const enter = laneCentre(pieces, way, run.from, run.to, run.enter) ?? undrawn(run.enter);
     if (!enter) {
         const [lo, hi] = forward ? [run.from, run.to] : [run.to, run.from];
         return orient(way.nodes.slice(lo, hi + 1).map(id => (graph.entity(id) as osmNode).loc));
     }
     const a = orient(enter);
-    const leaveLine = sameRef(run.enter, run.leave) ? null : laneCentre(pieces, way, run.from, run.to, run.leave);
+    const leaveLine = sameRef(run.enter, run.leave) ? null
+        : laneCentre(pieces, way, run.from, run.to, run.leave) ?? undrawn(run.leave);
     if (!leaveLine) return a;
     const b = orient(leaveLine);
     const [la, lb] = [polylineLength(a), polylineLength(b)];
@@ -174,13 +179,30 @@ function insideJunction(run: LaneRun, graph: iD.Graph, piecesByWay: Map<string, 
  * from the lane driven in by to the lane driven out by, as the turn is driven, not via the links' middle.
  */
 function routeLine(route: Route, graph: iD.Graph, piecesByWay: Map<string, RoadPiece[]>, project: (loc: Vec2) => Vec2,
-    inner: Set<RoadPiece>): Vec2[] {
-    const out: Vec2[] = [];
+    inner: Set<RoadPiece>, visuals?: Map<string, WayVisual>): Vec2[] {
+    let out: Vec2[] = [];
+    let lastLength = 0;
+    // pixels to a metre here
+    const first = graph.hasEntity(route.runs[0]?.wayID) as osmWay | undefined;
+    const at = first && (graph.entity(first.first()) as osmNode).loc;
+    const metre = at ? Math.hypot(...sub(project([at[0], at[1] + 1e-5]), project(at))) / 1.1132 : 0;
     route.runs.forEach((run, i) => {
         if (i > 0 && i < route.runs.length - 1 && insideJunction(run, graph, piecesByWay, inner)) return;
-        let line = runLine(run, graph, piecesByWay, project);
+        let line = runLine(run, graph, piecesByWay, project, visuals);
         if (line.length < 2) return;
+        const length = polylineLength(line);
         if (out.length >= 2) {
+            // lanes drawn right up to the node (the links of a junction with islands, a fork): a turn there rounds
+            // the corner over the last few metres before it and the first after, as it is driven, rather than
+            // running to the corner and turning on the spot
+            const [end, tangent, start] = [out[out.length - 1], direction(out, true), direction(line, false)];
+            const turn = Math.acos(Math.max(-1, Math.min(1, tangent[0] * start[0] + tangent[1] * start[1])));
+            const gap = Math.hypot(line[0][0] - end[0], line[0][1] - end[1]);
+            const cut = Math.min(lastLength / 2, length / 2, metre * 6 * Math.tan(Math.min(turn, 2) / 2));
+            if (turn > Math.PI / 9 && turn < Math.PI * 0.8 && gap < cut && cut > 2) {
+                out = slicePolyline(out, 0, polylineLength(out) - cut);
+                line = slicePolyline(line, cut, length);
+            }
             line = joinInto(out[out.length - 1], direction(out, true), line);
             const join = junctionRules.curve(
                 { point: out[out.length - 1], tangent: direction(out, true) },
@@ -188,6 +210,7 @@ function routeLine(route: Route, graph: iD.Graph, piecesByWay: Map<string, RoadP
             out.push(...join.slice(1, -1));
         }
         out.push(...line);
+        lastLength = length;
     });
     return out;
 }
@@ -220,7 +243,7 @@ interface Shape {
  * or the paths someone walking can reach, dotted, with the crossings they use.
  */
 export function drawRoutes(group: Group, context: iD.Context, pieces: RoadPiece[], project: (loc: Vec2) => Vec2,
-    inner: Set<RoadPiece> = new Set()) {
+    inner: Set<RoadPiece> = new Set(), visuals?: Map<string, WayVisual>) {
     const routing = laneRouting(context);
     const graph = context.graph();
     const found = routing.active() ? routesFor(graph, routing.focus(), routing.profile()) : null;
@@ -233,10 +256,10 @@ export function drawRoutes(group: Group, context: iD.Context, pieces: RoadPiece[
         for (const list of piecesByWay.values()) list.sort((a, b) => a.index - b.index);
 
         const { result } = found;
-        const lines = result.routes.map(route => routeLine(route, graph, piecesByWay, project, inner));
+        const lines = result.routes.map(route => routeLine(route, graph, piecesByWay, project, inner, visuals));
         // the lanes leading in, dashed, ending where the lane starts
         result.incoming.forEach((route, i) => {
-            const line = runLine(route.runs[0], graph, piecesByWay, project);
+            const line = runLine(route.runs[0], graph, piecesByWay, project, visuals);
             const start = lines[0]?.[0];
             if (start && line.length >= 2) {
                 const join = junctionRules.curve({ point: line[line.length - 1], tangent: direction(line, true) },
@@ -255,7 +278,7 @@ export function drawRoutes(group: Group, context: iD.Context, pieces: RoadPiece[
             if (end) labels.push({ key: `n-${i}`, at: end, text: String(i + 1), colour });
         }
         // the lane itself
-        const start = result.routes[0] ? runLine(result.routes[0].runs[0], graph, piecesByWay, project) : [];
+        const start = result.routes[0] ? runLine(result.routes[0].runs[0], graph, piecesByWay, project, visuals) : [];
         shapes.push({ key: 'start', cls: 'route-start', d: pathOf(start) });
         result.blocked.forEach((b, i) => {
             const stub = [project(b.at), project(b.toward)];

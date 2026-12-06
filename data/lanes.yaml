@@ -959,6 +959,9 @@ en:
     display: Display
     opacity: Lane surface opacity
     reset_opacity: Reset lane surface opacity
+    lane_width: Lane width
+    reset_lane_width: Reset lane width
+    lane_width_note: "Draws every lane narrower or wider, from 0.5× to 1.5× its width, to see the markings on the imagery. Only the drawing changes: no tags."
     hide_originals: Hide iD's lines and points under lanes
     hide_originals_tip: Hides iD's own way lines, vertices, points and direction cones for roads, paths, markings and areas Lane Studio draws. They can still be clicked. Shift+W turns it on and off.
     hide_landuse: Hide land use

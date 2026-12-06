@@ -29,6 +29,7 @@ button (a short overview and a link to the wiki page). Rarely needed fields wait
 | Setting | Does |
 | --- | --- |
 | Lane surface opacity | 35% by default; 100% opaque, 0% invisible. iD's wireframe (`W`) hides lane surfaces, leaving their outlines and markings; `W` again brings them back at this setting |
+| Lane width | Draws every lane 0.5× to 1.5× its width (1× by default, in steps of 0.05), to line the lanes up with the markings on the imagery; only the drawing changes, never the tags |
 | Hide natural features | Hides [`natural=*`](https://wiki.openstreetmap.org/wiki/Key:natural) only |
 | Hide iD's lines and points under lanes | Leaves Lane Studio's drawing alone (still clickable; the selected road keeps its nodes). `⇧W` turns it on and off |
 | Hide land use | Hides [`landuse=*`](https://wiki.openstreetmap.org/wiki/Key:landuse) only, keeping car parks |

@@ -5,6 +5,7 @@ import { localizer, t } from '../../core/localizer';
 import { prefs } from '../../core/preferences';
 import { modeSelect } from '../../modes/select';
 import { utilKeybinding } from '../../util/keybinding';
+import { laneWidthScale, setLaneWidthScale } from '../geometry/layout';
 import { setSpeedUnitSetting, speedUnitSetting, type SpeedUnitSetting } from './speed_unit';
 
 /**
@@ -32,6 +33,9 @@ export interface LaneSettings {
     /** show the standard OpenStreetMap map, fading in over the imagery, when zoomed out too far to edit (on unless turned off) */
     showZoomedOutMap(): boolean;
     setShowZoomedOutMap(value: boolean): void;
+    /** how many times its width every lane is drawn, from 0.5 to 1.5 in steps of 0.05 (1 by default) */
+    laneWidth(): number;
+    setLaneWidth(value: number): void;
     /** the unit speeds are shown and set in: automatic (the country's), mph or km/h */
     speedUnit(): SpeedUnitSetting;
     setSpeedUnit(value: SpeedUnitSetting): void;
@@ -53,6 +57,8 @@ export function laneSettings(context: iD.Context): LaneSettings {
     let _hideNatural = prefs('lanes-hide-natural') === 'true';
     let _showLogos = prefs('lanes-brand-logos') !== 'false';
     let _showZoomedOutMap = prefs('lanes-zoomed-out-map') !== 'false';
+    const storedWidth = parseFloat(prefs('lanes-width-scale') ?? '');
+    setLaneWidthScale(Number.isFinite(storedWidth) ? storedWidth : 1);
 
     function apply() {
         const container = context.container();
@@ -131,6 +137,17 @@ export function laneSettings(context: iD.Context): LaneSettings {
             _showZoomedOutMap = value;
             prefs('lanes-zoomed-out-map', value ? null : 'false');
             dispatch.call('change', settings);
+        },
+        laneWidth: laneWidthScale,
+        setLaneWidth(value) {
+            const before = laneWidthScale();
+            setLaneWidthScale(value);
+            const next = laneWidthScale();
+            if (next === before) return;
+            prefs('lanes-width-scale', next === 1 ? null : String(next));
+            dispatch.call('change', settings);
+            // every lane is drawn again at its new width
+            context.map().pan([0, 0]);
         },
         speedUnit: speedUnitSetting,
         setSpeedUnit(value) {

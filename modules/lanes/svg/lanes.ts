@@ -18,7 +18,7 @@ import { drawRoutes, laneUnder } from './routing';
 import { drawConnectivity } from './connectivity';
 import { laneConnectivity } from '../core/lane_connectivity';
 import { isLaneRoad, isUnderConstruction } from '../core/roads';
-import { cachedLayout, highwayRank, isLanePartArea, roadGeometry, type CarriagewayArea, type PartArea, type LaneSwap, type LineTrim, type RoadGeometry, type RoadPiece, type LaneMark } from '../geometry/road_geometry';
+import { cachedLayout, highwayRank, isLanePart, roadGeometry, type CarriagewayArea, type PartArea, type LaneSwap, type LineTrim, type RoadGeometry, type RoadPiece, type LaneMark, type WayVisual } from '../geometry/road_geometry';
 import type { CycleDetail, LaneInfo, ParkingLayout } from '../geometry/layout';
 import type { SurfaceGroup } from '../model/street_features';
 import { laneSymbols } from '../geometry/lane_symbols';
@@ -156,6 +156,9 @@ function junctionSpeedShares(key: string, polygons: Vec2[][], graph: iD.Graph, m
     speedShareCache.set(polygons, { sig, shares });
     return shares;
 }
+
+/** How far round the view the roads are worked out, in metres (see draw) */
+const roadMargin = 60;
 
 /**
  * The parts of a polygon outside some areas: the stretch of a road outside the road area it runs into (a road from a
@@ -638,6 +641,10 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     const settings = laneSettings(context);
     // the pieces last drawn, for redrawing routes alone as the pointer moves
     let _pieces: RoadPiece[] = [];
+    // what the routes were last drawn over, to redraw them alone as the pointer moves
+    let _routePieces: RoadPiece[] = [];
+    let _routeInner = new Set<RoadPiece>();
+    let _routeVisuals: Map<string, WayVisual> | undefined;
 
     const path = pathFor(projection);
 
@@ -725,7 +732,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         const map = context.map();
         const t = projection.transform();
         return [t.k, t.x, t.y, map.dimensions(), map.editableDataEnabled(), context.mode()?.id, context.selectedIDs(),
-            context.features().hidden()].join('|');
+            context.features().hidden(), settings.laneWidth()].join('|');
     };
     let _drawn: { graph: iD.Graph; key: string } | null = null;
     let _marked: { drawn: Set<string>; drawnWays: Set<string>; drawnNodes: Set<string>; renderedNodes: Set<string>; filledAreas: Set<string>; spaces: Set<string>; logos: Set<string> } | null = null;
@@ -755,18 +762,23 @@ export function svgLanes(projection: Projection, context: iD.Context) {
 
         const graph = context.graph();
         const features = context.features();
-        const visible = context.history().intersects(map.extent())
+        const shownIn = (extent: ReturnType<typeof map.extent>) => context.history().intersects(extent)
             .filter(entity => !features.isHidden(entity, graph, entity.geometry(graph)));
-        const ways = visible.filter(isLaneRoad);
+        const visible = shownIn(map.extent());
+        // the roads are worked out with those round the view too, so a road at its edge still meets the roads it joins
+        // (where it forks, runs on out of another's lanes, lines up with the next) as it does wherever it is looked at
+        const around = shownIn(map.extent().padByMeters(roadMargin));
+        const ways = around.filter(isLaneRoad);
         // (multipolygon relations too: a road area with holes, such as round a traffic island)
-        const carriagewayAreas = visible.filter(isCarriagewayArea) as CarriagewayArea[];
-        const islands = visible.filter(entity => entity.type === 'way' && (entity as osmWay).isClosed() && isTrafficIsland(entity.tags)) as osmWay[];
-        // (closed ways, or multipolygons: hatching or chevrons round a traffic island)
-        const partAreas = visible.filter(entity => isLanePartArea(entity.tags) && (entity.type === 'way' ? (entity as osmWay).isClosed()
-            : entity.type === 'relation' && entity.tags.type === 'multipolygon')) as PartArea[];
+        const carriagewayAreas = around.filter(isCarriagewayArea) as CarriagewayArea[];
+        const islands = around.filter(entity => entity.type === 'way' && (entity as osmWay).isClosed() && isTrafficIsland(entity.tags)) as osmWay[];
+        // what the lanes keep to: hatching (closed ways, or multipolygons, as round a traffic island), traffic
+        // islands, kerbs, barriers and pedestrian areas
+        const partAreas = around.filter(entity => isLanePart(entity) && !isLaneRoad(entity)) as PartArea[];
         // the geometry is in map coordinates, so it holds while the graph and the features in view are the same (a new
         // selection, tool or mode redraws without working it out again)
-        const visibleIDs = visible.map(entity => entity.id).join(',');
+        // (and the Lane width setting, which changes every lane)
+        const visibleIDs = around.map(entity => entity.id).join(',') + `|${settings.laneWidth()}`;
         if (!_geometry || _geometry.graph !== graph || _geometry.ids !== visibleIDs) {
             const roads = roadGeometry(ways, graph, carriagewayAreas, islands, partAreas);
             _geometry = {
@@ -848,7 +860,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
 
         /* traffic signs, message signs, gantries, enforcement cameras */
         // (each sign carries its node for iD's select and hover behaviours)
-        const signData = markings ? signGeometry(visible, graph) : { signs: [], gantries: [], sections: [] };
+        const signData = markings ? signGeometry(visible, graph, _geometry.roads.visuals) : { signs: [], gantries: [], sections: [] };
         const signs = signData.signs.map(sign => ({ ...sign, properties: { entity: graph.entity(sign.nodeID as NodeId) } }));
         drawSigns(group, { ...signData, signs }, projection, zoom);
 
@@ -1364,8 +1376,10 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         /* the Routing tool's routes */
         _pieces = pieces;
         // (along the links drawn in a junction holding islands; the other inner links' runs are curved across)
-        drawRoutes(group('routes'), context, [...pieces.filter(piece => !replaced.has(piece)), ...channelled],
-            loc => projection(loc) as Vec2, new Set([...innerPieces].filter(piece => !replaced.has(piece))));
+        _routePieces = [...pieces.filter(piece => !replaced.has(piece)), ...channelled];
+        _routeInner = new Set([...innerPieces].filter(piece => !replaced.has(piece)));
+        _routeVisuals = _geometry.roads.visuals;
+        drawRoutes(group('routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals);
         drawConnectivity(group('lane-links'), context, pieces, loc => projection(loc) as Vec2);
 
         /* click targets: lanes and shoulders wherever lanes are drawn, dividers of the selected road from the editing zoom */
@@ -1927,7 +1941,9 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             _routeColours = colours;
             draw();
         }
-        if (!_layer.empty()) drawRoutes(_layer.select<SVGGElement>('g.lanes-routes'), context, _pieces, loc => projection(loc) as Vec2);
+        if (!_layer.empty()) {
+            drawRoutes(_layer.select<SVGGElement>('g.lanes-routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals);
+        }
     });
 
     drawLanes.enabled = function(val?: boolean) {

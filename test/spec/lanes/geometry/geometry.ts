@@ -357,11 +357,13 @@ describe('roadGeometry at joins and junctions', () => {
         const link = pieces.find(p => p.wayID === 'w3' && p.fromNode === 'n2')!;
         expect(innerPieces.has(link)).toBe(true);
         expect(pieces.filter(p => innerPieces.has(p))).toHaveLength(1);
-        // at the fork neither carriageway runs through: both stop short of the split node
+        // at the fork each carriageway runs on out of the two-way road's lanes: the southbound one ends on its lane
         const fork = pieces.find(p => p.wayID === 'w1')!;
         const frame = metricFrame(origin);
         const end = frame.toMetres(fork.centres[0][fork.centres[0].length - 1]);
-        expect(end[1]).toBeGreaterThan(12);
+        const lane = link.layout.lanes.findIndex(l => l.ref.direction === 'forward');
+        const start = frame.toMetres(link.centres[lane][0]);
+        expect(Math.hypot(end[0] - start[0], end[1] - start[1])).toBeLessThan(0.3);
     });
 
     it('meets the next road on the bisector where two roads join at a bend', () => {

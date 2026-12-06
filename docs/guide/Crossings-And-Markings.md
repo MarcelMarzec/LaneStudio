@@ -130,5 +130,17 @@ drawn round its outline at whatever width it has:
   (keep-clear marking); a roundabout's ring beside the hatching round its middle or chevrons outside it; a road with
   another road between it and the area. At a junction (three arms or more) the move eases to nothing, so lanes meet
   the roads there. Where two areas overlap, lanes move once, for the larger.
+- **The same for what the road runs beside**: a road is moved off a traffic island ([`area:highway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=traffic_island)),
+  a kerb line ([`barrier=kerb`](https://wiki.openstreetmap.org/wiki/Tag:barrier=kerb)), a barrier
+  ([`barrier=guard_rail|jersey_barrier|cable_barrier|railing|handrail|bollard_row`](https://wiki.openstreetmap.org/wiki/Key:barrier))
+  or a pedestrian area ([`highway=pedestrian`](https://wiki.openstreetmap.org/wiki/Tag:highway=pedestrian) or `footway` with `area=yes`,
+  [`area:highway=pedestrian|footway`](https://wiki.openstreetmap.org/wiki/Key:area:highway)) it would run over, and pulled in to meet a kerb
+  line standing off (not an island, barrier or pedestrian area, which may stand back), unless something else lies between.
+  A road running on out of another's lanes (a fork, or straight on across a junction) is never pulled in.
+  Its kerb there includes cycle lanes and parking on the carriageway. A kerb or barrier well inside the road is left alone.
+- **Walls, fences and hedges** ([`barrier=wall|fence|hedge|retaining_wall|city_wall`](https://wiki.openstreetmap.org/wiki/Key:barrier)) usually stand on the
+  property line behind the pavement: they move the road only by as far as they cut more than 1.5 m into its lanes.
+  Moves of less than 25 cm are left out.
+- Crossings, stop lines, zig-zags, signal heads, signs and gantries on a moved road are drawn where the road is drawn.
 
 On the OpenStreetMap wiki: [Key:crossing](https://wiki.openstreetmap.org/wiki/Key:crossing), [Key:traffic_calming](https://wiki.openstreetmap.org/wiki/Key:traffic_calming), [Key:road_marking](https://wiki.openstreetmap.org/wiki/Key:road_marking).

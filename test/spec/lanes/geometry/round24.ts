@@ -27,14 +27,30 @@ describe('a two-way road dividing round an island', () => {
     ]);
 
     it('is drawn as the road widening, not a junction box', () => {
-        for (const other of [{ oneway: 'yes' }, {}] as Tags[]) {
-            const junction = fork(other).junctions.find(j => j.nodeID === 'n0')!;
-            expect(junction.kind).toBe('flare');
-            // the stem runs up to the node: the surface reaches back no further than it
-            const ys = junction.polygons[0].map(p => frame.toMetres(p)[1]);
-            expect(Math.min(...ys)).toBeGreaterThan(-0.5);
-            // and its kerbs carry on along the two outer edges
-            expect(junction.kerbs).toHaveLength(2);
+        // a two-way road back: the road widens to the two roads (a flare)
+        const junction = fork({}).junctions.find(j => j.nodeID === 'n0')!;
+        expect(junction.kind).toBe('flare');
+        // the stem runs up to the node: the surface reaches back no further than it
+        const ys = junction.polygons[0].map(p => frame.toMetres(p)[1]);
+        expect(Math.min(...ys)).toBeGreaterThan(-0.5);
+        // and its kerbs carry on along the two outer edges
+        expect(junction.kerbs).toHaveLength(2);
+    });
+
+    it('runs a one-way road away and one back on out of the two-way road\'s lanes', () => {
+        // the road parts into its two carriageways: no box, each one's lane starting on the lane it carries on
+        const geometry = fork({ oneway: 'yes' });
+        expect(geometry.junctions.find(j => j.nodeID === 'n0')).toBeUndefined();
+        const stem = geometry.pieces.find(p => p.wayID === 'w1')!;
+        const end = (line: [number, number][]) => frame.toMetres(line[line.length - 1]);
+        const start = (line: [number, number][]) => frame.toMetres(line[0]);
+        for (const [id, direction, atStart] of [['w2', 'forward', true], ['w3', 'backward', false]] as const) {
+            const branch = geometry.pieces.filter(p => p.wayID === id).sort((a, b) => a.index - b.index);
+            const piece = atStart ? branch[0] : branch[branch.length - 1];
+            const lane = stem.layout.lanes.findIndex(l => l.ref.direction === direction);
+            const stemEnd = end(stem.centres[lane] as [number, number][]);
+            const branchEnd = (atStart ? start : end)(piece.centres[0] as [number, number][]);
+            expect(Math.hypot(stemEnd[0] - branchEnd[0], stemEnd[1] - branchEnd[1])).toBeLessThan(0.3);
         }
     });
 

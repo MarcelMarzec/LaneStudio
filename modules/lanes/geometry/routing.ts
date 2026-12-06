@@ -296,6 +296,25 @@ function junctionOf(graph: coreGraph, nodeID: string): Junction {
  * Lanes entering a roundabout all join it; the ring's lanes may go round or leave from its outer side. With
  * `onlyAhead`, lanes with arrows go straight on, whatever the arrows say.
  */
+/**
+ * Lanes added where a road carries on wider (a turn lane opening beside the lanes going on, as on Ropewalk, Lincoln,
+ * w108897351, after w1589747429): each is open from the lane beside it, the one that leads into the lane next to it
+ * (its nearest side), so routes can move into it.
+ */
+function addedLanes(pairs: { from: number; to: number }[], downCount: number): { from: number; to: number }[] {
+    const fed = new Set(pairs.map(p => p.to));
+    if (!fed.size) return [];
+    const added: { from: number; to: number }[] = [];
+    for (let to = 0; to < downCount; to++) {
+        if (fed.has(to)) continue;
+        const nearest = [...fed].reduce((a, k) => (Math.abs(k - to) < Math.abs(a - to) ? k : a));
+        const sources = pairs.filter(p => p.to === nearest).map(p => p.from);
+        // of the lanes leading into it, the one on the added lane's side
+        added.push({ from: nearest < to ? Math.max(...sources) : Math.min(...sources), to });
+    }
+    return added;
+}
+
 function lanesOn(junction: Junction, i: number, graph: coreGraph, profileID: RoutingProfile, onlyAhead = false): Map<number, Move[]>[] {
     const { arms, through, ring, node } = junction;
     const up = arms[i];
@@ -330,6 +349,15 @@ function lanesOn(junction: Junction, i: number, graph: coreGraph, profileID: Rou
     const anyTagged = turns.some(t => t.length);
     const n = upLanes.length;
     const ringTurns = onRing(i) && anyTagged ? ringArrowExits(turns, exits) : null;
+    // the road bending on through the junction: the exit nearest straight ahead, when every other is well off to a side,
+    // is open to every unmarked lane however it bends (both lanes of Carholme Road, Lincoln, w1262519351, bearing
+    // right into w779435951)
+    const carriesOn = (() => {
+        if (ring || (through && through.includes(i))) return -1;
+        const ahead = exits.filter(x => Math.abs(x.angle) <= 60).sort((a, b) => Math.abs(a.angle) - Math.abs(b.angle))[0];
+        if (!ahead || exits.some(x => x !== ahead && Math.abs(x.angle) < Math.abs(ahead.angle) + 30)) return -1;
+        return ahead.j;
+    })();
     const targets = upLanes.map((_, lane) => {
         const result = new Set<number>();
         if (arms.length === 2) {
@@ -371,6 +399,10 @@ function lanesOn(junction: Junction, i: number, graph: coreGraph, profileID: Rou
                 }
                 // turning back, onto the other half of a dual carriageway, needs an arrow that says so
                 if (Math.abs(x.angle) > 140) continue;
+                if (x.j === carriesOn) {
+                    result.add(x.j);
+                    continue;
+                }
                 // round a roundabout every exit is to the nearside: left in left-hand traffic
                 const left = onRing(i) && !onRing(x.j) ? nearsideLeft : x.angle > 35;
                 const right = onRing(i) && !onRing(x.j) ? !nearsideLeft : x.angle < -35;
@@ -394,9 +426,10 @@ function lanesOn(junction: Junction, i: number, graph: coreGraph, profileID: Rou
             const fromLanes = upLanes.map((_, lane) => lane).filter(lane => targets[lane].has(x.j));
             if (!fromLanes.length) continue;
             const alignLeft = ring && onRing(i) !== onRing(x.j) ? nearsideLeft : x.angle > 0;
-            pairs = arms.length === 2 ? junctionRules.continuationPairs(graph, up, x.down, node.id, true)
-                : isThrough(x.j) && !ring ? junctionRules.continuationPairs(graph, up, x.down, node.id, false)
-                    : junctionRules.zipLanes(fromLanes, downCount, alignLeft);
+            const carryOn = arms.length === 2 || (isThrough(x.j) && !ring);
+            pairs = carryOn ? junctionRules.continuationPairs(graph, up, x.down, node.id, arms.length === 2)
+                : junctionRules.zipLanes(fromLanes, downCount, alignLeft);
+            if (carryOn) pairs.push(...addedLanes(pairs, downCount));
             // a lane allowed in but missing from the pairs (a lane dropped, or a turn the arrows do not line up) takes the nearest lane
             for (const lane of fromLanes) {
                 if (pairs.some(p => p.from === lane)) continue;

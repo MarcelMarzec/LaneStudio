@@ -175,7 +175,7 @@ require __DIR__ . '/includes/head.php';
         <div class="feature-icon"><?php icon_junction(); ?></div>
         <h3>Junctions drawn as they are</h3>
         <ul>
-          <li>Lanes line up, taper and part round islands</li>
+          <li>Lanes line up, taper, curve where roads fork and keep off islands and kerbs</li>
           <li>Guide lines show where each lane leads</li>
           <li>Roundabouts, crossings, stop lines, signs and railways</li>
           <li>UK markings: zig-zags, BUS LANE, advanced stop lines</li>
