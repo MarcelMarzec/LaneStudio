@@ -779,3 +779,70 @@
 .ideditor.lane-studio .form-field ul.rows.lanes-access-rows li.labeled-input > div.preset-label-access {
     align-content: center;
 }
+
+/* Map control buttons: Lane Studio's pane leads iD's group, so it takes the rounded top corner; the Report pane sits
+   below in a group of its own, spaced as iD spaces its groups */
+.ideditor.lane-studio .lane-studio-control > button { border-radius: 4px 0 0 0; }
+.ideditor.lane-studio[dir='rtl'] .lane-studio-control > button { border-radius: 0 4px 0 0; }
+.ideditor.lane-studio .lane-studio-control ~ .background-control > button { border-radius: 0; }
+.ideditor.lane-studio .map-pane-control-own-group { margin-top: 10px; }
+.ideditor.lane-studio .map-pane-control-own-group > button { border-radius: 4px 0 0 4px; }
+.ideditor.lane-studio[dir='rtl'] .map-pane-control-own-group > button { border-radius: 0 4px 4px 0; }
+
+/* The Report pane */
+.ideditor.lane-studio .lanes-report-intro { color: var(--muted-text-color); margin: 0 0 12px; }
+.ideditor.lane-studio .lanes-report-form .form-field { margin-bottom: 12px; }
+.ideditor.lane-studio .lanes-report-form textarea { width: 100%; resize: vertical; min-height: 2.5em; }
+.ideditor.lane-studio .lanes-report-kind li.active { background: var(--selected-bg-color); }
+.ideditor.lane-studio .lanes-report-features { padding: 0; border: 0; }
+.ideditor.lane-studio .lanes-report-feature-list:empty { display: none; }
+.ideditor.lane-studio .lanes-report-feature-list li { display: flex; align-items: stretch; }
+.ideditor.lane-studio .lanes-report-feature { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start;
+    background: transparent; height: auto; padding: 4px 10px; text-align: start; border-radius: 0; }
+.ideditor.lane-studio .lanes-report-feature-id { color: var(--muted-text-color); font-size: 12px; font-family: monospace; }
+.ideditor.lane-studio .lanes-report-feature-remove { flex: 0 0 auto; width: 32px; height: auto; background: transparent; border-radius: 0; }
+.ideditor.lane-studio .lanes-report-none { color: var(--muted-text-color); margin: 0 0 6px; }
+.ideditor.lane-studio .lanes-report-add { display: block; width: 100%; margin-top: 6px; padding: 6px 10px; text-align: start; white-space: normal;
+    height: auto; background: var(--bg-color-2); border: 1px dashed var(--border-color); border-radius: 4px; color: var(--link-color); font-weight: bold; }
+.ideditor.lane-studio .lanes-report-add:not([disabled]):hover { background: var(--active-bg-color); }
+.ideditor.lane-studio .lanes-report-add[disabled] { background: none; color: var(--muted-text-color); font-weight: normal; cursor: default; }
+.ideditor.lane-studio .lanes-report-duplicates { margin: 0 0 12px; padding: 8px 10px; border-radius: 4px;
+    background: var(--warning-bg-color); border: 1px solid var(--warning-border-color); color: var(--warning-text-color); }
+.ideditor.lane-studio .lanes-report-duplicates-title { margin: 0 0 4px; }
+.ideditor.lane-studio .lanes-report-sent { color: var(--muted-text-color); font-size: 12px; margin: 0 0 12px; }
+.ideditor.lane-studio .lanes-report-sent-title { margin: 0; }
+.ideditor.lane-studio .lanes-report-sent-list { margin: 2px 0 0; padding-inline-start: 18px; list-style: disc; }
+.ideditor.lane-studio .lanes-report-send { width: 100%; }
+.ideditor.lane-studio .lanes-report-others { margin: 6px 0 0; text-align: center; }
+.ideditor.lane-studio .lanes-report-status:empty { display: none; }
+.ideditor.lane-studio .lanes-report-status { margin-top: 10px; padding: 8px 10px; border-radius: 4px; }
+.ideditor.lane-studio .lanes-report-status.sent,
+.ideditor.lane-studio .lanes-report-status.emailed { background: var(--valid-bg-color); border: 1px solid var(--valid-border-color); color: var(--valid-text-color); }
+.ideditor.lane-studio .lanes-report-status.failed,
+.ideditor.lane-studio .lanes-report-status.invalid { background: var(--error-bg-color); border: 1px solid var(--error-border-color); color: var(--error-text-color); }
+.ideditor.lane-studio .lanes-report-list { list-style: none; margin: 0; padding: 0; }
+.ideditor.lane-studio .lanes-report-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.ideditor.lane-studio .lanes-report-item + .lanes-report-item { border-top: 1px solid var(--border-color); }
+.ideditor.lane-studio .lanes-report-state { flex: 0 0 auto; font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 8px; color: #fff; }
+.ideditor.lane-studio .lanes-report-state.open { background: #1a7f37; }
+.ideditor.lane-studio .lanes-report-state.fixed { background: #8250df; }
+.ideditor.lane-studio .lanes-report-link { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ideditor.lane-studio .lanes-report-show { flex: 0 0 auto; width: 28px; height: 28px; background: transparent; }
+.ideditor.lane-studio .lanes-report-list-note { color: var(--muted-text-color); margin: 0 0 6px; }
+.ideditor.lane-studio .lanes-report-list-options { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+.ideditor.lane-studio .lanes-report-show-fixed { display: flex; align-items: center; gap: 6px; }
+.ideditor.lane-studio .lanes-report-show-fixed input { margin: 0; }
+.ideditor.lane-studio .lanes-report-settings .form-field { margin-bottom: 8px; }
+.ideditor.lane-studio .lanes-report-settings input[type='text'] { width: 100%; }
+.ideditor.lane-studio .lanes-report-mention.disabled { opacity: 0.5; }
+.ideditor.lane-studio .lanes-report-form p.hide,
+.ideditor.lane-studio .lanes-report-form span.hide { display: none; }
+.ideditor.lane-studio .form-field-lane-report-kind .form-field-input-wrap,
+.ideditor.lane-studio .form-field-lane-report-features .form-field-input-wrap { display: block; border: 0; padding: 0; background: none; }
+.ideditor.lane-studio .lanes-report-kind,
+.ideditor.lane-studio .lanes-report-feature-list { width: 100%; margin: 0; }
+.ideditor.lane-studio .lanes-report-kind label { text-align: start; }
+.ideditor.lane-studio .lanes-report-kind label,
+.ideditor.lane-studio .lanes-report-mention label { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+.ideditor.lane-studio .lane-form-field .lanes-report-kind input,
+.ideditor.lane-studio .lanes-report-mention input { flex: 0 0 auto; width: auto; margin: 0; }

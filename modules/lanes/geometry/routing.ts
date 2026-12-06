@@ -5,7 +5,7 @@ import type { osmNode } from '../../osm/node';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import { isLaneRoad } from '../core/roads';
-import { parseTurn, type LaneDirection, type LaneRef } from '../model';
+import { parseTurn, sameLaneRef, type LaneDirection, type LaneRef } from '../model';
 import { accessChain } from '../model/access';
 import { cumulativeLengths, metricFrame, pointAlong, polylineLength, scale, unit } from './frame';
 import { parseWidth, type LaneLayout } from './layout';
@@ -77,6 +77,11 @@ export interface LaneRun {
     /** the lane driven into at `from`, and the lane left at `to` (a lane change in between) */
     enter: LaneRef;
     leave: LaneRef;
+    /**
+     * the other lanes the same route may be driven in along this stretch, each entered and left as `enter` and
+     * `leave` are: two turn lanes side by side, both added where the road widens (Ropewalk, Lincoln, w951231045)
+     */
+    also?: { enter: LaneRef; leave: LaneRef }[];
 }
 
 export type TurnWord = 'ahead' | 'slight_left' | 'left' | 'sharp_left' | 'slight_right' | 'right' | 'sharp_right' | 'uturn';
@@ -551,9 +556,14 @@ export function vehicleRoutes(graph: coreGraph, wayID: WayId, ref: LaneRef, from
     const routes: Route[] = [];
     const blocked: BlockedMove[] = [];
     const blockedKeys = new Set<string>();
-    const routeKeys = new Set<string>();
+    const routeKeys = new Map<string, Route>();
     /** the lanes already explored onward from each road reached, by the roads taken to it */
     const explored = new Set<string>();
+    /**
+     * the ways to a lane already explored onward that came by other lanes: the routes on from it may also be driven
+     * through those lanes (`roads:lane` and the runs up to it)
+     */
+    const otherWays: { roads: string; entry: number; runs: LaneRun[] }[] = [];
     const way = graph.entity(wayID) as osmWay;
     const step = from <= to ? 1 : -1;
     const startRef: LaneRef = ref.direction === 'both_ways' ? { direction: directionOf(step), index: 0 } : ref;
@@ -608,9 +618,16 @@ export function vehicleRoutes(graph: coreGraph, wayID: WayId, ref: LaneRef, from
         if (!s.moves.length) return;
         // one route per sequence of roads: the same roads through another lane (a connection into several lanes) are the same route
         const key = `${s.moves.map(m => `${m.nodeID}>${m.toWayID}`).join(',')}:${end}`;
-        if (routeKeys.has(key)) return;
-        routeKeys.add(key);
-        if (routes.length < limit.routes) routes.push({ runs: [...s.runs, run], moves: s.moves, length: s.length, end });
+        const same = routeKeys.get(key);
+        if (same) {
+            // its lanes are other lanes of the same route
+            addOtherLanes(same, [...s.runs, run]);
+            return;
+        }
+        if (routes.length >= limit.routes) return;
+        const route: Route = { runs: [...s.runs, run], moves: s.moves, length: s.length, end };
+        routeKeys.set(key, route);
+        routes.push(route);
     };
 
     // against a one-way road the vehicle may use both ways (`oneway:bicycle=no`, a contraflow cycle lane, `oneway:bus=no`):
@@ -754,8 +771,12 @@ export function vehicleRoutes(graph: coreGraph, wayID: WayId, ref: LaneRef, from
             const moves = [...s.moves, moveInfo];
             const roads = moves.map(m => `${m.nodeID}>${m.toWayID}`).join(',');
             for (const entry of entries) {
-                // (the same roads into the same lane lead on the same ways)
-                if (explored.has(`${roads}:${entry}`)) continue;
+                // (the same roads into the same lane lead on the same ways: the lanes taken to it are other lanes of
+                // the routes on from there)
+                if (explored.has(`${roads}:${entry}`)) {
+                    otherWays.push({ roads, entry, runs: [...s.runs, { ...run, leave: { direction: s.enter.direction, index: lane } }] });
+                    continue;
+                }
                 explored.add(`${roads}:${entry}`);
                 explore({
                     way: down.way, from: down.nodeIndex, step: nextStep,
@@ -777,7 +798,32 @@ export function vehicleRoutes(graph: coreGraph, wayID: WayId, ref: LaneRef, from
         feeders: feederChains(graph, way, startRef, from, step, profileID)
     });
 
+    // the lanes taken to a lane already explored onward, onto the routes from it
+    for (const other of otherWays) {
+        for (const route of routes) {
+            const at = route.runs[other.runs.length];
+            if (!at || at.enter.index !== other.entry) continue;
+            if (route.moves.slice(0, other.runs.length).map(m => `${m.nodeID}>${m.toWayID}`).join(',') !== other.roads) continue;
+            addOtherLanes(route, other.runs);
+        }
+    }
+
     return { routes: withoutRingLoops(routes), incoming, blocked };
+}
+
+/**
+ * Another way along a route's roads (the same roads, in other lanes for part of the way): its lanes are recorded on
+ * the route's runs as lanes it may also be driven in. Only the start, where the vehicle is, is never another lane.
+ */
+function addOtherLanes(route: Route, runs: LaneRun[]) {
+    runs.forEach((run, r) => {
+        const own = route.runs[r];
+        if (!r || !own || own.wayID !== run.wayID || own.from !== run.from || own.to !== run.to) return;
+        if (sameLaneRef(own.enter, run.enter) && sameLaneRef(own.leave, run.leave)) return;
+        const also = own.also ?? [];
+        if (also.some(a => sameLaneRef(a.enter, run.enter) && sameLaneRef(a.leave, run.leave))) return;
+        own.also = [...also, { enter: run.enter, leave: run.leave }];
+    });
 }
 
 /**

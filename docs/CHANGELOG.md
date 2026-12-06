@@ -11,28 +11,28 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 # 26.12.06
 ##### 2026-Dec-06
 
-#### Lanes and junctions
-* Lanes going straight on across a junction into a one-way road of as many lanes carry straight on: the road starts on their edges and runs to its own line, rather than the lane swinging to the middle of the junction and back (Carholme Road's `left;through` lane into Brayford Way, Lincoln, w779435949 into w1262519356)
-* A one-way road dividing lane by lane into one-way roads is drawn as a fork, each road starting on the lanes it carries on from (Carholme Road, Lincoln, w1262525505 into w1262519355 and w1262519357)
-* A two-way road parting into a one-way road away and one back, each with as many lanes as its direction, runs them on out of its lanes rather than leaving the single lane off-centre (Brayford Way bridge, Lincoln, w836171439)
-* Roads keep to what they run beside as they already did to hatching: moved off a traffic island, a kerb line (`barrier=kerb`), a barrier (`barrier=guard_rail`, `jersey_barrier`, `railing`…) or a pedestrian area (`highway=pedestrian` with `area=yes`, `area:highway=pedestrian|footway`) they would run over, and pulled in to meet a kerb line standing off; a road running on out of another's lanes is not pulled in (Brayford Way, Lincoln, stays straight beside the chevrons by the bridge)
-* A wall, fence or hedge (`barrier=wall|fence|hedge|retaining_wall|city_wall`) only moves the road where it cuts more than 1.5 m into the lanes, as these are mapped along the property line behind the pavement: Carholme Road, Lincoln, no longer wobbles along the garden fence by Holmes Road, and moves of less than 25 cm are left out
-* Crossings, stop lines, zig-zags, signal heads, signs and gantries are drawn where the road is drawn when it is moved off an island or a kerb (the crossing at the island nose on Carholme Road, Lincoln, n324653291), and a road moved off one keeps the move right to its end, so the next road meets it there
-* Kerbs and lane lines no longer fold back into a spike on the inside of a bend where one road carries on into another (Carholme Road, Lincoln, where it divides past Holmes Road), and lanes running on out of another road's lanes curve smoothly from that road's direction onto their own, rather than running straight with a corner at each end (Brayford Way, Lincoln, leaving the bridge)
-* The lane guide lines into a road lined up at the junction end on the lanes where they are drawn, not where the road starts before it eases back to its own line (the left turn from Brayford Way into its link, Lincoln)
-* Roads are worked out together with those just out of view, so a road at the edge of the screen joins the next one as it does when both are in view, rather than changing shape as the map is moved or zoomed
+#### Editing
+* Links to lanes: the address names the lanes selected, `#id=w108897351&lane=1,2`, counted left to right along the way as in **Lanes along the road**, and changes as you pick lanes; a link opens with them selected, and without `lane` it is the whole way
+* A **Report** pane (the flag on the right, `K`) for anything drawn or routed wrongly: pick the kind of problem, add the ways, points or lanes from the map, say what is wrong and send it. It becomes an issue on GitHub anyone can follow (no account needed), or an email; reports already made for what is in view are listed, open or fixed. Add your GitHub username in the Lane Studio pane to be told when yours changes
+* A **Reporting** chapter in the walkthrough, offered once after this update
+* **Lane width** in the Lane Studio pane draws every lane 0.5× to 1.5× its width, to line it up with the imagery; the tags are not changed
 
 #### Routing tool
-* A lane only leads where its arrows point beyond a fork: Carholme Road's `through;right` lane no longer routes into the left turn the lane beside it is for
-* Two right-turn lanes each keep to their own lane round the bend beyond the junction, rather than both using the right-hand one (Carholme Road, Lincoln, w779435949 into w1262519351)
-* A lane added where a road widens can be entered from the lane beside it, so routes reach the turn lane it opens for (Ropewalk, Lincoln: `through|through;slight_right` into `through|through|right` and on to The Sidings)
-* Routes over links whose lanes are not drawn keep to where their lane would be, not the road's middle, and round the corner where lanes are drawn up to a node rather than turning on the spot
+* Routes ease from one lane into the next where a road gains lanes, rather than hooking sideways at the node, and go out into every lane they may use, to the last (Ropewalk, Lincoln, w951231045 and w108897351)
+* A lane only leads where its arrows point beyond a fork (Carholme Road's `through;right` lane), and two right-turn lanes each keep to their own lane round the bend (Carholme Road into w1262519351)
+* A lane added where a road widens can be entered from the lane beside it, so routes reach the turn lane it opens (Ropewalk into The Sidings)
+* Routes over links without lanes drawn keep to their lane, and round the corner where lanes end at a node
+
+#### Lanes and junctions
+* Lanes going straight on into a road of as many lanes carry straight on, and a road dividing lane by lane into one-way roads is drawn as a fork (Carholme Road into Brayford Way, Lincoln)
+* A two-way road parting into a one-way road each way runs them on out of its lanes (Brayford Way bridge, w836171439)
+* Roads keep off traffic islands, kerb lines (`barrier=kerb`), barriers (`guard_rail`, `jersey_barrier`, `railing`…) and pedestrian areas, and are pulled in to meet a kerb line standing off; walls, fences and hedges only move a road they cut more than 1.5 m into (Carholme Road by Holmes Road no longer wobbles)
+* Crossings, stop lines, zig-zags, signals, signs and gantries are drawn where the road is drawn when it is moved off an island or kerb (Carholme Road, n324653291)
+* No more spikes on the inside of a bend where one road carries on into another; lanes running on out of another road curve onto their own line (Brayford Way leaving the bridge), and junction guide lines meet the lanes where they are drawn
+* Roads at the edge of the screen join those just out of view as they do in view, rather than changing shape as the map moves
 
 #### Website
-* The junctions feature says lanes curve where roads fork and keep off islands and kerbs
-
-#### Editing
-* The Lane Studio pane has a **Lane width** setting: a slider drawing every lane 0.5× to 1.5× its width (1× by default, in steps of 0.05), to line the lanes up with the markings on the imagery; the tags are not changed
+* The features describe the Report pane, links to lanes, routes into every lane, and lanes curving where roads fork and keeping off islands and kerbs; the privacy policy says what a report sends
 
 # 26.11.28
 ##### 2026-Nov-28

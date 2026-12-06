@@ -28,7 +28,7 @@ require __DIR__ . '/includes/head.php';
         Lane Studio is an editor, not a service. It runs in your browser, it has no accounts of
         its own, and your edits go to OpenStreetMap rather than to me.
       </p>
-      <p class="hero-meta"><span>Last updated 10 November 2026</span></p>
+      <p class="hero-meta"><span>Last updated 6 December 2026</span></p>
     </div>
   </div>
 </section>
@@ -81,8 +81,9 @@ require __DIR__ . '/includes/head.php';
         Lane Studio is a fork of
         <a href="https://github.com/openstreetmap/iD" target="_blank" rel="noopener">iD</a>, the
         OpenStreetMap editor, with a visual lane editor in place of the raw tag list. It is
-        JavaScript that runs in your browser. I do not operate a backend for it, and there is no
-        Lane Studio account to create.
+        JavaScript that runs in your browser. There is no Lane Studio account to create, and the
+        only thing this site's server receives from the editor is a report you choose to send
+        (below).
       </p>
 
       <h2>Your OpenStreetMap account</h2>
@@ -118,6 +119,33 @@ require __DIR__ . '/includes/head.php';
         upload, and they are not visible to me at any point.
       </p>
 
+      <h2>Reports you send</h2>
+      <p>
+        The editor's Report pane sends a report only when you press <strong>Send report</strong>.
+        It goes to this site's server, which opens it as a public issue on
+        <a href="<?= e($site['github']) ?>/issues?q=label%3Arendering" target="_blank" rel="noopener">GitHub</a>,
+        labelled <code>rendering</code>, or emails it to rendering@lanestudio.marcelmarzec.com. A
+        report holds what you wrote, the kind of problem, the roads, points and lanes you added, a
+        link to the map where you were, the Lane Studio version, the imagery shown, and your
+        browser's name, version and operating system.
+      </p>
+      <p>
+        It carries your GitHub username only if you gave one in the editor's settings and ticked
+        <em>Name me on the reports I send</em>; GitHub then tells you when the report changes.
+        Otherwise it carries no name. Issues on GitHub are public, under
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub's
+        Privacy Statement</a>.
+      </p>
+      <p>
+        To stop a flood of reports, the server counts how many each address sends in a day, kept
+        as a hash of the IP address with a random salt, never the address itself; the salt and the
+        counts are deleted when the day changes. While the Report pane is open, your browser reads
+        the reports already made from GitHub's API, so GitHub receives your IP address.
+        <em>Open it on GitHub yourself</em> and <em>Email it</em> send nothing until you send the
+        report from GitHub or your own mail app. To have a report you sent taken down, use the
+        <a href="<?= e($site['contact']) ?>">contact form</a>.
+      </p>
+
       <h2>Map imagery and data services</h2>
       <p>
         An editor needs a map underneath it. Background imagery, map tiles and address lookups are
@@ -129,15 +157,17 @@ require __DIR__ . '/includes/head.php';
 
       <h2>What I collect</h2>
       <p>
-        Nothing from you. There is no analytics, no error reporting service, no telemetry and no
-        advertising in Lane Studio. The only trace of your use is what you upload to OpenStreetMap,
-        which is public, and which the statistics count.
+        Nothing you don't send. There is no analytics, no error reporting service, no telemetry and
+        no advertising in Lane Studio. The only traces of your use are what you upload to
+        OpenStreetMap, which is public and which the statistics count, and the reports you choose
+        to send, which are public on GitHub.
       </p>
 
       <h2>Your rights</h2>
       <p>
-        The only data about you here is the public changeset data the statistics show; ask through
-        the contact form to be left off the leaderboard. For
+        The only data about you here is the public changeset data the statistics show and any report
+        you sent; ask through the contact form to be left off the leaderboard or to have a report
+        taken down. For
         data held by OpenStreetMap, the OpenStreetMap Foundation is the controller and their
         policy explains how to exercise your rights. Questions about Lane Studio itself can go to
         the <a href="<?= e($site['contact']) ?>">contact form</a> or to the

@@ -4,6 +4,8 @@
 
 - Click a lane on the map or in **Lanes along the road** (Lanes section) to select it; shift-click adds lanes.
 - `[` and `]` step left and right; Delete removes the selected lanes (never the road).
+- The address links to the selected lanes: `#id=w108897351&lane=1,2` opens the way with lanes 1 and 2 picked, counted
+  left to right along the way as in **Lanes along the road**; without `lane`, it links to the whole way.
 - The selected lanes' fields: direction, turn arrows, lane change and overtaking, speed limit, lane type,
   destination (motorways, trunk and primary roads), access, width, position (move left or right), and every other
   `*:lanes` tag on the road. **Whole road** lets go of the lanes.

@@ -41,7 +41,10 @@ The Routing tool (top bar) shows where traffic in a lane can go. Editing is off 
   every other exit at least 30° further round), so two right-turn lanes each keep to their own lane beyond it.
 - A lane added where a road widens (a turn lane opening beside the lanes going on) can be entered from the lane beside
   it, whether or not that lane's arrow says so (Ropewalk, Lincoln: `through|through;slight_right` into
-  `through|through|right`).
+  `through|through|right`). Where a road gains lanes, a route going on into a lane beside the one it leaves eases
+  across over a lane change's length, rather than stepping sideways at the node.
+- A route that may be driven in more than one lane along a road (two right-turn lanes side by side) is drawn into
+  each of them, in its colour, and listed once (Ropewalk, Lincoln: `through|through|right|right`).
 
 ## Roundabouts
 

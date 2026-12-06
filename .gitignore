@@ -33,6 +33,9 @@ transifex.auth
 /LanesWebsite/includes/statistics/config.php
 /LanesWebsite/includes/statistics/*.sqlite
 /LanesWebsite/includes/statistics/collect.lock
+# rendering reports: the GitHub token, and how many reports each address sent lately, on the server only
+/LanesWebsite/includes/report/config.php
+/LanesWebsite/includes/report/limits.json
 /LanesWebsite/data/
 
 # Archives' macOS junk, OS noise and local tool state

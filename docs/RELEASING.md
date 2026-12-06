@@ -41,14 +41,16 @@ By hand: set `ID_API_CONNECTION_URL`, `ID_API_CONNECTION_API_URL` and `ID_API_CO
 ## The website
 
 `LanesWebsite/` is a PHP site: `index.php`, `statistics.php`, `changelog.php` (renders the changelog),
-`privacy_policy.php`, `error.php`, `includes/` (settings, header, footer, icons, Markdown, the statistics) and
-`assets/`. Run it with `php -S localhost:8000 router.php` in that folder.
+`privacy_policy.php`, `report.php` (reports from the editor's Report pane), `error.php`, `includes/` (settings,
+header, footer, icons, Markdown, the statistics, the reports' settings) and `assets/`. Run it with `php -S localhost:8000 router.php` in that folder.
 
 Its `.htaccess` sends the site's own Content-Security-Policy, replacing any the host sends from a parent folder: it
 allows jsDelivr (MapLibre), OpenFreeMap and Google Fonts, and no inline scripts (page scripts go in `assets/js/`).
 The editor's `.htaccess` sends none. When the website loads something from a new host, add it there.
 
 The statistics need a database and a cron job on the server, set up once: [Statistics](develop/Statistics.md).
+Reports need a GitHub token (or a mailbox) on the server, set up once: [Reports](develop/Reports.md). Deploys leave
+`includes/statistics/config.php`, `includes/report/config.php` and `includes/report/limits.json` alone.
 
 ## The wiki
 

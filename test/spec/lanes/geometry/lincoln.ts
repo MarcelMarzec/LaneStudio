@@ -87,6 +87,22 @@ describe('Lincoln: Ropewalk', () => {
         expect(routes.some(r => r.includes('w108897351[1]'))).toBe(true);
         expect(routesFrom(graph, 'w1589747429', 0).every(r => !r.includes('w836171448'))).toBe(true);
     });
+
+    it('routes into every lane of the road it widens into that leads on the same way, out to the last lane', () => {
+        // westbound: two lanes (w1589747424) widen to four, through|through|right|right (w951231045), before the
+        // roundabout; from the right lane, right goes by either right-turn lane, the outer one included
+        const { graph } = lincoln('lincoln_ropewalk');
+        const last = graph.entity('w1589747424').nodes.length - 1;
+        const { routes } = vehicleRoutes(graph, 'w1589747424' as never, { direction: 'forward', index: 1 }, 0, last, 'car');
+        const widened = routes.map(route => route.runs.find(run => run.wayID === 'w951231045')!).filter(Boolean);
+        const lanesOf = (run: typeof widened[number]) => [run.enter.index, ...(run.also ?? []).map(a => a.enter.index)].sort();
+        // straight on in its own lane; round the roundabout to the right in lanes 3 and 4 (indexes 2 and 3)
+        expect(widened.map(lanesOf)).toEqual(expect.arrayContaining([[1], [2, 3]]));
+        // one route each, not one per lane: the panel lists each way on once
+        expect(new Set(routes.map(r => r.moves.map(m => m.toWayID).join())).size).toBe(routes.length);
+        // the lane started in is never another lane
+        expect(routes.every(route => !route.runs[0].also)).toBe(true);
+    });
 });
 
 describe('features the lanes keep to', () => {

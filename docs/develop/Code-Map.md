@@ -13,7 +13,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Geometry in metres: lane layout, roads and junctions, street features (crossings, UK crossings, tactile paving, advanced stop lines, multipolygon areas), road markings, symbols along lanes, parking, parking spaces, railways, water, building work, signs, routing | `geometry/` |
 | Look-ahead corridor, roundabouts | `osm/` |
 | Map drawing and click targets | `svg/` |
-| Sidebar sections; road fields in iD's Fields (`road_fields.ts`); shared field parts (`lane_fields.ts`); i button topics (`field_info.ts`); parking (`parking_fields.ts`) and cycle lane (`cycleway_fields.ts`) details; the + menu (`roadside_menu.ts`); iD's Allowed Access field as Lane Studio draws it (`access_field.ts`); the field filter (`field_filter.ts`); panes (settings, Map key `pane_key.ts`); welcome screen, what's new, walkthrough (`intro.ts`), help pages (`help.ts`), logo, speed roundels | `ui/` |
+| Sidebar sections; road fields in iD's Fields (`road_fields.ts`); shared field parts (`lane_fields.ts`); i button topics (`field_info.ts`); parking (`parking_fields.ts`) and cycle lane (`cycleway_fields.ts`) details; the + menu (`roadside_menu.ts`); iD's Allowed Access field as Lane Studio draws it (`access_field.ts`); the field filter (`field_filter.ts`); panes (settings, Map key `pane_key.ts`, Report `pane_report.ts`); welcome screen, what's new, walkthrough (`intro.ts`), help pages (`help.ts`), logo, speed roundels | `ui/` |
 | Lane tags rule | `validations/` |
 | Version | `version.ts` |
 
@@ -29,13 +29,16 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Brand logos | `core/brand_logos.ts` (Wikidata), `svg/brand_logos.ts` |
 | The OpenStreetMap map when zoomed out | `core/zoomed_out_map.ts` (an overlay of iD's background, its opacity following the zoom) |
 | What's new | `core/whats_new.ts`, `ui/whats_new.ts` (the build copies `docs/CHANGELOG.md` to `dist/lanes-changelog.md`) |
+| Lanes in the address (`lane=1,2`) | `core/lane_hash.ts` |
+| Report pane | `core/report.ts` (the report's text and links, issues read back), `ui/pane_report.ts` (the pane and its settings), `ui/report_intro.ts` (the one-time walkthrough offer), the Reporting chapter in `ui/intro.ts`, `LanesWebsite/report.php`, `.github/ISSUE_TEMPLATE/rendering_report.yaml` ([Reports](Reports.md)) |
 
 Elsewhere: styles `css-lanes/` (built into `dist/lanes.css`), strings `data/lanes.yaml` (read as `t('_lanes.…')`),
 the logo `docs/img/lane-studio-logo.svg`, site packaging `scripts/build_lanes_site.js`, the wiki
 `scripts/build_wiki.js`, the tag coverage pages `scripts/build_tag_coverage.js`, tests `test/spec/lanes/`.
 
 The website is `LanesWebsite/`; its statistics' collector and page parts are in `LanesWebsite/includes/statistics/`,
-their country borders built by `scripts/build_statistics_countries.js` ([Statistics](Statistics.md)).
+their country borders built by `scripts/build_statistics_countries.js` ([Statistics](Statistics.md)). Reports from the
+Report pane go to `LanesWebsite/report.php`, its server settings in `LanesWebsite/includes/report/` ([Reports](Reports.md)).
 
 ## iD hooks
 
@@ -50,12 +53,12 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `uiEntityEditorAddSection()`, extra sidebar sections (`{ afterFields: true }` after the fields) | `modules/ui/entity_editor.js` | none |
 | `uiSectionPresetFieldsSetFilter()`, leaving out preset fields | `modules/ui/sections/preset_fields.js` | none |
 | A field's `referenceComponent`, its own i button | `modules/ui/field.js` | iD's wiki reference |
-| `uiInitAddPane()`, extra panes | `modules/ui/init.js` | none |
+| `uiInitAddPane()`, extra panes (`{ ownGroup: true }` in a group of their own below iD's) | `modules/ui/init.js` | none |
 | `uiInitHidePane()`, leaving out one of iD's panes (Preferences) | `modules/ui/init.js` | all shown |
 | `uiInitSetSidebarHeader()`, a header above the sidebar | `modules/ui/init.js` | none |
 | `uiTopToolbarAddTool()`, extra top bar tools | `modules/ui/top_toolbar.js` | none |
 | `uiVersionSetProduct()`, the footer's version | `modules/ui/version.js` | iD's version |
-| `uiIntroSetChapters()`, the walkthrough's chapters | `modules/ui/intro/intro.js` | iD's chapters |
+| `uiIntroSetChapters()`, the walkthrough's chapters; `uiIntro(context, { chapter })` starts at one | `modules/ui/intro/intro.js` | iD's chapters, from the first |
 | `uiPaneHelpAddDocs()`, help pages before iD's | `modules/ui/panes/help.js` | none |
 | `coreValidatorAddRule()`, extra validation rules | `modules/core/validator.js` | none |
 | `svgVerticesSetImportance()`, which vertices are drawn unselected | `modules/svg/vertices.js` | iD's choice |

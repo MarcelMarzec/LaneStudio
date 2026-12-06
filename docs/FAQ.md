@@ -15,8 +15,18 @@ type, so tag it to get it right.
 
 **The lanes at a junction don't line up, or a route goes the wrong way. Is the data wrong?**
 Often: lanes line up from `turn:lanes`, connectivity relations and turn restrictions, and the Routing tool shows what
-Lane Studio reads. If the tags are right, [report it](CONTRIBUTING.md#reporting-issues) with an export of the
-junction. Don't change correct tags to fix the drawing: other maps and routers read them too.
+Lane Studio reads. If the tags are right, report it from the Report pane (`K`): pick the kind of problem, add the
+roads or lanes, say what is wrong and send it ([Reporting](guide/Reporting.md)). Don't change correct tags to fix the
+drawing: other maps and routers read them too.
+
+**Has this already been reported? How do I follow my report?**
+The Report pane lists the reports made for what is in view or selected, open or fixed, each linked to its issue on
+GitHub. To be told when yours changes, add your GitHub username in the Lane Studio pane → **Reports** and tick
+**Name me on the reports I send**.
+
+**Can I link to a lane?**
+Yes: select it and copy the address. `#id=w108897351&lane=1,2` opens the way with lanes 1 and 2 picked, counted
+left to right along the way; without `lane` it is the whole way.
 
 **Does Lane Studio change tags I didn't edit?**
 No. Lining up and tapers are drawing only; tags change only when you edit, one undo step each.

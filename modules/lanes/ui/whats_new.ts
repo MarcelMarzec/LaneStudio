@@ -110,7 +110,7 @@ export function laneStudioWhatsNew(context: iD.Context) {
 }
 
 /** Calls `then` once no dialog is open, straight away if none is */
-function whenNoDialog(context: iD.Context, then: () => void) {
+export function whenNoDialog(context: iD.Context, then: () => void) {
     const container = context.container();
     const open = () => !container.select('.modal').empty();
     if (!open()) {

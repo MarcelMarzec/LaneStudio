@@ -18,6 +18,7 @@ import { svgVerticesSetImportance } from '../../svg/vertices';
 import { services } from '../../services';
 import { utilStringQs } from '../../util';
 import { laneKeys } from './lane_keys';
+import { laneStudioLaneHash } from './lane_hash';
 import { svgLanes } from '../svg/lanes';
 import { vertexImportance } from '../svg/vertices';
 import { validationLaneTags } from '../validations/lane_tags';
@@ -30,6 +31,8 @@ import { uiSectionSign } from '../ui/section_sign';
 import { uiSectionStreetFeature } from '../ui/section_street_feature';
 import { laneStudioSplash } from '../ui/splash';
 import { uiPaneLaneStudio } from '../ui/pane_settings';
+import { setReportEndpoint, uiPaneReport } from '../ui/pane_report';
+import { laneStudioReportIntro } from '../ui/report_intro';
 import { uiToolLaneModes } from '../ui/tool_lane_modes';
 import { uiLaneStudioLogo } from '../ui/logo';
 import { laneStudioWhatsNew } from '../ui/whats_new';
@@ -47,6 +50,11 @@ export interface LaneStudioOptions {
     locatorOverlay?: string;
     /** the credit to show for `locatorOverlay` */
     locatorOverlayCredit?: string;
+    /**
+     * Where the Report pane posts reports (the website's `report.php`): by default `/report` on Lane Studio's own
+     * site and nowhere elsewhere, where the pane opens GitHub's issue form instead. `null` for none.
+     */
+    reportUrl?: string | null;
 }
 
 /** Boots iD's core with Lane Studio's settings and returns the iD context */
@@ -90,6 +98,9 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiInitHidePane('preferences');
     // the Map key, after it
     uiInitAddPane(uiPaneMapKey);
+    // the Report pane, below iD's panes in a group of its own
+    uiInitAddPane(uiPaneReport, { ownGroup: true });
+    setReportEndpoint(options.reportUrl);
 
     // Lane Studio's name and mark, top left above the sidebar
     uiInitSetSidebarHeader(uiLaneStudioLogo);
@@ -108,10 +119,14 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // ⇧W hides iD's lines and points under lanes (W alone is iD's wireframe)
     laneSettingsKeys(context);
     context.init();
+    // (read before the welcome screen marks Lane Studio as used)
+    const usedBefore = !!prefs('lanes-sawWelcome');
     // after init (it needs the UI), but before iD's UI renders and decides on its own splash
     laneStudioSplash(context);
     // after an update, what changed since the version last used
     laneStudioWhatsNew(context);
+    // the first time with the Report pane, the walkthrough's chapter on it
+    laneStudioReportIntro(context, usedBefore);
     // the fields of crossings, traffic calming and passing places that Lane Studio's drawing reads
     laneStudioPresetFields();
     laneStudioCrossingSignals(context);
@@ -161,6 +176,9 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // Delete removes selected lanes, [ and ] step between lanes
     laneKeys(context);
+
+    // lanes in the URL: `#id=w108897351&lane=1,2` selects them, and picking lanes rewrites `lane`
+    laneStudioLaneHash(context);
 
     // like iD, hide boundaries unless the URL asks for a specific set of hidden features
     const q = utilStringQs(window.location.hash);

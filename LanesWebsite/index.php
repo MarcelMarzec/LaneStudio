@@ -201,6 +201,7 @@ require __DIR__ . '/includes/head.php';
           <li>Hover a lane to see every route from it</li>
           <li>For cars, vans, lorries, buses, taxis and bicycles</li>
           <li>Follows turn arrows, connections and restrictions</li>
+          <li>Drawn into every lane it may use, easing across where roads widen</li>
           <li>Roads coloured by access for that vehicle</li>
         </ul>
       </article>
@@ -241,12 +242,14 @@ require __DIR__ . '/includes/head.php';
       </article>
 
       <article class="feature-card">
-        <div class="feature-icon"><?php icon_lanes(); ?></div>
-        <h3>Read the map</h3>
+        <div class="feature-icon"><?php icon_flag(); ?></div>
+        <h3>Read the map, report what's wrong</h3>
         <ul>
           <li>Map key explains every colour and symbol</li>
           <li>Walkthrough and Help show what's new over iD</li>
           <li>OpenStreetMap map fades in when zoomed out</li>
+          <li>Report pane sends drawing problems to GitHub, no account needed, and lists those already made</li>
+          <li>Link to lanes: <code>id=w123&amp;lane=1,2</code></li>
         </ul>
       </article>
     </div>

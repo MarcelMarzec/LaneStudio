@@ -14,6 +14,7 @@ import { setWhatsNewEnabled, whatsNewEnabled } from '../core/whats_new';
 import { laneStudioVersion } from '../version';
 import { laneStudioMark } from './logo';
 import { loadChangelog, showWhatsNew } from './whats_new';
+import { uiSectionReportSettings } from './pane_report';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -288,5 +289,5 @@ export function uiPaneLaneStudio(context: iD.Context) {
         .description(t.append('_lanes.settings.description'))
         .iconName('lanes-icon-pane')
         // (with iD's privacy setting, third-party icons, in place of iD's Preferences pane)
-        .sections([uiSectionLaneDisplay(context), uiSectionPrivacy(context), uiSectionLaneAbout(context)]);
+        .sections([uiSectionLaneDisplay(context), uiSectionPrivacy(context), uiSectionReportSettings(context), uiSectionLaneAbout(context)]);
 }

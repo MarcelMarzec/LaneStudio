@@ -161,6 +161,57 @@ export function joinInto(end: Vec2, tangent: Vec2, line: Vec2[]): Vec2[] {
     return found > 0 ? slicePolyline(line, reach * found / steps, total) : line;
 }
 
+/** How far along a line its point nearest `p` is */
+function nearestAlong(line: Vec2[], p: Vec2): number {
+    let best = { d: Infinity, s: 0 };
+    let walked = 0;
+    for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1], line[i]];
+        const seg: Vec2 = [b[0] - a[0], b[1] - a[1]];
+        const l = Math.hypot(seg[0], seg[1]);
+        const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * seg[0] + (p[1] - a[1]) * seg[1]) / (l * l))) : 0;
+        const d = Math.hypot(a[0] + seg[0] * t - p[0], a[1] + seg[1] * t - p[1]);
+        if (d < best.d) best = { d, s: walked + l * t };
+        walked += l;
+    }
+    return best.s;
+}
+
+/**
+ * Where a route carries straight on into a road whose lane starts beside the lane it leaves (a road gaining lanes,
+ * a lane added on one side) or a little behind its end, the route eases across into that lane over the length of a
+ * lane change, along the road, rather than stepping sideways at the node and folding back. `metre` is pixels to a
+ * metre. Null where the next lane begins well ahead (across a junction), which is joined by a curve as before.
+ */
+export function easeInto(end: Vec2, tangent: Vec2, line: Vec2[], metre: number): Vec2[] | null {
+    const total = polylineLength(line);
+    if (line.length < 2 || total <= 0) return null;
+    const start = pointAlong(line, 0).direction;
+    // the next lane starts ahead of the end by more than a metre or so: a gap across a junction
+    if ((line[0][0] - end[0]) * start[0] + (line[0][1] - end[1]) * start[1] > Math.max(metre * 1.5, 2)) return null;
+    // not heading the same way (a turn): joined by a curve
+    if (tangent[0] * start[0] + tangent[1] * start[1] < Math.cos(Math.PI / 12)) return null;
+    const from = Math.min(nearestAlong(line, end), total / 2);
+    const rest = slicePolyline(line, from, total);
+    const offset: Vec2 = [end[0] - rest[0][0], end[1] - rest[0][1]];
+    const sideways = Math.hypot(offset[0], offset[1]);
+    if (sideways < 0.5) return [end, ...rest.slice(1)];
+    // a lane change taper: about ten times as long as the step across, at least 12 m, within the road's first 80 %
+    const restLength = polylineLength(rest);
+    const taper = Math.min(restLength * 0.8, Math.max(sideways * 10, metre * 12));
+    const steps = Math.max(8, Math.ceil(taper / 6));
+    const eased: Vec2[] = [];
+    for (let i = 0; i <= steps; i++) {
+        const s = taper * i / steps;
+        const p = pointAlong(rest, s).point;
+        const keep = 1 - smooth(s / taper);
+        eased.push([p[0] + offset[0] * keep, p[1] + offset[1] * keep]);
+    }
+    // the rest of the road beyond the taper, as drawn
+    const after = slicePolyline(rest, taper, restLength);
+    return [...eased, ...after.slice(1)];
+}
+
 /** Whether a run is only along short links inside a junction (drawn as guide lines, not as a road) */
 function insideJunction(run: LaneRun, graph: iD.Graph, piecesByWay: Map<string, RoadPiece[]>, inner: Set<RoadPiece>): boolean {
     const way = graph.hasEntity(run.wayID) as osmWay | undefined;
@@ -173,14 +224,32 @@ function insideJunction(run: LaneRun, graph: iD.Graph, piecesByWay: Map<string, 
     return within.length > 0 && within.every(piece => inner.has(piece));
 }
 
+interface Heading {
+    point: Vec2;
+    tangent: Vec2;
+}
+
+/** Into a lane's line from where a route is (`from`): eased across where it carries straight on, else by a curve */
+function joinLine(from: Heading, line: Vec2[], metre: number): Vec2[] {
+    const eased = easeInto(from.point, from.tangent, line, metre);
+    if (eased) return eased;
+    const joined = joinInto(from.point, from.tangent, line);
+    return [...junctionRules.curve(from, { point: joined[0], tangent: direction(joined, false) }).slice(0, -1), ...joined];
+}
+
 /**
  * A whole route on screen: its runs, joined through each junction by a curve from lane to lane. A run only along
  * a junction's inner links (between the two halves of a dual carriageway) is left out, so the curve goes straight
- * from the lane driven in by to the lane driven out by, as the turn is driven, not via the links' middle.
+ * from the lane driven in by to the lane driven out by, as the turn is driven, not via the links' middle. Where the
+ * route may also be driven in other lanes along a stretch (two turn lanes side by side), a branch runs into each of
+ * them from where the route was, and on to where the route goes on from that stretch.
  */
 function routeLine(route: Route, graph: iD.Graph, piecesByWay: Map<string, RoadPiece[]>, project: (loc: Vec2) => Vec2,
-    inner: Set<RoadPiece>, visuals?: Map<string, WayVisual>): Vec2[] {
+    inner: Set<RoadPiece>, visuals?: Map<string, WayVisual>): { line: Vec2[]; branches: Vec2[][] } {
     let out: Vec2[] = [];
+    // where the route was before each run, and where its line starts along it
+    const before = new Map<number, Heading>();
+    const starts = new Map<number, Heading>();
     let lastLength = 0;
     // pixels to a metre here
     const first = graph.hasEntity(route.runs[0]?.wayID) as osmWay | undefined;
@@ -191,11 +260,20 @@ function routeLine(route: Route, graph: iD.Graph, piecesByWay: Map<string, RoadP
         let line = runLine(run, graph, piecesByWay, project, visuals);
         if (line.length < 2) return;
         const length = polylineLength(line);
+        if (out.length >= 2) before.set(i, { point: out[out.length - 1], tangent: direction(out, true) });
         if (out.length >= 2) {
             // lanes drawn right up to the node (the links of a junction with islands, a fork): a turn there rounds
             // the corner over the last few metres before it and the first after, as it is driven, rather than
             // running to the corner and turning on the spot
             const [end, tangent, start] = [out[out.length - 1], direction(out, true), direction(line, false)];
+            // straight on into lanes beside or just behind the lane left (where a road gains a lane): eased across
+            const eased = easeInto(end, tangent, line, metre);
+            if (eased) {
+                starts.set(i, { point: eased[0], tangent: direction(eased, false) });
+                out.push(...eased.slice(1));
+                lastLength = length;
+                return;
+            }
             const turn = Math.acos(Math.max(-1, Math.min(1, tangent[0] * start[0] + tangent[1] * start[1])));
             const gap = Math.hypot(line[0][0] - end[0], line[0][1] - end[1]);
             const cut = Math.min(lastLength / 2, length / 2, metre * 6 * Math.tan(Math.min(turn, 2) / 2));
@@ -209,10 +287,27 @@ function routeLine(route: Route, graph: iD.Graph, piecesByWay: Map<string, RoadP
                 { point: line[0], tangent: direction(line, false) });
             out.push(...join.slice(1, -1));
         }
+        starts.set(i, { point: line[0], tangent: direction(line, false) });
         out.push(...line);
         lastLength = length;
     });
-    return out;
+
+    const branches: Vec2[][] = [];
+    route.runs.forEach((run, i) => {
+        const from = before.get(i);
+        if (!run.also?.length || !from || !starts.has(i)) return;
+        // where the route goes on from: the next run drawn
+        const next = [...starts.keys()].filter(k => k > i).sort((a, b) => a - b)[0];
+        for (const lanes of run.also) {
+            const line = runLine({ ...run, ...lanes, also: undefined }, graph, piecesByWay, project, visuals);
+            if (line.length < 2) continue;
+            const branch = joinLine(from, line, metre);
+            const on = next !== undefined ? starts.get(next) : undefined;
+            if (on) branch.push(...junctionRules.curve({ point: branch[branch.length - 1], tangent: direction(branch, true) }, on).slice(1));
+            branches.push(branch);
+        }
+    });
+    return { line: out, branches };
 }
 
 const pathOf = (line: Vec2[]) => line.length < 2 ? '' : 'M' + line.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('L');
@@ -256,7 +351,8 @@ export function drawRoutes(group: Group, context: iD.Context, pieces: RoadPiece[
         for (const list of piecesByWay.values()) list.sort((a, b) => a.index - b.index);
 
         const { result } = found;
-        const lines = result.routes.map(route => routeLine(route, graph, piecesByWay, project, inner, visuals));
+        const drawn = result.routes.map(route => routeLine(route, graph, piecesByWay, project, inner, visuals));
+        const lines = drawn.map(d => d.line);
         // the lanes leading in, dashed, ending where the lane starts
         result.incoming.forEach((route, i) => {
             const line = runLine(route.runs[0], graph, piecesByWay, project, visuals);
@@ -271,6 +367,11 @@ export function drawRoutes(group: Group, context: iD.Context, pieces: RoadPiece[
         // each route under its colour, the last drawn first so route 1 is on top where they share a road
         for (let i = lines.length - 1; i >= 0; i--) {
             const colour = routeColours[i % routeColours.length];
+            // the other lanes it may be driven in, under it
+            drawn[i].branches.forEach((branch, b) => {
+                shapes.push({ key: `casing-${i}-${b}`, cls: 'route-casing', d: pathOf(branch) });
+                shapes.push({ key: `route-${i}-${b}`, cls: 'route-line', d: pathOf(branch), colour });
+            });
             shapes.push({ key: `casing-${i}`, cls: 'route-casing', d: pathOf(lines[i]) });
             shapes.push({ key: `route-${i}`, cls: 'route-line', d: pathOf(lines[i]), colour });
             shapes.push({ key: `head-${i}`, cls: 'route-head', d: arrowhead(lines[i], 11), colour });

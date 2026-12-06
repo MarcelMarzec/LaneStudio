@@ -9,7 +9,8 @@ import { utilRebind } from '../../util/rebind';
 
 /*
  * Lane Studio's walkthrough, in place of iD's (Help → Start the walkthrough): what is different from iD, on the
- * walkthrough's practice data (Three Rivers, Michigan). Chapters: Welcome, Lanes, Roadside, Tools, Start editing.
+ * walkthrough's practice data (Three Rivers, Michigan). Chapters: Welcome, Lanes, Roadside, Tools, Reporting, Start
+ * editing.
  * Each step points at a part of the screen with a short text; the first asks you to select the road, the rest go on
  * with OK. Nothing done in the walkthrough is saved.
  */
@@ -175,6 +176,39 @@ export function lanesIntroTools(context: iD.Context, reveal: Reveal): Chapter {
     ]);
 }
 
+/** Opens the Report pane (or, with `open` false, closes whatever pane is open) */
+function reportPane(context: iD.Context, open: boolean) {
+    const ui = context.ui() as any;
+    const pane = context.container().select('.map-pane.lanes-report-pane');
+    if (open && !pane.empty() && !pane.classed('shown')) ui.togglePanes(pane);
+    if (!open && !pane.empty() && pane.classed('shown')) ui.togglePanes();
+}
+
+/** The Report pane: what kind of problem, the features and lanes, what is wrong, sending it, and the reports made */
+export function lanesIntroReport(context: iD.Context, reveal: Reveal): Chapter {
+    const inPane = (selector: string) => () => target(`.map-pane.lanes-report-pane ${selector}`, '.map-pane.lanes-report-pane');
+    const chapter = chapterOf(context, reveal, 'report', [
+        { at: () => target('.map-pane-control.lanes-report-control'), key: 'report.button', before: () => {
+            context.enter(modeBrowse(context) as any);
+            reportPane(context, false);
+        } },
+        { at: inPane('.lanes-report-kind'), key: 'report.kind', before: () => reportPane(context, true) },
+        { at: inPane('.lanes-report-features'), key: 'report.features' },
+        { at: inPane('.form-field-lane-report-description'), key: 'report.description' },
+        { at: inPane('.lanes-report-actions'), key: 'report.send' },
+        { at: inPane('.lanes-report-existing'), key: 'report.list', before: () => {
+            const section = document.querySelector('.map-pane.lanes-report-pane .lanes-report-existing');
+            section?.scrollIntoView({ block: 'center' });
+        } }
+    ]);
+    const exit = chapter.exit;
+    chapter.exit = () => {
+        exit();
+        reportPane(context, false);
+    };
+    return chapter;
+}
+
 export function lanesIntroStartEditing(context: iD.Context, reveal: Reveal): Chapter {
     const dispatch = d3_dispatch('done', 'startEditing');
     let modal: any = null;
@@ -215,5 +249,6 @@ export const lanesIntroChapters = [
     { id: 'lanes-lanes', create: lanesIntroLanes },
     { id: 'lanes-roadside', create: lanesIntroRoadside },
     { id: 'lanes-tools', create: lanesIntroTools },
+    { id: 'lanes-report', create: lanesIntroReport },
     { id: 'lanes-start', create: lanesIntroStartEditing }
 ];

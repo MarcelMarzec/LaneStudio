@@ -50,7 +50,11 @@ export function uiIntroSetChapters(chapters) {
 }
 
 
-export function uiIntro(context) {
+/**
+ * The walkthrough; `options.chapter` opens it at that chapter (an id in the flow) rather than the first, as an app
+ * built on iD does to show a chapter that is new (e.g. Lane Studio's Reporting)
+ */
+export function uiIntro(context, options) {
   const INTRO_IMAGERY = 'Bing';
   let _introGraph = {};
   let _currChapter;
@@ -214,7 +218,8 @@ export function uiIntro(context) {
       .attr('class', 'status')
       .call(svgIcon((localizer.textDirection() === 'rtl' ? '#iD-icon-backward' : '#iD-icon-forward'), 'inline'));
 
-    enterChapter(null, chapters[0]);
+    const startAt = options && options.chapter ? flow.indexOf(options.chapter) : 0;
+    enterChapter(null, chapters[Math.max(0, startAt)]);
 
 
     function enterChapter(d3_event, newChapter) {

@@ -4,7 +4,11 @@ Everyone involved follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting issues
 
-Open an issue at https://github.com/MarcelMarzec/LaneStudio/issues with:
+Something drawn or routed wrongly: use the editor's **Report** pane (`K`), which sends the features, their lanes and a
+link to the map, and lists what is already reported ([Reporting](guide/Reporting.md)). Its issues are labelled
+`rendering`.
+
+Anything else, open an issue at https://github.com/MarcelMarzec/LaneStudio/issues with:
 
 - **Where**: the map URL (`#map=zoom/lat/lon`) or the OSM ids (`w123`, `n456`);
 - **What you expected and what you saw**: a screenshot, ideally marked up;

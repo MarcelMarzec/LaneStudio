@@ -9,7 +9,7 @@ The project's code and issues are at [https://github.com/MarcelMarzec/LaneStudio
 
 ### The website and source code
 
-The Lane Studio editor runs entirely in your browser: it has no accounts or server of its own. The web server that hosts it keeps ordinary access logs (such as your
+The Lane Studio editor runs in your browser: it has no accounts, and its server receives only the reports you choose to send from the Report pane ([Reports](#reports)). The web server that hosts it keeps ordinary access logs (such as your
 IP address, the pages and files requested, and your browser's user agent), which are used only to keep
 the site running. The pages describing Lane Studio at lanestudio.marcelmarzec.com load their
 typefaces from Google Fonts, so Google receives your IP address when one of them opens, under
@@ -27,7 +27,7 @@ use the [contact form](https://marcelmarzec.com/contact). If you interact with t
 Lane Studio does not set tracking cookies and does not collect analytics. It stores some information
 in your browser's local storage so you don't have to re-enter it: your settings (such as lane opacity and lane width,
 the map layers shown, whether the what's new menu is shown, whether Lane Studio's sections (Look ahead,
-Roundabout, the Map key's sections) and each side's parking and cycle lane details are folded away, whether land use, brand logos and the OpenStreetMap map when zoomed out are shown, and the speed unit chosen), the Lane Studio version you last used
+Roundabout, the Map key's sections) and each side's parking and cycle lane details are folded away, whether land use, brand logos and the OpenStreetMap map when zoomed out are shown, the speed unit chosen, and the GitHub username you give for reports and whether to be named on them), whether the Report pane's walkthrough has been offered, the Lane Studio version you last used
 (so the what's new menu shows only what changed since) and edits you have not saved yet, under keys
 starting with `lanes_`, and
 your OpenStreetMap login token, under a key named after the OpenStreetMap server. This stays on your
@@ -50,6 +50,26 @@ changesets you had made before (`changesets_count`), any warnings you saved with
 through iD's walkthrough. See [modules/ui/commit.js](../modules/ui/commit.js) for details. The
 [OSMF privacy policy](https://wiki.osmfoundation.org/wiki/Privacy_Policy) governs this data in the
 OpenStreetMap database.
+
+### Reports
+
+The Report pane sends a report only when you press **Send report**. It goes to the server at
+lanestudio.marcelmarzec.com, which opens it as a public issue on GitHub (labelled `rendering`), or emails it to
+rendering@lanestudio.marcelmarzec.com. A report holds what you wrote, the kind of problem, the features and lanes you
+added, a link to the map where you were, the Lane Studio version, the imagery shown, and your browser's name, version
+and operating system. It carries your GitHub username, so GitHub tells you when it changes, only if you gave one in the
+Lane Studio pane and ticked **Name me on the reports I send**; otherwise it carries no name. Issues on GitHub are
+public, under [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+To stop a flood of reports, the server counts the reports sent from each address in the day, kept as a hash of the IP
+address with a random salt (never the address itself); the salt and the counts are deleted when the day changes. The
+web server's access log records the request, as it does any page.
+
+**Open it on GitHub yourself** opens GitHub's form in your browser, to send from your own account; **Email it** opens
+your own mail app. Nothing is sent until you send it there.
+
+While the Report pane is open, your browser reads the reports already made from GitHub's API (api.github.com), at most
+every ten minutes, so GitHub receives your IP address; nothing else about you is sent with it.
 
 ### Background imagery and other third-party services
 
@@ -98,6 +118,7 @@ law, or want to ask about it, open an issue at
 
 ### Changelog
 
+* _2026-Dec-06_ - Reports sent from the Report pane go to Lane Studio's server and become public GitHub issues (or emails), with what is listed under Reports; the server keeps a salted hash of the sender's IP address for a day to limit reports. The pane reads the reports already made from GitHub's API. The GitHub username for reports, whether to be named on them, and whether the Report pane's walkthrough was offered are stored with your settings.
 * _2026-Dec-06_ - The lane width chosen in the Lane Studio pane (0.5× to 1.5×) is stored with your settings.
 * _2026-Nov-28_ - The speed unit chosen in the Lane Studio pane (automatic, mph or km/h) is stored with your settings.
 * _2026-Nov-21_ - Below zoom 16, the standard OpenStreetMap map's tiles are loaded from tile.openstreetmap.org; whether this is turned off is stored with your settings.

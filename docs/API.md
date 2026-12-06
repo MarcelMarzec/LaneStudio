@@ -21,6 +21,7 @@ The `lanes.js` (or `lanes.min.js`) bundle defines `LaneStudio` and `iD`. `lanes.
 | `LaneStudio.init(container, options)` | Boots iD with Lane Studio and returns the iD context |
 | `options.assetPath` | Where `dist/` is served, relative to the page (default `'dist/'`). The what's new menu reads `lanes-changelog.md` from it |
 | `options.locatorOverlay` | A tile URL (`{zoom}`, `{x}`, `{y}`) for roads shown below zoom 16, in place of iD's Locator Overlay (Mapbox doesn't serve it to Lane Studio); `options.locatorOverlayCredit` credits it |
+| `options.reportUrl` | Where the Report pane posts reports (`LanesWebsite/report.php`, [Reports](develop/Reports.md)). Default: `/report` on lanestudio.marcelmarzec.com, none elsewhere, where the pane opens GitHub's issue form filled in instead; `null` for none |
 | `LaneStudio.version` | The version in the footer and in `created_by=LaneStudio <version>` |
 
 Serve `land.html` next to the page (logins return to it). Preferences and unsaved edits are stored under a `lanes_`
@@ -34,6 +35,7 @@ In the hash: `#map=19/52.9740/-0.0276&background=EsriWorldImagery`, percent-enco
 | --- | --- | --- |
 | `map` | `zoom/latitude/longitude` | `map=20.00/38.90085/-77.02271` |
 | `id` | Selects a feature (`n123`, `w123`, `r123`, `note/1`) and centres on it | `id=n1207480649` |
+| `lane` | With `id` of one way: selects its lanes, numbered from 1 left to right looking along the way as drawn (as in **Lanes along the road**); kept up to date as lanes are picked, and left out for the whole way | `id=w108897351&lane=1,2` |
 | `background` | An imagery id from iD's list, or `custom:<tile url>` | `background=custom:https://tile.openstreetmap.org/{zoom}/{x}/{y}.png` |
 | `offset` | Imagery offset in metres, `east,north` | `offset=-10,5` |
 | `disable_features` | Hides features: `points`, `traffic_roads`, `service_roads`, `paths`, `buildings`, `building_parts`, `indoor`, `landuse`, `boundaries`, `water`, `rail`, `pistes`, `aerialways`, `power`, `past_future`, `others` | `disable_features=water,boundaries` |

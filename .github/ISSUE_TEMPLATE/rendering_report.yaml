@@ -1,0 +1,61 @@
+name: 'Lane Studio: Rendering report'
+description: A road, junction or anything else drawn or routed wrongly. Easiest from the Report pane in the editor, which fills this in.
+title: 'Drawn wrong: '
+labels: ['rendering']
+assignees: ['MarcelMarzec']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this! The **Report** pane in Lane Studio (the flag button on the right, `K`) fills
+        this form in with the features, their lanes and a link to the map. Please check the reports already open
+        there first.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem?
+      options:
+        - Tagged right, drawn wrong
+        - Tagged wrong, drawn wrong
+        - Tags Lane Studio doesn't draw yet
+        - Drawing suggestion
+        - Routes or lane connections wrong
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: features
+    attributes:
+      label: Features
+      description: The ways, nodes or lanes involved, as `w123`, `n123` or `w123 lanes 1,2` (lanes counted from 1, left to right along the way), one a line.
+      placeholder: "- w108897351 lanes 1,2"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What is wrong?
+      description: What you see, and where.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should it look like?
+      description: How it is on the ground, or how it should be drawn.
+    validations:
+      required: false
+  - type: textarea
+    id: links
+    attributes:
+      label: Photos and links
+      description: Street-level photos, wiki pages, screenshots (paste or drop them here).
+    validations:
+      required: false
+  - type: textarea
+    id: details
+    attributes:
+      label: Sent with the report
+      description: The map link (the browser's address in Lane Studio), version (bottom right of the map), imagery and browser.
+    validations:
+      required: false

@@ -43,11 +43,19 @@ en:
       key: "The Map key (G) explains every colour, line and symbol on the map."
       settings: "The Lane Studio pane (P) sets lane opacity, hides iD's lines under lanes, land use and brand logos, turns off the OpenStreetMap map shown when zoomed out, holds the privacy setting, shows what's new and links to the wiki page and forum post. Wireframe (W) hides lane surfaces; Shift+W hides iD's lines under lanes."
       checks: "The Issues pane checks lane tags as you edit: lane counts, widths, unmarked bus lanes, old values, turns into dead ends, construction tagging mistakes."
+    report:
+      title: Reporting
+      button: "Something drawn or routed wrongly? The Report pane (K) sends it straight to Lane Studio's developer."
+      kind: "First, what kind of problem it is. If the tags are right, don't change them to make the drawing look right: report the drawing."
+      features: "Select the roads, points or lanes it is about on the map, then add them here. Lanes are sent as in the address: id=w123&lane=1,2."
+      description: "Say what is wrong and how it should look, with photos or links if you have them."
+      send: "Send it: it becomes an issue on GitHub that anyone can follow, with a link to the map. Add your GitHub username in the Lane Studio settings to be told when it changes."
+      list: "Reports already made for what is in view or selected are listed here, open or fixed: check them before sending."
     start:
       title: Start editing
       help: "Help (H) has Lane Studio's pages first, then iD's. The full guide is on the wiki."
       save: "Save uploads your edits to OpenStreetMap as a changeset tagged created_by=LaneStudio, as in iD."
-      rules: "Map what is on the ground, from survey or imagery you may use. Don't change correct tags to make the drawing look right: if the tags are right and the drawing is wrong, report it."
+      rules: "Map what is on the ground, from survey or imagery you may use. Don't change correct tags to make the drawing look right: if the tags are right and the drawing is wrong, report it in the Report pane (K)."
       start: Start mapping!
   help:
     lane_studio:
@@ -58,7 +66,7 @@ en:
         - **Roads drawn lane by lane** at their real width over the imagery (from zoom 17; editing from zoom 18).
         - The **Lanes** section in the sidebar, and road fields among iD's (number of lanes, centre line, speed limits, pavements, cycleways, hard shoulders, parking).
         - **Tools** in the top bar: Routing, Speed Limit and Connectivity.
-        - The **Lane Studio** pane (`P`) for settings and the **Map key** pane (`G`).
+        - The **Lane Studio** pane (`P`) for settings, the **Map key** pane (`G`), and the **Report** pane (`K`) to report drawing problems.
         - **Zoomed out** too far to edit (below zoom 16), the OpenStreetMap map fades in over the imagery.
         - **Checks** of lane tags in the Issues pane.
 
@@ -87,7 +95,20 @@ en:
         - **Speed Limit**: lanes coloured by their limit, roads without one in red. Pick a limit (`1` to `7`), click a road to set it, shift-click a lane.
         - **Connectivity**: every lane connection through junctions, blue where Lane Studio works it out, orange where a `type=connectivity` relation declares it, dashed where a lane change is needed. Click a lane, then click the lanes it leads into to connect or disconnect them; shift-click for a lane change. The panel lists the lane's connections and checks the relations in view.
         - **Map key** (`G`): what every colour, line and symbol means.
+        - **Report** (`K`): send a drawing problem to Lane Studio's developer, and see what is already reported.
         - Esc leaves a tool.
+    report:
+      title: Reporting a problem
+      text: |
+        If the tags are right but the drawing or routes are wrong, report it rather than changing the tags. Open the **Report** pane (`K`, the flag on the right):
+
+        - Pick **what kind of problem** it is: tagged right but drawn wrong, tags wrong too, tags not drawn yet, a suggestion, or routes.
+        - **Add the features**: select roads, points or lanes on the map, then *Add*. Lanes are sent as in the address, `id=w123&lane=1,2`.
+        - Say **what is wrong** and how it should look; add photos or links.
+        - **Send report**: it becomes an issue on GitHub, with a link to the map, the version, the imagery and your browser. *Open it on GitHub yourself* or *Email it* work too.
+        - **Reports** lists those already made for what is in view or selected, open or fixed: check before sending.
+
+        To be told when your report changes, add your GitHub username under *Reports* in the Lane Studio settings (`P`) and tick *Name me*.
     drawing:
       title: What is drawn
       text: |
@@ -985,6 +1006,86 @@ en:
     contact: Contact and feedback
     forum: OpenStreetMap forum post
     wiki: OpenStreetMap wiki page
+  report:
+    title: Report
+    pane_description: Report a drawing problem
+    key: K
+    new: New report
+    intro: "Something drawn or routed wrongly? Pick what kind of problem it is, add what it is about from the map and say what is wrong. It goes to Lane Studio's developer as an issue on GitHub, which anyone can follow."
+    kind: What kind of problem?
+    kinds:
+      drawn_wrong:
+        title: Tagged right, drawn wrong
+        tip: The tags match what is on the ground, but Lane Studio draws it wrongly.
+      tags_wrong:
+        title: Tagged wrong, drawn wrong
+        tip: It is drawn wrongly and the tags look wrong too, and you are not sure how to tag it.
+      not_drawn:
+        title: Tags Lane Studio doesn't draw yet
+        tip: The tags are on the wiki (or newly agreed), but Lane Studio doesn't draw or read them.
+      suggestion:
+        title: Drawing suggestion
+        tip: An idea for drawing something more clearly or more like it is on the ground.
+      routing:
+        title: Routes or lane connections wrong
+        tip: The Routing or Connectivity tool sends traffic the wrong way, or misses a way it can go.
+      other:
+        title: Something else
+        tip: Anything else about how Lane Studio draws the map.
+    features: Features
+    no_features: "Select the roads, points or lanes it is about on the map, then add them here."
+    add_one: "Add {feature}"
+    add_many: "Add the {n} selected features"
+    add_none: Select features or lanes on the map to add them
+    show: Show on the map
+    already: "Already reported (add to it on GitHub rather than sending it again):"
+    description: What is wrong?
+    description_placeholder: What you see, and where
+    expected: What should it look like?
+    expected_placeholder: How it is on the ground, or how it should be drawn
+    links: Photos and links
+    links_placeholder: Street-level photos, wiki pages
+    sent_with: "Sent with it:"
+    sent:
+      map: A link to the map here, with the first feature selected
+      version: Lane Studio's version
+      imagery: The imagery shown
+      browser: Your browser
+      github: "Your GitHub username, @{name}, so GitHub tells you when it changes (Lane Studio settings)"
+      anonymous: "Not your name: to be told when it changes, add your GitHub username in the Lane Studio settings"
+    send: Send report
+    send_github: Open the report on GitHub
+    sending: Sending…
+    or_github: Open it on GitHub yourself
+    or_email: Email it
+    sent_ok: "Sent: thank you! Follow it on GitHub:"
+    emailed: "Sent by email: thank you!"
+    failed: "The report could not be sent from here. Open it on GitHub yourself, or email it."
+    missing_kind: Pick what kind of problem it is.
+    missing_description: Say what is wrong, in a sentence or two.
+    list: Reports
+    loading: Reading the reports from GitHub…
+    load_failed: The reports could not be read from GitHub.
+    in_view: "Reports for what is in view:"
+    for_selection: "Reports for the selection:"
+    none_in_view: Nothing reported in view.
+    none_selection: Nothing reported for the selection.
+    open: Open
+    fixed: Fixed
+    show_fixed: Show fixed reports
+    refresh: Refresh
+    all: All reports on GitHub
+    settings:
+      title: Reports
+      github: GitHub username
+      github_placeholder: your-username
+      mention: Name me on the reports I send
+      note: "Your username is added to each report you send, so GitHub tells you when it changes. Left blank or unticked, reports are sent without your name."
+    new_feature:
+      title: "New: report drawing problems"
+      text: "Lane Studio has a Report pane (the flag on the right, K): send a road, junction or anything drawn or routed wrongly straight to its developer, with the lanes it is about, and see what is already reported. The walkthrough's new chapter shows how in a minute."
+      show: Show me how
+      later: Not now
   zoomed_out:
     name: OpenStreetMap (zoomed out)
   whats_new:

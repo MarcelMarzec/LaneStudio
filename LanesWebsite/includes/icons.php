@@ -79,6 +79,10 @@ function icon_connectivity(): void { ?>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21v-5.5c0-3-2-5-4-7"/><path d="M7 15.5c0-3 2.5-5.5 5-7"/><path d="M17 21v-5.5c0-3 2-5 4-7"/><path d="m2 4 1 4.5 4-1.5"/><path d="m11 4 1 4.5 4-1.5"/><path d="m21 4-1 4.5-4-1.5"/></svg>
 <?php }
 
+function icon_flag(): void { ?>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>
+<?php }
+
 function icon_code(): void { ?>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 18-6-6 6-6"/><path d="m16 6 6 6-6 6"/></svg>
 <?php }
