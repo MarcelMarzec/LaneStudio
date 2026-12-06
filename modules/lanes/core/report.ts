@@ -2,8 +2,9 @@ import { laneStudioRepository, laneStudioVersion } from '../version';
 
 /**
  * Rendering reports: a road, junction or anything else Lane Studio draws or routes wrongly, sent from the Report pane
- * as an issue on GitHub (labelled `rendering`, assigned to Lane Studio's developer), or by email where it can't be.
- * The pure parts are here: the report's text, the links that send it, and reading the features back out of an issue.
+ * to the website, which opens it as an issue on GitHub (labelled `rendering`, assigned to Lane Studio's developer and
+ * the reporter). The pure parts are here: the report's text, its features, GitHub's form as a fallback, and reading the
+ * features back out of an issue.
  */
 
 /** What kind of problem it is, in the order the pane offers them */
@@ -41,7 +42,10 @@ export interface Report {
     mapLink: string;
     imagery: string;
     browser: string;
-    /** the reporter's GitHub username, only when they agreed to be named (Lane Studio settings) */
+    /**
+     * the reporter's GitHub username, written into the text as `Reported by` (the editor leaves it out: the website adds
+     * it once GitHub knows the name)
+     */
     github?: string;
 }
 
@@ -49,9 +53,25 @@ export interface Report {
 export const reportRepo = laneStudioRepository.replace('https://github.com/', '');
 export const reportLabel = 'rendering';
 export const reportTemplate = 'rendering_report.yaml';
-export const reportEmail = 'rendering@lanestudio.marcelmarzec.com';
 /** GitHub's limit on a page address is about 8 000 characters: a prefilled form is kept under it */
 const maxUrl = 7500;
+
+/**
+ * The features with one more added: a way already there gets the new lanes too (lanes 3, then lane 1: lanes 1,3), and
+ * a way with no lanes picked stands for the whole way, which covers its lanes
+ */
+export function addFeature(features: ReportFeature[], feature: ReportFeature): ReportFeature[] {
+    const k = features.findIndex(f => f.id === feature.id);
+    if (k < 0) return [...features, feature];
+    const old = features[k];
+    const lanes = !old.lanes.length || !feature.lanes.length ? [] : [...new Set([...old.lanes, ...feature.lanes])].sort((a, b) => a - b);
+    return features.map((f, i) => (i === k ? { ...feature, label: feature.label || old.label, lanes } : f));
+}
+
+/** Whether the features already hold this one: the way, or all its lanes */
+export function holdsFeature(features: Pick<ReportFeature, 'id' | 'lanes'>[], feature: Pick<ReportFeature, 'id' | 'lanes'>): boolean {
+    return features.some(f => f.id === feature.id && (!f.lanes.length || (feature.lanes.length > 0 && feature.lanes.every(n => f.lanes.includes(n)))));
+}
 
 /** `w108897351 lanes 1,2`, or the id alone */
 export function featureText(feature: Pick<ReportFeature, 'id' | 'lanes'>): string {
@@ -145,13 +165,6 @@ export function githubIssueUrl(report: Report, kindName: string, page: string): 
     }
     return url;
 }
-
-/** An email with the report, for someone without GitHub (opens their mail app) */
-export function mailtoUrl(report: Report, kindName: string, page: string): string {
-    const body = reportBody(report, kindName, page).replace(/^### /gm, '');
-    return `mailto:${reportEmail}?subject=${encodeURIComponent(reportTitle(report, kindName))}&body=${encodeURIComponent(body)}`;
-}
-
 
 /** A report already on GitHub, as the pane lists it */
 export interface ExistingReport {

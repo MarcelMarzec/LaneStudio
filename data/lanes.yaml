@@ -16,6 +16,7 @@ en:
     start: Start mapping
     walkthrough: Take the walkthrough
   intro:
+    skip: Skip
     welcome:
       title: Welcome
       welcome: "Welcome to Lane Studio! This walkthrough shows what Lane Studio adds to the iD editor: roads drawn lane by lane, lane editing, the roadside and the tools."
@@ -41,7 +42,7 @@ en:
       speed: "Speed Limit colours every lane by its limit, with roads missing one in red. Pick a limit and click roads to set it."
       connectivity: "Connectivity draws every lane connection through junctions: blue where Lane Studio works it out, orange where a relation declares it. Click a lane, then the lanes it leads into."
       key: "The Map key (G) explains every colour, line and symbol on the map."
-      settings: "The Lane Studio pane (P) sets lane opacity, hides iD's lines under lanes, land use and brand logos, turns off the OpenStreetMap map shown when zoomed out, holds the privacy setting, shows what's new and links to the wiki page and forum post. Wireframe (W) hides lane surfaces; Shift+W hides iD's lines under lanes."
+      settings: "The Lane Studio pane (P) sets lane opacity, hides iD's lines under lanes, land use and brand logos, turns off the OpenStreetMap map shown when zoomed out, holds the privacy setting and your GitHub username for reports, shows what's new and links to the wiki page and forum post. Wireframe (W) hides lane surfaces; Shift+W hides iD's lines under lanes."
       checks: "The Issues pane checks lane tags as you edit: lane counts, widths, unmarked bus lanes, old values, turns into dead ends, construction tagging mistakes."
     report:
       title: Reporting
@@ -49,8 +50,9 @@ en:
       kind: "First, what kind of problem it is. If the tags are right, don't change them to make the drawing look right: report the drawing."
       features: "Select the roads, points or lanes it is about on the map, then add them here. Lanes are sent as in the address: id=w123&lane=1,2."
       description: "Say what is wrong and how it should look, with photos or links if you have them."
-      send: "Send it: it becomes an issue on GitHub that anyone can follow, with a link to the map. Add your GitHub username in the Lane Studio settings to be told when it changes."
-      list: "Reports already made for what is in view or selected are listed here, open or fixed: check them before sending."
+      send: "Send it: it becomes an issue on GitHub that anyone can follow, with a link to the map. While this pane is open, what you add is outlined in red on the map."
+      list: "Reports already made for what is in view or selected are listed here, open or fixed: check them before sending. They are pinned on the map too, with a tools icon."
+      username: "Add your GitHub username here, so the reports you send are assigned to you and GitHub tells you when they change. Skip sends them without your name. **Type it, then click OK.**"
     start:
       title: Start editing
       help: "Help (H) has Lane Studio's pages first, then iD's. The full guide is on the wiki."
@@ -105,10 +107,10 @@ en:
         - Pick **what kind of problem** it is: tagged right but drawn wrong, tags wrong too, tags not drawn yet, a suggestion, or routes.
         - **Add the features**: select roads, points or lanes on the map, then *Add*. Lanes are sent as in the address, `id=w123&lane=1,2`.
         - Say **what is wrong** and how it should look; add photos or links.
-        - **Send report**: it becomes an issue on GitHub, with a link to the map, the version, the imagery and your browser. *Open it on GitHub yourself* or *Email it* work too.
-        - **Reports** lists those already made for what is in view or selected, open or fixed: check before sending.
+        - **Send report**: it becomes an issue on GitHub, with a link to the map, the version, the imagery and your browser. While the pane is open, what you add is outlined in red on the map.
+        - **Reports** lists those already made for what is in view or selected, open or fixed: check before sending. They are pinned on the map with a tools icon (a tick once fixed); click one to open it here.
 
-        To be told when your report changes, add your GitHub username under *Reports* in the Lane Studio settings (`P`) and tick *Name me*.
+        Add your GitHub username under *Reports* in the Lane Studio settings (`P`): the reports you send are assigned to you, and GitHub tells you when they change. The same place turns the pins on the map off.
     drawing:
       title: What is drawn
       text: |
@@ -1051,16 +1053,22 @@ en:
       version: Lane Studio's version
       imagery: The imagery shown
       browser: Your browser
-      github: "Your GitHub username, @{name}, so GitHub tells you when it changes (Lane Studio settings)"
-      anonymous: "Not your name: to be told when it changes, add your GitHub username in the Lane Studio settings"
+      github: "Your GitHub username, @{name}: the report is assigned to you, so GitHub tells you when it changes (Lane Studio settings)"
+      anonymous: "Not your name: add your GitHub username in the Lane Studio settings to be assigned to it"
     send: Send report
     send_github: Open the report on GitHub
     sending: Sending…
     or_github: Open it on GitHub yourself
-    or_email: Email it
     sent_ok: "Sent: thank you! Follow it on GitHub:"
-    emailed: "Sent by email: thank you!"
-    failed: "The report could not be sent from here. Open it on GitHub yourself, or email it."
+    sent_assigned: "It is assigned to you, @{name}, so GitHub tells you when it changes."
+    sent_named: "It names you, @{name}, so GitHub tells you when it changes. (GitHub only assigns people with access to Lane Studio's repository.)"
+    sent_unknown: "GitHub doesn't know the username @{name}, so it was sent without it: check it in the Lane Studio settings."
+    failed: "The report could not be sent from here. Open it on GitHub yourself instead."
+    no_name:
+      text: "There is no GitHub username in the Lane Studio settings. Add yours to be assigned to the report and told when it changes, or send it without your name."
+      invalid: "That isn't a GitHub username: letters, numbers and single hyphens, up to 39 of them."
+      add: Add and send
+      skip: Send without
     missing_kind: Pick what kind of problem it is.
     missing_description: Say what is wrong, in a sentence or two.
     list: Reports
@@ -1079,8 +1087,8 @@ en:
       title: Reports
       github: GitHub username
       github_placeholder: your-username
-      mention: Name me on the reports I send
-      note: "Your username is added to each report you send, so GitHub tells you when it changes. Left blank or unticked, reports are sent without your name."
+      note: "The reports you send are assigned to this GitHub account (or name it, where GitHub can't assign it), so GitHub tells you when they change. Left blank, reports are sent without your name."
+      on_map: Show reports on the map
     new_feature:
       title: "New: report drawing problems"
       text: "Lane Studio has a Report pane (the flag on the right, K): send a road, junction or anything drawn or routed wrongly straight to its developer, with the lanes it is about, and see what is already reported. The walkthrough's new chapter shows how in a minute."

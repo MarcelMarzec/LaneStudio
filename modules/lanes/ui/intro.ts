@@ -6,13 +6,17 @@ import { modeSelect } from '../../modes/select';
 import { helpHtml } from '../../ui/intro/helper';
 import { uiModal } from '../../ui/modal';
 import { utilRebind } from '../../util/rebind';
+import { setReportGithubName } from '../core/lane_reports';
+import { validGithubName } from '../core/report';
+import { scrollIntoPane } from './pane_report';
 
 /*
  * Lane Studio's walkthrough, in place of iD's (Help → Start the walkthrough): what is different from iD, on the
  * walkthrough's practice data (Three Rivers, Michigan). Chapters: Welcome, Lanes, Roadside, Tools, Reporting, Start
  * editing.
  * Each step points at a part of the screen with a short text; the first asks you to select the road, the rest go on
- * with OK. Nothing done in the walkthrough is saved.
+ * with OK. Nothing done in the walkthrough is saved, but for the GitHub username asked for at the end of Reporting
+ * (which can be skipped).
  */
 
 type Box = { top: number; left: number; width: number; height: number; right: number; bottom: number };
@@ -43,6 +47,7 @@ const mainStreet = 'w228';
 const mainStreetAt: [number, number] = [-85.634622, 41.946179];
 
 const ok = () => localizer.t_html('intro.ok');
+const skip = () => localizer.t_html('_lanes.intro.skip');
 const text = (key: string, replacements?: Record<string, string>) => helpHtml(`_lanes.intro.${key}`, replacements);
 
 /**
@@ -85,7 +90,11 @@ function bringIntoView(context: iD.Context, selector: string) {
 
 /** A chapter made of steps, each pointing at a part of the screen with an OK button to the next; the last says done */
 function chapterOf(context: iD.Context, reveal: Reveal, id: string,
-    steps: { at: () => string; key: string; before?: () => void; prepare?: () => void; vars?: () => Record<string, string> }[],
+    steps: { at: () => string; key: string; before?: () => void; prepare?: () => void; vars?: () => Record<string, string>;
+        /** run by OK (not by Skip) */
+        done?: () => void;
+        /** a Skip button beside OK, which goes on without `done` */
+        skippable?: boolean }[],
     first?: (next: () => void) => void): Chapter {
     const dispatch = d3_dispatch('done');
     let timer = 0;
@@ -104,8 +113,21 @@ function chapterOf(context: iD.Context, reveal: Reveal, id: string,
                 window.clearTimeout(timer);
                 timer = window.setTimeout(() => {
                     step.prepare?.();
-                    timer = window.setTimeout(() => reveal(step.at(), text(step.key, step.vars?.()),
-                        { buttonText: ok(), buttonCallback: () => show(i + 1) }), step.prepare ? 300 : 0);
+                    timer = window.setTimeout(() => {
+                        reveal(step.at(), text(step.key, step.vars?.()), { buttonText: ok(), buttonCallback: () => {
+                            step.done?.();
+                            show(i + 1);
+                        } });
+                        if (step.skippable) {
+                            context.container().select('.curtain-tooltip .button-section').classed('lanes-intro-skippable', true).append('button')
+                                .attr('class', 'button lanes-intro-skip')
+                                .html(skip())
+                                .on('click', (event: MouseEvent) => {
+                                    event.preventDefault();
+                                    show(i + 1);
+                                });
+                        }
+                    }, step.prepare ? 300 : 0);
                 }, 250);
             };
             if (first) first(() => show(0));
@@ -184,7 +206,29 @@ function reportPane(context: iD.Context, open: boolean) {
     if (!open && !pane.empty() && pane.classed('shown')) ui.togglePanes();
 }
 
-/** The Report pane: what kind of problem, the features and lanes, what is wrong, sending it, and the reports made */
+/** Opens the Lane Studio pane at its Reports settings (or, with `open` false, closes it) */
+function reportSettings(context: iD.Context, open: boolean) {
+    const ui = context.ui() as any;
+    const pane = context.container().select('.map-pane.lane-studio-pane');
+    if (pane.empty()) return;
+    if (open !== pane.classed('shown')) ui.togglePanes(open ? pane : undefined);
+    if (!open) return;
+    const toggle = document.querySelector<HTMLElement>('.map-pane.lane-studio-pane summary.hide-toggle-lanes_report_settings');
+    if (toggle && !toggle.classList.contains('expanded')) toggle.click();
+    scrollIntoPane(document.querySelector('.map-pane.lane-studio-pane .section-lanes-report-settings'));
+}
+
+/** The GitHub username typed in the Reports settings, kept (the field keeps it too, once it loses focus) */
+function keepTypedName() {
+    const input = document.querySelector<HTMLInputElement>('.map-pane.lane-studio-pane .lanes-report-github-name');
+    const name = validGithubName(input?.value);
+    if (name) setReportGithubName(name);
+}
+
+/**
+ * The Report pane: what kind of problem, the features and lanes, what is wrong, sending it, and the reports made; then
+ * the GitHub username in the Lane Studio settings, to be assigned to the reports sent (or Skip)
+ */
 export function lanesIntroReport(context: iD.Context, reveal: Reveal): Chapter {
     const inPane = (selector: string) => () => target(`.map-pane.lanes-report-pane ${selector}`, '.map-pane.lanes-report-pane');
     const chapter = chapterOf(context, reveal, 'report', [
@@ -197,14 +241,16 @@ export function lanesIntroReport(context: iD.Context, reveal: Reveal): Chapter {
         { at: inPane('.form-field-lane-report-description'), key: 'report.description' },
         { at: inPane('.lanes-report-actions'), key: 'report.send' },
         { at: inPane('.lanes-report-existing'), key: 'report.list', before: () => {
-            const section = document.querySelector('.map-pane.lanes-report-pane .lanes-report-existing');
-            section?.scrollIntoView({ block: 'center' });
-        } }
+            scrollIntoPane(document.querySelector('.map-pane.lanes-report-pane .lanes-report-existing'));
+        } },
+        { at: () => target('.map-pane.lane-studio-pane .section-lanes-report-settings', '.map-pane.lane-studio-pane'), key: 'report.username',
+            before: () => reportSettings(context, true), done: keepTypedName, skippable: true }
     ]);
     const exit = chapter.exit;
     chapter.exit = () => {
         exit();
         reportPane(context, false);
+        reportSettings(context, false);
     };
     return chapter;
 }

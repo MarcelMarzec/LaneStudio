@@ -1,21 +1,18 @@
 import { select as d3_select } from 'd3-selection';
 
 import { t } from '../../core/localizer';
-import { prefs } from '../../core/preferences';
 import type { EntityId } from '../../osm';
-import type { osmWay } from '../../osm/way';
-import { presetManager } from '../../presets';
 import { svgIcon } from '../../svg/icon';
 import { uiPane } from '../../ui/pane';
 import { uiSection } from '../../ui/section';
 import { uiTooltip } from '../../ui/tooltip';
-import { utilDetect } from '../../util/detect';
-import { utilDisplayLabel } from '../../util/utilDisplayLabel';
-import { laneNumbers, showFeature } from '../core/lane_hash';
+import { showFeature } from '../core/lane_hash';
+import { laneReports, reportEndpoint, reportGithubName, reportsOnMap, setReportGithubName, type LaneReports, type ReportStatus } from '../core/lane_reports';
+import { prefs } from '../../core/preferences';
 import { laneState } from '../core/lane_state';
 import {
-    featureText, githubIssueUrl, mailtoUrl, parseReports, reportBody, reportKindNames, reportKinds, reportRepo, reportTitle,
-    reportsApiUrl, reportsFor, validGithubName, type ExistingReport, type Report, type ReportFeature, type ReportKind
+    featureText, githubIssueUrl, holdsFeature, reportKindNames, reportKinds, reportRepo, reportsFor, validGithubName,
+    type ExistingReport, type ReportFeature
 } from '../core/report';
 import { fieldShell } from './lane_fields';
 
@@ -23,25 +20,11 @@ type Div = d3.Selection<HTMLDivElement>;
 
 /*
  * The Report pane (K): a road, junction or anything drawn or routed wrongly, sent to Lane Studio's developer as an
- * issue on GitHub. Pick what kind of problem it is, add the selected ways, points or lanes, say what is wrong; it is
- * sent with a link to the map, the version, the imagery and the browser. Below, the reports already made for what is
- * in view or selected, open or fixed, read from GitHub, so a problem is reported once.
+ * issue on GitHub, opened by the website, with the reporter assigned. Pick what kind of problem it is, add the selected
+ * ways, points or lanes (drawn in red on the map), say what is wrong; it is sent with a link to the map, the version,
+ * the imagery and the browser. Below, the reports already made for what is in view or selected, open or fixed, read
+ * from GitHub (and drawn on the map), so a problem is reported once.
  */
-
-/** Where the editor posts reports: the website's /report on Lane Studio's own site, unless the page sets its own */
-let _endpoint: string | null | undefined;
-export function setReportEndpoint(url: string | null | undefined) {
-    _endpoint = url;
-}
-export function reportEndpoint(): string | null {
-    if (_endpoint !== undefined) return _endpoint;
-    return window.location.hostname === 'lanestudio.marcelmarzec.com' ? `${window.location.origin}/report` : null;
-}
-
-/** The reporter's GitHub username, from the settings, when they agreed to be named on their reports */
-export function reportGithubName(): string | undefined {
-    return prefs('lanes-report-mention') === 'yes' ? validGithubName(prefs('lanes-report-github')) : undefined;
-}
 
 /** The icon on the pane button: a flag */
 function ensureReportIcon() {
@@ -53,173 +36,14 @@ function ensureReportIcon() {
         '<path d="M6.6 3.2c2.6-1.2 4.6 1 7.2.2l1.9-.6v8.1l-1.9.6c-2.6.8-4.6-1.4-7.2-.2z" fill="currentColor"/>');
 }
 
-interface Draft {
-    kind: ReportKind | null;
-    features: ReportFeature[];
-    description: string;
-    expected: string;
-    links: string;
+/** Opens the Report pane, if it is not open */
+export function openReportPane(context: iD.Context) {
+    const pane = context.container().select('.map-pane.lanes-report-pane');
+    if (!pane.empty() && !pane.classed('shown')) (context.ui() as any).togglePanes(pane);
 }
-
-type Status =
-    | { state: 'sending' }
-    | { state: 'sent'; url: string; number: number }
-    | { state: 'emailed' }
-    | { state: 'failed'; message: string }
-    | { state: 'invalid'; message: string };
-
-/** One report pane's state, shared by its sections */
-function reportState(context: iD.Context) {
-    const draft: Draft = { kind: null, features: [], description: '', expected: '', links: '' };
-    let status: Status | null = null;
-    let reports: ExistingReport[] | null = null;
-    let loading: 'idle' | 'loading' | 'failed' = 'idle';
-    let loadedAt = 0;
-    const listeners = new Set<() => void>();
-    const changed = () => listeners.forEach(listener => listener());
-
-    const labelOf = (id: string) => {
-        const entity = context.hasEntity(id as EntityId);
-        if (!entity) return '';
-        return utilDisplayLabel(entity, context.graph()) || (presetManager.match(entity, context.graph()) as any)?.name?.() || '';
-    };
-
-    /** The features selected on the map now, with the selected way's lanes; features not yet uploaded are left out */
-    const selected = (): ReportFeature[] => {
-        if (context.mode()?.id !== 'select') return [];
-        const lanes = laneState(context).selected();
-        return context.selectedIDs().filter(id => /^[nwr]\d+$/.test(id)).map(id => {
-            const entity = context.hasEntity(id as EntityId);
-            const numbers = lanes && lanes.wayID === id && entity ? laneNumbers(entity as osmWay, context.graph(), lanes.refs) : [];
-            return { id, lanes: numbers, label: labelOf(id) };
-        });
-    };
-
-    /** The editor's page, for links to features in it */
-    const page = () => `${window.location.origin}${window.location.pathname}`;
-
-    /** The map shown, with the first feature selected: what the developer opens */
-    const mapLink = () => {
-        const map = context.map();
-        const [lon, lat] = map.center();
-        const first = draft.features[0];
-        const source = (context.background() as any).baseLayerSource?.();
-        return `${page()}#map=${map.zoom().toFixed(2)}/${lat.toFixed(6)}/${lon.toFixed(6)}` +
-            (first ? `&id=${first.id}${first.lanes.length ? `&lane=${first.lanes.join(',')}` : ''}` : '') +
-            (source?.id ? `&background=${encodeURIComponent(source.id)}` : '');
-    };
-
-    const report = (github?: string): Report => {
-        const source = (context.background() as any).baseLayerSource?.();
-        const detect = utilDetect() as any;
-        return {
-            kind: draft.kind ?? 'other', features: draft.features, description: draft.description,
-            expected: draft.expected, links: draft.links, mapLink: mapLink(),
-            imagery: source?.name?.() ?? source?.id ?? '',
-            browser: `${detect.browser ?? ''} ${detect.version ?? ''} on ${detect.os ?? ''}`.trim(),
-            github
-        };
-    };
-
-    const problem = (): string | null => {
-        if (!draft.kind) return t('_lanes.report.missing_kind');
-        if (draft.description.trim().length < 10) return t('_lanes.report.missing_description');
-        return null;
-    };
-
-    const state = {
-        draft, page, report, problem, selected,
-        status: () => status,
-        reports: () => reports,
-        loading: () => loading,
-        on(listener: () => void) {
-            listeners.add(listener);
-        },
-        changed,
-        setStatus(next: Status | null) {
-            status = next;
-            changed();
-        },
-        addSelection() {
-            for (const feature of selected()) {
-                const k = draft.features.findIndex(f => f.id === feature.id);
-                if (k >= 0) draft.features[k] = feature;
-                else draft.features.push(feature);
-            }
-            status = null;
-            changed();
-        },
-        removeFeature(id: string) {
-            draft.features.splice(draft.features.findIndex(f => f.id === id), 1);
-            changed();
-        },
-        reset() {
-            Object.assign(draft, { kind: null, features: [], description: '', expected: '', links: '' });
-        },
-        /** reads the reports from GitHub, at most every ten minutes unless asked */
-        load(force = false) {
-            if (loading === 'loading' || (!force && reports && Date.now() - loadedAt < 10 * 60 * 1000)) return;
-            loading = 'loading';
-            changed();
-            fetch(reportsApiUrl('all'), { headers: { Accept: 'application/vnd.github+json' } })
-                .then(response => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-                .then(issues => {
-                    reports = parseReports(issues);
-                    loadedAt = Date.now();
-                    loading = 'idle';
-                    changed();
-                })
-                .catch(() => {
-                    loading = 'failed';
-                    changed();
-                });
-        },
-        /** sends the report: to the website, which opens the issue (or emails it); null where there is none */
-        async send() {
-            const why = problem();
-            if (why) {
-                state.setStatus({ state: 'invalid', message: why });
-                return;
-            }
-            const endpoint = reportEndpoint();
-            if (!endpoint) return;
-            const kindName = reportKindNames[draft.kind!];
-            const sent = report();
-            state.setStatus({ state: 'sending' });
-            try {
-                const response = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        title: reportTitle(sent, kindName), body: reportBody(sent, kindName, page()), kind: draft.kind,
-                        github: reportGithubName() ?? '', website: ''
-                    })
-                });
-                const answer = await response.json().catch(() => ({}));
-                if (response.ok && answer.url) {
-                    state.reset();
-                    state.setStatus({ state: 'sent', url: answer.url, number: answer.issue });
-                    window.setTimeout(() => state.load(true), 3000);
-                } else if (response.ok && answer.emailed) {
-                    state.reset();
-                    state.setStatus({ state: 'emailed' });
-                } else {
-                    // (the server's reason when the report itself was refused, as too many sent; else the other ways)
-                    const refused = response.status >= 400 && response.status < 500 && answer.error;
-                    state.setStatus({ state: 'failed', message: refused || t('_lanes.report.failed') });
-                }
-            } catch {
-                state.setStatus({ state: 'failed', message: t('_lanes.report.failed') });
-            }
-        }
-    };
-    return state;
-}
-
-type ReportState = ReturnType<typeof reportState>;
 
 /** A report on GitHub, as a line of the list: its number and title linked, open or fixed, and a button to show it */
-function renderReportItems(list: d3.Selection<HTMLUListElement>, items: ExistingReport[], context: iD.Context) {
+function renderReportItems(list: d3.Selection<HTMLUListElement>, items: ExistingReport[], context: iD.Context, focused: number | null = null) {
     const rows = list.selectAll<HTMLLIElement, ExistingReport>('li').data(items, d => String(d.number));
     rows.exit().remove();
     const enter = rows.enter().append('li').attr('class', 'lanes-report-item');
@@ -227,7 +51,8 @@ function renderReportItems(list: d3.Selection<HTMLUListElement>, items: Existing
     enter.append('a').attr('class', 'lanes-report-link').attr('target', '_blank').attr('rel', 'noopener');
     enter.append('button').attr('type', 'button').attr('class', 'lanes-report-show')
         .call(svgIcon('#iD-icon-framed-dot', 'monochrome') as any);
-    const all = enter.merge(rows);
+    const all = enter.merge(rows).order();
+    all.classed('focused', d => d.number === focused);
     all.select('.lanes-report-state')
         .attr('class', d => `lanes-report-state ${d.open ? 'open' : 'fixed'}`)
         .text(d => t(d.open ? '_lanes.report.open' : '_lanes.report.fixed'));
@@ -244,16 +69,21 @@ function renderReportItems(list: d3.Selection<HTMLUListElement>, items: Existing
 }
 
 /** "New report": what kind of problem, the features, what is wrong, then send */
-function uiSectionReportNew(context: iD.Context, state: ReportState) {
+function uiSectionReportNew(context: iD.Context, store: LaneReports) {
     const section = (uiSection('lanes-report-new', context) as any)
         .label(() => t.append('_lanes.report.new'))
         .disclosureContent(render);
-    state.on(() => section.reRender());
+    store.on(() => section.reRender());
+    // the status last drawn, so a box being typed in is not drawn again while the map moves
+    let drawnStatus: ReportStatus | null | undefined;
 
     function render(selection: Div) {
         let form = selection.selectAll<HTMLDivElement, number>('.lanes-report-form').data([0]);
         const enter = form.enter().append('div').attr('class', 'lanes-report-form');
-        if (!enter.empty()) build(enter);
+        if (!enter.empty()) {
+            build(enter);
+            drawnStatus = undefined;
+        }
         form = enter.merge(form);
         update(form);
     }
@@ -270,8 +100,8 @@ function uiSectionReportNew(context: iD.Context, state: ReportState) {
             const label = item.append('label');
             label.append('input').attr('type', 'radio').attr('name', 'lanes-report-kind').attr('value', kind)
                 .on('change', () => {
-                    state.draft.kind = kind;
-                    state.changed();
+                    store.draft.kind = kind;
+                    store.changed();
                 });
             label.append('span').text(t(`_lanes.report.kinds.${kind}.title`));
         }
@@ -282,24 +112,24 @@ function uiSectionReportNew(context: iD.Context, state: ReportState) {
         featureWrap.append('ul').attr('class', 'layer-list lanes-report-feature-list');
         featureWrap.append('p').attr('class', 'lanes-report-none').text(t('_lanes.report.no_features'));
         featureWrap.append('button').attr('type', 'button').attr('class', 'button-link lanes-report-add')
-            .on('click', () => state.addSelection());
+            .on('click', () => store.addSelection());
 
         // already reported
         form.append('div').attr('class', 'lanes-report-duplicates');
 
-        const text = (id: string, key: 'description' | 'expected' | 'links', rows: number) => {
+        const text = (key: 'description' | 'expected' | 'links', rows: number) => {
             const { wrap } = fieldShell(form, { id: `report-${key}`, label: t(`_lanes.report.${key}`), labelFor: `lanes-report-${key}` });
             wrap.append('textarea').attr('id', `lanes-report-${key}`).attr('class', `lanes-report-${key}`)
                 .attr('rows', rows).attr('placeholder', t(`_lanes.report.${key}_placeholder`))
                 .on('input', function(this: HTMLTextAreaElement) {
-                    state.draft[key] = this.value;
-                    if (state.status()?.state === 'invalid') state.setStatus(null);
+                    store.draft[key] = this.value;
+                    if (store.status()?.state === 'invalid') store.setStatus(null);
                 });
             return wrap;
         };
-        text('description', 'description', 4);
-        text('expected', 'expected', 2);
-        text('links', 'links', 2);
+        text('description', 4);
+        text('expected', 2);
+        text('links', 2);
 
         // what goes with it, so nothing is sent unseen
         const sent = form.append('div').attr('class', 'lanes-report-sent');
@@ -309,39 +139,24 @@ function uiSectionReportNew(context: iD.Context, state: ReportState) {
         const actions = form.append('div').attr('class', 'lanes-report-actions');
         actions.append('button').attr('type', 'button').attr('class', 'action lanes-report-send')
             .on('click', () => {
-                if (reportEndpoint()) state.send();
+                if (reportEndpoint()) store.send();
                 else openGithub();
             });
-        // GitHub's form or an email instead: their addresses are made when clicked, from the report as it is then
-        const others = actions.append('p').attr('class', 'lanes-report-others');
-        const instead = (make: () => string) => function(this: HTMLAnchorElement, event: MouseEvent) {
-            const why = state.problem();
-            if (why) {
-                event.preventDefault();
-                state.setStatus({ state: 'invalid', message: why });
-                return;
-            }
-            this.href = make();
-        };
-        others.append('a').attr('class', 'lanes-report-github').attr('target', '_blank').attr('rel', 'noopener').attr('href', '#')
-            .on('click', instead(() => githubIssueUrl(state.report(), reportKindNames[state.draft.kind!], state.page())));
-        others.append('span').attr('class', 'lanes-report-or').text(' · ');
-        others.append('a').attr('class', 'lanes-report-email').attr('href', '#')
-            .on('click', instead(() => mailtoUrl(state.report(reportGithubName()), reportKindNames[state.draft.kind!], state.page())));
         form.append('div').attr('class', 'lanes-report-status').attr('role', 'status');
     }
 
+    /** GitHub's issue form, filled in, to send from the reporter's own account: where the editor can't send it */
     function openGithub() {
-        const why = state.problem();
+        const why = store.problem();
         if (why) {
-            state.setStatus({ state: 'invalid', message: why });
+            store.setStatus({ state: 'invalid', message: why });
             return;
         }
-        window.open(githubIssueUrl(state.report(), reportKindNames[state.draft.kind!], state.page()), '_blank', 'noopener');
+        window.open(githubIssueUrl(store.report(), reportKindNames[store.draft.kind!], store.page()), '_blank', 'noopener');
     }
 
     function update(form: Div) {
-        const { draft } = state;
+        const { draft } = store;
         form.selectAll<HTMLInputElement, unknown>('.lanes-report-kind input')
             .property('checked', function(this: HTMLInputElement) { return this.value === draft.kind; });
         form.selectAll<HTMLLIElement, unknown>('.lanes-report-kind li')
@@ -371,12 +186,12 @@ function uiSectionReportNew(context: iD.Context, state: ReportState) {
         all.select('.lanes-report-feature-remove')
             .attr('title', t('icons.remove'))
             .attr('aria-label', d => `${t('icons.remove')}: ${featureText(d)}`)
-            .on('click', (_event: MouseEvent, d) => state.removeFeature(d.id));
+            .on('click', (_event: MouseEvent, d) => store.removeFeature(d.id));
         form.select('.lanes-report-none').classed('hide', draft.features.length > 0);
 
-        const selected = state.selected();
-        const fresh = selected.filter(s => !draft.features.some(f => f.id === s.id &&
-            f.lanes.join() === s.lanes.join()));
+        // what is selected and not added yet (a lane of a way already added adds to its lanes)
+        const selected = store.selected();
+        const fresh = selected.filter(s => !holdsFeature(draft.features, s));
         form.select('.lanes-report-add')
             .property('disabled', !fresh.length)
             .text(fresh.length === 1
@@ -384,7 +199,7 @@ function uiSectionReportNew(context: iD.Context, state: ReportState) {
                 : fresh.length ? t('_lanes.report.add_many', { n: fresh.length }) : t('_lanes.report.add_none'));
 
         // reports already open for these features
-        const open = (state.reports() ?? []).filter(r => r.open);
+        const open = (store.reports() ?? []).filter(r => r.open);
         const duplicates = reportsFor(open, [...draft.features, ...selected]);
         const box = form.select<HTMLDivElement>('.lanes-report-duplicates').classed('hide', !duplicates.length);
         box.selectAll('p').data([0]).enter().append('p').attr('class', 'lanes-report-duplicates-title')
@@ -403,38 +218,91 @@ function uiSectionReportNew(context: iD.Context, state: ReportState) {
 
         // sending: to the website where there is one, else GitHub's form
         const endpoint = reportEndpoint();
-        const status = state.status();
+        const status = store.status();
         form.select('.lanes-report-send')
             .property('disabled', status?.state === 'sending')
             .text(status?.state === 'sending' ? t('_lanes.report.sending')
                 : endpoint ? t('_lanes.report.send') : t('_lanes.report.send_github'));
-        form.select('.lanes-report-github').classed('hide', !endpoint).text(t('_lanes.report.or_github'));
-        form.select('.lanes-report-or').classed('hide', !endpoint);
-        form.select('.lanes-report-email').text(t('_lanes.report.or_email'));
+        if (status !== drawnStatus) {
+            drawnStatus = status;
+            drawStatus(form.select<HTMLDivElement>('.lanes-report-status'), status);
+        }
+    }
 
-        const box2 = form.select<HTMLDivElement>('.lanes-report-status')
-            .attr('class', `lanes-report-status${status ? ` ${status.state}` : ''}`);
-        box2.selectAll('*').remove();
-        if (status?.state === 'sent') {
-            box2.append('span').text(t('_lanes.report.sent_ok') + ' ');
-            box2.append('a').attr('href', status.url).attr('target', '_blank').attr('rel', 'noopener').text(`#${status.number}`);
-        } else if (status?.state === 'emailed') {
-            box2.text(t('_lanes.report.emailed'));
-        } else if (status?.state === 'failed' || status?.state === 'invalid') {
-            box2.text(status.message);
+    function drawStatus(box: Div, status: ReportStatus | null) {
+        box.attr('class', `lanes-report-status${status ? ` ${status.state}` : ''}`);
+        box.selectAll('*').remove();
+        box.text('');
+        if (!status || status.state === 'sending') return;
+        if (status.state === 'sent') {
+            const first = box.append('p');
+            first.append('span').text(t('_lanes.report.sent_ok') + ' ');
+            first.append('a').attr('href', status.url).attr('target', '_blank').attr('rel', 'noopener').text(`#${status.number}`);
+            const note = status.assigned ? t('_lanes.report.sent_assigned', { name: status.github })
+                : status.named ? t('_lanes.report.sent_named', { name: status.github })
+                    : status.github ? t('_lanes.report.sent_unknown', { name: status.github }) : '';
+            if (note) box.append('p').text(note);
+        } else if (status.state === 'no_name') {
+            // a yellow warning: add a GitHub username now (kept in the settings), or send without one
+            box.append('p').text(t('_lanes.report.no_name.text'));
+            const row = box.append('div').attr('class', 'lanes-report-name-row');
+            const input = row.append('input').attr('type', 'text').attr('class', 'lanes-report-name-now')
+                .attr('placeholder', t('_lanes.report.settings.github_placeholder'))
+                .attr('aria-label', t('_lanes.report.settings.github'))
+                .attr('autocomplete', 'off').attr('spellcheck', 'false');
+            const error = box.append('p').attr('class', 'lanes-report-name-error hide').text(t('_lanes.report.no_name.invalid'));
+            const add = () => {
+                const name = validGithubName(input.property('value'));
+                if (!name) {
+                    error.classed('hide', false);
+                    return;
+                }
+                setReportGithubName(name);
+                store.send();
+            };
+            input.on('keydown', (event: KeyboardEvent) => {
+                if (event.key === 'Enter') add();
+            });
+            const buttons = box.append('div').attr('class', 'lanes-report-name-buttons');
+            buttons.append('button').attr('type', 'button').attr('class', 'action lanes-report-name-add')
+                .text(t('_lanes.report.no_name.add')).on('click', add);
+            buttons.append('button').attr('type', 'button').attr('class', 'lanes-report-name-skip')
+                .text(t('_lanes.report.no_name.skip')).on('click', () => store.send(true));
+            (input.node() as HTMLInputElement | null)?.focus();
+        } else if (status.state === 'failed') {
+            box.append('p').text(status.message);
+            box.append('a').attr('class', 'lanes-report-github').attr('href', '#').text(t('_lanes.report.or_github'))
+                .on('click', (event: MouseEvent) => {
+                    event.preventDefault();
+                    openGithub();
+                });
+        } else {
+            box.append('p').text(status.message);
         }
     }
 
     return section;
 }
 
+/**
+ * Scrolls a pane to show `element` in its middle: only the pane moves (the browser's scrollIntoView also scrolls the
+ * editor's page itself, shifting the whole screen)
+ */
+export function scrollIntoPane(element: Element | null | undefined) {
+    const box = element?.closest<HTMLElement>('.pane-content');
+    if (!element || !box) return;
+    const rect = element.getBoundingClientRect();
+    const top = rect.top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTop = Math.max(0, top - (box.clientHeight - rect.height) / 2);
+}
+
 /** "Reports": those on GitHub for what is selected, else in view, open (and, if asked, fixed) */
-function uiSectionReportList(context: iD.Context, state: ReportState) {
-    let showFixed = false;
+function uiSectionReportList(context: iD.Context, store: LaneReports) {
     const section = (uiSection('lanes-report-list', context) as any)
         .label(() => t.append('_lanes.report.list'))
         .disclosureContent(render);
-    state.on(() => section.reRender());
+    store.on(() => section.reRender());
+    let scrolledTo: number | null = null;
 
     function inView(reports: ExistingReport[]): ExistingReport[] {
         const extent = (context.map().extent() as any).padByMeters(100);
@@ -452,40 +320,48 @@ function uiSectionReportList(context: iD.Context, state: ReportState) {
         const options = enter.append('div').attr('class', 'lanes-report-list-options');
         const fixed = options.append('label').attr('class', 'lanes-report-show-fixed');
         fixed.append('input').attr('type', 'checkbox').on('change', function(this: HTMLInputElement) {
-            showFixed = this.checked;
-            section.reRender();
+            store.setShowFixed(this.checked);
         });
         fixed.append('span').text(t('_lanes.report.show_fixed'));
         options.append('button').attr('type', 'button').attr('class', 'button-link lanes-report-refresh')
             .text(t('_lanes.report.refresh'))
-            .on('click', () => state.load(true));
+            .on('click', () => store.load(true));
         enter.append('a').attr('class', 'lanes-report-all').attr('target', '_blank').attr('rel', 'noopener')
             .attr('href', `https://github.com/${reportRepo}/issues?q=is%3Aissue+label%3Arendering`)
             .text(t('_lanes.report.all'));
         wrap = enter.merge(wrap);
 
-        const reports = state.reports();
-        const selected = state.selected();
-        const shown = (reports ?? []).filter(r => showFixed || r.open);
-        const items = selected.length ? reportsFor(shown, selected) : inView(shown);
-        const note = state.loading() === 'loading' ? t('_lanes.report.loading')
-            : state.loading() === 'failed' ? t('_lanes.report.load_failed')
+        const reports = store.reports();
+        const selected = store.selected();
+        const shown = (reports ?? []).filter(r => store.showFixed() || r.open);
+        let items = selected.length ? reportsFor(shown, selected) : inView(shown);
+        // a report picked on the map, first
+        const focused = (reports ?? []).find(r => r.number === store.focused());
+        if (focused) items = [focused, ...items.filter(r => r !== focused)];
+        const note = store.loading() === 'loading' ? t('_lanes.report.loading')
+            : store.loading() === 'failed' ? t('_lanes.report.load_failed')
                 : !reports ? '' : items.length ? (selected.length ? t('_lanes.report.for_selection') : t('_lanes.report.in_view'))
                     : (selected.length ? t('_lanes.report.none_selection') : t('_lanes.report.none_in_view'));
         wrap.select('.lanes-report-list-note').text(note);
-        renderReportItems(wrap.select<HTMLUListElement>('.lanes-report-list'), items, context);
-        wrap.select('.lanes-report-show-fixed input').property('checked', showFixed);
+        renderReportItems(wrap.select<HTMLUListElement>('.lanes-report-list'), items, context, focused?.number ?? null);
+        wrap.select('.lanes-report-show-fixed input').property('checked', store.showFixed());
+        if (focused && scrolledTo !== focused.number) {
+            scrolledTo = focused.number;
+            scrollIntoPane(wrap.select('.lanes-report-item.focused').node() as HTMLElement | null);
+        }
+        if (!focused) scrolledTo = null;
     }
 
     return section;
 }
 
-/** "Reports" in the Lane Studio settings: the GitHub username to be named by on reports, if wanted */
+/** "Reports" in the Lane Studio settings: the GitHub username to be assigned to reports by, and reports on the map */
 export function uiSectionReportSettings(context: iD.Context) {
+    const store = laneReports(context);
     const section = (uiSection('lanes-report-settings', context) as any)
         .label(() => t.append('_lanes.report.settings.title'))
-        .disclosureContent(render)
-        .expandedByDefault(false);
+        .disclosureContent(render);
+    store.on(() => section.reRender());
 
     function render(selection: Div) {
         let wrap = selection.selectAll<HTMLDivElement, number>('.lanes-report-settings').data([0]);
@@ -496,25 +372,25 @@ export function uiSectionReportSettings(context: iD.Context) {
             .attr('autocomplete', 'off').attr('spellcheck', 'false')
             .on('change', function(this: HTMLInputElement) {
                 const name = validGithubName(this.value);
-                prefs('lanes-report-github', name ?? null);
+                setReportGithubName(name);
                 this.value = name ?? '';
-                section.reRender();
+                store.changed();
             });
-        const list = enter.append('ul').attr('class', 'layer-list');
-        const label = list.append('li').attr('class', 'lanes-report-mention').append('label');
-        label.append('input').attr('type', 'checkbox').on('change', function(this: HTMLInputElement) {
-            prefs('lanes-report-mention', this.checked ? 'yes' : null);
-            section.reRender();
-        });
-        label.append('span').text(t('_lanes.report.settings.mention'));
         enter.append('p').attr('class', 'lanes-settings-note').text(t('_lanes.report.settings.note'));
+        const list = enter.append('ul').attr('class', 'layer-list');
+        const label = list.append('li').attr('class', 'lanes-report-on-map').append('label');
+        label.append('input').attr('type', 'checkbox').on('change', function(this: HTMLInputElement) {
+            prefs('lanes-report-map', this.checked ? null : 'off');
+            store.changed();
+        });
+        label.append('span').text(t('_lanes.report.settings.on_map'));
         wrap = enter.merge(wrap);
-        wrap.select('.lanes-report-github-name').property('value', prefs('lanes-report-github') ?? '');
-        const named = !!validGithubName(prefs('lanes-report-github'));
-        wrap.select('.lanes-report-mention input')
-            .property('checked', named && prefs('lanes-report-mention') === 'yes')
-            .property('disabled', !named);
-        wrap.select('.lanes-report-mention').classed('disabled', !named);
+        // (only when it differs: setting it again would move the caret of someone typing)
+        const input = wrap.select<HTMLInputElement>('.lanes-report-github-name').node();
+        const name = reportGithubName() ?? '';
+        if (input && input !== document.activeElement && input.value !== name) input.value = name;
+        wrap.select('.lanes-report-on-map input').property('checked', reportsOnMap());
+        wrap.select('.lanes-report-on-map').classed('active', reportsOnMap());
     }
 
     return section;
@@ -523,18 +399,18 @@ export function uiSectionReportSettings(context: iD.Context) {
 /** The Report pane, in a group of its own below iD's panes */
 export function uiPaneReport(context: iD.Context) {
     ensureReportIcon();
-    const state = reportState(context);
+    const store = laneReports(context);
+    store.setOpener(() => openReportPane(context));
     const pane = (uiPane('lanes-report', context) as any)
         .key(t('_lanes.report.key'))
         .label(t.append('_lanes.report.title'))
         .description(t.append('_lanes.report.pane_description'))
         .iconName('lanes-icon-report')
-        .sections([uiSectionReportNew(context, state), uiSectionReportList(context, state)]);
+        .sections([uiSectionReportNew(context, store), uiSectionReportList(context, store)]);
 
     // while it is open: kept up with the selection and the map, and the reports read from GitHub when it opens
-    const shown = () => !!document.querySelector('.map-pane.lanes-report-pane.shown');
     const refresh = () => {
-        if (shown()) state.changed();
+        if (store.paneShown()) store.changed();
     };
     context.on('enter.lanes-report', refresh);
     laneState(context).on('change.lanes-report', refresh);
@@ -543,7 +419,7 @@ export function uiPaneReport(context: iD.Context) {
     context.map().on('move.lanes-report', () => {
         window.clearTimeout(moved);
         moved = window.setTimeout(() => {
-            if (shown() && !state.selected().length) state.changed();
+            if (store.paneShown() && !store.selected().length) store.changed();
         }, 300);
     });
     const renderPane = pane.renderPane;
@@ -552,9 +428,10 @@ export function uiPaneReport(context: iD.Context) {
         const node = selection.select('.map-pane.lanes-report-pane').node() as Element | null;
         if (!node) return;
         new MutationObserver(() => {
-            if (!node.classList.contains('shown')) return;
-            state.load();
-            state.changed();
+            const shown = node.classList.contains('shown');
+            if (shown) store.load();
+            // (the features being reported are drawn on the map while it is open)
+            store.setPaneShown(shown);
         }).observe(node, { attributes: true, attributeFilter: ['class'] });
     };
     return pane;

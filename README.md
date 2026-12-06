@@ -90,7 +90,8 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   imagery, and the imagery fades back as you zoom in (can be turned off).
 * **Map key**: a pane explaining every colour, line, symbol and surface on the map.
 * **Report pane**: report a road, junction or anything drawn or routed wrongly, with the ways, points or lanes it is
-  about; it becomes an issue on GitHub anyone can follow, and the reports already made for what is in view are listed.
+  about, outlined in red on the map; it becomes an issue on GitHub anyone can follow, assigned to you when you add your
+  GitHub username (no token needed). The reports already made are listed and pinned on the map with a tools icon.
 * **Links to lanes**: the address names the lanes selected (`#id=w108897351&lane=1,2`), so a link opens with them picked.
 * **Walkthrough and help**: Lane Studio's own walkthrough chapters and Help pages, showing what it adds to iD.
 * **Checks**: a lane tags rule in iD's Issues pane (lane counts, widths, unmarked bus lanes, old values, turn
@@ -132,7 +133,7 @@ try it locally, run
 `php -S localhost:8000 router.php` in `LanesWebsite/`. Its statistics (a map of every changeset saved with
 Lane Studio, the latest ones, figures and a leaderboard) come from a cron job and a database on the server:
 [Statistics](docs/develop/Statistics.md) has the setup. Reports from the editor's Report pane go to its `/report`,
-which opens them as GitHub issues with a token kept on the server, or emails them: [Reports](docs/develop/Reports.md).
+which opens them as GitHub issues with a token kept on the server and assigns the reporter: [Reports](docs/develop/Reports.md).
 
 ## More
 

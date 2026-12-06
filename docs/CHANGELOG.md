@@ -11,10 +11,16 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 # 26.12.06
 ##### 2026-Dec-06
 
+#### Reporting
+* A **Report** pane (the flag on the right, `K`) for anything drawn or routed wrongly: pick the kind of problem, add the ways, points or lanes from the map, say what is wrong and send it. It becomes an issue on GitHub anyone can follow, with no account or token needed
+* What you are reporting is outlined in red on the map while the pane is open: its lanes, else the road, the line or the point
+* Adding another lane of a road already in the report adds it to the road's lanes (Ropewalk lanes 1,3) rather than replacing them
+* Add your GitHub username in the Lane Studio pane and your reports are assigned to you, or name you where GitHub can't assign you, so GitHub tells you when they change. Sending without one shows a yellow warning: add it there, or send without your name
+* Reports already made are listed for what is in view, open or fixed, and pinned on the map with a tools icon (a tick once fixed); click a pin to open it in the pane. **Show reports on the map** in the Lane Studio pane turns the pins off
+* A **Reporting** chapter in the walkthrough, offered once after this update, ending with your GitHub username (or Skip)
+
 #### Editing
-* Links to lanes: the address names the lanes selected, `#id=w108897351&lane=1,2`, counted left to right along the way as in **Lanes along the road**, and changes as you pick lanes; a link opens with them selected, and without `lane` it is the whole way
-* A **Report** pane (the flag on the right, `K`) for anything drawn or routed wrongly: pick the kind of problem, add the ways, points or lanes from the map, say what is wrong and send it. It becomes an issue on GitHub anyone can follow (no account needed), or an email; reports already made for what is in view are listed, open or fixed. Add your GitHub username in the Lane Studio pane to be told when yours changes
-* A **Reporting** chapter in the walkthrough, offered once after this update
+* Links to lanes: the address names the lanes selected, `#id=w108897351&lane=1,2`, counted left to right along the way as in **Lanes along the road** (in countries driving on either side), and changes as you pick lanes; a link opens with them selected, and without `lane` it is the whole way
 * **Lane width** in the Lane Studio pane draws every lane 0.5× to 1.5× its width, to line it up with the imagery; the tags are not changed
 
 #### Routing tool
@@ -30,9 +36,14 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * Crossings, stop lines, zig-zags, signals, signs and gantries are drawn where the road is drawn when it is moved off an island or kerb (Carholme Road, n324653291)
 * No more spikes on the inside of a bend where one road carries on into another; lanes running on out of another road curve onto their own line (Brayford Way leaving the bridge), and junction guide lines meet the lanes where they are drawn
 * Roads at the edge of the screen join those just out of view as they do in view, rather than changing shape as the map moves
+* A junction box at a node inside a mapped road area (`area:highway`) is drawn where it runs on beyond the area's edge, rather than leaving a hole where the roads part (Mytnaya Street, Moscow, w1169101421)
 
 #### Website
-* The features describe the Report pane, links to lanes, routes into every lane, and lanes curving where roads fork and keeping off islands and kerbs; the privacy policy says what a report sends
+* The features describe the Report pane and its pins on the map, links to lanes, routes into every lane, and lanes curving where roads fork and keeping off islands and kerbs; the privacy policy says what a report sends, and that reports are no longer emailed
+
+#### Behind the scenes
+* Tests check that lane numbers in links follow the lanes as drawn where traffic drives on the left and on the right, and the Mytnaya Street junction
+* The wiki sync tries its push again when GitHub answers with a server error
 
 # 26.11.28
 ##### 2026-Nov-28

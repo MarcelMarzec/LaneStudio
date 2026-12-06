@@ -1,5 +1,5 @@
 import {
-    featureLink, featureText, githubIssueUrl, mailtoUrl, parseReports, reportBody, reportedFeatures, reportedLocation,
+    addFeature, featureLink, featureText, githubIssueUrl, holdsFeature, parseReports, reportBody, reportedFeatures, reportedLocation,
     reportKindNames, reportsFor, reportTitle, validGithubName, type Report
 } from '../../../../modules/lanes/core/report';
 import { laneStudioVersion } from '../../../../modules/lanes/version';
@@ -70,12 +70,22 @@ describe('rendering reports', () => {
         expect(new URL(long).searchParams.get('description')).toMatch(/ …$/);
     });
 
-    it('emails the same report where it can\'t go to GitHub', () => {
-        const url = mailtoUrl(report(), kind, page);
-        expect(url.startsWith('mailto:rendering@lanestudio.marcelmarzec.com?subject=')).toBe(true);
-        const body = decodeURIComponent(url.split('&body=')[1]);
-        expect(body).toContain('What is wrong?\n\nThe right-turn lane');
-        expect(body).not.toContain('###');
+    it('adds a lane of a road already in the report to its lanes, rather than replacing them', () => {
+        const road = (lanes: number[], label = 'Ropewalk') => ({ id: 'w1', lanes, label });
+        let features = addFeature([], road([3]));
+        features = addFeature(features, road([1]));
+        expect(features).toEqual([road([1, 3])]);
+        features = addFeature(features, { id: 'n2', lanes: [], label: 'Signals' });
+        expect(addFeature(features, road([3, 2], '')).map(f => [f.id, f.lanes, f.label])).toEqual([['w1', [1, 2, 3], 'Ropewalk'], ['n2', [], 'Signals']]);
+        // the whole road covers its lanes
+        expect(addFeature(features, road([])).find(f => f.id === 'w1')!.lanes).toEqual([]);
+        expect(addFeature([road([])], road([2]))).toEqual([road([])]);
+
+        expect(holdsFeature([road([1, 3])], road([1]))).toBe(true);
+        expect(holdsFeature([road([1, 3])], road([2]))).toBe(false);
+        expect(holdsFeature([road([1, 3])], road([]))).toBe(false);
+        expect(holdsFeature([road([])], road([2]))).toBe(true);
+        expect(holdsFeature([road([])], { id: 'w2', lanes: [] })).toBe(false);
     });
 
     it('reads back the features and place a report names, from its links and its ids', () => {

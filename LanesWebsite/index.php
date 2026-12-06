@@ -248,7 +248,8 @@ require __DIR__ . '/includes/head.php';
           <li>Map key explains every colour and symbol</li>
           <li>Walkthrough and Help show what's new over iD</li>
           <li>OpenStreetMap map fades in when zoomed out</li>
-          <li>Report pane sends drawing problems to GitHub, no account needed, and lists those already made</li>
+          <li>Report pane sends drawing problems to GitHub, no account needed, assigned to you with your GitHub username</li>
+          <li>Reports already made pinned on the map</li>
           <li>Link to lanes: <code>id=w123&amp;lane=1,2</code></li>
         </ul>
       </article>

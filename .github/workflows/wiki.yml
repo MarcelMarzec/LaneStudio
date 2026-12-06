@@ -42,5 +42,12 @@ jobs:
             echo "The wiki is up to date"
           else
             git commit -m "Docs from ${GITHUB_SHA::8}"
-            git push
+            # (GitHub's wiki sometimes answers a push with a server error: tried again, up to four times)
+            for wait in 5 15 30 0; do
+              if git push; then exit 0; fi
+              if [ "$wait" = 0 ]; then exit 1; fi
+              echo "The push failed: trying again in ${wait}s"
+              sleep "$wait"
+              git pull --rebase
+            done
           fi

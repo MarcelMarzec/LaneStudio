@@ -29,7 +29,7 @@ the side its footways join it from. `footway:width` is not on the wiki; it is re
 
 | Area | Drawn |
 | --- | --- |
-| Road areas (`primary`, `residential`, `service`, `passing_place`, `escape`…) | The road's surface, the road fitted inside |
+| Road areas (`primary`, `residential`, `service`, `passing_place`, `escape`…) | The road's surface, the road fitted inside; a junction box at a node inside the area is drawn only where it runs on beyond the area's edge |
 | Junction areas ([`junction=yes`](https://wiki.openstreetmap.org/wiki/Tag:junction=yes), `roundabout`, `y_junction`) | The junction's surface, in place of the box |
 | `turning_circle`, `turning_loop` | In place of the drawn turning head; the road leading in drawn up to its edge |
 | Footway, pedestrian, path, steps, bridleway, corridor | Pavement |

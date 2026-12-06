@@ -31,7 +31,9 @@ import { uiSectionSign } from '../ui/section_sign';
 import { uiSectionStreetFeature } from '../ui/section_street_feature';
 import { laneStudioSplash } from '../ui/splash';
 import { uiPaneLaneStudio } from '../ui/pane_settings';
-import { setReportEndpoint, uiPaneReport } from '../ui/pane_report';
+import { uiPaneReport } from '../ui/pane_report';
+import { setReportEndpoint } from './lane_reports';
+import { svgLaneReports } from '../svg/reports';
 import { laneStudioReportIntro } from '../ui/report_intro';
 import { uiToolLaneModes } from '../ui/tool_lane_modes';
 import { uiLaneStudioLogo } from '../ui/logo';
@@ -173,6 +175,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // the lanes layer, drawn under iD's own data
     context.layers().add([{ id: 'lanes', layer: svgLanes(context.projection, context) }]);
+    // the reports already made, as markers, and the features of the report being written, outlined in red
+    context.layers().add([{ id: 'lanes-reports', layer: svgLaneReports(context.projection, context) }]);
 
     // Delete removes selected lanes, [ and ] step between lanes
     laneKeys(context);

@@ -18,34 +18,45 @@ iD's panes, or `K`. Don't change correct tags to make the drawing look right
    | Something else | Anything else on the map |
 
 2. **Features**: select the roads, points or lanes on the map, then **Add**. Lanes are sent as in the address
-   (`id=w108897351&lane=1,2`, as in [Lanes](Lanes.md)); a way with no lane picked is the whole way.
+   (`id=w108897351&lane=1,2`, as in [Lanes](Lanes.md)); a way with no lane picked is the whole way. Another lane of a
+   road already added joins its lanes (lanes 1,3). While the pane is open, what you add is outlined in red on the map.
 3. **What is wrong?**, **What should it look like?** and **Photos and links**: say what you see, and how it is on the
    ground.
-4. **Send report**. It becomes an issue on GitHub, labelled `rendering`, that anyone can follow; the pane links to it.
-   No GitHub account is needed.
+4. **Send report**. Lane Studio's server opens it as an issue on GitHub, labelled `rendering` and assigned to Lane
+   Studio's developer, that anyone can follow; the pane links to it. No GitHub account or token is needed.
 
 Sent with it: a link to the map with the first feature selected, Lane Studio's version, the imagery shown and your
-browser. Your GitHub username goes with it only if you add it in the Lane Studio pane → **Reports** and tick **Name
-me on the reports I send**; GitHub then tells you when the report changes.
+browser.
 
-Other ways to send it, under the button:
+## Your GitHub username
 
-| Link | Does |
+Add it in the Lane Studio pane (`P`) → **Reports** → **GitHub username**, or when the walkthrough asks. The reports you
+send then name you and GitHub tells you when they change:
+
+| GitHub | The report |
 | --- | --- |
-| **Open it on GitHub yourself** | Opens GitHub's report form filled in, to send from your own account |
-| **Email it** | Opens your mail app with the report to rendering@lanestudio.marcelmarzec.com |
+| You have access to Lane Studio's repository | Is assigned to you |
+| You don't (most people) | Names you under **Reported by**: GitHub can't assign you, but notifies you |
+| Doesn't know the name | Is sent without it; the pane says so |
 
-Where the editor can't send it (a copy of Lane Studio on another site, or the server not answering), the button is
-**Open the report on GitHub** instead.
+Sending without a username shows a yellow warning: type it there and **Add and send** (it is kept in the settings), or
+**Send without** your name.
+
+If the report can't be sent (the server not answering), **Open it on GitHub yourself** opens GitHub's report form
+filled in, to send from your own account. On a copy of Lane Studio on another site, the button is **Open the report
+on GitHub**.
 
 ## Reports already made
 
-Below the form, **Reports** lists those already made for the features selected, or else for what is in view, each
-open or fixed and linked to GitHub. Check them before sending, so the same problem isn't reported twice: the form
-warns when a feature you added already has an open report. **Show fixed reports** adds those closed;
-**All reports on GitHub** lists every one.
+| Where | What |
+| --- | --- |
+| **Reports**, below the form | Those for the features selected, or else in view, open or fixed, linked to GitHub. The form warns when a feature you added already has an open report |
+| The map | A red pin with a tools icon for each open report, from zoom 12; green with a tick for fixed ones while **Show fixed reports** is ticked. Click one (or Tab to it and Enter) to open it at the top of the list |
+
+Check them before sending, so the same problem isn't reported twice. **All reports on GitHub** lists every one.
+**Show reports on the map** in the Lane Studio pane → **Reports** turns the pins off.
 
 ## Walkthrough
 
-The walkthrough's **Reporting** chapter shows the pane step by step (Help → Start the walkthrough). After the update
-that added it, Lane Studio offers it once.
+The walkthrough's **Reporting** chapter shows the pane step by step (Help → Start the walkthrough), and ends asking
+for your GitHub username (**Skip** leaves it out). After the update that added it, Lane Studio offers it once.

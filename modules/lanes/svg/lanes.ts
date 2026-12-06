@@ -175,6 +175,59 @@ export function outsidePolygons(polygon: Vec2[], areas: Vec2[][]): Vec2[][] {
     }
 }
 
+/** A ring's area in square metres and its thickness (twice its area over its perimeter: about its width, for a strip) */
+function ringSize(ring: Vec2[]): { area: number; thickness: number } {
+    if (ring.length < 3) return { area: 0, thickness: 0 };
+    const frame = metricFrame(ring[0]);
+    const points = ring.map(p => frame.toMetres(p));
+    let twice = 0;
+    let perimeter = 0;
+    for (let i = 0; i < points.length; i++) {
+        const [a, b] = [points[i], points[(i + 1) % points.length]];
+        twice += a[0] * b[1] - b[0] * a[1];
+        perimeter += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+    const area = Math.abs(twice) / 2;
+    return { area, thickness: perimeter ? 2 * area / perimeter : 0 };
+}
+
+/** Which way a ring winds: + one way, − the other (the sign of its area) */
+const winding = (ring: Vec2[]) => Math.sign(ring.reduce((sum, a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    return sum + a[0] * b[1] - b[0] * a[1];
+}, 0));
+
+/**
+ * The junction boxes to draw among roads mapped as areas (`area:highway`, or a road with `area=yes`), which are their
+ * surface. A box whose node lies in such an area is drawn only where it reaches beyond the areas, with its kerbs there,
+ * rather than left out whole: a fork's box runs on past the area's edge to where its roads part, and the roads are cut
+ * back to it, so it is all the road there is (Mytnaya Street, Moscow, n10871512100, where the link w1169101421 and
+ * w761482981 leave a mapped road area). Slivers where a box is a little wider than the area are left out.
+ */
+export function junctionsBeyondAreas<J extends { nodeID: string; polygons: Vec2[][]; kerbs: { line: Vec2[]; assumed: boolean }[] }>(
+    junctions: J[], areas: Vec2[][], locOf: (nodeID: string) => Vec2 | undefined): J[] {
+    if (!areas.length) return junctions;
+    return junctions.flatMap(junction => {
+        const loc = locOf(junction.nodeID);
+        if (!loc || !areas.some(area => pointInPolygon(loc, area))) return [junction];
+        const turn = junction.polygons.length ? winding(junction.polygons[0]) : 1;
+        const polygons = junction.polygons
+            .flatMap(polygon => outsidePolygons(polygon, areas))
+            .filter(ring => {
+                const { area, thickness } = ringSize(ring);
+                return area >= 10 && thickness >= 1.5;
+            })
+            // (wound as the box was, as boxes drawn in one path fill as one shape)
+            .map(ring => (winding(ring) === turn ? ring : ring.slice().reverse()));
+        if (!polygons.length) return [];
+        const near = (p: Vec2) => polygons.some(ring => pointInPolygon(p, ring) || ring.some(q => Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) < 1e-7));
+        const kerbs = junction.kerbs.flatMap(kerb => outsideLines(kerb.line, areas)
+            .filter(line => line.some(near) && polylineLength(line.map(metricFrame(line[0]).toMetres)) >= 1)
+            .map(line => ({ ...kerb, line })));
+        return [{ ...junction, polygons, kerbs }];
+    });
+}
+
 /** The stretches of a line outside some areas, cut where it crosses their outlines */
 export function outsideLines(line: Vec2[], areas: Vec2[][]): Vec2[][] {
     const out: Vec2[][] = [];
@@ -630,6 +683,12 @@ function trimLine(line: Vec2[], atStart: boolean, by: number): Vec2[] {
     return atStart ? out.reverse() : out;
 }
 
+/** The road pieces the lanes layer last drew, by way (none while it draws nothing): for outlining a way or its lanes */
+let _drawnPieces = new Map<string, RoadPiece[]>();
+export function drawnRoadPieces(wayID: string): RoadPiece[] {
+    return _drawnPieces.get(wayID) ?? [];
+}
+
 export function svgLanes(projection: Projection, context: iD.Context) {
     let _layer: Selection = d3_select<SVGGElement, unknown>(null!) as Selection;
     let _enabled = true;
@@ -659,6 +718,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
 
     function clear() {
         _marked = null;
+        _drawnPieces = new Map();
         _layer.selectAll('g.lanes-group > *').remove();
         context.surface().selectAll('g.lanes-brand-logos > *').remove();
         context.surface().selectAll('g.lanes-roadside-add-layer > *').remove();
@@ -787,6 +847,8 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             };
         }
         const { pieces, innerPieces, channelled, junctions, connections, heads, areaRoads, swaps, cycleLinks } = _geometry.roads;
+        _drawnPieces = new Map();
+        for (const piece of pieces) _drawnPieces.set(piece.wayID, [...(_drawnPieces.get(piece.wayID) ?? []), piece]);
         // short links inside a junction cluster are drawn only as lane guide lines (still clickable), except in a
         // junction holding traffic islands, where they are drawn whole over the junction, running between the islands
         const shown = pieces.filter(piece => !innerPieces.has(piece));
@@ -972,11 +1034,9 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             return roads.length > 0 && roads.every(way => isUnderConstruction(way.tags));
         };
 
-        /* junction areas (not inside a road mapped as an area, which is their surface) */
-        const shownJunctions = roadAreas.length ? junctions.filter(j => {
-            const node = graph.hasEntity(j.nodeID as NodeId) as osmNode | undefined;
-            return !node || !roadAreas.some(a => pointInPolygon(node.loc, a.polygon));
-        }) : junctions;
+        /* junction areas (inside a road mapped as an area, which is their surface, only where they reach beyond it) */
+        const shownJunctions = junctionsBeyondAreas(junctions, roadAreas.map(a => a.polygon),
+            id => (graph.hasEntity(id as NodeId) as osmNode | undefined)?.loc as Vec2 | undefined);
         // all junctions of a kind in one path, so where they overlap the surface is one even colour rather than
         // see-through boxes stacked on each other (the Speed Limit tool colours them too: one path per colour)
         const junctionKinds = junctionShapes(shownJunctions, graph, speed.active() ? speed.measure() : null,

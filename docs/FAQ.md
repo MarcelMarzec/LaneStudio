@@ -21,8 +21,9 @@ drawing: other maps and routers read them too.
 
 **Has this already been reported? How do I follow my report?**
 The Report pane lists the reports made for what is in view or selected, open or fixed, each linked to its issue on
-GitHub. To be told when yours changes, add your GitHub username in the Lane Studio pane → **Reports** and tick
-**Name me on the reports I send**.
+GitHub, and pins them on the map with a tools icon. To be told when yours changes, add your GitHub username in the
+Lane Studio pane → **Reports**: your reports are assigned to you, or name you where GitHub can't assign you. No GitHub
+token is needed.
 
 **Can I link to a lane?**
 Yes: select it and copy the address. `#id=w108897351&lane=1,2` opens the way with lanes 1 and 2 picked, counted

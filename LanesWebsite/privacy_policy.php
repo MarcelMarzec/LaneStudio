@@ -124,25 +124,26 @@ require __DIR__ . '/includes/head.php';
         The editor's Report pane sends a report only when you press <strong>Send report</strong>.
         It goes to this site's server, which opens it as a public issue on
         <a href="<?= e($site['github']) ?>/issues?q=label%3Arendering" target="_blank" rel="noopener">GitHub</a>,
-        labelled <code>rendering</code>, or emails it to rendering@lanestudio.marcelmarzec.com. A
-        report holds what you wrote, the kind of problem, the roads, points and lanes you added, a
+        labelled <code>rendering</code>. A report holds what you wrote, the kind of problem, the roads, points and lanes you added, a
         link to the map where you were, the Lane Studio version, the imagery shown, and your
         browser's name, version and operating system.
       </p>
       <p>
-        It carries your GitHub username only if you gave one in the editor's settings and ticked
-        <em>Name me on the reports I send</em>; GitHub then tells you when the report changes.
-        Otherwise it carries no name. Issues on GitHub are public, under
+        It carries your GitHub username only if you gave one in the editor's settings: the server
+        asks GitHub whether the name exists, names you on the issue and assigns it to you where
+        GitHub allows, so GitHub tells you when it changes. Otherwise it carries no name. Issues on
+        GitHub are public, under
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub's
         Privacy Statement</a>.
       </p>
       <p>
         To stop a flood of reports, the server counts how many each address sends in a day, kept
         as a hash of the IP address with a random salt, never the address itself; the salt and the
-        counts are deleted when the day changes. While the Report pane is open, your browser reads
-        the reports already made from GitHub's API, so GitHub receives your IP address.
-        <em>Open it on GitHub yourself</em> and <em>Email it</em> send nothing until you send the
-        report from GitHub or your own mail app. To have a report you sent taken down, use the
+        counts are deleted when the day changes. While the Report pane is open, or reports are shown
+        on the map (an editor setting, on unless turned off) and you are zoomed in to edit, your
+        browser reads the reports already made from GitHub's API, at most every ten minutes, so
+        GitHub receives your IP address. <em>Open it on GitHub yourself</em> sends nothing until you
+        send the report from GitHub. To have a report you sent taken down, use the
         <a href="<?= e($site['contact']) ?>">contact form</a>.
       </p>
 

@@ -30,7 +30,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | The OpenStreetMap map when zoomed out | `core/zoomed_out_map.ts` (an overlay of iD's background, its opacity following the zoom) |
 | What's new | `core/whats_new.ts`, `ui/whats_new.ts` (the build copies `docs/CHANGELOG.md` to `dist/lanes-changelog.md`) |
 | Lanes in the address (`lane=1,2`) | `core/lane_hash.ts` |
-| Report pane | `core/report.ts` (the report's text and links, issues read back), `ui/pane_report.ts` (the pane and its settings), `ui/report_intro.ts` (the one-time walkthrough offer), the Reporting chapter in `ui/intro.ts`, `LanesWebsite/report.php`, `.github/ISSUE_TEMPLATE/rendering_report.yaml` ([Reports](Reports.md)) |
+| Report pane | `core/report.ts` (the report's text and links, issues read back), `core/lane_reports.ts` (the report being written, the reports read, sending), `svg/reports.ts` (pins on the map, the red outline), `ui/pane_report.ts` (the pane and its settings), `ui/report_intro.ts` (the one-time walkthrough offer), the Reporting chapter in `ui/intro.ts`, `LanesWebsite/report.php`, `.github/ISSUE_TEMPLATE/rendering_report.yaml` ([Reports](Reports.md)) |
 
 Elsewhere: styles `css-lanes/` (built into `dist/lanes.css`), strings `data/lanes.yaml` (read as `t('_lanes.…')`),
 the logo `docs/img/lane-studio-logo.svg`, site packaging `scripts/build_lanes_site.js`, the wiki
@@ -63,6 +63,7 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `coreValidatorAddRule()`, extra validation rules | `modules/core/validator.js` | none |
 | `svgVerticesSetImportance()`, which vertices are drawn unselected | `modules/svg/vertices.js` | iD's choice |
 | A second esbuild entry, CSS bundle and strings file | `config/`, `scripts/` | iD unchanged |
+| `fas-tools` always in the icon sprite, for report pins | `scripts/build_data.js` | iD's icons |
 
 Lane Studio saves changesets as `created_by=LaneStudio <version>`, keeps its saved edits and preferences under a
 `lanes_` prefix, and writes `none` for unmarked lanes in new `turn:lanes` keys.

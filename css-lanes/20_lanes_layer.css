@@ -574,3 +574,21 @@
 .ideditor.lane-studio .lanes-roadside-add-layer .roadside-add-button:focus path { stroke: #fff; }
 .ideditor.lane-studio .lanes-roadside-add-layer .roadside-add-button:focus { outline: none; }
 
+
+
+/* Rendering reports (svg/reports.ts): the report being written's features outlined in red while the Report pane is
+   open, and the reports on GitHub pinned like iD's points: red with a tools icon while open, green with a tick once fixed */
+.ideditor.lane-studio .data-layer.lanes-reports { pointer-events: none; }
+.ideditor.lane-studio .lanes-report-outline { fill: rgba(230, 30, 30, 0.22); stroke: #e01b1b; stroke-width: 3; stroke-linejoin: round;
+    stroke-dasharray: 8 4; pointer-events: none; }
+.ideditor.lane-studio .lanes-report-outline.line { fill: none; stroke-width: 5; stroke-dasharray: none; stroke-opacity: 0.8; }
+.ideditor.lane-studio .lanes-report-outline.point { stroke-dasharray: none; }
+.ideditor.lane-studio .lanes-report-pin { pointer-events: all; cursor: pointer; outline: none; }
+.ideditor.lane-studio .lanes-report-pin .stroke { fill: #222; opacity: 0.6; }
+.ideditor.lane-studio .lanes-report-pin .fill { fill: #e0331b; stroke: #333; stroke-width: 1; }
+.ideditor.lane-studio .lanes-report-pin.fixed .fill { fill: #3c9a2a; }
+.ideditor.lane-studio .lanes-report-pin .icon { fill: #fff; color: #fff; pointer-events: none; }
+.ideditor.lane-studio .lanes-report-pin .shadow { fill: none; stroke: #f6634f; stroke-width: 16; stroke-opacity: 0; }
+.ideditor.lane-studio .lanes-report-pin:hover .shadow,
+.ideditor.lane-studio .lanes-report-pin:focus-visible .shadow { stroke-opacity: 0.5; }
+.ideditor.lane-studio .lanes-report-pin.focused .shadow { stroke-opacity: 0.7; }

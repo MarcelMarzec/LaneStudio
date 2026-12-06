@@ -1,9 +1,10 @@
 <?php
 // Rendering reports from the editor's Report pane, which posts JSON here (/report): each becomes an issue on GitHub,
-// labelled `rendering` and assigned to the developer, or, without a GitHub token in includes/report/config.php (or when
-// GitHub can't be reached), an email. Answers with JSON: { "issue": 12, "url": "https://github.com/…" } or
-// { "emailed": true }, or an error with a status the editor falls back on (it then offers GitHub's form or an email).
-// See docs/develop/Reports.md.
+// opened with the token in includes/report/config.php, labelled `rendering` and assigned to the developer. The reporter's
+// GitHub username, when they gave one, is checked, named on the issue (so GitHub tells them of every change) and
+// assigned too where GitHub allows it (only people with access to the repository can be). Answers with JSON:
+// { "issue": 12, "url": "https://github.com/…", "assigned": true, "named": true }, or an error with a status: the
+// editor then offers GitHub's own form instead. See docs/develop/Reports.md.
 
 require __DIR__ . '/includes/config.php';
 
@@ -35,8 +36,8 @@ if ($origin === '' || $fromHost !== $host) {
 $configFile = __DIR__ . '/includes/report/config.php';
 $config = array_merge([
     'github_token' => '',
-    'email' => 'rendering@lanestudio.marcelmarzec.com',
-    'from' => 'reports@lanestudio.marcelmarzec.com',
+    'repository' => 'MarcelMarzec/LaneStudio',
+    'assignee' => 'MarcelMarzec',
     'per_hour' => 5,
     'per_day' => 20,
 ], is_file($configFile) ? (array) require $configFile : []);
@@ -47,7 +48,10 @@ if (!is_array($input)) {
 }
 // a field people never see: filled in, it was a robot
 if (!empty($input['website'])) {
-    report_answer(200, ['emailed' => true]);
+    report_answer(200, ['ok' => true]);
+}
+if ($config['github_token'] === '') {
+    report_answer(503, ['error' => 'Reports can\'t be sent from here yet.']);
 }
 $title = trim((string) ($input['title'] ?? ''));
 $body = trim((string) ($input['body'] ?? ''));
@@ -61,10 +65,36 @@ if (mb_strlen($title) < 5 || mb_strlen($title) > 150 || mb_strlen($body) < 20 ||
 $quiet = fn(string $text): string => preg_replace('/@(?=[A-Za-z0-9])/u', "@\u{200B}", $text);
 $title = $quiet(preg_replace('/\s+/u', ' ', $title));
 $body = $quiet($body);
-// The reporter, when they gave their GitHub username and agreed to be named: mentioned, so GitHub tells them of changes
+// The reporter's GitHub username, when they gave one in the Lane Studio settings
 $github = ltrim(trim((string) ($input['github'] ?? '')), '@');
-if ($github !== '' && preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/', $github)) {
-    $body .= "\n\n### Reported by\n\n@$github\n";
+if (!preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/', $github)) {
+    $github = '';
+}
+
+/** A call to GitHub's API with the token: [status, the answer decoded] */
+function report_github(string $method, string $path, ?array $data, string $token): array
+{
+    $context = stream_context_create(['http' => [
+        'method' => $method,
+        'header' => implode("\r\n", [
+            'Authorization: Bearer ' . $token,
+            'Accept: application/vnd.github+json',
+            'X-GitHub-Api-Version: 2022-11-28',
+            'User-Agent: LaneStudio-reports',
+            'Content-Type: application/json',
+        ]),
+        'content' => $data === null ? '' : json_encode($data),
+        'timeout' => 15,
+        'ignore_errors' => true,
+    ]]);
+    $response = @file_get_contents('https://api.github.com' . $path, false, $context);
+    $status = 0;
+    foreach ($http_response_header ?? [] as $line) {
+        if (preg_match('#^HTTP/\S+ (\d{3})#', $line, $m)) {
+            $status = (int) $m[1];
+        }
+    }
+    return [$status, $response === false ? null : json_decode($response, true)];
 }
 
 // How many reports each address sent today, kept as a hash of the address with a random salt (never the address
@@ -94,42 +124,44 @@ if ($handle && flock($handle, LOCK_EX)) {
     fclose($handle);
 }
 
-// As an issue on GitHub
-if ($config['github_token'] !== '') {
-    $context = stream_context_create(['http' => [
-        'method' => 'POST',
-        'header' => implode("\r\n", [
-            'Authorization: Bearer ' . $config['github_token'],
-            'Accept: application/vnd.github+json',
-            'X-GitHub-Api-Version: 2022-11-28',
-            'User-Agent: LaneStudio-reports',
-            'Content-Type: application/json',
-        ]),
-        'content' => json_encode([
-            'title' => $title,
-            'body' => $body,
-            'labels' => ['rendering'],
-            'assignees' => ['MarcelMarzec'],
-        ]),
-        'timeout' => 15,
-        'ignore_errors' => true,
-    ]]);
-    $response = @file_get_contents('https://api.github.com/repos/MarcelMarzec/LaneStudio/issues', false, $context);
-    $issue = $response === false ? null : json_decode($response, true);
-    if (is_array($issue) && isset($issue['number'], $issue['html_url'])) {
-        report_answer(201, ['issue' => $issue['number'], 'url' => $issue['html_url']]);
+$token = (string) $config['github_token'];
+$repository = (string) $config['repository'];
+
+// The reporter is named only if GitHub knows the name: then the mention tells GitHub to send them every change
+$named = false;
+if ($github !== '') {
+    [$status, $user] = report_github('GET', '/users/' . rawurlencode($github), null, $token);
+    if ($status === 200 && is_array($user) && isset($user['login'])) {
+        $github = (string) $user['login'];
+        $named = true;
+        $body .= "\n\n### Reported by\n\n@$github\n";
     }
-    error_log('Lane Studio report: GitHub refused the issue: ' . substr((string) $response, 0, 300));
 }
 
-// Else by email
-$headers = implode("\r\n", [
-    'From: Lane Studio <' . $config['from'] . '>',
-    'Content-Type: text/plain; charset=UTF-8',
-    'X-Mailer: Lane Studio reports',
-]);
-$subject = '=?UTF-8?B?' . base64_encode('Lane Studio report: ' . $title) . '?=';
-if ($config['email'] !== '' && mail($config['email'], $subject, str_replace('### ', '', $body), $headers)) {
-    report_answer(202, ['emailed' => true]);
+// The issue, assigned to the developer
+[$status, $issue] = report_github('POST', "/repos/$repository/issues", [
+    'title' => $title,
+    'body' => $body,
+    'labels' => ['rendering'],
+    'assignees' => array_values(array_filter([(string) $config['assignee']])),
+], $token);
+if (!is_array($issue) || !isset($issue['number'], $issue['html_url'])) {
+    error_log("Lane Studio report: GitHub refused the issue ($status): " . substr(json_encode($issue), 0, 300));
+    report_answer(502, ['error' => 'The report could not be sent from here.']);
 }
-report_answer(503, ['error' => 'The report could not be sent from here.']);
+
+// The reporter assigned too: GitHub leaves out anyone it can't assign (people without access to the repository), so
+// the answer says whether they were
+$assigned = false;
+if ($named) {
+    [, $updated] = report_github('POST', "/repos/$repository/issues/{$issue['number']}/assignees", [
+        'assignees' => [$github],
+    ], $token);
+    foreach ((array) ($updated['assignees'] ?? []) as $assignee) {
+        if (strcasecmp((string) ($assignee['login'] ?? ''), $github) === 0) {
+            $assigned = true;
+        }
+    }
+}
+
+report_answer(201, ['issue' => $issue['number'], 'url' => $issue['html_url'], 'assigned' => $assigned, 'named' => $named]);

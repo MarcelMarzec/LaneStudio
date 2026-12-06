@@ -801,6 +801,9 @@
     background: transparent; height: auto; padding: 4px 10px; text-align: start; border-radius: 0; }
 .ideditor.lane-studio .lanes-report-feature-id { color: var(--muted-text-color); font-size: 12px; font-family: monospace; }
 .ideditor.lane-studio .lanes-report-feature-remove { flex: 0 0 auto; width: 32px; height: auto; background: transparent; border-radius: 0; }
+/* (iD's bin, coloured as its tag rows': the icon is black unless filled with the text colour, which dark mode lightens) */
+.ideditor.lane-studio .lanes-report-feature-remove .icon { fill: var(--text-color); opacity: 0.5; }
+.ideditor.lane-studio .lanes-report-feature-remove:hover .icon { opacity: 1; }
 .ideditor.lane-studio .lanes-report-none { color: var(--muted-text-color); margin: 0 0 6px; }
 .ideditor.lane-studio .lanes-report-add { display: block; width: 100%; margin-top: 6px; padding: 6px 10px; text-align: start; white-space: normal;
     height: auto; background: var(--bg-color-2); border: 1px dashed var(--border-color); border-radius: 4px; color: var(--link-color); font-weight: bold; }
@@ -816,13 +819,25 @@
 .ideditor.lane-studio .lanes-report-others { margin: 6px 0 0; text-align: center; }
 .ideditor.lane-studio .lanes-report-status:empty { display: none; }
 .ideditor.lane-studio .lanes-report-status { margin-top: 10px; padding: 8px 10px; border-radius: 4px; }
-.ideditor.lane-studio .lanes-report-status.sent,
-.ideditor.lane-studio .lanes-report-status.emailed { background: var(--valid-bg-color); border: 1px solid var(--valid-border-color); color: var(--valid-text-color); }
+.ideditor.lane-studio .lanes-report-status.sent { background: var(--valid-bg-color); border: 1px solid var(--valid-border-color); color: var(--valid-text-color); }
 .ideditor.lane-studio .lanes-report-status.failed,
 .ideditor.lane-studio .lanes-report-status.invalid { background: var(--error-bg-color); border: 1px solid var(--error-border-color); color: var(--error-text-color); }
+.ideditor.lane-studio .lanes-report-status p { margin: 0; }
+.ideditor.lane-studio .lanes-report-status p + p { margin-top: 6px; }
+/* sending without a GitHub username: a yellow warning, as iD's issues */
+.ideditor.lane-studio .lanes-report-status.no_name { background: var(--warning-bg-color); border: 1px solid var(--warning-border-color); color: var(--warning-text-color); }
+.ideditor.lane-studio .lanes-report-name-row { margin-top: 8px; }
+.ideditor.lane-studio .lanes-report-name-row input { width: 100%; }
+.ideditor.lane-studio .lanes-report-name-error { color: var(--error-text-color); }
+.ideditor.lane-studio .lanes-report-name-buttons { display: flex; gap: 8px; margin-top: 8px; }
+.ideditor.lane-studio .lanes-report-name-buttons button { flex: 1 1 0; padding: 4px 8px; white-space: normal; height: auto; min-height: 30px; }
+.ideditor.lane-studio .lanes-report-name-skip { border: 1px solid var(--warning-border-color); background: var(--bg-color); }
+.ideditor.lane-studio .lanes-report-status .lanes-report-github { display: inline-block; margin-top: 6px; }
 .ideditor.lane-studio .lanes-report-list { list-style: none; margin: 0; padding: 0; }
 .ideditor.lane-studio .lanes-report-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .ideditor.lane-studio .lanes-report-item + .lanes-report-item { border-top: 1px solid var(--border-color); }
+/* a report picked on the map */
+.ideditor.lane-studio .lanes-report-item.focused { background: var(--selected-bg-color); outline: 2px solid var(--link-color); outline-offset: -2px; padding-inline: 4px; }
 .ideditor.lane-studio .lanes-report-state { flex: 0 0 auto; font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 8px; color: #fff; }
 .ideditor.lane-studio .lanes-report-state.open { background: #1a7f37; }
 .ideditor.lane-studio .lanes-report-state.fixed { background: #8250df; }
@@ -834,7 +849,6 @@
 .ideditor.lane-studio .lanes-report-show-fixed input { margin: 0; }
 .ideditor.lane-studio .lanes-report-settings .form-field { margin-bottom: 8px; }
 .ideditor.lane-studio .lanes-report-settings input[type='text'] { width: 100%; }
-.ideditor.lane-studio .lanes-report-mention.disabled { opacity: 0.5; }
 .ideditor.lane-studio .lanes-report-form p.hide,
 .ideditor.lane-studio .lanes-report-form span.hide { display: none; }
 .ideditor.lane-studio .form-field-lane-report-kind .form-field-input-wrap,
@@ -842,7 +856,12 @@
 .ideditor.lane-studio .lanes-report-kind,
 .ideditor.lane-studio .lanes-report-feature-list { width: 100%; margin: 0; }
 .ideditor.lane-studio .lanes-report-kind label { text-align: start; }
-.ideditor.lane-studio .lanes-report-kind label,
-.ideditor.lane-studio .lanes-report-mention label { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
-.ideditor.lane-studio .lane-form-field .lanes-report-kind input,
-.ideditor.lane-studio .lanes-report-mention input { flex: 0 0 auto; width: auto; margin: 0; }
+.ideditor.lane-studio .lanes-report-kind label { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+.ideditor.lane-studio .lane-form-field .lanes-report-kind input { flex: 0 0 auto; width: auto; margin: 0; }
+
+/* The walkthrough: a step that can be skipped has Skip beside OK (ui/intro.ts) */
+.ideditor.lane-studio .curtain-tooltip .popover-inner .button-section.lanes-intro-skippable { display: flex; gap: 8px; }
+.ideditor.lane-studio .curtain-tooltip .popover-inner .button-section.lanes-intro-skippable button { width: auto; flex: 1 1 0; }
+.ideditor.lane-studio .curtain-tooltip .popover-inner .button-section .lanes-intro-skip { border: 1px solid var(--border-color);
+    background: var(--bg-color); color: var(--text-color); }
+.ideditor.lane-studio .curtain-tooltip .popover-inner .button-section .lanes-intro-skip:hover { background: var(--active-bg-color); }

@@ -71,7 +71,8 @@ async function buildData() {
     'fas-user-cog',
     'fas-calendar-days',
     'fas-rotate',
-    'fas-eye-dropper'
+    'fas-eye-dropper',
+    'fas-tools'  // Lane Studio: rendering reports on the map
   ]);
   // add icons for QA integrations
   readQAIssueIcons(faIcons);
