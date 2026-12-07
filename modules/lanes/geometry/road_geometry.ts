@@ -9,7 +9,7 @@ import type { osmWay } from '../../osm/way';
 import { isLaneRoad } from '../core/roads';
 import {
     metricFrame, sub, add, scale, rightNormal, len, unit,
-    dot, pointAlong, slicePolyline, offsetPolyline, cumulativeLengths, polylineLength, pointInPolygon, type MetricFrame
+    dot, pointAlong, slicePolyline, offsetPolyline, filletEnds, cumulativeLengths, polylineLength, pointInPolygon, type MetricFrame
 } from './frame';
 import { laneLayout, laneWidthScale, parseWidth, stripOnCarriageway, type LaneLayout, type ParkingLayout, type RoadsideKind, type CycleDetail } from './layout';
 import { isTrafficIsland, type SurfaceGroup } from '../model/street_features';
@@ -218,12 +218,18 @@ export interface ForkRun {
      * splitting in two) or to one of its boundaries (a lane added beside it), `length` metres on
      */
     lines?: { at: number; lane?: number; edge?: number }[];
+    /**
+     * a run kept to the kerbs beside it (see keepRunsToKerbs) eases in its offsets, not as it is drawn (see curveRuns):
+     * it leaves the other road's lanes at twice a straight run's slope and comes onto the way's own lanes with none,
+     * (its weight the square of a straight run's), so the kerbs are kept to along the lanes as they are drawn
+     */
+    eased?: boolean;
 }
 
 /** How far a run still holds at distance `s` along a way: 1 at the end it is at, nothing `length` metres on */
 const runWeight = (run: ForkRun, s: number, total: number) => {
     const d = run.atStart ? s : total - s;
-    if (!run.hold) return Math.max(0, 1 - d / run.length);
+    if (!run.hold) return Math.max(0, 1 - d / run.length) ** (run.eased ? 2 : 1);
     // (a held run stays whole, then eases out as a join's shift does)
     return d <= run.hold ? 1 : 1 - smooth((d - run.hold) / Math.max(1, run.length - run.hold));
 };
@@ -350,11 +356,11 @@ const moveTaper = 12;
  * wanted where the road must clear something: each point's move, falling away at that rate either side of it (the
  * greatest push, else the strongest pull, at each place), so beyond the points it falls to nothing. Given at the area's points, and every 2 m beyond them to where it has gone.
  */
-function smoothMoves(wanted: [number, number][], total: number, taper = moveTaper): [number, number][] {
+function smoothMoves(wanted: [number, number][], total: number): [number, number][] {
     if (!wanted.length) return [];
     const first = wanted[0][0];
     const last = wanted[wanted.length - 1][0];
-    const reach = Math.max(...wanted.map(w => Math.abs(w[1]))) * taper + 2;
+    const reach = Math.max(...wanted.map(w => Math.abs(w[1]))) * moveTaper + 2;
     const out: [number, number][] = [];
     // at the area's own points, and every 2 m beyond its ends
     const before = Array.from({ length: Math.ceil(reach / 2) }, (_, i) => first - reach + i * 2).filter(at => at >= 0 && at < first);
@@ -369,7 +375,7 @@ function smoothMoves(wanted: [number, number][], total: number, taper = moveTape
         let push = 0;
         let pull = 0;
         for (const [at, value] of wanted) {
-            const fall = Math.abs(s - at) / taper;
+            const fall = Math.abs(s - at) / moveTaper;
             if (value > 0) push = Math.max(push, value - fall);
             else pull = Math.min(pull, value + fall);
         }
@@ -2299,26 +2305,46 @@ export function splitAt(arms: Arm[]): { stem: Arm; branches: Arm[] } | null {
         // side road leaves there (as the service road round the island at Southmead, Bristol, w656697004 and w656697006)
         const ends = (arm: Arm) => [arm.way.first(), arm.way.last()].sort().join();
         const loop = branches.length === 2 && ends(branches[0]) === ends(branches[1]);
-        if (branches.some(arm => angleBetween(arm.direction, ahead) > (loop ? 80 : 50))) continue;
         const oneWay = (arm: Arm) => !!arm.layout.model.oneway;
+        if (branches.some(arm => angleBetween(arm.direction, ahead) > (loop ? 80 : 50)) && !joinsLaneForLane(stem, branches)) continue;
         if (stem.layout.model.oneway) {
             // a one-way road dividing lane by lane into one-way roads (or several joining into it lane for lane), its
             // lanes shared out among them, as Carholme Road, Lincoln, w1262525505 into w1262519355 and w1262519357
             if (branches.length < 2 || !branches.every(oneWay) || isRing(stem.way) || branches.some(arm => isRing(arm.way))) return null;
-            // (a road carrying straight on, with a slip road leaving or joining it, is no fork: see alignBranches)
-            if (branches.some(arm => angleBetween(arm.direction, ahead) < 10)) return null;
             const leaving = (arm: Arm) => arm.layout.model.lanes[armLaneDirection(arm, false)].length;
             const arriving = (arm: Arm) => arm.layout.model.lanes[armLaneDirection(arm, true)].length;
             const stemIn = arriving(stem);
             const stemOut = leaving(stem);
             const divides = stemIn > 0 && branches.every(arm => leaving(arm) > 0) && branches.reduce((n, arm) => n + leaving(arm), 0) === stemIn;
             const joins = stemOut > 0 && branches.every(arm => arriving(arm) > 0) && branches.reduce((n, arm) => n + arriving(arm), 0) === stemOut;
+            // (a road carrying straight on, with a slip road leaving or joining it, is no fork: see alignBranches and
+            // alignMerges; but one joining it lane for lane is, see joinsLaneForLane)
+            if (branches.some(arm => angleBetween(arm.direction, ahead) < 10) && !joinsLaneForLane(stem, branches)) return null;
             return divides || joins ? { stem, branches } : null;
         }
         if (branches.length === 2 ? !branches.some(oneWay) : !branches.every(oneWay)) return null;
         return { stem, branches };
     }
     return null;
+}
+
+/**
+ * Whether one-way roads join a one-way road (the stem, starting at the node) lane for lane, one carrying straight on
+ * into it and the others, of two lanes or more each, coming in beside it as merging roads do (within 60 degrees): their
+ * lanes run on into the lanes they give the road, as a fork's do, rather than stopping short of them at a box (the
+ * link from Mytnaya Street, Moscow, w1169101421, turning round the corner into the two lanes it gives Apakov Passage
+ * w1169101425 beside w1169101422's). A one-lane slip road joining is a merge (see alignMerges).
+ */
+function joinsLaneForLane(stem: Arm, branches: Arm[]): boolean {
+    if (!stem.layout.model.oneway || branches.length < 2 || !branches.every(arm => !!arm.layout.model.oneway)) return false;
+    const leaving = (arm: Arm) => arm.layout.model.lanes[armLaneDirection(arm, false)].length;
+    const arriving = (arm: Arm) => arm.layout.model.lanes[armLaneDirection(arm, true)].length;
+    if (!leaving(stem) || branches.some(arm => leaving(arm) || !arriving(arm))) return false;
+    if (branches.reduce((n, arm) => n + arriving(arm), 0) !== leaving(stem)) return false;
+    const ahead = scale(stem.direction, -1);
+    const angle = (arm: Arm) => angleBetween(arm.direction, ahead);
+    const joining = branches.filter(arm => angle(arm) >= 10);
+    return joining.length > 0 && joining.length < branches.length && joining.every(arm => angle(arm) <= 60 && arriving(arm) >= 2);
 }
 
 /**
@@ -3410,8 +3436,11 @@ function fitBetweenKerbs(ways: osmWay[], graph: coreGraph, kerbLines: osmWay[], 
 function keepRunsToKerbs(graph: coreGraph, kerbLines: osmWay[], visuals: Map<string, WayVisual>) {
     for (const [id, visual] of visuals) {
         if (!visual.runs?.length) continue;
-        const alongKerbs = runsAlongKerbs(graph.entity(id as WayId) as osmWay, graph, kerbLines, visual);
-        if (alongKerbs) visuals.set(id, { ...visual, alongKerbs });
+        const way = graph.entity(id as WayId) as osmWay;
+        // (its runs eased in its offsets, so the kerbs are kept to along the lanes as they are drawn)
+        const eased: WayVisual = { ...visual, runs: visual.runs.map(run => (run.hold ? run : { ...run, eased: true })) };
+        const alongKerbs = runsAlongKerbs(way, graph, kerbLines, eased);
+        if (alongKerbs) visuals.set(id, { ...eased, alongKerbs });
     }
 }
 
@@ -3446,16 +3475,47 @@ function widthScale(widths: [number, number][] | undefined, s: number): number {
     return v0 + (v1 - v0) * (s1 > s0 ? (s - s0) / (s1 - s0) : 0);
 }
 
-// a road running on out of another's lanes follows a kerb beside it as steeply as 1 m in this many (a run bends as fast)
-const runKerbTaper = 4;
-// and is drawn in to meet one standing off by up to this much (further off, the kerb is the corner opening out)
+// a road running on out of another's lanes is drawn in to meet a kerb beside it standing off by up to this much
+// (further off, the kerb is the corner opening out)
 const runKerbReach = 1.5;
+// its path along the kerbs is smoothed over about this many metres either side (a Gaussian's sigma), so it bends round
+// a kerb's corners and the way's own nodes as a curve, not a step
+const runKerbSmooth = 3;
+// and eases from the lanes it runs out of, and into the road it meets, over this many metres at each end
+const runKerbEase = 6;
+// its lanes turn from its end's cut onto its own line over this many metres (see offsetPolyline)
+const runCutBlend = 6;
+
+/** `values` (every `step` metres) smoothed with a Gaussian of `sigma` metres, carried on straight past their ends */
+function gaussianSmooth(values: number[], step: number, sigma: number): number[] {
+    const n = values.length;
+    const reach = Math.ceil((3 * sigma) / step);
+    const weights = Array.from({ length: reach * 2 + 1 }, (_, i) => Math.exp(-(((i - reach) * step) ** 2) / (2 * sigma * sigma)));
+    // (past an end the values run on as they arrive there: mirrored about the end value, so a slope carries on)
+    const at = (i: number) => (i < 0 ? 2 * values[0] - values[Math.min(n - 1, -i)]
+        : i >= n ? 2 * values[n - 1] - values[Math.max(0, 2 * (n - 1) - i)] : values[i]);
+    return values.map((_, i) => {
+        let sum = 0;
+        let weight = 0;
+        for (let j = -reach; j <= reach; j++) {
+            sum += at(i + j) * weights[j + reach];
+            weight += weights[j + reach];
+        }
+        return sum / weight;
+    });
+}
 
 /**
  * A road running on out of another road's lanes (a ForkRun) runs straight from where those lanes are to its own line,
  * which can cut a corner over the kerb mapped beside it, or leave the kerb standing off: kept to the kerb lines either
  * side as it goes, moving in off one it would run over and in to meet one standing off a little, easing to nothing at
- * its ends (Mytnaya Street, Moscow: the link w1169101421 to Apakov Passage turning round the kerb w313684112)
+ * its ends (Mytnaya Street, Moscow: the link w1169101421 to Apakov Passage turning round the kerb w313684112).
+ *
+ * The moves are worked out along the whole way and smoothed as one, never taken one place at a time: a kerb's offset
+ * jumps wherever the way's line turns at a node, and the old moves switched between a push off one stretch of kerb and
+ * a pull in to the next, so the lanes were pushed and pulled into steps (1.1 m in a metre on the link above). Instead
+ * the moves are smoothed (a Gaussian over `runKerbSmooth`), then smoothed again held off any kerb they still run over,
+ * until they clear it: one curve round the corner, inside its kerb.
  */
 function runsAlongKerbs(way: osmWay, graph: coreGraph, kerbs: osmWay[], visual: WayVisual): [number, number][] | undefined {
     if (!visual.runs?.length || !kerbs.length) return undefined;
@@ -3470,55 +3530,91 @@ function runsAlongKerbs(way: osmWay, graph: coreGraph, kerbs: osmWay[], visual: 
     const total = polylineLength(points);
     if (total < 4) return undefined;
     const [onLeft, onRight] = [onCarriageway(layout.roadside.left), onCarriageway(layout.roadside.right)];
-    const left: [number, number][] = [];
-    const right: [number, number][] = [];
-    for (let s = 1; s < total - 1; s += 1) {
-        const at = pointAlong(points, s);
-        const normal = rightNormal(at.direction);
+    const step = 0.5;
+    const count = Math.max(2, Math.round(total / step) + 1);
+    const at = Array.from({ length: count }, (_, i) => (i === count - 1 ? total : i * (total / (count - 1))));
+    // the move each place wants, and the least and most it may be
+    const wish: number[] = [];
+    const least: number[] = [];
+    const most: number[] = [];
+    let any = false;
+    for (const s of at) {
+        const point = pointAlong(points, Math.min(Math.max(s, 0.01), total - 0.01));
+        const normal = rightNormal(point.direction);
         const edges = edgesAt(layout, visual, s, total);
         const [l, r] = [edges[0] - onLeft, edges[n] + onRight];
-        const middle = (l + r) / 2;
+        const mid = (l + r) / 2;
         // the kerbs straight across the road here nearest its edges, on the side of the middle each edge is
         let kl: number | undefined;
         let kr: number | undefined;
         for (const line of lines) {
             for (let i = 0; i + 1 < line.length; i++) {
-                const t = crossingAt(line[i], line[i + 1], at.point, normal);
+                const t = crossingAt(line[i], line[i + 1], point.point, normal);
                 if (t === null) continue;
-                if (t < middle && t > l - runKerbReach * 2 && (kl === undefined || t > kl)) kl = t;
-                if (t > middle && t < r + runKerbReach * 2 && (kr === undefined || t < kr)) kr = t;
+                if (t < mid && t > l - runKerbReach * 2 && (kl === undefined || t > kl)) kl = t;
+                if (t > mid && t < r + runKerbReach * 2 && (kr === undefined || t < kr)) kr = t;
             }
         }
-        // how far in each side wants to move: off a kerb it runs over, or in to meet one standing off
-        // (a few centimetres over is the kerb line's own drawing, not worth a wobble)
-        const inward = (gap: number | undefined) => (gap === undefined || gap > runKerbReach * 2 ? undefined
-            : gap < -leastSideMove ? -gap : gap < 0 ? 0 : -gap * Math.max(0, Math.min(1, (runKerbReach * 2 - gap) / runKerbReach)));
-        const wl = inward(kl === undefined ? undefined : l - kl);
-        const wr = inward(kr === undefined ? undefined : kr - r);
-        if (wl !== undefined) left.push([s, wl]);
-        if (wr !== undefined) right.push([s, wr]);
+        // in to meet a kerb standing off, the less the further off it is (moving right is positive); never over one
+        const meet = (gap: number) => (gap <= 0 ? 0 : gap * Math.max(0, Math.min(1, (runKerbReach * 2 - gap) / runKerbReach)));
+        const wants: number[] = [];
+        let lo = -Infinity;
+        let hi = Infinity;
+        // (a few centimetres over is the kerb line's own drawing, not worth a move)
+        if (kl !== undefined) {
+            wants.push(-meet(l - kl));
+            if (l - kl < -leastSideMove) lo = kl - l;
+        }
+        if (kr !== undefined) {
+            wants.push(meet(kr - r));
+            if (kr - r < -leastSideMove) hi = kr - r;
+        }
+        // (kerbs closer than the lanes are wide: halfway between)
+        if (lo > hi) {
+            lo = (lo + hi) / 2;
+            hi = lo;
+        }
+        const w = wants.length ? wants.reduce((a, b) => a + b, 0) / wants.length : 0;
+        any ||= wants.length > 0;
+        wish.push(Math.max(lo, Math.min(hi, w)));
+        least.push(lo);
+        most.push(hi);
     }
-    // (a move for one metre is a kerb's corner, not the road's edge: each the middle of it and its neighbours)
-    const steady = (side: [number, number][]) => side.map(([at, v], i): [number, number] => {
-        const near = (j: number) => (side[j] && Math.abs(side[j][0] - at) <= 1.01 ? side[j][1] : 0);
-        return [at, [near(i - 1), v, near(i + 1)].sort((a, b) => a - b)[1]];
-    });
-    const smoothLeft = smoothMoves(steady(left), total, runKerbTaper);
-    const smoothRight = smoothMoves(steady(right), total, runKerbTaper);
-    if (!smoothLeft.length && !smoothRight.length) return undefined;
-    // (a side with kerbs both sides moves by whichever needs it more, clearing a kerb first)
-    const at = [...new Set([0, total, ...smoothLeft.map(p => p[0]), ...smoothRight.map(p => p[0])])].sort((a, b) => a - b);
-    const result = at.map((s): [number, number] => {
-        const value = (side: [number, number][]) => (side.length && s >= side[0][0] && s <= side[side.length - 1][0] ? along(side, s) : 0);
-        const [vl, vr] = [value(smoothLeft), value(smoothRight)];
-        // moving in off the left kerb is moving right; off the right kerb, left
-        let move = vl > 0 && vr > 0 ? vl - vr : vl > 0 ? vl : vr > 0 ? -vr : Math.abs(vl) > Math.abs(vr) ? vl : -vr;
-        // nothing at the ends: where it runs out of the other road's lanes, and where it meets the next road
-        const cap = Math.min(s, total - s) / runKerbTaper;
-        move = Math.max(-cap, Math.min(cap, move));
+    // (a kerb beside the lanes for less than a metre is a kerb's corner, or one measured across a corner of the way's
+    // line, not the road's edge: left out)
+    const active = wish.map((w, i) => w !== 0 || least[i] > -Infinity || most[i] < Infinity);
+    for (let i = 0; i < count;) {
+        let j = i;
+        while (j < count && active[j] === active[i]) j++;
+        if (active[i] && (j - i) * step < 1) {
+            for (let k = i; k < j; k++) [wish[k], least[k], most[k]] = [0, -Infinity, Infinity];
+        }
+        i = j;
+    }
+    if (!any || !wish.some(w => w !== 0) && least.every(v => v === -Infinity) && most.every(v => v === Infinity)) return undefined;
+    // the moves smoothed as one, then held off the kerbs where the smoothing took them over one, and smoothed again
+    const target = wish.slice();
+    let path = gaussianSmooth(target, step, runKerbSmooth);
+    for (let round = 0; round < 12; round++) {
+        let over = 0;
+        path.forEach((move, i) => {
+            const by = move > most[i] ? most[i] - move : move < least[i] ? least[i] - move : 0;
+            target[i] += by;
+            over = Math.max(over, Math.abs(by));
+        });
+        if (over < 0.02) break;
+        path = gaussianSmooth(target, step, runKerbSmooth);
+    }
+    // nothing at the ends: where it runs out of the other road's lanes, and where it meets the next road
+    const ease = Math.min(runKerbEase, total / 3);
+    const result = at.map((s, i): [number, number] => {
+        // (still never over a kerb: the stem's lanes there are inside it)
+        const move = Math.max(least[i], Math.min(most[i], path[i] * smooth(Math.min(s, total - s) / ease)));
         return [s, Math.abs(move) < 0.005 ? 0 : move];
     });
-    return result.some(p => Math.abs(p[1]) >= leastSideMove) ? result : undefined;
+    // (only drawn in to a kerb standing off by half a metre or more: less is not worth bending the lanes for)
+    const clears = least.some(v => v > -Infinity) || most.some(v => v < Infinity);
+    return result.some(p => Math.abs(p[1]) >= (clears ? leastSideMove : 2 * leastSideMove)) ? result : undefined;
 }
 
 // lanes fitted between kerbs grow or shrink by at most this much (a 3.65 m lane: 3.1 to 4.2 m)
@@ -3833,18 +3929,89 @@ function roundCap(left: Vec2, right: Vec2, outward: Vec2): Vec2[] {
     });
 }
 
+/** How far point p is from the segment a to b */
+function distanceToSegment(p: Vec2, a: Vec2, b: Vec2): number {
+    const ab = sub(b, a);
+    const l2 = dot(ab, ab);
+    const t = l2 > 1e-12 ? Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2)) : 0;
+    return len(sub(p, add(a, scale(ab, t))));
+}
+
+/** Where the line through a and b meets the line through c and d: the point, or null where they run side by side */
+function linesMeet(a: Vec2, b: Vec2, c: Vec2, d: Vec2): Vec2 | null {
+    const r = sub(b, a);
+    const q = sub(d, c);
+    const denom = r[0] * q[1] - r[1] * q[0];
+    if (Math.abs(denom) < 1e-9 * len(r) * len(q)) return null;
+    const ac = sub(c, a);
+    return add(a, scale(r, (ac[0] * q[1] - ac[1] * q[0]) / denom));
+}
+
+// a fold on the inside of a bend is looked for this many points either side of where the line turns back
+const foldReach = 8;
+
 /**
- * A line offset from a road's own (`centre`, point for point) that never runs backwards along it: where its offset
- * changes quickly between two points close together on a bend, the next point can fall behind the last, a small
- * spike in a kerb or a lane line; such a point is held where the line already is
+ * A line offset from a road's own (`centre`, point for point) that never runs backwards along it. On the inside of a
+ * bend, the offsets of points close to the bend's node lie past the corner (the further out the line and the sharper
+ * the bend, the further: a lane 6 m off a link turning 13 degrees, 0.7 m), so the line folds back on itself, a notch in
+ * a kerb or a lane line. Those points are the ones nearer another part of the road's line than their own; they are
+ * cut out, and the line runs on from the points before them to where the lines of the points either side meet: the
+ * corner the offset line has (Mytnaya Street, Moscow: the link w1169101421 to Apakov Passage). Where no corner is
+ * near (the offset changes quickly between two points close together), the point falling behind is held where the
+ * line already is. Points stay point for point with the centre (those cut out sit on the corner).
  */
 function unfold(line: Vec2[], centre: Vec2[]): Vec2[] {
     const result = line.slice();
+    const n = result.length;
+    // nearer a part of the road's line from `from` to `to` (segment starts) than to its own
+    const ownDistance = (m: number) => Math.min(m > 0 ? distanceToSegment(result[m], centre[m - 1], centre[m]) : Infinity,
+        m + 1 < n ? distanceToSegment(result[m], centre[m], centre[m + 1]) : Infinity);
+    const nearerTo = (m: number, from: number, to: number) => {
+        const own = ownDistance(m);
+        for (let k = Math.max(0, from); k < Math.min(n - 1, to); k++) {
+            if (k === m - 1 || k === m) continue;
+            if (distanceToSegment(result[m], centre[k], centre[k + 1]) < own - 0.01) return true;
+        }
+        return false;
+    };
+    // a point at least 10 cm before (or after) point m, for the line's direction there
+    const apart = (m: number, by: -1 | 1) => {
+        for (let k = m + by; k >= 0 && k < n; k += by) if (len(sub(result[k], result[m])) > 0.1) return k;
+        return -1;
+    };
     let along: Vec2 | null = null;
-    for (let i = 1; i < result.length; i++) {
+    for (let i = 1; i < n; i++) {
         const step = sub(centre[i], centre[i - 1]);
         if (len(step) > 1e-6) along = unit(step);
-        if (along && dot(sub(result[i], result[i - 1]), along) < 0) result[i] = result[i - 1];
+        if (!along || dot(sub(result[i], result[i - 1]), along) >= 0) continue;
+        // the line turns back at i: the fold is the points about it nearer the road's line beyond them than their own
+        let first = i;
+        let last = i;
+        while (first - 1 > 0 && i - first < foldReach && nearerTo(first - 1, first, i + foldReach)) first--;
+        while (last + 1 < n - 1 && last - i < foldReach && nearerTo(last + 1, i - foldReach, last + 1)) last++;
+        // the corner where the lines either side meet: past the point before the fold, and short of the one after it,
+        // else that point is part of the fold too
+        let [before, after] = [first - 1, last + 1];
+        let corner: Vec2 | null = null;
+        let fits = false;
+        for (let round = 0; round < foldReach * 2; round++) {
+            const [back, on] = [apart(before, -1), apart(after, 1)];
+            corner = back >= 0 && on >= 0 ? linesMeet(result[back], result[before], result[after], result[on]) : null;
+            if (!corner) break;
+            const pastBefore = dot(sub(corner, result[before]), sub(result[before], result[back])) >= -1e-6;
+            const shortOfAfter = dot(sub(result[after], corner), sub(result[on], result[after])) >= -1e-6;
+            if (!pastBefore && before > 1 && i - before < foldReach) before--;
+            else if (!shortOfAfter && after < n - 2 && after - i < foldReach) after++;
+            else {
+                fits = pastBefore && shortOfAfter &&
+                    len(sub(corner, result[before])) + len(sub(corner, result[after])) <= len(sub(result[after], result[before])) + 2;
+                break;
+            }
+        }
+        if (fits) {
+            for (let m = before + 1; m < after; m++) result[m] = corner!;
+            i = after - 1;
+        } else result[i] = result[i - 1];
     }
     return result;
 }
@@ -3882,7 +4049,8 @@ function curveRuns(line: Vec2[], centre: Vec2[], local: number[], startAt: numbe
     for (const run of runs) {
         // (a fork's cut is the direction its end is cut by, which is its partner's: pieces built whole have none)
         const beyond = run.cut ?? (run.atStart ? ends.into : ends.outOf);
-        if (!beyond) continue;
+        // (a run eased in its offsets is drawn as they are: see ForkRun.eased)
+        if (!beyond || run.eased) continue;
         // (a held run curves round onto the way's direction as a short one does: it is the shift that holds)
         const reach = run.hold ? Math.min(run.length, 15) : run.length;
         if (run.atStart && startAt < 0.01) {
@@ -3946,6 +4114,8 @@ function buildPieces(way: osmWay, graph: coreGraph, junctionNodes: Set<string>, 
             ...(visual.runs ?? []).flatMap(run => Array.from({ length: Math.floor(run.length) + 1 }, (_, i) => Math.min(i, run.length))
                 .concat(run.length).map(at => (run.atStart ? at : total - at) - startAt)),
             ...visual.taperEnd.map(t => total - t.length - startAt),
+            // (and every metre where it is kept to the kerbs beside it, which curves too)
+            ...(visual.alongKerbs ?? []).filter((_, i) => i % 2 === 0).map(p => p[0] - startAt),
             ...(visual.gapStart || visual.gapEnd ? [Math.min(gapLength, total * 0.45) - startAt, total - Math.min(gapLength, total * 0.45) - startAt] : [])
         ];
         const sliced = withVerticesAt(slicePolyline(line, trimStart, length - trimEnd), breaks);
@@ -3960,8 +4130,10 @@ function buildPieces(way: osmWay, graph: coreGraph, junctionNodes: Set<string>, 
         // an untrimmed end that carries straight on into another road is cut on the bisector of the bend
         const partnerIn = trimStart < 0.01 ? partnerAt(a, true) : undefined;
         const partnerOut = trimEnd < 0.01 ? partnerAt(b, false) : undefined;
-        const ends = { into: partnerIn ? scale(partnerIn, -1) : undefined, outOf: partnerOut };
-        const offset = (distances: number[]) => unfold(curveRuns(offsetPolyline(sliced, distances, ends), sliced, local, startAt, total, visual.runs, ends), sliced);
+        // (a run eased in its offsets comes round onto its end's cut over the last metres: see ForkRun.eased)
+        const blendAt = (atStart: boolean) => (visual.runs ?? []).find(run => run.eased && run.atStart === atStart && run.cut) ? runCutBlend : undefined;
+        const ends = { into: partnerIn ? scale(partnerIn, -1) : undefined, outOf: partnerOut, blendInto: blendAt(true), blendOutOf: blendAt(false) };
+        const offset = (distances: number[]) => filletEnds(unfold(curveRuns(offsetPolyline(sliced, distances, ends), sliced, local, startAt, total, visual.runs, ends), sliced), sliced, ends);
         const column = (k: number, plus = 0) => rows.map(r => r[k] + plus);
 
         const boundaries = layout.edges.map((_, k) => offset(column(k)));

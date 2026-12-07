@@ -78,8 +78,9 @@ export function slicePolyline(points: Vec2[], from: number, to: number): Vec2[] 
  */
 export function offsetPolyline(points: Vec2[], distances: number[], ends: { into?: Vec2; outOf?: Vec2 } = {}): Vec2[] {
     const n = points.length;
-    const result: Vec2[] = [];
-    for (let i = 0; i < n; i++) {
+    // each vertex's offset for one metre: along the mitre of its two segments, as far as keeps each segment's offsets a
+    // metre off it
+    const unitOffset = (i: number): Vec2 => {
         // `into` and `outOf`: the directions the line continues in beyond its ends (another way carrying
         // on), so its ends are cut on the bisector and meet that line's offsets exactly
         const before = i > 0 ? unit(sub(points[i], points[i - 1])) : (ends.into ?? null);
@@ -88,10 +89,10 @@ export function offsetPolyline(points: Vec2[], distances: number[], ends: { into
         const n2 = rightNormal(after ?? before!);
         const mitre = unit(add(n1, n2));
         const cos = dot(mitre, n1);
-        const d = distances[i];
-        const k = cos > 0.5 ? d / cos : 2 * d;
-        result.push(add(points[i], scale(len(mitre) > 0 ? mitre : n1, k)));
-    }
+        return scale(len(mitre) > 0 ? mitre : n1, cos > 0.5 ? 1 / cos : 2);
+    };
+    const result: Vec2[] = [];
+    for (let i = 0; i < n; i++) result.push(add(points[i], scale(unitOffset(i), distances[i])));
     // on the inside of a bend into another way, the end cut on the bisector lies past the next few offset points: the
     // line would fold back on itself (a spike in the kerb), so those points close up onto the end
     if (n > 2 && ends.into) {
@@ -101,6 +102,54 @@ export function offsetPolyline(points: Vec2[], distances: number[], ends: { into
     if (n > 2 && ends.outOf) {
         const along = unit(sub(points[n - 1], points[n - 2]));
         for (let i = n - 2; i > 0 && dot(sub(result[n - 1], result[i]), along) <= 0; i--) result[i] = result[n - 1];
+    }
+    return result;
+}
+
+/**
+ * Curves a line far off its way `centre`, whose end is cut at a slant onto another way's (`into`, `outOf`: see
+ * offsetPolyline), round onto that end over the last `blendInto` (or `blendOutOf`) metres, leaving square to the cut,
+ * as the other way's lines do, rather than stepping onto it at the last point
+ */
+export function filletEnds(line: Vec2[], centre: Vec2[], ends: { into?: Vec2; outOf?: Vec2; blendInto?: number; blendOutOf?: number }): Vec2[] {
+    const n = centre.length;
+    if (line.length !== n || n < 3) return line;
+    // the direction square to the cut: the mitre of the way's normal and the one beyond its end, turned forward
+    const square = (a: Vec2, b: Vec2): Vec2 => {
+        const mitre = unit(add(rightNormal(a), rightNormal(b)));
+        return [-mitre[1], mitre[0]];
+    };
+    let result = line;
+    if (ends.into && ends.blendInto) {
+        const onward = scale(square(ends.into, unit(sub(centre[1], centre[0]))), -1);
+        result = filletEnd(result.slice().reverse(), onward, ends.blendInto).reverse();
+    }
+    if (ends.outOf && ends.blendOutOf) result = filletEnd(result, square(unit(sub(centre[n - 1], centre[n - 2])), ends.outOf), ends.blendOutOf);
+    return result;
+}
+
+/**
+ * Bends the last points of a line onto a curve from `reach` metres back along it to its end, arriving in direction
+ * `onward`
+ */
+function filletEnd(line: Vec2[], onward: Vec2, reach: number): Vec2[] {
+    const n = line.length;
+    const end = line[n - 1];
+    let k = n - 2;
+    for (let walked = 0; k > 0 && walked < reach; k--) walked += len(sub(line[k], line[k + 1]));
+    if (k >= n - 2) return line;
+    const from = line[k];
+    const chord = len(sub(end, from));
+    const leaving = unit(sub(from, line[Math.max(0, k - 1)]));
+    if (chord === 0 || len(leaving) === 0) return line;
+    // a cubic Bézier, tangent to the line where it leaves it and to `onward` at the end
+    const c1 = add(from, scale(leaving, chord / 3));
+    const c2 = sub(end, scale(onward, chord / 3));
+    const result = line.slice();
+    for (let i = k + 1; i < n - 1; i++) {
+        const t = (i - k) / (n - 1 - k);
+        const u = 1 - t;
+        result[i] = add(add(scale(from, u * u * u), scale(c1, 3 * u * u * t)), add(scale(c2, 3 * u * t * t), scale(end, t * t * t)));
     }
     return result;
 }

@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.07r3
+##### 2026-Dec-07
+
+#### Lanes and junctions
+* A link kept inside the kerb beside it eases along the kerb in one smooth curve, rather than being pushed off it and pulled back in steps at each node (the link from Mytnaya Street to Apakov Passage, Moscow)
+* Lane lines on the inside of a bend no longer show a notch where they would fold back on themselves: they meet at a clean corner
+* A one-way road carrying straight on, with a link of two or more lanes joining it at up to 60°, is drawn as a fork when the lanes add up: the link runs on into the kerb-side lanes it becomes, with no junction box folded over the road (Apakov Passage, where the link from Mytnaya Street joins)
+* A link ending on another road's lanes curves round onto them, rather than turning onto them with a hook in its last metre
+
 # 26.12.07r2
 ##### 2026-Dec-07
 

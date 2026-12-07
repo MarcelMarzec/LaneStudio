@@ -43,11 +43,12 @@ Files by feature: [Code map](develop/Code-Map.md).
    `alignFork` where a road divides into one-way roads or lane for lane into a two-way road and a link, `forkPairs` saying which lane leads into which branch;
    `joinRun` where two roads with lanes of different widths meet end to end; `alignContinuations` where lanes go
    straight on across a junction into a one-way road of as many lanes; all give the way a `ForkRun`, kept inside the
-   kerb lines beside it by `runsAlongKerbs`). Every lane's
+   kerb lines beside it by `runsAlongKerbs`, its moves smoothed as one curve). Every lane's
    width is multiplied by the Lane width setting (`laneWidthScale` in `layout.ts`, part of each cache's key);
    junctions (`junctionAt`: through road, side roads, the box, flares, splits); road pieces (`buildPieces`: lanes,
-   lines, arrows, labels, roadside strips; `curveRuns` curves lanes running on out of another road's, `unfold` keeps
-   a line from folding back on a bend); guide lines (`junctionConnections`, ending on the lanes where they are drawn);
+   lines, arrows, labels, roadside strips; `curveRuns` curves lanes running on out of another road's, `unfold` cuts
+   off a line's fold on the inside of a bend at the corner where its two sides meet, `filletEnds` in `frame.ts` curves a
+   line kept to the kerbs onto its end's slanted cut); guide lines (`junctionConnections`, ending on the lanes where they are drawn);
    lanes channelled between islands.
 3. `streetGeometry`, `signGeometry`, `laneSymbols`, the railway and parking geometry use the same shifts; `waterGeometry`
    draws water under it all and `worksGeometry` building work (roadworks cones along the road pieces).

@@ -117,6 +117,45 @@ describe('Moscow: Mytnaya Street', () => {
         expect(roads.visuals.get('w1169101421')?.alongKerbs?.length).toBeGreaterThan(0);
     });
 
+    it('eases the link along the corner\'s kerb rather than pushing and pulling it in steps', () => {
+        // w1169101421: kept off the kerb w313684112 and pulled back towards it, it moved in steps of up to 0.6 m at its
+        // nodes; every 0.5 m along it, no boundary bends by more than a few centimetres
+        const way = graph.entity('w1169101421');
+        const total = distancesAlong(way, graph).slice(-1)[0];
+        const visual = roads.visuals.get('w1169101421')!;
+        const rows: number[][] = [];
+        for (let s = 0; s <= total; s += 0.5) rows.push(edgesAt(cachedLayout(way, graph), visual, s, total));
+        for (let i = 1; i + 1 < rows.length; i++) {
+            rows[i].forEach((e, k) => expect(Math.abs(rows[i + 1][k] - 2 * e + rows[i - 1][k])).toBeLessThan(0.1));
+        }
+        // and drawn without a notch or a hook: no boundary turns sharply anywhere along it
+        const frame = metricFrame(graph.entity('n10871512125').loc);
+        for (const piece of roads.pieces.filter(p => p.wayID === 'w1169101421')) {
+            for (const boundary of piece.boundaries) {
+                const steps = boundary.map(frame.toMetres).flatMap((p, i, all) => (i > 0 ? [[p[0] - all[i - 1][0], p[1] - all[i - 1][1]]] : []))
+                    .filter(d => Math.hypot(d[0], d[1]) > 0.1);
+                for (let i = 1; i < steps.length; i++) {
+                    const turn = Math.atan2(steps[i][1], steps[i][0]) - Math.atan2(steps[i - 1][1], steps[i - 1][0]);
+                    expect(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) * 180 / Math.PI).toBeLessThan(20);
+                }
+            }
+        }
+    });
+
+    it('runs the link into the two kerb-side lanes of Apakov Passage, lane for lane, with no box where it joins', () => {
+        // w1169101421 (two lanes) and w1169101422 (two) join into w1169101425 (four) at n10871512125: the link's
+        // boundaries end where w1169101425's right three start, rather than in a box folded over Apakov Passage
+        expect(roads.junctions.some(j => j.nodeID === 'n10871512125')).toBe(false);
+        const frame = metricFrame(graph.entity('n10871512125').loc);
+        const link = roads.pieces.filter(p => p.wayID === 'w1169101421').slice(-1)[0];
+        const into = roads.pieces.find(p => p.wayID === 'w1169101425' && p.index === 0)!;
+        link.boundaries.forEach((boundary, k) => {
+            const end = frame.toMetres(boundary[boundary.length - 1]);
+            const start = frame.toMetres(into.boundaries[k + 2][0]);
+            expect(Math.hypot(end[0] - start[0], end[1] - start[1])).toBeLessThan(0.1);
+        });
+    });
+
     it('lines Apakov Passage up with the two lanes it gives where the link joins beside them', () => {
         // w1169101422 (two lanes) carries on into the left two of w1169101425's four; the link takes the right two. Its
         // 3.65 m shift is one of its lanes, no more
