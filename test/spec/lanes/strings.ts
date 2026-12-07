@@ -26,4 +26,32 @@ describe('Lane Studio strings', () => {
         }
         expect(missing).toEqual([]);
     });
+
+    // a language counted as complete (German) can lack strings added since it was translated: they
+    // show in English, never as "Missing translation"
+    it('falls back to English for a string a complete language lacks', async () => {
+        const cache = iD.fileFetcher.cache() as Record<string, unknown>;
+        const fakes: Record<string, unknown> = {
+            locales: { de: { rtl: false, pct: 1 }, en: { rtl: false, pct: 1 } },
+            locales_index_general: { de: { rtl: false, pct: 1 }, en: { rtl: false, pct: 1 } },
+            locales_index_tagging: { de: { rtl: false, pct: 1 }, en: { rtl: false, pct: 1 } },
+            locale_general_de: { de: { background: { title: 'Bildmaterial' } } },
+            locale_general_en: { en: { background: { title: 'Background', invert: 'Invert' } } },
+            locale_tagging_de: { de: {} }
+        };
+        const saved = Object.fromEntries(Object.keys(fakes).map(key => [key, cache[key]]));
+        Object.assign(cache, fakes);
+        try {
+            const localizer = new iD.coreLocalizer();
+            localizer.preferredLocaleCodes('de');
+            await localizer.ensureLoaded();
+            expect(localizer.t('background.title')).toBe('Bildmaterial');
+            expect(localizer.t('background.invert')).toBe('Invert');
+        } finally {
+            for (const [key, value] of Object.entries(saved)) {
+                if (value === undefined) delete cache[key];
+                else cache[key] = value;
+            }
+        }
+    });
 });

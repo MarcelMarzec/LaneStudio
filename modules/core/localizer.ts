@@ -228,8 +228,12 @@ export class coreLocalizer {
                     // Will always return the index for `en` if nothing else
                     const fullCoverageIndex = this._localeCodes.findIndex((locale) =>
                         index[locale] && index[locale].pct === 1);
-                    // We only need to load locales up until we find one with full coverage
-                    this._localeCodes.slice(0, fullCoverageIndex + 1).forEach((code) => {
+                    // We only need to load locales up until we find one with full coverage, and English:
+                    // a locale counted as complete can still lack strings added since it was translated
+                    // (Lane Studio's among them), which then fall back to English rather than show as missing
+                    const toLoad = this._localeCodes.slice(0, fullCoverageIndex + 1);
+                    if (!toLoad.includes('en') && this._localeCodes.includes('en')) toLoad.push('en');
+                    toLoad.forEach((code) => {
                         let scopeId = Object.keys(localeDirs)[i];
                         let directory = Object.values(localeDirs)[i];
                         if (index[code]) loadStringsPromises.push(this.loadLocale(code, scopeId, directory));

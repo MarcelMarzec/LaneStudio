@@ -1,11 +1,14 @@
 // The statistics' map and chart. The map is MapLibre GL on OpenFreeMap's dark style (OpenStreetMap data), recoloured
-// to the site's surfaces, with a dot for each changeset in /data/changesets.geojson, grouped when zoomed out.
+// to the site's surfaces, with a dot for each changeset in /data/changesets.geojson, grouped when zoomed out. Zoomed
+// further out, to the size of a country, a heatmap shows where most is changed in their place.
 ;(function () {
   'use strict'
 
   var STYLE = 'https://tiles.openfreemap.org/styles/dark'
   var ACCENT = 'rgb(255, 146, 43)'
   var SURFACE = 'rgb(9, 9, 9)'
+  // Below DOTS_FROM the heatmap is shown; the groups and dots fade in over the next zoom level as it fades out
+  var DOTS_FROM = 7
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // The site's colours in place of the style's own, by layer
@@ -42,6 +45,11 @@
       '<p><a href="' + link + '" target="_blank" rel="noopener">OpenStreetMap</a>' +
       '<span class="sep">·</span><a href="https://osmcha.org/changesets/' + p.id + '" target="_blank" rel="noopener">OSMCha</a></p>' +
       '</div>'
+  }
+
+  // An opacity that rises from nothing at DOTS_FROM to `full` a zoom level later, as the heatmap fades out
+  function fadeIn (full) {
+    return ['interpolate', ['linear'], ['zoom'], DOTS_FROM, 0, DOTS_FROM + 1, full]
   }
 
   function bboxOutline (b) {
@@ -88,31 +96,54 @@
         map.addSource('changesets', {
           type: 'geojson', data: data, cluster: true, clusterRadius: 40, clusterMaxZoom: 13
         })
+        // The heatmap reads every changeset on its own, not the groups
+        map.addSource('changesets-heat', { type: 'geojson', data: data })
         map.addSource('highlight', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
 
+        map.addLayer({
+          id: 'heatmap', type: 'heatmap', source: 'changesets-heat', maxzoom: DOTS_FROM + 1,
+          paint: {
+            // A changeset of many changes counts for more, up to three times one of a single change
+            'heatmap-weight': ['interpolate', ['linear'], ['to-number', ['get', 'changes'], 1], 1, 0.35, 50, 0.7, 500, 1],
+            'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 1, DOTS_FROM + 1, 3],
+            'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 8, DOTS_FROM + 1, 28],
+            'heatmap-color': [
+              'interpolate', ['linear'], ['heatmap-density'],
+              0, 'rgba(255, 146, 43, 0)',
+              0.15, 'rgba(255, 146, 43, 0.25)',
+              0.4, 'rgba(255, 146, 43, 0.6)',
+              0.7, ACCENT,
+              1, 'rgb(255, 226, 190)'
+            ],
+            'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], DOTS_FROM, 0.9, DOTS_FROM + 1, 0]
+          }
+        })
         map.addLayer({
           id: 'highlight', type: 'line', source: 'highlight',
           paint: { 'line-color': ACCENT, 'line-width': 2 }
         })
         map.addLayer({
-          id: 'clusters', type: 'circle', source: 'changesets', filter: ['has', 'point_count'],
+          id: 'clusters', type: 'circle', source: 'changesets', filter: ['has', 'point_count'], minzoom: DOTS_FROM,
           paint: {
             'circle-color': ACCENT,
-            'circle-opacity': 0.9,
+            'circle-opacity': fadeIn(0.9),
+            'circle-stroke-opacity': fadeIn(1),
             'circle-radius': ['step', ['get', 'point_count'], 13, 10, 17, 50, 22, 200, 28],
             'circle-stroke-width': 4,
             'circle-stroke-color': 'rgba(255, 146, 43, 0.25)'
           }
         })
         map.addLayer({
-          id: 'cluster-count', type: 'symbol', source: 'changesets', filter: ['has', 'point_count'],
+          id: 'cluster-count', type: 'symbol', source: 'changesets', filter: ['has', 'point_count'], minzoom: DOTS_FROM,
           layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Regular'], 'text-size': 12 },
-          paint: { 'text-color': 'rgb(28, 14, 2)' }
+          paint: { 'text-color': 'rgb(28, 14, 2)', 'text-opacity': fadeIn(1) }
         })
         map.addLayer({
-          id: 'changesets', type: 'circle', source: 'changesets', filter: ['!', ['has', 'point_count']],
+          id: 'changesets', type: 'circle', source: 'changesets', filter: ['!', ['has', 'point_count']], minzoom: DOTS_FROM,
           paint: {
             'circle-color': ACCENT,
+            'circle-opacity': fadeIn(1),
+            'circle-stroke-opacity': fadeIn(1),
             'circle-radius': 6,
             'circle-stroke-width': 2,
             'circle-stroke-color': SURFACE

@@ -55,6 +55,6 @@ after.
 
 ## Translations and licence
 
-Lane Studio's own strings are English only for now; iD's come from
+Lane Studio's own strings (`data/lanes.yaml`) are English only and are not translated; iD's come from
 [Transifex](https://app.transifex.com/openstreetmap/id-editor/). Contributions are under the
 [ISC License](https://opensource.org/licenses/ISC), like iD.

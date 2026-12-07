@@ -170,6 +170,17 @@ describes it accurately or leaves out a feature people would look for: the featu
 `index.php`, the pictures' captions, and any other page describing the editor. Nothing it says may be untrue of the
 editor as it is. (The changelog page reads [CHANGELOG.md](docs/CHANGELOG.md) itself.)
 
+## English only, nothing missing
+
+Lane Studio's strings are English only (`data/lanes.yaml`, under `en`): never translate them. **Before every
+commit, check no text shows "Missing translation"**:
+
+- Every `_lanes.…` key the code names is in `data/lanes.yaml` under the right heading (`test/spec/lanes/strings.ts`
+  checks literal keys). For a key built at runtime (`` `_lanes.kind.${kind}` ``), check every value it can take has a
+  string, or give it `{ default }`.
+- Open the screens the change touches in the browser (`lanes.html`), in English and in another language
+  (`#locale=de`, then reload): the console and the page show no "Missing translation".
+
 ## Checks before pushing
 
 `npm run lint`, `npx tsc` and `npm run test:once` must pass. Never run `npm run build:data` or

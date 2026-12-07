@@ -64,6 +64,7 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `svgVerticesSetImportance()`, which vertices are drawn unselected | `modules/svg/vertices.js` | iD's choice |
 | A second esbuild entry, CSS bundle and strings file | `config/`, `scripts/` | iD unchanged |
 | `fas-tools` always in the icon sprite, for report pins | `scripts/build_data.js` | iD's icons |
+| English always loaded as the last fallback, so a string a complete language lacks shows in English | `modules/core/localizer.ts` | up to the first complete language |
 
 Lane Studio saves changesets as `created_by=LaneStudio <version>`, keeps its saved edits and preferences under a
 `lanes_` prefix, and writes `none` for unmarked lanes in new `turn:lanes` keys.

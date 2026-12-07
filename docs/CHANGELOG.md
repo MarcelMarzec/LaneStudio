@@ -15,6 +15,11 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * The Report pane's flag is now at the top of the map controls, above the zoom buttons
 * The walkthrough is shorter: each step says the same in fewer words, and Reporting points at the flag in its new place
 
+* With the editor in another language, text that language has no translation for shows in English instead of "Missing translation" (the Background pane's Invert in German)
+
+#### Website
+* The statistics map shows a heatmap of where most is changed when zoomed out, weighed by each changeset's changes, fading to the grouped dots as you zoom in to a region
+
 # 26.12.07r4
 ##### 2026-Dec-07
 
