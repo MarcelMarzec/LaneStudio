@@ -1,7 +1,7 @@
 # Reporting
 
-Something drawn or routed wrongly? Report it from the **Report** pane: the flag button on the right, on its own below
-iD's panes, or `K`. Don't change correct tags to make the drawing look right
+Something drawn or routed wrongly? Report it from the **Report** pane: the flag button at the top right, above the zoom
+buttons, or `K`. Don't change correct tags to make the drawing look right
 ([Tagging for the renderer](https://wiki.openstreetmap.org/wiki/Tagging_for_the_renderer)): report the drawing.
 
 ## Sending a report

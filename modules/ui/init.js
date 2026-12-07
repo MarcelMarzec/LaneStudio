@@ -53,11 +53,11 @@ import { utilIsDrawing } from '../util';
 var _extraPaneFactories = [];
 
 /**
- * Registers an extra map pane, shown before iD's own panes, or with `{ ownGroup: true }` after them, as a group of
- * buttons of its own; call before the UI is built
+ * Registers an extra map pane, shown before iD's own panes, or with `{ top: true }` at the top of the map controls,
+ * above the zoom buttons, as a group of buttons of its own; call before the UI is built
  */
 export function uiInitAddPane(factory, options) {
-    _extraPaneFactories.push({ factory: factory, ownGroup: !!(options && options.ownGroup) });
+    _extraPaneFactories.push({ factory: factory, top: !!(options && options.top) });
 }
 
 // iD's own panes an app built on iD leaves out (e.g. Lane Studio moves Preferences' one setting into its own pane); none
@@ -252,9 +252,9 @@ export function uiInit(context) {
             .append('div')
             .attr('class', 'map-panes');
 
-        var ownGroups = _extraPaneFactories.filter(extra => extra.ownGroup).map(extra => extra.factory(context));
+        var topPanes = _extraPaneFactories.filter(extra => extra.top).map(extra => extra.factory(context));
         var uiPanes = [
-            ..._extraPaneFactories.filter(extra => !extra.ownGroup).map(extra => extra.factory(context)),
+            ..._extraPaneFactories.filter(extra => !extra.top).map(extra => extra.factory(context)),
             uiPaneBackground(context),
             uiPaneMapData(context),
             uiPaneIssues(context),
@@ -262,11 +262,12 @@ export function uiInit(context) {
             uiPaneHelp(context)
         ].filter(pane => !_hiddenPanes.has(pane.id));
 
-        [...uiPanes, ...ownGroups].forEach(function(pane) {
-            controls
-                .append('div')
+        [...topPanes, ...uiPanes].forEach(function(pane) {
+            var isTop = topPanes.includes(pane);
+            // (the top group goes in above the zoom buttons, which are drawn before the map is ready for panes)
+            (isTop ? controls.insert('div', '.zoombuttons') : controls.append('div'))
                 .attr('class', 'map-control map-pane-control ' + pane.id + '-control' +
-                    (ownGroups.includes(pane) ? ' map-pane-control-own-group' : ''))
+                    (isTop ? ' map-pane-control-top' : ''))
                 .call(pane.renderToggleButton);
 
             panes

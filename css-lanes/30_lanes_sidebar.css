@@ -785,9 +785,9 @@
 .ideditor.lane-studio .lane-studio-control > button { border-radius: 4px 0 0 0; }
 .ideditor.lane-studio[dir='rtl'] .lane-studio-control > button { border-radius: 0 4px 0 0; }
 .ideditor.lane-studio .lane-studio-control ~ .background-control > button { border-radius: 0; }
-.ideditor.lane-studio .map-pane-control-own-group { margin-top: 10px; }
-.ideditor.lane-studio .map-pane-control-own-group > button { border-radius: 4px 0 0 4px; }
-.ideditor.lane-studio[dir='rtl'] .map-pane-control-own-group > button { border-radius: 0 4px 4px 0; }
+.ideditor.lane-studio .map-pane-control-top { margin-bottom: 10px; }
+.ideditor.lane-studio .map-pane-control-top > button { border-radius: 4px 0 0 4px; }
+.ideditor.lane-studio[dir='rtl'] .map-pane-control-top > button { border-radius: 0 4px 4px 0; }
 
 /* The Report pane */
 .ideditor.lane-studio .lanes-report-intro { color: var(--muted-text-color); margin: 0 0 12px; }

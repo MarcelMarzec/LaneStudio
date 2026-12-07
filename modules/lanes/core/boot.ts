@@ -100,8 +100,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiInitHidePane('preferences');
     // the Map key, after it
     uiInitAddPane(uiPaneMapKey);
-    // the Report pane, below iD's panes in a group of its own
-    uiInitAddPane(uiPaneReport, { ownGroup: true });
+    // the Report pane, at the top of the map controls in a group of its own
+    uiInitAddPane(uiPaneReport, { top: true });
     setReportEndpoint(options.reportUrl);
 
     // Lane Studio's name and mark, top left above the sidebar

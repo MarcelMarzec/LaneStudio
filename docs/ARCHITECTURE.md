@@ -97,7 +97,7 @@ Lane Studio's pages first in the Help pane (`ui/help.ts`); their text is `_lanes
 
 - `core/lane_hash.ts` keeps `lane=1,2` in the address with `id` (iD's hash): lanes numbered left to right along the way
   (`laneRefsInWayOrder`), written when `laneState` changes and read back once iD has selected the way.
-- The Report pane (`ui/pane_report.ts`, added with `uiInitAddPane(…, { ownGroup: true })`) writes a report from the
+- The Report pane (`ui/pane_report.ts`, added with `uiInitAddPane(…, { top: true })`) writes a report from the
   features and lanes picked (`core/report.ts`, its state in `core/lane_reports.ts`) and posts it to the website's
   `report.php`, which opens a GitHub issue and assigns the reporter; it lists the `rendering` issues read from GitHub's
   API. A map layer of its own, over iD's (`svg/reports.ts`), pins them and outlines the report's features in red.

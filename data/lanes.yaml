@@ -19,45 +19,45 @@ en:
     skip: Skip
     welcome:
       title: Welcome
-      welcome: "Welcome to Lane Studio! This walkthrough shows what Lane Studio adds to the iD editor: roads drawn lane by lane, lane editing, the roadside and the tools."
-      drawn: "Every road is drawn lane by lane at its real width, from its tags: lanes, turn arrows, lane lines, pavements, cycle lanes, parking and crossings. Drag the map to move it and scroll to zoom; lanes appear from zoom 17."
-      practice: "This is practice data in Three Rivers, Michigan. Nothing you do here is saved, so try anything."
-      chapters: "Next, select a road and edit its lanes. **Click {next} to go on.**"
+      welcome: "Welcome to Lane Studio! This walkthrough shows what it adds to iD: roads drawn lane by lane, lane editing, the roadside and the tools."
+      drawn: "Every road is drawn lane by lane at its real width, from its tags. Drag to move the map and scroll to zoom; lanes appear from zoom 17."
+      practice: "This is practice data in Three Rivers, Michigan. Nothing here is saved, so try anything."
+      chapters: "Next, edit a road's lanes. **Click {next} to go on.**"
     lanes:
       title: Lanes
-      select: "Main Street runs down the middle of the map, drawn lane by lane. **Click Main Street to select it.**"
-      section: "The Lanes section is new: the road's lanes, the lane tools and the selected lanes' fields. It sits above iD's fields."
+      select: "Main Street runs down the middle of the map. **Click Main Street to select it.**"
+      section: "The Lanes section, above iD's fields, holds the road's lanes, the lane tools and the selected lanes' fields."
       strip: "Lanes along the road shows the lanes left to right. Click one here or on the map to edit it; shift-click to pick more."
-      tools: "The lane tools: Paint a value onto lanes, drag lane Widths, and place Markings and Signs. Esc returns to Select."
-      fields: "Lane Studio's road fields sit among iD's in Fields: the Number of lanes each way, the centre line and more. Every field has an i button with a short overview and a wiki link."
-      speed: "Speed limit shows the limit chosen with its sign; its dropdown lists limits in the unit the country's signs use (mph or km/h) and its limit types. Type a number or nsl, zone or motorway. A lane can have its own limit in the Lanes section."
+      tools: "The lane tools: Paint values onto lanes, drag Widths, place Markings and Signs. Esc returns to Select."
+      fields: "Lane Studio's road fields sit among iD's, such as Number of lanes and Centre line. Each field's i button gives an overview and a wiki link."
+      speed: "Speed limit lists limits in the unit of the country's signs (mph or km/h). Type a number, or nsl, zone or motorway; a lane can have its own limit in the Lanes section."
     roadside:
       title: Roadside
-      plus: "The + at each kerb adds a lane, hard shoulder, pavement, cycleway, parking or no-waiting lines to that side, asking for their tags."
-      fields: "Pavement, Cycleway, Hard shoulder and Parking have a dropdown for each side, Forward and Backward. Cycle lanes and parking have more details folded under them."
-      drawn: "What you tag is drawn at once: pavements, cycle lanes with their symbols, parking bays, yellow lines, bus lanes. Open the Map key (G) to see what every colour means."
+      plus: "The + at each kerb adds a lane, hard shoulder, pavement, cycleway, parking or no-waiting lines to that side."
+      fields: "Pavement, Cycleway, Hard shoulder and Parking have a dropdown for each side; cycle lanes and parking fold more details under them."
+      drawn: "What you tag is drawn at once. The Map key (G) explains every colour."
     tools:
       title: Tools
-      routing: "Routing shows every route a car, van, lorry, bus, bicycle and more can take from the lane under the pointer, following turn arrows, lane connections and turn restrictions. The roads turn the colour of their access for the vehicle picked."
-      speed: "Speed Limit colours every lane by its limit, with roads missing one in red. Pick a limit and click roads to set it."
-      connectivity: "Connectivity draws every lane connection through junctions: blue where Lane Studio works it out, orange where a relation declares it. Click a lane, then the lanes it leads into."
+      routing: "Routing shows every route a vehicle can take from the lane under the pointer, following turn arrows, lane connections and restrictions. Roads take the colour of their access for the vehicle picked."
+      speed: "Speed Limit colours lanes by their limit, roads missing one in red. Pick a limit and click roads to set it."
+      connectivity: "Connectivity draws lane connections through junctions: blue where Lane Studio works them out, orange where a relation declares them. Click a lane, then the lanes it leads into."
       key: "The Map key (G) explains every colour, line and symbol on the map."
-      settings: "The Lane Studio pane (P) sets lane opacity, hides iD's lines under lanes, land use and brand logos, turns off the OpenStreetMap map shown when zoomed out, holds the privacy setting and your GitHub username for reports, shows what's new and links to the wiki page and forum post. Wireframe (W) hides lane surfaces; Shift+W hides iD's lines under lanes."
-      checks: "The Issues pane checks lane tags as you edit: lane counts, widths, unmarked bus lanes, old values, turns into dead ends, construction tagging mistakes."
+      settings: "The Lane Studio pane (P) holds the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes."
+      checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends and more."
     report:
       title: Reporting
-      button: "Something drawn or routed wrongly? The Report pane (K) sends it straight to Lane Studio's developer."
-      kind: "First, what kind of problem it is. If the tags are right, don't change them to make the drawing look right: report the drawing."
-      features: "Select the roads, points or lanes it is about on the map, then add them here. Lanes are sent as in the address: id=w123&lane=1,2."
-      description: "Say what is wrong and how it should look, with photos or links if you have them."
-      send: "Send it: it becomes an issue on GitHub that anyone can follow, with a link to the map. While this pane is open, what you add is outlined in red on the map."
-      list: "Reports already made for what is in view or selected are listed here, open or fixed: check them before sending. They are pinned on the map too, with a tools icon."
-      username: "Add your GitHub username here, so the reports you send are assigned to you and GitHub tells you when they change. Skip sends them without your name. **Type it, then click OK.**"
+      button: "Something drawn or routed wrongly? The Report pane (K), the flag at the top, sends it to Lane Studio's developer."
+      kind: "Pick the kind of problem. If the tags are right, report the drawing rather than changing them."
+      features: "Select the roads, points or lanes on the map, then add them here. They are outlined in red while this pane is open."
+      description: "Say what is wrong and how it should look; photos and links help."
+      send: "Send it: it becomes a public issue on GitHub, with a link to the map."
+      list: "Reports already made for what is in view or selected are listed here and pinned on the map, open or fixed: check them before sending."
+      username: "Add your GitHub username so reports are assigned to you and GitHub tells you when they change, or Skip to send them without it. **Type it, then click OK.**"
     start:
       title: Start editing
-      help: "Help (H) has Lane Studio's pages first, then iD's. The full guide is on the wiki."
-      save: "Save uploads your edits to OpenStreetMap as a changeset tagged created_by=LaneStudio, as in iD."
-      rules: "Map what is on the ground, from survey or imagery you may use. Don't change correct tags to make the drawing look right: if the tags are right and the drawing is wrong, report it in the Report pane (K)."
+      help: "Help (H) has Lane Studio's pages first, then iD's; the full guide is on the wiki."
+      save: "Save uploads your edits to OpenStreetMap, tagged created_by=LaneStudio."
+      rules: "Map what is on the ground. If the tags are right but the drawing is wrong, report it (K) rather than changing them."
       start: Start mapping!
   help:
     lane_studio:
@@ -102,7 +102,7 @@ en:
     report:
       title: Reporting a problem
       text: |
-        If the tags are right but the drawing or routes are wrong, report it rather than changing the tags. Open the **Report** pane (`K`, the flag on the right):
+        If the tags are right but the drawing or routes are wrong, report it rather than changing the tags. Open the **Report** pane (`K`, the flag at the top right):
 
         - Pick **what kind of problem** it is: tagged right but drawn wrong, tags wrong too, tags not drawn yet, a suggestion, or routes.
         - **Add the features**: select roads, points or lanes on the map, then *Add*. Lanes are sent as in the address, `id=w123&lane=1,2`.
@@ -1091,7 +1091,7 @@ en:
       on_map: Show reports on the map
     new_feature:
       title: "New: report drawing problems"
-      text: "Lane Studio has a Report pane (the flag on the right, K): send a road, junction or anything drawn or routed wrongly straight to its developer, with the lanes it is about, and see what is already reported. The walkthrough's new chapter shows how in a minute."
+      text: "Lane Studio has a Report pane (the flag at the top right, K): send a road, junction or anything drawn or routed wrongly straight to its developer, with the lanes it is about, and see what is already reported. The walkthrough's new chapter shows how in a minute."
       show: Show me how
       later: Not now
   zoomed_out:
