@@ -36,9 +36,10 @@ Files by feature: [Code map](develop/Code-Map.md).
    and moved off (or in to meet) what they run beside (`partsFromAreas`, `lanePartKind`: `road_marking=restriction`
    ways and multipolygons, traffic islands, `barrier=kerb` and other barrier lines, walls and fences with
    `boundarySlack`, pedestrian areas; rings, areas
-   beyond another road and junction ends stay put); shifted and tapered at each join so lanes
+   beyond another road and junction ends stay put; `steadySides` eases each side's moves as one, holding a push past a
+   layby); shifted and tapered at each join so lanes
    that carry on line up (`alignAt`, `alignBranches`, `alignMerges`, from connectivity relations or `turn:lanes`;
-   `alignFork` where a road divides into one-way roads, `forkPairs` saying which lane leads into which branch;
+   `alignFork` where a road divides into one-way roads or lane for lane into a two-way road and a link, `forkPairs` saying which lane leads into which branch;
    `joinRun` where two roads with lanes of different widths meet end to end; `alignContinuations` where lanes go
    straight on across a junction into a one-way road of as many lanes; all give the way a `ForkRun`). Every lane's
    width is multiplied by the Lane width setting (`laneWidthScale` in `layout.ts`, part of each cache's key);
@@ -48,7 +49,9 @@ Files by feature: [Code map](develop/Code-Map.md).
    lanes channelled between islands.
 3. `streetGeometry`, `signGeometry`, `laneSymbols`, the railway and parking geometry use the same shifts; `waterGeometry`
    draws water under it all and `worksGeometry` building work (roadworks cones along the road pieces).
-4. Draw it all with click targets, then mark iD's own features for what was drawn (`markIdFeatures`).
+4. Draw it all with click targets, then mark iD's own features for what was drawn (`markIdFeatures`). A road area is
+   the surface of every road running into it (`areaClip` in `svg/lanes.ts`): those roads draw no carriageway, kerbs or
+   general lane fill inside it.
 
 Work is skipped when nothing changed: at most one redraw a frame (`drawWhenChanged`), geometry kept while the graph
 and view are the same, layouts cached per way version (`cachedLayout`), and attributes written only when they change

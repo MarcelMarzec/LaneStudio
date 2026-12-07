@@ -37,6 +37,10 @@ Junctions are drawing only: nothing here writes tags.
 - **A one-way road dividing lane by lane** into one-way roads (or several joining one), none carrying straight on,
   is a fork too: each branch starts on the lanes it carries on from (Carholme Road, Lincoln: two lanes into a left
   road and a right road).
+- **A two-way road dividing lane for lane into a two-way road and a one-way one** (its turn lanes leaving as a link,
+  or a link's lanes joining it) is a fork too, when the lanes add up exactly: each lane runs on into its branch with
+  no box (Mytnaya Street, Moscow: seven lanes into five carrying on and a two-lane link). The two-way road carrying on
+  keeps to where the stem's lanes are, holding 30 m and easing back to its own line over 50 m, as at a join.
 - **A two-way road dividing into several one-way roads** (or several joining it), all within 50° of straight on, is
   a fork: each lane leads into the branch whose own arrows ([`turn`](https://wiki.openstreetmap.org/wiki/Key:turn) or `turn:lanes`) hold its arrows (`through|through|right|right`
   into a `turn=through` road and a `turn=right` one), else the lanes are shared out in order, left lanes to the left

@@ -634,6 +634,77 @@ function insideAreas(piece: RoadPiece, areas: AreaShape[]): boolean {
 }
 
 
+/** The bounding box of a ring, [west, south, east, north] */
+const boxOf = (ring: Vec2[]): [number, number, number, number] => {
+    let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of ring) {
+        w = Math.min(w, x); e = Math.max(e, x);
+        s = Math.min(s, y); n = Math.max(n, y);
+    }
+    return [w, s, e, n];
+};
+const boxesMeet = (a: [number, number, number, number], b: [number, number, number, number]) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+
+export interface AreaClip {
+    /** the road areas that are each piece's surface where they cover it (only pieces some area covers) */
+    areas: Map<RoadPiece, Vec2[][]>;
+    /** pieces lying in such an area: it is their surface, so they draw no carriageway, kerbs or roadside of their own */
+    inArea: Set<RoadPiece>;
+    /** each covered piece's carriageway outside its areas (empty: none) */
+    outside: Map<RoadPiece, Vec2[][]>;
+    /** a covered piece's lane `i` outside its areas */
+    lane(piece: RoadPiece, i: number): Vec2[][];
+}
+
+let _areaClip: { street: unknown; pieces: unknown; result: AreaClip } | null = null;
+
+/**
+ * Which road areas are the surface of each road piece. An area mapped for a road (a road with `area=yes`, or an
+ * `area:highway` area the road lies mostly in) is its own surface; one mapped on its own (`area:highway`, a closed way
+ * or a multipolygon) is also the surface of every other road running into it, as a junction's area, or a street's area
+ * taking in the roads forking off it (r4212470 at Mytnaya Street, Moscow): there those roads draw only their lanes,
+ * with no carriageway, kerbs or general lane fill of their own under or over the area. Worked out once per geometry.
+ */
+export function areaClip(street: unknown, pieces: RoadPiece[], roadAreas: AreaShape[], areaRoads: Map<string, string>,
+    graph: { hasEntity(id: string): { tags: Record<string, string> } | undefined }): AreaClip {
+    if (_areaClip && _areaClip.street === street && _areaClip.pieces === pieces) return _areaClip.result;
+    const mappedAlone = new Set(roadAreas.filter(area => !!graph.hasEntity(area.id)?.tags['area:highway']).map(area => area.id));
+    const boxes = new Map(roadAreas.map(area => [area.id, boxOf(area.polygon)]));
+    const areas = new Map<RoadPiece, Vec2[][]>();
+    const inArea = new Set<RoadPiece>();
+    const outside = new Map<RoadPiece, Vec2[][]>();
+    for (const piece of pieces) {
+        const box = boxOf(piece.carriageway);
+        const own = roadAreas.filter(area => areaRoads.get(area.id) === piece.wayID);
+        const others = roadAreas.filter(area => !own.includes(area) && mappedAlone.has(area.id) && boxesMeet(box, boxes.get(area.id)!));
+        const covering = [...own, ...others];
+        if (!covering.length) continue;
+        const inside = insideAreas(piece, covering);
+        const parts = outsidePolygons(piece.carriageway, covering.map(area => area.polygon));
+        if (!inside) {
+            // a road only passing an area it doesn't run into keeps its own surface (as one it is mapped for but only
+            // touches): it runs into it where some of its carriageway (a square metre or more) lies inside
+            const whole = ringSize(piece.carriageway).area;
+            const left = parts.reduce((sum, ring) => sum + ringSize(ring).area, 0);
+            if (!others.length || whole - left < 1) continue;
+        }
+        if (inside) inArea.add(piece);
+        areas.set(piece, covering.map(area => area.polygon));
+        outside.set(piece, parts);
+    }
+    const lanes = new Map<RoadPiece, Vec2[][][]>();
+    const result: AreaClip = {
+        areas, inArea, outside,
+        lane(piece, i) {
+            const done = lanes.get(piece) ?? [];
+            lanes.set(piece, done);
+            return (done[i] ??= outsidePolygons(piece.lanes[i], areas.get(piece) ?? []));
+        }
+    };
+    _areaClip = { street, pieces, result };
+    return result;
+}
+
 /** Lane lines as they meet the swaps' diagonals: each piece's line `k`, trimmed or carried on (see LaneSwap) */
 function swapTrimmer(swaps: LaneSwap[], keyOf: (piece: RoadPiece) => string) {
     const trims = new Map<string, LineTrim[]>();
@@ -870,15 +941,14 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         // roads lying inside their own road mapped as an area: the area is their surface, so they draw
         // no carriageway, kerbs, roadside or general lane fill of their own (a road it only touches is left alone)
         const roadAreas = street.areas.filter(a => a.kind === 'carriageway');
-        const inArea = new Set<RoadPiece>(roadAreas.length ? pieces.filter(piece =>
-            insideAreas(piece, roadAreas.filter(area => areaRoads.get(area.id) === piece.wayID))) : []);
+        // (and a road area mapped on its own, `area:highway` as a closed way or a multipolygon, is the surface of every
+        // road running into it, not only the one it was mapped for: a junction's area, or a street's taking in the roads
+        // forking off it, as r4212470 at Mytnaya Street, Moscow)
+        const clip = areaClip(_geometry.street, pieces, roadAreas, areaRoads, graph);
+        const inArea = clip.inArea;
+        const ownAreas = (piece: RoadPiece) => clip.areas.get(piece) ?? [];
         // (the stretch of such a road outside its area, from a junction up to the area's edge, is drawn as road)
-        const ownAreas = (piece: RoadPiece) => roadAreas.filter(area => areaRoads.get(area.id) === piece.wayID).map(area => area.polygon);
-        const outsideParts = new Map<RoadPiece, Vec2[][]>();
-        for (const piece of inArea) {
-            const parts = outsidePolygons(piece.carriageway, ownAreas(piece));
-            if (parts.length) outsideParts.set(piece, parts);
-        }
+        const outsideParts = clip.outside;
         // turning heads where the turning circle is mapped as an area (area:highway=turning_circle, or a road area round
         // the road's end): the area is its surface, so no head, kerb or pavement of its own is drawn
         // (micro-mapping: only areas tagged area:highway stand in for it, not a routable area=yes road)
@@ -978,7 +1048,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         // all pieces of a road in one path: separate shapes leave a faint seam where they meet
         // (round a roundabout, at every road that joins it)
         // (with a rounded end where a road stops with nothing joining it)
-        const carriagewayData = byWay(shown.filter(piece => !inArea.has(piece) || outsideParts.has(piece)),
+        const carriagewayData = byWay(shown.filter(piece => (outsideParts.get(piece)?.length ?? 1) > 0),
             piece => outsideParts.get(piece) ?? [piece.carriageway, ...(piece.caps ?? [])]);
         const carriageways = group('carriageway').selectAll<SVGPathElement, typeof carriagewayData[number]>('path')
             .data(carriagewayData, d => d.key);
@@ -1117,7 +1187,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             piece.layout.lanes.forEach((lane, i) => {
                 // (inside a road mapped as an area, its surface stands for the general lanes, except in the Speed Limit tool)
                 // (but for its stretch outside the area)
-                const polygons = inArea.has(piece) && lane.kind === 'general' && !speed.active() && !routing.active() ? outsidePolygons(piece.lanes[i], ownAreas(piece))
+                const polygons = outsideParts.has(piece) && lane.kind === 'general' && !speed.active() && !routing.active() ? clip.lane(piece, i)
                     : [piece.lanes[i]];
                 if (!polygons.length) return;
                 const cls = laneClass(piece, lane);
@@ -1224,7 +1294,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         // (the short roads inside a merged junction keep their kerbs where no side road joins)
         const kerbPieces = pieces.filter(piece => !inArea.has(piece));
         const kerbData = [
-            ...kerbPieces.flatMap(piece => (['left', 'right'] as const).flatMap(side => {
+            ...kerbPieces.filter(piece => !outsideParts.has(piece)).flatMap(piece => (['left', 'right'] as const).flatMap(side => {
                 const key = `${pieceKey(piece)}-${side === 'left' ? 'l' : 'r'}`;
                 const { edge, kerb, edgeClass, kerbClass } = kerbLine(piece, side);
                 // a hard shoulder, a bus lane or a cycle lane gets a white line at the lanes' edge
@@ -1233,11 +1303,17 @@ export function svgLanes(projection: Projection, context: iD.Context) {
                     ...(edgeClass ? [{ key: `${key}-edge`, line: edge, assumed: false, construction: false, edgeClass }] : [])
                 ];
             })),
-            // a road running into its own area: its kerbs up to the area's edge
-            ...[...outsideParts.keys()].flatMap(piece => (['left', 'right'] as const).flatMap(side =>
-                outsideLines(kerbLine(piece, side).kerb, ownAreas(piece)).map((line, i) => ({
-                    key: `${pieceKey(piece)}-${side === 'left' ? 'l' : 'r'}-outside-${i}`, line, assumed: piece.layout.assumed
-                })))),
+            // a road running into an area that is its surface: its kerbs (and edge lines) up to the area's edge
+            ...[...outsideParts.keys()].flatMap(piece => (['left', 'right'] as const).flatMap(side => {
+                const { edge, kerb, edgeClass, kerbClass } = kerbLine(piece, side);
+                const key = `${pieceKey(piece)}-${side === 'left' ? 'l' : 'r'}-outside`;
+                return [
+                    ...outsideLines(kerb, ownAreas(piece)).map((line, i) => ({
+                        key: `${key}-${i}`, line, assumed: piece.layout.assumed, construction: building(piece), edgeClass: kerbClass ? `kerb${kerbClass}` : ''
+                    })),
+                    ...(edgeClass ? outsideLines(edge, ownAreas(piece)).map((line, i) => ({ key: `${key}-edge-${i}`, line, assumed: false, construction: false, edgeClass })) : [])
+                ];
+            })),
             // the rounded end of a road that stops with nothing joining it: the edge line carried round it
             ...capEdges(shown.filter(piece => !inArea.has(piece)), building),
             // roads and junctions mapped as areas: their outlines, open where traffic drives across

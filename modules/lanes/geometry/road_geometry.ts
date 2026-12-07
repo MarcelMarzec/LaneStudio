@@ -192,6 +192,11 @@ export interface ForkRun {
     /** at a fork, the direction the way's line carries on in beyond its end there, its end cut along the stem's end */
     cut?: Vec2;
     /**
+     * metres the run holds whole before it eases out (over the rest of `length`): a fork's two-way branch only carrying
+     * on the stem's lanes, set off its own line, stays where they are as a join's shift does
+     */
+    hold?: number;
+    /**
      * the other road's lane lines that end (or begin) inside one of this road's lanes: each runs from where it is at
      * the end (`at`, an offset from the way's line) to the middle of that lane (two lanes merging into it, or one
      * splitting in two) or to one of its boundaries (a lane added beside it), `length` metres on
@@ -200,7 +205,12 @@ export interface ForkRun {
 }
 
 /** How far a run still holds at distance `s` along a way: 1 at the end it is at, nothing `length` metres on */
-const runWeight = (run: ForkRun, s: number, total: number) => Math.max(0, 1 - (run.atStart ? s : total - s) / run.length);
+const runWeight = (run: ForkRun, s: number, total: number) => {
+    const d = run.atStart ? s : total - s;
+    if (!run.hold) return Math.max(0, 1 - d / run.length);
+    // (a held run stays whole, then eases out as a join's shift does)
+    return d <= run.hold ? 1 : 1 - smooth((d - run.hold) / Math.max(1, run.length - run.hold));
+};
 
 /**
  * Whether a slip road's bends (see bendAlong) reach a way's end: a way merging at one end may still run on out of a
@@ -350,6 +360,58 @@ function smoothMoves(wanted: [number, number][], total: number): [number, number
         out.push([s, push > 0 ? push : pull]);
     }
     return out.map(([s, v]) => [s, Math.abs(v) < 0.005 ? 0 : v]);
+}
+
+// how far a push off a kerb holds the lanes where the kerb then stands off (a layby, a bus bay, parking bays), and keeps
+// them from being pulled in to it, in metres; pulls further off come back over as far again
+const laybyReach = 40;
+
+/**
+ * A road's moves for the kerbs and areas on one side, as one: each part's are worked out on their own, and where one
+ * pushes the lanes off a kerb cutting in and the next pulls them in to a kerb standing off just beyond (a layby, a bus
+ * bay, parking bays: Apakov Passage, Moscow, w1169101425 beside its parking), the lanes would step from one to the
+ * other. Instead the push holds across a kerb standing off within `laybyReach`, and pulls that near a push are left
+ * out, so the lanes run straight past the bay; the side's moves are then smoothed as one and given to its first part. Pulls
+ * further from a push come back over `laybyReach` again.
+ */
+function steadySides(parts: LanePart[], wanted: Map<LanePart, [number, number][]>, n: number, total: number, step: number) {
+    for (const edge of new Set([0, n])) {
+        const side = parts.filter(part => part.edge === edge && wanted.has(part));
+        const raw = side.flatMap(part => wanted.get(part)!).sort((x, y) => x[0] - y[0]);
+        const pushes = raw.filter(w => w[1] > 0.05);
+        const pulls = raw.filter(w => w[1] < 0);
+        if (!pushes.length || !pulls.length) continue;
+        const out: [number, number][] = raw.filter(w => w[1] > 0);
+        // a run of points from one move to another, every `step` metres
+        const fill = (from: [number, number], to: [number, number]) => {
+            const span = to[0] - from[0];
+            for (let t = 0; t <= span; t += step) out.push([from[0] + t, from[1] + (to[1] - from[1]) * (span ? t / span : 0)]);
+        };
+        for (const [s, v] of pulls) {
+            const before = pushes.filter(p => p[0] <= s && s - p[0] <= laybyReach).pop();
+            const after = pushes.find(p => p[0] >= s && p[0] - s <= laybyReach);
+            if (before || after) {
+                // held where the kerb last cut in (between two, from one to the other), and across the stretch between
+                const level = before && after ? before[1] + (after[1] - before[1]) * (s - before[0]) / Math.max(0.01, after[0] - before[0])
+                    : (before ?? after)![1];
+                if (before) fill(before, [s, level]);
+                if (after) fill([s, level], after);
+                out.push([s, level]);
+                continue;
+            }
+            const far = Math.min(...pushes.map(p => Math.abs(p[0] - s)));
+            out.push([s, v * smooth((far - laybyReach) / laybyReach)]);
+        }
+        // (one point at each place: the greatest push there, else the strongest pull)
+        const at = new Map<number, number>();
+        for (const [s, v] of out) {
+            const key = Math.round(s * 100) / 100;
+            const had = at.get(key);
+            if (had === undefined || (v > 0 ? v > had : had <= 0 && v < had)) at.set(key, v);
+        }
+        const moves = smoothMoves([...at].filter(w => Math.abs(w[1]) > 0.005).sort((x, y) => x[0] - y[0]), total);
+        side.forEach((part, k) => { part.moves = k === 0 ? moves.map(([at, a]): [number, number, number] => [at, a, 0]) : []; });
+    }
 }
 
 /** A part's moves at distance `s` along the way (nothing outside them) */
@@ -2332,7 +2394,15 @@ function forkLinesUp(fork: { stem: Arm; branches: Arm[] }): boolean {
     // w1459384668); not round an island the branches meet again beyond (a road round a turning loop)
     const ends = (arm: Arm) => [arm.way.first(), arm.way.last()].sort().join();
     const loop = fork.branches.length === 2 && ends(fork.branches[0]) === ends(fork.branches[1]);
-    return out.length === 1 && back.length === 1 && fork.branches.length === 2 && !loop && isTwoWay(fork.stem.layout);
+    if (loop || !isTwoWay(fork.stem.layout)) return false;
+    if (out.length === 1 && back.length === 1 && fork.branches.length === 2) return true;
+    // a two-way road dividing lane for lane into a two-way road and a one-way one (its turn lanes leaving as a link, or
+    // a link's lanes joining it): every lane of the stem carries on into a branch, so the branches run on out of its
+    // lanes rather than leaving a box the length of the fork (Mytnaya Street, Moscow, w1169101418 into w761482981 and
+    // the link w1169101421)
+    const lanesOf = (arm: Arm, approach: boolean) => arm.layout.model.lanes[armLaneDirection(arm, approach)].length;
+    const sum = (approach: boolean) => fork.branches.reduce((n, arm) => n + lanesOf(arm, approach), 0);
+    return out.length + back.length >= 1 && sum(false) === lanesOf(fork.stem, true) && sum(true) === lanesOf(fork.stem, false);
 }
 
 // a `placement` that pins a way where it is drawn (a transition only joins the placements either side)
@@ -2414,14 +2484,20 @@ function alignFork(node: osmNode, graph: coreGraph, visuals: Map<string, WayVisu
         // than its other end
         const moved = Math.max(...edges.map((e, k) => (e === null ? 0 : Math.abs(e - branch.edges[k]))));
         const total = polylineLength(lineLocs(branch.way, graph).map(metricFrame((graph.entity(branch.way.first()) as osmNode).loc).toMetres));
-        const length = Math.min(total, Math.max(15, moved * 4));
+        // a two-way branch whose lanes are the stem's own, only set off its line (the stem's road carrying on, its turn
+        // lanes leaving as a link), stays where they are, holding and then easing out as a join's shift does, rather
+        // than bending back to its line just past the fork (Mytnaya Street, Moscow, w761482981)
+        const offsets = edges.flatMap((e, k) => (e === null ? [] : [e - branch.edges[k]]));
+        const carriesOn = isTwoWay(branch.layout) && offsets.length === edges.length && moved > 0.3 &&
+            Math.max(...offsets) - Math.min(...offsets) < 0.3;
+        const length = carriesOn ? offsetHold + offsetFade : Math.min(total, Math.max(15, moved * 4));
         // its end is cut along the stem's end: the way's line carries on beyond it so that the cut lies along it
         const along = scale(branch.firstSegment, branch.alongWay ? 1 : -1);    // the way's direction at the node
         const reflect = (n: Vec2) => sub(scale(stemRight, 2 * dot(n, stemRight)), n);
         const beyond = reflect(rightNormal(along));
         // (a direction whose right is `beyond`: into the start, or out of the end, of the way)
         const cutDirection: Vec2 = [-beyond[1], beyond[0]];
-        const run: ForkRun = { atStart: branch.nodeIndex === 0, length, edges, cut: cutDirection };
+        const run: ForkRun = { atStart: branch.nodeIndex === 0, length, edges, cut: cutDirection, ...(carriesOn ? { hold: offsetHold } : {}) };
         visuals.set(branch.way.id, { ...visual, runs: [...(visual.runs ?? []), run] });
     });
     return true;
@@ -3075,6 +3151,8 @@ function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads:
         return [l - onLeft, r + onRight];
     };
     const parts: LanePart[] = [];
+    // the moves wanted beside the road, before smoothing, to steady each side's as one (see steadySides)
+    const rawMoves = new Map<LanePart, [number, number][]>();
     const step = Math.max(1, Math.min(2, total / 200));
     const pinStart = junctionArms(way.first(), graph) >= 3;
     const pinEnd = junctionArms(way.last(), graph) >= 3;
@@ -3117,9 +3195,10 @@ function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads:
         if (edge === null) continue;
         // how the lanes move for it, smoothed along the road (beside it, see besideMoves)
         let moves: [number, number, number][];
+        let wanted: [number, number][] | undefined;
         if (edge === 0 || edge === n) {
             const others = polygons.filter(other => other.polygon !== polygon).map(other => other.polygon);
-            const wanted = besideMoves(samples, edge === 0, kind, kerbsAt, points, others);
+            wanted = besideMoves(samples, edge === 0, kind, kerbsAt, points, others);
             moves = smoothMoves(wanted, total).map(([at, v]) => [at, v, 0]);
         } else {
             const line = (at: number) => placed(at)[0] - layout.edges[0] + layout.edges[edge];
@@ -3127,18 +3206,25 @@ function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads:
             const rights = smoothMoves(samples.map(([at, , r]): [number, number] => [at, Math.max(0, r - line(at))]), total);
             moves = lefts.map(([at, v], i) => [at, Math.max(0, v), Math.max(0, rights[i]?.[1] ?? 0)]);
         }
-        // at a junction end (three arms or more) the lanes must meet the roads there: the move eases to nothing at
-        // the junction, at the taper's rate, rather than leaving its lanes off the others'
-        if (pinStart || pinEnd) {
-            moves = moves.map(([at, a, b]) => {
+        // (one beside the road, too far off to meet and clear of it, moves nothing)
+        if (movesSomething(moves, edge === 0 || edge === n)) {
+            parts.push({ edge, samples, moves });
+            if (wanted) rawMoves.set(parts[parts.length - 1], wanted);
+        }
+    }
+    steadySides(parts, rawMoves, n, total, step);
+    // at a junction end (three arms or more) the lanes must meet the roads there: the move eases to nothing at
+    // the junction, at the taper's rate, rather than leaving its lanes off the others'
+    if (pinStart || pinEnd) {
+        for (const part of parts) {
+            if (!part.moves.length) continue;
+            part.moves = part.moves.map(([at, a, b]): [number, number, number] => {
                 const cap = Math.min(pinStart ? at / moveTaper : Infinity, pinEnd ? (total - at) / moveTaper : Infinity);
                 return [at, Math.max(-cap, Math.min(cap, a)), Math.min(cap, b)];
             });
-            if (pinStart && moves.length && moves[0][0] > 0) moves.unshift([0, 0, 0]);
-            if (pinEnd && moves.length && moves[moves.length - 1][0] < total) moves.push([total, 0, 0]);
+            if (pinStart && part.moves[0][0] > 0) part.moves.unshift([0, 0, 0]);
+            if (pinEnd && part.moves[part.moves.length - 1][0] < total) part.moves.push([total, 0, 0]);
         }
-        // (one beside the road, too far off to meet and clear of it, moves nothing)
-        if (movesSomething(moves, edge === 0 || edge === n)) parts.push({ edge, samples, moves });
     }
     const result = parts.length ? parts : undefined;
     partCache.set(way, { deps, parts: result });
@@ -3457,13 +3543,15 @@ function curveRuns(line: Vec2[], centre: Vec2[], local: number[], startAt: numbe
         // (a fork's cut is the direction its end is cut by, which is its partner's: pieces built whole have none)
         const beyond = run.cut ?? (run.atStart ? ends.into : ends.outOf);
         if (!beyond) continue;
+        // (a held run curves round onto the way's direction as a short one does: it is the shift that holds)
+        const reach = run.hold ? Math.min(run.length, 15) : run.length;
         if (run.atStart && startAt < 0.01) {
             let to = 0;
-            while (to + 1 < local.length && startAt + local[to + 1] <= run.length + 1e-6) to++;
+            while (to + 1 < local.length && startAt + local[to + 1] <= reach + 1e-6) to++;
             bend(0, to, other(beyond, sub(centre[1], centre[0]), run));
         } else if (!run.atStart && Math.abs(startAt + local[last] - total) <= 0.01) {
             let to = last;
-            while (to - 1 >= 0 && total - (startAt + local[to - 1]) <= run.length + 1e-6) to--;
+            while (to - 1 >= 0 && total - (startAt + local[to - 1]) <= reach + 1e-6) to--;
             bend(last, to, scale(other(beyond, sub(centre[last], centre[last - 1]), run), -1));
         }
     }
