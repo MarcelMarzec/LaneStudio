@@ -1,5 +1,6 @@
 import { coreContext, type coreContext as Context } from '../../core/context';
 import { localizer, t } from '../../core/localizer';
+import { fileFetcher } from '../../core/file_fetcher';
 import { coreValidatorAddRule } from '../../core/validator';
 import { rendererBackgroundSource } from '../../renderer/background_source';
 import { prefs } from '../../core/preferences';
@@ -64,8 +65,12 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // Keep saved edits, preferences and the edit lock apart from a plain iD on the same origin
     prefs.prefix('lanes_');
 
-    // Lane Studio's own strings, read with `t('_lanes.…')`
+    // Lane Studio's own strings, read with `t('_lanes.…')`. Stamped with the version, as the code is, so a browser
+    // fetches them again after a deploy rather than run the new code with its cached copy of the old strings
     localizer.addLocaleDir('lanes', 'locales/lanes');
+    const files = fileFetcher.fileMap();
+    files.locales_index_lanes = `locales/lanes/index.min.json?v=${laneStudioVersion}`;
+    files.locale_lanes_en = `locales/lanes/en.min.json?v=${laneStudioVersion}`;
 
     // vertices only where ways meet or end, and on fences, hedges and other minor ways only close in
     svgVerticesSetImportance(vertexImportance);

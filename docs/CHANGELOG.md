@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.07r6
+##### 2026-Dec-07
+
+#### Editing
+* After an update, the Report pane and other new text no longer show "Missing translation" for up to an hour: the browser fetches Lane Studio's text again with each new version, as it does its code
+
 # 26.12.07r5
 ##### 2026-Dec-07
 

@@ -28,7 +28,8 @@ The full rules are in [CLAUDE.md](../CLAUDE.md); `test/spec/lanes/version.ts` ch
 
 1. Actions → **Deploy LaneStudio to server** → Run workflow: **editor and website**, **editor** or **website**.
    - The editor: `npm run all` packages `dist-lanes/` (`index.html`, `land.html`, `dist/`, `.htaccess`), uploaded to
-     `/editor/`. Files are loaded with a stamp of their contents, so visitors get the new version at once.
+     `/editor/`. The code and styles are loaded with a stamp of their contents, and Lane Studio's strings and changelog with
+     its version, so visitors get the new version, and its text, at once.
    - The website (`LanesWebsite/`: overview, statistics, changelog, privacy) goes to the web root with the current
      changelog, under its own upload record so it never deletes the editor. The statistics' `config.php` and the
      `data/` files the collector writes stay on the server untouched.
