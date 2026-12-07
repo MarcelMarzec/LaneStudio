@@ -4,7 +4,7 @@ import type { osmWay } from '../../osm/way';
 import { laneRouting, routeColours, routesFor, type RoutingFocus } from '../core/lane_routing';
 import { pointAlong, pointInPolygon, polylineLength, slicePolyline, sub } from '../geometry/frame';
 import type { LaneRun, Route } from '../geometry/routing';
-import { junctionRules, laneLine, type RoadPiece, type WayVisual } from '../geometry/road_geometry';
+import { junctionRules, laneLine, type LaneTurn, type RoadPiece, type WayVisual } from '../geometry/road_geometry';
 import type { LaneRef } from '../model';
 import { attrChanged } from './street';
 
@@ -245,8 +245,9 @@ function joinLine(from: Heading, line: Vec2[], metre: number): Vec2[] {
  * them from where the route was, and on to where the route goes on from that stretch.
  */
 function routeLine(route: Route, graph: iD.Graph, piecesByWay: Map<string, RoadPiece[]>, project: (loc: Vec2) => Vec2,
-    inner: Set<RoadPiece>, visuals?: Map<string, WayVisual>): { line: Vec2[]; branches: Vec2[][] } {
+    inner: Set<RoadPiece>, visuals?: Map<string, WayVisual>, turns: Map<string, LaneTurn> = new Map()): { line: Vec2[]; branches: Vec2[][] } {
     let out: Vec2[] = [];
+    let previous: LaneRun | null = null;
     // where the route was before each run, and where its line starts along it
     const before = new Map<number, Heading>();
     const starts = new Map<number, Heading>();
@@ -256,11 +257,30 @@ function routeLine(route: Route, graph: iD.Graph, piecesByWay: Map<string, RoadP
     const at = first && (graph.entity(first.first()) as osmNode).loc;
     const metre = at ? Math.hypot(...sub(project([at[0], at[1] + 1e-5]), project(at))) / 1.1132 : 0;
     route.runs.forEach((run, i) => {
-        if (i > 0 && i < route.runs.length - 1 && insideJunction(run, graph, piecesByWay, inner)) return;
+        // (unless the junction has a line for the turn into it: a link the junction's lanes are drawn into)
+        const into = previous ? turns.has(turnKey(previous, run, graph)) : false;
+        if (i > 0 && i < route.runs.length - 1 && !into && insideJunction(run, graph, piecesByWay, inner)) return;
         let line = runLine(run, graph, piecesByWay, project, visuals);
         if (line.length < 2) return;
         const length = polylineLength(line);
         if (out.length >= 2) before.set(i, { point: out[out.length - 1], tangent: direction(out, true) });
+        // a junction's own line from the lane left to the lane entered (its guide lines' middle): the route leaves its
+        // lane where that line starts and joins the next where it ends, so it turns across the junction as driven
+        const turn = previous && out.length >= 2 ? turns.get(turnKey(previous, run, graph)) : undefined;
+        previous = run;
+        if (turn && out.length >= 2) {
+            const across = turn.line.map(project);
+            out = slicePolyline(out, 0, Math.max(0, nearestAlong(out, across[0])));
+            const from = nearestAlong(line, across[across.length - 1]);
+            line = from < length - 0.5 ? slicePolyline(line, from, length) : [];
+            out.push(...across);
+            if (line.length >= 2) {
+                starts.set(i, { point: line[0], tangent: direction(line, false) });
+                out.push(...line.slice(1));
+            }
+            lastLength = length;
+            return;
+        }
         if (out.length >= 2) {
             // lanes drawn right up to the node (the links of a junction with islands, a fork): a turn there rounds
             // the corner over the last few metres before it and the first after, as it is driven, rather than
@@ -310,6 +330,12 @@ function routeLine(route: Route, graph: iD.Graph, piecesByWay: Map<string, RoadP
     return { line: out, branches };
 }
 
+/** The key of a lane's turn into another's at the node between two runs of a route (see LaneTurn) */
+function turnKey(from: LaneRun, to: LaneRun, graph: iD.Graph): string {
+    const node = (graph.entity(to.wayID) as osmWay).nodes[to.from];
+    return `${node}|${from.wayID}|${from.leave.direction}|${from.leave.index}|${to.wayID}|${to.enter.direction}|${to.enter.index}`;
+}
+
 const pathOf = (line: Vec2[]) => line.length < 2 ? '' : 'M' + line.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('L');
 
 /** An arrowhead at the end of a line, `size` pixels long */
@@ -338,7 +364,7 @@ interface Shape {
  * or the paths someone walking can reach, dotted, with the crossings they use.
  */
 export function drawRoutes(group: Group, context: iD.Context, pieces: RoadPiece[], project: (loc: Vec2) => Vec2,
-    inner: Set<RoadPiece> = new Set(), visuals?: Map<string, WayVisual>) {
+    inner: Set<RoadPiece> = new Set(), visuals?: Map<string, WayVisual>, laneTurns: LaneTurn[] = []) {
     const routing = laneRouting(context);
     const graph = context.graph();
     const found = routing.active() ? routesFor(graph, routing.focus(), routing.profile()) : null;
@@ -351,7 +377,10 @@ export function drawRoutes(group: Group, context: iD.Context, pieces: RoadPiece[
         for (const list of piecesByWay.values()) list.sort((a, b) => a.index - b.index);
 
         const { result } = found;
-        const drawn = result.routes.map(route => routeLine(route, graph, piecesByWay, project, inner, visuals));
+        const turns = new Map(laneTurns.map(t => [
+            `${t.nodeID}|${t.from.wayID}|${t.from.direction}|${t.from.index}|${t.to.wayID}|${t.to.direction}|${t.to.index}`, t
+        ]));
+        const drawn = result.routes.map(route => routeLine(route, graph, piecesByWay, project, inner, visuals, turns));
         const lines = drawn.map(d => d.line);
         // the lanes leading in, dashed, ending where the lane starts
         result.incoming.forEach((route, i) => {

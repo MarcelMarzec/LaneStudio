@@ -52,7 +52,8 @@ Painted just inside the kerb where nobody parks on the road:
 
 - Street parking areas ([`amenity=parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking) + [`parking=street_side|lane|layby|on_kerb|half_on_kerb|shoulder`](https://wiki.openstreetmap.org/wiki/Key:parking)): the same
   fields without the `parking:<side>:` prefix, the road it joins, and a layby joining it to the road. Each has a
-  preset (Parking lane, Parking layby, Pavement parking, Half-on-pavement parking, Shoulder parking).
+  preset (Parking lane, Parking layby, Pavement parking, Half-on-pavement parking, Shoulder parking). Lanes keep off
+  a `street_side` or `lane` area beside the road as off a kerb ([Roadside](Roadside.md#mapped-kerbs-and-islands)).
 - Parking spaces ([`amenity=parking_space`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking_space)): white bay lines on every side but the one driven in from, coloured by
   [`parking_space=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space) (disabled blue, charging green, parent and child purple, motorcycles orange; `bus`, `pregnant`,
   `veteran` and the rest plain). Presets for disabled, charging, parent and child, expectant mother, veteran and bus

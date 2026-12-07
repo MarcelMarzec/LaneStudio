@@ -54,14 +54,17 @@ export function laneOneway(tags: Tags): LaneOneway {
 /**
  * The direction(s) the road's lanes run in: `laneOneway`, unless lanes running against the one-way traffic are
  * counted, as a contraflow bus lane is (wiki: Bus lanes, `oneway=yes` with `oneway:bus=no`, `lanes:forward=1` and
- * `lanes:backward=1`; Juliana Dunajewskiego, Kraków, w364784222). Those lanes are read as a two-way road's, each
+ * `lanes:backward=1`; Juliana Dunajewskiego, Kraków, w364784222), or by `lanes:psv:backward` or `lanes:bus:backward`
+ * (Mytnaya Street, Moscow, w83938809: `lanes=4`, `lanes:forward=3`, `lanes:psv:backward=1`). Those lanes are read as a two-way road's, each
  * direction with its own count. The roadside (cycle lanes, shoulders) still follows `laneOneway`.
  */
 export function laneModelOneway(tags: Tags): LaneOneway {
     const oneway = laneOneway(tags);
     if (!oneway) return false;
-    const against = parseCount(tags[`lanes:${oneway === 'forward' ? 'backward' : 'forward'}`]);
-    return against !== undefined && against > 0 ? false : oneway;
+    const direction = oneway === 'forward' ? 'backward' : 'forward';
+    // (or counted by who may use them, as `lanes:psv:backward=1` beside `oneway:psv=no`: wiki Key:lanes)
+    const counted = (key: string) => (parseCount(tags[key]) ?? 0) > 0;
+    return [`lanes:${direction}`, `lanes:psv:${direction}`, `lanes:bus:${direction}`].some(counted) ? false : oneway;
 }
 
 

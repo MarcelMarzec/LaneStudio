@@ -745,3 +745,16 @@
 .ideditor.lane-studio .surface.fill-wireframe .lanes-layer .works-site,
 .ideditor.lane-studio .surface.fill-wireframe .lanes-layer .works-scaffold,
 .ideditor.lane-studio .surface.fill-wireframe .lanes-layer .works-area { fill-opacity: 0; }
+
+/* iD's wireframe (W): every other surface Lane Studio fills goes too, leaving its outline (street parking areas and
+   their laybys, embankment and cutting slopes, fords, platforms, turntable and traverser pits, level crossing decks,
+   traffic calming, ramps); one with no outline of its own gets a thin one, so it is still there to see */
+.ideditor.lane-studio .surface.fill-wireframe .lanes-layer :is(.street-parking, .street-parking-connector, .structure-slope,
+    .structure-ford, .marking-ford, .rail-platform, .rail-turntable-pit, .rail-traverser-pit, .rail-turntable-bridge,
+    .rail-crossing-deck, .calming-way, .street-path-ramp) {
+    fill-opacity: 0;
+}
+.ideditor.lane-studio .surface.fill-wireframe .lanes-layer :is(.structure-slope, .rail-turntable-bridge, .calming-way-painted) {
+    stroke: rgba(255, 255, 255, 0.6);
+    stroke-width: 1;
+}

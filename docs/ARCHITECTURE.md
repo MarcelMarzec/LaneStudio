@@ -33,10 +33,11 @@ Files by feature: [Code map](develop/Code-Map.md).
 1. Collect the lane roads, carriageway areas, islands and street features in view (the roads and what they keep to
    from 60 m round it too, so a road at the edge of the view meets its neighbours as it would in the middle).
 2. `roadGeometry` works out the roads: fitted into their carriageway areas, else between the kerb lines and roads
-   alongside them (`fitToKerbs`: lane widths ±15%, half each of an overlap with a road alongside); parted round painted areas between lanes
+   alongside them (`fitToKerbs`: lane widths −20% to +15%, half each of an overlap with a road alongside, a street
+   parking area's near side as a kerb, `baysBeside`); parted round painted areas between lanes
    and moved off (or in to meet) what they run beside (`partsFromAreas`, `lanePartKind`: `road_marking=restriction`
    ways and multipolygons, traffic islands, `barrier=kerb` and other barrier lines, walls and fences with
-   `boundarySlack`, pedestrian areas; rings, areas
+   `boundarySlack`, pedestrian areas, street parking areas; rings, areas
    beyond another road and junction ends stay put; `steadySides` eases each side's moves as one, holding a push past a
    layby); shifted and tapered at each join so lanes
    that carry on line up (`alignAt`, `alignBranches`, `alignMerges`, from connectivity relations or `turn:lanes`;
@@ -48,7 +49,8 @@ Files by feature: [Code map](develop/Code-Map.md).
    junctions (`junctionAt`: through road, side roads, the box, flares, splits); road pieces (`buildPieces`: lanes,
    lines, arrows, labels, roadside strips; `curveRuns` curves lanes running on out of another road's, `unfold` cuts
    off a line's fold on the inside of a bend at the corner where its two sides meet, `filletEnds` in `frame.ts` curves a
-   line kept to the kerbs onto its end's slanted cut); guide lines (`junctionConnections`, ending on the lanes where they are drawn);
+   line kept to the kerbs onto its end's slanted cut); guide lines (`junctionConnections`, ending on the lanes where they are drawn, each also kept as a `LaneTurn` down the
+   lane's middle in `RoadGeometry.turns`);
    lanes channelled between islands.
 3. `streetGeometry`, `signGeometry`, `laneSymbols`, the railway and parking geometry use the same shifts; `waterGeometry`
    draws water under it all and `worksGeometry` building work (roadworks cones along the road pieces).
@@ -75,7 +77,8 @@ and view are the same, layouts cached per way version (`cachedLayout`), and attr
 - **Speed Limit** (`lanes-speed` mode): `laneSpeed` holds the measure and pick; the layer colours lanes by
   `speedClassOf`; clicks write `maxspeed` or `maxspeed:lanes`.
 - **Routing** (`lanes-routing` mode): `vehicleRoutes` explores junction by junction with the drawing's junction rules,
-  per vehicle profile, blocked by restrictions and limits; the lanes layer colours each lane by `laneAccess`
+  per vehicle profile, blocked by restrictions and limits; `drawRoutes` (`svg/routing.ts`) draws a route through a
+  junction along its `LaneTurn` where there is one; the lanes layer colours each lane by `laneAccess`
   (`core/route_access.ts`) for the vehicle picked, from `model/access.ts`.
 - **Connectivity** (`lanes-connectivity` mode): `laneLinksAt` (`geometry/connectivity.ts`) lists every connection
   from the lanes arriving at a node: those a `type=connectivity` relation declares (`resolveConnectivity` reads its

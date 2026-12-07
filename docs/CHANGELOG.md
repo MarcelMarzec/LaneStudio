@@ -8,6 +8,21 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.07r4
+##### 2026-Dec-07
+
+#### Routing tool
+* A route turning through a junction follows the lane it is driven in, down the middle of the junction's guide line, into the lane it leads to (Mytnaya Street's left turns into Apakov Passage, Moscow, each in its own lane)
+* A route going on along a road no longer fans out into lanes that another road's turns feed (Mytnaya Street's `left;through` lane went into three of Apakov Passage's lanes)
+
+#### Lanes and junctions
+* A contraflow lane counted by who may use it, as `lanes:psv:backward=1` on Mytnaya Street (w83938809), is read: the road keeps its three lanes and arrows one way and the PSV lane the other
+* Lanes keep off street parking areas beside the road (`amenity=parking` with `parking=street_side` or `parking=lane`), as off a kerb: Apakov Passage's four lanes stop at the bay beside them, narrowing where the other carriageway leaves no room to move
+* Lanes fitted between kerbs may be drawn up to 20% narrower (was 15%)
+
+#### Editing
+* Wireframe (`W`) now clears street parking, ramps and slopes, fords, railway platforms and pits, level crossing decks and traffic calming areas too, leaving their outlines
+
 # 26.12.07r3
 ##### 2026-Dec-07
 

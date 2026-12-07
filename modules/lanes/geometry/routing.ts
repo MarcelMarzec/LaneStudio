@@ -304,14 +304,15 @@ function junctionOf(graph: coreGraph, nodeID: string): Junction {
 /**
  * Lanes added where a road carries on wider (a turn lane opening beside the lanes going on, as on Ropewalk, Lincoln,
  * w108897351, after w1589747429): each is open from the lane beside it, the one that leads into the lane next to it
- * (its nearest side), so routes can move into it.
+ * (its nearest side), so routes can move into it. A lane another road's lanes lead into at the node (`fedElsewhere`) is
+ * not added but theirs (Mytnaya Street, Moscow: w761482981's left lanes take Apakov Passage's left turns).
  */
-function addedLanes(pairs: { from: number; to: number }[], downCount: number): { from: number; to: number }[] {
+function addedLanes(pairs: { from: number; to: number }[], downCount: number, fedElsewhere: Set<number> = new Set()): { from: number; to: number }[] {
     const fed = new Set(pairs.map(p => p.to));
     if (!fed.size) return [];
     const added: { from: number; to: number }[] = [];
     for (let to = 0; to < downCount; to++) {
-        if (fed.has(to)) continue;
+        if (fed.has(to) || fedElsewhere.has(to)) continue;
         const nearest = [...fed].reduce((a, k) => (Math.abs(k - to) < Math.abs(a - to) ? k : a));
         const sources = pairs.filter(p => p.to === nearest).map(p => p.from);
         // of the lanes leading into it, the one on the added lane's side
@@ -320,7 +321,8 @@ function addedLanes(pairs: { from: number; to: number }[], downCount: number): {
     return added;
 }
 
-function lanesOn(junction: Junction, i: number, graph: coreGraph, profileID: RoutingProfile, onlyAhead = false): Map<number, Move[]>[] {
+function lanesOn(junction: Junction, i: number, graph: coreGraph, profileID: RoutingProfile, onlyAhead = false,
+    withoutAdded = false): Map<number, Move[]>[] {
     const { arms, through, ring, node } = junction;
     const up = arms[i];
     const upDirection = junctionRules.armLaneDirection(up, true);
@@ -419,6 +421,9 @@ function lanesOn(junction: Junction, i: number, graph: coreGraph, profileID: Rou
         return result;
     });
 
+    // the lanes of road j the other roads' lanes lead into
+    const fedFrom = (j: number) => new Set(arms.flatMap((_, k) => (k === i || k === j ? []
+        : lanesOn(junction, k, graph, profileID, false, true).flatMap(moves => (moves.get(j) ?? []).map(m => m.toLane)))));
     // which lane of each road: a lane connection, else lined up as the junction's guide lines are
     const result: Map<number, Move[]>[] = upLanes.map(() => new Map());
     for (const x of exits) {
@@ -434,7 +439,7 @@ function lanesOn(junction: Junction, i: number, graph: coreGraph, profileID: Rou
             const carryOn = arms.length === 2 || (isThrough(x.j) && !ring);
             pairs = carryOn ? junctionRules.continuationPairs(graph, up, x.down, node.id, arms.length === 2)
                 : junctionRules.zipLanes(fromLanes, downCount, alignLeft);
-            if (carryOn) pairs.push(...addedLanes(pairs, downCount));
+            if (carryOn && !withoutAdded) pairs.push(...addedLanes(pairs, downCount, fedFrom(x.j)));
             // a lane allowed in but missing from the pairs (a lane dropped, or a turn the arrows do not line up) takes the nearest lane
             for (const lane of fromLanes) {
                 if (pairs.some(p => p.from === lane)) continue;

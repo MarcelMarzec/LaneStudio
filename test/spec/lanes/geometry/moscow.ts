@@ -4,6 +4,7 @@ import { cachedLayout, distancesAlong, edgesAt, isLanePart, roadGeometry } from 
 import { isCarriagewayArea, streetGeometry } from '../../../../modules/lanes/geometry/street';
 import { metricFrame, pointAlong, pointInPolygon, rightNormal } from '../../../../modules/lanes/geometry/frame';
 import { isTrafficIsland } from '../../../../modules/lanes/model/street_features';
+import { vehicleRoutes } from '../../../../modules/lanes/geometry/routing';
 import { areaClip, junctionsBeyondAreas } from '../../../../modules/lanes/svg/lanes';
 
 /** Mytnaya Street at Apakov Passage, Moscow: a fork leaving a road mapped as an area (area:highway=secondary, r4212470) */
@@ -154,6 +155,40 @@ describe('Moscow: Mytnaya Street', () => {
             const start = frame.toMetres(into.boundaries[k + 2][0]);
             expect(Math.hypot(end[0] - start[0], end[1] - start[1])).toBeLessThan(0.1);
         });
+    });
+
+    it('keeps Apakov Passage\'s lanes off the street parking bay beside it', () => {
+        // w776849968 (amenity=parking, parking=street_side) lies along w1169101425's right: its right lane ran into
+        // the bay; its right edge now stays outside it (bar the ends, where the lanes ease off it)
+        const way = graph.entity('w1169101425');
+        const frame = metricFrame(graph.entity(way.first()).loc);
+        const bay = graph.entity('w776849968').nodes.map((n: string) => frame.toMetres(graph.entity(n).loc));
+        const { rows, layout } = drawn('w1169101425');
+        const n = layout.lanes.length;
+        const inside = rows.filter((edges, i) => {
+            const p = beside('w1169101425', i * 2, edges[n] - 0.3, graph.entity(way.first()).loc);
+            return pointInPolygon(p, bay);
+        });
+        expect(inside.length).toBeLessThanOrEqual(2);
+        expect(rows.filter((edges, i) => pointInPolygon(beside('w1169101425', i * 2, edges[n] - 2, graph.entity(way.first()).loc), bay)))
+            .toEqual([]);
+    });
+
+    it('turns left from Mytnaya Street lane for lane into Apakov Passage, by its arrows and its contraflow bus lane', () => {
+        // w83938809: oneway=yes, oneway:psv=no, lanes=4, lanes:forward=3, lanes:psv:backward=1,
+        // turn:lanes:forward=left|left;through|through
+        const way = graph.entity('w83938809');
+        const routes = (index: number) => vehicleRoutes(graph, 'w83938809' as never, { direction: 'forward', index }, 0, way.nodes.length - 1, 'car', { junctions: 1 })
+            .routes.map(route => route.runs.map(run => `${run.wayID}:${run.enter.index}${run.also ? '+' + run.also.length : ''}`).join(' '));
+        // the left lane only turns left; the left;through lane turns into the second of w1169101422's two lanes, or
+        // goes on in one lane (not fanning across lanes Apakov Passage's left turns run into); the through lane goes on
+        expect(routes(0)).toEqual(['w83938809:0 w1169101422:0']);
+        expect(routes(1).sort()).toEqual(['w83938809:1 w1169101422:1', 'w83938809:1 w761482981:2'].sort());
+        expect(routes(2)).toEqual(['w83938809:2 w761482981:3']);
+        // the junction has a line down each lane's middle for the turn, for the route to follow
+        const turns = roads.turns.filter(t => t.nodeID === 'n60768222' && t.from.wayID === 'w83938809' && t.to.wayID === 'w1169101422');
+        expect(turns.map(t => [t.from.index, t.to.index]).sort()).toEqual([[0, 0], [1, 1]]);
+        for (const t of turns) expect(t.line.length).toBeGreaterThan(2);
     });
 
     it('lines Apakov Passage up with the two lanes it gives where the link joins beside them', () => {

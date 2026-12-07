@@ -46,7 +46,8 @@ alley, drive-through, fuel station lane or emergency access road ([`service=*`](
 A one-way road with a lane against its traffic, such as a contraflow bus lane, is tagged as the
 [Bus lanes](https://wiki.openstreetmap.org/wiki/Bus_lanes) page shows: `oneway=yes`, `oneway:bus=no` (or
 `oneway:psv=no`), `lanes` counting every lane, `lanes:forward` and `lanes:backward` for each direction, and the
-lane's users on it, as `bus:lanes:backward=designated`.
+lane's users on it, as `bus:lanes:backward=designated`. A lane against the traffic counted by who may use it
+(`lanes:psv:backward=1` or `lanes:bus:backward=1`, as on Mytnaya Street, Moscow) is read the same way.
 
 - Its lanes are drawn and edited as a two-way road's, each direction with its own count.
 - The roadside follows the one-way traffic: a contraflow cycle lane and a plain `shoulder=yes` stay where they were.

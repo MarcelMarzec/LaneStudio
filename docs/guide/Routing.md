@@ -11,7 +11,8 @@ The Routing tool (top bar) shows where traffic in a lane can go. Editing is off 
   driven out by, as the turn is driven: across a dual carriageway's middle link, round a U-turn, and into a road whose
   lanes begin behind the turning lane (a slip lane joining beyond the node) further on. Over a link whose lanes are
   not drawn (inside a junction), it keeps to where its lane would be, not the road's middle, and where lanes are drawn
-  right up to a node it rounds the corner rather than turning on the spot.
+  right up to a node it rounds the corner rather than turning on the spot. Where the junction draws a lane's guide
+  line through it, the route follows that line, lane for lane (Mytnaya Street into Apakov Passage, Moscow).
 - Hover a footway or pavement to see the streets reachable on foot and the crossings used.
 - The roads take the colour of their access for the vehicle picked: see [Access](Access.md#on-the-map-routing).
 
@@ -42,7 +43,8 @@ The Routing tool (top bar) shows where traffic in a lane can go. Editing is off 
 - A lane added where a road widens (a turn lane opening beside the lanes going on) can be entered from the lane beside
   it, whether or not that lane's arrow says so (Ropewalk, Lincoln: `through|through;slight_right` into
   `through|through|right`). Where a road gains lanes, a route going on into a lane beside the one it leaves eases
-  across over a lane change's length, rather than stepping sideways at the node.
+  across over a lane change's length, rather than stepping sideways at the node. A lane fed by another road's turn
+  (Apakov Passage's left lanes, taking Mytnaya Street's left turns) is not one of these added lanes.
 - A route that may be driven in more than one lane along a road (two right-turn lanes side by side) is drawn into
   each of them, in its colour, and listed once (Ropewalk, Lincoln: `through|through|right|right`).
 

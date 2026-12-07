@@ -133,6 +133,19 @@ describe('parseLanes', () => {
         expect(model.issues).toEqual([]);
     });
 
+    it('reads a contraflow lane counted by who may use it (Mytnaya Street, Moscow, w83938809)', () => {
+        // no lanes:backward: lanes:psv:backward=1 counts the bus lane running against the one-way road
+        const model = parseLanes({
+            highway: 'secondary', oneway: 'yes', 'oneway:psv': 'no', lanes: '4', 'lanes:forward': '3', 'lanes:psv:backward': '1',
+            'psv:lanes:backward': 'designated', 'turn:lanes:forward': 'left|left;through|through'
+        });
+        expect(model.oneway).toBe(false);
+        expect(model.lanes.forward.map(lane => lane.values['turn:lanes'])).toEqual(['left', 'left;through', 'through']);
+        expect(model.lanes.backward).toHaveLength(1);
+        expect(model.lanes.backward[0].values['psv:lanes']).toBe('designated');
+        expect(model.issues).toEqual([]);
+    });
+
     it('reads a two-way road with a centre lane', () => {
         const model = parseLanes(fixtures['two-way road with a centre turn lane (US)']);
         expect(model.oneway).toBe(false);

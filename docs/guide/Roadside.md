@@ -78,8 +78,10 @@ the field. Motorways have one unless tagged otherwise ([Road fields](Road-Fields
 on the road are counted there.
 
 - **Drawn between them**: where kerb lines run both sides of a road with no width tagged (`width`,
-  `width:carriageway`, `est_width`, `width:lanes`), its lanes are drawn up to 15% narrower or wider, and moved, to fill
-  the road between them (seven 3.65 m lanes between kerbs 23.9 m apart are drawn 3.4 m wide). Drawing only.
+  `width:carriageway`, `est_width`, `width:lanes`), its lanes are drawn up to 20% narrower or 15% wider, and moved, to
+  fill the road between them (seven 3.65 m lanes between kerbs 23.9 m apart are drawn 3.4 m wide). Drawing only.
+- **Street parking areas** ([`amenity=parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking) + [`parking=street_side|lane`](https://wiki.openstreetmap.org/wiki/Tag:parking=street_side)) beside the road count as a kerb: the
+  lanes stop at the bay's near edge (proezd Apakova, Moscow: four lanes between the other carriageway and a bay).
 - **Roads alongside**: two roads mapped closer than their lanes are wide (the two halves of a dual carriageway) each
   give way by half the overlap, narrowing between a kerb and the other road, so neither's lanes lie over the other's.
 

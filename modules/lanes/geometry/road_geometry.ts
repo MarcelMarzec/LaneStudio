@@ -105,6 +105,18 @@ export interface JunctionArea {
 }
 
 /** A line through a junction from the end of one lane to the start of another */
+/**
+ * A lane's way through a junction into the lane it leads to on another road, along their centres (lane end to lane
+ * end, as guide lines run along their edges): the line a route through the junction follows (see junctionConnections)
+ */
+export interface LaneTurn {
+    nodeID: string;
+    from: { wayID: string; direction: LaneDirection; index: number };
+    to: { wayID: string; direction: LaneDirection; index: number };
+    /** [lon, lat] */
+    line: Vec2[];
+}
+
 export interface JunctionConnection {
     key: string;
     nodeID: string;
@@ -277,9 +289,11 @@ export function isLanePartArea(tags: Record<string, string>): boolean {
  * What a feature the lanes keep to is: hatching painted on the road (see isLanePartArea), a traffic island, a kerb
  * (`barrier=kerb`), a barrier built along the road (a guard rail, a jersey barrier, railings…), a boundary beside it
  * (a wall, a fence or a hedge, usually along the property line behind the pavement) or a pedestrian area
- * (`highway=pedestrian` or `footway` with `area=yes`, `area:highway=pedestrian` or `footway`). Null for none.
+ * (`highway=pedestrian` or `footway` with `area=yes`, `area:highway=pedestrian` or `footway`) or street parking mapped
+ * as an area (`amenity=parking` with `parking=street_side`, a bay beside the road, or `parking=lane`, on its edge:
+ * wiki Tag:parking=street_side, Key:parking). Null for none.
  */
-export type LanePartKind = 'painted' | 'island' | 'kerb' | 'barrier' | 'boundary' | 'pedestrian';
+export type LanePartKind = 'painted' | 'island' | 'kerb' | 'barrier' | 'boundary' | 'pedestrian' | 'parking';
 const roadBarriers = new Set(['guard_rail', 'jersey_barrier', 'cable_barrier', 'railing', 'handrail', 'bollard_row']);
 const boundaries = new Set(['wall', 'fence', 'retaining_wall', 'hedge', 'city_wall']);
 export function lanePartKind(tags: Record<string, string>): LanePartKind | null {
@@ -290,6 +304,7 @@ export function lanePartKind(tags: Record<string, string>): LanePartKind | null 
     if (boundaries.has(tags.barrier)) return 'boundary';
     if (((tags.highway === 'pedestrian' || tags.highway === 'footway') && tags.area === 'yes') ||
         tags['area:highway'] === 'pedestrian' || tags['area:highway'] === 'footway') return 'pedestrian';
+    if (tags.amenity === 'parking' && (tags.parking === 'street_side' || tags.parking === 'lane')) return 'parking';
     return null;
 }
 
@@ -1632,6 +1647,8 @@ interface Junction {
     partners: Map<string, Vec2>;
     area?: JunctionArea;
     connections: JunctionConnection[];
+    /** each lane's line through the junction into the lane it leads to, for routes (see LaneTurn) */
+    turns: LaneTurn[];
 }
 
 const idealAngle: Record<string, number> = {
@@ -2059,7 +2076,7 @@ interface RingFlare {
  * Guide lines follow the lane edges; a relation's own line (lane centre to lane centre) is drawn for editing.
  */
 function junctionConnections(node: osmNode, graph: coreGraph, arms: Arm[], trims: Map<string, number>, through: [number, number] | null,
-    ring?: RingFlare, surfaces: Vec2[][] = []): JunctionConnection[] {
+    ring?: RingFlare, surfaces: Vec2[][] = [], turns: LaneTurn[] = []): JunctionConnection[] {
     const frame = metricFrame(node.loc);
     const result: JunctionConnection[] = [];
     const seen = new Set<string>();
@@ -2092,6 +2109,7 @@ function junctionConnections(node: osmNode, graph: coreGraph, arms: Arm[], trims
                 const a = laneEnd(up, trimOf(up), upDirection, p.from, true);
                 const b = laneEnd(exit.down, trimOf(exit.down), downDirection, p.to, false);
                 if (!a || !b) continue;
+                turns.push(laneTurn(node.id, frame, [up, a, upDirection, p.from], [exit.down, b, downDirection, p.to]));
                 result.push({
                     key: `${node.id}-r-${up.way.id}-${exit.down.way.id}-${p.from}-${p.to}`, nodeID: node.id,
                     kind: 'relation', optional: p.optional, line: curve(a, b).map(frame.toLoc), ways: [up.way.id, exit.down.way.id]
@@ -2158,6 +2176,8 @@ function junctionConnections(node: osmNode, graph: coreGraph, arms: Arm[], trims
             // edge of the lane it leads to, and right to right); lanes turning side by side share a line
             const nearside = up.layout.model.driveSide === 'left' ? 'left' : 'right';
             for (const p of pairs) {
+                // (and down the lanes' middles, for a route through the junction)
+                turns.push(...laneTurnAt(node.id, frame, [up, upTrim, upDirection, p.from], [down, downTrim, downDirection, p.to]));
                 const edges = (['left', 'right'] as const).map(edge => {
                     const a = laneEnd(up, upTrim, upDirection, p.from, true, edge);
                     const b = laneEnd(down, downTrim, downDirection, p.to, false, edge);
@@ -2190,6 +2210,23 @@ function junctionConnections(node: osmNode, graph: coreGraph, arms: Arm[], trims
     return result;
 }
 
+
+/** A lane's line through a junction, from its end on one arm to the end of the lane it leads to on another */
+function laneTurn(nodeID: string, frame: MetricFrame, [up, a, upDirection, from]: [Arm, { point: Vec2; tangent: Vec2 }, LaneDirection, number],
+    [down, b, downDirection, to]: [Arm, { point: Vec2; tangent: Vec2 }, LaneDirection, number]): LaneTurn {
+    return {
+        nodeID, from: { wayID: up.way.id, direction: upDirection, index: from }, to: { wayID: down.way.id, direction: downDirection, index: to },
+        line: curve(a, b).map(frame.toLoc)
+    };
+}
+
+/** `laneTurn` between two lanes' ends, `trim` metres out along their arms: none where either lane is missing */
+function laneTurnAt(nodeID: string, frame: MetricFrame, [up, upTrim, upDirection, from]: [Arm, number, LaneDirection, number],
+    [down, downTrim, downDirection, to]: [Arm, number, LaneDirection, number]): LaneTurn[] {
+    const a = laneEnd(up, upTrim, upDirection, from, true);
+    const b = laneEnd(down, downTrim, downDirection, to, false);
+    return a && b ? [laneTurn(nodeID, frame, [up, a, upDirection, from], [down, b, downDirection, to])] : [];
+}
 
 /**
  * The kerb where a roundabout's outer lanes run on into an exit: from the end of the ring's road (`from`, its
@@ -2542,7 +2579,7 @@ function alignFork(node: osmNode, graph: coreGraph, visuals: Map<string, WayVisu
         const known = edges.flatMap((e, k) => (e === null ? [] : [[e, branch.edges[k]] as [number, number]]));
         const last = known.length - 1;
         const across = last > 0 && known[last][1] !== known[0][1] ? (known[last][0] - known[0][0]) / (known[last][1] - known[0][1]) : 1;
-        const sameWidths = Math.abs(across - 1) <= kerbFitRange + 0.01 ? across : 1;
+        const sameWidths = across >= 1 - kerbFitNarrowing - 0.01 && across <= 1 + kerbFitRange + 0.01 ? across : 1;
         const offsets = known.map(([e, b]) => e - b * sameWidths);
         const carriesOn = isTwoWay(branch.layout) && known.length === edges.length && moved > 0.3 &&
             Math.max(...offsets) - Math.min(...offsets) < 0.3;
@@ -2629,7 +2666,7 @@ function junctionAt(node: osmNode, graph: coreGraph, visuals: Map<string, WayVis
     const trims = new Map<string, number>();
     const marks = new Map<string, MarkTrim>();
     const partners = new Map<string, Vec2>();
-    const result: Junction = { trims, marks, partners, connections: [] };
+    const result: Junction = { trims, marks, partners, connections: [], turns: [] };
 
     const split = miniRoundaboutRadius(node, graph) ? null : splitAt(arms);
     if (split) {
@@ -2918,7 +2955,7 @@ function junctionAt(node: osmNode, graph: coreGraph, visuals: Map<string, WayVis
             result.area = { nodeID: node.id, polygons: [wound(points.map(frame.toLoc))], kerbs, kind: mouthOnly ? 'flare' : 'junction' };
         }
         const surfaces: Vec2[][] = [];
-        result.connections = junctionConnections(node, graph, arms, trims, through, ring, surfaces);
+        result.connections = junctionConnections(node, graph, arms, trims, through, ring, surfaces, result.turns);
         if (result.area && surfaces.length) {
             // the road surface under connected lanes, where neither the junction's box nor a road already is
             const roads = arms.map(arm => {
@@ -3133,6 +3170,10 @@ function partEdge(samples: [number, number, number][], layout: LaneLayout, kind:
         const side = lineSide(samples, kerbsAt, kind);
         if (side === null) return null;
         edge = side === 'left' ? 0 : n;
+    } else if (kind === 'parking') {
+        // (street parking is always beside the lanes, however far they run over it: proezd Apakova, Moscow, w1169101425
+        // over the bay w776849968)
+        edge = middle < (kerbLeft + kerbRight) / 2 ? 0 : n;
     } else if (middle <= kerbLeft) edge = 0;
     else if (middle >= kerbRight) edge = n;
     else {
@@ -3617,8 +3658,10 @@ function runsAlongKerbs(way: osmWay, graph: coreGraph, kerbs: osmWay[], visual: 
     return result.some(p => Math.abs(p[1]) >= (clears ? leastSideMove : 2 * leastSideMove)) ? result : undefined;
 }
 
-// lanes fitted between kerbs grow or shrink by at most this much (a 3.65 m lane: 3.1 to 4.2 m)
+// lanes fitted between kerbs grow by at most this much, and shrink by at most kerbFitNarrowing (a 3.65 m lane: 2.9 to
+// 4.2 m; proezd Apakova, Moscow, w1169101425: four lanes in 11.7 m between the other carriageway and a parking bay)
 const kerbFitRange = 0.15;
+const kerbFitNarrowing = 0.2;
 // a kerb counts as the road's edge within this many metres of where the road's edge is drawn
 const kerbFitReach = 2.5;
 
@@ -3630,7 +3673,7 @@ const kerbFitCache = new WeakMap<osmWay, { deps: unknown[]; result: KerbFit | un
 
 /**
  * Where kerb lines (`barrier=kerb`) are mapped either side of a road whose widths are not tagged, its lanes narrowed or
- * widened (by up to `kerbFitRange`) and moved to fill the road between them, sampled along the way: the lane widths
+ * widened (by up to `kerbFitNarrowing` or `kerbFitRange`) and moved to fill the road between them, sampled along the way: the lane widths
  * Lane Studio assumes are a guess, the kerbs are where the road is (Mytnaya Street, Moscow, w1169101418: seven 3.65 m
  * lanes between kerbs 23.9 m apart). Undefined where there are no kerbs both sides, or the road already fits.
  */
@@ -3657,6 +3700,29 @@ function kerbsBeside(lines: Vec2[][], point: Vec2, normal: Vec2, leftEdge: numbe
             if (Math.abs(t - leftEdge) <= kerbFitReach && (left === undefined || Math.abs(t - leftEdge) < Math.abs(left - leftEdge))) left = t;
             if (Math.abs(t - rightEdge) <= kerbFitReach && (right === undefined || Math.abs(t - rightEdge) < Math.abs(right - rightEdge))) right = t;
         }
+    }
+    return [left, right];
+}
+
+/**
+ * The near sides of street parking areas straight across a road at a point (`amenity=parking` with
+ * `parking=street_side|lane`, mapped beside the carriageway): the edge the road keeps to on that side, however far its
+ * lanes, as Lane Studio guesses their widths, run over the bay (proezd Apakova, Moscow, w1169101425 over w776849968)
+ */
+function baysBeside(bays: Vec2[][], point: Vec2, normal: Vec2, leftEdge: number, rightEdge: number): [number | undefined, number | undefined] {
+    const middle = (leftEdge + rightEdge) / 2;
+    let left: number | undefined;
+    let right: number | undefined;
+    for (const bay of bays) {
+        const crossings: number[] = [];
+        for (let i = 0; i + 1 < bay.length; i++) {
+            const t = crossingAt(bay[i], bay[i + 1], point, normal);
+            if (t !== null) crossings.push(t);
+        }
+        if (crossings.length < 2) continue;
+        const [near, far] = [Math.min(...crossings), Math.max(...crossings)];
+        if (near > middle && near < rightEdge + kerbFitReach) right = Math.min(right ?? Infinity, near);
+        else if (far < middle && far > leftEdge - kerbFitReach) left = Math.max(left ?? -Infinity, far);
     }
     return [left, right];
 }
@@ -3738,7 +3804,8 @@ function fitToKerbs(way: osmWay, graph: coreGraph, kerbs: osmWay[], roads: osmWa
     const n = layout.lanes.length;
     const frame = metricFrame((graph.entity(way.first()) as osmNode).loc);
     const points = lineLocs(way, graph).map(frame.toMetres);
-    const lines = near.map(kerb => lineLocs(kerb, graph).map(frame.toMetres));
+    const lines = near.filter(kerb => !kerb.isClosed()).map(kerb => lineLocs(kerb, graph).map(frame.toMetres));
+    const bays = near.filter(kerb => kerb.isClosed()).map(kerb => lineLocs(kerb, graph).map(frame.toMetres));
     const total = polylineLength(points);
     const [onLeft, onRight] = [onCarriageway(layout.roadside.left), onCarriageway(layout.roadside.right)];
     const band = layout.edges[n] - layout.edges[0];
@@ -3755,6 +3822,9 @@ function fitToKerbs(way: osmWay, graph: coreGraph, kerbs: osmWay[], roads: osmWa
         const shift = layout.shiftStart + (layout.shiftEnd - layout.shiftStart) * (total > 0 ? s / total : 0);
         const [leftEdge, rightEdge] = [layout.edges[0] + shift - onLeft, layout.edges[n] + shift + onRight];
         let [left, right] = kerbsBeside(lines, at.point, rightNormal(at.direction), leftEdge, rightEdge);
+        const [leftBay, rightBay] = baysBeside(bays, at.point, rightNormal(at.direction), leftEdge, rightEdge);
+        if (leftBay !== undefined && (left === undefined || leftBay > left)) left = leftBay;
+        if (rightBay !== undefined && (right === undefined || rightBay < right)) right = rightBay;
         const [leftRoad, rightRoad] = roadsBeside(others, at.point, at.direction, leftEdge, rightEdge);
         if (leftRoad !== undefined || rightRoad !== undefined) alongside.push([s, leftRoad ?? null, rightRoad ?? null]);
         if (leftRoad !== undefined && (left === undefined || leftRoad > left)) left = leftRoad;
@@ -3768,7 +3838,7 @@ function fitToKerbs(way: osmWay, graph: coreGraph, kerbs: osmWay[], roads: osmWa
         const scale = ((right - onRight) - (left + onLeft)) / band;
         if (right - left < 2 || scale < 1 - 2 * kerbFitRange || scale > 1 + 2 * kerbFitRange) continue;
         const middle = (layout.edges[0] + layout.edges[n]) / 2 + shift;
-        samples.push([s, Math.max(1 - kerbFitRange, Math.min(1 + kerbFitRange, scale)), (left + onLeft + right - onRight) / 2 - middle]);
+        samples.push([s, Math.max(1 - kerbFitNarrowing, Math.min(1 + kerbFitRange, scale)), (left + onLeft + right - onRight) / 2 - middle]);
     }
     const result = kerbFitOf(samples, alongside);
     kerbFitCache.set(way, { deps, result });
@@ -4517,6 +4587,8 @@ export interface RoadGeometry {
     channelled: RoadPiece[];
     junctions: JunctionArea[];
     connections: JunctionConnection[];
+    /** each lane's line through a junction into the lane it leads to, for routes (see LaneTurn) */
+    turns: LaneTurn[];
     /** turning circles, loops and hammerheads at road ends */
     heads: TurningHead[];
     /** cycle lanes carried across a junction where a road parts off and carries the cycle lane on (see cycleLinks) */
@@ -4712,6 +4784,7 @@ export function roadGeometry(ways: osmWay[], graph: coreGraph, carriagewayAreas:
     const pieces: RoadPiece[] = [];
     const junctions = new Map<string, JunctionArea>();
     const connections = new Map<string, JunctionConnection[]>();
+    const turns: LaneTurn[] = [];
     const junctionNodes = new Set<string>();
     const byNode = new Map<string, Junction>();
 
@@ -4739,7 +4812,10 @@ export function roadGeometry(ways: osmWay[], graph: coreGraph, carriagewayAreas:
     // and roads between kerb lines mapped either side fitted between them (not those an area places)
     const kerbLines = partAreas.filter((area): area is osmWay => area.type === 'way' && !(area as osmWay).isClosed() &&
         lanePartKind(area.tags) === 'kerb');
-    fitBetweenKerbs(ways, graph, kerbLines, visuals);
+    // (and street parking mapped as areas beside them, kept to as kerbs)
+    const bays = partAreas.filter((area): area is osmWay => area.type === 'way' && (area as osmWay).isClosed() &&
+        lanePartKind(area.tags) === 'parking');
+    fitBetweenKerbs(ways, graph, [...kerbLines, ...bays], visuals);
     // lanes parting round painted areas between them
     addLaneParts(ways, graph, partAreas, visuals);
     const areaRoadIDs = new Set([...owners.values()].map(way => way.id));
@@ -4781,6 +4857,7 @@ export function roadGeometry(ways: osmWay[], graph: coreGraph, carriagewayAreas:
         byNode.set(id, junction);
         if (junction.area) junctions.set(id, junction.area);
         if (junction.connections.length) connections.set(id, junction.connections);
+        turns.push(...junction.turns);
     }
 
     // turning heads at nodes no other road joins: the roads' kerbs run into them
@@ -4853,7 +4930,7 @@ export function roadGeometry(ways: osmWay[], graph: coreGraph, carriagewayAreas:
 
     return {
         visuals, pieces, innerPieces, channelled,
-        junctions: [...junctions.values()], connections: [...connections.values()].flat(),
+        junctions: [...junctions.values()], connections: [...connections.values()].flat(), turns,
         heads: [...heads.values()].map(h => h.head),
         cycleLinks: cycleLinks(pieces.filter(piece => !innerPieces.has(piece)), graph),
         areaRoads: new Map([...owners].map(([areaID, way]) => [areaID, way.id])),

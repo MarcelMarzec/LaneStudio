@@ -18,7 +18,7 @@ import { drawRoutes, laneUnder } from './routing';
 import { drawConnectivity } from './connectivity';
 import { laneConnectivity } from '../core/lane_connectivity';
 import { isLaneRoad, isUnderConstruction } from '../core/roads';
-import { cachedLayout, highwayRank, isLanePart, roadGeometry, type CarriagewayArea, type PartArea, type LaneSwap, type LineTrim, type RoadGeometry, type RoadPiece, type LaneMark, type WayVisual } from '../geometry/road_geometry';
+import { cachedLayout, highwayRank, isLanePart, roadGeometry, type CarriagewayArea, type PartArea, type LaneSwap, type LineTrim, type RoadGeometry, type RoadPiece, type LaneMark, type LaneTurn, type WayVisual } from '../geometry/road_geometry';
 import type { CycleDetail, LaneInfo, ParkingLayout } from '../geometry/layout';
 import type { SurfaceGroup } from '../model/street_features';
 import { laneSymbols } from '../geometry/lane_symbols';
@@ -775,6 +775,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     let _routePieces: RoadPiece[] = [];
     let _routeInner = new Set<RoadPiece>();
     let _routeVisuals: Map<string, WayVisual> | undefined;
+    let _routeTurns: LaneTurn[] = [];
 
     const path = pathFor(projection);
 
@@ -1515,7 +1516,8 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         _routePieces = [...pieces.filter(piece => !replaced.has(piece)), ...channelled];
         _routeInner = new Set([...innerPieces].filter(piece => !replaced.has(piece)));
         _routeVisuals = _geometry.roads.visuals;
-        drawRoutes(group('routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals);
+        _routeTurns = _geometry.roads.turns;
+        drawRoutes(group('routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals, _routeTurns);
         drawConnectivity(group('lane-links'), context, pieces, loc => projection(loc) as Vec2);
 
         /* click targets: lanes and shoulders wherever lanes are drawn, dividers of the selected road from the editing zoom */
@@ -2078,7 +2080,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             draw();
         }
         if (!_layer.empty()) {
-            drawRoutes(_layer.select<SVGGElement>('g.lanes-routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals);
+            drawRoutes(_layer.select<SVGGElement>('g.lanes-routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals, _routeTurns);
         }
     });
 
