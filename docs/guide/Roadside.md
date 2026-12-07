@@ -77,4 +77,10 @@ the field. Motorways have one unless tagged otherwise ([Road fields](Road-Fields
 [`barrier=kerb`](https://wiki.openstreetmap.org/wiki/Tag:barrier=kerb) lines on both sides give the kerb-to-kerb width, with **Set width** (Lanes section); traffic islands
 on the road are counted there.
 
+- **Drawn between them**: where kerb lines run both sides of a road with no width tagged (`width`,
+  `width:carriageway`, `est_width`, `width:lanes`), its lanes are drawn up to 15% narrower or wider, and moved, to fill
+  the road between them (seven 3.65 m lanes between kerbs 23.9 m apart are drawn 3.4 m wide). Drawing only.
+- **Roads alongside**: two roads mapped closer than their lanes are wide (the two halves of a dual carriageway) each
+  give way by half the overlap, narrowing between a kerb and the other road, so neither's lanes lie over the other's.
+
 On the OpenStreetMap wiki: [Sidewalks](https://wiki.openstreetmap.org/wiki/Sidewalks), [Key:cycleway](https://wiki.openstreetmap.org/wiki/Key:cycleway), [Key:shoulder](https://wiki.openstreetmap.org/wiki/Key:shoulder), [Key:kerb](https://wiki.openstreetmap.org/wiki/Key:kerb).

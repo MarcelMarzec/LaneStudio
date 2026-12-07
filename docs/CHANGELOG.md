@@ -8,6 +8,18 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.07r2
+##### 2026-Dec-07
+
+#### Lanes and junctions
+* Where kerb lines are mapped both sides of a road with no width tagged, its lanes are drawn up to 15% narrower or wider to fit between them, so they no longer run over the kerbs (Mytnaya Street, Moscow: seven lanes between kerbs 23.9 m apart), and no longer judder where the road reaches a fork
+* A link running on out of a road's lanes keeps inside the kerb beside it as it turns, following the kerb round the corner rather than cutting across it (the link from Mytnaya Street to Apakov Passage, reported in issue #1)
+* Two roads mapped closer than their lanes are wide share the room between them, so neither's lanes lie over the other's (Apakov Passage's two carriageways, Moscow)
+* A road joining another with fewer lanes lines up with them even where the lanes are wider than 3.5 m: Apakov Passage runs on into the two left lanes it gives, beside the link joining on the right, with no lanes overlapping where they meet
+
+#### Routing tool
+* Routes turning left from Mytnaya Street into Apakov Passage run in Apakov Passage's own lanes, not over the lanes of its other carriageway
+
 # 26.12.07
 ##### 2026-Dec-07
 

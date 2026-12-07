@@ -150,6 +150,22 @@ export interface WayVisual {
      */
     fit?: [number, number][];
     /**
+     * Lane widths fitted between kerb lines mapped either side (see fitToKerbs), as (distance along the way, scale)
+     * points in order: every lane is that much wider or narrower about the lanes' middle; between points the scale is
+     * interpolated, beyond them it eases back to 1
+     */
+    widths?: [number, number][];
+    /**
+     * A road running on out of another's lanes (see ForkRun) kept to the kerb lines beside it, as (distance along the
+     * way, sideways move) points in order, applied after its runs (see runsAlongKerbs)
+     */
+    alongKerbs?: [number, number][];
+    /**
+     * Where a road alongside (see fitToKerbs) leaves this one off at each side, as (distance along the way, left,
+     * right) offsets from its line, null where none: moving off a kerb never takes it past them
+     */
+    alongside?: [number, number | null, number | null][];
+    /**
      * A ghost island at the way's start or end: the width its two directions part by there (the width of the centre
      * turn lane on the road it joins), opening over `gapLength` metres. The lanes either side of the centre widen
      * into it, and it is drawn hatched, so the road widens smoothly on both sides rather than stepping.
@@ -334,11 +350,11 @@ const moveTaper = 12;
  * wanted where the road must clear something: each point's move, falling away at that rate either side of it (the
  * greatest push, else the strongest pull, at each place), so beyond the points it falls to nothing. Given at the area's points, and every 2 m beyond them to where it has gone.
  */
-function smoothMoves(wanted: [number, number][], total: number): [number, number][] {
+function smoothMoves(wanted: [number, number][], total: number, taper = moveTaper): [number, number][] {
     if (!wanted.length) return [];
     const first = wanted[0][0];
     const last = wanted[wanted.length - 1][0];
-    const reach = Math.max(...wanted.map(w => Math.abs(w[1]))) * moveTaper + 2;
+    const reach = Math.max(...wanted.map(w => Math.abs(w[1]))) * taper + 2;
     const out: [number, number][] = [];
     // at the area's own points, and every 2 m beyond its ends
     const before = Array.from({ length: Math.ceil(reach / 2) }, (_, i) => first - reach + i * 2).filter(at => at >= 0 && at < first);
@@ -353,7 +369,7 @@ function smoothMoves(wanted: [number, number][], total: number): [number, number
         let push = 0;
         let pull = 0;
         for (const [at, value] of wanted) {
-            const fall = Math.abs(s - at) / moveTaper;
+            const fall = Math.abs(s - at) / taper;
             if (value > 0) push = Math.max(push, value - fall);
             else pull = Math.min(pull, value + fall);
         }
@@ -621,6 +637,9 @@ export function edgesAndGapsAt(layout: LaneLayout, visual: WayVisual, s: number,
         }
     }
 
+    // lanes narrowed or widened to fit between the kerbs, about their middle
+    scaleAboutMiddle(edges, widthScale(visual.widths, s));
+
     // each tapering lane loses (1 - f) of its width, its moving side and every edge beyond it coming in
     const factors = new Map<number, { f: number; side: 'left' | 'right' }>();
     const taper = (spec: Taper, f: number) => {
@@ -700,6 +719,8 @@ export function edgesAndGapsAt(layout: LaneLayout, visual: WayVisual, s: number,
             if (half > 0.005 && !gaps.some(x => x.edge === g.edge)) gaps.push({ edge: g.edge, left: placed[g.edge] - half, right: placed[g.edge] + half, run: true });
         }
     }
+    // and kept to the kerbs beside it as it runs on
+    moveRun(placed, gaps, along(visual.alongKerbs, s));
     return { edges: placed, gaps, room };
 }
 
@@ -1507,7 +1528,10 @@ function alignAt(node: osmNode, graph: coreGraph, visuals: Map<string, WayVisual
     };
     const delta = shiftFor(moved);
     if (Math.abs(delta) <= 0.05) return;
-    if (Math.abs(delta) <= maxJoinShift) {
+    // (a lane as wide as the roads' own: Moscow's 3.65 m lanes, proezd Apakova w1169101422 meeting the two lanes on the
+    // left of w1169101425 where the link from Mytnaya Street joins on the right)
+    const oneLane = Math.max(maxJoinShift, ...[moved, reference].flatMap(arm => arm.layout.lanes.map(lane => lane.width))) + 0.01;
+    if (Math.abs(delta) <= oneLane) {
         shiftWay(moved, delta);
         return;
     }
@@ -2487,8 +2511,14 @@ function alignFork(node: osmNode, graph: coreGraph, visuals: Map<string, WayVisu
         // a two-way branch whose lanes are the stem's own, only set off its line (the stem's road carrying on, its turn
         // lanes leaving as a link), stays where they are, holding and then easing out as a join's shift does, rather
         // than bending back to its line just past the fork (Mytnaya Street, Moscow, w761482981)
-        const offsets = edges.flatMap((e, k) => (e === null ? [] : [e - branch.edges[k]]));
-        const carriesOn = isTwoWay(branch.layout) && offsets.length === edges.length && moved > 0.3 &&
+        // (the stem's lanes may be fitted narrower or wider between its kerbs, see fitToKerbs: as much wider or narrower
+        // all across)
+        const known = edges.flatMap((e, k) => (e === null ? [] : [[e, branch.edges[k]] as [number, number]]));
+        const last = known.length - 1;
+        const across = last > 0 && known[last][1] !== known[0][1] ? (known[last][0] - known[0][0]) / (known[last][1] - known[0][1]) : 1;
+        const sameWidths = Math.abs(across - 1) <= kerbFitRange + 0.01 ? across : 1;
+        const offsets = known.map(([e, b]) => e - b * sameWidths);
+        const carriesOn = isTwoWay(branch.layout) && known.length === edges.length && moved > 0.3 &&
             Math.max(...offsets) - Math.min(...offsets) < 0.3;
         const length = carriesOn ? offsetHold + offsetFade : Math.min(total, Math.max(15, moved * 4));
         // its end is cut along the stem's end: the way's line carries on beyond it so that the cut lies along it
@@ -3119,7 +3149,7 @@ function lineSide(samples: [number, number, number][], kerbsAt: (s: number) => n
  * it). A roundabout's ring keeps to its line beside painted areas (moving one of its ways would break the ring): only
  * areas between its lanes part them.
  */
-function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads: osmWay[] = []): LanePart[] | undefined {
+function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads: osmWay[] = [], fitted?: WayVisual): LanePart[] | undefined {
     if (!areas.length || hasPlacement(way)) return undefined;
     const extent = way.extent(graph).padByMeters(15);
     const near = areas.filter(area => area.extent(graph).intersects(extent));
@@ -3127,7 +3157,7 @@ function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads:
     const others = roads.filter(road => road !== way && road.extent(graph).intersects(extent));
 
     const deps: unknown[] = [laneWidthScale(), ...way.nodes.map(id => graph.entity(id)), ...near.flatMap(area => areaDeps(area, graph)),
-        ...others.flatMap(road => [road, ...road.nodes.map(id => graph.entity(id))])];
+        ...others.flatMap(road => [road, ...road.nodes.map(id => graph.entity(id))]), fitted?.fit, fitted?.widths];
     const cached = partCache.get(way);
     if (cached && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) return cached.parts;
 
@@ -3138,7 +3168,13 @@ function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads:
     const points = lineLocs(way, graph).map(frame.toMetres);
     const otherLines = others.map(road => lineLocs(road, graph).map(frame.toMetres));
     const total = polylineLength(points);
+    // (where the road is fitted into its area or between its kerbs, as fitted)
+    const fit: WayVisual | undefined = fitted?.fit || fitted?.widths ? { ...noVisual, fit: fitted.fit, widths: fitted.widths } : undefined;
     const placed = (s: number) => {
+        if (fit) {
+            const edges = edgesAt(layout, fit, s, total);
+            return [edges[0], edges[n]];
+        }
         const shift = layout.shiftStart + (layout.shiftEnd - layout.shiftStart) * (total > 0 ? s / total : 0);
         return [layout.edges[0] + shift, layout.edges[n] + shift];
     };
@@ -3213,6 +3249,7 @@ function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads:
         }
     }
     steadySides(parts, rawMoves, n, total, step);
+    pushesWithinRoom(parts, n, fitted?.alongside, placed, step);
     // at a junction end (three arms or more) the lanes must meet the roads there: the move eases to nothing at
     // the junction, at the taper's rate, rather than leaving its lanes off the others'
     if (pinStart || pinEnd) {
@@ -3232,11 +3269,32 @@ function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads:
 }
 
 
+/**
+ * Moving off a kerb never takes the lanes over a road alongside (see fitToKerbs; proezd Apakova, Moscow, w1169101425:
+ * held off a kerb jutting out ahead, it lay over the other carriageway's lanes): each push at most the room there
+ */
+function pushesWithinRoom(parts: LanePart[], n: number, bounds: WayVisual['alongside'], placed: (s: number) => number[], step: number) {
+    if (!bounds?.length) return;
+    const boundAt = (at: number) => bounds.reduce<[number, number | null, number | null] | null>((best, b) =>
+        (Math.abs(b[0] - at) <= step + 1 && (!best || Math.abs(b[0] - at) < Math.abs(best[0] - at)) ? b : best), null);
+    for (const part of parts) {
+        if (part.edge !== 0 && part.edge !== n) continue;
+        part.moves = part.moves.map(([at, a, b]): [number, number, number] => {
+            const bound = boundAt(at);
+            if (!bound || a <= 0) return [at, a, b];
+            const [l, r] = placed(at);
+            // (a push on the left moves the road right, on the right left)
+            const room = part.edge === 0 ? (bound[2] === null ? Infinity : bound[2] - r) : (bound[1] === null ? Infinity : l - bound[1]);
+            return [at, Math.min(a, Math.max(0, room)), b];
+        });
+    }
+}
+
 /** Each road's painted areas to part round, added to its drawing shifts */
 function addLaneParts(ways: osmWay[], graph: coreGraph, partAreas: PartArea[], visuals: Map<string, WayVisual>) {
     if (!partAreas.length) return;
     for (const way of ways) {
-        const parts = partsFromAreas(way, graph, partAreas, ways);
+        const parts = partsFromAreas(way, graph, partAreas, ways, visuals.get(way.id));
         if (parts) visuals.set(way.id, { ...(visuals.get(way.id) ?? noVisual), parts });
     }
 }
@@ -3338,6 +3396,288 @@ function fitToAreas(way: osmWay, graph: coreGraph, areas: CarriagewayArea[]): [n
     return fit;
 }
 
+
+/** Each road not placed by an area fitted between the kerb lines and roads either side of it (see fitToKerbs) */
+function fitBetweenKerbs(ways: osmWay[], graph: coreGraph, kerbLines: osmWay[], visuals: Map<string, WayVisual>) {
+    for (const way of ways) {
+        if (visuals.get(way.id)?.fit) continue;
+        const kerbFit = fitToKerbs(way, graph, kerbLines, ways);
+        if (kerbFit) visuals.set(way.id, { ...noVisual, ...kerbFit });
+    }
+}
+
+/** Each road running on out of another's lanes kept to the kerb lines beside it (see runsAlongKerbs) */
+function keepRunsToKerbs(graph: coreGraph, kerbLines: osmWay[], visuals: Map<string, WayVisual>) {
+    for (const [id, visual] of visuals) {
+        if (!visual.runs?.length) continue;
+        const alongKerbs = runsAlongKerbs(graph.entity(id as WayId) as osmWay, graph, kerbLines, visual);
+        if (alongKerbs) visuals.set(id, { ...visual, alongKerbs });
+    }
+}
+
+/** Lane boundaries (from the left kerb to the right) each `scale` times as far from their middle */
+function scaleAboutMiddle(edges: number[], scale: number) {
+    if (scale === 1) return;
+    const middle = (edges[0] + edges[edges.length - 1]) / 2;
+    for (let e = 0; e < edges.length; e++) edges[e] = middle + (edges[e] - middle) * scale;
+}
+
+/** A road running on out of another's lanes, its lanes and the gaps its run leaves between them moved sideways */
+function moveRun(edges: number[], gaps: { left: number; right: number; run?: boolean }[], by: number) {
+    if (!by) return;
+    for (let e = 0; e < edges.length; e++) edges[e] += by;
+    for (const g of gaps) {
+        if (!g.run) continue;
+        g.left += by;
+        g.right += by;
+    }
+}
+
+/** The lane width scale at distance `s` from (distance, scale) points: interpolated, easing back to 1 past their ends */
+function widthScale(widths: [number, number][] | undefined, s: number): number {
+    if (!widths?.length) return 1;
+    const first = widths[0];
+    const last = widths[widths.length - 1];
+    if (s <= first[0]) return 1 + (first[1] - 1) * (1 - smooth((first[0] - s) / taperLength));
+    if (s >= last[0]) return 1 + (last[1] - 1) * (1 - smooth((s - last[0]) / taperLength));
+    const i = widths.findIndex(p => p[0] >= s);
+    const [s0, v0] = widths[i - 1];
+    const [s1, v1] = widths[i];
+    return v0 + (v1 - v0) * (s1 > s0 ? (s - s0) / (s1 - s0) : 0);
+}
+
+// a road running on out of another's lanes follows a kerb beside it as steeply as 1 m in this many (a run bends as fast)
+const runKerbTaper = 4;
+// and is drawn in to meet one standing off by up to this much (further off, the kerb is the corner opening out)
+const runKerbReach = 1.5;
+
+/**
+ * A road running on out of another road's lanes (a ForkRun) runs straight from where those lanes are to its own line,
+ * which can cut a corner over the kerb mapped beside it, or leave the kerb standing off: kept to the kerb lines either
+ * side as it goes, moving in off one it would run over and in to meet one standing off a little, easing to nothing at
+ * its ends (Mytnaya Street, Moscow: the link w1169101421 to Apakov Passage turning round the kerb w313684112)
+ */
+function runsAlongKerbs(way: osmWay, graph: coreGraph, kerbs: osmWay[], visual: WayVisual): [number, number][] | undefined {
+    if (!visual.runs?.length || !kerbs.length) return undefined;
+    const extent = way.extent(graph).padByMeters(15);
+    const near = kerbs.filter(kerb => kerb.extent(graph).intersects(extent));
+    if (!near.length) return undefined;
+    const layout = cachedLayout(way, graph);
+    const n = layout.lanes.length;
+    const frame = metricFrame((graph.entity(way.first()) as osmNode).loc);
+    const points = lineLocs(way, graph).map(frame.toMetres);
+    const lines = near.map(kerb => lineLocs(kerb, graph).map(frame.toMetres));
+    const total = polylineLength(points);
+    if (total < 4) return undefined;
+    const [onLeft, onRight] = [onCarriageway(layout.roadside.left), onCarriageway(layout.roadside.right)];
+    const left: [number, number][] = [];
+    const right: [number, number][] = [];
+    for (let s = 1; s < total - 1; s += 1) {
+        const at = pointAlong(points, s);
+        const normal = rightNormal(at.direction);
+        const edges = edgesAt(layout, visual, s, total);
+        const [l, r] = [edges[0] - onLeft, edges[n] + onRight];
+        const middle = (l + r) / 2;
+        // the kerbs straight across the road here nearest its edges, on the side of the middle each edge is
+        let kl: number | undefined;
+        let kr: number | undefined;
+        for (const line of lines) {
+            for (let i = 0; i + 1 < line.length; i++) {
+                const t = crossingAt(line[i], line[i + 1], at.point, normal);
+                if (t === null) continue;
+                if (t < middle && t > l - runKerbReach * 2 && (kl === undefined || t > kl)) kl = t;
+                if (t > middle && t < r + runKerbReach * 2 && (kr === undefined || t < kr)) kr = t;
+            }
+        }
+        // how far in each side wants to move: off a kerb it runs over, or in to meet one standing off
+        // (a few centimetres over is the kerb line's own drawing, not worth a wobble)
+        const inward = (gap: number | undefined) => (gap === undefined || gap > runKerbReach * 2 ? undefined
+            : gap < -leastSideMove ? -gap : gap < 0 ? 0 : -gap * Math.max(0, Math.min(1, (runKerbReach * 2 - gap) / runKerbReach)));
+        const wl = inward(kl === undefined ? undefined : l - kl);
+        const wr = inward(kr === undefined ? undefined : kr - r);
+        if (wl !== undefined) left.push([s, wl]);
+        if (wr !== undefined) right.push([s, wr]);
+    }
+    // (a move for one metre is a kerb's corner, not the road's edge: each the middle of it and its neighbours)
+    const steady = (side: [number, number][]) => side.map(([at, v], i): [number, number] => {
+        const near = (j: number) => (side[j] && Math.abs(side[j][0] - at) <= 1.01 ? side[j][1] : 0);
+        return [at, [near(i - 1), v, near(i + 1)].sort((a, b) => a - b)[1]];
+    });
+    const smoothLeft = smoothMoves(steady(left), total, runKerbTaper);
+    const smoothRight = smoothMoves(steady(right), total, runKerbTaper);
+    if (!smoothLeft.length && !smoothRight.length) return undefined;
+    // (a side with kerbs both sides moves by whichever needs it more, clearing a kerb first)
+    const at = [...new Set([0, total, ...smoothLeft.map(p => p[0]), ...smoothRight.map(p => p[0])])].sort((a, b) => a - b);
+    const result = at.map((s): [number, number] => {
+        const value = (side: [number, number][]) => (side.length && s >= side[0][0] && s <= side[side.length - 1][0] ? along(side, s) : 0);
+        const [vl, vr] = [value(smoothLeft), value(smoothRight)];
+        // moving in off the left kerb is moving right; off the right kerb, left
+        let move = vl > 0 && vr > 0 ? vl - vr : vl > 0 ? vl : vr > 0 ? -vr : Math.abs(vl) > Math.abs(vr) ? vl : -vr;
+        // nothing at the ends: where it runs out of the other road's lanes, and where it meets the next road
+        const cap = Math.min(s, total - s) / runKerbTaper;
+        move = Math.max(-cap, Math.min(cap, move));
+        return [s, Math.abs(move) < 0.005 ? 0 : move];
+    });
+    return result.some(p => Math.abs(p[1]) >= leastSideMove) ? result : undefined;
+}
+
+// lanes fitted between kerbs grow or shrink by at most this much (a 3.65 m lane: 3.1 to 4.2 m)
+const kerbFitRange = 0.15;
+// a kerb counts as the road's edge within this many metres of where the road's edge is drawn
+const kerbFitReach = 2.5;
+
+/** Whether a road's widths are tagged (`width`, `width:carriageway`, `est_width`, `width:lanes*`): those are kept */
+const widthTagged = (tags: Record<string, string>) =>
+    Object.keys(tags).some(key => key === 'width' || key === 'width:carriageway' || key === 'est_width' || key.startsWith('width:lanes'));
+
+const kerbFitCache = new WeakMap<osmWay, { deps: unknown[]; result: KerbFit | undefined }>();
+
+/**
+ * Where kerb lines (`barrier=kerb`) are mapped either side of a road whose widths are not tagged, its lanes narrowed or
+ * widened (by up to `kerbFitRange`) and moved to fill the road between them, sampled along the way: the lane widths
+ * Lane Studio assumes are a guess, the kerbs are where the road is (Mytnaya Street, Moscow, w1169101418: seven 3.65 m
+ * lanes between kerbs 23.9 m apart). Undefined where there are no kerbs both sides, or the road already fits.
+ */
+type KerbFit = { widths?: [number, number][]; fit?: [number, number][]; alongside?: [number, number | null, number | null][] };
+
+/** Where a line from `point` along `normal` crosses the segment a to b: how far along the normal, or null */
+function crossingAt(a: Vec2, b: Vec2, point: Vec2, normal: Vec2): number | null {
+    const e = sub(b, a);
+    const denom = normal[0] * e[1] - normal[1] * e[0];
+    if (Math.abs(denom) < 1e-9) return null;
+    const d = sub(a, point);
+    const u = (d[0] * normal[1] - d[1] * normal[0]) / denom;
+    return u < 0 || u > 1 ? null : (d[0] * e[1] - d[1] * e[0]) / denom;
+}
+
+/** The kerb lines straight across a road at a point, nearest where its edges are drawn (within kerbFitReach) */
+function kerbsBeside(lines: Vec2[][], point: Vec2, normal: Vec2, leftEdge: number, rightEdge: number): [number | undefined, number | undefined] {
+    let left: number | undefined;
+    let right: number | undefined;
+    for (const line of lines) {
+        for (let i = 0; i + 1 < line.length; i++) {
+            const t = crossingAt(line[i], line[i + 1], point, normal);
+            if (t === null) continue;
+            if (Math.abs(t - leftEdge) <= kerbFitReach && (left === undefined || Math.abs(t - leftEdge) < Math.abs(left - leftEdge))) left = t;
+            if (Math.abs(t - rightEdge) <= kerbFitReach && (right === undefined || Math.abs(t - rightEdge) < Math.abs(right - rightEdge))) right = t;
+        }
+    }
+    return [left, right];
+}
+
+/** A road alongside: its line, and the band its carriageway takes about it */
+interface RoadBeside {
+    line: Vec2[];
+    left: number;
+    right: number;
+}
+
+/**
+ * Where roads alongside a road at a point, running the same way or the other, overlap its carriageway (from `leftEdge`
+ * to `rightEdge`): the middle of the overlap each side, so they share it half each (proezd Apakova, Moscow: its two
+ * one-way carriageways, w1169101415 and w1169101425, mapped 10 m apart with four lanes each)
+ */
+function roadsBeside(others: RoadBeside[], point: Vec2, direction: Vec2, leftEdge: number, rightEdge: number): [number | undefined, number | undefined] {
+    const normal = rightNormal(direction);
+    const middle = (leftEdge + rightEdge) / 2;
+    let left: number | undefined;
+    let right: number | undefined;
+    for (const other of others) {
+        for (let i = 0; i + 1 < other.line.length; i++) {
+            const e = sub(other.line[i + 1], other.line[i]);
+            const length = Math.hypot(e[0], e[1]);
+            // (running alongside, not across)
+            const along = length > 1e-6 ? (e[0] * direction[0] + e[1] * direction[1]) / length : 0;
+            if (Math.abs(along) < Math.cos(Math.PI / 7)) continue;
+            const t = crossingAt(other.line[i], other.line[i + 1], point, normal);
+            if (t === null || Math.abs(t - middle) > rightEdge - leftEdge + 25) continue;
+            // its band across this road (its right is this road's left where it runs the other way)
+            const [from, to] = along > 0 ? [t + other.left, t + other.right] : [t - other.right, t - other.left];
+            if ((from + to) / 2 < middle) {
+                if (to > leftEdge && from < leftEdge) left = Math.max(left ?? -Infinity, (leftEdge + to) / 2);
+            } else if (from < rightEdge && to > rightEdge) right = Math.min(right ?? Infinity, (rightEdge + from) / 2);
+        }
+    }
+    return [left, right];
+}
+
+/** The carriageway a road's roadside strips on it take up, one side */
+const onCarriageway = (strips: LaneLayout['roadside']['left']) => strips.reduce((sum, strip) => sum + (stripOnCarriageway(strip) ? strip.width : 0), 0);
+
+/**
+ * The fit from samples (distance along, width scale, offset) and where roads alongside leave the road: none unless the
+ * kerbs or roads are there for a stretch, not one place, and the road then moves or its lanes change
+ */
+function kerbFitOf(samples: [number, number, number][], alongside: [number, number | null, number | null][]): KerbFit | undefined {
+    if (samples.length < 3 || samples[samples.length - 1][0] - samples[0][0] < 8) return undefined;
+    // a running median irons out kinks where the kerbs have corners
+    const median = (k: 1 | 2) => samples.map(([at], i): [number, number] => {
+        const window = samples.slice(Math.max(0, i - 2), i + 3).map(p => p[k]).sort((a, b) => a - b);
+        return [at, window[Math.floor(window.length / 2)]];
+    });
+    const widths = median(1);
+    const fit = median(2);
+    const moves = widths.some(p => Math.abs(p[1] - 1) > 0.02);
+    const shifts = fit.some(p => Math.abs(p[1]) > 0.3);
+    if (!moves && !shifts) return undefined;
+    // (in the road's own frame: the fit moves the road, not where the road alongside leaves it)
+    return { ...(moves ? { widths } : {}), ...(shifts ? { fit } : {}), ...(alongside.length ? { alongside } : {}) };
+}
+
+function fitToKerbs(way: osmWay, graph: coreGraph, kerbs: osmWay[], roads: osmWay[] = []): KerbFit | undefined {
+    if (hasPlacement(way) || widthTagged(way.tags) || isRing(way)) return undefined;
+    const extent = way.extent(graph).padByMeters(15);
+    const near = kerbs.filter(kerb => kerb.extent(graph).intersects(extent));
+    // (the other roads alongside: not one it joins, nor a ring)
+    const own = new Set(way.nodes);
+    const beside = roads.filter(road => road !== way && !isRing(road) && !road.nodes.some(id => own.has(id)) &&
+        road.extent(graph).intersects(extent));
+    if (near.length + beside.length < 1) return undefined;
+    const deps: unknown[] = [laneWidthScale(), ...way.nodes.map(id => graph.entity(id)), ...near.flatMap(kerb => [kerb, ...kerb.nodes.map(id => graph.entity(id))]),
+        ...beside.flatMap(road => [road, ...road.nodes.map(id => graph.entity(id))])];
+    const cached = kerbFitCache.get(way);
+    if (cached && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) return cached.result;
+
+    const layout = cachedLayout(way, graph);
+    const n = layout.lanes.length;
+    const frame = metricFrame((graph.entity(way.first()) as osmNode).loc);
+    const points = lineLocs(way, graph).map(frame.toMetres);
+    const lines = near.map(kerb => lineLocs(kerb, graph).map(frame.toMetres));
+    const total = polylineLength(points);
+    const [onLeft, onRight] = [onCarriageway(layout.roadside.left), onCarriageway(layout.roadside.right)];
+    const band = layout.edges[n] - layout.edges[0];
+    const others: RoadBeside[] = beside.map(road => {
+        const other = cachedLayout(road, graph);
+        return { line: lineLocs(road, graph).map(frame.toMetres), left: other.edges[0] - onCarriageway(other.roadside.left),
+            right: other.edges[other.lanes.length] + onCarriageway(other.roadside.right) };
+    });
+    const samples: [number, number, number][] = [];
+    const alongside: [number, number | null, number | null][] = [];
+    const end = band > 0 ? total : 0;
+    for (let s = Math.min(1, total / 2); s < end; s += Math.max(2, total / 100)) {
+        const at = pointAlong(points, s);
+        const shift = layout.shiftStart + (layout.shiftEnd - layout.shiftStart) * (total > 0 ? s / total : 0);
+        const [leftEdge, rightEdge] = [layout.edges[0] + shift - onLeft, layout.edges[n] + shift + onRight];
+        let [left, right] = kerbsBeside(lines, at.point, rightNormal(at.direction), leftEdge, rightEdge);
+        const [leftRoad, rightRoad] = roadsBeside(others, at.point, at.direction, leftEdge, rightEdge);
+        if (leftRoad !== undefined || rightRoad !== undefined) alongside.push([s, leftRoad ?? null, rightRoad ?? null]);
+        if (leftRoad !== undefined && (left === undefined || leftRoad > left)) left = leftRoad;
+        if (rightRoad !== undefined && (right === undefined || rightRoad < right)) right = rightRoad;
+        // with only a road alongside to go by, moved off it as far as they overlap, its lanes as they are
+        if (left === undefined || right === undefined) {
+            if (leftRoad !== undefined && left === leftRoad) samples.push([s, 1, leftRoad - leftEdge]);
+            else if (rightRoad !== undefined && right === rightRoad) samples.push([s, 1, rightRoad - rightEdge]);
+            continue;
+        }
+        const scale = ((right - onRight) - (left + onLeft)) / band;
+        if (right - left < 2 || scale < 1 - 2 * kerbFitRange || scale > 1 + 2 * kerbFitRange) continue;
+        const middle = (layout.edges[0] + layout.edges[n]) / 2 + shift;
+        samples.push([s, Math.max(1 - kerbFitRange, Math.min(1 + kerbFitRange, scale)), (left + onLeft + right - onRight) / 2 - middle]);
+    }
+    const result = kerbFitOf(samples, alongside);
+    kerbFitCache.set(way, { deps, result });
+    return result;
+}
 
 /**
  * Which road each mapped carriageway area is the surface of: the road lying most inside it (by
@@ -4224,6 +4564,10 @@ export function roadGeometry(ways: osmWay[], graph: coreGraph, carriagewayAreas:
         const fit = own.length ? fitToAreas(way, graph, own) : undefined;
         if (fit) visuals.set(way.id, { ...noVisual, fit });
     }
+    // and roads between kerb lines mapped either side fitted between them (not those an area places)
+    const kerbLines = partAreas.filter((area): area is osmWay => area.type === 'way' && !(area as osmWay).isClosed() &&
+        lanePartKind(area.tags) === 'kerb');
+    fitBetweenKerbs(ways, graph, kerbLines, visuals);
     // lanes parting round painted areas between them
     addLaneParts(ways, graph, partAreas, visuals);
     const areaRoadIDs = new Set([...owners.values()].map(way => way.id));
@@ -4256,6 +4600,8 @@ export function roadGeometry(ways: osmWay[], graph: coreGraph, carriagewayAreas:
             .filter(part => movesSomething(part.moves, part.edge === 0 || part.edge === n));
         visuals.set(id, { ...visual, parts: parts.length ? parts : undefined });
     }
+    // and kept to the kerb lines beside it
+    keepRunsToKerbs(graph, kerbLines, visuals);
 
     // 2. junctions: pull-backs, areas and lane connections
     for (const [id] of joinNodes) {

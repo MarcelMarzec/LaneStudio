@@ -32,7 +32,8 @@ Files by feature: [Code map](develop/Code-Map.md).
 
 1. Collect the lane roads, carriageway areas, islands and street features in view (the roads and what they keep to
    from 60 m round it too, so a road at the edge of the view meets its neighbours as it would in the middle).
-2. `roadGeometry` works out the roads: fitted into their carriageway areas; parted round painted areas between lanes
+2. `roadGeometry` works out the roads: fitted into their carriageway areas, else between the kerb lines and roads
+   alongside them (`fitToKerbs`: lane widths ±15%, half each of an overlap with a road alongside); parted round painted areas between lanes
    and moved off (or in to meet) what they run beside (`partsFromAreas`, `lanePartKind`: `road_marking=restriction`
    ways and multipolygons, traffic islands, `barrier=kerb` and other barrier lines, walls and fences with
    `boundarySlack`, pedestrian areas; rings, areas
@@ -41,7 +42,8 @@ Files by feature: [Code map](develop/Code-Map.md).
    that carry on line up (`alignAt`, `alignBranches`, `alignMerges`, from connectivity relations or `turn:lanes`;
    `alignFork` where a road divides into one-way roads or lane for lane into a two-way road and a link, `forkPairs` saying which lane leads into which branch;
    `joinRun` where two roads with lanes of different widths meet end to end; `alignContinuations` where lanes go
-   straight on across a junction into a one-way road of as many lanes; all give the way a `ForkRun`). Every lane's
+   straight on across a junction into a one-way road of as many lanes; all give the way a `ForkRun`, kept inside the
+   kerb lines beside it by `runsAlongKerbs`). Every lane's
    width is multiplied by the Lane width setting (`laneWidthScale` in `layout.ts`, part of each cache's key);
    junctions (`junctionAt`: through road, side roads, the box, flares, splits); road pieces (`buildPieces`: lanes,
    lines, arrows, labels, roadside strips; `curveRuns` curves lanes running on out of another road's, `unfold` keeps

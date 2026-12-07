@@ -136,7 +136,9 @@ drawn round its outline at whatever width it has:
   or a pedestrian area ([`highway=pedestrian`](https://wiki.openstreetmap.org/wiki/Tag:highway=pedestrian) or `footway` with `area=yes`,
   [`area:highway=pedestrian|footway`](https://wiki.openstreetmap.org/wiki/Key:area:highway)) it would run over, and pulled in to meet a kerb
   line standing off (not an island, barrier or pedestrian area, which may stand back), unless something else lies between.
-  A road running on out of another's lanes (a fork, or straight on across a junction) is never pulled in.
+  A road running on out of another's lanes (a fork, or straight on across a junction) is never pulled in by these
+  moves; it keeps inside the kerb lines beside it instead ([Junctions](Junctions.md)). Moving off a kerb never takes a
+  road over a road alongside it ([Roadside](Roadside.md#mapped-kerbs-and-islands)).
   Where a kerb steps back within 40 m of one the road is moved off (a layby, a bus bay, parking bays), the road keeps
   its line past it rather than pulling in, and each side's moves are eased as one, so the lanes never step.
   Its kerb there includes cycle lanes and parking on the carriageway. A kerb or barrier well inside the road is left alone.

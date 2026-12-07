@@ -7,7 +7,7 @@ Junctions are drawing only: nothing here writes tags.
 - **The main road runs through** (the roundabout ring, or the road that carries on by ref, name or class); side
   roads stop at its kerb.
 - **Lanes that carry on line up.** The road with fewer lanes is shifted (unless it has [`placement`](https://wiki.openstreetmap.org/wiki/Key:placement)), for 30 m then
-  fading over 50 m, by at most one lane. Which lanes carry on: a [`type=connectivity`](https://wiki.openstreetmap.org/wiki/Tag:type=connectivity) relation, else `turn:lanes`.
+  fading over 50 m, by at most one lane (as wide as the roads' own lanes: 3.65 m in Moscow). Which lanes carry on: a [`type=connectivity`](https://wiki.openstreetmap.org/wiki/Tag:type=connectivity) relation, else `turn:lanes`.
 - **Lanes of different widths** where two roads meet end to end (a road widening or narrowing, perhaps with lanes
   added, dropped or changing direction): the narrower road takes the wider one's kerbs and lane lines at the join and
   runs in straight lines to its own lanes (over 15 m or more, at most half its length). A lane of the wider road that
@@ -40,7 +40,10 @@ Junctions are drawing only: nothing here writes tags.
 - **A two-way road dividing lane for lane into a two-way road and a one-way one** (its turn lanes leaving as a link,
   or a link's lanes joining it) is a fork too, when the lanes add up exactly: each lane runs on into its branch with
   no box (Mytnaya Street, Moscow: seven lanes into five carrying on and a two-lane link). The two-way road carrying on
-  keeps to where the stem's lanes are, holding 30 m and easing back to its own line over 50 m, as at a join.
+  keeps to where the stem's lanes are (as wide as they are, where the stem is fitted between its kerbs), holding 30 m
+  and easing back to its own line over 50 m, as at a join. A branch running on out of the stem's lanes keeps inside
+  the kerb lines beside it as it turns (moving in off one it would cut over, and in to meet one up to 3 m off), so a
+  link follows its kerb round the corner.
 - **A two-way road dividing into several one-way roads** (or several joining it), all within 50° of straight on, is
   a fork: each lane leads into the branch whose own arrows ([`turn`](https://wiki.openstreetmap.org/wiki/Key:turn) or `turn:lanes`) hold its arrows (`through|through|right|right`
   into a `turn=through` road and a `turn=right` one), else the lanes are shared out in order, left lanes to the left
