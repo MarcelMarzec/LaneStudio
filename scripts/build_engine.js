@@ -1,6 +1,7 @@
 /* eslint-disable no-process-env */
 // Builds Lane Studio's engine (engine/, Rust) for the browser: cargo compiles it to WebAssembly, wasm-bindgen writes
 // its JavaScript glue and TypeScript types to engine/pkg/, and the .wasm is copied to dist/, where the worker loads it.
+// The renderer's shaders (engine/shaders/, WGSL) are checked and translated for WebGL2 into engine/pkg/shaders.js.
 // `--check` runs the engine's checks instead: formatting, clippy and its tests.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -51,6 +52,8 @@ if (args.check) {
   run('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'lane_engine_web']);
   run('wasm-bindgen', ['--target', 'web', '--out-dir', 'pkg', '--out-name', 'lane_engine',
     'target/wasm32-unknown-unknown/release/lane_engine_web.wasm']);
+  // the renderer's shaders, checked and translated for WebGL2: engine/pkg/shaders.js
+  run('cargo', ['run', '--quiet', '-p', 'lane_shaders', '--', 'shaders', 'pkg']);
   fs.mkdirSync('dist', { recursive: true });
   fs.copyFileSync('engine/pkg/lane_engine_bg.wasm', 'dist/lane_engine_bg.wasm');
   const size = fs.statSync('dist/lane_engine_bg.wasm').size;

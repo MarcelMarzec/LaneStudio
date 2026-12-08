@@ -23,7 +23,8 @@ The `lanes.js` (or `lanes.min.js`) bundle defines `LaneStudio` and `iD`. `lanes.
 | `options.locatorOverlay` | A tile URL (`{zoom}`, `{x}`, `{y}`) for roads shown below zoom 16, in place of iD's Locator Overlay (Mapbox doesn't serve it to Lane Studio); `options.locatorOverlayCredit` credits it |
 | `options.reportUrl` | Where the Report pane posts reports (`LanesWebsite/report.php`, [Reports](develop/Reports.md)). Default: `/report` on lanestudio.marcelmarzec.com, none elsewhere, where the pane opens GitHub's issue form filled in instead; `null` for none |
 | `LaneStudio.version` | The version in the footer and in `created_by=LaneStudio <version>` |
-| `LaneStudio.engine.stats()` | The rework's engine: whether it loaded (or why not), the nodes and ways it holds, and how long the last and slowest edits took to reach it and come back; `null` before Lane Studio starts |
+| `LaneStudio.engine.stats()` | The rework's engine: whether it loaded (or why not), the nodes and ways it holds, and how long the last and slowest edits took to reach it and come back; under `canvas`, the GPU canvas's backend, tiles, segments and frame times; `null` before Lane Studio starts |
+| `LaneStudio.engine.lines(on, gpu)` | Shows or hides the engine's lines on the GPU canvas (`gpu`: `'webgpu'` or `'webgl2'` to pick one); resolves with the canvas's stats |
 
 Serve `land.html` next to the page (logins return to it). `dist/` also holds the engine's worker,
 `lane_engine_worker.js`, and `lane_engine_bg.wasm` (served as `application/wasm`), both fetched with the version. Preferences and unsaved edits are stored under a `lanes_`
@@ -40,6 +41,8 @@ In the hash: `#map=19/52.9740/-0.0276&background=EsriWorldImagery`, percent-enco
 | `lane` | With `id` of one way: selects its lanes, numbered from 1 left to right looking along the way as drawn (as in **Lanes along the road**); kept up to date as lanes are picked, and left out for the whole way | `id=w108897351&lane=1,2` |
 | `background` | An imagery id from iD's list, or `custom:<tile url>` | `background=custom:https://tile.openstreetmap.org/{zoom}/{x}/{y}.png` |
 | `offset` | Imagery offset in metres, `east,north` | `offset=-10,5` |
+| `engine` | `lines` draws the rework's engine's copy of every way on the GPU canvas, under iD's drawing (compare with iD's wireframe, `W`) | `engine=lines` |
+| `engine_gpu` | With `engine=lines`: `webgpu` or `webgl2` rather than the best the browser has | `engine_gpu=webgl2` |
 | `disable_features` | Hides features: `points`, `traffic_roads`, `service_roads`, `paths`, `buildings`, `building_parts`, `indoor`, `landuse`, `boundaries`, `water`, `rail`, `pistes`, `aerialways`, `power`, `past_future`, `others` | `disable_features=water,boundaries` |
 | `comment`, `hashtags`, `source` | Prefill the changeset | `hashtags=%23MissingMaps` |
 | `gpx` | A GPX track to show | `gpx=https://…/track.gpx` |

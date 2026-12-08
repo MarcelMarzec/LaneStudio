@@ -1,0 +1,39 @@
+import { compare, measures, median, places, zooms } from '../../../scripts/speed_harness.js';
+
+/** The speed harness (scripts/speed_harness.js): what it times, and when it fails a checkout */
+describe('the speed harness', () => {
+    it('times five places at three zooms', () => {
+        expect(places).toHaveLength(5);
+        expect(zooms).toEqual([17, 18, 19]);
+        expect(measures).toEqual(['redrawMs', 'noLanesMs', 'canvasMs']);
+    });
+
+    it('keeps the middle of its timings', () => {
+        expect(median([5, 1, 3])).toBe(3);
+        expect(median([4, 1, 3, 2])).toBe(2.5);
+        expect(median([null, 2, undefined])).toBe(2);
+        expect(median([])).toBeNull();
+    });
+
+    const view = (redrawMs: number, noLanesMs: number, canvasMs: number | null = null) => ({ redrawMs, noLanesMs, canvasMs });
+
+    it('fails a checkout more than 10% slower over every view, and only then', () => {
+        const before = { a: view(100, 40), b: view(200, 60) };
+        const within = compare(before, { a: view(105, 40), b: view(220, 60) });
+        expect(within.find(v => v.measure === 'redrawMs')).toMatchObject({ before: 300, after: 325, count: 2, slower: false });
+
+        const slower = compare(before, { a: view(100, 40), b: view(240, 60) });
+        expect(slower.find(v => v.measure === 'redrawMs')?.slower).toBe(true);
+        expect(slower.find(v => v.measure === 'noLanesMs')?.slower).toBe(false);
+    });
+
+    it('leaves out what only one checkout measures, and totals too small to time', () => {
+        // the canvas is new: the checkout before has none
+        const verdicts = compare({ a: view(100, 40) }, { a: view(100, 40, 0.2) });
+        expect(verdicts.find(v => v.measure === 'canvasMs')).toMatchObject({ count: 0, ratio: null, slower: false });
+
+        // twice as slow, but 0.4 ms in all is below what can be timed
+        const tiny = compare({ a: view(100, 40, 0.2) }, { a: view(100, 40, 0.4) });
+        expect(tiny.find(v => v.measure === 'canvasMs')).toMatchObject({ ratio: 2, slower: false });
+    });
+});

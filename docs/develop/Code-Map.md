@@ -15,7 +15,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Map drawing and click targets | `svg/` |
 | Sidebar sections; road fields in iD's Fields (`road_fields.ts`); shared field parts (`lane_fields.ts`); i button topics (`field_info.ts`); parking (`parking_fields.ts`) and cycle lane (`cycleway_fields.ts`) details; the + menu (`roadside_menu.ts`); iD's Allowed Access field as Lane Studio draws it (`access_field.ts`); the field filter (`field_filter.ts`); panes (settings, Map key `pane_key.ts`, Report `pane_report.ts`); welcome screen, what's new, walkthrough (`intro.ts`), help pages (`help.ts`), logo, speed roundels | `ui/` |
 | Lane tags rule | `validations/` |
-| The rework's engine as the page sees it: iD's nodes and ways sent to its worker with every edit (`bridge.ts`), in batches (`encode.ts`, `protocol.ts`) | `engine/` |
+| The rework's engine as the page sees it: iD's nodes and ways sent to its worker with every edit (`bridge.ts`), in batches (`encode.ts`, `protocol.ts`); the GPU canvas (`canvas.ts`) with its WebGPU (`webgpu.ts`) and WebGL2 (`webgl2.ts`) renderers and what they share (`gpu.ts`) | `engine/` |
 | Version | `version.ts` |
 
 | Feature | Files |
@@ -47,14 +47,17 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 
 | Part | Where |
 | --- | --- |
-| The street model: nodes, ways, the ways on each node, the ways an edit touched (`store.rs`); batches as the page sends them (`batch.rs`); distances (`geo.rs`) | `crates/lane_engine/`, plain Rust tested with `cargo test` |
-| The engine as the browser sees it (`Engine`: `apply`, `takeDirty`, `wayLength`, counts) | `crates/lane_engine_web/` (wasm-bindgen) |
+| The street model: nodes, ways, the ways on each node, the ways an edit touched (`store.rs`); batches as the page sends them (`batch.rs`); distances (`geo.rs`); ways filed by tile, and each tile's lines (`tiles.rs`) | `crates/lane_engine/`, plain Rust tested with `cargo test` |
+| The engine as the browser sees it (`Engine`: `apply`, `takeDirty`, `updateTiles`, `tileLines`, `wayLength`, counts) | `crates/lane_engine_web/` (wasm-bindgen) |
+| The renderer's shaders, in WGSL; checked and translated to GLSL for WebGL2 by naga when the engine is built, into `pkg/shaders.js` | `shaders/`, `crates/lane_shaders/` |
 | The worker that runs it, built as `dist/lane_engine_worker.js`; kept out of `modules/`, which iD's file fetcher bundles whole into `lanes.js` | `worker.ts` |
 | Rust's version, the WebAssembly target, the crates' versions | `rust-toolchain.toml`, `Cargo.toml`, `Cargo.lock` |
 | Built and git-ignored: the glue and its types, and Rust's output (the `.wasm` is copied to `dist/lane_engine_bg.wasm`) | `pkg/`, `target/` |
 
 Its tests in the page's language are in `test/spec/lanes/engine/` (they load `engine/pkg/`); the setup for building it is
-in `.github/actions/setup-engine/`, used by the **Check the rework** and deploy workflows.
+in `.github/actions/setup-engine/`, used by the **Check the rework** and deploy workflows. The speed harness is
+`scripts/speed_harness.js` (`npm run speed`, its own tests in `test/spec/lanes/speed.ts`); it keeps the data it fetches
+and its results in `test/speed/` (git-ignored).
 
 ## iD hooks
 

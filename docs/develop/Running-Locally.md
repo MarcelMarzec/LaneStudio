@@ -28,6 +28,19 @@ npm run test:engine                 # the rework: the engine's formatting, clipp
 Never run `npm run build:data` or `npm run all` without network access: the data step deletes files when it can't
 download.
 
+## Speed
+
+```sh
+npm run speed                       # times a redraw after a pan at five places and three zooms
+npm run speed -- --compare ../other # and against another built checkout: fails if this one is over 10% slower
+npm run speed -- --cpu 4            # with Chrome's 4x CPU slowdown, for a slower laptop
+```
+
+The harness drives the Chrome installed on this computer (Playwright, `--chromium` for its own) on a built checkout.
+The first run fetches OpenStreetMap's data and iD's presets into `test/speed/cache/` (about 50 MB, git-ignored), so
+later runs and both checkouts draw the same data; results go to `test/speed/results.json`. The **Check the rework**
+workflow runs it on each push against the commit before.
+
 ## Rust, for the engine
 
 The rework's engine (`engine/`) is Rust, built to WebAssembly. Once:

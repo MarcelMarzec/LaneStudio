@@ -65,6 +65,29 @@ describe('the engine', () => {
         expect(engine.nodeCount()).toBe(0);
     });
 
+    it('files ways by tile and gives each tile\'s lines from its corner', () => {
+        const engine = new glue.Engine();
+        apply(engine, encodeBatch(road()));
+        const tiles = Array.from(engine.updateTiles(engine.takeDirty()));
+        expect(tiles).toEqual(Array.from(engine.allTiles()));
+        expect(tiles).toHaveLength(1);
+
+        // two segments, x1 y1 x2 y2 each, a few ten-thousandths of a radian from the corner at most
+        const lines = engine.tileLines(tiles[0]);
+        expect(lines).toHaveLength(8);
+        expect(Math.max(...Array.from(lines, Math.abs))).toBeLessThan(2 * Math.PI / 2 ** 14);
+        // the corner and the line put the road's first node where iD's projection does
+        const [x, y] = glue.tileOrigin(tiles[0]);
+        expect(x + lines[0]).toBeCloseTo(0, 9);
+        expect(y + lines[1]).toBeCloseTo(Math.log(Math.tan(Math.PI / 4 + (51 * Math.PI / 180) / 2)), 9);
+
+        // the road deleted: its tile is reported, and is empty
+        apply(engine, encodeBatch([], ['w10']));
+        expect(Array.from(engine.updateTiles(engine.takeDirty()))).toEqual(tiles);
+        expect(engine.tileLines(tiles[0])).toHaveLength(0);
+        expect(engine.allTiles()).toHaveLength(0);
+    });
+
     it('refuses a broken batch', () => {
         const engine = new glue.Engine();
         expect(() => engine.apply(false, new Float64Array([1, 2]), '', new Float64Array(), '', new Float64Array(), new Float64Array()))

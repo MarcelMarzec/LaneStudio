@@ -4,7 +4,8 @@
  * together, after the code making them has finished.
  *
  * Phase 0 of the rework: the engine only keeps the copy and reports what changed. `LaneStudio.engine.stats()` shows
- * its counts and how long an edit takes to reach the engine and come back.
+ * its counts and how long an edit takes to reach the engine and come back. The canvas (canvas.ts) can draw the
+ * engine's lines, which come back from the worker tile by tile through `laneEngineConnection()`.
  */
 import type { coreContext } from '../../core/context';
 import type { coreDifference } from '../../core/difference';
@@ -13,6 +14,21 @@ import type { OsmEntity } from '../../osm';
 import { laneStudioVersion } from '../version';
 import { batchBuffers, encodeBatch } from './encode';
 import type { EngineReply, EngineRequest } from './protocol';
+
+/** a reply carrying tiles' lines */
+export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
+
+/** The worker, as the canvas uses it */
+export interface LaneEngineConnection {
+    send(request: EngineRequest): void;
+    /** called with each reply carrying tiles; `editSentAt` is when the edit they follow was sent, if they follow one */
+    onTiles: ((reply: EngineTilesReply, editSentAt: number | undefined) => void) | null;
+}
+
+let connection: LaneEngineConnection | null = null;
+
+/** The engine's worker, once Lane Studio has started it (null if the browser couldn't) */
+export const laneEngineConnection = () => connection;
 
 export interface LaneEngineStats {
     /** the engine has loaded */
@@ -76,8 +92,10 @@ export function laneEngine(context: coreContext) {
         return;
     }
 
-    // when each batch was sent, and whether it carried an edit
+    // when each batch was sent, and whether it carried an edit; and the last edit, for the canvas's timing
     const sent = new Map<number, { time: number; edit: boolean }>();
+    let lastEdit = { seq: 0, time: 0 };
+    connection = { send: request => worker.postMessage(request), onTiles: null };
     worker.onmessage = (event: MessageEvent<EngineReply>) => {
         const reply = event.data;
         if (reply.kind === 'ready') {
@@ -92,6 +110,8 @@ export function laneEngine(context: coreContext) {
                 stats.lastEditMs = performance.now() - batch.time;
                 stats.slowestEditMs = Math.max(stats.slowestEditMs ?? 0, stats.lastEditMs);
             }
+        } else if (reply.kind === 'tiles') {
+            connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
         } else {
             fail(reply.message);
         }
@@ -116,8 +136,10 @@ export function laneEngine(context: coreContext) {
             else gone.push(id);
         }
         const batch = encodeBatch(present, gone, reset);
-        const request: EngineRequest = { seq: ++seq, batch };
-        sent.set(seq, { time: performance.now(), edit });
+        const request: EngineRequest = { kind: 'batch', seq: ++seq, batch };
+        const time = performance.now();
+        sent.set(seq, { time, edit });
+        if (edit) lastEdit = { seq, time };
         worker.postMessage(request, batchBuffers(batch));
         pending.clear();
         reset = false;

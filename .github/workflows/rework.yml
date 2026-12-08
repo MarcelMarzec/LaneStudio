@@ -1,5 +1,6 @@
 # Checks the rework (mm/lane-studio-rework) on every push and pull request to it, as CLAUDE.md asks before pushing:
-# the engine's own checks (formatting, clippy, its tests), then the build, lint, types and tests.
+# the engine's own checks (formatting, clippy, its tests), then the build, lint, types and tests. Then the speed
+# harness times this commit against the one before it on the same machine, and fails it if it is more than 10% slower.
 # The rework is never deployed before the switch.
 name: Check the rework
 
@@ -41,3 +42,52 @@ jobs:
       - run: npm run lint
       - run: npx tsc
       - run: npm run test:once
+
+  speed:
+    name: Speed against the commit before
+    needs: check
+    runs-on: ubuntu-latest
+    # a new branch's first push has no commit before it
+    if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: ./.github/actions/setup-engine
+
+      - name: Check out the commit before beside this one
+        run: git worktree add "$RUNNER_TEMP/before" ${{ github.event.pull_request.base.sha || github.event.before }}
+
+      - name: Build this commit
+        run: npm ci && npm run build
+
+      - name: Build the commit before
+        working-directory: ${{ runner.temp }}/before
+        run: npm ci && npm run build
+
+      - name: Install Chromium for Playwright
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Reuse the OpenStreetMap data and presets fetched by earlier runs
+        uses: actions/cache@v4
+        with:
+          path: test/speed/cache
+          key: speed-data-${{ hashFiles('scripts/speed_harness.js') }}
+          restore-keys: speed-data-
+
+      - name: Time both, and fail this commit if it is more than 10% slower
+        run: npm run speed -- --chromium --compare "$RUNNER_TEMP/before"
+
+      - name: Keep the timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: speed
+          path: test/speed/results.json

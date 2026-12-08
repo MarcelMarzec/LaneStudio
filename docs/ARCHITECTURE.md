@@ -23,7 +23,7 @@ Two rules:
 | `osm/` | Looking along roads: the corridor ahead, roundabouts |
 | `ui/` | Sidebar sections and fields, panes, panels, welcome screen, what's new, walkthrough, help pages |
 | `validations/` | The Lane tags rule |
-| `engine/` | The rework's engine as the page sees it: keeps the engine's copy of the map in step with iD's |
+| `engine/` | The rework's engine as the page sees it: keeps the engine's copy of the map in step with iD's, and the GPU canvas that draws it |
 
 Files by feature: [Code map](develop/Code-Map.md).
 
@@ -118,8 +118,23 @@ WebAssembly and run in a web worker, so the page stays free while it works. Phas
   string. They move to the worker without being copied.
 - **The engine says what an edit touched**: the ways whose nodes or tags changed, so later phases redraw only those.
 
-`LaneStudio.engine.stats()` gives its counts and how long an edit takes to reach it and come back (phase 0's gate:
-under 10 ms; the engine's own part is well under 1 ms). Files: [Code map](develop/Code-Map.md#the-engine-engine-the-rework).
+**The GPU canvas** (`canvas.ts`) sits in iD's map under its SVG and above the imagery. Phase 0 draws the engine's copy
+of every way as a thin line, to check the plumbing (`#engine=lines`):
+
+- **Tiles.** The engine files each way under the zoom 14 tile of its first node and sends a tile's lines measured from
+  the tile's corner, so 32-bit floats on the GPU stay exact at every zoom. After an edit only the tiles it touched are
+  sent again; they move to the page without being copied.
+- **One shader, two APIs.** WebGPU draws `engine/shaders/lines.wgsl`; where WebGPU is missing, WebGL2 draws the same
+  shader, translated to GLSL by naga when the engine is built (`lane_shaders`). Each segment is one instance, widened
+  in the vertex shader and smoothed over a pixel.
+- **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
+  While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
+  always sharp and in place.
+
+`LaneStudio.engine.stats()` gives the counts and timings: an edit reaches the engine and comes back in under 1 ms
+(phase 0's gate: under 10 ms), and is on screen in a few milliseconds. The speed harness (`npm run speed`) times a
+redraw after a pan at five places and three zooms, and fails a commit more than 10% slower than the one before.
+Files: [Code map](develop/Code-Map.md#the-engine-engine-the-rework).
 
 ## Tests
 

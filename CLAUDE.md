@@ -203,5 +203,6 @@ commit, check no text shows "Missing translation"**:
 `npm run lint`, `npx tsc` and `npm run test:once` must pass. On the rework branch `npm run test:engine` must pass
 too, with the engine built (`npm run build:engine`; Rust is set up as
 [Running locally](docs/develop/Running-Locally.md#rust-for-the-engine) says); the **Check the rework** workflow runs
-them all on every push. Never run `npm run build:data` or
+them all on every push, then times the commit against the one before (`npm run speed`) and fails it if it is more than
+10% slower. Never run `npm run build:data` or
 `npm run all` without network access: the data step deletes files when it can't download.

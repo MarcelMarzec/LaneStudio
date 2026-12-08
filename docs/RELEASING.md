@@ -5,7 +5,7 @@ Every commit is a version; a deploy ships the version the branch is at.
 ## Every commit
 
 1. Checks pass: `npm run lint`, `npx tsc`, `npm run test:once`, and `npm run test:engine` on the rework (the
-   **Check the rework** workflow runs them all on its pushes).
+   **Check the rework** workflow runs them all on its pushes, and the speed harness against the commit before).
 2. The version is the commit's date, `YY.MM.DD` (`26.10.21`), then `r2`, `r3` … for later commits that day, counted
    across both branches, `mm/lane-studio-main` and `mm/lane-studio-rework`, so a version is never made twice. Set it in
    `modules/lanes/version.ts` only. It shows as `v26.10.21` and is written as `created_by=LaneStudio 26.10.21`.

@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.08r3
+##### 2026-Dec-08
+
+#### Behind the scenes
+* The rework's GPU canvas: the engine files ways by tile and the page draws them with WebGPU, or WebGL2 where WebGPU
+  is missing, from one shader translated by naga, under iD's drawing and in step with every pan and zoom
+  (`#engine=lines` shows it; an edit is on screen in a few milliseconds)
+* A speed harness (`npm run speed`) times a redraw after a pan at five UK places and three zooms; the **Check the
+  rework** workflow fails a commit more than 10% slower than the one before
+
 # 26.12.08r2
 ##### 2026-Dec-08
 
