@@ -5,7 +5,8 @@ Every commit is a version; a deploy ships the version the branch is at.
 ## Every commit
 
 1. Checks pass: `npm run lint`, `npx tsc`, `npm run test:once`.
-2. The version is the commit's date, `YY.MM.DD` (`26.10.21`), then `r2`, `r3` … for later commits that day. Set it in
+2. The version is the commit's date, `YY.MM.DD` (`26.10.21`), then `r2`, `r3` … for later commits that day, counted
+   across both branches, `mm/lane-studio-main` and `mm/lane-studio-rework`, so a version is never made twice. Set it in
    `modules/lanes/version.ts` only. It shows as `v26.10.21` and is written as `created_by=LaneStudio 26.10.21`.
 3. Add its section at the top of [CHANGELOG.md](CHANGELOG.md): `# YY.MM.DD`, the date (`##### 2026-Oct-21`), then
    what changed under `####` headings. The what's new menu shows it.
@@ -26,7 +27,8 @@ The full rules are in [CLAUDE.md](../CLAUDE.md); `test/spec/lanes/version.ts` ch
 
 ## Deploying
 
-1. Actions → **Deploy LaneStudio to server** → Run workflow: **editor and website**, **editor** or **website**.
+1. Actions → **Deploy LaneStudio to server** → Run workflow: **editor and website**, **editor** or **website**. It
+   builds `mm/lane-studio-main` only; the rework branch is never deployed before the switch.
    - The editor: `npm run all` packages `dist-lanes/` (`index.html`, `land.html`, `dist/`, `.htaccess`), uploaded to
      `/editor/`. The code and styles are loaded with a stamp of their contents, and Lane Studio's strings and changelog with
      its version, so visitors get the new version, and its text, at once.

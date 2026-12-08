@@ -1,8 +1,24 @@
 # Lane Studio: rules for working in this repository
 
 Lane Studio is a fork of iD. Its code is in `modules/lanes/`; see the guide ([LANES.md](docs/LANES.md) and its pages in
-`docs/guide/`), [ARCHITECTURE.md](docs/ARCHITECTURE.md) and the [code map](docs/develop/Code-Map.md). Work on the
-`mm/lane-studio-main` branch.
+`docs/guide/`), [ARCHITECTURE.md](docs/ARCHITECTURE.md) and the [code map](docs/develop/Code-Map.md).
+
+## Branches
+
+| Branch | For | Deployed |
+| --- | --- | --- |
+| `mm/lane-studio-main` | Updates: fixes and features on today's engine | Yes: the deploy workflow builds only this branch |
+| `mm/lane-studio-rework` | The rework: the new engine, renderer and interface (plan v3, approved 8 December 2026) | No: it is merged into main at the switch |
+
+- Work on `mm/lane-studio-main` unless the work is part of the rework. The rework is checked out in a folder of its
+  own (a git worktree, `LaneStudio-rework`), so the two never get in each other's way.
+- **Versions are one sequence across both branches.** Before working out a version, `git fetch` and read the top of
+  both changelogs (`git show origin/mm/lane-studio-rework:docs/CHANGELOG.md`, and main's): a version is never made
+  twice.
+- Merge main into the rework branch every week or two, and whenever the rework needs a fix from main. The merge
+  commit is a version of its own (`#### Behind the scenes`: merged main up to its version); keep both branches'
+  changelog sections, newest first.
+- Never merge the rework into main before the switch, and never deploy it.
 
 ## Versions
 
@@ -34,8 +50,8 @@ at the start of its title, and adds its own section to the changelog.
 Do all of this in the commit itself, every time, however small the change (code, tests, docs, the
 website, its build or its deploy alike):
 
-1. **Work out the version:** today's date as `YY.MM.DD` (check the date; don't guess it). If
-   `docs/CHANGELOG.md` already has a version with that date, it is `YY.MM.DDr#`: `r2`, or one more than the
+1. **Work out the version:** today's date as `YY.MM.DD` (check the date; don't guess it). If either branch's
+   changelog already has a version with that date (see Branches), it is `YY.MM.DDr#`: `r2`, or one more than the
    highest `r#` that day (`26.10.21r3` after `26.10.21r2`).
 2. **Set it** in `modules/lanes/version.ts`.
 3. **Add its section at the top of [CHANGELOG.md](docs/CHANGELOG.md)**, above the previous version:

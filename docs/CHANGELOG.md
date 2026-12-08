@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.08
+##### 2026-Dec-08
+
+#### Behind the scenes
+* The rework of the engine, renderer and interface has a branch of its own, `mm/lane-studio-rework`, never deployed before the switch; versions stay one sequence across both branches
+
 # 26.12.07r6
 ##### 2026-Dec-07
 
