@@ -27,13 +27,15 @@ your way with the [Code map](develop/Code-Map.md) and [Architecture](ARCHITECTUR
 | Change | Goes in |
 | --- | --- |
 | Lane Studio features | `modules/lanes/` (TypeScript), styles `css-lanes/`, strings `data/lanes.yaml`, tests `test/spec/lanes/` |
+| The engine (the rework) | `engine/` (Rust, with its tests), the page's side in `modules/lanes/engine/`, tests `test/spec/lanes/engine/` |
 | Documents | `docs/` (the wiki is copied from it); README, CLAUDE and LICENSE stay at the root |
 | Website | `LanesWebsite/` |
 | iD | Only small hooks that keep iD's behaviour by default |
 
 Never edit or commit `dist/` or `dist-lanes/`.
 
-**Style**: modern TypeScript, 4-space indents; `npm run lint` with no warnings; match the file you're in; comments say
+**Style**: modern TypeScript, 4-space indents; `npm run lint` with no warnings; Rust formatted by `cargo fmt` with
+no clippy warnings (`npm run test:engine`); match the file you're in; comments say
 why and name the wiki pages for the tags read; geometry in metres (`metricFrame`).
 
 **Tags**: every feature Lane Studio adds has a preset found by search in Add Point, Line or Area, tagged as the

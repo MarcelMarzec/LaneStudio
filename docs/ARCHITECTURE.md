@@ -23,6 +23,7 @@ Two rules:
 | `osm/` | Looking along roads: the corridor ahead, roundabouts |
 | `ui/` | Sidebar sections and fields, panes, panels, welcome screen, what's new, walkthrough, help pages |
 | `validations/` | The Lane tags rule |
+| `engine/` | The rework's engine as the page sees it: keeps the engine's copy of the map in step with iD's |
 
 Files by feature: [Code map](develop/Code-Map.md).
 
@@ -103,9 +104,27 @@ Lane Studio's pages first in the Help pane (`ui/help.ts`); their text is `_lanes
   API. A map layer of its own, over iD's (`svg/reports.ts`), pins them and outlines the report's features in red.
   [Reports](develop/Reports.md).
 
+## The engine (the rework)
+
+The rework moves the street model, drawing and routing into an engine of its own: Rust in `engine/`, built to
+WebAssembly and run in a web worker, so the page stays free while it works. Phase 0 keeps a copy of iD's map in it:
+
+- **iD stays the editor.** Its graph and history are the truth; the engine's copy follows them and never edits.
+- **Each change is sent once.** `modules/lanes/engine/bridge.ts` listens to iD's history: data loaded (`merge`),
+  edits, undo and redo (`change`, with what was created, modified and deleted), and a reset or restored history
+  (`change` without a difference: everything again). The ids are gathered until iD's code has finished, then read from
+  the graph and sent as one batch.
+- **Batches are flat arrays** (`encode.ts`): nodes as id, lon, lat; ways as id, node count, node ids; tags in one
+  string. They move to the worker without being copied.
+- **The engine says what an edit touched**: the ways whose nodes or tags changed, so later phases redraw only those.
+
+`LaneStudio.engine.stats()` gives its counts and how long an edit takes to reach it and come back (phase 0's gate:
+under 10 ms; the engine's own part is well under 1 ms). Files: [Code map](develop/Code-Map.md#the-engine-engine-the-rework).
+
 ## Tests
 
-`test/spec/lanes/`: model, actions, geometry, routing, UI and the version rules. Geometry and routing tests build small
+`test/spec/lanes/`: model, actions, geometry, routing, UI, the version rules and the engine (`engine/`, with the
+engine built). The engine's Rust has its own tests (`npm run test:engine`). Geometry and routing tests build small
 graphs in code or load fixtures from real data (`test/spec/lanes/fixtures/`).
 
 ## Developer pages

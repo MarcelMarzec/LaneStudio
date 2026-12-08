@@ -116,9 +116,10 @@ ID_API_CONNECTION=dev npm start     # edits go to the OSM dev server, not the li
 ```
 
 Open http://127.0.0.1:8080/lanes.html. `npm start` rebuilds the code, styles and Lane Studio's
-strings when you save.
+strings when you save. The rework branch's engine also needs Rust:
+[Running locally](docs/develop/Running-Locally.md#rust-for-the-engine).
 
-Before pushing: `npm run lint`, `npx tsc` and `npm run test:once`.
+Before pushing: `npm run lint`, `npx tsc` and `npm run test:once` (and `npm run test:engine` on the rework).
 
 ## Putting it online
 

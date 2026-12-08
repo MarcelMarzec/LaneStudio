@@ -1,0 +1,14 @@
+//! Lane Studio's engine.
+//!
+//! Phase 0 of the rework: the engine keeps its own copy of the map's nodes and ways, updated with every edit
+//! iD makes, and knows which ways each edit touched. The street model, lane graph and meshes are built on this
+//! in the phases that follow; they recompute only what [`Store::take_dirty`] reports.
+//!
+//! Positions are longitude and latitude in degrees as iD has them; lengths are in metres.
+
+pub mod batch;
+pub mod geo;
+pub mod store;
+
+pub use batch::{Batch, DecodeError};
+pub use store::{Id, Node, Store, Tags, Way};

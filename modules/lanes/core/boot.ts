@@ -41,6 +41,7 @@ import { uiLaneStudioLogo } from '../ui/logo';
 import { laneStudioWhatsNew } from '../ui/whats_new';
 import { laneSettings, laneSettingsKeys } from './lane_settings';
 import { laneStudioZoomedOutMap } from './zoomed_out_map';
+import { laneEngine } from '../engine/bridge';
 import { laneStudioRepository, laneStudioVersion } from '../version';
 
 export interface LaneStudioOptions {
@@ -177,6 +178,9 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // zoomed out too far to edit, the OpenStreetMap map fades in over the imagery
     laneStudioZoomedOutMap(context);
+
+    // the new engine (the rework): a copy of the map's nodes and ways in a worker, updated with every edit
+    laneEngine(context);
 
     // the lanes layer, drawn under iD's own data
     context.layers().add([{ id: 'lanes', layer: svgLanes(context.projection, context) }]);

@@ -48,6 +48,10 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Set up the engine's tools (Rust and wasm-bindgen)
+        if: env.EDITOR == 'true'
+        uses: ./.github/actions/setup-engine
+
       - name: Install dependencies
         if: env.EDITOR == 'true'
         run: npm ci

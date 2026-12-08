@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.08r2
+##### 2026-Dec-08
+
+#### Behind the scenes
+* The rework's engine starts: Rust built to WebAssembly (`engine/`), run in a web worker, keeps a copy of every node
+  and way iD loads or edits and says which ways each edit touched, in well under 10 ms (phase 0). Building it needs
+  Rust (`npm run build:engine`); its checks are `npm run test:engine`, and the **Check the rework** workflow runs every
+  check on each push to the rework branch
+
 # 26.12.08
 ##### 2026-Dec-08
 

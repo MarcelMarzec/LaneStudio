@@ -1,0 +1,270 @@
+//! The engine's copy of the map: nodes and ways by id, and which ways each node is in.
+
+use std::collections::{HashMap, HashSet};
+
+use crate::geo::distance_m;
+
+/// An OSM id as iD numbers it: positive for saved entities, negative for new ones. Nodes and ways are counted
+/// apart, so a node and a way may share a number.
+pub type Id = i64;
+
+/// An entity's tags as key and value pairs, in the order they came
+pub type Tags = Vec<(String, String)>;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Node {
+    /// longitude in degrees
+    pub lon: f64,
+    /// latitude in degrees
+    pub lat: f64,
+    pub tags: Tags,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Way {
+    /// the ids of its nodes, in order; a closed way starts and ends with the same node
+    pub nodes: Vec<Id>,
+    pub tags: Tags,
+}
+
+/// Nodes and ways, kept up to date one change at a time. Every change marks the ways whose shape or tags it
+/// touched, so what is built from them is rebuilt for those ways only.
+#[derive(Debug, Default)]
+pub struct Store {
+    nodes: HashMap<Id, Node>,
+    ways: HashMap<Id, Way>,
+    /// the ways each node is in, whether or not the node itself is loaded
+    node_ways: HashMap<Id, Vec<Id>>,
+    /// ways changed (added, reshaped, retagged or deleted) since the last [`Store::take_dirty`]
+    dirty: HashSet<Id>,
+}
+
+impl Store {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Forgets everything, as when iD's history is reset
+    pub fn clear(&mut self) {
+        let ways: Vec<Id> = self.ways.keys().copied().collect();
+        self.dirty.extend(ways);
+        self.nodes.clear();
+        self.ways.clear();
+        self.node_ways.clear();
+    }
+
+    pub fn node(&self, id: Id) -> Option<&Node> {
+        self.nodes.get(&id)
+    }
+
+    pub fn way(&self, id: Id) -> Option<&Way> {
+        self.ways.get(&id)
+    }
+
+    pub fn node_count(&self) -> usize {
+        self.nodes.len()
+    }
+
+    pub fn way_count(&self) -> usize {
+        self.ways.len()
+    }
+
+    /// The ways a node is in
+    pub fn ways_of(&self, node: Id) -> &[Id] {
+        self.node_ways.get(&node).map_or(&[], Vec::as_slice)
+    }
+
+    /// Adds or replaces a node. A node that moved or changed its tags marks the ways it is in.
+    pub fn set_node(&mut self, id: Id, node: Node) {
+        if self.nodes.get(&id) == Some(&node) {
+            return;
+        }
+        self.nodes.insert(id, node);
+        self.mark_ways_of(id);
+    }
+
+    /// Adds or replaces a way, and marks it if it changed
+    pub fn set_way(&mut self, id: Id, way: Way) {
+        match self.ways.get(&id) {
+            Some(old) if *old == way => return,
+            Some(old) if old.nodes == way.nodes => {}
+            Some(_) => {
+                self.unlink(id);
+                self.link(id, &way.nodes);
+            }
+            None => self.link(id, &way.nodes),
+        }
+        self.ways.insert(id, way);
+        self.dirty.insert(id);
+    }
+
+    /// Removes a node; the ways it was in are marked
+    pub fn delete_node(&mut self, id: Id) {
+        if self.nodes.remove(&id).is_some() {
+            self.mark_ways_of(id);
+        }
+    }
+
+    /// Removes a way; it is marked, so whatever was built from it is dropped
+    pub fn delete_way(&mut self, id: Id) {
+        if self.ways.contains_key(&id) {
+            self.unlink(id);
+            self.ways.remove(&id);
+            self.dirty.insert(id);
+        }
+    }
+
+    /// The ways changed since the last call, in id order, deleted ones included
+    pub fn take_dirty(&mut self) -> Vec<Id> {
+        let mut ids: Vec<Id> = self.dirty.drain().collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// A way's length in metres along its loaded nodes, or `None` for a way that isn't loaded
+    pub fn way_length_m(&self, id: Id) -> Option<f64> {
+        let way = self.ways.get(&id)?;
+        let points: Vec<(f64, f64)> = way
+            .nodes
+            .iter()
+            .filter_map(|n| self.nodes.get(n))
+            .map(|n| (n.lon, n.lat))
+            .collect();
+        Some(points.windows(2).map(|pair| distance_m(pair[0], pair[1])).sum())
+    }
+
+    fn mark_ways_of(&mut self, node: Id) {
+        if let Some(ways) = self.node_ways.get(&node) {
+            self.dirty.extend(ways.iter().copied());
+        }
+    }
+
+    fn link(&mut self, way: Id, nodes: &[Id]) {
+        for &node in nodes {
+            let ways = self.node_ways.entry(node).or_default();
+            if !ways.contains(&way) {
+                ways.push(way);
+            }
+        }
+    }
+
+    fn unlink(&mut self, way: Id) {
+        let Some(old) = self.ways.get(&way) else {
+            return;
+        };
+        for node in &old.nodes {
+            if let Some(ways) = self.node_ways.get_mut(node) {
+                ways.retain(|&w| w != way);
+                if ways.is_empty() {
+                    self.node_ways.remove(node);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(lon: f64, lat: f64) -> Node {
+        Node { lon, lat, tags: vec![] }
+    }
+
+    fn way(nodes: &[Id], highway: &str) -> Way {
+        Way {
+            nodes: nodes.to_vec(),
+            tags: vec![("highway".into(), highway.into())],
+        }
+    }
+
+    /// a road of two segments, each 0.001° of latitude (about 111 m)
+    fn road() -> Store {
+        let mut store = Store::new();
+        store.set_node(1, node(0.0, 51.0));
+        store.set_node(2, node(0.0, 51.001));
+        store.set_node(3, node(0.0, 51.002));
+        store.set_way(10, way(&[1, 2, 3], "primary"));
+        store.take_dirty();
+        store
+    }
+
+    #[test]
+    fn a_new_way_is_dirty_once() {
+        let mut store = Store::new();
+        store.set_way(10, way(&[1, 2], "primary"));
+        assert_eq!(store.take_dirty(), vec![10]);
+        assert!(store.take_dirty().is_empty());
+    }
+
+    #[test]
+    fn moving_a_node_marks_its_ways_only() {
+        let mut store = road();
+        store.set_node(4, node(1.0, 51.0));
+        store.set_node(5, node(1.0, 51.001));
+        store.set_way(20, way(&[4, 5], "residential"));
+        store.take_dirty();
+
+        store.set_node(2, node(0.0005, 51.001));
+        assert_eq!(store.take_dirty(), vec![10]);
+    }
+
+    #[test]
+    fn the_same_node_again_marks_nothing() {
+        let mut store = road();
+        store.set_node(2, node(0.0, 51.001));
+        store.set_way(10, way(&[1, 2, 3], "primary"));
+        assert!(store.take_dirty().is_empty());
+    }
+
+    #[test]
+    fn retagging_a_way_marks_it() {
+        let mut store = road();
+        store.set_way(10, way(&[1, 2, 3], "secondary"));
+        assert_eq!(store.take_dirty(), vec![10]);
+    }
+
+    #[test]
+    fn a_node_left_out_of_a_way_no_longer_marks_it() {
+        let mut store = road();
+        store.set_way(10, way(&[1, 3], "primary"));
+        store.take_dirty();
+        assert!(store.ways_of(2).is_empty());
+        store.set_node(2, node(0.5, 51.5));
+        assert!(store.take_dirty().is_empty());
+    }
+
+    #[test]
+    fn a_closed_way_is_listed_once_at_its_first_node() {
+        let mut store = road();
+        store.set_way(30, way(&[1, 2, 3, 1], "service"));
+        assert_eq!(store.ways_of(1), &[10, 30]);
+    }
+
+    #[test]
+    fn deleting_marks_and_forgets() {
+        let mut store = road();
+        store.delete_node(3);
+        assert_eq!(store.take_dirty(), vec![10]);
+        store.delete_way(10);
+        assert_eq!(store.take_dirty(), vec![10]);
+        assert_eq!(store.way_count(), 0);
+        assert!(store.ways_of(1).is_empty());
+        assert_eq!(store.way_length_m(10), None);
+    }
+
+    #[test]
+    fn clear_marks_every_way() {
+        let mut store = road();
+        store.clear();
+        assert_eq!(store.take_dirty(), vec![10]);
+        assert_eq!(store.node_count(), 0);
+    }
+
+    #[test]
+    fn a_way_is_measured_along_its_loaded_nodes() {
+        let store = road();
+        let length = store.way_length_m(10).unwrap();
+        assert!((length - 222.39).abs() < 0.1, "{length}");
+    }
+}

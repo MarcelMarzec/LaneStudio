@@ -1,0 +1,9 @@
+[package]
+name = "lane_engine"
+description = "Lane Studio's engine: a copy of the map's nodes and ways, kept up to date edit by edit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

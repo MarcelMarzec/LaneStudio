@@ -46,3 +46,8 @@ Thumbs.db
 .claude/settings.local.json
 .claude/
 .ftp-deploy-*state.json
+
+# the engine: Rust build output, and the glue and .wasm generated from it (npm run build:engine)
+/engine/target/
+/engine/pkg/
+/dist/*.wasm

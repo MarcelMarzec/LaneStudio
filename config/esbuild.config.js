@@ -27,16 +27,28 @@ const context = await esbuild.context({
   treeShaking: false,
 });
 
+// the engine's worker, a module worker of its own that loads dist/lane_engine_bg.wasm (npm run build:engine)
+const workerContext = await esbuild.context({
+  bundle: true,
+  sourcemap: true,
+  entryPoints: { lane_engine_worker: './engine/worker.ts' },
+  format: 'esm',
+  legalComments: 'none',
+  logLevel: 'info',
+  outdir: 'dist',
+  target: browserslistToEsbuild(),
+});
+
 // Lane Studio's strings are built with the code that reads them
 writeLanesStrings();
 
 if (args.watch) {
   watchLanesStrings();
-  await context.watch();
+  await Promise.all([context.watch(), workerContext.watch()]);
 } else {
-  const build = await context.rebuild();
+  const [build] = await Promise.all([context.rebuild(), workerContext.rebuild()]);
   if (args.stats) {
     fs.writeFileSync('./dist/esbuild.json', JSON.stringify(build.metafile, null, 2));
   }
-  await context.dispose();
+  await Promise.all([context.dispose(), workerContext.dispose()]);
 }

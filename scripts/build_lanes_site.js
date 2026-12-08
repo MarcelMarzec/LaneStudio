@@ -30,7 +30,8 @@ fs.writeFileSync(path.join(out, 'index.html'), page);
 copy('land.html');
 
 // built assets Lane Studio loads at runtime
-for (const file of ['iD.css', 'lanes.css', 'lanes.min.js', 'lanes-changelog.md']) {
+// (the engine's worker and its WebAssembly are fetched with Lane Studio's version, so need no stamp)
+for (const file of ['iD.css', 'lanes.css', 'lanes.min.js', 'lanes-changelog.md', 'lane_engine_worker.js', 'lane_engine_bg.wasm']) {
   if (!copy(path.join('dist', file))) throw new Error(`dist/${file} is missing: run npm run all first`);
 }
 for (const dir of ['img', 'locales', 'data', 'mapillary-js', 'pannellum']) {
@@ -47,8 +48,9 @@ for (const sprite of ['iD-sprite.svg', 'fa-sprite.svg', 'maki-sprite.svg', 'tema
 fs.writeFileSync(path.join(out, '.htaccess'), `# Lane Studio
 AddType application/json .json
 AddType image/svg+xml .svg
+AddType application/wasm .wasm
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml application/wasm
 </IfModule>
 <IfModule mod_headers.c>
   Header always unset Content-Security-Policy
@@ -56,7 +58,7 @@ AddType image/svg+xml .svg
   <FilesMatch "\\.(html)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "\\.(js|css|json|svg|png|gif)$">
+  <FilesMatch "\\.(js|css|json|svg|png|gif|wasm)$">
     Header set Cache-Control "max-age=3600"
   </FilesMatch>
 </IfModule>

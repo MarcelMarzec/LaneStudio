@@ -1,0 +1,155 @@
+/*
+ * Keeps the engine's copy of the map in step with iD's: every node and way iD loads or edits is sent to the engine's
+ * worker (engine/worker.ts) in batches (encode.ts). Changes made in one go (an edit, a drag step, a tile of data) are sent
+ * together, after the code making them has finished.
+ *
+ * Phase 0 of the rework: the engine only keeps the copy and reports what changed. `LaneStudio.engine.stats()` shows
+ * its counts and how long an edit takes to reach the engine and come back.
+ */
+import type { coreContext } from '../../core/context';
+import type { coreDifference } from '../../core/difference';
+import type { coreGraph } from '../../core/graph';
+import type { OsmEntity } from '../../osm';
+import { laneStudioVersion } from '../version';
+import { batchBuffers, encodeBatch } from './encode';
+import type { EngineReply, EngineRequest } from './protocol';
+
+export interface LaneEngineStats {
+    /** the engine has loaded */
+    ready: boolean;
+    /** the engine's own version */
+    version: string | null;
+    /** the nodes and ways the engine has */
+    nodes: number;
+    ways: number;
+    /** batches the engine has applied */
+    batches: number;
+    /** milliseconds from an edit in iD to the engine's answer: the last edit's, and the slowest (both include the
+     * time iD's own work after the edit holds the page up) */
+    lastEditMs: number | null;
+    slowestEditMs: number | null;
+    /** milliseconds the engine itself took over the last batch, in its worker */
+    lastEngineMs: number | null;
+    /** the ways the last batch changed, with their lengths in metres as the engine measured them */
+    lastLengths: Record<string, number>;
+    /** why the engine isn't running, if it isn't */
+    error: string | null;
+}
+
+let current: LaneEngineStats | null = null;
+
+/** The engine's counts and timings, or null before Lane Studio starts it */
+export const laneEngineStats = (): LaneEngineStats | null => (current ? { ...current, lastLengths: { ...current.lastLengths } } : null);
+
+/** the ids of every node and way in iD's graph, base and edits alike */
+function allIds(graph: coreGraph): string[] {
+    const ids: string[] = [];
+    for (const id in graph.entities) {
+        if ((id[0] === 'n' || id[0] === 'w') && graph.entities[id as keyof typeof graph.entities]) ids.push(id);
+    }
+    return ids;
+}
+
+/** Starts the engine's worker and keeps it in step with iD's history */
+export function laneEngine(context: coreContext) {
+    const stats: LaneEngineStats = {
+        ready: false, version: null, nodes: 0, ways: 0, batches: 0, lastEditMs: null, slowestEditMs: null,
+        lastEngineMs: null, lastLengths: {}, error: null
+    };
+    current = stats;
+
+    const fail = (message: string) => {
+        if (!stats.error) console.warn(`Lane Studio's engine: ${message}`);
+        stats.error = message;
+    };
+
+    if (typeof Worker === 'undefined') {
+        fail('this browser has no web workers');
+        return;
+    }
+    let worker: Worker;
+    try {
+        const url = new URL(`${context.assetPath()}lane_engine_worker.js?v=${laneStudioVersion}`, window.location.href);
+        worker = new Worker(url, { type: 'module' });
+    } catch (error) {
+        fail(`the worker did not start: ${error}`);
+        return;
+    }
+
+    // when each batch was sent, and whether it carried an edit
+    const sent = new Map<number, { time: number; edit: boolean }>();
+    worker.onmessage = (event: MessageEvent<EngineReply>) => {
+        const reply = event.data;
+        if (reply.kind === 'ready') {
+            stats.ready = true;
+            stats.version = reply.version;
+        } else if (reply.kind === 'applied') {
+            const batch = sent.get(reply.seq);
+            sent.delete(reply.seq);
+            Object.assign(stats, { nodes: reply.nodes, ways: reply.ways, batches: stats.batches + 1, lastEngineMs: reply.engineMs });
+            stats.lastLengths = Object.fromEntries(reply.lengths.map(([id, metres]) => [`w${id}`, Math.round(metres * 100) / 100]));
+            if (batch?.edit) {
+                stats.lastEditMs = performance.now() - batch.time;
+                stats.slowestEditMs = Math.max(stats.slowestEditMs ?? 0, stats.lastEditMs);
+            }
+        } else {
+            fail(reply.message);
+        }
+    };
+    worker.onerror = event => fail(event.message || 'the worker failed to load');
+
+    // what to send: ids gathered until the code changing the graph has finished, then read from the graph as it is
+    const pending = new Set<string>();
+    let reset = false;
+    let edit = false;
+    let scheduled = false;
+    let seq = 0;
+
+    const flush = () => {
+        scheduled = false;
+        const graph = context.graph();
+        const present: OsmEntity[] = [];
+        const gone: string[] = [];
+        for (const id of pending) {
+            const entity = graph.hasEntity(id as OsmEntity['id']);
+            if (entity) present.push(entity);
+            else gone.push(id);
+        }
+        const batch = encodeBatch(present, gone, reset);
+        const request: EngineRequest = { seq: ++seq, batch };
+        sent.set(seq, { time: performance.now(), edit });
+        worker.postMessage(request, batchBuffers(batch));
+        pending.clear();
+        reset = false;
+        edit = false;
+    };
+
+    const queue = (ids: Iterable<string>, isEdit: boolean) => {
+        for (const id of ids) {
+            if (id[0] === 'n' || id[0] === 'w') pending.add(id);
+        }
+        edit ||= isEdit;
+        if (!scheduled) {
+            scheduled = true;
+            queueMicrotask(flush);
+        }
+    };
+
+    const history = context.history();
+    // data loaded from OpenStreetMap; a feature edited since keeps its edit, so it is read from the current graph
+    history.on('merge.lane-engine', (entities: OsmEntity[]) => queue(entities.map(entity => entity.id), false));
+    history.on('change.lane-engine', (difference?: coreDifference) => {
+        if (difference) {
+            const ids = [...difference.created(), ...difference.modified(), ...difference.deleted()].map(entity => entity.id);
+            queue(ids, true);
+        } else {
+            // iD's history was reset or restored: start again from the whole graph
+            reset = true;
+            pending.clear();
+            queue(allIds(context.graph()), false);
+        }
+    });
+
+    // whatever iD already holds
+    queue(allIds(context.graph()), false);
+}

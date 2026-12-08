@@ -1,0 +1,29 @@
+# The tools that build Lane Studio's engine (engine/, Rust built as WebAssembly): Rust as engine/rust-toolchain.toml
+# asks, and the wasm-bindgen CLI at the version engine/Cargo.lock pins. Used by the rework's checks and its deploy.
+name: Set up the engine's tools
+description: Installs Rust and the wasm-bindgen CLI that npm run build:engine needs
+
+runs:
+  using: composite
+  steps:
+    - name: Install Rust, with the target and components engine/rust-toolchain.toml lists
+      shell: bash
+      working-directory: engine
+      run: rustup toolchain install
+
+    - name: Find the wasm-bindgen version the engine is built with
+      id: bindgen
+      shell: bash
+      run: echo "version=$(grep -A1 '^name = "wasm-bindgen"$' engine/Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')" >> "$GITHUB_OUTPUT"
+
+    - name: Reuse wasm-bindgen from an earlier run
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cargo/bin/wasm-bindgen
+        key: wasm-bindgen-${{ steps.bindgen.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
+
+    - name: Install wasm-bindgen
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: cargo install wasm-bindgen-cli --version ${{ steps.bindgen.outputs.version }} --locked

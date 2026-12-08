@@ -1,6 +1,7 @@
 # Lane Studio: rules for working in this repository
 
-Lane Studio is a fork of iD. Its code is in `modules/lanes/`; see the guide ([LANES.md](docs/LANES.md) and its pages in
+Lane Studio is a fork of iD. Its code is in `modules/lanes/` (and, on the rework branch, the engine in `engine/`:
+Rust built to WebAssembly); see the guide ([LANES.md](docs/LANES.md) and its pages in
 `docs/guide/`), [ARCHITECTURE.md](docs/ARCHITECTURE.md) and the [code map](docs/develop/Code-Map.md).
 
 ## Branches
@@ -199,5 +200,8 @@ commit, check no text shows "Missing translation"**:
 
 ## Checks before pushing
 
-`npm run lint`, `npx tsc` and `npm run test:once` must pass. Never run `npm run build:data` or
+`npm run lint`, `npx tsc` and `npm run test:once` must pass. On the rework branch `npm run test:engine` must pass
+too, with the engine built (`npm run build:engine`; Rust is set up as
+[Running locally](docs/develop/Running-Locally.md#rust-for-the-engine) says); the **Check the rework** workflow runs
+them all on every push. Never run `npm run build:data` or
 `npm run all` without network access: the data step deletes files when it can't download.

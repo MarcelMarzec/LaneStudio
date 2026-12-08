@@ -1,0 +1,43 @@
+# Checks the rework (mm/lane-studio-rework) on every push and pull request to it, as CLAUDE.md asks before pushing:
+# the engine's own checks (formatting, clippy, its tests), then the build, lint, types and tests.
+# The rework is never deployed before the switch.
+name: Check the rework
+
+on:
+  push:
+    branches: [ mm/lane-studio-rework ]
+  pull_request:
+    branches: [ mm/lane-studio-rework ]
+
+permissions:
+  contents: read
+
+env:
+  FORCE_COLOR: 2
+
+jobs:
+  check:
+    name: Engine, build, lint, types and tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: ./.github/actions/setup-engine
+
+      - run: npm ci
+
+      - name: The engine's checks
+        run: npm run test:engine
+
+      - name: Build, engine included
+        run: npm run build
+
+      - run: npm run lint
+      - run: npx tsc
+      - run: npm run test:once

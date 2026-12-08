@@ -1,0 +1,18 @@
+# Lane Studio's engine: the street model, lane graph and meshes, in Rust (the rework, plan v3).
+# lane_engine is the engine itself, with no browser code, so it also builds natively (tests, tiles later);
+# lane_engine_web wraps it for the browser as WebAssembly, run in a worker (modules/lanes/engine/).
+[workspace]
+resolver = "3"
+members = ["crates/lane_engine", "crates/lane_engine_web"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "ISC"
+publish = false
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

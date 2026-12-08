@@ -4,13 +4,16 @@ import '../id';
 
 import { laneStudioInit } from './core/boot';
 import { laneStudioVersion } from './version';
+import { laneEngineStats } from './engine/bridge';
 
 export * from './model';
 export { actionChangeLanes } from './actions/change_lanes';
 
 const LaneStudio = {
     init: laneStudioInit,
-    version: laneStudioVersion
+    version: laneStudioVersion,
+    /** the new engine (the rework): `LaneStudio.engine.stats()` gives its counts and how fast edits reach it */
+    engine: { stats: laneEngineStats }
 };
 
 declare global {

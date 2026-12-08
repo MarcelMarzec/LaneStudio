@@ -4,7 +4,8 @@ Every commit is a version; a deploy ships the version the branch is at.
 
 ## Every commit
 
-1. Checks pass: `npm run lint`, `npx tsc`, `npm run test:once`.
+1. Checks pass: `npm run lint`, `npx tsc`, `npm run test:once`, and `npm run test:engine` on the rework (the
+   **Check the rework** workflow runs them all on its pushes).
 2. The version is the commit's date, `YY.MM.DD` (`26.10.21`), then `r2`, `r3` … for later commits that day, counted
    across both branches, `mm/lane-studio-main` and `mm/lane-studio-rework`, so a version is never made twice. Set it in
    `modules/lanes/version.ts` only. It shows as `v26.10.21` and is written as `created_by=LaneStudio 26.10.21`.
@@ -32,6 +33,8 @@ The full rules are in [CLAUDE.md](../CLAUDE.md); `test/spec/lanes/version.ts` ch
    - The editor: `npm run all` packages `dist-lanes/` (`index.html`, `land.html`, `dist/`, `.htaccess`), uploaded to
      `/editor/`. The code and styles are loaded with a stamp of their contents, and Lane Studio's strings and changelog with
      its version, so visitors get the new version, and its text, at once.
+   - The rework's copy of the workflow also installs Rust and wasm-bindgen (`.github/actions/setup-engine/`), so after
+     the switch `npm run all` builds the engine too: `lane_engine_worker.js` and `lane_engine_bg.wasm` in `dist/`.
    - The website (`LanesWebsite/`: overview, statistics, changelog, privacy) goes to the web root with the current
      changelog, under its own upload record so it never deletes the editor. The statistics' `config.php` and the
      `data/` files the collector writes stay on the server untouched.
@@ -39,7 +42,8 @@ The full rules are in [CLAUDE.md](../CLAUDE.md); `test/spec/lanes/version.ts` ch
    and the map on `/statistics` shows its changesets.
 
 By hand: set `ID_API_CONNECTION_URL`, `ID_API_CONNECTION_API_URL` and `ID_API_CONNECTION_CLIENT_ID`, run
-`npm run all`, and upload `dist-lanes/` (with its `.htaccess`) to `/editor/`.
+`npm run all` (on the rework, with Rust set up: [Running locally](develop/Running-Locally.md#rust-for-the-engine)), and
+upload `dist-lanes/` (with its `.htaccess`) to `/editor/`.
 
 ## The website
 
