@@ -41,6 +41,14 @@ The first run fetches OpenStreetMap's data and iD's presets into `test/speed/cac
 later runs and both checkouts draw the same data; results go to `test/speed/results.json`. The **Check the rework**
 workflow runs it on each push against the commit before.
 
+## Yardstick
+
+```sh
+npm run yardstick                   # the rework: today's drawing of about 500 junctions, scored by ten checks
+```
+
+The report goes to `test/yardstick/out/report.md`; options, the junctions and the checks: [Yardstick](Yardstick.md).
+
 ## Rust, for the engine
 
 The rework's engine (`engine/`) is Rust, built to WebAssembly. Once:

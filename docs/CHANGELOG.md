@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.09
+##### 2026-Dec-09
+
+#### Editing
+* The Report pane's **Ground truth**: select a junction whose lanes you have tagged from the ground and copy its line
+  (its node, where it is and the changeset that last changed it) for Lane Studio's tests
+
+#### Behind the scenes
+* The rework's yardstick (phase 1): 500 real junctions (300 in the UK, 150 in Ireland and the EU, 50 elsewhere, with
+  the rendering audit's places) pinned as their OpenStreetMap data, and today's drawing of each scored by ten checks,
+  with turn lanes guessed with their tags hidden, junction regions against labels proposed from the roads (being
+  checked by hand), speed and tag coverage (`npm run yardstick`; the baseline is `test/yardstick/baseline.json`)
+
 # 26.12.08r3
 ##### 2026-Dec-08
 

@@ -109,6 +109,7 @@ en:
         - Say **what is wrong** and how it should look; add photos or links.
         - **Send report**: it becomes an issue on GitHub, with a link to the map, the version, the imagery and your browser. While the pane is open, what you add is outlined in red on the map.
         - **Reports** lists those already made for what is in view or selected, open or fixed: check before sending. They are pinned on the map with a tools icon (a tick once fixed); click one to open it here.
+        - **Ground truth**: tagged a junction's lanes from the ground? Select it and copy its line for Lane Studio's tests.
 
         Add your GitHub username under *Reports* in the Lane Studio settings (`P`): the reports you send are assigned to you, and GitHub tells you when they change. The same place turns the pins on the map off.
     drawing:
@@ -1013,6 +1014,17 @@ en:
     pane_description: Report a drawing problem
     key: K
     new: New report
+    truth:
+      title: Ground truth
+      intro: "Checked the lanes at a junction you know? Tag its turn:lanes and connectivity as they are on the ground and upload, then select the junction and copy it for Lane Studio's test set. The tests hide those tags and score the drawing's guesses."
+      select: Select the junction's node, or two or more of its roads.
+      unsaved: Upload your edits to this junction first, so its changeset is known.
+      junction: "The junction: {nodes}, last changed in changeset {changeset}."
+      no_changeset: unknown
+      line: The junction's line for the test set
+      copy: Copy for the test set
+      copied: Copied. Send it to Lane Studio's developer.
+      copy_failed: "Couldn't copy: the line is selected above, so copy it with your keyboard (⌘C or Ctrl+C)."
     intro: "Something drawn or routed wrongly? Pick what kind of problem it is, add what it is about from the map and say what is wrong. It goes to Lane Studio's developer as an issue on GitHub, which anyone can follow."
     kind: What kind of problem?
     kinds:

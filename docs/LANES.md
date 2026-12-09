@@ -32,10 +32,10 @@ features) works as in iD.
 | [Connectivity](guide/Connectivity.md) | How lanes connect through junctions, and `type=connectivity` relations |
 | [Tools](guide/Tools.md) | Speed Limit and the Map key |
 | [Checks](guide/Checks.md) | The Lane tags rule in the Issues pane |
-| [Reporting](guide/Reporting.md) | The Report pane: sending a drawing problem, and the reports already made |
+| [Reporting](guide/Reporting.md) | The Report pane: sending a drawing problem, the reports already made, and Ground truth |
 
 Questions: [FAQ](FAQ.md). Which of the wiki's keys and tags Lane Studio draws: [Tag coverage](TAGS.md). Developers: [Architecture](ARCHITECTURE.md), [Running locally](develop/Running-Locally.md),
-[Code map](develop/Code-Map.md), [API](API.md), [Releasing](RELEASING.md), [Reports](develop/Reports.md). What changed: [Changelog](CHANGELOG.md).
+[Code map](develop/Code-Map.md), [API](API.md), [Releasing](RELEASING.md), [Reports](develop/Reports.md), [Yardstick](develop/Yardstick.md). What changed: [Changelog](CHANGELOG.md).
 
 Not built yet: turbo roundabouts with one way per lane (drawn, not specially handled), `:conditional` lane tags
 other than access and speed limits (kept and shown), translations of Lane Studio's own strings, and browser tests against the dev server.

@@ -56,6 +56,19 @@ on GitHub**.
 Check them before sending, so the same problem isn't reported twice. **All reports on GitHub** lists every one.
 **Show reports on the map** in the Lane Studio pane → **Reports** turns the pins off.
 
+## Ground truth
+
+For Lane Studio's tests: a junction whose lanes you have checked on the ground.
+
+1. Tag its `turn:lanes` (and [connectivity](Connectivity.md) where lanes don't simply line up) as they are on the
+   ground, and upload.
+2. Select the junction's node, or two or more of its roads, and open the Report pane → **Ground truth**.
+3. **Copy for the test set**, and send the line to Lane Studio's developer. If the browser won't copy, the line is
+   selected in the box above: press ⌘C or Ctrl+C.
+
+The line has the node's link, where it is and the changeset that last changed it. The tests hide those turn tags and
+score how well Lane Studio guesses them ([Yardstick](../develop/Yardstick.md)). Edits not yet uploaded can't be copied.
+
 ## Walkthrough
 
 The walkthrough's **Reporting** chapter shows the pane step by step (Help → Start the walkthrough), and ends asking

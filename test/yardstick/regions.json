@@ -1,0 +1,939 @@
+{
+ "about": "Junction regions for the yardstick (test/yardstick/regions.ts): each junction's junction nodes, proposed from the roads' structure and reviewed by hand (review: proposed, right, wrong or corrected).",
+ "junctions": {
+  "audit-armley-gyratory-leeds": {
+   "nodes": [
+    "n2424809588"
+   ],
+   "review": "proposed"
+  },
+  "audit-bank-junction-london": {
+   "nodes": [
+    "n10660049646",
+    "n1939558667",
+    "n2218340965"
+   ],
+   "review": "proposed"
+  },
+  "audit-chiswick-roundabout-london": {
+   "nodes": [
+    "n1409863549",
+    "n1451906888",
+    "n1684833776",
+    "n2471046363",
+    "n295240",
+    "n295242",
+    "n295243",
+    "n295244",
+    "n295249",
+    "n4471342250",
+    "n4471342251",
+    "n808071147",
+    "n8412110832",
+    "n8412110837",
+    "n8412110839",
+    "n8412110841"
+   ],
+   "review": "proposed"
+  },
+  "audit-elephant-castle-london": {
+   "nodes": [
+    "n1868411754",
+    "n3874597641",
+    "n3880960401",
+    "n3880960420",
+    "n8936830372",
+    "n8942217481",
+    "n8952758826"
+   ],
+   "review": "proposed"
+  },
+  "audit-ernst-reuter-platz-berlin": {
+   "nodes": [
+    "n1560792391",
+    "n21487142",
+    "n21487143",
+    "n21487144",
+    "n21487145",
+    "n21487146",
+    "n21487148",
+    "n21487168",
+    "n251106770",
+    "n26785753"
+   ],
+   "review": "proposed"
+  },
+  "audit-gro-er-stern-berlin": {
+   "nodes": [
+    "n1337618621",
+    "n21487169",
+    "n21487171",
+    "n21487173",
+    "n27011222",
+    "n3087286154",
+    "n3366747771",
+    "n3366747780",
+    "n3793828082",
+    "n8977088994"
+   ],
+   "review": "proposed"
+  },
+  "audit-haudagain-roundabout-aberdeen": {
+   "nodes": [
+    "n1426909634",
+    "n1426909733",
+    "n1489866753",
+    "n1489866788",
+    "n1489866813",
+    "n39815978",
+    "n39815986",
+    "n39815989"
+   ],
+   "review": "proposed"
+  },
+  "audit-haymarket-edinburgh": {
+   "nodes": [
+    "n95682080",
+    "n95682083"
+   ],
+   "review": "proposed"
+  },
+  "audit-hogarth-roundabout-london": {
+   "nodes": [
+    "n1681545650",
+    "n1681545653",
+    "n1681545654",
+    "n1715004787",
+    "n1715004855",
+    "n1715004875",
+    "n1769049694",
+    "n1937642641",
+    "n2371570620",
+    "n24952339",
+    "n296112",
+    "n296137",
+    "n3021801565",
+    "n3021911334",
+    "n5481769670",
+    "n8089924396"
+   ],
+   "review": "proposed"
+  },
+  "audit-hyde-park-corner-cambridge": {
+   "nodes": [
+    "n609064"
+   ],
+   "review": "proposed"
+  },
+  "audit-hyde-park-corner-london": {
+   "nodes": [
+    "n109607"
+   ],
+   "review": "proposed"
+  },
+  "audit-karlsplatz-stachus-munich": {
+   "nodes": [
+    "n1240216331"
+   ],
+   "review": "proposed"
+  },
+  "audit-magic-roundabout-swindon": {
+   "nodes": [
+    "n12759427868",
+    "n12791992259",
+    "n12791992263",
+    "n12791992264",
+    "n15721074",
+    "n15722117",
+    "n7333165768"
+   ],
+   "review": "proposed"
+  },
+  "audit-marble-arch-london": {
+   "nodes": [
+    "n102054",
+    "n13349302",
+    "n13349587",
+    "n6762589355"
+   ],
+   "review": "proposed"
+  },
+  "audit-o-connell-bridge-dublin": {
+   "nodes": [
+    "n5593384415",
+    "n5593384419"
+   ],
+   "review": "proposed"
+  },
+  "audit-old-street-london": {
+   "nodes": [
+    "n5683484381"
+   ],
+   "review": "proposed"
+  },
+  "audit-old-swan-liverpool": {
+   "nodes": [
+    "n110232104",
+    "n2417474332",
+    "n2461796107",
+    "n4041832892",
+    "n4041842255",
+    "n4042287704",
+    "n4042287743",
+    "n4042287744",
+    "n52521558",
+    "n52521561",
+    "n9269832093",
+    "n9269832096",
+    "n9521910125",
+    "n9521910126",
+    "n9938113726",
+    "n9938116544"
+   ],
+   "review": "proposed"
+  },
+  "audit-piazza-venezia-rome": {
+   "nodes": [
+    "n356936582"
+   ],
+   "review": "proposed"
+  },
+  "audit-picardy-place-edinburgh": {
+   "nodes": [
+    "n22454176",
+    "n2413675696",
+    "n2413675726",
+    "n2501859123",
+    "n389479162",
+    "n5784040856",
+    "n637647",
+    "n637652"
+   ],
+   "review": "proposed"
+  },
+  "audit-place-de-la-concorde-paris": {
+   "nodes": [
+    "n11187908907",
+    "n11187908908",
+    "n16820915",
+    "n368250",
+    "n6620331048"
+   ],
+   "review": "proposed"
+  },
+  "audit-place-montgomery-brussels": {
+   "nodes": [
+    "n255308240"
+   ],
+   "review": "proposed"
+  },
+  "audit-plaza-de-cibeles-madrid": {
+   "nodes": [
+    "n1074577441",
+    "n1074577474",
+    "n1278838984",
+    "n1278839007",
+    "n1278839010",
+    "n2088535030",
+    "n2480979093",
+    "n2480979100",
+    "n2513445263",
+    "n2513445264",
+    "n25891927",
+    "n25891979",
+    "n29275280",
+    "n3068279554",
+    "n3068279555",
+    "n3280495560",
+    "n3323813668",
+    "n3964130996",
+    "n435728822",
+    "n435729007",
+    "n435729027",
+    "n435729044"
+   ],
+   "review": "proposed"
+  },
+  "audit-plough-roundabout-hemel-hempstead": {
+   "nodes": [
+    "n1617329215"
+   ],
+   "review": "proposed"
+  },
+  "audit-radhuspladsen-copenhagen": {
+   "nodes": [
+    "n1574166954"
+   ],
+   "review": "proposed"
+  },
+  "audit-schwarzenbergplatz-vienna": {
+   "nodes": [
+    "n11778060306",
+    "n11778060308",
+    "n14323143024",
+    "n280220140",
+    "n48753675",
+    "n48753708",
+    "n48753809"
+   ],
+   "review": "proposed"
+  },
+  "audit-seven-dials-brighton": {
+   "nodes": [
+    "n1119546597",
+    "n1361889790",
+    "n14788070",
+    "n14788071",
+    "n14788073",
+    "n14788074",
+    "n169642817",
+    "n551725"
+   ],
+   "review": "proposed"
+  },
+  "audit-temple-circus-bristol": {
+   "nodes": [
+    "n279801161",
+    "n279801333",
+    "n279801655",
+    "n6805956600",
+    "n6806163972",
+    "n6806163974",
+    "n6806163975",
+    "n6806163976",
+    "n6815564371",
+    "n6816185600",
+    "n8548845588"
+   ],
+   "review": "proposed"
+  },
+  "audit-the-plain-oxford": {
+   "nodes": [
+    "n1037612944",
+    "n1037612988",
+    "n1049868519",
+    "n12648261509",
+    "n213405",
+    "n336083205",
+    "n336083603",
+    "n369923",
+    "n369924",
+    "n4458331953"
+   ],
+   "review": "proposed"
+  },
+  "audit-turbo-roundabout-meppel": {
+   "nodes": [
+    "n2147131129",
+    "n47129590",
+    "n47129782",
+    "n47129900",
+    "n47129913",
+    "n47130215",
+    "n47130232"
+   ],
+   "review": "proposed"
+  },
+  "audit-vauxhall-cross-london": {
+   "nodes": [
+    "n104392",
+    "n108035680",
+    "n1795462020",
+    "n1795462029",
+    "n1795462121",
+    "n1795462126",
+    "n1795462162",
+    "n2142501881",
+    "n266892576",
+    "n33044922",
+    "n368025654"
+   ],
+   "review": "proposed"
+  },
+  "eu-channelled-n334503837": {
+   "nodes": [
+    "n334503837",
+    "n334503859",
+    "n9116924"
+   ],
+   "review": "proposed"
+  },
+  "eu-crossroads-n6503253": {
+   "nodes": [
+    "n6503253"
+   ],
+   "review": "proposed"
+  },
+  "eu-crossroads-signals-n46424346": {
+   "nodes": [
+    "n46423905",
+    "n46424346",
+    "n46424347",
+    "n46425605",
+    "n5713213409",
+    "n5713221226",
+    "n5777055048",
+    "n5777055555"
+   ],
+   "review": "proposed"
+  },
+  "eu-dual-crossing-n1349668349": {
+   "nodes": [
+    "n1349668349",
+    "n1349673594"
+   ],
+   "review": "proposed"
+  },
+  "eu-mini-roundabout-n311674246": {
+   "nodes": [
+    "n311674246"
+   ],
+   "review": "proposed"
+  },
+  "eu-motorway-diverge-n46819874": {
+   "nodes": [
+    "n46819874"
+   ],
+   "review": "proposed"
+  },
+  "eu-motorway-merge-n46840682": {
+   "nodes": [
+    "n46840682"
+   ],
+   "review": "proposed"
+  },
+  "eu-roundabout-multi-w4002485": {
+   "nodes": [
+    "n1242496746",
+    "n18291204",
+    "n18291210",
+    "n18291212",
+    "n1955489",
+    "n259121070",
+    "n307678635",
+    "n307678654",
+    "n307678671",
+    "n307678707",
+    "n307678711",
+    "n307678717"
+   ],
+   "review": "proposed"
+  },
+  "eu-roundabout-single-w356628034": {
+   "nodes": [
+    "n1479183764",
+    "n1479183769",
+    "n1479183775",
+    "n1479200175",
+    "n5423484424"
+   ],
+   "review": "proposed"
+  },
+  "eu-slip-road-n3673603282": {
+   "nodes": [
+    "n13892002",
+    "n13892003",
+    "n13892004",
+    "n13892005",
+    "n1564056563",
+    "n1974636895",
+    "n1974636898",
+    "n3673603282",
+    "n5324041442",
+    "n638611679",
+    "n638611680",
+    "n638611683"
+   ],
+   "review": "proposed"
+  },
+  "eu-t-junction-n725249783": {
+   "nodes": [
+    "n725249783"
+   ],
+   "review": "proposed"
+  },
+  "eu-t-junction-signals-n30677596": {
+   "nodes": [
+    "n1217926363",
+    "n30677596"
+   ],
+   "review": "proposed"
+  },
+  "eu-y-fork-n9236561044": {
+   "nodes": [
+    "n1584826185",
+    "n1584826214",
+    "n1584826220",
+    "n251289421",
+    "n9236561044"
+   ],
+   "review": "proposed"
+  },
+  "uk-channelled-n2214979344": {
+   "nodes": [
+    "n2214979344",
+    "n2214979349",
+    "n6914164837"
+   ],
+   "review": "proposed"
+  },
+  "uk-channelled-n445888409": {
+   "nodes": [
+    "n445886980",
+    "n445886982",
+    "n445887094",
+    "n445888409"
+   ],
+   "review": "proposed"
+  },
+  "uk-channelled-n9282972499": {
+   "nodes": [
+    "n251220271",
+    "n9282972493",
+    "n9282972499"
+   ],
+   "review": "proposed"
+  },
+  "uk-crossroads-n153149452": {
+   "nodes": [
+    "n153149452"
+   ],
+   "review": "proposed"
+  },
+  "uk-crossroads-n248185865": {
+   "nodes": [
+    "n248185865"
+   ],
+   "review": "proposed"
+  },
+  "uk-crossroads-n3058115094": {
+   "nodes": [
+    "n3058115094"
+   ],
+   "review": "proposed"
+  },
+  "uk-crossroads-signals-n1204282836": {
+   "nodes": [
+    "n11209180003",
+    "n1204282836",
+    "n9527368293"
+   ],
+   "review": "proposed"
+  },
+  "uk-crossroads-signals-n1835579475": {
+   "nodes": [
+    "n1835579475",
+    "n199550",
+    "n316991214"
+   ],
+   "review": "proposed"
+  },
+  "uk-crossroads-signals-n654137": {
+   "nodes": [
+    "n2173949240",
+    "n2173949241",
+    "n224764",
+    "n567763227",
+    "n654137",
+    "n71577953",
+    "n7655598972",
+    "n7655598976",
+    "n7655598977",
+    "n8479029656"
+   ],
+   "review": "proposed"
+  },
+  "uk-dual-crossing-n11127064901": {
+   "nodes": [
+    "n11127064901",
+    "n31334624"
+   ],
+   "review": "proposed"
+  },
+  "uk-dual-crossing-n254537": {
+   "nodes": [
+    "n14726558",
+    "n254427",
+    "n254537"
+   ],
+   "review": "proposed"
+  },
+  "uk-dual-crossing-n4347844152": {
+   "nodes": [
+    "n108055",
+    "n4347844152"
+   ],
+   "review": "proposed"
+  },
+  "uk-gyratory-w13239724": {
+   "nodes": [
+    "n1681397617"
+   ],
+   "review": "proposed"
+  },
+  "uk-gyratory-w3444375": {
+   "nodes": [
+    "n216581"
+   ],
+   "review": "proposed"
+  },
+  "uk-mini-roundabout-n130276355": {
+   "nodes": [
+    "n130276355"
+   ],
+   "review": "proposed"
+  },
+  "uk-mini-roundabout-n18126573": {
+   "nodes": [
+    "n18126573"
+   ],
+   "review": "proposed"
+  },
+  "uk-mini-roundabout-n18395278": {
+   "nodes": [
+    "n18395278"
+   ],
+   "review": "proposed"
+  },
+  "uk-mini-roundabout-n31002272": {
+   "nodes": [
+    "n31002272"
+   ],
+   "review": "proposed"
+  },
+  "uk-motorway-diverge-n1588350450": {
+   "nodes": [
+    "n1588350450"
+   ],
+   "review": "proposed"
+  },
+  "uk-motorway-diverge-n1690901702": {
+   "nodes": [
+    "n1690901702"
+   ],
+   "review": "proposed"
+  },
+  "uk-motorway-diverge-n334755": {
+   "nodes": [
+    "n334755"
+   ],
+   "review": "proposed"
+  },
+  "uk-motorway-merge-n11218150": {
+   "nodes": [
+    "n11218150"
+   ],
+   "review": "proposed"
+  },
+  "uk-motorway-merge-n218673": {
+   "nodes": [
+    "n218673"
+   ],
+   "review": "proposed"
+  },
+  "uk-motorway-merge-n31951360": {
+   "nodes": [
+    "n31951360"
+   ],
+   "review": "proposed"
+  },
+  "uk-roundabout-multi-w10241484": {
+   "nodes": [
+    "n1453664823",
+    "n1453689815",
+    "n1453689817",
+    "n1453696670",
+    "n19108833",
+    "n19108835",
+    "n21508973",
+    "n4485186057",
+    "n78326968",
+    "n84880713",
+    "n84881216"
+   ],
+   "review": "proposed"
+  },
+  "uk-roundabout-multi-w27929882": {
+   "nodes": [
+    "n12234511004",
+    "n1235796817",
+    "n2312970597",
+    "n2312970599",
+    "n33118195",
+    "n8581141289"
+   ],
+   "review": "proposed"
+  },
+  "uk-roundabout-multi-w6010002": {
+   "nodes": [
+    "n21311108",
+    "n21311111",
+    "n3228725209",
+    "n3228725211",
+    "n3228725235",
+    "n386246535",
+    "n4541886583"
+   ],
+   "review": "proposed"
+  },
+  "uk-roundabout-single-w4041097": {
+   "nodes": [
+    "n672590",
+    "n672592",
+    "n672594",
+    "n672598"
+   ],
+   "review": "proposed"
+  },
+  "uk-roundabout-single-w439223570": {
+   "nodes": [
+    "n1685565996",
+    "n1838915890",
+    "n1838915900",
+    "n1838915901",
+    "n1838915902",
+    "n2984667496",
+    "n8087766491"
+   ],
+   "review": "proposed"
+  },
+  "uk-roundabout-single-w90038897": {
+   "nodes": [
+    "n1043626323",
+    "n1043626445",
+    "n1043626547",
+    "n408463742"
+   ],
+   "review": "proposed"
+  },
+  "uk-slip-road-n1137181205": {
+   "nodes": [
+    "n10873707900",
+    "n1137181205",
+    "n14726180",
+    "n20973236",
+    "n245152607",
+    "n245152655",
+    "n245153002",
+    "n254756",
+    "n34278534",
+    "n34278576",
+    "n34278580",
+    "n3736286688",
+    "n3736286721",
+    "n3736286724",
+    "n3873260083",
+    "n3873918748",
+    "n3873919802",
+    "n3873931791",
+    "n660508642",
+    "n660508644",
+    "n8117379448"
+   ],
+   "review": "proposed"
+  },
+  "uk-slip-road-n26978138": {
+   "nodes": [
+    "n26978137",
+    "n26978138",
+    "n26978144",
+    "n26978153",
+    "n26978156",
+    "n26978160",
+    "n9010884658",
+    "n9010884659"
+   ],
+   "review": "proposed"
+  },
+  "uk-slip-road-n7699791593": {
+   "nodes": [
+    "n1175528847",
+    "n404698461",
+    "n7699791593"
+   ],
+   "review": "proposed"
+  },
+  "uk-t-junction-n25529938": {
+   "nodes": [
+    "n25529938"
+   ],
+   "review": "proposed"
+  },
+  "uk-t-junction-n444600153": {
+   "nodes": [
+    "n444600153"
+   ],
+   "review": "proposed"
+  },
+  "uk-t-junction-n931776940": {
+   "nodes": [
+    "n931776940"
+   ],
+   "review": "proposed"
+  },
+  "uk-t-junction-signals-n1677070717": {
+   "nodes": [
+    "n1677070710",
+    "n1677070717",
+    "n1677070735",
+    "n1677070736"
+   ],
+   "review": "proposed"
+  },
+  "uk-t-junction-signals-n3247619597": {
+   "nodes": [
+    "n3247619597"
+   ],
+   "review": "proposed"
+  },
+  "uk-t-junction-signals-n610386": {
+   "nodes": [
+    "n581071144",
+    "n610386"
+   ],
+   "review": "proposed"
+  },
+  "uk-y-fork-n36453486": {
+   "nodes": [
+    "n36453486"
+   ],
+   "review": "proposed"
+  },
+  "uk-y-fork-n4654496419": {
+   "nodes": [
+    "n1079986909",
+    "n1247760876",
+    "n1247760948",
+    "n21309749",
+    "n365559388",
+    "n4654496419",
+    "n6111856718",
+    "n6111856719"
+   ],
+   "review": "proposed"
+  },
+  "uk-y-fork-n826287197": {
+   "nodes": [
+    "n130043305",
+    "n130043307",
+    "n130043311",
+    "n130043318",
+    "n130075834",
+    "n3244703290",
+    "n3244703291",
+    "n3244703292",
+    "n7134282404",
+    "n826287183",
+    "n826287197",
+    "n826287212",
+    "n826287277"
+   ],
+   "review": "proposed"
+  },
+  "world-channelled-n10929181322": {
+   "nodes": [
+    "n10929181322",
+    "n271167049",
+    "n271167057",
+    "n28358895",
+    "n28358947"
+   ],
+   "review": "proposed"
+  },
+  "world-crossroads-n427850840": {
+   "nodes": [
+    "n42424773",
+    "n427850840",
+    "n593988920"
+   ],
+   "review": "proposed"
+  },
+  "world-crossroads-signals-n767737648": {
+   "nodes": [
+    "n307350279",
+    "n307350280",
+    "n3213448180",
+    "n767737643",
+    "n767737648",
+    "n777828239",
+    "n777832607",
+    "n777832638",
+    "n777833057",
+    "n777833061"
+   ],
+   "review": "proposed"
+  },
+  "world-dual-crossing-n9920391772": {
+   "nodes": [
+    "n1070474095",
+    "n9920391772",
+    "n9920391773",
+    "n9920391796"
+   ],
+   "review": "proposed"
+  },
+  "world-motorway-diverge-n258298729": {
+   "nodes": [
+    "n258298729"
+   ],
+   "review": "proposed"
+  },
+  "world-motorway-merge-n12045314043": {
+   "nodes": [
+    "n12045314043"
+   ],
+   "review": "proposed"
+  },
+  "world-roundabout-multi-w3188012": {
+   "nodes": [
+    "n15395914",
+    "n15395927",
+    "n1839950362",
+    "n1853588093",
+    "n1858389474",
+    "n26635706",
+    "n2934928783",
+    "n3881588507",
+    "n3881588509",
+    "n6460865522",
+    "n6783120936"
+   ],
+   "review": "proposed"
+  },
+  "world-roundabout-single-w992818925": {
+   "nodes": [
+    "n53129452",
+    "n9172890309",
+    "n9172890310",
+    "n9172890311"
+   ],
+   "review": "proposed"
+  },
+  "world-slip-road-n3999732331": {
+   "nodes": [
+    "n3999732331"
+   ],
+   "review": "proposed"
+  },
+  "world-t-junction-n1863941452": {
+   "nodes": [
+    "n1863941452"
+   ],
+   "review": "proposed"
+  },
+  "world-t-junction-signals-n312941666": {
+   "nodes": [
+    "n1143651407",
+    "n1416830117",
+    "n312941666"
+   ],
+   "review": "proposed"
+  },
+  "world-y-fork-n428702844": {
+   "nodes": [
+    "n428702844"
+   ],
+   "review": "proposed"
+  }
+ }
+}

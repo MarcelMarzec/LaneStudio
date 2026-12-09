@@ -1,0 +1,6956 @@
+{
+ "seed": 20261208,
+ "junctions": [
+  {
+   "id": "audit-hanger-lane-gyratory-london",
+   "name": "Hanger Lane Gyratory, London",
+   "group": "uk",
+   "country": "GB",
+   "type": "gyratory",
+   "source": "audit",
+   "at": [
+    -0.29374,
+    51.53091
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-magic-roundabout-swindon",
+   "name": "Magic Roundabout, Swindon",
+   "group": "uk",
+   "country": "GB",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    -1.77141,
+    51.56285
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-hyde-park-corner-london",
+   "name": "Hyde Park Corner, London",
+   "group": "uk",
+   "country": "GB",
+   "type": "gyratory",
+   "source": "audit",
+   "at": [
+    -0.1515,
+    51.5025
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-elephant-castle-london",
+   "name": "Elephant & Castle, London",
+   "group": "uk",
+   "country": "GB",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    -0.1004,
+    51.4952
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-vauxhall-cross-london",
+   "name": "Vauxhall Cross, London",
+   "group": "uk",
+   "country": "GB",
+   "type": "gyratory",
+   "source": "audit",
+   "at": [
+    -0.1238,
+    51.4861
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-old-street-london",
+   "name": "Old Street, London",
+   "group": "uk",
+   "country": "GB",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    -0.08711,
+    51.5256
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-a4-great-west-road-chiswick",
+   "name": "A4 Great West Road, Chiswick",
+   "group": "uk",
+   "country": "GB",
+   "type": "stretch",
+   "source": "audit",
+   "at": [
+    -0.26,
+    51.4905
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-marble-arch-london",
+   "name": "Marble Arch, London",
+   "group": "uk",
+   "country": "GB",
+   "type": "gyratory",
+   "source": "audit",
+   "at": [
+    -0.15891,
+    51.51318
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-bank-junction-london",
+   "name": "Bank junction, London",
+   "group": "uk",
+   "country": "GB",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    -0.0889,
+    51.5133
+   ],
+   "radius": 150
+  },
+  {
+   "id": "audit-ladywood-birmingham",
+   "name": "Ladywood, Birmingham",
+   "group": "uk",
+   "country": "GB",
+   "type": "stretch",
+   "source": "audit",
+   "at": [
+    -1.92,
+    52.479
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-erdington-birmingham",
+   "name": "Erdington, Birmingham",
+   "group": "uk",
+   "country": "GB",
+   "type": "stretch",
+   "source": "audit",
+   "at": [
+    -1.83951,
+    52.52325
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-hulme-manchester",
+   "name": "Hulme, Manchester",
+   "group": "uk",
+   "country": "GB",
+   "type": "stretch",
+   "source": "audit",
+   "at": [
+    -2.24817,
+    53.46603
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-chiswick-roundabout-london",
+   "name": "Chiswick Roundabout, London",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "audit",
+   "at": [
+    -0.282,
+    51.4916
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-hogarth-roundabout-london",
+   "name": "Hogarth Roundabout, London",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "audit",
+   "at": [
+    -0.25284,
+    51.48701
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-plough-roundabout-hemel-hempstead",
+   "name": "Plough Roundabout, Hemel Hempstead",
+   "group": "uk",
+   "country": "GB",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    -0.47354,
+    51.74594
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-gravelly-hill-interchange-birmingham",
+   "name": "Gravelly Hill Interchange, Birmingham",
+   "group": "uk",
+   "country": "GB",
+   "type": "interchange",
+   "source": "audit",
+   "at": [
+    -1.8625,
+    52.5078
+   ],
+   "radius": 400
+  },
+  {
+   "id": "audit-armley-gyratory-leeds",
+   "name": "Armley Gyratory, Leeds",
+   "group": "uk",
+   "country": "GB",
+   "type": "gyratory",
+   "source": "audit",
+   "at": [
+    -1.568,
+    53.7939
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-temple-circus-bristol",
+   "name": "Temple Circus, Bristol",
+   "group": "uk",
+   "country": "GB",
+   "type": "gyratory",
+   "source": "audit",
+   "at": [
+    -2.5848,
+    51.4502
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-the-plain-oxford",
+   "name": "The Plain, Oxford",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "audit",
+   "at": [
+    -1.2441,
+    51.7501
+   ],
+   "radius": 150
+  },
+  {
+   "id": "audit-park-square-sheffield",
+   "name": "Park Square, Sheffield",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "audit",
+   "at": [
+    -1.4602,
+    53.383
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-seven-dials-brighton",
+   "name": "Seven Dials, Brighton",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "audit",
+   "at": [
+    -0.1475,
+    50.83085
+   ],
+   "radius": 150
+  },
+  {
+   "id": "audit-charing-cross-m8-glasgow",
+   "name": "Charing Cross / M8, Glasgow",
+   "group": "uk",
+   "country": "GB",
+   "type": "interchange",
+   "source": "audit",
+   "at": [
+    -4.269,
+    55.8653
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-haymarket-edinburgh",
+   "name": "Haymarket, Edinburgh",
+   "group": "uk",
+   "country": "GB",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    -3.218,
+    55.9458
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-picardy-place-edinburgh",
+   "name": "Picardy Place, Edinburgh",
+   "group": "uk",
+   "country": "GB",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    -3.18712,
+    55.95635
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-haudagain-roundabout-aberdeen",
+   "name": "Haudagain Roundabout, Aberdeen",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "audit",
+   "at": [
+    -2.14505,
+    57.17305
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-raigmore-interchange-inverness",
+   "name": "Raigmore Interchange, Inverness",
+   "group": "uk",
+   "country": "GB",
+   "type": "interchange",
+   "source": "audit",
+   "at": [
+    -4.19297,
+    57.48142
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-a7-near-sheriffhall",
+   "name": "A7 near Sheriffhall",
+   "group": "uk",
+   "country": "GB",
+   "type": "stretch",
+   "source": "audit",
+   "at": [
+    -3.08,
+    55.902
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-gabalfa-interchange-cardiff",
+   "name": "Gabalfa Interchange, Cardiff",
+   "group": "uk",
+   "country": "GB",
+   "type": "interchange",
+   "source": "audit",
+   "at": [
+    -3.19896,
+    51.50448
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-culverhouse-cross-area-cardiff",
+   "name": "Culverhouse Cross area, Cardiff",
+   "group": "uk",
+   "country": "GB",
+   "type": "stretch",
+   "source": "audit",
+   "at": [
+    -3.258,
+    51.4835
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-kinsale-road-interchange-cork",
+   "name": "Kinsale Road Interchange, Cork",
+   "group": "eu",
+   "country": "IE",
+   "type": "interchange",
+   "source": "audit",
+   "at": [
+    -8.47039,
+    51.87405
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-o-connell-bridge-dublin",
+   "name": "O'Connell Bridge, Dublin",
+   "group": "eu",
+   "country": "IE",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    -6.2591,
+    53.34727
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-broadway-belfast",
+   "name": "Broadway, Belfast",
+   "group": "uk",
+   "country": "GB",
+   "type": "interchange",
+   "source": "audit",
+   "at": [
+    -5.95912,
+    54.58847
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-place-charles-de-gaulle-paris",
+   "name": "Place Charles de Gaulle, Paris",
+   "group": "eu",
+   "country": "FR",
+   "type": "roundabout_multi",
+   "source": "audit",
+   "at": [
+    2.295,
+    48.8738
+   ],
+   "radius": 300
+  },
+  {
+   "id": "audit-place-de-la-concorde-paris",
+   "name": "Place de la Concorde, Paris",
+   "group": "eu",
+   "country": "FR",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    2.32122,
+    48.86557
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-ernst-reuter-platz-berlin",
+   "name": "Ernst-Reuter-Platz, Berlin",
+   "group": "eu",
+   "country": "DE",
+   "type": "roundabout_multi",
+   "source": "audit",
+   "at": [
+    13.3222,
+    52.5127
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-gro-er-stern-berlin",
+   "name": "Großer Stern, Berlin",
+   "group": "eu",
+   "country": "DE",
+   "type": "roundabout_multi",
+   "source": "audit",
+   "at": [
+    13.35011,
+    52.51441
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-karlsplatz-stachus-munich",
+   "name": "Karlsplatz (Stachus), Munich",
+   "group": "eu",
+   "country": "DE",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    11.56567,
+    48.13939
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-piazza-venezia-rome",
+   "name": "Piazza Venezia, Rome",
+   "group": "eu",
+   "country": "IT",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    12.48237,
+    41.89624
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-plaza-de-cibeles-madrid",
+   "name": "Plaza de Cibeles, Madrid",
+   "group": "eu",
+   "country": "ES",
+   "type": "roundabout_multi",
+   "source": "audit",
+   "at": [
+    -3.69255,
+    40.41941
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-place-montgomery-brussels",
+   "name": "Place Montgomery, Brussels",
+   "group": "eu",
+   "country": "BE",
+   "type": "roundabout_multi",
+   "source": "audit",
+   "at": [
+    4.408,
+    50.838
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-schwarzenbergplatz-vienna",
+   "name": "Schwarzenbergplatz, Vienna",
+   "group": "eu",
+   "country": "AT",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    16.3744,
+    48.2009
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-leidseplein-amsterdam",
+   "name": "Leidseplein, Amsterdam",
+   "group": "eu",
+   "country": "NL",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    4.88276,
+    52.36396
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-radhuspladsen-copenhagen",
+   "name": "Rådhuspladsen, Copenhagen",
+   "group": "eu",
+   "country": "DK",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    12.56891,
+    55.67606
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-turbo-roundabout-meppel",
+   "name": "Turbo roundabout, Meppel",
+   "group": "eu",
+   "country": "NL",
+   "type": "roundabout_turbo",
+   "source": "audit",
+   "at": [
+    6.09995,
+    52.6632
+   ],
+   "radius": 120
+  },
+  {
+   "id": "audit-old-swan-liverpool",
+   "name": "Old Swan, Liverpool",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "audit",
+   "at": [
+    -2.9128,
+    53.4133
+   ],
+   "radius": 200
+  },
+  {
+   "id": "audit-hyde-park-corner-cambridge",
+   "name": "Hyde Park Corner, Cambridge",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "audit",
+   "at": [
+    0.12735,
+    52.19932
+   ],
+   "radius": 150
+  },
+  {
+   "id": "audit-red-cow-interchange-dublin",
+   "name": "Red Cow Interchange, Dublin",
+   "group": "eu",
+   "country": "IE",
+   "type": "interchange",
+   "source": "audit",
+   "at": [
+    -6.3696,
+    53.3168
+   ],
+   "radius": 350
+  },
+  {
+   "id": "audit-old-green-interchange-newport",
+   "name": "Old Green Interchange, Newport",
+   "group": "uk",
+   "country": "GB",
+   "type": "interchange",
+   "source": "audit",
+   "at": [
+    -2.99585,
+    51.5901
+   ],
+   "radius": 250
+  },
+  {
+   "id": "audit-kingston-bridge-north-glasgow",
+   "name": "Kingston Bridge north, Glasgow",
+   "group": "uk",
+   "country": "GB",
+   "type": "interchange",
+   "source": "audit",
+   "at": [
+    -4.2702,
+    55.8592
+   ],
+   "radius": 300
+  },
+  {
+   "id": "uk-crossroads-n248185865",
+   "name": "Leicester, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -1.122884,
+    52.631186
+   ],
+   "radius": 120,
+   "seed": "n248185865"
+  },
+  {
+   "id": "uk-crossroads-signals-n1204282836",
+   "name": "Sheffield, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -1.465993,
+    53.38436
+   ],
+   "radius": 150,
+   "seed": "n1204282836"
+  },
+  {
+   "id": "uk-t-junction-n444600153",
+   "name": "Lincoln, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -0.543577,
+    53.232577
+   ],
+   "radius": 120,
+   "seed": "n444600153"
+  },
+  {
+   "id": "uk-t-junction-signals-n610386",
+   "name": "Glasgow, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -4.260003,
+    55.869688
+   ],
+   "radius": 150,
+   "seed": "n610386"
+  },
+  {
+   "id": "uk-y-fork-n826287197",
+   "name": "Newcastle, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -1.623284,
+    54.965655
+   ],
+   "radius": 120,
+   "seed": "n826287197"
+  },
+  {
+   "id": "uk-dual-crossing-n4347844152",
+   "name": "London, Westminster, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -0.140618,
+    51.513148
+   ],
+   "radius": 180,
+   "seed": "n4347844152"
+  },
+  {
+   "id": "uk-channelled-n2214979344",
+   "name": "London, Westminster, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -0.13742,
+    51.505443
+   ],
+   "radius": 180,
+   "seed": "n2214979344"
+  },
+  {
+   "id": "uk-roundabout-single-w439223570",
+   "name": "M60 and M62, Eccles, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -2.355978,
+    53.492002
+   ],
+   "radius": 130,
+   "seed": "w439223570"
+  },
+  {
+   "id": "uk-roundabout-multi-w6010002",
+   "name": "Leeds, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.564791,
+    53.789999
+   ],
+   "radius": 139,
+   "seed": "w6010002"
+  },
+  {
+   "id": "uk-mini-roundabout-n31002272",
+   "name": "Birmingham, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -1.879164,
+    52.475104
+   ],
+   "radius": 100,
+   "seed": "n31002272"
+  },
+  {
+   "id": "uk-gyratory-w3444375",
+   "name": "Bristol, gyratory",
+   "group": "uk",
+   "country": "GB",
+   "type": "gyratory",
+   "source": "sample",
+   "at": [
+    -2.571102,
+    51.458665
+   ],
+   "radius": 199,
+   "seed": "w3444375"
+  },
+  {
+   "id": "uk-motorway-merge-n218673",
+   "name": "M4, Slough, motorway merge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -0.652351,
+    51.51101
+   ],
+   "radius": 250,
+   "seed": "n218673"
+  },
+  {
+   "id": "uk-motorway-diverge-n1588350450",
+   "name": "Newcastle, motorway diverge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    -1.606807,
+    54.973118
+   ],
+   "radius": 250,
+   "seed": "n1588350450"
+  },
+  {
+   "id": "uk-slip-road-n7699791593",
+   "name": "Milton Keynes, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -0.743309,
+    52.028968
+   ],
+   "radius": 150,
+   "seed": "n7699791593"
+  },
+  {
+   "id": "uk-crossroads-n3058115094",
+   "name": "Leeds, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -1.534806,
+    53.807484
+   ],
+   "radius": 120,
+   "seed": "n3058115094"
+  },
+  {
+   "id": "uk-crossroads-signals-n1835579475",
+   "name": "London, Holloway, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.119472,
+    51.557768
+   ],
+   "radius": 150,
+   "seed": "n1835579475"
+  },
+  {
+   "id": "uk-t-junction-n931776940",
+   "name": "Manchester, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -2.230008,
+    53.467612
+   ],
+   "radius": 120,
+   "seed": "n931776940"
+  },
+  {
+   "id": "uk-t-junction-signals-n1677070717",
+   "name": "Liverpool, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -2.985576,
+    53.401643
+   ],
+   "radius": 150,
+   "seed": "n1677070717"
+  },
+  {
+   "id": "uk-y-fork-n4654496419",
+   "name": "Bristol, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -2.590309,
+    51.462058
+   ],
+   "radius": 120,
+   "seed": "n4654496419"
+  },
+  {
+   "id": "uk-dual-crossing-n11127064901",
+   "name": "Manchester, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -2.252037,
+    53.481558
+   ],
+   "radius": 180,
+   "seed": "n11127064901"
+  },
+  {
+   "id": "uk-channelled-n9282972499",
+   "name": "M60 and M62, Eccles, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -2.365679,
+    53.478425
+   ],
+   "radius": 180,
+   "seed": "n9282972499"
+  },
+  {
+   "id": "uk-roundabout-single-w90038897",
+   "name": "Milton Keynes, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -0.754894,
+    52.030976
+   ],
+   "radius": 127,
+   "seed": "w90038897"
+  },
+  {
+   "id": "uk-roundabout-multi-w27929882",
+   "name": "Cardiff, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -3.175028,
+    51.475007
+   ],
+   "radius": 153,
+   "seed": "w27929882"
+  },
+  {
+   "id": "uk-mini-roundabout-n130276355",
+   "name": "London, Croydon, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -0.105339,
+    51.385233
+   ],
+   "radius": 100,
+   "seed": "n130276355"
+  },
+  {
+   "id": "uk-gyratory-w13239724",
+   "name": "Liverpool, gyratory",
+   "group": "uk",
+   "country": "GB",
+   "type": "gyratory",
+   "source": "sample",
+   "at": [
+    -2.964164,
+    53.412616
+   ],
+   "radius": 223,
+   "seed": "w13239724"
+  },
+  {
+   "id": "uk-motorway-merge-n11218150",
+   "name": "Newcastle, motorway merge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -1.605743,
+    54.97718
+   ],
+   "radius": 250,
+   "seed": "n11218150"
+  },
+  {
+   "id": "uk-motorway-diverge-n334755",
+   "name": "M60 and M62, Eccles, motorway diverge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    -2.338442,
+    53.485952
+   ],
+   "radius": 250,
+   "seed": "n334755"
+  },
+  {
+   "id": "uk-slip-road-n26978138",
+   "name": "M25 and M40, Denham, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -0.492783,
+    51.561363
+   ],
+   "radius": 150,
+   "seed": "n26978138"
+  },
+  {
+   "id": "uk-crossroads-n153149452",
+   "name": "Nottingham, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -1.162805,
+    52.949268
+   ],
+   "radius": 120,
+   "seed": "n153149452"
+  },
+  {
+   "id": "uk-crossroads-signals-n654137",
+   "name": "London, Chiswick, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.284998,
+    51.501016
+   ],
+   "radius": 150,
+   "seed": "n654137"
+  },
+  {
+   "id": "uk-t-junction-n25529938",
+   "name": "London, Westminster, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -0.128719,
+    51.514521
+   ],
+   "radius": 120,
+   "seed": "n25529938"
+  },
+  {
+   "id": "uk-t-junction-signals-n3247619597",
+   "name": "London, Westminster, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -0.114388,
+    51.499873
+   ],
+   "radius": 150,
+   "seed": "n3247619597"
+  },
+  {
+   "id": "uk-y-fork-n36453486",
+   "name": "Belfast, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -5.933711,
+    54.587906
+   ],
+   "radius": 120,
+   "seed": "n36453486"
+  },
+  {
+   "id": "uk-dual-crossing-n254537",
+   "name": "Southampton, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -1.400498,
+    50.9123
+   ],
+   "radius": 180,
+   "seed": "n254537"
+  },
+  {
+   "id": "uk-channelled-n445888409",
+   "name": "M25 and M40, Denham, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -0.506229,
+    51.569511
+   ],
+   "radius": 180,
+   "seed": "n445888409"
+  },
+  {
+   "id": "uk-roundabout-single-w4041097",
+   "name": "Birmingham, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -1.910131,
+    52.479927
+   ],
+   "radius": 135,
+   "seed": "w4041097"
+  },
+  {
+   "id": "uk-roundabout-multi-w10241484",
+   "name": "London, Croydon, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -0.096562,
+    51.37129
+   ],
+   "radius": 167,
+   "seed": "w10241484"
+  },
+  {
+   "id": "uk-mini-roundabout-n18126573",
+   "name": "London, Chiswick, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -0.255541,
+    51.496185
+   ],
+   "radius": 100,
+   "seed": "n18126573"
+  },
+  {
+   "id": "uk-motorway-merge-n31951360",
+   "name": "Belfast, motorway merge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -5.922744,
+    54.604027
+   ],
+   "radius": 250,
+   "seed": "n31951360"
+  },
+  {
+   "id": "uk-motorway-diverge-n1690901702",
+   "name": "M25 and M40, Denham, motorway diverge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    -0.507449,
+    51.561775
+   ],
+   "radius": 250,
+   "seed": "n1690901702"
+  },
+  {
+   "id": "uk-slip-road-n1137181205",
+   "name": "Southampton, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -1.397698,
+    50.907565
+   ],
+   "radius": 150,
+   "seed": "n1137181205"
+  },
+  {
+   "id": "uk-crossroads-n822997222",
+   "name": "Newcastle, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -1.628611,
+    54.970247
+   ],
+   "radius": 120,
+   "seed": "n822997222"
+  },
+  {
+   "id": "uk-crossroads-signals-n292987228",
+   "name": "M1, Luton, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.44369,
+    51.888654
+   ],
+   "radius": 150,
+   "seed": "n292987228"
+  },
+  {
+   "id": "uk-t-junction-n2399640313",
+   "name": "Nottingham, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -1.152634,
+    52.941075
+   ],
+   "radius": 120,
+   "seed": "n2399640313"
+  },
+  {
+   "id": "uk-t-junction-signals-n1691253920",
+   "name": "Swindon, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -1.776937,
+    51.552433
+   ],
+   "radius": 150,
+   "seed": "n1691253920"
+  },
+  {
+   "id": "uk-y-fork-n181308263",
+   "name": "Birmingham, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -1.895846,
+    52.477885
+   ],
+   "radius": 120,
+   "seed": "n181308263"
+  },
+  {
+   "id": "uk-dual-crossing-n370123176",
+   "name": "M6 and M5, West Bromwich, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -1.988158,
+    52.530862
+   ],
+   "radius": 180,
+   "seed": "n370123176"
+  },
+  {
+   "id": "uk-channelled-n289667364",
+   "name": "Cardiff, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -3.168133,
+    51.483673
+   ],
+   "radius": 180,
+   "seed": "n289667364"
+  },
+  {
+   "id": "uk-roundabout-single-w26052158",
+   "name": "M4, Slough, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -0.632117,
+    51.511265
+   ],
+   "radius": 130,
+   "seed": "w26052158"
+  },
+  {
+   "id": "uk-roundabout-multi-w836171441",
+   "name": "Lincoln, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -0.549961,
+    53.226392
+   ],
+   "radius": 161,
+   "seed": "w836171441"
+  },
+  {
+   "id": "uk-mini-roundabout-n18395278",
+   "name": "Lincoln, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -0.553787,
+    53.230156
+   ],
+   "radius": 100,
+   "seed": "n18395278"
+  },
+  {
+   "id": "uk-motorway-merge-n21133739",
+   "name": "Leeds, motorway merge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -1.554833,
+    53.801007
+   ],
+   "radius": 250,
+   "seed": "n21133739"
+  },
+  {
+   "id": "uk-motorway-diverge-n3350613",
+   "name": "Manchester, motorway diverge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    -2.238816,
+    53.471436
+   ],
+   "radius": 250,
+   "seed": "n3350613"
+  },
+  {
+   "id": "uk-slip-road-n252528724",
+   "name": "Belfast, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -5.934627,
+    54.606744
+   ],
+   "radius": 150,
+   "seed": "n252528724"
+  },
+  {
+   "id": "uk-crossroads-n27555733",
+   "name": "Glasgow, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -4.244488,
+    55.857986
+   ],
+   "radius": 120,
+   "seed": "n27555733"
+  },
+  {
+   "id": "uk-crossroads-signals-n83719096",
+   "name": "Belfast, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -5.91905,
+    54.600403
+   ],
+   "radius": 150,
+   "seed": "n83719096"
+  },
+  {
+   "id": "uk-t-junction-n31199394",
+   "name": "Glasgow, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -4.238148,
+    55.856725
+   ],
+   "radius": 120,
+   "seed": "n31199394"
+  },
+  {
+   "id": "uk-t-junction-signals-n6018494689",
+   "name": "Bristol, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -2.585998,
+    51.457039
+   ],
+   "radius": 150,
+   "seed": "n6018494689"
+  },
+  {
+   "id": "uk-y-fork-n97920780",
+   "name": "London, Croydon, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -0.098903,
+    51.382125
+   ],
+   "radius": 120,
+   "seed": "n97920780"
+  },
+  {
+   "id": "uk-dual-crossing-n8963666181",
+   "name": "London, Stratford, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -0.009573,
+    51.532232
+   ],
+   "radius": 180,
+   "seed": "n8963666181"
+  },
+  {
+   "id": "uk-channelled-n3411573926",
+   "name": "Milton Keynes, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -0.776695,
+    52.042552
+   ],
+   "radius": 180,
+   "seed": "n3411573926"
+  },
+  {
+   "id": "uk-roundabout-single-w1011560842",
+   "name": "London, Chiswick, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -0.268673,
+    51.491121
+   ],
+   "radius": 125,
+   "seed": "w1011560842"
+  },
+  {
+   "id": "uk-roundabout-multi-w146417955",
+   "name": "M60 and M62, Eccles, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -2.373362,
+    53.47638
+   ],
+   "radius": 155,
+   "seed": "w146417955"
+  },
+  {
+   "id": "uk-mini-roundabout-n311136522",
+   "name": "Liverpool, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -2.993074,
+    53.418109
+   ],
+   "radius": 100,
+   "seed": "n311136522"
+  },
+  {
+   "id": "uk-motorway-merge-n687712",
+   "name": "M4, Slough, motorway merge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -0.654574,
+    51.515674
+   ],
+   "radius": 250,
+   "seed": "n687712"
+  },
+  {
+   "id": "uk-motorway-diverge-n27456222",
+   "name": "Glasgow, motorway diverge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    -4.243971,
+    55.869603
+   ],
+   "radius": 250,
+   "seed": "n27456222"
+  },
+  {
+   "id": "uk-slip-road-n17394360",
+   "name": "Bristol, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -2.576955,
+    51.464749
+   ],
+   "radius": 150,
+   "seed": "n17394360"
+  },
+  {
+   "id": "uk-crossroads-n158733059",
+   "name": "Sheffield, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -1.466556,
+    53.372883
+   ],
+   "radius": 120,
+   "seed": "n158733059"
+  },
+  {
+   "id": "uk-crossroads-signals-n1433628940",
+   "name": "Lincoln, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.533991,
+    53.219379
+   ],
+   "radius": 150,
+   "seed": "n1433628940"
+  },
+  {
+   "id": "uk-t-junction-n8231192738",
+   "name": "M4, Slough, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -0.643138,
+    51.510198
+   ],
+   "radius": 120,
+   "seed": "n8231192738"
+  },
+  {
+   "id": "uk-t-junction-signals-n307755720",
+   "name": "M60 and M62, Eccles, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -2.354839,
+    53.482398
+   ],
+   "radius": 150,
+   "seed": "n307755720"
+  },
+  {
+   "id": "uk-y-fork-n445871683",
+   "name": "M25 and M40, Denham, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -0.498093,
+    51.564419
+   ],
+   "radius": 120,
+   "seed": "n445871683"
+  },
+  {
+   "id": "uk-dual-crossing-n11810577809",
+   "name": "Cardiff, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -3.18387,
+    51.481017
+   ],
+   "radius": 180,
+   "seed": "n11810577809"
+  },
+  {
+   "id": "uk-channelled-n1370118026",
+   "name": "M6 and M5, West Bromwich, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.984677,
+    52.535145
+   ],
+   "radius": 180,
+   "seed": "n1370118026"
+  },
+  {
+   "id": "uk-roundabout-single-w14411516",
+   "name": "Sheffield, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -1.447884,
+    53.387771
+   ],
+   "radius": 131,
+   "seed": "w14411516"
+  },
+  {
+   "id": "uk-roundabout-multi-w95239366",
+   "name": "Nottingham, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.130348,
+    52.946421
+   ],
+   "radius": 161,
+   "seed": "w95239366"
+  },
+  {
+   "id": "uk-mini-roundabout-n20698065",
+   "name": "Southampton, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -1.406262,
+    50.905154
+   ],
+   "radius": 100,
+   "seed": "n20698065"
+  },
+  {
+   "id": "uk-motorway-merge-n21099339",
+   "name": "Leeds, motorway merge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -1.541113,
+    53.803913
+   ],
+   "radius": 250,
+   "seed": "n21099339"
+  },
+  {
+   "id": "uk-motorway-diverge-n358204009",
+   "name": "Leeds, motorway diverge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    -1.53379,
+    53.799897
+   ],
+   "radius": 250,
+   "seed": "n358204009"
+  },
+  {
+   "id": "uk-slip-road-n289667845",
+   "name": "Cardiff, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -3.1672,
+    51.47947
+   ],
+   "radius": 150,
+   "seed": "n289667845"
+  },
+  {
+   "id": "uk-crossroads-n12372855703",
+   "name": "London, Stratford, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -0.019019,
+    51.545247
+   ],
+   "radius": 120,
+   "seed": "n12372855703"
+  },
+  {
+   "id": "uk-crossroads-signals-n36428415",
+   "name": "Nottingham, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -1.14119,
+    52.95371
+   ],
+   "radius": 150,
+   "seed": "n36428415"
+  },
+  {
+   "id": "uk-t-junction-n3357398834",
+   "name": "Newcastle, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -1.609347,
+    54.964256
+   ],
+   "radius": 120,
+   "seed": "n3357398834"
+  },
+  {
+   "id": "uk-t-junction-signals-n6172555366",
+   "name": "Leicester, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -1.134213,
+    52.624305
+   ],
+   "radius": 150,
+   "seed": "n6172555366"
+  },
+  {
+   "id": "uk-y-fork-n2126811765",
+   "name": "London, Holloway, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -0.130733,
+    51.550901
+   ],
+   "radius": 120,
+   "seed": "n2126811765"
+  },
+  {
+   "id": "uk-dual-crossing-n276188953",
+   "name": "M1, Luton, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -0.421719,
+    51.879743
+   ],
+   "radius": 180,
+   "seed": "n276188953"
+  },
+  {
+   "id": "uk-channelled-n250997310",
+   "name": "Newcastle, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.601434,
+    54.964487
+   ],
+   "radius": 180,
+   "seed": "n250997310"
+  },
+  {
+   "id": "uk-roundabout-single-w13950543",
+   "name": "London, Croydon, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -0.086095,
+    51.380341
+   ],
+   "radius": 130,
+   "seed": "w13950543"
+  },
+  {
+   "id": "uk-roundabout-multi-w930978",
+   "name": "Manchester, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -2.222777,
+    53.470207
+   ],
+   "radius": 136,
+   "seed": "w930978"
+  },
+  {
+   "id": "uk-mini-roundabout-n5954247857",
+   "name": "Nottingham, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -1.149178,
+    52.948856
+   ],
+   "radius": 100,
+   "seed": "n5954247857"
+  },
+  {
+   "id": "uk-motorway-merge-n323816",
+   "name": "M60 and M62, Eccles, motorway merge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -2.370453,
+    53.489708
+   ],
+   "radius": 250,
+   "seed": "n323816"
+  },
+  {
+   "id": "uk-motorway-diverge-n3821163139",
+   "name": "Glasgow, motorway diverge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    -4.270233,
+    55.853828
+   ],
+   "radius": 250,
+   "seed": "n3821163139"
+  },
+  {
+   "id": "uk-slip-road-n1632846263",
+   "name": "Leicester, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -1.131659,
+    52.641218
+   ],
+   "radius": 150,
+   "seed": "n1632846263"
+  },
+  {
+   "id": "uk-crossroads-n21391360",
+   "name": "London, Croydon, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -0.086079,
+    51.370123
+   ],
+   "radius": 120,
+   "seed": "n21391360"
+  },
+  {
+   "id": "uk-crossroads-signals-n27229354",
+   "name": "Swindon, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -1.778491,
+    51.565506
+   ],
+   "radius": 150,
+   "seed": "n27229354"
+  },
+  {
+   "id": "uk-t-junction-n30841433",
+   "name": "Leicester, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -1.143303,
+    52.635748
+   ],
+   "radius": 120,
+   "seed": "n30841433"
+  },
+  {
+   "id": "uk-t-junction-signals-n11445328859",
+   "name": "M4, Slough, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -0.637971,
+    51.520673
+   ],
+   "radius": 150,
+   "seed": "n11445328859"
+  },
+  {
+   "id": "uk-y-fork-n664134293",
+   "name": "Leicester, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -1.144857,
+    52.625727
+   ],
+   "radius": 120,
+   "seed": "n664134293"
+  },
+  {
+   "id": "uk-dual-crossing-n143843194",
+   "name": "Glasgow, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -4.248099,
+    55.850384
+   ],
+   "radius": 180,
+   "seed": "n143843194"
+  },
+  {
+   "id": "uk-channelled-n367659395",
+   "name": "Leeds, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.536528,
+    53.789179
+   ],
+   "radius": 180,
+   "seed": "n367659395"
+  },
+  {
+   "id": "uk-roundabout-single-w295854026",
+   "name": "Nottingham, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -1.163116,
+    52.941856
+   ],
+   "radius": 143,
+   "seed": "w295854026"
+  },
+  {
+   "id": "uk-roundabout-multi-w2544354",
+   "name": "Newcastle, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.608758,
+    54.980363
+   ],
+   "radius": 130,
+   "seed": "w2544354"
+  },
+  {
+   "id": "uk-mini-roundabout-n427613216",
+   "name": "Milton Keynes, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -0.769243,
+    52.031715
+   ],
+   "radius": 100,
+   "seed": "n427613216"
+  },
+  {
+   "id": "uk-motorway-merge-n218679",
+   "name": "M4, Slough, motorway merge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -0.661576,
+    51.51167
+   ],
+   "radius": 250,
+   "seed": "n218679"
+  },
+  {
+   "id": "uk-motorway-diverge-n1659250607",
+   "name": "Manchester, motorway diverge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    -2.252162,
+    53.47081
+   ],
+   "radius": 250,
+   "seed": "n1659250607"
+  },
+  {
+   "id": "uk-slip-road-n1736734440",
+   "name": "London, Croydon, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -0.106378,
+    51.367747
+   ],
+   "radius": 150,
+   "seed": "n1736734440"
+  },
+  {
+   "id": "uk-crossroads-n187081685",
+   "name": "Birmingham, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -1.905666,
+    52.48754
+   ],
+   "radius": 120,
+   "seed": "n187081685"
+  },
+  {
+   "id": "uk-crossroads-signals-n32846550",
+   "name": "Liverpool, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -2.974145,
+    53.399234
+   ],
+   "radius": 150,
+   "seed": "n32846550"
+  },
+  {
+   "id": "uk-t-junction-n16075835",
+   "name": "Birmingham, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -1.883631,
+    52.478836
+   ],
+   "radius": 120,
+   "seed": "n16075835"
+  },
+  {
+   "id": "uk-t-junction-signals-n1869211030",
+   "name": "M1, Luton, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -0.430863,
+    51.88658
+   ],
+   "radius": 150,
+   "seed": "n1869211030"
+  },
+  {
+   "id": "uk-y-fork-n10615990",
+   "name": "Edinburgh, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -3.191634,
+    55.945262
+   ],
+   "radius": 120,
+   "seed": "n10615990"
+  },
+  {
+   "id": "uk-dual-crossing-n12780250",
+   "name": "Birmingham, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -1.899923,
+    52.485077
+   ],
+   "radius": 180,
+   "seed": "n12780250"
+  },
+  {
+   "id": "uk-channelled-n1671955672",
+   "name": "Manchester, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -2.246322,
+    53.488451
+   ],
+   "radius": 180,
+   "seed": "n1671955672"
+  },
+  {
+   "id": "uk-roundabout-single-w1481161780",
+   "name": "M6 and M5, West Bromwich, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -2.0033,
+    52.540067
+   ],
+   "radius": 125,
+   "seed": "w1481161780"
+  },
+  {
+   "id": "uk-roundabout-multi-w4401972",
+   "name": "Leicester, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.126417,
+    52.644987
+   ],
+   "radius": 176,
+   "seed": "w4401972"
+  },
+  {
+   "id": "uk-mini-roundabout-n428592784",
+   "name": "M6 and M5, West Bromwich, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -1.975243,
+    52.544862
+   ],
+   "radius": 100,
+   "seed": "n428592784"
+  },
+  {
+   "id": "uk-motorway-merge-n21133756",
+   "name": "Leeds, motorway merge",
+   "group": "uk",
+   "country": "GB",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -1.548559,
+    53.805004
+   ],
+   "radius": 250,
+   "seed": "n21133756"
+  },
+  {
+   "id": "uk-slip-road-n332482",
+   "name": "Liverpool, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -2.987307,
+    53.416298
+   ],
+   "radius": 150,
+   "seed": "n332482"
+  },
+  {
+   "id": "uk-crossroads-n26703451",
+   "name": "Belfast, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -5.93119,
+    54.594108
+   ],
+   "radius": 120,
+   "seed": "n26703451"
+  },
+  {
+   "id": "uk-crossroads-signals-n1752401059",
+   "name": "Manchester, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -2.23017,
+    53.483911
+   ],
+   "radius": 150,
+   "seed": "n1752401059"
+  },
+  {
+   "id": "uk-t-junction-n870917073",
+   "name": "M60 and M62, Eccles, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -2.359666,
+    53.479932
+   ],
+   "radius": 120,
+   "seed": "n870917073"
+  },
+  {
+   "id": "uk-t-junction-signals-n220864",
+   "name": "London, Holloway, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -0.104471,
+    51.564716
+   ],
+   "radius": 150,
+   "seed": "n220864"
+  },
+  {
+   "id": "uk-y-fork-n1624983002",
+   "name": "M6 and M5, West Bromwich, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -1.988651,
+    52.524778
+   ],
+   "radius": 120,
+   "seed": "n1624983002"
+  },
+  {
+   "id": "uk-dual-crossing-n9683624391",
+   "name": "Milton Keynes, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -0.75955,
+    52.040677
+   ],
+   "radius": 180,
+   "seed": "n9683624391"
+  },
+  {
+   "id": "uk-channelled-n2049192070",
+   "name": "Southampton, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.415146,
+    50.906879
+   ],
+   "radius": 180,
+   "seed": "n2049192070"
+  },
+  {
+   "id": "uk-roundabout-single-w130433482",
+   "name": "London, Stratford, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -0.009452,
+    51.537657
+   ],
+   "radius": 134,
+   "seed": "w130433482"
+  },
+  {
+   "id": "uk-roundabout-multi-w670894172",
+   "name": "Liverpool, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -2.982684,
+    53.409449
+   ],
+   "radius": 136,
+   "seed": "w670894172"
+  },
+  {
+   "id": "uk-mini-roundabout-n21355483",
+   "name": "Leeds, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -1.548611,
+    53.788217
+   ],
+   "radius": 100,
+   "seed": "n21355483"
+  },
+  {
+   "id": "uk-slip-road-n32650517",
+   "name": "London, Stratford, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -0.000654,
+    51.53973
+   ],
+   "radius": 150,
+   "seed": "n32650517"
+  },
+  {
+   "id": "uk-crossroads-n455478082",
+   "name": "M6 and M5, West Bromwich, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -1.991014,
+    52.540837
+   ],
+   "radius": 120,
+   "seed": "n455478082"
+  },
+  {
+   "id": "uk-crossroads-signals-n29391051",
+   "name": "Glasgow, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -4.262034,
+    55.864503
+   ],
+   "radius": 150,
+   "seed": "n29391051"
+  },
+  {
+   "id": "uk-t-junction-n248380774",
+   "name": "Cardiff, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -3.185836,
+    51.473852
+   ],
+   "radius": 120,
+   "seed": "n248380774"
+  },
+  {
+   "id": "uk-t-junction-signals-n5637962965",
+   "name": "Belfast, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -5.928028,
+    54.60062
+   ],
+   "radius": 150,
+   "seed": "n5637962965"
+  },
+  {
+   "id": "uk-y-fork-n5475765340",
+   "name": "Milton Keynes, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -0.762337,
+    52.029193
+   ],
+   "radius": 120,
+   "seed": "n5475765340"
+  },
+  {
+   "id": "uk-dual-crossing-n11700208681",
+   "name": "London, Chiswick, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -0.274758,
+    51.492437
+   ],
+   "radius": 180,
+   "seed": "n11700208681"
+  },
+  {
+   "id": "uk-channelled-n7141927380",
+   "name": "London, Chiswick, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -0.288004,
+    51.488816
+   ],
+   "radius": 180,
+   "seed": "n7141927380"
+  },
+  {
+   "id": "uk-roundabout-single-w678493988",
+   "name": "Cardiff, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -3.188864,
+    51.479149
+   ],
+   "radius": 126,
+   "seed": "w678493988"
+  },
+  {
+   "id": "uk-roundabout-multi-w4002321",
+   "name": "Sheffield, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.479126,
+    53.374125
+   ],
+   "radius": 153,
+   "seed": "w4002321"
+  },
+  {
+   "id": "uk-mini-roundabout-n869074974",
+   "name": "M60 and M62, Eccles, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -2.36967,
+    53.493614
+   ],
+   "radius": 100,
+   "seed": "n869074974"
+  },
+  {
+   "id": "uk-slip-road-n1907428388",
+   "name": "Swindon, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -1.762473,
+    51.564252
+   ],
+   "radius": 150,
+   "seed": "n1907428388"
+  },
+  {
+   "id": "uk-crossroads-n31933733",
+   "name": "Cardiff, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -3.19522,
+    51.484697
+   ],
+   "radius": 120,
+   "seed": "n31933733"
+  },
+  {
+   "id": "uk-crossroads-signals-n373878941",
+   "name": "Leicester, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -1.141532,
+    52.644998
+   ],
+   "radius": 150,
+   "seed": "n373878941"
+  },
+  {
+   "id": "uk-t-junction-n213632423",
+   "name": "London, Holloway, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -0.098335,
+    51.552481
+   ],
+   "radius": 120,
+   "seed": "n213632423"
+  },
+  {
+   "id": "uk-t-junction-signals-n9791129",
+   "name": "Leeds, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -1.550701,
+    53.796256
+   ],
+   "radius": 150,
+   "seed": "n9791129"
+  },
+  {
+   "id": "uk-y-fork-n1232588039",
+   "name": "Sheffield, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -1.48073,
+    53.382406
+   ],
+   "radius": 120,
+   "seed": "n1232588039"
+  },
+  {
+   "id": "uk-dual-crossing-n3780522580",
+   "name": "M60 and M62, Eccles, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -2.337927,
+    53.482176
+   ],
+   "radius": 180,
+   "seed": "n3780522580"
+  },
+  {
+   "id": "uk-channelled-n1308153525",
+   "name": "Glasgow, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -4.236677,
+    55.864009
+   ],
+   "radius": 180,
+   "seed": "n1308153525"
+  },
+  {
+   "id": "uk-roundabout-single-w926028937",
+   "name": "Newcastle, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -1.616542,
+    54.981645
+   ],
+   "radius": 131,
+   "seed": "w926028937"
+  },
+  {
+   "id": "uk-roundabout-multi-w56673770",
+   "name": "London, Stratford, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -0.01404,
+    51.529725
+   ],
+   "radius": 150,
+   "seed": "w56673770"
+  },
+  {
+   "id": "uk-mini-roundabout-n637698",
+   "name": "Edinburgh, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -3.191355,
+    55.9509
+   ],
+   "radius": 100,
+   "seed": "n637698"
+  },
+  {
+   "id": "uk-slip-road-n207932",
+   "name": "Birmingham, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -1.891479,
+    52.483189
+   ],
+   "radius": 150,
+   "seed": "n207932"
+  },
+  {
+   "id": "uk-crossroads-n449279189",
+   "name": "Lincoln, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -0.541432,
+    53.24095
+   ],
+   "radius": 120,
+   "seed": "n449279189"
+  },
+  {
+   "id": "uk-crossroads-signals-n11700009949",
+   "name": "London, Croydon, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.096237,
+    51.367218
+   ],
+   "radius": 150,
+   "seed": "n11700009949"
+  },
+  {
+   "id": "uk-t-junction-n1572718359",
+   "name": "Swindon, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -1.782441,
+    51.55491
+   ],
+   "radius": 120,
+   "seed": "n1572718359"
+  },
+  {
+   "id": "uk-t-junction-signals-n610676",
+   "name": "Edinburgh, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -3.212156,
+    55.951745
+   ],
+   "radius": 150,
+   "seed": "n610676"
+  },
+  {
+   "id": "uk-y-fork-n11678979956",
+   "name": "M1, Luton, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -0.418477,
+    51.872052
+   ],
+   "radius": 120,
+   "seed": "n11678979956"
+  },
+  {
+   "id": "uk-dual-crossing-n70897016",
+   "name": "Sheffield, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -1.474519,
+    53.376994
+   ],
+   "radius": 180,
+   "seed": "n70897016"
+  },
+  {
+   "id": "uk-channelled-n14167956323",
+   "name": "London, Stratford, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    0.008671,
+    51.534927
+   ],
+   "radius": 180,
+   "seed": "n14167956323"
+  },
+  {
+   "id": "uk-roundabout-single-w3987526",
+   "name": "Southampton, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -1.406809,
+    50.911287
+   ],
+   "radius": 138,
+   "seed": "w3987526"
+  },
+  {
+   "id": "uk-roundabout-multi-w4239485",
+   "name": "Milton Keynes, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -0.763575,
+    52.044361
+   ],
+   "radius": 146,
+   "seed": "w4239485"
+  },
+  {
+   "id": "uk-mini-roundabout-n24973090",
+   "name": "London, Westminster, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -0.133733,
+    51.496511
+   ],
+   "radius": 100,
+   "seed": "n24973090"
+  },
+  {
+   "id": "uk-slip-road-n317433524",
+   "name": "Leeds, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -1.561401,
+    53.797217
+   ],
+   "radius": 150,
+   "seed": "n317433524"
+  },
+  {
+   "id": "uk-crossroads-n68350384",
+   "name": "London, Chiswick, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -0.254673,
+    51.499809
+   ],
+   "radius": 120,
+   "seed": "n68350384"
+  },
+  {
+   "id": "uk-crossroads-signals-n301688528",
+   "name": "Leeds, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -1.539557,
+    53.796558
+   ],
+   "radius": 150,
+   "seed": "n301688528"
+  },
+  {
+   "id": "uk-t-junction-n99289890",
+   "name": "Liverpool, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -2.990272,
+    53.410799
+   ],
+   "radius": 120,
+   "seed": "n99289890"
+  },
+  {
+   "id": "uk-t-junction-signals-n248938011",
+   "name": "Nottingham, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -1.144975,
+    52.957216
+   ],
+   "radius": 150,
+   "seed": "n248938011"
+  },
+  {
+   "id": "uk-y-fork-n3718421813",
+   "name": "Nottingham, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -1.146681,
+    52.945354
+   ],
+   "radius": 120,
+   "seed": "n3718421813"
+  },
+  {
+   "id": "uk-dual-crossing-n1092850945",
+   "name": "Newcastle, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -1.59707,
+    54.985145
+   ],
+   "radius": 180,
+   "seed": "n1092850945"
+  },
+  {
+   "id": "uk-channelled-n968229883",
+   "name": "Bristol, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -2.591128,
+    51.449367
+   ],
+   "radius": 180,
+   "seed": "n968229883"
+  },
+  {
+   "id": "uk-roundabout-single-w241210144",
+   "name": "Edinburgh, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -3.197262,
+    55.953521
+   ],
+   "radius": 132,
+   "seed": "w241210144"
+  },
+  {
+   "id": "uk-roundabout-multi-w4256531",
+   "name": "London, Westminster, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -0.127652,
+    51.507393
+   ],
+   "radius": 144,
+   "seed": "w4256531"
+  },
+  {
+   "id": "uk-mini-roundabout-n116113384",
+   "name": "London, Stratford, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    0.00489,
+    51.529315
+   ],
+   "radius": 100,
+   "seed": "n116113384"
+  },
+  {
+   "id": "uk-slip-road-n10308772",
+   "name": "Milton Keynes, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -0.777221,
+    52.034611
+   ],
+   "radius": 150,
+   "seed": "n10308772"
+  },
+  {
+   "id": "uk-crossroads-n25878748",
+   "name": "London, Holloway, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -0.131693,
+    51.554865
+   ],
+   "radius": 120,
+   "seed": "n25878748"
+  },
+  {
+   "id": "uk-crossroads-signals-n12725691013",
+   "name": "London, Stratford, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.008121,
+    51.547213
+   ],
+   "radius": 150,
+   "seed": "n12725691013"
+  },
+  {
+   "id": "uk-t-junction-n243498371",
+   "name": "Bristol, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -2.570083,
+    51.464454
+   ],
+   "radius": 120,
+   "seed": "n243498371"
+  },
+  {
+   "id": "uk-t-junction-signals-n4026405165",
+   "name": "Lincoln, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -0.558128,
+    53.220278
+   ],
+   "radius": 150,
+   "seed": "n4026405165"
+  },
+  {
+   "id": "uk-y-fork-n9458239865",
+   "name": "Liverpool, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -2.97376,
+    53.411849
+   ],
+   "radius": 120,
+   "seed": "n9458239865"
+  },
+  {
+   "id": "uk-dual-crossing-n297429153",
+   "name": "Swindon, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -1.788344,
+    51.559264
+   ],
+   "radius": 180,
+   "seed": "n297429153"
+  },
+  {
+   "id": "uk-channelled-n248456824",
+   "name": "Leicester, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.119186,
+    52.639467
+   ],
+   "radius": 180,
+   "seed": "n248456824"
+  },
+  {
+   "id": "uk-roundabout-single-w504124799",
+   "name": "London, Holloway, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -0.108631,
+    51.551231
+   ],
+   "radius": 128,
+   "seed": "w504124799"
+  },
+  {
+   "id": "uk-roundabout-multi-w3715544",
+   "name": "Swindon, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.795923,
+    51.565033
+   ],
+   "radius": 130,
+   "seed": "w3715544"
+  },
+  {
+   "id": "uk-mini-roundabout-n1195419099",
+   "name": "Cardiff, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -3.16878,
+    51.472207
+   ],
+   "radius": 100,
+   "seed": "n1195419099"
+  },
+  {
+   "id": "uk-slip-road-n21032616",
+   "name": "Bristol, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -2.598433,
+    51.452337
+   ],
+   "radius": 150,
+   "seed": "n21032616"
+  },
+  {
+   "id": "uk-crossroads-n995453485",
+   "name": "Milton Keynes, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -0.746521,
+    52.033147
+   ],
+   "radius": 120,
+   "seed": "n995453485"
+  },
+  {
+   "id": "uk-crossroads-signals-n4490388059",
+   "name": "Birmingham, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -1.900422,
+    52.480287
+   ],
+   "radius": 150,
+   "seed": "n4490388059"
+  },
+  {
+   "id": "uk-t-junction-n3015495955",
+   "name": "London, Chiswick, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -0.288055,
+    51.492729
+   ],
+   "radius": 120,
+   "seed": "n3015495955"
+  },
+  {
+   "id": "uk-t-junction-signals-n2314797576",
+   "name": "London, Westminster, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -0.146383,
+    51.496913
+   ],
+   "radius": 150,
+   "seed": "n2314797576"
+  },
+  {
+   "id": "uk-y-fork-n6493488086",
+   "name": "M60 and M62, Eccles, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -2.365432,
+    53.482928
+   ],
+   "radius": 120,
+   "seed": "n6493488086"
+  },
+  {
+   "id": "uk-dual-crossing-n285056965",
+   "name": "M4, Slough, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -0.64533,
+    51.519937
+   ],
+   "radius": 180,
+   "seed": "n285056965"
+  },
+  {
+   "id": "uk-channelled-n571992080",
+   "name": "Birmingham, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.911053,
+    52.470725
+   ],
+   "radius": 180,
+   "seed": "n571992080"
+  },
+  {
+   "id": "uk-roundabout-single-w34699755",
+   "name": "Milton Keynes, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -0.768165,
+    52.048688
+   ],
+   "radius": 128,
+   "seed": "w34699755"
+  },
+  {
+   "id": "uk-roundabout-multi-w5204110",
+   "name": "Nottingham, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.140619,
+    52.949963
+   ],
+   "radius": 147,
+   "seed": "w5204110"
+  },
+  {
+   "id": "uk-mini-roundabout-n344662360",
+   "name": "Glasgow, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -4.253541,
+    55.870721
+   ],
+   "radius": 100,
+   "seed": "n344662360"
+  },
+  {
+   "id": "uk-slip-road-n33116847",
+   "name": "Cardiff, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -3.163489,
+    51.474796
+   ],
+   "radius": 150,
+   "seed": "n33116847"
+  },
+  {
+   "id": "uk-crossroads-n26387258",
+   "name": "Bristol, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -2.605853,
+    51.445188
+   ],
+   "radius": 120,
+   "seed": "n26387258"
+  },
+  {
+   "id": "uk-crossroads-signals-n9683624378",
+   "name": "Milton Keynes, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.764783,
+    52.038254
+   ],
+   "radius": 150,
+   "seed": "n9683624378"
+  },
+  {
+   "id": "uk-t-junction-n1074885145",
+   "name": "Southampton, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -1.402064,
+    50.900297
+   ],
+   "radius": 120,
+   "seed": "n1074885145"
+  },
+  {
+   "id": "uk-t-junction-signals-n354674389",
+   "name": "M6 and M5, West Bromwich, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -1.984311,
+    52.545581
+   ],
+   "radius": 150,
+   "seed": "n354674389"
+  },
+  {
+   "id": "uk-y-fork-n14002470124",
+   "name": "London, Westminster, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -0.125645,
+    51.49718
+   ],
+   "radius": 120,
+   "seed": "n14002470124"
+  },
+  {
+   "id": "uk-dual-crossing-n7560500175",
+   "name": "Manchester, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -2.246093,
+    53.47021
+   ],
+   "radius": 180,
+   "seed": "n7560500175"
+  },
+  {
+   "id": "uk-channelled-n160206323",
+   "name": "Sheffield, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.464698,
+    53.389096
+   ],
+   "radius": 180,
+   "seed": "n160206323"
+  },
+  {
+   "id": "uk-roundabout-single-w18108422",
+   "name": "Birmingham, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -1.91258,
+    52.487004
+   ],
+   "radius": 127,
+   "seed": "w18108422"
+  },
+  {
+   "id": "uk-roundabout-multi-w4088736",
+   "name": "Sheffield, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.472886,
+    53.372887
+   ],
+   "radius": 154,
+   "seed": "w4088736"
+  },
+  {
+   "id": "uk-mini-roundabout-n131985543",
+   "name": "London, Croydon, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -0.092994,
+    51.384299
+   ],
+   "radius": 100,
+   "seed": "n131985543"
+  },
+  {
+   "id": "uk-slip-road-n1304224007",
+   "name": "Sheffield, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -1.480398,
+    53.391035
+   ],
+   "radius": 150,
+   "seed": "n1304224007"
+  },
+  {
+   "id": "uk-crossroads-n107366207",
+   "name": "Liverpool, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -2.970111,
+    53.407321
+   ],
+   "radius": 120,
+   "seed": "n107366207"
+  },
+  {
+   "id": "uk-crossroads-signals-n249451003",
+   "name": "Lincoln, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.529328,
+    53.235256
+   ],
+   "radius": 150,
+   "seed": "n249451003"
+  },
+  {
+   "id": "uk-t-junction-n13881931",
+   "name": "Edinburgh, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -3.185033,
+    55.945947
+   ],
+   "radius": 120,
+   "seed": "n13881931"
+  },
+  {
+   "id": "uk-t-junction-signals-n3823247",
+   "name": "Manchester, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -2.251378,
+    53.475254
+   ],
+   "radius": 150,
+   "seed": "n3823247"
+  },
+  {
+   "id": "uk-y-fork-n1167277824",
+   "name": "London, Stratford, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -0.005172,
+    51.534943
+   ],
+   "radius": 120,
+   "seed": "n1167277824"
+  },
+  {
+   "id": "uk-dual-crossing-n20972774",
+   "name": "Southampton, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -1.411379,
+    50.902612
+   ],
+   "radius": 180,
+   "seed": "n20972774"
+  },
+  {
+   "id": "uk-channelled-n469434143",
+   "name": "London, Holloway, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -0.126607,
+    51.546019
+   ],
+   "radius": 180,
+   "seed": "n469434143"
+  },
+  {
+   "id": "uk-roundabout-single-w766601752",
+   "name": "M4, Slough, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -0.634383,
+    51.514695
+   ],
+   "radius": 131,
+   "seed": "w766601752"
+  },
+  {
+   "id": "uk-roundabout-multi-w4239528",
+   "name": "Milton Keynes, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -0.760546,
+    52.034583
+   ],
+   "radius": 144,
+   "seed": "w4239528"
+  },
+  {
+   "id": "uk-mini-roundabout-n2635150342",
+   "name": "Lincoln, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -0.542799,
+    53.236395
+   ],
+   "radius": 100,
+   "seed": "n2635150342"
+  },
+  {
+   "id": "uk-slip-road-n1335827523",
+   "name": "M6 and M5, West Bromwich, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -1.998218,
+    52.524419
+   ],
+   "radius": 150,
+   "seed": "n1335827523"
+  },
+  {
+   "id": "uk-crossroads-n27184649",
+   "name": "Leicester, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -1.137032,
+    52.628202
+   ],
+   "radius": 120,
+   "seed": "n27184649"
+  },
+  {
+   "id": "uk-crossroads-signals-n252274474",
+   "name": "Nottingham, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -1.150395,
+    52.960965
+   ],
+   "radius": 150,
+   "seed": "n252274474"
+  },
+  {
+   "id": "uk-t-junction-n253154466",
+   "name": "M25 and M40, Denham, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -0.516091,
+    51.578615
+   ],
+   "radius": 120,
+   "seed": "n253154466"
+  },
+  {
+   "id": "uk-t-junction-signals-n301662421",
+   "name": "London, Holloway, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -0.105356,
+    51.547353
+   ],
+   "radius": 150,
+   "seed": "n301662421"
+  },
+  {
+   "id": "uk-y-fork-n4566633602",
+   "name": "Newcastle, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -1.620177,
+    54.973623
+   ],
+   "radius": 120,
+   "seed": "n4566633602"
+  },
+  {
+   "id": "uk-dual-crossing-n24478195",
+   "name": "Liverpool, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -2.9964,
+    53.412062
+   ],
+   "radius": 180,
+   "seed": "n24478195"
+  },
+  {
+   "id": "uk-channelled-n2333392897",
+   "name": "Bristol, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -2.595861,
+    51.445282
+   ],
+   "radius": 180,
+   "seed": "n2333392897"
+  },
+  {
+   "id": "uk-roundabout-single-w35824449",
+   "name": "M1, Luton, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -0.437468,
+    51.874757
+   ],
+   "radius": 141,
+   "seed": "w35824449"
+  },
+  {
+   "id": "uk-roundabout-multi-w4040995",
+   "name": "London, Westminster, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -0.11361,
+    51.504825
+   ],
+   "radius": 157,
+   "seed": "w4040995"
+  },
+  {
+   "id": "uk-mini-roundabout-n31628739",
+   "name": "Liverpool, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -2.982099,
+    53.398405
+   ],
+   "radius": 100,
+   "seed": "n31628739"
+  },
+  {
+   "id": "uk-slip-road-n33496908",
+   "name": "Newcastle, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -1.591785,
+    54.972099
+   ],
+   "radius": 150,
+   "seed": "n33496908"
+  },
+  {
+   "id": "uk-crossroads-n364713632",
+   "name": "Newcastle, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -1.597199,
+    54.981361
+   ],
+   "radius": 120,
+   "seed": "n364713632"
+  },
+  {
+   "id": "uk-crossroads-signals-n59995916",
+   "name": "Liverpool, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -2.992468,
+    53.406619
+   ],
+   "radius": 150,
+   "seed": "n59995916"
+  },
+  {
+   "id": "uk-t-junction-n248807439",
+   "name": "Sheffield, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -1.452811,
+    53.373756
+   ],
+   "radius": 120,
+   "seed": "n248807439"
+  },
+  {
+   "id": "uk-t-junction-signals-n89966142",
+   "name": "Milton Keynes, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -0.748572,
+    52.045215
+   ],
+   "radius": 150,
+   "seed": "n89966142"
+  },
+  {
+   "id": "uk-y-fork-n8435207724",
+   "name": "Birmingham, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -1.893648,
+    52.47194
+   ],
+   "radius": 120,
+   "seed": "n8435207724"
+  },
+  {
+   "id": "uk-dual-crossing-n279752829",
+   "name": "Bristol, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -2.59501,
+    51.456752
+   ],
+   "radius": 180,
+   "seed": "n279752829"
+  },
+  {
+   "id": "uk-channelled-n1632846173",
+   "name": "Leicester, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.136691,
+    52.639091
+   ],
+   "radius": 180,
+   "seed": "n1632846173"
+  },
+  {
+   "id": "uk-roundabout-single-w135872352",
+   "name": "M6 and M5, West Bromwich, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -2.000401,
+    52.54523
+   ],
+   "radius": 134,
+   "seed": "w135872352"
+  },
+  {
+   "id": "uk-roundabout-multi-w131620315",
+   "name": "Birmingham, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.88004,
+    52.483305
+   ],
+   "radius": 140,
+   "seed": "w131620315"
+  },
+  {
+   "id": "uk-mini-roundabout-n1094493384",
+   "name": "Southampton, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -1.391102,
+    50.900799
+   ],
+   "radius": 100,
+   "seed": "n1094493384"
+  },
+  {
+   "id": "uk-slip-road-n2420196683",
+   "name": "Edinburgh, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -3.175006,
+    55.939218
+   ],
+   "radius": 150,
+   "seed": "n2420196683"
+  },
+  {
+   "id": "uk-crossroads-n100878336",
+   "name": "Glasgow, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -4.262299,
+    55.852101
+   ],
+   "radius": 120,
+   "seed": "n100878336"
+  },
+  {
+   "id": "uk-crossroads-signals-n944525188",
+   "name": "Manchester, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -2.235796,
+    53.486313
+   ],
+   "radius": 150,
+   "seed": "n944525188"
+  },
+  {
+   "id": "uk-t-junction-n333622149",
+   "name": "Lincoln, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -0.524392,
+    53.230862
+   ],
+   "radius": 120,
+   "seed": "n333622149"
+  },
+  {
+   "id": "uk-t-junction-signals-n27003394",
+   "name": "Sheffield, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -1.472359,
+    53.382705
+   ],
+   "radius": 150,
+   "seed": "n27003394"
+  },
+  {
+   "id": "uk-y-fork-n8566317149",
+   "name": "Cardiff, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -3.161085,
+    51.479045
+   ],
+   "radius": 120,
+   "seed": "n8566317149"
+  },
+  {
+   "id": "uk-dual-crossing-n1284602000",
+   "name": "Nottingham, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -1.153615,
+    52.945137
+   ],
+   "radius": 180,
+   "seed": "n1284602000"
+  },
+  {
+   "id": "uk-channelled-n275727",
+   "name": "Birmingham, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.878516,
+    52.4707
+   ],
+   "radius": 180,
+   "seed": "n275727"
+  },
+  {
+   "id": "uk-roundabout-single-w704561320",
+   "name": "Swindon, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -1.787448,
+    51.56612
+   ],
+   "radius": 130,
+   "seed": "w704561320"
+  },
+  {
+   "id": "uk-roundabout-multi-w4825851",
+   "name": "Swindon, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -1.768849,
+    51.569062
+   ],
+   "radius": 139,
+   "seed": "w4825851"
+  },
+  {
+   "id": "uk-mini-roundabout-n314450587",
+   "name": "Nottingham, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -1.133545,
+    52.961287
+   ],
+   "radius": 100,
+   "seed": "n314450587"
+  },
+  {
+   "id": "uk-slip-road-n313198781",
+   "name": "Birmingham, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -1.901668,
+    52.475837
+   ],
+   "radius": 150,
+   "seed": "n313198781"
+  },
+  {
+   "id": "uk-crossroads-n130237966",
+   "name": "London, Stratford, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    0.001373,
+    51.546027
+   ],
+   "radius": 120,
+   "seed": "n130237966"
+  },
+  {
+   "id": "uk-crossroads-signals-n198100",
+   "name": "London, Holloway, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.118062,
+    51.546799
+   ],
+   "radius": 150,
+   "seed": "n198100"
+  },
+  {
+   "id": "uk-t-junction-n3346147",
+   "name": "Manchester, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -2.25802,
+    53.477089
+   ],
+   "radius": 120,
+   "seed": "n3346147"
+  },
+  {
+   "id": "uk-t-junction-signals-n348423273",
+   "name": "Nottingham, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -1.165338,
+    52.957723
+   ],
+   "radius": 150,
+   "seed": "n348423273"
+  },
+  {
+   "id": "uk-y-fork-n1647934660",
+   "name": "Glasgow, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -4.256688,
+    55.856191
+   ],
+   "radius": 120,
+   "seed": "n1647934660"
+  },
+  {
+   "id": "uk-dual-crossing-n86114520",
+   "name": "Belfast, dual crossing",
+   "group": "uk",
+   "country": "GB",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -5.941673,
+    54.600152
+   ],
+   "radius": 180,
+   "seed": "n86114520"
+  },
+  {
+   "id": "uk-channelled-n1791423870",
+   "name": "Sheffield, channelled",
+   "group": "uk",
+   "country": "GB",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -1.454693,
+    53.385188
+   ],
+   "radius": 180,
+   "seed": "n1791423870"
+  },
+  {
+   "id": "uk-roundabout-single-w4628741",
+   "name": "Edinburgh, roundabout single",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -3.184728,
+    55.960482
+   ],
+   "radius": 130,
+   "seed": "w4628741"
+  },
+  {
+   "id": "uk-roundabout-multi-w4239530",
+   "name": "Milton Keynes, roundabout multi",
+   "group": "uk",
+   "country": "GB",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -0.744519,
+    52.041673
+   ],
+   "radius": 146,
+   "seed": "w4239530"
+  },
+  {
+   "id": "uk-mini-roundabout-n96158746",
+   "name": "London, Stratford, mini roundabout",
+   "group": "uk",
+   "country": "GB",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -0.002366,
+    51.549307
+   ],
+   "radius": 100,
+   "seed": "n96158746"
+  },
+  {
+   "id": "uk-slip-road-n1676004285",
+   "name": "Manchester, slip road",
+   "group": "uk",
+   "country": "GB",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -2.224747,
+    53.480939
+   ],
+   "radius": 150,
+   "seed": "n1676004285"
+  },
+  {
+   "id": "uk-crossroads-n244661689",
+   "name": "London, Croydon, crossroads",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -0.10422,
+    51.378086
+   ],
+   "radius": 120,
+   "seed": "n244661689"
+  },
+  {
+   "id": "uk-crossroads-signals-n68997358",
+   "name": "London, Chiswick, crossroads signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -0.267277,
+    51.504791
+   ],
+   "radius": 150,
+   "seed": "n68997358"
+  },
+  {
+   "id": "uk-t-junction-n1783172582",
+   "name": "Leicester, t junction",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -1.111626,
+    52.626294
+   ],
+   "radius": 120,
+   "seed": "n1783172582"
+  },
+  {
+   "id": "uk-t-junction-signals-n245441438",
+   "name": "London, Croydon, t junction signals",
+   "group": "uk",
+   "country": "GB",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -0.112827,
+    51.380736
+   ],
+   "radius": 150,
+   "seed": "n245441438"
+  },
+  {
+   "id": "uk-y-fork-n4578031655",
+   "name": "Leicester, y fork",
+   "group": "uk",
+   "country": "GB",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -1.147865,
+    52.630429
+   ],
+   "radius": 120,
+   "seed": "n4578031655"
+  },
+  {
+   "id": "eu-crossroads-n6503253",
+   "name": "Copenhagen, crossroads",
+   "group": "eu",
+   "country": "DK",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    12.585969,
+    55.688869
+   ],
+   "radius": 120,
+   "seed": "n6503253"
+  },
+  {
+   "id": "eu-crossroads-signals-n46424346",
+   "name": "Amsterdam, crossroads signals",
+   "group": "eu",
+   "country": "NL",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    4.89471,
+    52.37964
+   ],
+   "radius": 150,
+   "seed": "n46424346"
+  },
+  {
+   "id": "eu-t-junction-n725249783",
+   "name": "Hamburg, t junction",
+   "group": "eu",
+   "country": "DE",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    9.999317,
+    53.549429
+   ],
+   "radius": 120,
+   "seed": "n725249783"
+  },
+  {
+   "id": "eu-t-junction-signals-n30677596",
+   "name": "Vienna, t junction signals",
+   "group": "eu",
+   "country": "AT",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    16.367894,
+    48.202523
+   ],
+   "radius": 150,
+   "seed": "n30677596"
+  },
+  {
+   "id": "eu-y-fork-n9236561044",
+   "name": "Milan, y fork",
+   "group": "eu",
+   "country": "IT",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    9.190331,
+    45.467166
+   ],
+   "radius": 120,
+   "seed": "n9236561044"
+  },
+  {
+   "id": "eu-dual-crossing-n1349668349",
+   "name": "Berlin, dual crossing",
+   "group": "eu",
+   "country": "DE",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    13.402478,
+    52.51187
+   ],
+   "radius": 180,
+   "seed": "n1349668349"
+  },
+  {
+   "id": "eu-channelled-n334503837",
+   "name": "Brussels, channelled",
+   "group": "eu",
+   "country": "BE",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    4.365745,
+    50.84039
+   ],
+   "radius": 180,
+   "seed": "n334503837"
+  },
+  {
+   "id": "eu-roundabout-single-w356628034",
+   "name": "Milan, roundabout single",
+   "group": "eu",
+   "country": "IT",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    9.193831,
+    45.46357
+   ],
+   "radius": 142,
+   "seed": "w356628034"
+  },
+  {
+   "id": "eu-roundabout-multi-w4002485",
+   "name": "Munich, roundabout multi",
+   "group": "eu",
+   "country": "DE",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    11.56917,
+    48.144702
+   ],
+   "radius": 160,
+   "seed": "w4002485"
+  },
+  {
+   "id": "eu-mini-roundabout-n311674246",
+   "name": "Utrecht, mini roundabout",
+   "group": "eu",
+   "country": "NL",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    5.133051,
+    52.084341
+   ],
+   "radius": 100,
+   "seed": "n311674246"
+  },
+  {
+   "id": "eu-motorway-merge-n46840682",
+   "name": "Zwolle, motorway merge",
+   "group": "eu",
+   "country": "NL",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    6.09117,
+    52.520509
+   ],
+   "radius": 250,
+   "seed": "n46840682"
+  },
+  {
+   "id": "eu-motorway-diverge-n46819874",
+   "name": "Zwolle, motorway diverge",
+   "group": "eu",
+   "country": "NL",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    6.081937,
+    52.516181
+   ],
+   "radius": 250,
+   "seed": "n46819874"
+  },
+  {
+   "id": "eu-slip-road-n3673603282",
+   "name": "Hamburg, slip road",
+   "group": "eu",
+   "country": "DE",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    10.001105,
+    53.555387
+   ],
+   "radius": 150,
+   "seed": "n3673603282"
+  },
+  {
+   "id": "eu-crossroads-n258277649",
+   "name": "Rome, crossroads",
+   "group": "eu",
+   "country": "IT",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    12.498503,
+    41.896908
+   ],
+   "radius": 120,
+   "seed": "n258277649"
+  },
+  {
+   "id": "eu-crossroads-signals-n659696",
+   "name": "Dublin, crossroads signals",
+   "group": "eu",
+   "country": "IE",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -6.268796,
+    53.354752
+   ],
+   "radius": 150,
+   "seed": "n659696"
+  },
+  {
+   "id": "eu-t-junction-n939235315",
+   "name": "Cork, t junction",
+   "group": "eu",
+   "country": "IE",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -8.471225,
+    51.90744
+   ],
+   "radius": 120,
+   "seed": "n939235315"
+  },
+  {
+   "id": "eu-t-junction-signals-n46799469",
+   "name": "Zwolle, t junction signals",
+   "group": "eu",
+   "country": "NL",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    6.086419,
+    52.509939
+   ],
+   "radius": 150,
+   "seed": "n46799469"
+  },
+  {
+   "id": "eu-y-fork-n1200319778",
+   "name": "Cork, y fork",
+   "group": "eu",
+   "country": "IE",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -8.474399,
+    51.903785
+   ],
+   "radius": 120,
+   "seed": "n1200319778"
+  },
+  {
+   "id": "eu-dual-crossing-n8637567268",
+   "name": "Barcelona, dual crossing",
+   "group": "eu",
+   "country": "ES",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    2.182393,
+    41.400093
+   ],
+   "radius": 180,
+   "seed": "n8637567268"
+  },
+  {
+   "id": "eu-channelled-n2383668109",
+   "name": "Dublin, channelled",
+   "group": "eu",
+   "country": "IE",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -6.26547,
+    53.33766
+   ],
+   "radius": 180,
+   "seed": "n2383668109"
+  },
+  {
+   "id": "eu-roundabout-single-w7009137",
+   "name": "Utrecht, roundabout single",
+   "group": "eu",
+   "country": "NL",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    5.120686,
+    52.097506
+   ],
+   "radius": 130,
+   "seed": "w7009137"
+  },
+  {
+   "id": "eu-roundabout-multi-w5312312",
+   "name": "Cork, roundabout multi",
+   "group": "eu",
+   "country": "IE",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -8.458636,
+    51.896988
+   ],
+   "radius": 134,
+   "seed": "w5312312"
+  },
+  {
+   "id": "eu-mini-roundabout-n26079704",
+   "name": "Lyon, mini roundabout",
+   "group": "eu",
+   "country": "FR",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    4.843986,
+    45.75654
+   ],
+   "radius": 100,
+   "seed": "n26079704"
+  },
+  {
+   "id": "eu-slip-road-n1525017081",
+   "name": "Amsterdam, slip road",
+   "group": "eu",
+   "country": "NL",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    4.911072,
+    52.360514
+   ],
+   "radius": 150,
+   "seed": "n1525017081"
+  },
+  {
+   "id": "eu-crossroads-n26161117",
+   "name": "Dublin, crossroads",
+   "group": "eu",
+   "country": "IE",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -6.254493,
+    53.353341
+   ],
+   "radius": 120,
+   "seed": "n26161117"
+  },
+  {
+   "id": "eu-crossroads-signals-n26400941",
+   "name": "Paris, crossroads signals",
+   "group": "eu",
+   "country": "FR",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    2.358762,
+    48.858684
+   ],
+   "radius": 150,
+   "seed": "n26400941"
+  },
+  {
+   "id": "eu-t-junction-n622103511",
+   "name": "Madrid, t junction",
+   "group": "eu",
+   "country": "ES",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -3.707376,
+    40.409908
+   ],
+   "radius": 120,
+   "seed": "n622103511"
+  },
+  {
+   "id": "eu-t-junction-signals-n15643098",
+   "name": "Paris, t junction signals",
+   "group": "eu",
+   "country": "FR",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    2.337363,
+    48.866641
+   ],
+   "radius": 150,
+   "seed": "n15643098"
+  },
+  {
+   "id": "eu-y-fork-n2116041872",
+   "name": "Rome, y fork",
+   "group": "eu",
+   "country": "IT",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    12.493877,
+    41.904557
+   ],
+   "radius": 120,
+   "seed": "n2116041872"
+  },
+  {
+   "id": "eu-dual-crossing-n367505",
+   "name": "Paris, dual crossing",
+   "group": "eu",
+   "country": "FR",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    2.340295,
+    48.852103
+   ],
+   "radius": 180,
+   "seed": "n367505"
+  },
+  {
+   "id": "eu-channelled-n5258212049",
+   "name": "Hamburg, channelled",
+   "group": "eu",
+   "country": "DE",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    10.00671,
+    53.550289
+   ],
+   "radius": 180,
+   "seed": "n5258212049"
+  },
+  {
+   "id": "eu-roundabout-single-w62170303",
+   "name": "Lyon, roundabout single",
+   "group": "eu",
+   "country": "FR",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    4.829803,
+    45.749328
+   ],
+   "radius": 124,
+   "seed": "w62170303"
+  },
+  {
+   "id": "eu-roundabout-multi-w7371802",
+   "name": "Amsterdam, roundabout multi",
+   "group": "eu",
+   "country": "NL",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    4.890926,
+    52.359273
+   ],
+   "radius": 160,
+   "seed": "w7371802"
+  },
+  {
+   "id": "eu-mini-roundabout-n278313085",
+   "name": "Dublin, mini roundabout",
+   "group": "eu",
+   "country": "IE",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    -6.278562,
+    53.334693
+   ],
+   "radius": 100,
+   "seed": "n278313085"
+  },
+  {
+   "id": "eu-slip-road-n315112276",
+   "name": "Rome, slip road",
+   "group": "eu",
+   "country": "IT",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    12.503698,
+    41.908174
+   ],
+   "radius": 150,
+   "seed": "n315112276"
+  },
+  {
+   "id": "eu-crossroads-n46405764",
+   "name": "Amsterdam, crossroads",
+   "group": "eu",
+   "country": "NL",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    4.88272,
+    52.375711
+   ],
+   "radius": 120,
+   "seed": "n46405764"
+  },
+  {
+   "id": "eu-crossroads-signals-n16738072",
+   "name": "Hamburg, crossroads signals",
+   "group": "eu",
+   "country": "DE",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    9.990861,
+    53.560542
+   ],
+   "radius": 150,
+   "seed": "n16738072"
+  },
+  {
+   "id": "eu-t-junction-n47147269",
+   "name": "Lyon, t junction",
+   "group": "eu",
+   "country": "FR",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    4.830334,
+    45.759492
+   ],
+   "radius": 120,
+   "seed": "n47147269"
+  },
+  {
+   "id": "eu-t-junction-signals-n12842943292",
+   "name": "Utrecht, t junction signals",
+   "group": "eu",
+   "country": "NL",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    5.113033,
+    52.096696
+   ],
+   "radius": 150,
+   "seed": "n12842943292"
+  },
+  {
+   "id": "eu-y-fork-n46370309",
+   "name": "Amsterdam, y fork",
+   "group": "eu",
+   "country": "NL",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    4.903804,
+    52.368322
+   ],
+   "radius": 120,
+   "seed": "n46370309"
+  },
+  {
+   "id": "eu-dual-crossing-n1077566436",
+   "name": "Munich, dual crossing",
+   "group": "eu",
+   "country": "DE",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    11.55733,
+    48.150362
+   ],
+   "radius": 180,
+   "seed": "n1077566436"
+  },
+  {
+   "id": "eu-channelled-n706331",
+   "name": "Copenhagen, channelled",
+   "group": "eu",
+   "country": "DK",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    12.561726,
+    55.680613
+   ],
+   "radius": 180,
+   "seed": "n706331"
+  },
+  {
+   "id": "eu-roundabout-single-w10647493",
+   "name": "Copenhagen, roundabout single",
+   "group": "eu",
+   "country": "DK",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    12.561645,
+    55.670811
+   ],
+   "radius": 135,
+   "seed": "w10647493"
+  },
+  {
+   "id": "eu-roundabout-multi-w10516167",
+   "name": "Milan, roundabout multi",
+   "group": "eu",
+   "country": "IT",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    9.18227,
+    45.468244
+   ],
+   "radius": 153,
+   "seed": "w10516167"
+  },
+  {
+   "id": "eu-mini-roundabout-n12879736322",
+   "name": "Milan, mini roundabout",
+   "group": "eu",
+   "country": "IT",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    9.198353,
+    45.465821
+   ],
+   "radius": 100,
+   "seed": "n12879736322"
+  },
+  {
+   "id": "eu-slip-road-n20982472",
+   "name": "Munich, slip road",
+   "group": "eu",
+   "country": "DE",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    11.584265,
+    48.143795
+   ],
+   "radius": 150,
+   "seed": "n20982472"
+  },
+  {
+   "id": "eu-crossroads-n283039344",
+   "name": "Berlin, crossroads",
+   "group": "eu",
+   "country": "DE",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    13.393028,
+    52.514999
+   ],
+   "radius": 120,
+   "seed": "n283039344"
+  },
+  {
+   "id": "eu-crossroads-signals-n26746678",
+   "name": "Berlin, crossroads signals",
+   "group": "eu",
+   "country": "DE",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    13.376159,
+    52.501604
+   ],
+   "radius": 150,
+   "seed": "n26746678"
+  },
+  {
+   "id": "eu-t-junction-n253708869",
+   "name": "Rome, t junction",
+   "group": "eu",
+   "country": "IT",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    12.51668,
+    41.896854
+   ],
+   "radius": 120,
+   "seed": "n253708869"
+  },
+  {
+   "id": "eu-t-junction-signals-n46409003",
+   "name": "Amsterdam, t junction signals",
+   "group": "eu",
+   "country": "NL",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    4.90276,
+    52.376328
+   ],
+   "radius": 150,
+   "seed": "n46409003"
+  },
+  {
+   "id": "eu-y-fork-n1034922644",
+   "name": "Lyon, y fork",
+   "group": "eu",
+   "country": "FR",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    4.831624,
+    45.768153
+   ],
+   "radius": 120,
+   "seed": "n1034922644"
+  },
+  {
+   "id": "eu-dual-crossing-n995185681",
+   "name": "Copenhagen, dual crossing",
+   "group": "eu",
+   "country": "DK",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    12.57031,
+    55.669603
+   ],
+   "radius": 180,
+   "seed": "n995185681"
+  },
+  {
+   "id": "eu-channelled-n126800097",
+   "name": "Barcelona, channelled",
+   "group": "eu",
+   "country": "ES",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    2.177885,
+    41.393053
+   ],
+   "radius": 180,
+   "seed": "n126800097"
+  },
+  {
+   "id": "eu-roundabout-single-w143577374",
+   "name": "Rome, roundabout single",
+   "group": "eu",
+   "country": "IT",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    12.513113,
+    41.910549
+   ],
+   "radius": 135,
+   "seed": "w143577374"
+  },
+  {
+   "id": "eu-roundabout-multi-w160685898",
+   "name": "Madrid, roundabout multi",
+   "group": "eu",
+   "country": "ES",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -3.688711,
+    40.40967
+   ],
+   "radius": 131,
+   "seed": "w160685898"
+  },
+  {
+   "id": "eu-mini-roundabout-n45210320",
+   "name": "Utrecht, mini roundabout",
+   "group": "eu",
+   "country": "NL",
+   "type": "mini_roundabout",
+   "source": "sample",
+   "at": [
+    5.129018,
+    52.092061
+   ],
+   "radius": 100,
+   "seed": "n45210320"
+  },
+  {
+   "id": "eu-slip-road-n109728421",
+   "name": "Brussels, slip road",
+   "group": "eu",
+   "country": "BE",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    4.362768,
+    50.854233
+   ],
+   "radius": 150,
+   "seed": "n109728421"
+  },
+  {
+   "id": "eu-crossroads-n135704777",
+   "name": "Brussels, crossroads",
+   "group": "eu",
+   "country": "BE",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    4.376248,
+    50.854024
+   ],
+   "radius": 120,
+   "seed": "n135704777"
+  },
+  {
+   "id": "eu-crossroads-signals-n26054497",
+   "name": "Lyon, crossroads signals",
+   "group": "eu",
+   "country": "FR",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    4.842106,
+    45.761363
+   ],
+   "radius": 150,
+   "seed": "n26054497"
+  },
+  {
+   "id": "eu-t-junction-n139180468",
+   "name": "Brussels, t junction",
+   "group": "eu",
+   "country": "BE",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    4.377254,
+    50.842802
+   ],
+   "radius": 120,
+   "seed": "n139180468"
+  },
+  {
+   "id": "eu-t-junction-signals-n5827681952",
+   "name": "Lyon, t junction signals",
+   "group": "eu",
+   "country": "FR",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    4.850102,
+    45.770073
+   ],
+   "radius": 150,
+   "seed": "n5827681952"
+  },
+  {
+   "id": "eu-y-fork-n46798572",
+   "name": "Zwolle, y fork",
+   "group": "eu",
+   "country": "NL",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    6.073906,
+    52.510733
+   ],
+   "radius": 120,
+   "seed": "n46798572"
+  },
+  {
+   "id": "eu-dual-crossing-n3912981165",
+   "name": "Madrid, dual crossing",
+   "group": "eu",
+   "country": "ES",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -3.713908,
+    40.411812
+   ],
+   "radius": 180,
+   "seed": "n3912981165"
+  },
+  {
+   "id": "eu-channelled-n315132702",
+   "name": "Rome, channelled",
+   "group": "eu",
+   "country": "IT",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    12.495818,
+    41.911048
+   ],
+   "radius": 180,
+   "seed": "n315132702"
+  },
+  {
+   "id": "eu-roundabout-single-w129211857",
+   "name": "Dublin, roundabout single",
+   "group": "eu",
+   "country": "IE",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -6.279442,
+    53.340282
+   ],
+   "radius": 127,
+   "seed": "w129211857"
+  },
+  {
+   "id": "eu-roundabout-multi-w443767346",
+   "name": "Brussels, roundabout multi",
+   "group": "eu",
+   "country": "BE",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    4.345833,
+    50.842801
+   ],
+   "radius": 135,
+   "seed": "w443767346"
+  },
+  {
+   "id": "eu-slip-road-n3053342333",
+   "name": "Barcelona, slip road",
+   "group": "eu",
+   "country": "ES",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    2.159362,
+    41.39684
+   ],
+   "radius": 150,
+   "seed": "n3053342333"
+  },
+  {
+   "id": "eu-crossroads-n94141548",
+   "name": "Paris, crossroads",
+   "group": "eu",
+   "country": "FR",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    2.364385,
+    48.869147
+   ],
+   "radius": 120,
+   "seed": "n94141548"
+  },
+  {
+   "id": "eu-crossroads-signals-n1116982210",
+   "name": "Cork, crossroads signals",
+   "group": "eu",
+   "country": "IE",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -8.462461,
+    51.892048
+   ],
+   "radius": 150,
+   "seed": "n1116982210"
+  },
+  {
+   "id": "eu-t-junction-n6879592251",
+   "name": "Zwolle, t junction",
+   "group": "eu",
+   "country": "NL",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    6.099831,
+    52.519523
+   ],
+   "radius": 120,
+   "seed": "n6879592251"
+  },
+  {
+   "id": "eu-t-junction-signals-n8089417",
+   "name": "Copenhagen, t junction signals",
+   "group": "eu",
+   "country": "DK",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    12.582007,
+    55.675951
+   ],
+   "radius": 150,
+   "seed": "n8089417"
+  },
+  {
+   "id": "eu-y-fork-n60211305",
+   "name": "Vienna, y fork",
+   "group": "eu",
+   "country": "AT",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    16.387647,
+    48.214724
+   ],
+   "radius": 120,
+   "seed": "n60211305"
+  },
+  {
+   "id": "eu-dual-crossing-n1514301836",
+   "name": "Cork, dual crossing",
+   "group": "eu",
+   "country": "IE",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -8.48402,
+    51.896655
+   ],
+   "radius": 180,
+   "seed": "n1514301836"
+  },
+  {
+   "id": "eu-channelled-n3126497404",
+   "name": "Munich, channelled",
+   "group": "eu",
+   "country": "DE",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    11.584335,
+    48.137682
+   ],
+   "radius": 180,
+   "seed": "n3126497404"
+  },
+  {
+   "id": "eu-roundabout-single-w1460791977",
+   "name": "Zwolle, roundabout single",
+   "group": "eu",
+   "country": "NL",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    6.102269,
+    52.509135
+   ],
+   "radius": 133,
+   "seed": "w1460791977"
+  },
+  {
+   "id": "eu-roundabout-multi-w4363472",
+   "name": "Madrid, roundabout multi",
+   "group": "eu",
+   "country": "ES",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -3.69416,
+    40.415249
+   ],
+   "radius": 145,
+   "seed": "w4363472"
+  },
+  {
+   "id": "eu-slip-road-n247701759",
+   "name": "Rome, slip road",
+   "group": "eu",
+   "country": "IT",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    12.488324,
+    41.909819
+   ],
+   "radius": 150,
+   "seed": "n247701759"
+  },
+  {
+   "id": "eu-crossroads-n1508604393",
+   "name": "Hamburg, crossroads",
+   "group": "eu",
+   "country": "DE",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    10.009767,
+    53.553635
+   ],
+   "radius": 120,
+   "seed": "n1508604393"
+  },
+  {
+   "id": "eu-crossroads-signals-n7785429",
+   "name": "Utrecht, crossroads signals",
+   "group": "eu",
+   "country": "NL",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    5.104264,
+    52.090593
+   ],
+   "radius": 150,
+   "seed": "n7785429"
+  },
+  {
+   "id": "eu-t-junction-n45230869",
+   "name": "Utrecht, t junction",
+   "group": "eu",
+   "country": "NL",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    5.134287,
+    52.09722
+   ],
+   "radius": 120,
+   "seed": "n45230869"
+  },
+  {
+   "id": "eu-t-junction-signals-n1505363661",
+   "name": "Cork, t junction signals",
+   "group": "eu",
+   "country": "IE",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -8.465882,
+    51.887121
+   ],
+   "radius": 150,
+   "seed": "n1505363661"
+  },
+  {
+   "id": "eu-y-fork-n1311770050",
+   "name": "Barcelona, y fork",
+   "group": "eu",
+   "country": "ES",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    2.167899,
+    41.389741
+   ],
+   "radius": 120,
+   "seed": "n1311770050"
+  },
+  {
+   "id": "eu-dual-crossing-n829528480",
+   "name": "Lyon, dual crossing",
+   "group": "eu",
+   "country": "FR",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    4.833761,
+    45.752845
+   ],
+   "radius": 180,
+   "seed": "n829528480"
+  },
+  {
+   "id": "eu-channelled-n21226789",
+   "name": "Milan, channelled",
+   "group": "eu",
+   "country": "IT",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    9.202991,
+    45.454934
+   ],
+   "radius": 180,
+   "seed": "n21226789"
+  },
+  {
+   "id": "eu-roundabout-single-w30335683",
+   "name": "Brussels, roundabout single",
+   "group": "eu",
+   "country": "BE",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    4.367485,
+    50.851318
+   ],
+   "radius": 151,
+   "seed": "w30335683"
+  },
+  {
+   "id": "eu-roundabout-multi-w8295103",
+   "name": "Brussels, roundabout multi",
+   "group": "eu",
+   "country": "BE",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    4.357655,
+    50.860846
+   ],
+   "radius": 144,
+   "seed": "w8295103"
+  },
+  {
+   "id": "eu-slip-road-n69759897",
+   "name": "Vienna, slip road",
+   "group": "eu",
+   "country": "AT",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    16.382938,
+    48.211572
+   ],
+   "radius": 150,
+   "seed": "n69759897"
+  },
+  {
+   "id": "eu-crossroads-n59985862",
+   "name": "Vienna, crossroads",
+   "group": "eu",
+   "country": "AT",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    16.38081,
+    48.217968
+   ],
+   "radius": 120,
+   "seed": "n59985862"
+  },
+  {
+   "id": "eu-crossroads-signals-n122569229",
+   "name": "Rome, crossroads signals",
+   "group": "eu",
+   "country": "IT",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    12.500894,
+    41.903492
+   ],
+   "radius": 150,
+   "seed": "n122569229"
+  },
+  {
+   "id": "eu-t-junction-n6171409045",
+   "name": "Berlin, t junction",
+   "group": "eu",
+   "country": "DE",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    13.399081,
+    52.508174
+   ],
+   "radius": 120,
+   "seed": "n6171409045"
+  },
+  {
+   "id": "eu-t-junction-signals-n21531316",
+   "name": "Munich, t junction signals",
+   "group": "eu",
+   "country": "DE",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    11.555507,
+    48.132314
+   ],
+   "radius": 150,
+   "seed": "n21531316"
+  },
+  {
+   "id": "eu-y-fork-n1574285207",
+   "name": "Dublin, y fork",
+   "group": "eu",
+   "country": "IE",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -6.275872,
+    53.343787
+   ],
+   "radius": 120,
+   "seed": "n1574285207"
+  },
+  {
+   "id": "eu-dual-crossing-n32335267",
+   "name": "Dublin, dual crossing",
+   "group": "eu",
+   "country": "IE",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -6.248312,
+    53.336274
+   ],
+   "radius": 180,
+   "seed": "n32335267"
+  },
+  {
+   "id": "eu-channelled-n11368027200",
+   "name": "Paris, channelled",
+   "group": "eu",
+   "country": "FR",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    2.361376,
+    48.851655
+   ],
+   "radius": 180,
+   "seed": "n11368027200"
+  },
+  {
+   "id": "eu-roundabout-single-w1370800822",
+   "name": "Amsterdam, roundabout single",
+   "group": "eu",
+   "country": "NL",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    4.909948,
+    52.377262
+   ],
+   "radius": 130,
+   "seed": "w1370800822"
+  },
+  {
+   "id": "eu-roundabout-multi-w23764151",
+   "name": "Rome, roundabout multi",
+   "group": "eu",
+   "country": "IT",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    12.512273,
+    41.901091
+   ],
+   "radius": 135,
+   "seed": "w23764151"
+  },
+  {
+   "id": "eu-slip-road-n1311619424",
+   "name": "Barcelona, slip road",
+   "group": "eu",
+   "country": "ES",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    2.166515,
+    41.398334
+   ],
+   "radius": 150,
+   "seed": "n1311619424"
+  },
+  {
+   "id": "eu-crossroads-n30227193",
+   "name": "Barcelona, crossroads",
+   "group": "eu",
+   "country": "ES",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    2.164937,
+    41.383326
+   ],
+   "radius": 120,
+   "seed": "n30227193"
+  },
+  {
+   "id": "eu-crossroads-signals-n141886481",
+   "name": "Madrid, crossroads signals",
+   "group": "eu",
+   "country": "ES",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -3.696436,
+    40.429716
+   ],
+   "radius": 150,
+   "seed": "n141886481"
+  },
+  {
+   "id": "eu-t-junction-n1400723037",
+   "name": "Barcelona, t junction",
+   "group": "eu",
+   "country": "ES",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    2.173301,
+    41.381307
+   ],
+   "radius": 120,
+   "seed": "n1400723037"
+  },
+  {
+   "id": "eu-t-junction-signals-n17431248",
+   "name": "Brussels, t junction signals",
+   "group": "eu",
+   "country": "BE",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    4.353186,
+    50.844667
+   ],
+   "radius": 150,
+   "seed": "n17431248"
+  },
+  {
+   "id": "eu-y-fork-n117215439",
+   "name": "Brussels, y fork",
+   "group": "eu",
+   "country": "BE",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    4.344717,
+    50.856529
+   ],
+   "radius": 120,
+   "seed": "n117215439"
+  },
+  {
+   "id": "eu-dual-crossing-n4889789472",
+   "name": "Milan, dual crossing",
+   "group": "eu",
+   "country": "IT",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    9.195056,
+    45.472459
+   ],
+   "radius": 180,
+   "seed": "n4889789472"
+  },
+  {
+   "id": "eu-channelled-n1711812123",
+   "name": "Berlin, channelled",
+   "group": "eu",
+   "country": "DE",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    13.376843,
+    52.510767
+   ],
+   "radius": 180,
+   "seed": "n1711812123"
+  },
+  {
+   "id": "eu-roundabout-single-w342760499",
+   "name": "Vienna, roundabout single",
+   "group": "eu",
+   "country": "AT",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    16.372862,
+    48.211968
+   ],
+   "radius": 126,
+   "seed": "w342760499"
+  },
+  {
+   "id": "eu-roundabout-multi-w33580888",
+   "name": "Madrid, roundabout multi",
+   "group": "eu",
+   "country": "ES",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    -3.705801,
+    40.429596
+   ],
+   "radius": 151,
+   "seed": "w33580888"
+  },
+  {
+   "id": "eu-slip-road-n3671886411",
+   "name": "Dublin, slip road",
+   "group": "eu",
+   "country": "IE",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -6.249625,
+    53.344187
+   ],
+   "radius": 150,
+   "seed": "n3671886411"
+  },
+  {
+   "id": "eu-crossroads-n46771594",
+   "name": "Zwolle, crossroads",
+   "group": "eu",
+   "country": "NL",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    6.107018,
+    52.500799
+   ],
+   "radius": 120,
+   "seed": "n46771594"
+  },
+  {
+   "id": "eu-crossroads-signals-n298497231",
+   "name": "Copenhagen, crossroads signals",
+   "group": "eu",
+   "country": "DK",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    12.571934,
+    55.691099
+   ],
+   "radius": 150,
+   "seed": "n298497231"
+  },
+  {
+   "id": "eu-t-junction-n676821317",
+   "name": "Paris, t junction",
+   "group": "eu",
+   "country": "FR",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    2.345092,
+    48.858222
+   ],
+   "radius": 120,
+   "seed": "n676821317"
+  },
+  {
+   "id": "eu-t-junction-signals-n1348697004",
+   "name": "Berlin, t junction signals",
+   "group": "eu",
+   "country": "DE",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    13.376834,
+    52.517758
+   ],
+   "radius": 150,
+   "seed": "n1348697004"
+  },
+  {
+   "id": "eu-y-fork-n4164984624",
+   "name": "Berlin, y fork",
+   "group": "eu",
+   "country": "DE",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    13.390757,
+    52.505153
+   ],
+   "radius": 120,
+   "seed": "n4164984624"
+  },
+  {
+   "id": "eu-dual-crossing-n45248999",
+   "name": "Utrecht, dual crossing",
+   "group": "eu",
+   "country": "NL",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    5.108115,
+    52.101733
+   ],
+   "radius": 180,
+   "seed": "n45248999"
+  },
+  {
+   "id": "eu-channelled-n956431807",
+   "name": "Amsterdam, channelled",
+   "group": "eu",
+   "country": "NL",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    4.91115,
+    52.371685
+   ],
+   "radius": 180,
+   "seed": "n956431807"
+  },
+  {
+   "id": "eu-roundabout-single-w3810307",
+   "name": "Munich, roundabout single",
+   "group": "eu",
+   "country": "DE",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    11.576022,
+    48.1317
+   ],
+   "radius": 148,
+   "seed": "w3810307"
+  },
+  {
+   "id": "eu-slip-road-n1330937536",
+   "name": "Copenhagen, slip road",
+   "group": "eu",
+   "country": "DK",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    12.577271,
+    55.686915
+   ],
+   "radius": 150,
+   "seed": "n1330937536"
+  },
+  {
+   "id": "eu-crossroads-n25906392",
+   "name": "Madrid, crossroads",
+   "group": "eu",
+   "country": "ES",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -3.698133,
+    40.419752
+   ],
+   "radius": 120,
+   "seed": "n25906392"
+  },
+  {
+   "id": "eu-crossroads-signals-n618702499",
+   "name": "Munich, crossroads signals",
+   "group": "eu",
+   "country": "DE",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    11.564095,
+    48.146361
+   ],
+   "radius": 150,
+   "seed": "n618702499"
+  },
+  {
+   "id": "eu-t-junction-n3054154671",
+   "name": "Amsterdam, t junction",
+   "group": "eu",
+   "country": "NL",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    4.902744,
+    52.359977
+   ],
+   "radius": 120,
+   "seed": "n3054154671"
+  },
+  {
+   "id": "eu-t-junction-signals-n4314126185",
+   "name": "Zwolle, t junction signals",
+   "group": "eu",
+   "country": "NL",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    6.077186,
+    52.505273
+   ],
+   "radius": 150,
+   "seed": "n4314126185"
+  },
+  {
+   "id": "eu-y-fork-n12546607809",
+   "name": "Copenhagen, y fork",
+   "group": "eu",
+   "country": "DK",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    12.568798,
+    55.684755
+   ],
+   "radius": 120,
+   "seed": "n12546607809"
+  },
+  {
+   "id": "eu-dual-crossing-n3134509198",
+   "name": "Barcelona, dual crossing",
+   "group": "eu",
+   "country": "ES",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    2.184757,
+    41.39649
+   ],
+   "radius": 180,
+   "seed": "n3134509198"
+  },
+  {
+   "id": "eu-channelled-n9307495421",
+   "name": "Madrid, channelled",
+   "group": "eu",
+   "country": "ES",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -3.713289,
+    40.421757
+   ],
+   "radius": 180,
+   "seed": "n9307495421"
+  },
+  {
+   "id": "eu-roundabout-single-w59568103",
+   "name": "Milan, roundabout single",
+   "group": "eu",
+   "country": "IT",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    9.175495,
+    45.464131
+   ],
+   "radius": 128,
+   "seed": "w59568103"
+  },
+  {
+   "id": "eu-slip-road-n2290246566",
+   "name": "Lyon, slip road",
+   "group": "eu",
+   "country": "FR",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    4.855884,
+    45.762468
+   ],
+   "radius": 150,
+   "seed": "n2290246566"
+  },
+  {
+   "id": "eu-crossroads-n25661967",
+   "name": "Berlin, crossroads",
+   "group": "eu",
+   "country": "DE",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    13.386502,
+    52.512809
+   ],
+   "radius": 120,
+   "seed": "n25661967"
+  },
+  {
+   "id": "eu-crossroads-signals-n30677377",
+   "name": "Vienna, crossroads signals",
+   "group": "eu",
+   "country": "AT",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    16.366255,
+    48.198474
+   ],
+   "radius": 150,
+   "seed": "n30677377"
+  },
+  {
+   "id": "eu-t-junction-n29827540",
+   "name": "Milan, t junction",
+   "group": "eu",
+   "country": "IT",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    9.177606,
+    45.45765
+   ],
+   "radius": 120,
+   "seed": "n29827540"
+  },
+  {
+   "id": "eu-t-junction-signals-n26212782",
+   "name": "Madrid, t junction signals",
+   "group": "eu",
+   "country": "ES",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -3.710367,
+    40.418766
+   ],
+   "radius": 150,
+   "seed": "n26212782"
+  },
+  {
+   "id": "eu-y-fork-n668635735",
+   "name": "Paris, y fork",
+   "group": "eu",
+   "country": "FR",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    2.35247,
+    48.869391
+   ],
+   "radius": 120,
+   "seed": "n668635735"
+  },
+  {
+   "id": "eu-dual-crossing-n8596101588",
+   "name": "Hamburg, dual crossing",
+   "group": "eu",
+   "country": "DE",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    10.02036,
+    53.557254
+   ],
+   "radius": 180,
+   "seed": "n8596101588"
+  },
+  {
+   "id": "eu-channelled-n814164",
+   "name": "Copenhagen, channelled",
+   "group": "eu",
+   "country": "DK",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    12.553003,
+    55.673858
+   ],
+   "radius": 180,
+   "seed": "n814164"
+  },
+  {
+   "id": "eu-roundabout-single-w548171416",
+   "name": "Paris, roundabout single",
+   "group": "eu",
+   "country": "FR",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    2.364637,
+    48.864705
+   ],
+   "radius": 127,
+   "seed": "w548171416"
+  },
+  {
+   "id": "eu-slip-road-n131031234",
+   "name": "Dublin, slip road",
+   "group": "eu",
+   "country": "IE",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -6.246979,
+    53.354923
+   ],
+   "radius": 150,
+   "seed": "n131031234"
+  },
+  {
+   "id": "eu-crossroads-n24576308",
+   "name": "Milan, crossroads",
+   "group": "eu",
+   "country": "IT",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    9.184667,
+    45.458771
+   ],
+   "radius": 120,
+   "seed": "n24576308"
+  },
+  {
+   "id": "world-crossroads-n427850840",
+   "name": "New York, crossroads",
+   "group": "world",
+   "country": "US",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -73.995244,
+    40.757094
+   ],
+   "radius": 120,
+   "seed": "n427850840"
+  },
+  {
+   "id": "world-crossroads-signals-n767737648",
+   "name": "Melbourne, crossroads signals",
+   "group": "world",
+   "country": "AU",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    144.95828,
+    -37.804058
+   ],
+   "radius": 150,
+   "seed": "n767737648"
+  },
+  {
+   "id": "world-t-junction-n1863941452",
+   "name": "Osaka, t junction",
+   "group": "world",
+   "country": "JP",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    135.513291,
+    34.689774
+   ],
+   "radius": 120,
+   "seed": "n1863941452"
+  },
+  {
+   "id": "world-t-junction-signals-n312941666",
+   "name": "Tokyo, t junction signals",
+   "group": "world",
+   "country": "JP",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    139.749889,
+    35.671292
+   ],
+   "radius": 150,
+   "seed": "n312941666"
+  },
+  {
+   "id": "world-y-fork-n428702844",
+   "name": "Osaka, y fork",
+   "group": "world",
+   "country": "JP",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    135.510656,
+    34.694137
+   ],
+   "radius": 120,
+   "seed": "n428702844"
+  },
+  {
+   "id": "world-dual-crossing-n9920391772",
+   "name": "Sydney, dual crossing",
+   "group": "world",
+   "country": "AU",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    151.213033,
+    -33.870532
+   ],
+   "radius": 180,
+   "seed": "n9920391772"
+  },
+  {
+   "id": "world-channelled-n10929181322",
+   "name": "Chicago, channelled",
+   "group": "world",
+   "country": "US",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -87.636823,
+    41.883435
+   ],
+   "radius": 180,
+   "seed": "n10929181322"
+  },
+  {
+   "id": "world-roundabout-single-w992818925",
+   "name": "Seattle, roundabout single",
+   "group": "world",
+   "country": "US",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -122.315715,
+    47.621119
+   ],
+   "radius": 126,
+   "seed": "w992818925"
+  },
+  {
+   "id": "world-roundabout-multi-w3188012",
+   "name": "Sydney, roundabout multi",
+   "group": "world",
+   "country": "AU",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    151.200294,
+    -33.87758
+   ],
+   "radius": 140,
+   "seed": "w3188012"
+  },
+  {
+   "id": "world-motorway-merge-n12045314043",
+   "name": "Seattle, motorway merge",
+   "group": "world",
+   "country": "US",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -122.330124,
+    47.61301
+   ],
+   "radius": 250,
+   "seed": "n12045314043"
+  },
+  {
+   "id": "world-motorway-diverge-n258298729",
+   "name": "Chicago, motorway diverge",
+   "group": "world",
+   "country": "US",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    -87.641908,
+    41.875475
+   ],
+   "radius": 250,
+   "seed": "n258298729"
+  },
+  {
+   "id": "world-slip-road-n3999732331",
+   "name": "Osaka, slip road",
+   "group": "world",
+   "country": "JP",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    135.509199,
+    34.700911
+   ],
+   "radius": 150,
+   "seed": "n3999732331"
+  },
+  {
+   "id": "world-crossroads-n123652129",
+   "name": "Los Angeles, crossroads",
+   "group": "world",
+   "country": "US",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -118.242855,
+    34.040759
+   ],
+   "radius": 120,
+   "seed": "n123652129"
+  },
+  {
+   "id": "world-crossroads-signals-n42430669",
+   "name": "New York, crossroads signals",
+   "group": "world",
+   "country": "US",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -73.99884,
+    40.760174
+   ],
+   "radius": 150,
+   "seed": "n42430669"
+  },
+  {
+   "id": "world-t-junction-n1790748725",
+   "name": "Los Angeles, t junction",
+   "group": "world",
+   "country": "US",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -118.241691,
+    34.04599
+   ],
+   "radius": 120,
+   "seed": "n1790748725"
+  },
+  {
+   "id": "world-t-junction-signals-n933322049",
+   "name": "Los Angeles, t junction signals",
+   "group": "world",
+   "country": "US",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -118.244587,
+    34.059961
+   ],
+   "radius": 150,
+   "seed": "n933322049"
+  },
+  {
+   "id": "world-y-fork-n4273639245",
+   "name": "Seattle, y fork",
+   "group": "world",
+   "country": "US",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -122.326056,
+    47.610338
+   ],
+   "radius": 120,
+   "seed": "n4273639245"
+  },
+  {
+   "id": "world-dual-crossing-n13604258343",
+   "name": "Los Angeles, dual crossing",
+   "group": "world",
+   "country": "US",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -118.259821,
+    34.053104
+   ],
+   "radius": 180,
+   "seed": "n13604258343"
+  },
+  {
+   "id": "world-channelled-n7658581131",
+   "name": "Tokyo, channelled",
+   "group": "world",
+   "country": "JP",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    139.772092,
+    35.671239
+   ],
+   "radius": 180,
+   "seed": "n7658581131"
+  },
+  {
+   "id": "world-roundabout-single-w918605343",
+   "name": "Chicago, roundabout single",
+   "group": "world",
+   "country": "US",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    -87.621823,
+    41.890977
+   ],
+   "radius": 134,
+   "seed": "w918605343"
+  },
+  {
+   "id": "world-roundabout-multi-w1051193769",
+   "name": "Melbourne, roundabout multi",
+   "group": "world",
+   "country": "AU",
+   "type": "roundabout_multi",
+   "source": "sample",
+   "at": [
+    144.955488,
+    -37.808462
+   ],
+   "radius": 135,
+   "seed": "w1051193769"
+  },
+  {
+   "id": "world-motorway-merge-n3458707",
+   "name": "Toronto, motorway merge",
+   "group": "world",
+   "country": "CA",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -79.376439,
+    43.644044
+   ],
+   "radius": 250,
+   "seed": "n3458707"
+  },
+  {
+   "id": "world-motorway-diverge-n1617306814",
+   "name": "Osaka, motorway diverge",
+   "group": "world",
+   "country": "JP",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    135.497789,
+    34.688716
+   ],
+   "radius": 250,
+   "seed": "n1617306814"
+  },
+  {
+   "id": "world-slip-road-n7372860102",
+   "name": "New York, slip road",
+   "group": "world",
+   "country": "US",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -73.988577,
+    40.742797
+   ],
+   "radius": 150,
+   "seed": "n7372860102"
+  },
+  {
+   "id": "world-crossroads-n1107253804",
+   "name": "Chicago, crossroads",
+   "group": "world",
+   "country": "US",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -87.615774,
+    41.885076
+   ],
+   "radius": 120,
+   "seed": "n1107253804"
+  },
+  {
+   "id": "world-crossroads-signals-n29689435",
+   "name": "Toronto, crossroads signals",
+   "group": "world",
+   "country": "CA",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    -79.377838,
+    43.658206
+   ],
+   "radius": 150,
+   "seed": "n29689435"
+  },
+  {
+   "id": "world-t-junction-n1614394842",
+   "name": "Sydney, t junction",
+   "group": "world",
+   "country": "AU",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    151.197222,
+    -33.880254
+   ],
+   "radius": 120,
+   "seed": "n1614394842"
+  },
+  {
+   "id": "world-t-junction-signals-n10074185962",
+   "name": "Sydney, t junction signals",
+   "group": "world",
+   "country": "AU",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    151.206915,
+    -33.880023
+   ],
+   "radius": 150,
+   "seed": "n10074185962"
+  },
+  {
+   "id": "world-y-fork-n9169097266",
+   "name": "Chicago, y fork",
+   "group": "world",
+   "country": "US",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    -87.641385,
+    41.888757
+   ],
+   "radius": 120,
+   "seed": "n9169097266"
+  },
+  {
+   "id": "world-dual-crossing-n30345009",
+   "name": "Seattle, dual crossing",
+   "group": "world",
+   "country": "US",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    -122.343783,
+    47.618564
+   ],
+   "radius": 180,
+   "seed": "n30345009"
+  },
+  {
+   "id": "world-channelled-n3639382768",
+   "name": "New York, channelled",
+   "group": "world",
+   "country": "US",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    -73.978754,
+    40.750826
+   ],
+   "radius": 180,
+   "seed": "n3639382768"
+  },
+  {
+   "id": "world-roundabout-single-w4368597",
+   "name": "Sydney, roundabout single",
+   "group": "world",
+   "country": "AU",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    151.198342,
+    -33.872222
+   ],
+   "radius": 131,
+   "seed": "w4368597"
+  },
+  {
+   "id": "world-motorway-merge-n1836337249",
+   "name": "Sydney, motorway merge",
+   "group": "world",
+   "country": "AU",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    151.213642,
+    -33.862976
+   ],
+   "radius": 250,
+   "seed": "n1836337249"
+  },
+  {
+   "id": "world-motorway-diverge-n577517536",
+   "name": "Tokyo, motorway diverge",
+   "group": "world",
+   "country": "JP",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    139.748663,
+    35.689422
+   ],
+   "radius": 250,
+   "seed": "n577517536"
+  },
+  {
+   "id": "world-slip-road-n289607026",
+   "name": "Melbourne, slip road",
+   "group": "world",
+   "country": "AU",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    144.950259,
+    -37.813566
+   ],
+   "radius": 150,
+   "seed": "n289607026"
+  },
+  {
+   "id": "world-crossroads-n387769170",
+   "name": "Tokyo, crossroads",
+   "group": "world",
+   "country": "JP",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    139.772037,
+    35.682416
+   ],
+   "radius": 120,
+   "seed": "n387769170"
+  },
+  {
+   "id": "world-crossroads-signals-n527745925",
+   "name": "Tokyo, crossroads signals",
+   "group": "world",
+   "country": "JP",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    139.770675,
+    35.690525
+   ],
+   "radius": 150,
+   "seed": "n527745925"
+  },
+  {
+   "id": "world-t-junction-n34599795",
+   "name": "Toronto, t junction",
+   "group": "world",
+   "country": "CA",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    -79.378803,
+    43.648972
+   ],
+   "radius": 120,
+   "seed": "n34599795"
+  },
+  {
+   "id": "world-t-junction-signals-n29696862",
+   "name": "Toronto, t junction signals",
+   "group": "world",
+   "country": "CA",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -79.393415,
+    43.649375
+   ],
+   "radius": 150,
+   "seed": "n29696862"
+  },
+  {
+   "id": "world-y-fork-n1986167728",
+   "name": "Sydney, y fork",
+   "group": "world",
+   "country": "AU",
+   "type": "y_fork",
+   "source": "sample",
+   "at": [
+    151.204269,
+    -33.862687
+   ],
+   "radius": 120,
+   "seed": "n1986167728"
+  },
+  {
+   "id": "world-dual-crossing-n12077821736",
+   "name": "Melbourne, dual crossing",
+   "group": "world",
+   "country": "AU",
+   "type": "dual_crossing",
+   "source": "sample",
+   "at": [
+    144.969962,
+    -37.801019
+   ],
+   "radius": 180,
+   "seed": "n12077821736"
+  },
+  {
+   "id": "world-channelled-n1829857119",
+   "name": "Sydney, channelled",
+   "group": "world",
+   "country": "AU",
+   "type": "channelled",
+   "source": "sample",
+   "at": [
+    151.220862,
+    -33.874985
+   ],
+   "radius": 180,
+   "seed": "n1829857119"
+  },
+  {
+   "id": "world-roundabout-single-w39306737",
+   "name": "Melbourne, roundabout single",
+   "group": "world",
+   "country": "AU",
+   "type": "roundabout_single",
+   "source": "sample",
+   "at": [
+    144.950117,
+    -37.800256
+   ],
+   "radius": 131,
+   "seed": "w39306737"
+  },
+  {
+   "id": "world-motorway-merge-n9411148656",
+   "name": "Chicago, motorway merge",
+   "group": "world",
+   "country": "US",
+   "type": "motorway_merge",
+   "source": "sample",
+   "at": [
+    -87.644816,
+    41.872452
+   ],
+   "radius": 250,
+   "seed": "n9411148656"
+  },
+  {
+   "id": "world-motorway-diverge-n1267079742",
+   "name": "Sydney, motorway diverge",
+   "group": "world",
+   "country": "AU",
+   "type": "motorway_diverge",
+   "source": "sample",
+   "at": [
+    151.211025,
+    -33.874029
+   ],
+   "radius": 250,
+   "seed": "n1267079742"
+  },
+  {
+   "id": "world-slip-road-n11046758434",
+   "name": "Chicago, slip road",
+   "group": "world",
+   "country": "US",
+   "type": "slip_road",
+   "source": "sample",
+   "at": [
+    -87.627862,
+    41.883175
+   ],
+   "radius": 150,
+   "seed": "n11046758434"
+  },
+  {
+   "id": "world-crossroads-n53168930",
+   "name": "Seattle, crossroads",
+   "group": "world",
+   "country": "US",
+   "type": "crossroads",
+   "source": "sample",
+   "at": [
+    -122.323419,
+    47.615242
+   ],
+   "radius": 120,
+   "seed": "n53168930"
+  },
+  {
+   "id": "world-crossroads-signals-n20959063",
+   "name": "Sydney, crossroads signals",
+   "group": "world",
+   "country": "AU",
+   "type": "crossroads_signals",
+   "source": "sample",
+   "at": [
+    151.208982,
+    -33.863593
+   ],
+   "radius": 150,
+   "seed": "n20959063"
+  },
+  {
+   "id": "world-t-junction-n1021842441",
+   "name": "Osaka, t junction",
+   "group": "world",
+   "country": "JP",
+   "type": "t_junction",
+   "source": "sample",
+   "at": [
+    135.488512,
+    34.697442
+   ],
+   "radius": 120,
+   "seed": "n1021842441"
+  },
+  {
+   "id": "world-t-junction-signals-n53128458",
+   "name": "Seattle, t junction signals",
+   "group": "world",
+   "country": "US",
+   "type": "t_junction_signals",
+   "source": "sample",
+   "at": [
+    -122.316787,
+    47.611565
+   ],
+   "radius": 150,
+   "seed": "n53128458"
+  }
+ ]
+}

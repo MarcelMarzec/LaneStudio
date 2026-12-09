@@ -53,3 +53,4 @@ Thumbs.db
 /dist/*.wasm
 # the speed harness's cached OpenStreetMap data and its results (npm run speed)
 /test/speed/
+/test/yardstick/out/

@@ -14,6 +14,7 @@ import {
     featureText, githubIssueUrl, holdsFeature, reportKindNames, reportKinds, reportRepo, reportsFor, validGithubName,
     type ExistingReport, type ReportFeature
 } from '../core/report';
+import { groundTruth } from '../core/ground_truth';
 import { fieldShell } from './lane_fields';
 
 type Div = d3.Selection<HTMLDivElement>;
@@ -23,7 +24,8 @@ type Div = d3.Selection<HTMLDivElement>;
  * issue on GitHub, opened by the website, with the reporter assigned. Pick what kind of problem it is, add the selected
  * ways, points or lanes (drawn in red on the map), say what is wrong; it is sent with a link to the map, the version,
  * the imagery and the browser. Below, the reports already made for what is in view or selected, open or fixed, read
- * from GitHub (and drawn on the map), so a problem is reported once.
+ * from GitHub (and drawn on the map), so a problem is reported once; and Ground truth, which copies a junction you have
+ * checked for the rework's test set.
  */
 
 /** The icon on the pane button: a flag */
@@ -396,6 +398,65 @@ export function uiSectionReportSettings(context: iD.Context) {
     return section;
 }
 
+/**
+ * "Ground truth": a junction you have checked on the ground and tagged, copied in one click as a line for the
+ * rework's test set (its node's link, where it is and the changeset that last changed it), to send to Lane Studio's
+ * developer. The test set hides its turn tags and scores the engine's guesses against them.
+ */
+function uiSectionGroundTruth(context: iD.Context, store: LaneReports) {
+    const section = (uiSection('lanes-report-truth', context) as any)
+        .label(() => t.append('_lanes.report.truth.title'))
+        .expandedByDefault(false)
+        .disclosureContent(render);
+    store.on(() => section.reRender());
+    let copied = '';
+
+    function render(selection: Div) {
+        let wrap = selection.selectAll<HTMLDivElement, number>('.lanes-truth').data([0]);
+        const enter = wrap.enter().append('div').attr('class', 'lanes-truth');
+        enter.append('p').attr('class', 'lanes-report-intro').text(t('_lanes.report.truth.intro'));
+        enter.append('p').attr('class', 'lanes-truth-junction');
+        // the line itself, to select and copy by hand should the clipboard be refused
+        enter.append('textarea').attr('class', 'lanes-truth-text').attr('readonly', true).attr('rows', 3)
+            .attr('aria-label', t('_lanes.report.truth.line'))
+            .on('focus', function(this: HTMLTextAreaElement) { this.select(); });
+        enter.append('button').attr('type', 'button').attr('class', 'action lanes-truth-copy').text(t('_lanes.report.truth.copy'))
+            .on('click', () => {
+                const truth = current();
+                if (truth.problem) return;
+                navigator.clipboard.writeText(truth.text).then(
+                    () => { copied = truth.text; section.reRender(); },
+                    () => {
+                        copied = '';
+                        wrap.select<HTMLTextAreaElement>('.lanes-truth-text').node()?.select();
+                        wrap.select('.lanes-truth-status').text(t('_lanes.report.truth.copy_failed'));
+                    });
+            });
+        enter.append('p').attr('class', 'lanes-truth-status').attr('role', 'status');
+        wrap = enter.merge(wrap);
+
+        const truth = current();
+        const junction = wrap.select('.lanes-truth-junction');
+        if (truth.problem === 'select') junction.text(t('_lanes.report.truth.select'));
+        else if (truth.problem === 'unsaved') junction.text(t('_lanes.report.truth.unsaved'));
+        else {
+            junction.text(t('_lanes.report.truth.junction', {
+                nodes: truth.nodes.join(', '), changeset: truth.changeset ?? t('_lanes.report.truth.no_changeset')
+            }));
+        }
+        wrap.select('.lanes-truth-text').classed('hide', !!truth.problem).property('value', truth.text);
+        wrap.select('.lanes-truth-copy').property('disabled', !!truth.problem);
+        wrap.select('.lanes-truth-status').text(copied && copied === truth.text ? t('_lanes.report.truth.copied') : '');
+    }
+
+    function current() {
+        const changes = context.history().difference().changes() as Record<string, unknown>;
+        return groundTruth(context.graph(), context.selectedIDs(), id => !!changes[id]);
+    }
+
+    return section;
+}
+
 /** The Report pane, in a group of its own below iD's panes */
 export function uiPaneReport(context: iD.Context) {
     ensureReportIcon();
@@ -406,7 +467,7 @@ export function uiPaneReport(context: iD.Context) {
         .label(t.append('_lanes.report.title'))
         .description(t.append('_lanes.report.pane_description'))
         .iconName('lanes-icon-report')
-        .sections([uiSectionReportNew(context, store), uiSectionReportList(context, store)]);
+        .sections([uiSectionReportNew(context, store), uiSectionReportList(context, store), uiSectionGroundTruth(context, store)]);
 
     // while it is open: kept up with the selection and the map, and the reports read from GitHub when it opens
     const refresh = () => {

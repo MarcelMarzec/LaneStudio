@@ -1,0 +1,99 @@
+# Yardstick
+
+The rework's test set (plan v3, phase 1): about 500 real junctions, each drawing scored by ten checks, so every
+change to the engine is measured against the same junctions and against today's drawing.
+
+```sh
+npm run yardstick                                 # every junction: pass rates, regions, guessed turns, speed
+YARDSTICK_ONLY=audit-magic npm run yardstick      # only junctions whose id has this in it (commas for more)
+YARDSTICK_PICTURES=1 npm run yardstick            # and a picture of each, its failures circled and numbered
+YARDSTICK_SAVE=1 npm run yardstick                # saves the figures as the baseline the next runs compare with
+```
+
+The baseline also keeps the speed harness's redraw times from `test/speed/results.json` (`YARDSTICK_FRAMES=<file>` for
+another run of `npm run speed`).
+
+The report is `test/yardstick/out/report.md` (with `results.json` and the pictures; not committed). It runs in
+vitest with iD loaded, so it measures exactly what the editor draws today.
+
+## The junctions
+
+| Group | Junctions | From |
+| --- | --- | --- |
+| `uk` | 300 | The rendering audit's places, and junctions sampled by type in 22 towns and cities and on 5 motorways |
+| `eu` | 150 | The same in 17 cities of Ireland, France, Germany, the Netherlands, Belgium, Spain, Italy, Austria and Denmark (Meppel's turbo roundabout among them) |
+| `world` | 50 | Sampled in the United States, Canada, Australia and Japan |
+| Ground truth | Any | Junctions you have checked on the ground, from the Report pane |
+
+Types: `crossroads`, `crossroads_signals`, `t_junction`, `t_junction_signals`, `y_fork`, `dual_crossing`,
+`channelled`, `roundabout_single`, `roundabout_multi`, `roundabout_turbo`, `mini_roundabout`, `gyratory`,
+`motorway_merge`, `motorway_diverge`, `slip_road`, and the audit's `complex`, `interchange` and `stretch`.
+
+The list is `test/yardstick/junctions.json`; the OpenStreetMap data round each one, as it was on the day it was
+fetched, is `test/yardstick/data/<group>.json.gz`. Both are committed, so every checkout measures the same data. The
+data is © OpenStreetMap contributors, under the [ODbL](https://www.openstreetmap.org/copyright).
+
+```sh
+npm run yardstick:junctions -- sample             # picks the junctions again (seeded: the same each time)
+npm run yardstick:junctions -- fetch              # fetches those not fetched yet; --refresh fetches them all
+npm run yardstick:junctions -- truth "<line>"     # adds Ground truth lines and fetches them
+```
+
+Fetching uses overpass.openstreetmap.fr, then maps.mail.ru (overpass-api.de refuses this project's address), a
+place's junctions in one query; all 500 take an hour or two. Measuring them all takes about two minutes.
+
+## The ten checks
+
+| # | Check |
+| --- | --- |
+| 1 | Lane shapes are simple polygons, and lanes of one road never overlap |
+| 2 | No gap over 0.1 m between pieces of a lane, or between a road and its junction |
+| 3 | Lane edges run on smoothly across way joins: no kink over 2° beyond the ways' own bend |
+| 4 | Every lane arriving at a junction has a movement; every lane leaving is fed, or starts as an added lane |
+| 5 | Movements from one approach never cross |
+| 6 | Movements stay inside the surface, with turns a car can drive |
+| 7 | Stop and give-way lines are square to their approach within 5° and span only its lanes |
+| 8 | No lane line or arrow inside a junction |
+| 9 | Every arrow has a movement, and every movement follows a drawn connector or lane |
+| 10 | The same data gives the same drawing, and an edit changes only what it touches |
+
+A junction passes when it passes all ten. Each is checked only 70 m inside the edge of the data fetched round it
+(50 m at the audit's places), so every road counted is whole.
+
+A junction today's engine never finishes drawing is listed in `HANGS` in `test/yardstick/run.ts`, with why, and counted
+as failing to draw rather than run (it would stop the run); take it out once the engine is fixed. Progress, with the
+memory in use, goes to `test/yardstick/out/progress.txt` as it runs.
+
+## The other figures
+
+| Figure | What |
+| --- | --- |
+| Movements with tags hidden | Each lane tagged `turn:lanes` or in a connectivity relation, scored with those tags taken away: right when the drawing's movements from it go the ways its tags say |
+| Junction regions | The nodes the drawing makes one junction, against hand-checked labels (`regions.json`), as the share of nodes in both |
+| Speed | Time to draw each junction (in Node, so slower than a browser), and frame time from the speed harness ([Running locally](Running-Locally.md#speed)) |
+| Tag coverage | Keys and tags drawn per wiki group ([Tag coverage](../TAGS.md)); the rework may not draw fewer than main in any group |
+
+### Region labels
+
+The plan's rules join nodes into one junction when the roads' widths overlap there, the way between them is the cross
+road of a dual carriageway, a link road within the junction or a turn restriction's via way, signals cluster round
+them, or they are on one small roundabout; never over a bridge or through a tunnel (`test/yardstick/regions.ts`).
+`YARDSTICK_REGIONS=propose npm run yardstick` proposes labels for about 100 junctions with a picture of each; they are
+checked by hand, and a label marked `right` or `corrected` is never proposed again.
+
+## Ground truth
+
+The Report pane's **Ground truth** ([Reporting](../guide/Reporting.md#ground-truth)) copies a junction you have tagged
+from the ground as one line: its node, where it is and the changeset that last changed it. `truth "<line>"` adds it
+to `junctions.json` (`source: truth`) and fetches it; its turn tags are then scored with them hidden.
+
+## Files
+
+| What | Where |
+| --- | --- |
+| Picking and fetching the junctions | `scripts/yardstick_junctions.js` |
+| The run, the report and the baseline | `test/yardstick/run.ts`, `vitest.yardstick.config.ts` |
+| Today's drawing as the checks see it | `test/yardstick/today.ts`, `drawing.ts` |
+| The checks, regions, guessed turns, coverage, pictures | `test/yardstick/checks.ts`, `regions.ts`, `truth.ts`, `coverage.ts`, `picture.ts` |
+| The checks' own tests | `test/spec/lanes/yardstick.ts` (in `npm run test:once`) |
+| The Ground truth line | `modules/lanes/core/ground_truth.ts` |

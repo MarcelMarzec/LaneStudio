@@ -31,11 +31,12 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | The OpenStreetMap map when zoomed out | `core/zoomed_out_map.ts` (an overlay of iD's background, its opacity following the zoom) |
 | What's new | `core/whats_new.ts`, `ui/whats_new.ts` (the build copies `docs/CHANGELOG.md` to `dist/lanes-changelog.md`) |
 | Lanes in the address (`lane=1,2`) | `core/lane_hash.ts` |
-| Report pane | `core/report.ts` (the report's text and links, issues read back), `core/lane_reports.ts` (the report being written, the reports read, sending), `svg/reports.ts` (pins on the map, the red outline), `ui/pane_report.ts` (the pane and its settings), `ui/report_intro.ts` (the one-time walkthrough offer), the Reporting chapter in `ui/intro.ts`, `LanesWebsite/report.php`, `.github/ISSUE_TEMPLATE/rendering_report.yaml` ([Reports](Reports.md)) |
+| Report pane | `core/report.ts` (the report's text and links, issues read back), `core/lane_reports.ts` (the report being written, the reports read, sending), `svg/reports.ts` (pins on the map, the red outline), `ui/pane_report.ts` (the pane and its settings), `ui/report_intro.ts` (the one-time walkthrough offer), the Reporting chapter in `ui/intro.ts`, `LanesWebsite/report.php`, `.github/ISSUE_TEMPLATE/rendering_report.yaml` ([Reports](Reports.md)); its Ground truth line `core/ground_truth.ts` ([Yardstick](Yardstick.md)) |
 
 Elsewhere: styles `css-lanes/` (built into `dist/lanes.css`), strings `data/lanes.yaml` (read as `t('_lanes.…')`),
 the logo `docs/img/lane-studio-logo.svg`, site packaging `scripts/build_lanes_site.js`, the wiki
-`scripts/build_wiki.js`, the tag coverage pages `scripts/build_tag_coverage.js`, tests `test/spec/lanes/`.
+`scripts/build_wiki.js`, the tag coverage pages `scripts/build_tag_coverage.js`, tests `test/spec/lanes/`, the rework's
+test junctions and their checks `test/yardstick/` and `scripts/yardstick_junctions.js` ([Yardstick](Yardstick.md)).
 
 The website is `LanesWebsite/`; its statistics' collector and page parts are in `LanesWebsite/includes/statistics/`,
 their country borders built by `scripts/build_statistics_countries.js` ([Statistics](Statistics.md)). Reports from the

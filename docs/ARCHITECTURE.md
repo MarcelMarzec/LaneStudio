@@ -140,10 +140,11 @@ Files: [Code map](develop/Code-Map.md#the-engine-engine-the-rework).
 
 `test/spec/lanes/`: model, actions, geometry, routing, UI, the version rules and the engine (`engine/`, with the
 engine built). The engine's Rust has its own tests (`npm run test:engine`). Geometry and routing tests build small
-graphs in code or load fixtures from real data (`test/spec/lanes/fixtures/`).
+graphs in code or load fixtures from real data (`test/spec/lanes/fixtures/`). The rework's yardstick
+(`npm run yardstick`) scores the drawing of about 500 real junctions by ten checks: [Yardstick](develop/Yardstick.md).
 
 ## Developer pages
 
 [Running locally](develop/Running-Locally.md) · [Code map](develop/Code-Map.md) · [iD core](develop/iD-Core.md) ·
 [Customising](develop/Customising.md) · [iD accessibility](develop/iD-Accessibility.md) ·
-[Website statistics](develop/Statistics.md) · [Reports](develop/Reports.md)
+[Website statistics](develop/Statistics.md) · [Reports](develop/Reports.md) · [Yardstick](develop/Yardstick.md)

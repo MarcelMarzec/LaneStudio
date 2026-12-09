@@ -165,6 +165,14 @@ export default tseslint.config(
     }
   },
   {
+    // the yardstick is a command line tool run through vitest, which prints its report
+    files: ['test/yardstick/**/*.ts'],
+    rules: {
+      'no-console': 'off',
+      'no-unused-vars': 'off'   // typescript-eslint's own rule covers TS, and knows a function type's parameters
+    }
+  },
+  {
     files: ['{config,scripts}/**/*.{js,ts}'],
     languageOptions: {
       globals: {

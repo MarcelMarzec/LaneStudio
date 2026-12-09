@@ -250,6 +250,7 @@ require __DIR__ . '/includes/head.php';
           <li>OpenStreetMap map fades in when zoomed out</li>
           <li>Report pane sends drawing problems to GitHub, no account needed, assigned to you with your GitHub username</li>
           <li>Reports already made pinned on the map</li>
+          <li>Ground truth: copy a junction you've checked on the ground for Lane Studio's tests</li>
           <li>Link to lanes: <code>id=w123&amp;lane=1,2</code></li>
         </ul>
       </article>

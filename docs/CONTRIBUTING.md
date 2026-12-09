@@ -28,6 +28,7 @@ your way with the [Code map](develop/Code-Map.md) and [Architecture](ARCHITECTUR
 | --- | --- |
 | Lane Studio features | `modules/lanes/` (TypeScript), styles `css-lanes/`, strings `data/lanes.yaml`, tests `test/spec/lanes/` |
 | The engine (the rework) | `engine/` (Rust, with its tests), the page's side in `modules/lanes/engine/`, tests `test/spec/lanes/engine/` |
+| The rework's test junctions and checks | `test/yardstick/`, `scripts/yardstick_junctions.js` ([Yardstick](develop/Yardstick.md)) |
 | Documents | `docs/` (the wiki is copied from it); README, CLAUDE and LICENSE stay at the root |
 | Website | `LanesWebsite/` |
 | iD | Only small hooks that keep iD's behaviour by default |
@@ -43,7 +44,7 @@ OpenStreetMap wiki documents it, and every key and value the wiki gives it is dr
 drawn). When unsure what the tags should be, read the wiki's pages for them, or ask.
 
 **Tests**: every fix comes with a test that fails without it. Look at drawing changes in the browser, before and
-after.
+after. On the rework, a change to the engine is also measured with `npm run yardstick` against its baseline.
 
 ## Submitting
 
