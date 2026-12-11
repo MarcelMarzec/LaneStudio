@@ -8,7 +8,7 @@
  *   YARDSTICK_SAVE=1                         saves the figures as the baseline (baseline.json), which later runs
  *                                            are compared with, with the speed harness's redraw times
  *                                            (YARDSTICK_FRAMES=<file>, default test/speed/results.json)
- *   YARDSTICK_REGIONS=propose                proposes region labels (regions.json) for about 100 junctions, with a
+ *   YARDSTICK_REGIONS=propose                proposes region labels (regions.json) for about 200 junctions, with a
  *                                            picture of each to review (out/regions/<id>.svg); reviewed labels stay
  *
  * The junctions are test/yardstick/junctions.json, their OpenStreetMap data test/yardstick/data/<group>.json.gz
@@ -130,17 +130,19 @@ function measure(j: Junction, fixture: Fixture, pictures: boolean, label?: Regio
 
 /** the audit's places that are one junction, rather than a stretch of road or an interchange of many */
 const LABELLED_AUDIT = new Set(['roundabout_single', 'roundabout_multi', 'roundabout_turbo', 'gyratory', 'complex', 'crossroads_signals']);
-/** sampled junctions labelled per type: three in the UK, one in the EU and one elsewhere where there are */
-const LABELLED_PER_TYPE: [string, number][] = [['uk', 3], ['eu', 1], ['world', 1]];
+/** sampled junctions labelled per type: eight in the UK, four in the EU and two elsewhere where there are */
+const LABELLED_PER_TYPE: [string, number][] = [['uk', 8], ['eu', 4], ['world', 2]];
+/** how many each type is made up to, from wherever there are more */
+const LABELLED_TYPE_MIN = 14;
 
-/** The junctions given region labels: about 100 */
+/** The junctions given region labels: about 200 */
 function labelSet(junctions: Junction[]) {
     const out = junctions.filter(j => j.source === 'audit' && LABELLED_AUDIT.has(j.type));
     for (const type of new Set(junctions.filter(j => j.source === 'sample').map(j => j.type))) {
         const ofType = junctions.filter(j => j.source === 'sample' && j.type === type);
         const chosen = LABELLED_PER_TYPE.flatMap(([group, n]) => ofType.filter(j => j.group === group).slice(0, n));
-        // (made up to five from wherever there are more)
-        chosen.push(...ofType.filter(j => !chosen.includes(j)).slice(0, 5 - chosen.length));
+        // (made up from wherever there are more)
+        chosen.push(...ofType.filter(j => !chosen.includes(j)).slice(0, LABELLED_TYPE_MIN - chosen.length));
         out.push(...chosen);
     }
     return out;
