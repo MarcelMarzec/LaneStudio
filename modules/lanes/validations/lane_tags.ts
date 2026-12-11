@@ -13,7 +13,7 @@ import { laneDriveSide } from '../core/drive_side';
 import { busValue, contraflowSide, hasOldCycleways, upgradeOldCycleways } from '../core/roadside';
 import { laneRoadHighways } from '../core/roads';
 import { futureFeature, serviceValues } from '../core/lifecycle';
-import { parseWidth } from '../geometry/layout';
+import { parseWidth, placementProblems } from '../geometry/layout';
 import { laneKindFromValues, setLaneKind, upgradeOldBusway } from '../model/kinds';
 import {
     parseLanes, parseLaneTagKey, splitLaneValue, turnValues, laneOneway, laneRefsInWayOrder, parseTurn, serialiseLanes, fixConnectivitySyntax,
@@ -126,7 +126,8 @@ function markKerbsideLanes(model: LaneModel, direction: LaneDirection, kind: 'bu
 /**
  * Lane tagging problems on roads, anywhere on the map (not only in the Lanes section):
  * value counts that do not match the lanes, counts that do not add up, unknown turn values,
- * deprecated values, `hov=lane`, `destination` without a direction on two-way roads, a `width` narrower than its
+ * deprecated values, `hov=lane`, `destination` without a direction on two-way roads, `placement` the wiki does not
+ * describe (or a plain one on a two-way road), a `width` narrower than its
  * lanes, bus lanes counted (`lanes:bus`) but not marked, the old `opposite_*` cycleway and `busway=lane` values, turn
  * arrows at a dead end and merging lanes that never end; and on anything being built, the two tagging mistakes
  * Lane Studio reads as what they mean (`amenity=construction` + `construction=parking`, and a `service=*` value as
@@ -265,6 +266,18 @@ export const validationLaneTags: CreateValidator = () => {
 
         if (tags.destination && !laneOneway(tags)) {
             issues.push(issue(entity, 'destination_twoway', {}));
+        }
+
+        // placement values the wiki does not have, lanes the road does not have, and a plain value on a two-way road
+        // (wiki: Proposal:Placement)
+        for (const problem of placementProblems(tags, model)) {
+            const { key, value, fix } = problem;
+            issues.push(issue(entity, `placement_${problem.problem}`, { key, value, fixKey: fix?.key ?? '', fixValue: fix?.value ?? '' },
+                fix ? () => {
+                    const next: Tags = { ...tags, [fix.key]: fix.value };
+                    delete next[key];
+                    return next;
+                } : undefined, key));
         }
 
         // a width narrower than the lane widths tagged add up to (width is kerb to kerb, wiki: Key:width)

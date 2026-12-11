@@ -29,14 +29,14 @@ The website is Lane Studio only; iD's own page is still in the repository for de
 * **Lanes on the map**: lanes by type (general, bus, PSV, taxi, HOV, cycle, pedestrian, variable,
   no access) and hard shoulders (assumed on motorways), active traffic management, emergency bays and
   phones, with kerbs, lane lines, turn arrows and labels, drawn at the tagged
-  widths.
+  widths, where `placement` puts the way on the road (a `placement=transition` joining the roads either side).
 * **Lane editing**: click a lane to select it; add, remove and move lanes; set turn arrows, lane
   changes, lane types, speeds, destinations, access, widths and limits; drag lane widths; paint
   values onto lanes; set the centre line (dashed, or a double white line
   where overtaking is banned) from the sidebar, from a lane beside it, or by clicking it on the map.
 * **One sidebar with iD's**: Lane Studio's road fields (number of lanes, centre line, speed limits,
   advisory and practical speeds, structure, pavements, cycleways, hard shoulders, street parking, active traffic
-  management) sit among iD's own in its Fields section, in place of iD's for the same tags, each with
+  management, the position of the way) sit among iD's own in its Fields section, in place of iD's for the same tags, each with
   iD's bin and undo buttons and an i button giving a short overview and the wiki page. Choices show only
   the value chosen, with its sign, and a dropdown of the rest. Fields a road doesn't usually need wait in
   "Add field". iD's Allowed Access field covers every transport mode and value on the wiki, with

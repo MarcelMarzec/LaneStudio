@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.11
+##### 2026-Dec-11
+
+#### Lanes and junctions
+* Roads are drawn where `placement` puts the way, as the wiki's Proposal:Placement describes: lanes count from the left looking along the way (on `oneway=-1` roads too, which counted the other way), a plain value on a two-way road counts every lane, and `placement:forward:start` and the like are read
+* A `placement=transition` way joins the kerbs of the roads either side in straight lines, rather than keeping its own width and stepping at each end; a lane gained or lost along it opens or closes beside the kerb moving out or in, and the lane lines run on where the lane counts match
+* An end with no placement of its own (`placement:start` without `placement:end`) is taken from the road joining there, as the wiki allows; `placement:start` and `placement:end` win over `transition`
+* Roads meeting a transition are no longer shifted or tapered at the join, so they stay where their own placement puts them
+
+#### Editing
+* A **Position of the way** field (Add field, shown once tagged) sets `placement`: the middle of the road, along a lane or one of its edges, or a transition, with a picture of each; on two-way roads it writes `placement:forward` or `placement:backward`
+* The Lane tags check flags `placement` values the wiki does not have, lanes the road does not have, and a plain `placement=left_of|middle_of|right_of:*` on a two-way road, with a one-click fix to its `:forward` or `:backward` form
+
 # 26.12.08
 ##### 2026-Dec-08
 

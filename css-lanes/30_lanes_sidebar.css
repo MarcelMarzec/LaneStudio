@@ -865,3 +865,8 @@
 .ideditor.lane-studio .curtain-tooltip .popover-inner .button-section .lanes-intro-skip { border: 1px solid var(--border-color);
     background: var(--bg-color); color: var(--text-color); }
 .ideditor.lane-studio .curtain-tooltip .popover-inner .button-section .lanes-intro-skip:hover { background: var(--active-bg-color); }
+
+/* the placement field's pictures: the lanes looking along the way, and the way line where it is drawn */
+.ideditor.lane-studio .placement-icon .placement-kerb { stroke: currentColor; stroke-width: 1.5; fill: none; }
+.ideditor.lane-studio .placement-icon .placement-line { stroke: currentColor; stroke-width: 1; stroke-dasharray: 3 2; opacity: 0.6; fill: none; }
+.ideditor.lane-studio .placement-icon .placement-way { stroke: var(--link-color); stroke-width: 2.2; stroke-linecap: round; fill: none; }

@@ -15,7 +15,7 @@ import {
     upgradeOldCycleways, withCycleway, withShoulder, withSidewalk
 } from '../core/roadside';
 import { isLaneRoad, laneRoadHighways, sidewalkExpectedHighways } from '../core/roads';
-import { laneLayout } from '../geometry/layout';
+import { hasPlacement, laneLayout, placementKey, placementShiftOf, placementTag, type LaneLayout } from '../geometry/layout';
 import {
     canBeManaged, managedScheme, managedSchemes, variableSpeedReasons, variableSpeedReasonsOf, withManagedScheme, withVariableSpeed,
     type ManagedScheme
@@ -236,6 +236,113 @@ function drawMotorroad(context: iD.Context, wrap: Div, road: osmWay) {
         onPick: value => context.perform(actionChangeTags(road.id, withTag(road.tags, 'motorroad', value === 'yes' ? 'yes' : '')),
             t('_lanes.annotation.motorroad'))
     });
+}
+
+/** A way line's place across the road, one per lane edge and middle, with the tag that says it (wiki: Proposal:Placement) */
+interface PlacementPick {
+    /** the way line's offset from the carriageway's middle, in metres (right positive) */
+    at: number;
+    key: string;
+    value: string;
+    label: string;
+    /** in the icon: the lane edge (an integer) or middle (half way) the line is on, counted from 0 at the left kerb */
+    slot: number;
+}
+
+/**
+ * Every place along the lanes the way line can be, as the wiki tags it: on a one-way road `placement` counting the
+ * lanes from the left along the way; on a two-way road `placement:forward` or `placement:backward`, counting only that
+ * direction's lanes from the left looking the way it goes (the forward lanes' where both could say it)
+ */
+export function placementPicks(layout: LaneLayout): PlacementPick[] {
+    const { lanes, edges } = layout;
+    const n = lanes.length;
+    const twoWay = lanes.some(l => l.ref.direction === 'forward') && lanes.some(l => l.ref.direction === 'backward');
+    const name = (k: number) => {
+        const { direction, index } = lanes[k].ref;
+        return twoWay ? t(`_lanes.placement.lane_${direction}`, { n: index + 1 }) : t('_lanes.placement.lane', { n: k + 1 });
+    };
+    // the edge between two lanes: "between lanes 1 and 2", "between forward lanes 1 and 2", else by their names
+    const betweenLabel = (a: number, b: number) => {
+        const [x, y] = [lanes[a].ref, lanes[b].ref];
+        if (!twoWay) return t('_lanes.placement.between_lanes', { a: a + 1, b: b + 1 });
+        if (x.direction === y.direction && x.direction !== 'both_ways') {
+            return t(`_lanes.placement.between_${x.direction}`, { a: x.index + 1, b: y.index + 1 });
+        }
+        return t('_lanes.placement.between', { left: name(a), right: name(b) });
+    };
+    const refs = lanes.map(l => l.ref);
+    const picks: PlacementPick[] = [];
+    for (let e = 0; e <= n; e++) {
+        const said = placementTag(refs, { edge: e });
+        if (said) {
+            const centre = e > 0 && e < n && twoWay && lanes[e - 1].ref.direction !== lanes[e].ref.direction;
+            const label = e === 0 ? t('_lanes.placement.left_kerb') : e === n ? t('_lanes.placement.right_kerb')
+                : centre ? t('_lanes.placement.centre') : betweenLabel(e - 1, e);
+            picks.push({ at: -edges[e], ...said, label, slot: e });
+        }
+        if (e === n) break;
+        const middle = placementTag(refs, { middle: e });
+        if (middle) picks.push({ at: -(edges[e] + edges[e + 1]) / 2, ...middle, label: t('_lanes.placement.middle', { lane: name(e) }), slot: e + 0.5 });
+    }
+    return picks;
+}
+
+/** A small picture of the lanes, looking along the way, with the way line where a placement puts it */
+function placementIcon(box: d3.Selection<any>, lanes: number, slot: number | 'none' | 'transition') {
+    const width = 30;
+    const step = Math.min(8, (width - 4) / Math.max(1, lanes));
+    const left = (width - step * lanes) / 2;
+    const svg = box.append('svg').attr('class', 'placement-icon').attr('width', width).attr('height', 22).attr('viewBox', `0 0 ${width} 22`);
+    for (let e = 0; e <= lanes; e++) {
+        const x = left + e * step;
+        svg.append('path').attr('d', `M${x} 2V20`).attr('class', e === 0 || e === lanes ? 'placement-kerb' : 'placement-line');
+    }
+    const middle = left + step * lanes / 2;
+    if (slot === 'transition') {
+        svg.append('path').attr('class', 'placement-way').attr('d', `M${left + step / 2} 20L${left + step * (lanes - 0.5)} 2`);
+    } else {
+        const x = slot === 'none' ? middle : left + slot * step;
+        svg.append('path').attr('class', 'placement-way').attr('d', `M${x} 1V21`);
+    }
+}
+
+/**
+ * Where the way is drawn on the road (`placement`): the middle (no tag), along a lane or one of its edges, or moving
+ * from one road to the next (`transition`). Lane Studio draws the carriageway round the way line from it.
+ */
+function drawPlacement(context: iD.Context, wrap: Div, road: osmWay) {
+    const layout = laneLayout(road, context.graph());
+    const picks = placementPicks(layout);
+    const tags = road.tags;
+    const n = layout.lanes.length;
+    const shift = placementShiftOf(tags, 'start', layout);
+    const plain = ['placement', 'placement:forward', 'placement:backward'].map(key => tags[key]?.trim()).filter(Boolean);
+    const index = shift === undefined ? -1 : picks.findIndex(p => Math.abs(p.at - shift) < 0.01);
+    const current = !hasPlacement(tags) ? 'none' : plain.includes('transition') ? 'transition' : index >= 0 ? String(index) : undefined;
+    compactChoice(context, wrap, {
+        id: 'placement',
+        choices: [
+            { value: 'none', label: t('_lanes.placement.none'), terms: ['no', 'centre', 'center', 'middle'],
+                icon: (box: d3.Selection<any>) => placementIcon(box, n, 'none') },
+            { value: 'transition', label: t('_lanes.placement.transition'), terms: ['transition'],
+                icon: (box: d3.Selection<any>) => placementIcon(box, n, 'transition') },
+            ...picks.map((pick, i) => ({ value: String(i), label: pick.label, terms: [`${pick.key}=${pick.value}`, pick.value],
+                icon: (box: d3.Selection<any>) => placementIcon(box, n, pick.slot) }))
+        ],
+        current,
+        onPick: (value: string) => {
+            // one placement at a time: the others (and their ends) would say something else
+            const next = Object.fromEntries(Object.entries(tags).filter(([key]) => !placementKey.test(key)));
+            const pick = picks[Number(value)];
+            if (value === 'transition') next.placement = 'transition';
+            else if (pick) next[pick.key] = pick.value;
+            context.perform(actionChangeTags(road.id, next), t('_lanes.annotation.placement'));
+        }
+    });
+    // what is tagged, as the wiki writes it, and the ends where they differ
+    const tagged = Object.entries(tags).filter(([key]) => placementKey.test(key)).map(([key, value]) => `${key}=${value}`);
+    fieldNote(wrap, tagged.length ? t('_lanes.placement.tagged', { tags: tagged.join(', ') }) : t('_lanes.placement.note'));
 }
 
 // words that pick a centre line when typed
@@ -593,6 +700,8 @@ export const roadFieldDefs: RoadFieldDef[] = [
         info: 'cycleway', label: '_lanes.roadside.cycleway', draw: drawSided('cycleway'), wrapClass: 'lane-field-rows' },
     { id: 'lanes/parking', keys: ['parking:left', 'parking:right', 'parking:both'], owns: key => isParkingKey(key) || /^parking:(lane|condition)(:|$)/.test(key),
         info: 'parking', label: '_lanes.roadside.parking', draw: drawSided('parking'), wrapClass: 'lane-field-rows' },
+    { id: 'lanes/placement', keys: ['placement', 'placement:forward', 'placement:backward', 'placement:start', 'placement:end'],
+        owns: key => placementKey.test(key), info: 'placement', label: '_lanes.placement.title', draw: drawPlacement, wrapClass: 'lane-field-body' },
     { id: 'lanes/managed', keys: ['active_traffic_management', 'maxspeed:variable'], owns: key => key === 'active_traffic_management' || key.startsWith('maxspeed:variable'),
         info: 'managed', label: '_lanes.managed.title', draw: drawManaged, wrapClass: 'lane-field-body' }
 ];
@@ -661,7 +770,8 @@ function placeFor(id: string, highway: string): 'fields' | 'more' | null {
         case 'lanes/structure':
         case 'lanes/maxspeed_hgv':
         case 'lanes/maxspeed_conditional':
-        case 'lanes/priority': return 'more';
+        case 'lanes/priority':
+        case 'lanes/placement': return 'more';
         case 'lanes/motorroad': return ['trunk', 'primary', 'secondary'].includes(highway) ? 'more' : null;
     }
     return null;

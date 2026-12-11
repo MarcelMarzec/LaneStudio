@@ -121,6 +121,7 @@ require __DIR__ . '/includes/head.php';
         <h3>Lay out the carriageway</h3>
         <ul>
           <li>Lanes drawn at real width over the imagery</li>
+          <li>Drawn where <code>placement</code> puts the way, transitions joining the roads either side</li>
           <li>Add, remove and reorder lanes</li>
           <li>Set direction, turn arrows, widths and limits</li>
           <li>Bus and cycle lanes</li>
@@ -211,7 +212,7 @@ require __DIR__ . '/includes/head.php';
         <h3>Checks before upload</h3>
         <ul>
           <li>Lane values that don't match the lane count</li>
-          <li>Widths too narrow, unmarked bus lanes, old values</li>
+          <li>Widths too narrow, unmarked bus lanes, old values, <code>placement</code> the wiki doesn't describe</li>
           <li>Turn arrows at dead ends, endless merges</li>
           <li>Broken connectivity relations</li>
           <li>Construction tagging mistakes</li>

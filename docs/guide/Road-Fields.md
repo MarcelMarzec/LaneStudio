@@ -17,6 +17,7 @@ tag). With several roads selected, iD's own fields come back to set a value on a
 | Motorroad | [`motorroad=yes`](https://wiki.openstreetmap.org/wiki/Tag:motorroad=yes) (motor vehicles only) | Trunk, primary and secondary roads, once tagged |
 | Structure | [`bridge`](https://wiki.openstreetmap.org/wiki/Key:bridge), [`tunnel`](https://wiki.openstreetmap.org/wiki/Key:tunnel), [`embankment`](https://wiki.openstreetmap.org/wiki/Key:embankment), [`cutting`](https://wiki.openstreetmap.org/wiki/Key:cutting), [`ford`](https://wiki.openstreetmap.org/wiki/Key:ford), [`covered`](https://wiki.openstreetmap.org/wiki/Key:covered), [`layer`](https://wiki.openstreetmap.org/wiki/Key:layer) | Once tagged (in place of iD's Structure) |
 | Pavement, Cycleway, Hard shoulder, Parking | Per side, see [Roadside](Roadside.md) and [Street parking](Street-Parking.md) | Pavements where expected, parking on residential and living streets, shoulders on motorways and trunk roads |
+| Position of the way | [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement), `placement:forward`, `placement:backward`, `placement:start`, `placement:end`: where the way is drawn on the road (see [Lanes](Lanes.md#where-the-way-is-on-the-road-placement)) | Once tagged |
 | Active traffic management | [`active_traffic_management`](https://wiki.openstreetmap.org/wiki/Key:active_traffic_management), [`maxspeed:variable`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:variable) | Motorways, or once tagged |
 
 Everything else is in **Add field**.

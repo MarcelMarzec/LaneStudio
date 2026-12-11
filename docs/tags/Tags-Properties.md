@@ -1,7 +1,7 @@
 # Tags: Properties
 
 The wiki's keys and tags in its group "properties", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-1181 keys and tags: 89 rendered, 53 could be, 1039 cannot be.
+1181 keys and tags: 90 rendered, 52 could be, 1039 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -839,7 +839,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`piste:lit=*`](https://wiki.openstreetmap.org/wiki/Key:piste:lit) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`place:fr=*`](https://wiki.openstreetmap.org/wiki/Key:place:fr) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`placement=*`](https://wiki.openstreetmap.org/wiki/Key:placement) | de facto | ✅ Rendered | [Lanes](../guide/Lanes.md) |
-| [`placement=right_of:1`](https://wiki.openstreetmap.org/wiki/Tag:placement=right_of:1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`placement=right_of:1`](https://wiki.openstreetmap.org/wiki/Tag:placement=right_of:1) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | [`placement=transition`](https://wiki.openstreetmap.org/wiki/Tag:placement=transition) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | [`plant_community=*`](https://wiki.openstreetmap.org/wiki/Key:plant_community) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`planted_date=*`](https://wiki.openstreetmap.org/wiki/Key:planted_date) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

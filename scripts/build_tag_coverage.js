@@ -256,6 +256,8 @@ const onlyValues = {
 };
 // keys every value of which is drawn: any water=* is water (geometry/water.ts); anything in a tunnel is drawn faded
 const everyValue = new Set(['water', 'tunnel']);
+// values read as a pattern, not named in the code: placement=left_of:<n>, middle_of:<n>, right_of:<n> (geometry/layout.ts)
+const patternValues = { placement: /^(transition|(left|middle|right)_of:\d+)$/ };
 
 // what is being built, read through the lifecycle prefix `construction:<key>=*` (modules/lanes/core/lifecycle.ts)
 const builtKeys = ['highway', 'railway', 'building', 'amenity', 'leisure', 'shop', 'tourism', 'man_made', 'power', 'aeroway', 'waterway',
@@ -276,7 +278,8 @@ function sorter(code, groupOf) {
         const [key, value] = split(title);
         const top = key.split(':')[0];
         const only = onlyValues[key];
-        const drawn = value === null || value === '*' || everyValue.has(key) ? true : only ? only.includes(value) :
+        const drawn = value === null || value === '*' || everyValue.has(key) ? true : patternValues[key] ? patternValues[key].test(value) :
+            only ? only.includes(value) :
             !notDrawn[key]?.includes(value) && (code.named(key, value) || perLane(key));
         if (reads(key) && drawn) {
             if (routingKeys.has(key)) return [RENDERED, 'Routing tool: which vehicles may use the road or lane'];
