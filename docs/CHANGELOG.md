@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.11r6
+##### 2026-Dec-11
+
+#### Website
+* The statistics map is a heatmap at every zoom in place of the numbered groups: click it to zoom in, and close in each changeset is a dot to click for its details
+* The statistics map's script is fetched again with this change, so browsers no longer keep showing the old groups
+
 # 26.12.11r3
 ##### 2026-Dec-11
 
