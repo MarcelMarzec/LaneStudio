@@ -45,7 +45,8 @@ Files by feature: [Code map](develop/Code-Map.md).
    `alignFork` where a road divides into one-way roads or lane for lane into a two-way road and a link, `forkPairs` saying which lane leads into which branch;
    `joinRun` where two roads with lanes of different widths meet end to end; `alignContinuations` where lanes go
    straight on across a junction into a one-way road of as many lanes; all give the way a `ForkRun`, kept inside the
-   kerb lines beside it by `runsAlongKerbs`, its moves smoothed as one curve). Every lane's
+   kerb lines beside it by `runsAlongKerbs`, its moves smoothed as one curve; a `placement=transition` end, whose
+   kerbs `laneLayout` already took from the road it joins (`joined`), is left alone). Every lane's
    width is multiplied by the Lane width setting (`laneWidthScale` in `layout.ts`, part of each cache's key);
    junctions (`junctionAt`: through road, side roads, the box, flares, splits); road pieces (`buildPieces`: lanes,
    lines, arrows, labels, roadside strips; `curveRuns` curves lanes running on out of another road's, `unfold` cuts

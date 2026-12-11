@@ -63,6 +63,7 @@ export const fieldInfoPages = {
     parking_width: `${SP}#Other_physical_attributes`,
     parking_zone: `${SP}#Residential_parking_permits,_parking_zones`,
     payment: 'Key:payment:*',
+    placement: 'Proposal:Placement',
     position: 'Lanes',
     practical: 'Key:maxspeed:practical',
     priority: 'Key:priority',

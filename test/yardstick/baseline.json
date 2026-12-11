@@ -84,10 +84,10 @@
  },
  "coverage": {
   "total": {
-   "tags": 10014,
-   "drawn": 662,
-   "could": 840,
-   "cannot": 8512
+   "tags": 10042,
+   "drawn": 672,
+   "could": 825,
+   "cannot": 8545
   },
   "groups": {
    "Accessibility": {
@@ -128,10 +128,10 @@
    },
    "Barriers": {
     "tags": 100,
-    "drawn": 50
+    "drawn": 59
    },
    "Bicycles": {
-    "tags": 52,
+    "tags": 54,
     "drawn": 0
    },
    "Boundaries": {
@@ -155,7 +155,7 @@
     "drawn": 0
    },
    "Children": {
-    "tags": 79,
+    "tags": 80,
     "drawn": 0
    },
    "Climbing": {
@@ -175,8 +175,8 @@
     "drawn": 0
    },
    "Crossings": {
-    "tags": 32,
-    "drawn": 21
+    "tags": 30,
+    "drawn": 19
    },
    "Cycleways": {
     "tags": 65,
@@ -199,7 +199,7 @@
     "drawn": 0
    },
    "Food and beverages": {
-    "tags": 188,
+    "tags": 190,
     "drawn": 0
    },
    "Government": {
@@ -219,7 +219,7 @@
     "drawn": 0
    },
    "Highways": {
-    "tags": 304,
+    "tags": 306,
     "drawn": 144
    },
    "Hiking": {
@@ -251,7 +251,7 @@
     "drawn": 3
    },
    "Leisure": {
-    "tags": 133,
+    "tags": 134,
     "drawn": 0
    },
    "Lifecycle": {
@@ -259,7 +259,7 @@
     "drawn": 7
    },
    "Man made": {
-    "tags": 356,
+    "tags": 357,
     "drawn": 2
    },
    "Marine": {
@@ -327,8 +327,8 @@
     "drawn": 0
    },
    "Properties": {
-    "tags": 1181,
-    "drawn": 89
+    "tags": 1184,
+    "drawn": 90
    },
    "Public transport": {
     "tags": 75,
@@ -339,7 +339,7 @@
     "drawn": 46
    },
    "References": {
-    "tags": 484,
+    "tags": 485,
     "drawn": 1
    },
    "Religion": {
@@ -347,7 +347,7 @@
     "drawn": 0
    },
    "Restrictions": {
-    "tags": 424,
+    "tags": 428,
     "drawn": 118
    },
    "Riding": {
@@ -367,11 +367,11 @@
     "drawn": 0
    },
    "Social networks": {
-    "tags": 5,
+    "tags": 4,
     "drawn": 0
    },
    "Sports": {
-    "tags": 286,
+    "tags": 287,
     "drawn": 0
    },
    "Swimming and bathing": {
@@ -391,12 +391,12 @@
     "drawn": 0
    },
    "Waste processing": {
-    "tags": 36,
+    "tags": 37,
     "drawn": 0
    },
    "Water": {
-    "tags": 26,
-    "drawn": 18
+    "tags": 27,
+    "drawn": 19
    },
    "Water management": {
     "tags": 60,
@@ -407,8 +407,8 @@
     "drawn": 24
    },
    "Other": {
-    "tags": 439,
-    "drawn": 9
+    "tags": 450,
+    "drawn": 10
    }
   }
  },

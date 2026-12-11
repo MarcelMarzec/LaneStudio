@@ -1,7 +1,7 @@
 # Tags: Waste processing
 
 The wiki's keys and tags in its group "waste processing", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-36 keys and tags: 0 rendered, 2 could be, 34 cannot be.
+37 keys and tags: 0 rendered, 2 could be, 35 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ The wiki's keys and tags in its group "waste processing", and whether Lane Studi
 | [`waste=cigarettes`](https://wiki.openstreetmap.org/wiki/Tag:waste=cigarettes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`waste=dog_excrement`](https://wiki.openstreetmap.org/wiki/Tag:waste=dog_excrement) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`waste=drugs`](https://wiki.openstreetmap.org/wiki/Tag:waste=drugs) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`waste=fishing_tackle`](https://wiki.openstreetmap.org/wiki/Tag:waste=fishing_tackle) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`waste=flags`](https://wiki.openstreetmap.org/wiki/Tag:waste=flags) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`waste=oil`](https://wiki.openstreetmap.org/wiki/Tag:waste=oil) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`waste=organic`](https://wiki.openstreetmap.org/wiki/Tag:waste=organic) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

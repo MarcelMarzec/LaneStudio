@@ -14,6 +14,8 @@ is certain.
 | Deprecated `change:lanes` values (`only_left`, `only_right`) | `not_right`, `not_left` |
 | `hov=lane` | — (use `hov:lanes`) |
 | [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination) on a two-way road | — (use `destination:forward\|backward`) |
+| [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement) with a value the wiki does not have, or a lane the road does not have | — |
+| A plain `placement=left_of\|middle_of\|right_of:*` on a two-way road | The same place as `placement:forward` or `placement:backward` |
 | [`width`](https://wiki.openstreetmap.org/wiki/Key:width) narrower than the lanes' `width:lanes` | — |
 | [`lanes:bus`](https://wiki.openstreetmap.org/wiki/Key:lanes:bus) or [`lanes:psv`](https://wiki.openstreetmap.org/wiki/Key:lanes:psv) with fewer bus lanes marked | Mark the kerb-side lanes |
 | The old `opposite_*` cycleway values | Upgrade to `cycleway:<side>` and [`oneway:bicycle`](https://wiki.openstreetmap.org/wiki/Key:oneway:bicycle) |

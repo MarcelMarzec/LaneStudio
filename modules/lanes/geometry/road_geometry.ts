@@ -11,7 +11,10 @@ import {
     metricFrame, sub, add, scale, rightNormal, len, unit,
     dot, pointAlong, slicePolyline, offsetPolyline, filletEnds, cumulativeLengths, polylineLength, pointInPolygon, type MetricFrame
 } from './frame';
-import { laneLayout, laneWidthScale, parseWidth, stripOnCarriageway, type LaneLayout, type ParkingLayout, type RoadsideKind, type CycleDetail } from './layout';
+import {
+    hasPlacement as hasPlacementTags, laneLayout, laneWidthScale, parseWidth, placementJoinsNeighbours, stripOnCarriageway, type LaneLayout,
+    type ParkingLayout, type RoadsideKind, type CycleDetail
+} from './layout';
 import { isTrafficIsland, type SurfaceGroup } from '../model/street_features';
 import { hull, turningHead } from './turning_head';
 import { parseTurn, parseConnectivity, type LaneDirection } from '../model';
@@ -554,7 +557,7 @@ export function cachedLayout(way: osmWay, graph: coreGraph): LaneLayout {
     const cached = layoutCache.get(way);
     const scale = laneWidthScale();
     // transitions depend on their neighbours, so they are not cached; the Lane width setting changes every layout
-    if (cached && cached.scale === scale && way.tags.placement !== 'transition') return cached.layout;
+    if (cached && cached.scale === scale && !placementJoinsNeighbours(way.tags)) return cached.layout;
     const layout = laneLayout(way, graph);
     layoutCache.set(way, { layout, scale });
     return layout;
@@ -1002,7 +1005,7 @@ function travelOffset(arm: Arm, direction: LaneDirection, index: number): number
 }
 
 // explicit placement tags say where a way is drawn: they are not second-guessed
-const hasPlacement = (way: osmWay) => !!(way.tags.placement || way.tags['placement:forward'] || way.tags['placement:backward']);
+const hasPlacement = (way: osmWay) => hasPlacementTags(way.tags);
 
 const isRing = (way: osmWay) => way.tags.junction === 'roundabout' || way.tags.junction === 'circular';
 
@@ -1378,11 +1381,13 @@ function joinRun(node: osmNode, graph: coreGraph, visuals: Map<string, WayVisual
     }
     const moved = Math.max(...edges.map((e, k) => Math.abs(e - t.edges[k])), ...gaps.map(g => g.width));
     if (moved < 0.3) return false;
+    // a transition's kerbs already meet the other road's, and run straight on from them: only its lane lines run
+    const runEdges: (number | null)[] = joinedEnd(t) ? edges.map((e, k) => (k === 0 || k === n ? null : e)) : edges;
     // straight to its own lanes over 15 m, longer the further they move, on no more than half the road
     const total = polylineLength(lineLocs(t.way, graph).map(metricFrame((graph.entity(t.way.first()) as osmNode).loc).toMetres));
     const length = Math.max(Math.min(total * 0.5, Math.max(15, moved * 4)), Math.min(total * 0.5, 2));
     const visual = visuals.get(t.way.id) ?? noVisual;
-    const run: ForkRun = { atStart: t.nodeIndex === 0, length, edges, ...(gaps.length ? { gaps } : {}), ...(lines.length ? { lines } : {}) };
+    const run: ForkRun = { atStart: t.nodeIndex === 0, length, edges: runEdges, ...(gaps.length ? { gaps } : {}), ...(lines.length ? { lines } : {}) };
     visuals.set(t.way.id, { ...visual, runs: [...(visual.runs ?? []), run] });
     return true;
 }
@@ -1430,6 +1435,8 @@ function alignAt(node: osmNode, graph: coreGraph, visuals: Map<string, WayVisual
     const a = arms[pair[0]];
     const b = arms[pair[1]];
     if (a.way.id === b.way.id || !a.isEnd || !b.isEnd) return;
+    // a transition meets the road it joins kerb to kerb (wiki: Proposal:Placement): nothing to taper or shift
+    if (joinedEnd(a) || joinedEnd(b)) return;
     const twoArms = arms.length === 2;
 
     // the road with more lanes is the reference; the other is shifted to meet it
@@ -2492,8 +2499,11 @@ function forkLinesUp(fork: { stem: Arm; branches: Arm[] }): boolean {
     return out.length + back.length >= 1 && sum(false) === lanesOf(fork.stem, true) && sum(true) === lanesOf(fork.stem, false);
 }
 
-// a `placement` that pins a way where it is drawn (a transition only joins the placements either side)
-const fixedPlacement = (way: osmWay) => hasPlacement(way) && way.tags.placement !== 'transition';
+// a `placement` that pins a way where it is drawn (a transition only joins the roads either side)
+const fixedPlacement = (way: osmWay) => hasPlacement(way) && !placementJoinsNeighbours(way.tags);
+
+// an arm whose kerbs at the node are the road's it joins (a `placement=transition` way's end): already lined up
+const joinedEnd = (arm: Arm) => arm.isEnd && !!(arm.nodeIndex === 0 ? arm.layout.joined?.start : arm.layout.joined?.end);
 
 /** The way's right, at an arm's end at the node (the arm's right where it runs along the way) */
 const wayRight = (arm: Arm): Vec2 => scale(rightNormal(arm.firstSegment), arm.alongWay ? 1 : -1);

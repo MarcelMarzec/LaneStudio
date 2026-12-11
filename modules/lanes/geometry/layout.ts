@@ -97,6 +97,11 @@ export interface LaneLayout {
     kerbMarkings: { left?: KerbMarking; right?: KerbMarking };
     /** lanes widening or narrowing along the way (`width:lanes:start`, `width:lanes:end`): each lane's width at each end */
     widthsAlong?: { start: number[]; end: number[] };
+    /**
+     * the ends whose kerbs are the joining road's (`placement=transition`, or an end with no placement of its own), so
+     * the outline runs straight from road to road: nothing at the join moves them
+     */
+    joined?: { start: boolean; end: boolean };
 }
 
 
@@ -141,18 +146,186 @@ function defaultLaneWidth(way: osmWay): number {
 }
 
 
-/** The shift that puts the way line on the lane edge a `placement` value names, or undefined */
-function placementShift(value: string | undefined, direction: LaneRef['direction'], lanes: LaneInfo[], edges: number[]): number | undefined {
-    const m = value?.match(/^(left_of|right_of|middle_of):(\d+)$/);
+/**
+ * Whose lanes a `placement` value counts (wiki: Proposal:Placement): a plain `placement` every lane, numbered from 1 on
+ * the left looking along the way; `placement:forward` and `placement:backward` only that direction's lanes, looking the
+ * way it goes (so lane 1 of `:backward` is the backward lane nearest the middle where traffic keeps right)
+ */
+export type PlacementScope = 'way' | 'forward' | 'backward';
+
+const placementValue = /^(left_of|right_of|middle_of):(\d+)$/;
+
+/** The shift that puts the way line on the lane edge or middle a `placement` value names, or undefined */
+function placementShift(value: string | undefined, scope: PlacementScope, lanes: LaneInfo[], edges: number[]): number | undefined {
+    const m = value?.trim().match(placementValue);
     if (!m) return undefined;
-    const k = lanes.findIndex(l => l.ref.direction === direction && l.ref.index === parseInt(m[2], 10) - 1);
-    if (k === -1) return undefined;
+    const n = parseInt(m[2], 10);
+    const k = scope === 'way' ? n - 1 : lanes.findIndex(l => l.ref.direction === scope && l.ref.index === n - 1);
+    if (k < 0 || k >= lanes.length) return undefined;
     const left = edges[k];
     const right = edges[k + 1];
     // backward drivers look the other way, so their left is the way's right
-    const [near, far] = direction === 'backward' ? [right, left] : [left, right];
+    const [near, far] = scope === 'backward' ? [right, left] : [left, right];
     const pos = m[1] === 'left_of' ? near : m[1] === 'right_of' ? far : (left + right) / 2;
     return -pos;
+}
+
+/** The `placement` keys that say where the way line is at one end of the way, most particular first */
+function placementKeys(end: 'start' | 'end'): [string, PlacementScope][] {
+    return [
+        [`placement:forward:${end}`, 'forward'], [`placement:backward:${end}`, 'backward'], [`placement:${end}`, 'way'],
+        ['placement:forward', 'forward'], ['placement:backward', 'backward'], ['placement', 'way']
+    ];
+}
+
+/** Where the way line is at one end of the way, as the carriageway's middle's offset from it, from the tags alone */
+export function placementShiftOf(tags: Tags, end: 'start' | 'end', layout: Pick<LaneLayout, 'lanes' | 'edges'>): number | undefined {
+    return taggedShift(tags, end, layout.lanes, layout.edges);
+}
+
+/** The `placement` keys Lane Studio reads, with and without a direction and an end */
+export const placementKey = /^placement(:(forward|backward))?(:(start|end))?$/;
+
+/**
+ * The tag the wiki writes for the way line on lane edge `edge` (0 the left kerb, lanes in way order) or along the middle
+ * of lane `middle`: on a one-way road `placement`, counting the lanes from the left along the way; on a two-way road
+ * `placement:forward` or `placement:backward`, counting only that direction's lanes from the left looking the way it
+ * goes. An edge between lanes is said by the lane on its left (`right_of:1`, not `left_of:2`), by a forward lane where
+ * one is beside it (the centre line is `placement:forward=left_of:1`). None along a centre turn lane.
+ */
+export function placementTag(refs: LaneRef[], where: { edge: number } | { middle: number }): { key: string; value: string } | undefined {
+    const twoWay = refs.some(r => r.direction === 'forward') && refs.some(r => r.direction === 'backward');
+    const tag = (k: number, side: 'left' | 'middle' | 'right') => {
+        const { direction, index } = refs[k];
+        if (!twoWay) return { key: 'placement', value: `${side}_of:${k + 1}` };
+        if (direction === 'both_ways') return undefined;
+        // backward drivers look the other way, so the way's left is their right
+        const theirs = direction === 'backward' && side !== 'middle' ? (side === 'left' ? 'right' : 'left') : side;
+        return { key: `placement:${direction}`, value: `${theirs}_of:${index + 1}` };
+    };
+    if ('middle' in where) return where.middle >= 0 && where.middle < refs.length ? tag(where.middle, 'middle') : undefined;
+    const e = where.edge;
+    const n = refs.length;
+    const options = [
+        e > 0 && refs[e - 1].direction === 'forward' ? tag(e - 1, 'right') : undefined,
+        e < n && refs[e].direction === 'forward' ? tag(e, 'left') : undefined,
+        e > 0 ? tag(e - 1, 'right') : undefined,
+        e < n ? tag(e, 'left') : undefined
+    ];
+    return options.find(o => o);
+}
+
+export interface PlacementProblem {
+    key: string;
+    value: string;
+    /** `value`: not a placement value; `lane`: names a lane the road does not have; `twoway`: a plain value on a two-way road */
+    problem: 'value' | 'lane' | 'twoway';
+    /** the same place, counted the wiki's way (`placement:forward=left_of:1` for a plain value on a two-way road) */
+    fix?: { key: string; value: string };
+}
+
+/**
+ * `placement` tags that do not follow the wiki (Proposal:Placement): values other than `transition`, `left_of:<n>`,
+ * `middle_of:<n>` and `right_of:<n>`, lanes the road does not have, and a plain lane value on a two-way road, where the
+ * wiki counts each direction's lanes on their own (`placement:forward`, `placement:backward`)
+ */
+export function placementProblems(tags: Tags, model: LaneModel): PlacementProblem[] {
+    const refs = laneRefsInWayOrder(model);
+    const twoWay = model.lanes.forward.length > 0 && model.lanes.backward.length > 0;
+    const problems: PlacementProblem[] = [];
+    for (const [key, raw] of Object.entries(tags)) {
+        const parts = key.match(placementKey);
+        if (!parts) continue;
+        const value = raw.trim();
+        if (value === 'transition') continue;
+        const m = value.match(placementValue);
+        if (!m) {
+            problems.push({ key, value, problem: 'value' });
+            continue;
+        }
+        const n = parseInt(m[2], 10);
+        const scope = parts[2] as 'forward' | 'backward' | undefined;
+        const count = scope ? model.lanes[scope].length : refs.length;
+        if (n < 1 || n > count) {
+            problems.push({ key, value, problem: 'lane' });
+            continue;
+        }
+        if (scope || !twoWay) continue;
+        // the same place, counted per direction (an edge by the lane on its left, a forward lane where one is beside it)
+        const ends = parts[3] ?? '';
+        const said = placementTag(refs, m[1] === 'middle_of' ? { middle: n - 1 } : { edge: m[1] === 'left_of' ? n - 1 : n });
+        const fix = said && said.key !== 'placement' ? { key: `${said.key}${ends}`, value: said.value } : undefined;
+        problems.push({ key, value, problem: 'twoway', ...(fix ? { fix } : {}) });
+    }
+    return problems;
+}
+
+/** Whether any `placement` key is tagged */
+export function hasPlacement(tags: Tags): boolean {
+    return Object.keys(tags).some(key => key === 'placement' || key.startsWith('placement:'));
+}
+
+/**
+ * Whether the way line's place at either end of the way comes from the roads joining it there: `placement=transition`
+ * (the way does not run along its lanes), or a placement given for one end only (`placement:start` without
+ * `placement:end`), as the wiki says the rest can be taken from the roads either side
+ */
+export function placementJoinsNeighbours(tags: Tags): boolean {
+    if (!hasPlacement(tags)) return false;
+    const values = Object.entries(tags).filter(([key]) => key === 'placement' || key.startsWith('placement:')).map(([, value]) => value.trim());
+    if (values.includes('transition')) return true;
+    const ended = (end: string) => Object.keys(tags).some(key => /^placement(:(forward|backward))?:/.test(key) && key.endsWith(`:${end}`));
+    const plain = ['placement', 'placement:forward', 'placement:backward'].some(key => placementValue.test(tags[key]?.trim() ?? ''));
+    return !plain && ended('start') !== ended('end');
+}
+
+/** The way line's offset from the carriageway's middle at one end, from the tags alone; undefined where none says */
+function taggedShift(tags: Tags, end: 'start' | 'end', lanes: LaneInfo[], edges: number[]): number | undefined {
+    for (const [key, scope] of placementKeys(end)) {
+        const shift = placementShift(tags[key], scope, lanes, edges);
+        if (shift !== undefined) return shift;
+    }
+    return undefined;
+}
+
+/**
+ * The road a way carries on from (or into) at one of its ends, for a placement taken from it: the only other road
+ * there, or at a junction the one ending there that is the same road (by name, else by class). None where it is not
+ * clear (a slip road leaving a motorway: the fork it starts at lines it up instead).
+ */
+function joinedRoad(way: osmWay, nodeID: NodeId, graph: coreGraph): osmWay | undefined {
+    const node = graph.hasEntity(nodeID);
+    if (!node) return undefined;
+    const others = graph.parentWays(node).filter(w => w.id !== way.id && isLaneRoad(w)) as osmWay[];
+    const ending = others.filter(w => w.first() === nodeID || w.last() === nodeID);
+    if (others.length === 1) return ending[0];
+    const score = (w: osmWay) => (way.tags.name && w.tags.name === way.tags.name ? 2 : 0) + (w.tags.highway === way.tags.highway ? 1 : 0);
+    const ranked = ending.filter(w => score(w) > 0).sort((a, b) => score(b) - score(a));
+    return ranked.length && (ranked.length === 1 || score(ranked[0]) > score(ranked[1])) ? ranked[0] : undefined;
+}
+
+/** A layout's lane widths (in way order) and kerbs at its first or last node, as offsets from its way line (right positive) */
+function kerbsAt(layout: LaneLayout, atStart: boolean): { widths: number[]; kerbs: [number, number] } {
+    const widths = layout.widthsAlong ? (atStart ? layout.widthsAlong.start : layout.widthsAlong.end) : layout.lanes.map(l => l.width);
+    const total = widths.reduce((sum, w) => sum + w, 0);
+    const shift = atStart ? layout.shiftStart : layout.shiftEnd;
+    return { widths, kerbs: [shift - total / 2, shift + total / 2] };
+}
+
+/**
+ * Where a road joining a way at one of its ends has its kerbs there, as offsets from this way's line (right positive):
+ * the red dots of the wiki's pictures, which the outline of a `placement=transition` way joins in straight lines
+ */
+function joinedKerbs(way: osmWay, atStart: boolean, graph: coreGraph, depth: number): { widths: number[]; kerbs: [number, number] } | undefined {
+    const nodeID = atStart ? way.first() : way.last();
+    const other = joinedRoad(way, nodeID, graph);
+    if (!other) return undefined;
+    const layout = laneLayout(other, graph, depth + 1);
+    const otherAtStart = other.first() === nodeID;
+    const { widths, kerbs: [left, right] } = kerbsAt(layout, otherAtStart);
+    // the other road runs on from this one (its start at this way's end, or its end at this way's start) or against it
+    const sameWay = otherAtStart !== atStart;
+    return sameWay ? { widths, kerbs: [left, right] } : { widths: widths.slice().reverse(), kerbs: [-right, -left] };
 }
 
 
@@ -322,17 +495,6 @@ export function stripOnCarriageway(strip: RoadsideStrip): boolean {
 }
 
 
-/** The road way that continues `way` at `nodeID`, preferring the same name and highway class */
-function continuation(way: osmWay, nodeID: NodeId, graph: coreGraph): osmWay | undefined {
-    const node = graph.hasEntity(nodeID);
-    if (!node) return undefined;
-    const candidates = graph.parentWays(node)
-        .filter(w => w.id !== way.id && isLaneRoad(w) && (w.first() === nodeID || w.last() === nodeID)) as osmWay[];
-    const score = (w: osmWay) => (w.tags.name === way.tags.name ? 2 : 0) + (w.tags.highway === way.tags.highway ? 1 : 0);
-    return candidates.sort((a, b) => score(b) - score(a))[0];
-}
-
-
 /** Works out a road's lanes, widths, placement and roadside, in metres */
 export function laneLayout(way: osmWay, graph: coreGraph, depth = 0): LaneLayout {
     const tags = way.tags;
@@ -397,28 +559,57 @@ export function laneLayout(way: osmWay, graph: coreGraph, depth = 0): LaneLayout
     const edges = [-total / 2];
     for (const lane of lanes) edges.push(edges[edges.length - 1] + lane.width);
 
-    // placement: where the way line sits on the carriageway
-    const placementKey = model.oneway ? 'placement' : 'placement:forward';
-    const placementDirection = model.oneway || 'forward';
-    const direct = (value: string | undefined) =>
-        placementShift(value, placementDirection, lanes, edges) ??
-        (!model.oneway ? placementShift(tags['placement:backward'], 'backward', lanes, edges) : undefined);
-
-    const value = tags[placementKey] ?? tags.placement;
-    let shiftStart = direct(tags['placement:start']) ?? direct(value) ?? 0;
-    let shiftEnd = direct(tags['placement:end']) ?? direct(value) ?? 0;
-
-    if (value === 'transition' && depth === 0) {
-        // a transition joins the placements of the roads either side
-        const before = continuation(way, way.first(), graph);
-        const after = continuation(way, way.last(), graph);
-        if (before) {
-            const l = laneLayout(before, graph, 1);
-            shiftStart = before.last() === way.first() ? l.shiftEnd : -l.shiftStart;
-        }
-        if (after) {
-            const l = laneLayout(after, graph, 1);
-            shiftEnd = after.first() === way.last() ? l.shiftStart : -l.shiftEnd;
+    // placement: where the way line sits on the carriageway at each end (wiki: Proposal:Placement); between, it
+    // changes evenly
+    let shiftStart = taggedShift(tags, 'start', lanes, edges);
+    let shiftEnd = taggedShift(tags, 'end', lanes, edges);
+    let widthsAlong = changing ? { start: startWidths, end: endWidths } : undefined;
+    const joined = { start: false, end: false };
+    if (depth === 0 && placementJoinsNeighbours(tags)) {
+        // an end with no placement of its own meets the road joining there kerb to kerb, so the outline runs straight
+        // from its kerbs to the other end's (the red dots of the wiki's pictures, joined)
+        const sum = (widths: number[]) => widths.reduce((total, w) => total + w, 0);
+        const ownKerbs = (shift: number, widths: number[]): [number, number] => [shift - sum(widths) / 2, shift + sum(widths) / 2];
+        const others = {
+            start: shiftStart === undefined ? joinedKerbs(way, true, graph, depth) : undefined,
+            end: shiftEnd === undefined ? joinedKerbs(way, false, graph, depth) : undefined
+        };
+        const kerbs = {
+            start: others.start?.kerbs ?? ownKerbs(shiftStart ?? 0, startWidths),
+            end: others.end?.kerbs ?? ownKerbs(shiftEnd ?? 0, endWidths)
+        };
+        for (const end of ['start', 'end'] as const) {
+            const other = others[end];
+            if (!other || !(kerbs[end][1] - kerbs[end][0] > 0)) continue;
+            const own = end === 'start' ? startWidths : endWidths;
+            const far = kerbs[end === 'start' ? 'end' : 'start'];
+            // how far each kerb moves out going from this end to the other
+            const outLeft = kerbs[end][0] - far[0];
+            const outRight = far[1] - kerbs[end][1];
+            let widths: number[];
+            const extra = own.length - other.widths.length;
+            if (extra === 0) {
+                // as many lanes as the other road: on its lanes, so the lane lines run on
+                widths = other.widths.slice();
+            } else if (extra > 0) {
+                // lanes added along the way open from nothing beside the kerb that moves out (a deceleration lane)
+                const zeros: number[] = new Array(extra).fill(0);
+                widths = outRight >= outLeft ? [...other.widths, ...zeros] : [...zeros, ...other.widths];
+            } else {
+                // lanes dropped: the lane beside the kerb that moves in takes the other road's lanes it loses
+                const kept = own.length;
+                const rightIn = -outRight >= -outLeft;
+                const keep = rightIn ? other.widths.slice(0, kept) : other.widths.slice(-kept);
+                const lost = sum(other.widths) - sum(keep);
+                if (rightIn) keep[kept - 1] += lost;
+                else keep[0] += lost;
+                widths = keep;
+            }
+            joined[end] = true;
+            widthsAlong = widthsAlong ?? { start: startWidths.slice(), end: endWidths.slice() };
+            widthsAlong[end] = widths;
+            if (end === 'start') shiftStart = (kerbs.start[0] + kerbs.start[1]) / 2;
+            else shiftEnd = (kerbs.end[0] + kerbs.end[1]) / 2;
         }
     }
 
@@ -429,10 +620,11 @@ export function laneLayout(way: osmWay, graph: coreGraph, depth = 0): LaneLayout
         assumed,
         markings: tags.lane_markings !== 'no',
         edges,
-        shiftStart,
-        shiftEnd,
+        shiftStart: shiftStart ?? 0,
+        shiftEnd: shiftEnd ?? 0,
         roadside,
         kerbMarkings: { left: kerbMarking(tags, 'left'), right: kerbMarking(tags, 'right') },
-        ...(changing ? { widthsAlong: { start: startWidths, end: endWidths } } : {})
+        ...(widthsAlong ? { widthsAlong } : {}),
+        ...(joined.start || joined.end ? { joined } : {})
     };
 }

@@ -88,6 +88,36 @@ Making such a lane general traffic again opens its access too.
 - Untagged lanes use UK widths: 3.65 m on motorways, trunk and primary roads, 3.5 m secondary, 3.25 m tertiary and
   unclassified, 2.75 m residential and service, 2.4 m living streets. A guessed width draws fainter edges.
 
+## Where the way is on the road (placement)
+
+The road is drawn round its way line: down the middle, unless [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement)
+says otherwise. The blue line across **Lanes along the road** (Lanes section) shows where the way runs (dashed: no tag).
+
+- **Drag its handle** under the lanes, or click the rail: it snaps to each lane's edges and middle and writes the tag.
+  Arrow keys, Home and End move it; Delete takes the tag off.
+- **Different at each end** gives a start handle (S, under the lanes) and an end handle (E, over them); **Same at both
+  ends** joins them again.
+- The **Position of the way** field (in Add field) offers the same places by name, and `transition`.
+
+Or tag it:
+
+| Tag | The way runs |
+| --- | --- |
+| none | Down the middle of the road |
+| `placement=middle_of:2` | Down the middle of lane 2 |
+| `placement=left_of:1`, `right_of:1` | Along the left or right edge of lane 1 (`right_of:1` is `left_of:2`) |
+| `placement:forward=left_of:1` | Two-way roads: counting only the forward (or `:backward`) lanes, looking the way they go |
+| `placement=transition` | Across the road, between the roads either side: drawn joining their kerbs in straight lines |
+| `placement:start`, `placement:end` | Each end, changing evenly between (also `placement:forward:start`…) |
+
+- Lanes count from 1 on the left, **looking along the way**, whichever way traffic goes (`oneway=-1` too).
+- A transition (or an end with no placement of its own) meets the road joining there kerb to kerb, with the lane lines
+  running on. A lane gained or lost along it opens or closes beside the kerb that moves out or in. A slip road's
+  transition at a fork starts on the lane it leaves from, as any [fork](Junctions.md) does.
+- A road with `placement` is never shifted to line its lanes up with the road it joins.
+- [Checks](Checks.md) flags values the wiki does not have, lanes the road does not have, and a plain `placement=left_of:*`
+  on a two-way road.
+
 ## Labels (zoom 19)
 
 A lane's label shows its destinations and road numbers (or the road's [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination) on a one-way road and
@@ -108,4 +138,4 @@ advised speed, [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:
   line on the map to ban or allow that side overtaking.
 - [`lane_markings=no`](https://wiki.openstreetmap.org/wiki/Tag:lane_markings=no): lanes without painted lines.
 
-On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).
+On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Proposal:Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).

@@ -1,7 +1,7 @@
 # Tags: Railways
 
 The wiki's keys and tags in its group "railways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-271 keys and tags: 46 rendered, 221 could be, 4 cannot be.
+271 keys and tags: 46 rendered, 218 could be, 7 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -13,12 +13,12 @@ The wiki's keys and tags in its group "railways", and whether Lane Studio draws 
 | [`construction:railway=*`](https://wiki.openstreetmap.org/wiki/Key:construction:railway) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`crossing:activation=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:activation) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing:barrier=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:barrier) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`crossing:bell=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:bell) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`crossing:bell=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:bell) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`crossing:chicane=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:chicane) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`crossing:light=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:light) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`crossing:light=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:light) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing:on_demand=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:on_demand) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`crossing:saltire=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:saltire) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`crossing:supervision=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:supervision) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`crossing:supervision=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:supervision) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`crossing:whistle=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:whistle) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing:whistle=optional`](https://wiki.openstreetmap.org/wiki/Tag:crossing:whistle=optional) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing:whistle=wayside`](https://wiki.openstreetmap.org/wiki/Tag:crossing:whistle=wayside) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
@@ -46,9 +46,9 @@ The wiki's keys and tags in its group "railways", and whether Lane Studio draws 
 | [`loading_gauge=*`](https://wiki.openstreetmap.org/wiki/Key:loading_gauge) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`maxspeed:freight=*`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:freight) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`old_railway_operator=*`](https://wiki.openstreetmap.org/wiki/Key:old_railway_operator) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`passenger=*`](https://wiki.openstreetmap.org/wiki/Key:passenger) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`passenger=suburban`](https://wiki.openstreetmap.org/wiki/Tag:passenger=suburban) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`passenger=yes`](https://wiki.openstreetmap.org/wiki/Tag:passenger=yes) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`passenger=*`](https://wiki.openstreetmap.org/wiki/Key:passenger) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`passenger=suburban`](https://wiki.openstreetmap.org/wiki/Tag:passenger=suburban) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`passenger=yes`](https://wiki.openstreetmap.org/wiki/Tag:passenger=yes) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`passenger_lines=*`](https://wiki.openstreetmap.org/wiki/Key:passenger_lines) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`railtrail=*`](https://wiki.openstreetmap.org/wiki/Key:railtrail) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`railway=*`](https://wiki.openstreetmap.org/wiki/Key:railway) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
@@ -95,7 +95,7 @@ The wiki's keys and tags in its group "railways", and whether Lane Studio draws 
 | [`railway=train_station_entrance`](https://wiki.openstreetmap.org/wiki/Tag:railway=train_station_entrance) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`railway=tram`](https://wiki.openstreetmap.org/wiki/Tag:railway=tram) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway=tram_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway=tram_crossing) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`railway=tram_level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway=tram_level_crossing) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
+| [`railway=tram_level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway=tram_level_crossing) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway=tram_stop`](https://wiki.openstreetmap.org/wiki/Tag:railway=tram_stop) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`railway=traverser`](https://wiki.openstreetmap.org/wiki/Tag:railway=traverser) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway=turntable`](https://wiki.openstreetmap.org/wiki/Tag:railway=turntable) | approved | ✅ Rendered | [Railways](../guide/Railways.md) |
@@ -135,7 +135,7 @@ The wiki's keys and tags in its group "railways", and whether Lane Studio draws 
 | [`railway:interlaced=*`](https://wiki.openstreetmap.org/wiki/Key:railway:interlaced) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`railway:ktcs=*`](https://wiki.openstreetmap.org/wiki/Key:railway:ktcs) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`railway:kvb=*`](https://wiki.openstreetmap.org/wiki/Key:railway:kvb) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`railway:local_operated=*`](https://wiki.openstreetmap.org/wiki/Key:railway:local_operated) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`railway:local_operated=*`](https://wiki.openstreetmap.org/wiki/Key:railway:local_operated) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`railway:ls=*`](https://wiki.openstreetmap.org/wiki/Key:railway:ls) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`railway:lzb=*`](https://wiki.openstreetmap.org/wiki/Key:railway:lzb) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`railway:maximum_current=*`](https://wiki.openstreetmap.org/wiki/Key:railway:maximum_current) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |

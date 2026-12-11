@@ -6,7 +6,7 @@ Junctions are drawing only: nothing here writes tags.
 
 - **The main road runs through** (the roundabout ring, or the road that carries on by ref, name or class); side
   roads stop at its kerb.
-- **Lanes that carry on line up.** The road with fewer lanes is shifted (unless it has [`placement`](https://wiki.openstreetmap.org/wiki/Key:placement)), for 30 m then
+- **Lanes that carry on line up.** The road with fewer lanes is shifted (unless it has [`placement`](https://wiki.openstreetmap.org/wiki/Key:placement); a `placement=transition` way meets the roads either side kerb to kerb, see [Lanes](Lanes.md#where-the-way-is-on-the-road-placement)), for 30 m then
   fading over 50 m, by at most one lane (as wide as the roads' own lanes: 3.65 m in Moscow). Which lanes carry on: a [`type=connectivity`](https://wiki.openstreetmap.org/wiki/Tag:type=connectivity) relation, else `turn:lanes`.
 - **Lanes of different widths** where two roads meet end to end (a road widening or narrowing, perhaps with lanes
   added, dropped or changing direction): the narrower road takes the wider one's kerbs and lane lines at the join and

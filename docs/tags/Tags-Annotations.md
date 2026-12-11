@@ -69,7 +69,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`flag:type=organisation`](https://wiki.openstreetmap.org/wiki/Tag:flag:type=organisation) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`flag:type=regional`](https://wiki.openstreetmap.org/wiki/Tag:flag:type=regional) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`flag:type=religious`](https://wiki.openstreetmap.org/wiki/Tag:flag:type=religious) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`flag:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:flag:wikidata) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`flag:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:flag:wikidata) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`genus:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:genus:wikidata) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heritage:operator=BLfD`](https://wiki.openstreetmap.org/wiki/Tag:heritage:operator=BLfD) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heritage:operator=jccm`](https://wiki.openstreetmap.org/wiki/Tag:heritage:operator=jccm) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -272,7 +272,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`source:zoomlevel=*`](https://wiki.openstreetmap.org/wiki/Key:source:zoomlevel) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`species:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:species:wikidata) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`species:wikipedia=*`](https://wiki.openstreetmap.org/wiki/Key:species:wikipedia) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`subject=*`](https://wiki.openstreetmap.org/wiki/Key:subject) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`subject=*`](https://wiki.openstreetmap.org/wiki/Key:subject) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`subject:name=*`](https://wiki.openstreetmap.org/wiki/Key:subject:name) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`subject:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:subject:wikidata) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`subject:wikipedia=*`](https://wiki.openstreetmap.org/wiki/Key:subject:wikipedia) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

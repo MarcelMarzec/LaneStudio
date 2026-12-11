@@ -872,3 +872,47 @@
 .ideditor.lane-studio .curtain-tooltip .popover-inner .button-section .lanes-intro-skip { border: 1px solid var(--border-color);
     background: var(--bg-color); color: var(--text-color); }
 .ideditor.lane-studio .curtain-tooltip .popover-inner .button-section .lanes-intro-skip:hover { background: var(--active-bg-color); }
+
+/* the placement field's pictures: the lanes looking along the way, and the way line where it is drawn */
+.ideditor.lane-studio .placement-icon .placement-kerb { stroke: currentColor; stroke-width: 1.5; fill: none; }
+.ideditor.lane-studio .placement-icon .placement-line { stroke: currentColor; stroke-width: 1; stroke-dasharray: 3 2; opacity: 0.6; fill: none; }
+.ideditor.lane-studio .placement-icon .placement-way { stroke: var(--link-color); stroke-width: 2.2; stroke-linecap: round; fill: none; }
+
+/* the way line across the lanes strip (`placement`), and the rails with its handles under (and, split, over) the strip */
+.ideditor.lane-studio .lanes-strip-wrap { position: relative; }
+.ideditor.lane-studio .placement-overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    overflow: visible; pointer-events: none;
+}
+.ideditor.lane-studio .placement-overlay-line {
+    stroke: var(--link-color); stroke-width: 3; stroke-linecap: round;
+    filter: drop-shadow(0 0 1px var(--bg-color));
+}
+.ideditor.lane-studio .placement-overlay-line.untagged { stroke-dasharray: 5 4; stroke-width: 2; }
+.ideditor.lane-studio .placement-rail {
+    position: relative; height: 20px; margin: 0;
+    cursor: pointer; touch-action: none; user-select: none;
+}
+.ideditor.lane-studio .placement-rail::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--border-color);
+}
+.ideditor.lane-studio .placement-rail-tick {
+    position: absolute; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
+    border-radius: 50%; background: var(--passive-text-color);
+}
+.ideditor.lane-studio .placement-rail-tick.edge { width: 2px; height: 10px; margin: -5px 0 0 -1px; border-radius: 1px; }
+.ideditor.lane-studio .placement-rail-handle {
+    position: absolute; top: 50%; width: 16px; height: 16px; transform: translate(-50%, -50%);
+    border-radius: 50%; background: var(--link-color); border: 2px solid var(--bg-color);
+    box-shadow: 0 0 0 1px var(--link-color);
+    color: #fff; font-size: 9px; font-weight: bold; line-height: 12px; text-align: center;
+    cursor: grab;
+}
+.ideditor.lane-studio .placement-rail-handle.untagged { background: var(--bg-color); color: var(--link-color); }
+.ideditor.lane-studio .placement-rail.dragging .placement-rail-handle { cursor: grabbing; }
+.ideditor.lane-studio .placement-rail-handle:focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }
+.ideditor.lane-studio .placement-rail-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.ideditor.lane-studio .placement-rail-note .placement-rail-ends {
+    margin-left: auto; height: auto; padding: 1px 6px; font-size: 11px;
+    color: var(--link-color); border: 1px solid var(--border-color); border-radius: 4px;
+}

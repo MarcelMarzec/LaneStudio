@@ -251,7 +251,7 @@ describe('Lane Studio sidebar', () => {
         expect(fields).toEqual(['name', 'oneway', 'lanes/counts', 'lanes/centre_line', 'lanes/maxspeed', 'surface', 'access',
             'lanes/sidewalk', 'lanes/parking']);
         expect(more).toEqual(['lit', 'width', 'lanes/minspeed', 'lanes/advisory', 'lanes/practical', 'lanes/maxspeed_hgv', 'lanes/maxspeed_conditional',
-            'lanes/priority', 'lanes/structure', 'lanes/shoulder', 'lanes/cycleway']);
+            'lanes/priority', 'lanes/structure', 'lanes/shoulder', 'lanes/cycleway', 'lanes/placement']);
         // iD's structure and advisory fields are replaced where they were
         const bridge = ['name', 'structure', 'maxspeed/advisory'];
         arrangeFields(bridge, [], 'primary');
@@ -315,6 +315,32 @@ describe('Lane Studio sidebar', () => {
         context.undo();
         context.undo();
         expect(context.entity('n9').tags).toEqual({ highway: 'crossing', crossing: 'uncontrolled', 'crossing:markings': 'zebra' });
+    });
+
+    it('draws the way line across the lanes, moved with the keys and split for each end', () => {
+        context.enter(selectMode(['w1']));
+        render(['w1']);
+        const handle = () => selection.select('.placement-rail-way');
+        // untagged: dashed down the middle, the middle of the forward lane 1 of three lanes (backward first)
+        expect(selection.select('.placement-overlay-line').classed('untagged')).toBe(true);
+        expect(handle().attr('aria-valuetext')).toContain('no tag');
+        const key = (node: d3.Selection<any>, name: string) => (node.node() as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+        key(handle(), 'ArrowRight');
+        expect(context.entity('w1').tags).toMatchObject({ 'placement:forward': 'right_of:1' });
+        render(['w1']);
+        key(handle(), 'End');
+        expect(context.entity('w1').tags['placement:forward']).toBe('right_of:2');
+        render(['w1']);
+        key(handle(), 'Delete');
+        expect(Object.keys(context.entity('w1').tags).some(k => k.startsWith('placement'))).toBe(false);
+        // each end its own handle, the end's over the lanes
+        render(['w1']);
+        selection.select('.placement-rail-ends').dispatch('click');
+        render(['w1']);
+        expect(selection.selectAll('.placement-rail-start, .placement-rail-end').size()).toBe(2);
+        key(selection.select('.placement-rail-end'), 'Home');
+        expect(context.entity('w1').tags).toEqual(expect.objectContaining({ 'placement:backward:end': 'right_of:1' }));
+        expect(context.entity('w1').tags['placement:backward:start']).toBeUndefined();
     });
 
     it('clears selected lanes when the road is deselected', () => {

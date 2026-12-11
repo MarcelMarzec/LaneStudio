@@ -1,7 +1,7 @@
 # Tags: Leisure
 
 The wiki's keys and tags in its group "leisure", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-133 keys and tags: 0 rendered, 1 could be, 132 cannot be.
+134 keys and tags: 0 rendered, 1 could be, 133 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -19,15 +19,15 @@ The wiki's keys and tags in its group "leisure", and whether Lane Studio draws t
 | [`garden:type=arboretum`](https://wiki.openstreetmap.org/wiki/Tag:garden:type=arboretum) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`garden:type=botanical`](https://wiki.openstreetmap.org/wiki/Tag:garden:type=botanical) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`garden:type=residential`](https://wiki.openstreetmap.org/wiki/Tag:garden:type=residential) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=bunker`](https://wiki.openstreetmap.org/wiki/Tag:golf=bunker) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=clubhouse`](https://wiki.openstreetmap.org/wiki/Tag:golf=clubhouse) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=driving_range`](https://wiki.openstreetmap.org/wiki/Tag:golf=driving_range) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=fairway`](https://wiki.openstreetmap.org/wiki/Tag:golf=fairway) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=green`](https://wiki.openstreetmap.org/wiki/Tag:golf=green) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=hole`](https://wiki.openstreetmap.org/wiki/Tag:golf=hole) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=rough`](https://wiki.openstreetmap.org/wiki/Tag:golf=rough) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=tee`](https://wiki.openstreetmap.org/wiki/Tag:golf=tee) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf:course=*`](https://wiki.openstreetmap.org/wiki/Key:golf:course) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`golf=bunker`](https://wiki.openstreetmap.org/wiki/Tag:golf=bunker) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=clubhouse`](https://wiki.openstreetmap.org/wiki/Tag:golf=clubhouse) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=driving_range`](https://wiki.openstreetmap.org/wiki/Tag:golf=driving_range) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=fairway`](https://wiki.openstreetmap.org/wiki/Tag:golf=fairway) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=green`](https://wiki.openstreetmap.org/wiki/Tag:golf=green) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=hole`](https://wiki.openstreetmap.org/wiki/Tag:golf=hole) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=rough`](https://wiki.openstreetmap.org/wiki/Tag:golf=rough) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=tee`](https://wiki.openstreetmap.org/wiki/Tag:golf=tee) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf:course=*`](https://wiki.openstreetmap.org/wiki/Key:golf:course) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`karaoke=*`](https://wiki.openstreetmap.org/wiki/Key:karaoke) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`karaoke=yes`](https://wiki.openstreetmap.org/wiki/Tag:karaoke=yes) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`leisure=*`](https://wiki.openstreetmap.org/wiki/Key:leisure) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -67,6 +67,7 @@ The wiki's keys and tags in its group "leisure", and whether Lane Studio draws t
 | [`leisure=hunting_reserve`](https://wiki.openstreetmap.org/wiki/Tag:leisure=hunting_reserve) | — | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=ice_rink`](https://wiki.openstreetmap.org/wiki/Tag:leisure=ice_rink) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=indoor_play`](https://wiki.openstreetmap.org/wiki/Tag:leisure=indoor_play) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`leisure=legal_graffiti_site`](https://wiki.openstreetmap.org/wiki/Tag:leisure=legal_graffiti_site) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=lifting_stone`](https://wiki.openstreetmap.org/wiki/Tag:leisure=lifting_stone) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=marina`](https://wiki.openstreetmap.org/wiki/Tag:leisure=marina) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=mixed-use_track`](https://wiki.openstreetmap.org/wiki/Tag:leisure=mixed-use_track) | — | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |

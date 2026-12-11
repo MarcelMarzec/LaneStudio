@@ -32,6 +32,16 @@ describe('lane_tags validation', () => {
         expect(validate({ highway: 'motorway', lanes: '3', hov: 'lane' }).map(i => i.subtype)).toEqual(['hov_lane']);
         expect(validate({ highway: 'primary', lanes: '2', destination: 'London' }).map(i => i.subtype)).toEqual(['destination_twoway']);
     });
+
+    it('flags placement the wiki does not describe, and moves a plain one on a two-way road to its direction', () => {
+        expect(validate({ highway: 'motorway', oneway: 'yes', lanes: '3', placement: 'right_of:1' })).toEqual([]);
+        expect(validate({ highway: 'primary', lanes: '2', placement: 'transition' })).toEqual([]);
+        expect(validate({ highway: 'motorway', oneway: 'yes', lanes: '2', placement: 'centre' }).map(i => i.subtype)).toEqual(['placement_value']);
+        expect(validate({ highway: 'motorway', oneway: 'yes', lanes: '2', placement: 'middle_of:3' }).map(i => i.subtype)).toEqual(['placement_lane']);
+        const [twoWay] = validate({ highway: 'primary', lanes: '2', placement: 'middle_of:2' });
+        expect(twoWay.subtype).toBe('placement_twoway');
+        expect(twoWay.dynamicFixes!(iD.coreContext()).length).toBe(1);
+    });
 });
 
 

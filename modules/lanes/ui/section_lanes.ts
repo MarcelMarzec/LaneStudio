@@ -20,6 +20,7 @@ import { isTrafficIsland, overtakingBanned, withOvertaking, type CentreLine } fr
 import { isKerbWay, parallelWays } from '../core/roadside';
 import { svgIcon } from '../../svg/icon';
 import { openRoadsideMenu } from './roadside_menu';
+import { placementRail } from './placement';
 import { isShownOnDemand, onShownChange, selectedLaneRoad, showOnDemand } from './road_sections';
 import { isSpeedType, isUkSpeedType, pickValue, roadSpeedPick, speedPickLabel, speedChoice, ukSpeedTypes, valuePick, type SpeedPick } from './speed_roundels';
 import { roadCountry, roadSpeedUnit } from '../core/speed_unit';
@@ -187,7 +188,8 @@ export function uiSectionLanes(context: iD.Context) {
     /** The lanes along the road, left to right as the way is drawn: click one to edit it */
     function renderStrip(wrap: Div, model: LaneModel, wayID: WayId, selected: LaneRef[], tags: Tags) {
         const { wrap: body } = fieldShell(wrap, { id: 'strip', label: t('_lanes.section.strip_title'), info: 'lane_strip', wrapClass: 'lane-field-body' });
-        const strip = body.append('div').attr('class', 'lanes-strip');
+        const stripWrap = body.append('div').attr('class', 'lanes-strip-wrap');
+        const strip = stripWrap.append('div').attr('class', 'lanes-strip');
         laneRefsInWayOrder(model).forEach((ref, i) => {
             const turns = parseTurn(laneValue(model, ref, 'turn:lanes'));
             const isSelected = selected.some(r => r.direction === ref.direction && r.index === ref.index);
@@ -206,6 +208,9 @@ export function uiSectionLanes(context: iD.Context) {
                     laneArrowIcon(button as any, laneValue(model, ref, 'turn:lanes'), ref.direction, 26, model.driveSide);
                 });
         });
+        // where the way runs across the lanes (`placement`), with a handle to drag it
+        const road = context.entity(wayID) as osmWay;
+        placementRail(context, body as Div, stripWrap as Div, road);
         fieldNote(body, t('_lanes.section.strip_hint'));
     }
 

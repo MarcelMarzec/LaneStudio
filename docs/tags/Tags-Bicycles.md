@@ -1,7 +1,7 @@
 # Tags: Bicycles
 
 The wiki's keys and tags in its group "bicycles", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-52 keys and tags: 0 rendered, 52 could be, 0 cannot be.
+54 keys and tags: 0 rendered, 49 could be, 5 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -42,16 +42,18 @@ The wiki's keys and tags in its group "bicycles", and whether Lane Studio draws 
 | [`class:bicycle:trailer=*`](https://wiki.openstreetmap.org/wiki/Key:class:bicycle:trailer) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`cyclability=*`](https://wiki.openstreetmap.org/wiki/Key:cyclability) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`cycling=pump_track`](https://wiki.openstreetmap.org/wiki/Tag:cycling=pump_track) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`mtb:description=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:description) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`mtb:scale=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:scale) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`mtb:scale:itrs:exposure=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:scale:itrs:exposure) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`mtb:scale:itrs:technical_difficulty=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:scale:itrs:technical_difficulty) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`mtb:type=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:type) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`mtb:description=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:description) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`mtb:scale=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:scale) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`mtb:scale:itrs:exposure=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:scale:itrs:exposure) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`mtb:scale:itrs:technical_difficulty=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:scale:itrs:technical_difficulty) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`mtb:type=*`](https://wiki.openstreetmap.org/wiki/Key:mtb:type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`service:bicycle:*=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:*) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`service:bicycle:accessories=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:accessories) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service:bicycle:cleaning=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:cleaning) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service:bicycle:diy=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:diy) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`service:bicycle:ebike=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:ebike) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`service:bicycle:ebike=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:ebike) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service:bicycle:parking=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:parking) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`service:bicycle:parts=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:parts) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service:bicycle:pump=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:pump) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service:bicycle:rental=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:rental) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service:bicycle:repair=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:repair) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |

@@ -27,7 +27,7 @@ en:
       title: Lanes
       select: "Main Street runs down the middle of the map. **Click Main Street to select it.**"
       section: "The Lanes section, above iD's fields, holds the road's lanes, the lane tools and the selected lanes' fields."
-      strip: "Lanes along the road shows the lanes left to right. Click one here or on the map to edit it; shift-click to pick more."
+      strip: "Lanes along the road shows the lanes left to right: click one here or on the map to edit it. The blue line is where the way runs; drag its handle to move it."
       tools: "The lane tools: Paint values onto lanes, drag Widths, place Markings and Signs. Esc returns to Select."
       fields: "Lane Studio's road fields sit among iD's, such as Number of lanes and Centre line. Each field's i button gives an overview and a wiki link."
       speed: "Speed limit lists limits in the unit of the country's signs (mph or km/h). Type a number, or nsl, zone or motorway; a lane can have its own limit in the Lanes section."
@@ -83,6 +83,7 @@ en:
         - **Road fields** in iD's Fields: Number of lanes, Centre line, Speed limit (roundels in mph or km/h, as the country's signs, and its limit types; or type a number or nsl), Minimum speed, Advisory and Practical speed, Structure, Active traffic management.
         - **Allowed Access**: All, HGVs, Cars, Bicycles and Pedestrians, biggest first, and a row per other mode tagged; **+ Add access type** adds any mode the wiki lists (HGVs, vans, buses…), one direction of it, or times and conditions.
         - `width` is kerb to kerb: parking and cycle lanes on the road are part of it.
+        - **Position of the way** (`placement`): drag the blue way line's handle under Lanes along the road to put the way on a lane's edge or middle, or split it for each end; the field in Add field also has `transition`, joining the roads either side.
     roadside:
       title: Roadside and parking
       text: |
@@ -134,7 +135,7 @@ en:
       lanes: Lanes
       add: Add a lane
       remove: Remove the outer lane
-    strip_hint: Click a lane here or on the map to edit it.
+    strip_hint: "Click a lane here or on the map to edit it. The blue line is where the way runs: drag its handle to move it."
     strip_title: Lanes along the road
   direction:
     forward: Forward
@@ -849,6 +850,38 @@ en:
     none: Neither way
     forward: Traffic going along the way (forward)
     backward: Traffic going against the way (backward)
+  placement:
+    title: Position of the way
+    none: "In the middle of the road (no tag)"
+    transition: "Moving between the roads either side (transition)"
+    lane: "lane {n}"
+    lane_forward: "forward lane {n}"
+    lane_backward: "backward lane {n}"
+    lane_both_ways: "the centre turn lane"
+    left_kerb: Along the left kerb
+    right_kerb: Along the right kerb
+    centre: "On the line between the directions"
+    between: "Between {left} and {right}"
+    between_lanes: "Between lanes {a} and {b}"
+    between_forward: "Between forward lanes {a} and {b}"
+    between_backward: "Between backward lanes {a} and {b}"
+    middle: "Along the middle of {lane}"
+    note: "Where the way is drawn on the road, for a way not drawn down its middle. Left and right are looking along the way."
+    tagged: "Tagged {tags}."
+    rail:
+      way: "Way line: {where}."
+      start: "Start: {where}."
+      end: "End: {where}."
+      joined: "as the road joining there"
+      way_label: Position of the way
+      start_label: Position of the way at its start
+      end_label: Position of the way at its end
+      start_letter: S
+      end_letter: E
+      tip: "Drag it across the lanes (it snaps to each lane's edges and middle), or use the arrow keys; Delete takes the tag off."
+      transition: "Moving between the roads either side (transition). Drag the handle to fix the way in place."
+      split_ends: Different at each end
+      same_ends: Same at both ends
   motorroad:
     title: Motorroad
     "yes": "Yes: motor vehicles only"
@@ -940,6 +973,13 @@ en:
     hov_lane_reference: Mark the HOV lanes with hov:lanes=designated|… instead, using the Lanes section.
     destination_twoway: "{feature} has destination on a two-way road."
     destination_twoway_reference: Use destination:forward or destination:backward on two-way roads.
+    placement_value: "{feature} has {key}={value}, which is not a placement value."
+    placement_value_reference: "placement says where the way is drawn on the road: transition, or left_of:<n>, middle_of:<n> or right_of:<n> for the lane it runs beside or along (lanes counted from 1 on the left, looking along the way)."
+    placement_lane: "{feature} has {key}={value}, naming a lane the road does not have."
+    placement_lane_reference: "A plain placement counts every lane from 1 on the left, looking along the way; placement:forward and placement:backward count only that direction's lanes, from the left looking the way it goes. Check the value, or the number of lanes."
+    placement_twoway: "{feature} is a two-way road with {key}={value}: the wiki counts each direction's lanes on their own there."
+    placement_twoway_reference: "On a two-way road, placement:forward or placement:backward says where the way is, counting only that direction's lanes from the left, looking the way it goes."
+    fix_placement_twoway: "Change it to {fixKey}={fixValue}"
     width_too_narrow: "{feature} has width={width}, narrower than its lanes' widths add up to ({lanes} m)."
     width_too_narrow_reference: "width is the carriageway from kerb to kerb, so it is at least the lanes' widths (width:lanes) added up. One of them is wrong."
     lanes_bus_unmarked: "{feature} has {key}, but {n} of those bus lanes are not marked on a lane."
@@ -1257,6 +1297,7 @@ en:
     structure: Changed the road's structure.
     priority: Changed which way has priority.
     motorroad: Changed whether the road is a motorroad.
+    placement: Changed where the way is on the road.
     lanes: Changed the number of lanes.
     overtaking: Changed where traffic may overtake.
     parking: Changed street parking.
@@ -1557,6 +1598,7 @@ en:
     maxspeed_hgv: "The speed limit for lorries (maxspeed:hgv), where signs set one lower than the road's."
     maxspeed_conditional: "Speed limits at times or in conditions (maxspeed:conditional), as value @ (condition): 30 @ (Mo-Fr 07:00-17:00), 50 mph @ (wet). Several are separated by semicolons."
     priority: "On a stretch too narrow for traffic both ways, which way has priority (priority=forward or backward), as the signs at each end say: the other way gives way."
+    placement: "Where the way is drawn on the road, where it is not down the middle: along a lane (middle_of:<n>) or one of its edges (left_of:<n>, right_of:<n>), lanes counted from 1 on the left looking along the way; on a two-way road placement:forward or placement:backward, counting that direction's lanes looking the way it goes. transition: the way moves across the road between the roads either side, and the road is drawn joining their edges in straight lines. placement:start and placement:end give each end. Also set by dragging the blue way line across Lanes along the road."
     motorroad: "A road for motor vehicles only (motorroad=yes), with no cycles, walkers or slow vehicles, such as a road signed with the car symbol. Cycle routes keep off it."
     destination_street: "The street a lane leads to, as the signs name it (destination:street:lanes)."
     destination_int_ref: "The European road numbers on the signs for a lane (destination:int_ref:lanes), such as E15."
@@ -1573,7 +1615,7 @@ en:
     kind: "What the lane is for: a bus lane is bus:lanes=designated, a cycle lane bicycle:lanes=designated, a variable lane access:lanes=variable, and so on. A lane closed to other traffic (access:lanes=no) and open to buses (bus:lanes=yes) is a bus lane too. A lane against a one-way road where only buses may go that way (oneway:bus=no, or oneway:psv=no) is drawn as their lane; pick the type to tag it."
     lane_minspeed: "The selected lanes' own minimum speed (minspeed:lanes). Lanes with none of their own follow the road's."
     lane_speed: "The selected lanes' own speed limit (maxspeed:lanes, and maxspeed:type:lanes for a UK limit type). Lanes with none of their own follow the road's."
-    lane_strip: "The road's lanes, left to right as the way is drawn, with their turn arrows and colours by lane type. Click a lane to edit it; shift-click to pick more."
+    lane_strip: "The road's lanes, left to right as the way is drawn, with their turn arrows and colours by lane type. Click a lane to edit it; shift-click to pick more. The blue line is where the way runs across the lanes: drag the handle under them to put it on another lane's edge or middle (placement), or split it to give the way's start and end."
     lanes: "How many traffic lanes the road has: lanes, and on two-way roads lanes:forward, lanes:backward and lanes:both_ways. A one-way road with a lane against its traffic (a contraflow bus lane, with oneway:bus=no) counts it too, in lanes:backward. Parking, hard shoulders and cycle lanes are not counted."
     lookahead: "The roads this one leads on to, with their lanes and the exits at its end. A turn or destination from an exit is only written to the selected lanes when you click it."
     managed: "Smart motorways and other roads where signs change the limit or open a lane (active_traffic_management=yes). All lanes running has no hard shoulder (shoulder=no); a dynamic hard shoulder is a lane opened by signs (access:lanes=…|variable)."

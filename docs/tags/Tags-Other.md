@@ -1,7 +1,7 @@
 # Tags: Other
 
 The wiki's keys and tags in its group "other", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-439 keys and tags: 9 rendered, 24 could be, 406 cannot be.
+450 keys and tags: 10 rendered, 26 could be, 414 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -55,6 +55,8 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`building/Gallery=*`](https://wiki.openstreetmap.org/wiki/Key:building/Gallery) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`bus_class:length=*`](https://wiki.openstreetmap.org/wiki/Key:bus_class:length) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`buskerudbyen:cycleway=*`](https://wiki.openstreetmap.org/wiki/Key:buskerudbyen:cycleway) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`cai_scale=E`](https://wiki.openstreetmap.org/wiki/Tag:cai_scale=E) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`cai_scale=EE`](https://wiki.openstreetmap.org/wiki/Tag:cai_scale=EE) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`cai_scale=T`](https://wiki.openstreetmap.org/wiki/Tag:cai_scale=T) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`camera:mount=*`](https://wiki.openstreetmap.org/wiki/Key:camera:mount) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`cash_out:notes:denominations=*`](https://wiki.openstreetmap.org/wiki/Key:cash_out:notes:denominations) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -84,6 +86,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`computer:*=*`](https://wiki.openstreetmap.org/wiki/Key:computer:*) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`contact_line=*`](https://wiki.openstreetmap.org/wiki/Key:contact_line) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`contact:booking.com=*`](https://wiki.openstreetmap.org/wiki/Key:contact:booking.com) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`contact:floor=*`](https://wiki.openstreetmap.org/wiki/Key:contact:floor) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`contact:pobox=*`](https://wiki.openstreetmap.org/wiki/Key:contact:pobox) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`contact:webcam=*`](https://wiki.openstreetmap.org/wiki/Key:contact:webcam) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`course=*`](https://wiki.openstreetmap.org/wiki/Key:course) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -127,12 +130,14 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`fountain_jet:arrangement=*`](https://wiki.openstreetmap.org/wiki/Key:fountain_jet:arrangement) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fountain_spout=*`](https://wiki.openstreetmap.org/wiki/Key:fountain_spout) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fountain_spout:count=*`](https://wiki.openstreetmap.org/wiki/Key:fountain_spout:count) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`fountain_spout:count=1`](https://wiki.openstreetmap.org/wiki/Tag:fountain_spout:count=1) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fountain_spout:material=*`](https://wiki.openstreetmap.org/wiki/Key:fountain_spout:material) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`free_flying:ground_handling=*`](https://wiki.openstreetmap.org/wiki/Key:free_flying:ground_handling) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`funeral_hall=*`](https://wiki.openstreetmap.org/wiki/Key:funeral_hall) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`geobase:acquisitionTechnique=*`](https://wiki.openstreetmap.org/wiki/Key:geobase:acquisitionTechnique) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`geyser:height=*`](https://wiki.openstreetmap.org/wiki/Key:geyser:height) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`gns:dsg=*`](https://wiki.openstreetmap.org/wiki/Key:gns:dsg) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`granite=*`](https://wiki.openstreetmap.org/wiki/Key:granite) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`grocery=*`](https://wiki.openstreetmap.org/wiki/Key:grocery) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`guyed=*`](https://wiki.openstreetmap.org/wiki/Key:guyed) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`harassment_prevention=ask_angela`](https://wiki.openstreetmap.org/wiki/Tag:harassment_prevention=ask_angela) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -215,6 +220,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`nordic_walking=*`](https://wiki.openstreetmap.org/wiki/Key:nordic_walking) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`not_served_by=*`](https://wiki.openstreetmap.org/wiki/Key:not_served_by) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`not:brand=*`](https://wiki.openstreetmap.org/wiki/Key:not:brand) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
+| [`not:fountain=*`](https://wiki.openstreetmap.org/wiki/Key:not:fountain) | — | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`not:name:etymology:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:not:name:etymology:wikidata) | — | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`nrhp:criteria=*`](https://wiki.openstreetmap.org/wiki/Key:nrhp:criteria) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`nuclear_explosion:crater_diameter=*`](https://wiki.openstreetmap.org/wiki/Key:nuclear_explosion:crater_diameter) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -266,6 +272,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`propagation=*`](https://wiki.openstreetmap.org/wiki/Key:propagation) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`protected=*`](https://wiki.openstreetmap.org/wiki/Key:protected) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`protected_area=*`](https://wiki.openstreetmap.org/wiki/Key:protected_area) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`protection_title:pl=*`](https://wiki.openstreetmap.org/wiki/Key:protection_title:pl) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`provided_for:*=*`](https://wiki.openstreetmap.org/wiki/Key:provided_for:*) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`pumping_station=*`](https://wiki.openstreetmap.org/wiki/Key:pumping_station) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ramsar=*`](https://wiki.openstreetmap.org/wiki/Key:ramsar) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -302,6 +309,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`signed=*`](https://wiki.openstreetmap.org/wiki/Key:signed) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`signpost=forestry_compartment`](https://wiki.openstreetmap.org/wiki/Tag:signpost=forestry_compartment) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`siren:range=*`](https://wiki.openstreetmap.org/wiki/Key:siren:range) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`sleeping=*`](https://wiki.openstreetmap.org/wiki/Key:sleeping) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`socket:secured=*`](https://wiki.openstreetmap.org/wiki/Key:socket:secured) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sqkm=*`](https://wiki.openstreetmap.org/wiki/Key:sqkm) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`square_count=*`](https://wiki.openstreetmap.org/wiki/Key:square_count) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -326,6 +334,9 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`survey_point:datum_aligned=*`](https://wiki.openstreetmap.org/wiki/Key:survey_point:datum_aligned) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`survey_point:purpose=*`](https://wiki.openstreetmap.org/wiki/Key:survey_point:purpose) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`survey_point:structure=*`](https://wiki.openstreetmap.org/wiki/Key:survey_point:structure) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`tactile_indicator=guide`](https://wiki.openstreetmap.org/wiki/Tag:tactile_indicator=guide) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`tactile_indicator:misplaced=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:misplaced) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`tactile_indicator:pattern:design=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:pattern:design) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`tank_cleaning_truck=*`](https://wiki.openstreetmap.org/wiki/Key:tank_cleaning_truck) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tattoo=*`](https://wiki.openstreetmap.org/wiki/Key:tattoo) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`telescope:construction=*`](https://wiki.openstreetmap.org/wiki/Key:telescope:construction) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -392,7 +403,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`traffic_sign=CH:4.61`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.61) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_sign=CH:4.62`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.62) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_sign=DE:250,1020-30`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:250,1020-30) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=destination`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=destination) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`traffic_sign=give_way`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=give_way) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_signals:haptic=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:haptic) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_signals:operating_times=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:operating_times) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`trail_running=*`](https://wiki.openstreetmap.org/wiki/Key:trail_running) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

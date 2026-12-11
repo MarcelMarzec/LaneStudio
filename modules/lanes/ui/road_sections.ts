@@ -38,6 +38,11 @@ export function showOnDemand(wayID: string, field: string) {
     _changes.call('change');
 }
 
+/** Stops showing a field picked to show on a road, and redraws Lane Studio's sections */
+export function hideOnDemand(wayID: string, field: string) {
+    if (_shown.get(wayID)?.delete(field)) _changes.call('change');
+}
+
 /** Called when a field is shown on demand, so every section can redraw */
 export function onShownChange(name: string, listener: () => void) {
     _changes.on(`change.${name}`, listener);

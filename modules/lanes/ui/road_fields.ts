@@ -15,7 +15,8 @@ import {
     upgradeOldCycleways, withCycleway, withShoulder, withSidewalk
 } from '../core/roadside';
 import { isLaneRoad, laneRoadHighways, sidewalkExpectedHighways } from '../core/roads';
-import { laneLayout } from '../geometry/layout';
+import { hasPlacement, laneLayout, placementKey, placementShiftOf } from '../geometry/layout';
+import { pickAt, placementIcon, placementPicks, withPlacement } from './placement';
 import {
     canBeManaged, managedScheme, managedSchemes, variableSpeedReasons, variableSpeedReasonsOf, withManagedScheme, withVariableSpeed,
     type ManagedScheme
@@ -236,6 +237,43 @@ function drawMotorroad(context: iD.Context, wrap: Div, road: osmWay) {
         onPick: value => context.perform(actionChangeTags(road.id, withTag(road.tags, 'motorroad', value === 'yes' ? 'yes' : '')),
             t('_lanes.annotation.motorroad'))
     });
+}
+
+/**
+ * Where the way is drawn on the road (`placement`): the middle (no tag), along a lane or one of its edges, or moving
+ * from one road to the next (`transition`). Lane Studio draws the carriageway round the way line from it.
+ */
+function drawPlacement(context: iD.Context, wrap: Div, road: osmWay) {
+    const layout = laneLayout(road, context.graph());
+    const picks = placementPicks(layout);
+    const tags = road.tags;
+    const n = layout.lanes.length;
+    const shift = placementShiftOf(tags, 'start', layout);
+    const plain = ['placement', 'placement:forward', 'placement:backward'].map(key => tags[key]?.trim()).filter(Boolean);
+    const index = pickAt(picks, shift);
+    const current = !hasPlacement(tags) ? 'none' : plain.includes('transition') ? 'transition' : index >= 0 ? String(index) : undefined;
+    compactChoice(context, wrap, {
+        id: 'placement',
+        choices: [
+            { value: 'none', label: t('_lanes.placement.none'), terms: ['no', 'centre', 'center', 'middle'],
+                icon: (box: d3.Selection<any>) => placementIcon(box, n, 'none') },
+            { value: 'transition', label: t('_lanes.placement.transition'), terms: ['transition'],
+                icon: (box: d3.Selection<any>) => placementIcon(box, n, 'transition') },
+            ...picks.map((pick, i) => ({ value: String(i), label: pick.label, terms: [`${pick.key}=${pick.value}`, pick.value],
+                icon: (box: d3.Selection<any>) => placementIcon(box, n, pick.slot) }))
+        ],
+        current,
+        onPick: (value: string) => {
+            // one placement at a time: the others (and their ends) would say something else
+            const pick = picks[Number(value)];
+            const next = withPlacement(tags, pick, pick);
+            if (value === 'transition') next.placement = 'transition';
+            context.perform(actionChangeTags(road.id, next), t('_lanes.annotation.placement'));
+        }
+    });
+    // what is tagged, as the wiki writes it, and the ends where they differ
+    const tagged = Object.entries(tags).filter(([key]) => placementKey.test(key)).map(([key, value]) => `${key}=${value}`);
+    fieldNote(wrap, tagged.length ? t('_lanes.placement.tagged', { tags: tagged.join(', ') }) : t('_lanes.placement.note'));
 }
 
 // words that pick a centre line when typed
@@ -593,6 +631,8 @@ export const roadFieldDefs: RoadFieldDef[] = [
         info: 'cycleway', label: '_lanes.roadside.cycleway', draw: drawSided('cycleway'), wrapClass: 'lane-field-rows' },
     { id: 'lanes/parking', keys: ['parking:left', 'parking:right', 'parking:both'], owns: key => isParkingKey(key) || /^parking:(lane|condition)(:|$)/.test(key),
         info: 'parking', label: '_lanes.roadside.parking', draw: drawSided('parking'), wrapClass: 'lane-field-rows' },
+    { id: 'lanes/placement', keys: ['placement', 'placement:forward', 'placement:backward', 'placement:start', 'placement:end'],
+        owns: key => placementKey.test(key), info: 'placement', label: '_lanes.placement.title', draw: drawPlacement, wrapClass: 'lane-field-body' },
     { id: 'lanes/managed', keys: ['active_traffic_management', 'maxspeed:variable'], owns: key => key === 'active_traffic_management' || key.startsWith('maxspeed:variable'),
         info: 'managed', label: '_lanes.managed.title', draw: drawManaged, wrapClass: 'lane-field-body' }
 ];
@@ -661,7 +701,8 @@ function placeFor(id: string, highway: string): 'fields' | 'more' | null {
         case 'lanes/structure':
         case 'lanes/maxspeed_hgv':
         case 'lanes/maxspeed_conditional':
-        case 'lanes/priority': return 'more';
+        case 'lanes/priority':
+        case 'lanes/placement': return 'more';
         case 'lanes/motorroad': return ['trunk', 'primary', 'secondary'].includes(highway) ? 'more' : null;
     }
     return null;
