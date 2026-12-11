@@ -47,4 +47,4 @@ The wiki's keys and tags in its group "bridges", and whether Lane Studio draws t
 | [`bridge:support=pier`](https://wiki.openstreetmap.org/wiki/Tag:bridge:support=pier) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`bridge:support=pivot_pier`](https://wiki.openstreetmap.org/wiki/Tag:bridge:support=pivot_pier) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`bridge:support=pylon`](https://wiki.openstreetmap.org/wiki/Tag:bridge:support=pylon) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`cable_number=*`](https://wiki.openstreetmap.org/wiki/Key:cable_number) | — | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
+| [`cable_number=*`](https://wiki.openstreetmap.org/wiki/Key:cable_number) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |

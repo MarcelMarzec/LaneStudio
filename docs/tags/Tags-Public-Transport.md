@@ -1,7 +1,7 @@
 # Tags: Public transport
 
 The wiki's keys and tags in its group "public transport", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-75 keys and tags: 2 rendered, 68 could be, 5 cannot be.
+75 keys and tags: 2 rendered, 66 could be, 7 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ The wiki's keys and tags in its group "public transport", and whether Lane Studi
 | [`elevator=*`](https://wiki.openstreetmap.org/wiki/Key:elevator) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`elevator:door:width=*`](https://wiki.openstreetmap.org/wiki/Key:elevator:door:width) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`elevator:width=*`](https://wiki.openstreetmap.org/wiki/Key:elevator:width) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`ferry=*`](https://wiki.openstreetmap.org/wiki/Key:ferry) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`ferry=*`](https://wiki.openstreetmap.org/wiki/Key:ferry) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`flag=*`](https://wiki.openstreetmap.org/wiki/Key:flag) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`gtfs:location_type=*`](https://wiki.openstreetmap.org/wiki/Key:gtfs:location_type) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`gtfs:platform_code=*`](https://wiki.openstreetmap.org/wiki/Key:gtfs:platform_code) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -28,7 +28,7 @@ The wiki's keys and tags in its group "public transport", and whether Lane Studi
 | [`gtfs:stop_name=*`](https://wiki.openstreetmap.org/wiki/Key:gtfs:stop_name) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`gtfs:trip_id=*`](https://wiki.openstreetmap.org/wiki/Key:gtfs:trip_id) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`gtfs:trip_id:sample=*`](https://wiki.openstreetmap.org/wiki/Key:gtfs:trip_id:sample) | imported | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`interval=*`](https://wiki.openstreetmap.org/wiki/Key:interval) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`interval=*`](https://wiki.openstreetmap.org/wiki/Key:interval) | approved | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`jeepney=*`](https://wiki.openstreetmap.org/wiki/Key:jeepney) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`kerb:approach_aid=*`](https://wiki.openstreetmap.org/wiki/Key:kerb:approach_aid) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`light_rail=*`](https://wiki.openstreetmap.org/wiki/Key:light_rail) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |

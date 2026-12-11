@@ -1,7 +1,7 @@
 # Tags: Restrictions
 
 The wiki's keys and tags in its group "restrictions", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-424 keys and tags: 118 rendered, 41 could be, 265 cannot be.
+428 keys and tags: 118 rendered, 41 could be, 269 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -199,6 +199,9 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`maxspeed:tilting=*`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:tilting) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxspeed:type=AU:rural`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed:type=AU:rural) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxspeed:type=AU:urban`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed:type=AU:urban) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`maxspeed:type=BG:motorway`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed:type=BG:motorway) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`maxspeed:type=BG:rural`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed:type=BG:rural) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`maxspeed:type=BG:urban`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed:type=BG:urban) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxspeed:type=CA-AB:rural`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed:type=CA-AB:rural) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxspeed:type=CA-AB:urban`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed:type=CA-AB:urban) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxspeed:type=CA-ON:rural`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed:type=CA-ON:rural) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
@@ -236,6 +239,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`mindistance=*`](https://wiki.openstreetmap.org/wiki/Key:mindistance) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`minimum_height_requirement=*`](https://wiki.openstreetmap.org/wiki/Key:minimum_height_requirement) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`minspeed=*`](https://wiki.openstreetmap.org/wiki/Key:minspeed) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`minstay=*`](https://wiki.openstreetmap.org/wiki/Key:minstay) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`minweight=*`](https://wiki.openstreetmap.org/wiki/Key:minweight) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`minweight:conditional=*`](https://wiki.openstreetmap.org/wiki/Key:minweight:conditional) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`mlc=*`](https://wiki.openstreetmap.org/wiki/Key:mlc) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
@@ -266,7 +270,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`motorroad=no`](https://wiki.openstreetmap.org/wiki/Tag:motorroad=no) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`motorroad=yes`](https://wiki.openstreetmap.org/wiki/Tag:motorroad=yes) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`motorway=*`](https://wiki.openstreetmap.org/wiki/Key:motorway) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`mtb=*`](https://wiki.openstreetmap.org/wiki/Key:mtb) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`mtb=*`](https://wiki.openstreetmap.org/wiki/Key:mtb) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`nev=*`](https://wiki.openstreetmap.org/wiki/Key:nev) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`NSIW=*`](https://wiki.openstreetmap.org/wiki/Key:NSIW) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`nudism:conditional=*`](https://wiki.openstreetmap.org/wiki/Key:nudism:conditional) | — | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
@@ -353,7 +357,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`service=emergency_access`](https://wiki.openstreetmap.org/wiki/Tag:service=emergency_access) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`ship=*`](https://wiki.openstreetmap.org/wiki/Key:ship) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`signalisation=*`](https://wiki.openstreetmap.org/wiki/Key:signalisation) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`ski=*`](https://wiki.openstreetmap.org/wiki/Key:ski) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`ski=*`](https://wiki.openstreetmap.org/wiki/Key:ski) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`small_electric_vehicle=*`](https://wiki.openstreetmap.org/wiki/Key:small_electric_vehicle) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`smoking=*`](https://wiki.openstreetmap.org/wiki/Key:smoking) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`snowmobile=*`](https://wiki.openstreetmap.org/wiki/Key:snowmobile) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |

@@ -1,7 +1,7 @@
 # Tags: Man made
 
 The wiki's keys and tags in its group "man made", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-356 keys and tags: 2 rendered, 12 could be, 342 cannot be.
+357 keys and tags: 2 rendered, 12 could be, 343 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -147,6 +147,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=groyne`](https://wiki.openstreetmap.org/wiki/Tag:man_made=groyne) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=guard_stone`](https://wiki.openstreetmap.org/wiki/Tag:man_made=guard_stone) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=guy_wire`](https://wiki.openstreetmap.org/wiki/Tag:man_made=guy_wire) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`man_made=guy_wire_anchor`](https://wiki.openstreetmap.org/wiki/Tag:man_made=guy_wire_anchor) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=heap`](https://wiki.openstreetmap.org/wiki/Tag:man_made=heap) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=incinerator`](https://wiki.openstreetmap.org/wiki/Tag:man_made=incinerator) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=insect_hotel`](https://wiki.openstreetmap.org/wiki/Tag:man_made=insect_hotel) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -191,7 +192,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=slurry_tank`](https://wiki.openstreetmap.org/wiki/Tag:man_made=slurry_tank) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=snow_cannon`](https://wiki.openstreetmap.org/wiki/Tag:man_made=snow_cannon) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=snow_fence`](https://wiki.openstreetmap.org/wiki/Tag:man_made=snow_fence) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`man_made=snow_net`](https://wiki.openstreetmap.org/wiki/Tag:man_made=snow_net) | — | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`man_made=snow_net`](https://wiki.openstreetmap.org/wiki/Tag:man_made=snow_net) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=spoil_heap`](https://wiki.openstreetmap.org/wiki/Tag:man_made=spoil_heap) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=spring_box`](https://wiki.openstreetmap.org/wiki/Tag:man_made=spring_box) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=stećak`](https://wiki.openstreetmap.org/wiki/Tag:man_made=ste%C4%87ak) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |

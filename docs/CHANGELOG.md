@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.11r2
+##### 2026-Dec-11
+
+#### Website
+* New wiki page Proposed tags (under Tag coverage, with the ones that cannot be rendered on three pages of their own): 3,041 keys and tags the wiki's open proposals propose (draft, proposed, voting or inactive, such as Proposal:Separation, Proposal:Kerb and Proposal:Junction) and `Key:` and `Tag:` pages with the status proposed, each marked rendered (37, such as the `placement:forward` and `placement:start` values), could be rendered (402, such as `separation:*`, `median`, `cycleway:doorzone`, `lanes:reversible`, `junction=*` interchange shapes and `crossing:*` details) or cannot be rendered, with the reason
+* Tag coverage read again from the wiki: 10,042 keys and tags; `placement:*` values are marked rendered, the barriers Lane Studio draws (`barrier=fence`, `guard_rail`, `jersey_barrier`…) are marked rendered, `crossing=marked` and the others the wiki has since deprecated are left out, and `mtb:*` keys are information rather than something on the street
+
+#### Behind the scenes
+* `scripts/build_tag_coverage.js` reads the open proposals and the pages their tags redirect to, and writes the Proposed tags page
+
 # 26.12.11
 ##### 2026-Dec-11
 

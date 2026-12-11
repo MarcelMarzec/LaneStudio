@@ -1,12 +1,12 @@
 # Tags: Accessibility
 
 The wiki's keys and tags in its group "accessibility", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-42 keys and tags: 4 rendered, 13 could be, 25 cannot be.
+42 keys and tags: 4 rendered, 14 could be, 24 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
 | [`audio_loop=yes`](https://wiki.openstreetmap.org/wiki/Tag:audio_loop=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`blind=*`](https://wiki.openstreetmap.org/wiki/Key:blind) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`blind=*`](https://wiki.openstreetmap.org/wiki/Key:blind) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`brand=Changing_Places`](https://wiki.openstreetmap.org/wiki/Tag:brand=Changing_Places) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`button_operated=*`](https://wiki.openstreetmap.org/wiki/Key:button_operated) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`deaf=*`](https://wiki.openstreetmap.org/wiki/Key:deaf) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -33,14 +33,14 @@ The wiki's keys and tags in its group "accessibility", and whether Lane Studio d
 | [`speech_output=*`](https://wiki.openstreetmap.org/wiki/Key:speech_output) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`step:condition=*`](https://wiki.openstreetmap.org/wiki/Key:step:condition) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`step:contrast=*`](https://wiki.openstreetmap.org/wiki/Key:step:contrast) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tactile_indicator=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`tactile_indicator=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`tactile_paving=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_paving) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tactile_paving=incorrect`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=incorrect) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tactile_paving=no`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=no) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tactile_paving=partial`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=partial) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tactile_paving=yes`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=yes) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`tactile_paving:*=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_paving:*) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_signals:arrow=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:arrow) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`traffic_signals:arrow=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:arrow) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_signals:floor_vibration=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:floor_vibration) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_signals:minimap=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:minimap) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_signals:sound=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:sound) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |

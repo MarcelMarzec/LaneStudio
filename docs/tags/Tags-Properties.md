@@ -1,7 +1,7 @@
 # Tags: Properties
 
 The wiki's keys and tags in its group "properties", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-1181 keys and tags: 90 rendered, 52 could be, 1039 cannot be.
+1184 keys and tags: 90 rendered, 53 could be, 1041 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -254,7 +254,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`drinking_water:refill:network=*`](https://wiki.openstreetmap.org/wiki/Key:drinking_water:refill:network) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`drive_in=*`](https://wiki.openstreetmap.org/wiki/Key:drive_in) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`drive_through=*`](https://wiki.openstreetmap.org/wiki/Key:drive_through) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`duration=*`](https://wiki.openstreetmap.org/wiki/Key:duration) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`duration=*`](https://wiki.openstreetmap.org/wiki/Key:duration) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`easy_overtaking=*`](https://wiki.openstreetmap.org/wiki/Key:easy_overtaking) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ele=*`](https://wiki.openstreetmap.org/wiki/Key:ele) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ele:local=*`](https://wiki.openstreetmap.org/wiki/Key:ele:local) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -456,7 +456,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`material=metal`](https://wiki.openstreetmap.org/wiki/Tag:material=metal) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=plastic`](https://wiki.openstreetmap.org/wiki/Tag:material=plastic) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=reinforced_concrete`](https://wiki.openstreetmap.org/wiki/Tag:material=reinforced_concrete) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`material=sand`](https://wiki.openstreetmap.org/wiki/Tag:material=sand) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`material=sand`](https://wiki.openstreetmap.org/wiki/Tag:material=sand) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=sandstone`](https://wiki.openstreetmap.org/wiki/Tag:material=sandstone) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=stainless_steel`](https://wiki.openstreetmap.org/wiki/Tag:material=stainless_steel) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=steel`](https://wiki.openstreetmap.org/wiki/Tag:material=steel) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -476,7 +476,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`money_transfer=*`](https://wiki.openstreetmap.org/wiki/Key:money_transfer) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`monitoring:*=*`](https://wiki.openstreetmap.org/wiki/Key:monitoring:*) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`monitoring:gps=*`](https://wiki.openstreetmap.org/wiki/Key:monitoring:gps) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`monitoring:meteoric_activity=*`](https://wiki.openstreetmap.org/wiki/Key:monitoring:meteoric_activity) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`monitoring:meteoric_activity=*`](https://wiki.openstreetmap.org/wiki/Key:monitoring:meteoric_activity) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`monitoring:radar=*`](https://wiki.openstreetmap.org/wiki/Key:monitoring:radar) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`motorcycle:*=*`](https://wiki.openstreetmap.org/wiki/Key:motorcycle:*) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`motorcycle:repair=*`](https://wiki.openstreetmap.org/wiki/Key:motorcycle:repair) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -501,6 +501,9 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`network=CA:MB:PTH`](https://wiki.openstreetmap.org/wiki/Tag:network=CA:MB:PTH) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=CA:MB:Winnipeg`](https://wiki.openstreetmap.org/wiki/Tag:network=CA:MB:Winnipeg) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=CA:QC:R`](https://wiki.openstreetmap.org/wiki/Tag:network=CA:QC:R) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`network=CA:SK:primary`](https://wiki.openstreetmap.org/wiki/Tag:network=CA:SK:primary) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`network=CA:SK:secondary`](https://wiki.openstreetmap.org/wiki/Tag:network=CA:SK:secondary) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`network=CA:SK:tertiary`](https://wiki.openstreetmap.org/wiki/Tag:network=CA:SK:tertiary) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=cambio_stadtmobil`](https://wiki.openstreetmap.org/wiki/Tag:network=cambio_stadtmobil) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=CN:AH`](https://wiki.openstreetmap.org/wiki/Tag:network=CN:AH) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=CN:national`](https://wiki.openstreetmap.org/wiki/Tag:network=CN:national) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -655,6 +658,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`network=US:OH:MED:Litchfield`](https://wiki.openstreetmap.org/wiki/Tag:network=US:OH:MED:Litchfield) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=US:OH:MED:Sharon`](https://wiki.openstreetmap.org/wiki/Tag:network=US:OH:MED:Sharon) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=US:OH:MED:Wadsworth`](https://wiki.openstreetmap.org/wiki/Tag:network=US:OH:MED:Wadsworth) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`network=US:OH:MEG`](https://wiki.openstreetmap.org/wiki/Tag:network=US:OH:MEG) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=US:OH:MOE`](https://wiki.openstreetmap.org/wiki/Tag:network=US:OH:MOE) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=US:OH:MRG`](https://wiki.openstreetmap.org/wiki/Tag:network=US:OH:MRG) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=US:OH:MRW`](https://wiki.openstreetmap.org/wiki/Tag:network=US:OH:MRW) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -757,9 +761,9 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`operator=Agentschap_Wegen_en_Verkeer`](https://wiki.openstreetmap.org/wiki/Tag:operator=Agentschap_Wegen_en_Verkeer) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator=book-n-drive`](https://wiki.openstreetmap.org/wiki/Tag:operator=book-n-drive) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator=Bundesrepublik_Deutschland`](https://wiki.openstreetmap.org/wiki/Tag:operator=Bundesrepublik_Deutschland) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`operator=Cambio`](https://wiki.openstreetmap.org/wiki/Tag:operator=Cambio) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`operator=Cambio`](https://wiki.openstreetmap.org/wiki/Tag:operator=Cambio) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator=DB_InfraGO_AG`](https://wiki.openstreetmap.org/wiki/Tag:operator=DB_InfraGO_AG) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`operator=Drive_Carsharing`](https://wiki.openstreetmap.org/wiki/Tag:operator=Drive_Carsharing) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`operator=Drive_Carsharing`](https://wiki.openstreetmap.org/wiki/Tag:operator=Drive_Carsharing) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator=Enedis`](https://wiki.openstreetmap.org/wiki/Tag:operator=Enedis) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator=Flinkster`](https://wiki.openstreetmap.org/wiki/Tag:operator=Flinkster) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator=Gemeente_Amsterdam`](https://wiki.openstreetmap.org/wiki/Tag:operator=Gemeente_Amsterdam) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -835,8 +839,8 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`payment:operator=*`](https://wiki.openstreetmap.org/wiki/Key:payment:operator) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`payment:qr_code=*`](https://wiki.openstreetmap.org/wiki/Key:payment:qr_code) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`payment:western_union=*`](https://wiki.openstreetmap.org/wiki/Key:payment:western_union) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:*=*`](https://wiki.openstreetmap.org/wiki/Key:piste:*) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:lit=*`](https://wiki.openstreetmap.org/wiki/Key:piste:lit) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`piste:*=*`](https://wiki.openstreetmap.org/wiki/Key:piste:*) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:lit=*`](https://wiki.openstreetmap.org/wiki/Key:piste:lit) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`place:fr=*`](https://wiki.openstreetmap.org/wiki/Key:place:fr) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`placement=*`](https://wiki.openstreetmap.org/wiki/Key:placement) | de facto | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | [`placement=right_of:1`](https://wiki.openstreetmap.org/wiki/Tag:placement=right_of:1) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
@@ -910,7 +914,6 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`service_times=*`](https://wiki.openstreetmap.org/wiki/Key:service_times) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`service_times:url=*`](https://wiki.openstreetmap.org/wiki/Key:service_times:url) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`service:*=*`](https://wiki.openstreetmap.org/wiki/Key:service:*) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`service:bicycle:parts=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:parts) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`service:bicycle:sales=*`](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:sales) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`service:copy=*`](https://wiki.openstreetmap.org/wiki/Key:service:copy) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`service:electricity=*`](https://wiki.openstreetmap.org/wiki/Key:service:electricity) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -947,12 +950,12 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`side=*`](https://wiki.openstreetmap.org/wiki/Key:side) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sides=*`](https://wiki.openstreetmap.org/wiki/Key:sides) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sidewalk_orientation=*`](https://wiki.openstreetmap.org/wiki/Key:sidewalk_orientation) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`sign=*`](https://wiki.openstreetmap.org/wiki/Key:sign) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`sign=*`](https://wiki.openstreetmap.org/wiki/Key:sign) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`signed_direction=*`](https://wiki.openstreetmap.org/wiki/Key:signed_direction) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`size=*`](https://wiki.openstreetmap.org/wiki/Key:size) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`ski:rental=*`](https://wiki.openstreetmap.org/wiki/Key:ski:rental) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`ski:repair=*`](https://wiki.openstreetmap.org/wiki/Key:ski:repair) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`ski:sales=*`](https://wiki.openstreetmap.org/wiki/Key:ski:sales) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`ski:rental=*`](https://wiki.openstreetmap.org/wiki/Key:ski:rental) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`ski:repair=*`](https://wiki.openstreetmap.org/wiki/Key:ski:repair) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`ski:sales=*`](https://wiki.openstreetmap.org/wiki/Key:ski:sales) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`small_dog=*`](https://wiki.openstreetmap.org/wiki/Key:small_dog) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`smoothness=*`](https://wiki.openstreetmap.org/wiki/Key:smoothness) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`smoothness/Gallery=*`](https://wiki.openstreetmap.org/wiki/Key:smoothness/Gallery) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

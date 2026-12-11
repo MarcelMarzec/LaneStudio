@@ -356,7 +356,7 @@ The wiki's keys and tags in its group "shops", and whether Lane Studio draws the
 | [`shop=wood`](https://wiki.openstreetmap.org/wiki/Tag:shop=wood) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`shop=wool`](https://wiki.openstreetmap.org/wiki/Tag:shop=wool) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`shop=yes`](https://wiki.openstreetmap.org/wiki/Tag:shop=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`ski:clothes=*`](https://wiki.openstreetmap.org/wiki/Key:ski:clothes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`ski:clothes=*`](https://wiki.openstreetmap.org/wiki/Key:ski:clothes) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`street_vendor=yes`](https://wiki.openstreetmap.org/wiki/Tag:street_vendor=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tobacco=*`](https://wiki.openstreetmap.org/wiki/Key:tobacco) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`toys:*=*`](https://wiki.openstreetmap.org/wiki/Key:toys:*) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

@@ -1,7 +1,7 @@
 # Tags: Food and beverages
 
 The wiki's keys and tags in its group "food and beverages", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-188 keys and tags: 0 rendered, 0 could be, 188 cannot be.
+190 keys and tags: 0 rendered, 0 could be, 190 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -144,6 +144,7 @@ The wiki's keys and tags in its group "food and beverages", and whether Lane Stu
 | [`drink:beer=*`](https://wiki.openstreetmap.org/wiki/Key:drink:beer) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`drink:beer=yes`](https://wiki.openstreetmap.org/wiki/Tag:drink:beer=yes) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`drink:bubble_tea=*`](https://wiki.openstreetmap.org/wiki/Key:drink:bubble_tea) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`drink:bubble_tea=yes`](https://wiki.openstreetmap.org/wiki/Tag:drink:bubble_tea=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`drink:club-mate=*`](https://wiki.openstreetmap.org/wiki/Key:drink:club-mate) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`drink:coffee=*`](https://wiki.openstreetmap.org/wiki/Key:drink:coffee) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`drink:coffee=yes`](https://wiki.openstreetmap.org/wiki/Tag:drink:coffee=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -185,6 +186,7 @@ The wiki's keys and tags in its group "food and beverages", and whether Lane Stu
 | [`microbrewery=yes`](https://wiki.openstreetmap.org/wiki/Tag:microbrewery=yes) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`microroasting=*`](https://wiki.openstreetmap.org/wiki/Key:microroasting) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`microroasting=yes`](https://wiki.openstreetmap.org/wiki/Tag:microroasting=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`pizza:style=*`](https://wiki.openstreetmap.org/wiki/Key:pizza:style) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`real_ale=*`](https://wiki.openstreetmap.org/wiki/Key:real_ale) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`real_cider=*`](https://wiki.openstreetmap.org/wiki/Key:real_cider) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`suspended_food=*`](https://wiki.openstreetmap.org/wiki/Key:suspended_food) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

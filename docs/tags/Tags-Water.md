@@ -1,7 +1,7 @@
 # Tags: Water
 
 The wiki's keys and tags in its group "water", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-26 keys and tags: 18 rendered, 0 could be, 8 cannot be.
+27 keys and tags: 19 rendered, 0 could be, 8 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -25,6 +25,7 @@ The wiki's keys and tags in its group "water", and whether Lane Studio draws the
 | [`water=moat`](https://wiki.openstreetmap.org/wiki/Tag:water=moat) | in use | ✅ Rendered | [Water](../guide/Water.md) |
 | [`water=oxbow`](https://wiki.openstreetmap.org/wiki/Tag:water=oxbow) | approved | ✅ Rendered | [Water](../guide/Water.md) |
 | [`water=pond`](https://wiki.openstreetmap.org/wiki/Tag:water=pond) | approved | ✅ Rendered | [Water](../guide/Water.md) |
+| [`water=quarry_lake`](https://wiki.openstreetmap.org/wiki/Tag:water=quarry_lake) | in use | ✅ Rendered | [Water](../guide/Water.md) |
 | [`water=rapids`](https://wiki.openstreetmap.org/wiki/Tag:water=rapids) | in use | ✅ Rendered | [Water](../guide/Water.md) |
 | [`water=reflecting_pool`](https://wiki.openstreetmap.org/wiki/Tag:water=reflecting_pool) | approved | ✅ Rendered | [Water](../guide/Water.md) |
 | [`water=stream`](https://wiki.openstreetmap.org/wiki/Tag:water=stream) | de facto | ✅ Rendered | [Water](../guide/Water.md) |

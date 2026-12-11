@@ -1,7 +1,7 @@
 # Tags: Sports
 
 The wiki's keys and tags in its group "sports", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-286 keys and tags: 0 rendered, 0 could be, 286 cannot be.
+287 keys and tags: 0 rendered, 0 could be, 287 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -42,15 +42,15 @@ The wiki's keys and tags in its group "sports", and whether Lane Studio draws th
 | [`fitness_station=sit-up`](https://wiki.openstreetmap.org/wiki/Tag:fitness_station=sit-up) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fitness_station=squat`](https://wiki.openstreetmap.org/wiki/Tag:fitness_station=squat) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fitness_station=stepper`](https://wiki.openstreetmap.org/wiki/Tag:fitness_station=stepper) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=*`](https://wiki.openstreetmap.org/wiki/Key:golf) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=cartpath`](https://wiki.openstreetmap.org/wiki/Tag:golf=cartpath) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=lateral_water_hazard`](https://wiki.openstreetmap.org/wiki/Tag:golf=lateral_water_hazard) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=pin`](https://wiki.openstreetmap.org/wiki/Tag:golf=pin) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf=water_hazard`](https://wiki.openstreetmap.org/wiki/Tag:golf=water_hazard) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf:course=driving_range`](https://wiki.openstreetmap.org/wiki/Tag:golf:course=driving_range) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf:course=pitch_and_putt`](https://wiki.openstreetmap.org/wiki/Tag:golf:course=pitch_and_putt) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf:course:name=*`](https://wiki.openstreetmap.org/wiki/Key:golf:course:name) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`golf:par=*`](https://wiki.openstreetmap.org/wiki/Key:golf:par) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`golf=*`](https://wiki.openstreetmap.org/wiki/Key:golf) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=cartpath`](https://wiki.openstreetmap.org/wiki/Tag:golf=cartpath) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=lateral_water_hazard`](https://wiki.openstreetmap.org/wiki/Tag:golf=lateral_water_hazard) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=pin`](https://wiki.openstreetmap.org/wiki/Tag:golf=pin) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf=water_hazard`](https://wiki.openstreetmap.org/wiki/Tag:golf=water_hazard) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf:course=driving_range`](https://wiki.openstreetmap.org/wiki/Tag:golf:course=driving_range) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf:course=pitch_and_putt`](https://wiki.openstreetmap.org/wiki/Tag:golf:course=pitch_and_putt) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf:course:name=*`](https://wiki.openstreetmap.org/wiki/Key:golf:course:name) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`golf:par=*`](https://wiki.openstreetmap.org/wiki/Key:golf:par) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`handicap=*`](https://wiki.openstreetmap.org/wiki/Key:handicap) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`hoops=*`](https://wiki.openstreetmap.org/wiki/Key:hoops) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ice_skates=kluning`](https://wiki.openstreetmap.org/wiki/Tag:ice_skates=kluning) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -65,24 +65,24 @@ The wiki's keys and tags in its group "sports", and whether Lane Studio draws th
 | [`orienteering=*`](https://wiki.openstreetmap.org/wiki/Key:orienteering) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`orienteering=marker`](https://wiki.openstreetmap.org/wiki/Tag:orienteering=marker) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`par=*`](https://wiki.openstreetmap.org/wiki/Key:par) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:difficulty=*`](https://wiki.openstreetmap.org/wiki/Key:piste:difficulty) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:grooming=*`](https://wiki.openstreetmap.org/wiki/Key:piste:grooming) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:takeoff=yes`](https://wiki.openstreetmap.org/wiki/Tag:piste:takeoff=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=*`](https://wiki.openstreetmap.org/wiki/Key:piste:type) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=connection`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=connection) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=downhill`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=downhill) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=fatbike`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=fatbike) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=hike`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=hike) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=ice_skate`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=ice_skate) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=nordic`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=nordic) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=piste:halfpipe`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=piste:halfpipe) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=playground`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=playground) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=ski_jump`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=ski_jump) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=skitour`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=skitour) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=sled`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=sled) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=sleigh`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=sleigh) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=snow_park`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=snow_park) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:type=snowmobile`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=snowmobile) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`piste:difficulty=*`](https://wiki.openstreetmap.org/wiki/Key:piste:difficulty) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:grooming=*`](https://wiki.openstreetmap.org/wiki/Key:piste:grooming) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:takeoff=yes`](https://wiki.openstreetmap.org/wiki/Tag:piste:takeoff=yes) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=*`](https://wiki.openstreetmap.org/wiki/Key:piste:type) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=connection`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=connection) | approved | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=downhill`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=downhill) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=fatbike`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=fatbike) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=hike`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=hike) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=ice_skate`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=ice_skate) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=nordic`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=nordic) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=piste:halfpipe`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=piste:halfpipe) | — | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=playground`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=playground) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=ski_jump`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=ski_jump) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=skitour`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=skitour) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=sled`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=sled) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=sleigh`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=sleigh) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=snow_park`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=snow_park) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`piste:type=snowmobile`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=snowmobile) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`pitch:net=*`](https://wiki.openstreetmap.org/wiki/Key:pitch:net) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`playability=*`](https://wiki.openstreetmap.org/wiki/Key:playability) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`route=piste`](https://wiki.openstreetmap.org/wiki/Tag:route=piste) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -164,6 +164,7 @@ The wiki's keys and tags in its group "sports", and whether Lane Studio draws th
 | [`sport=equestrian`](https://wiki.openstreetmap.org/wiki/Tag:sport=equestrian) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sport=fencing`](https://wiki.openstreetmap.org/wiki/Tag:sport=fencing) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sport=field_hockey`](https://wiki.openstreetmap.org/wiki/Tag:sport=field_hockey) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`sport=figure_skating`](https://wiki.openstreetmap.org/wiki/Tag:sport=figure_skating) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sport=fistball`](https://wiki.openstreetmap.org/wiki/Tag:sport=fistball) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sport=fitness`](https://wiki.openstreetmap.org/wiki/Tag:sport=fitness) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sport=five-a-side`](https://wiki.openstreetmap.org/wiki/Tag:sport=five-a-side) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

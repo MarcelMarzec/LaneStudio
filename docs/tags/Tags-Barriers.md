@@ -1,7 +1,7 @@
 # Tags: Barriers
 
 The wiki's keys and tags in its group "barriers", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-100 keys and tags: 50 rendered, 50 could be, 0 cannot be.
+100 keys and tags: 59 rendered, 41 could be, 0 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -17,10 +17,10 @@ The wiki's keys and tags in its group "barriers", and whether Lane Studio draws 
 | [`barrier=border_control`](https://wiki.openstreetmap.org/wiki/Tag:barrier=border_control) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=bump_gate`](https://wiki.openstreetmap.org/wiki/Tag:barrier=bump_gate) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=bus_trap`](https://wiki.openstreetmap.org/wiki/Tag:barrier=bus_trap) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`barrier=cable_barrier`](https://wiki.openstreetmap.org/wiki/Tag:barrier=cable_barrier) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier=cable_barrier`](https://wiki.openstreetmap.org/wiki/Tag:barrier=cable_barrier) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=cattle_grid`](https://wiki.openstreetmap.org/wiki/Tag:barrier=cattle_grid) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=chain`](https://wiki.openstreetmap.org/wiki/Tag:barrier=chain) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`barrier=city_wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=city_wall) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier=city_wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=city_wall) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=collision_protection`](https://wiki.openstreetmap.org/wiki/Tag:barrier=collision_protection) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=coupure`](https://wiki.openstreetmap.org/wiki/Tag:barrier=coupure) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=cycle_barrier`](https://wiki.openstreetmap.org/wiki/Tag:barrier=cycle_barrier) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
@@ -30,21 +30,21 @@ The wiki's keys and tags in its group "barriers", and whether Lane Studio draws 
 | [`barrier=ditch`](https://wiki.openstreetmap.org/wiki/Tag:barrier=ditch) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=dug-in_tyres`](https://wiki.openstreetmap.org/wiki/Tag:barrier=dug-in_tyres) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=entrance`](https://wiki.openstreetmap.org/wiki/Tag:barrier=entrance) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`barrier=fence`](https://wiki.openstreetmap.org/wiki/Tag:barrier=fence) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier=fence`](https://wiki.openstreetmap.org/wiki/Tag:barrier=fence) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=fenced_wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=fenced_wall) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`barrier=floating_boom`](https://wiki.openstreetmap.org/wiki/Tag:barrier=floating_boom) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`barrier=foldable_pie_slice`](https://wiki.openstreetmap.org/wiki/Tag:barrier=foldable_pie_slice) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`barrier=full-height_turnstile`](https://wiki.openstreetmap.org/wiki/Tag:barrier=full-height_turnstile) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=gate`](https://wiki.openstreetmap.org/wiki/Tag:barrier=gate) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`barrier=guard_rail`](https://wiki.openstreetmap.org/wiki/Tag:barrier=guard_rail) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier=guard_rail`](https://wiki.openstreetmap.org/wiki/Tag:barrier=guard_rail) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=haha`](https://wiki.openstreetmap.org/wiki/Tag:barrier=haha) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=hampshire_gate`](https://wiki.openstreetmap.org/wiki/Tag:barrier=hampshire_gate) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`barrier=handrail`](https://wiki.openstreetmap.org/wiki/Tag:barrier=handrail) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`barrier=hedge`](https://wiki.openstreetmap.org/wiki/Tag:barrier=hedge) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier=handrail`](https://wiki.openstreetmap.org/wiki/Tag:barrier=handrail) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`barrier=hedge`](https://wiki.openstreetmap.org/wiki/Tag:barrier=hedge) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=height_restrictor`](https://wiki.openstreetmap.org/wiki/Tag:barrier=height_restrictor) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=horse_jump`](https://wiki.openstreetmap.org/wiki/Tag:barrier=horse_jump) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`barrier=horse_stile`](https://wiki.openstreetmap.org/wiki/Tag:barrier=horse_stile) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`barrier=jersey_barrier`](https://wiki.openstreetmap.org/wiki/Tag:barrier=jersey_barrier) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier=jersey_barrier`](https://wiki.openstreetmap.org/wiki/Tag:barrier=jersey_barrier) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=kerb`](https://wiki.openstreetmap.org/wiki/Tag:barrier=kerb) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=kissing_gate`](https://wiki.openstreetmap.org/wiki/Tag:barrier=kissing_gate) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=lift_gate`](https://wiki.openstreetmap.org/wiki/Tag:barrier=lift_gate) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
@@ -54,7 +54,7 @@ The wiki's keys and tags in its group "barriers", and whether Lane Studio draws 
 | [`barrier=parking_bumper`](https://wiki.openstreetmap.org/wiki/Tag:barrier=parking_bumper) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=parking_lock`](https://wiki.openstreetmap.org/wiki/Tag:barrier=parking_lock) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=planter`](https://wiki.openstreetmap.org/wiki/Tag:barrier=planter) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`barrier=retaining_wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=retaining_wall) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier=retaining_wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=retaining_wall) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=rope`](https://wiki.openstreetmap.org/wiki/Tag:barrier=rope) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=sally_port`](https://wiki.openstreetmap.org/wiki/Tag:barrier=sally_port) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=sliding_beam`](https://wiki.openstreetmap.org/wiki/Tag:barrier=sliding_beam) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
@@ -70,7 +70,7 @@ The wiki's keys and tags in its group "barriers", and whether Lane Studio draws 
 | [`barrier=turnstile`](https://wiki.openstreetmap.org/wiki/Tag:barrier=turnstile) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=tyres`](https://wiki.openstreetmap.org/wiki/Tag:barrier=tyres) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=vehicle_arresting`](https://wiki.openstreetmap.org/wiki/Tag:barrier=vehicle_arresting) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`barrier=wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=wall) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier=wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=wall) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=wedge`](https://wiki.openstreetmap.org/wiki/Tag:barrier=wedge) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=wicket_gate`](https://wiki.openstreetmap.org/wiki/Tag:barrier=wicket_gate) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=yes`](https://wiki.openstreetmap.org/wiki/Tag:barrier=yes) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |

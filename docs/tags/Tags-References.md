@@ -1,7 +1,7 @@
 # Tags: References
 
 The wiki's keys and tags in its group "references", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-484 keys and tags: 1 rendered, 0 could be, 483 cannot be.
+485 keys and tags: 1 rendered, 0 could be, 484 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ The wiki's keys and tags in its group "references", and whether Lane Studio draw
 | [`panoramax:2=*`](https://wiki.openstreetmap.org/wiki/Key:panoramax:2) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`panoramax:annotation=*`](https://wiki.openstreetmap.org/wiki/Key:panoramax:annotation) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`panoramax:view=*`](https://wiki.openstreetmap.org/wiki/Key:panoramax:view) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`piste:ref=*`](https://wiki.openstreetmap.org/wiki/Key:piste:ref) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`piste:ref=*`](https://wiki.openstreetmap.org/wiki/Key:piste:ref) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`plot_number=*`](https://wiki.openstreetmap.org/wiki/Key:plot_number) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`pmfsefin:idedif=*`](https://wiki.openstreetmap.org/wiki/Key:pmfsefin:idedif) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`PMSA_ref=*`](https://wiki.openstreetmap.org/wiki/Key:PMSA_ref) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -149,7 +149,7 @@ The wiki's keys and tags in its group "references", and whether Lane Studio draw
 | [`ref:bag:old=*`](https://wiki.openstreetmap.org/wiki/Key:ref:bag:old) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:bam.brno.cz=*`](https://wiki.openstreetmap.org/wiki/Key:ref:bam.brno.cz) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:BG:eik=*`](https://wiki.openstreetmap.org/wiki/Key:ref:BG:eik) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`ref:BG:neispuo=*`](https://wiki.openstreetmap.org/wiki/Key:ref:BG:neispuo) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`ref:BG:neispuo=*`](https://wiki.openstreetmap.org/wiki/Key:ref:BG:neispuo) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:BG:rhm_sofia=*`](https://wiki.openstreetmap.org/wiki/Key:ref:BG:rhm_sofia) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:bic=*`](https://wiki.openstreetmap.org/wiki/Key:ref:bic) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:BLfD=*`](https://wiki.openstreetmap.org/wiki/Key:ref:BLfD) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -182,6 +182,7 @@ The wiki's keys and tags in its group "references", and whether Lane Studio draw
 | [`ref:CH:hydro=*`](https://wiki.openstreetmap.org/wiki/Key:ref:CH:hydro) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:CH:isos=*`](https://wiki.openstreetmap.org/wiki/Key:ref:CH:isos) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:CH:kantonsnum=*`](https://wiki.openstreetmap.org/wiki/Key:ref:CH:kantonsnum) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`ref:CH:MiS=*`](https://wiki.openstreetmap.org/wiki/Key:ref:CH:MiS) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:CH:UID=*`](https://wiki.openstreetmap.org/wiki/Key:ref:CH:UID) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:CH:UID=none`](https://wiki.openstreetmap.org/wiki/Tag:ref:CH:UID=none) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:cin=*`](https://wiki.openstreetmap.org/wiki/Key:ref:cin) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

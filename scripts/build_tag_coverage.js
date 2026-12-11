@@ -9,9 +9,10 @@ import path from 'node:path';
  * 1. Reads the wiki through its API (wiki.openstreetmap.org/w/api.php): every English `Key:` and `Tag:` page in the
  *    trees of Category:Tags and Category:Features, as deep as their sub categories go (translations left out), and every
  *    one Map features links to; each page's status and group from the wiki's status and group categories. Pages with
- *    the status proposed, voting, deprecated, obsolete, discardable or imaginary are left out.
+ *    the status deprecated, obsolete, discardable or imaginary are left out; proposed and voting ones are listed apart.
+ *    Also reads the open proposals (draft, proposed, voting, inactive) for the keys and tags they propose.
  * 2. Reads Lane Studio's code (`modules/lanes/`) for the keys it reads and the values it names.
- * 3. Sorts every key and tag: rendered (Lane Studio draws it, or the Routing tool uses it), could be rendered (on or
+ * 3. Sorts every key and tag (proposed ones on a page of their own): rendered (Lane Studio draws it, or the Routing tool uses it), could be rendered (on or
  *    beside the street, where Lane Studio's layer could draw it), or cannot be rendered (with the reason).
  *
  * Usage: node scripts/build_tag_coverage.js [--cache <file>]
@@ -22,7 +23,7 @@ const API = 'https://wiki.openstreetmap.org/w/api.php';
 const AGENT = 'tag-coverage-builder/1.0';
 const WIKI = 'https://wiki.openstreetmap.org/wiki/';
 
-/** The statuses kept: documented and in use (left out: proposed, voting, deprecated, obsolete, discardable, imaginary) */
+/** The statuses kept: documented and in use (proposed and voting are listed apart; deprecated, obsolete, discardable and imaginary left out) */
 const kept = new Set(['approved', 'de facto', 'in use', 'imported', 'none', 'undefined']);
 const statuses = ['approved', 'de facto', 'in use', 'imported', 'undefined', 'proposed', 'voting', 'deprecated', 'obsolete', 'discardable', 'imaginary'];
 
@@ -115,6 +116,155 @@ async function readWiki() {
 }
 
 
+/* ---------- proposed tags ---------- */
+
+const pageTitle = (key, value) => (value ? `Tag:${key}=${value}` : `Key:${key}`).replace(/_/g, ' ');
+
+/** The proposals still open: being drafted, put to the mailing list, voted on, or left inactive before a vote */
+const proposalStatuses = ['Draft', 'Proposed', 'Voting', 'Inactive'];
+const keyName = /^[A-Za-z][A-Za-z0-9_.\-]*(:[A-Za-z0-9_.\-]+)*(:\*)?$/;
+const valueName = /^[^\s<>{}[\]|=*"'(),/]+$/;
+// sections of a proposal about its vote, discussion or other schemes: tags named there are not what it proposes
+const asideSection = /vot|comment|discussion|see also|external|alternative|rejected|related|compar|history|links|references|affected|issues|question|faq|previous|deprecat|replace/i;
+
+/** The templates in wikitext, nested ones too: each one's name (lower case) and its parameters */
+function templates(text) {
+    const out = [];
+    for (let i = text.indexOf('{{'); i >= 0; i = text.indexOf('{{', i)) {
+        let depth = 0;
+        let end = i;
+        for (; end < text.length - 1; end++) {
+            if (text.startsWith('{{', end)) depth++;
+            else if (text.startsWith('}}', end)) depth--;
+            else continue;
+            end++;
+            if (!depth) break;
+        }
+        const body = text.slice(i + 2, end - 1);
+        const params = [];
+        let current = '';
+        let nested = 0;
+        for (let k = 0; k < body.length; k++) {
+            const two = body.slice(k, k + 2);
+            if (two === '{{' || two === '[[' || ((two === '}}' || two === ']]') && nested)) {
+                nested += two[0] === '{' || two[0] === '[' ? 1 : -1;
+                current += two;
+                k++;
+            } else if (body[k] === '|' && !nested) {
+                params.push(current);
+                current = '';
+            } else current += body[k];
+        }
+        params.push(current);
+        const named = { positional: [] };
+        for (const p of params.slice(1)) {
+            const m = p.match(/^\s*([^={[]+?)\s*=([\s\S]*)$/);
+            if (m) named[m[1]] = m[2].trim();
+            else named.positional.push(p.trim());
+        }
+        out.push({ name: params[0].trim().replace(/_/g, ' ').toLowerCase(), params: named }, ...templates(body));
+        i = end + 1;
+    }
+    return out;
+}
+
+/** The key and value a {{Tag}} or {{Key}} template names (no value for a key, or a value described rather than given) */
+function templateTag({ name, params }) {
+    if (name !== 'tag' && name !== 'key') return null;
+    let key = params.positional[0] ?? '';
+    if (params.subkey) key += `:${params.subkey}`;
+    for (const part of [':', '::', ':::']) if (params[part]) key += `:${params[part]}`;
+    if (!keyName.test(key)) return null;
+    const value = name === 'tag' ? params.positional[1] || params.positional[2] : '';
+    return [key, value && valueName.test(value) ? value : null];
+}
+
+/** What a proposal proposes: the keys its {{Proposal page}} names, and every key and tag its text names */
+function readProposal(wikitext) {
+    const text = wikitext.replace(/<!--[\s\S]*?(-->|$)/g, '').replace(/<\/?(nowiki|code|tt|br ?\/?)>/gi, ' ');
+    const page = templates(text).find(t => /^proposal ?page$/.test(t.name))?.params ?? {};
+    const keys = new Set();
+    const tags = [];
+    const add = (key, value, own) => {
+        if (!keyName.test(key) || (value && !valueName.test(value))) return;
+        tags.push(value ? [key, value] : [key]);
+        if (own) keys.add(key);
+    };
+    for (const field of ['key', 'tagging', 'tag']) {
+        const said = page[field] ?? '';
+        for (const t of templates(said)) {
+            const tag = templateTag(t);
+            if (tag) add(...tag, true);
+        }
+        // and written out: `key`, `key=value`, lists of them
+        const plain = said.replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, '$1').replace(/[[\]'`]/g, '');
+        for (const piece of plain.split(/[,;\n/\s]+/)) {
+            const m = piece.match(/^([^=]+)(?:=(.*))?$/);
+            if (m && (m[2] !== undefined || (field === 'key' && m[1].length > 1))) add(m[1], m[2] || null, true);
+        }
+    }
+    // values given apart from their one key
+    if (page.value && keys.size === 1) {
+        const key = [...keys][0];
+        for (const piece of page.value.replace(/\{\{[\s\S]*?\}\}/g, ' ').split(/[,;\n/]|\s+(?:and|or)\s+/)) add(key, piece.trim().replace(/['`]/g, ''));
+        for (const t of templates(page.value)) {
+            const tag = templateTag(t);
+            if (tag) add(...tag);
+        }
+    }
+    const body = text.split(/^(?===[^=])/m).filter(s => !asideSection.test(s.match(/^==\s*(.*?)\s*==/)?.[1] ?? '')).join('\n');
+    for (const t of templates(body)) {
+        const tag = templateTag(t);
+        if (tag) add(...tag);
+    }
+    return { name: page.name?.replace(/\{\{[\s\S]*?\}\}|<[^>]*>|'''?/g, '').trim() || null, keys: [...keys], tags };
+}
+
+/** The open proposals' pages (English: the Proposal namespace, without translations) and what each proposes */
+async function readProposals() {
+    const proposals = {};
+    for (const status of proposalStatuses) {
+        const titles = (await members(`Category:Proposals with "${status}" status`, 'page'))
+            .filter(t => t.startsWith('Proposal:') && !/\/[a-z]{2,3}(-[a-z]+)?$/i.test(t));
+        // fifty pages' text at a time
+        for (let i = 0; i < titles.length; i += 50) {
+            const data = await call({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: titles.slice(i, i + 50).join('|') });
+            for (const p of data.query.pages) {
+                proposals[p.title] = { status: status.toLowerCase(), ...readProposal(p.revisions?.[0]?.slots?.main?.content ?? '') };
+            }
+        }
+        console.log(`proposals with the status ${status}: ${titles.length}`);
+    }
+    return proposals;
+}
+
+/** Where each page a proposal's keys and tags would have leads: itself, the page it redirects to, or null (no page) */
+async function resolvePages(proposals) {
+    const titles = new Set();
+    for (const p of Object.values(proposals)) {
+        for (const [key, value] of p.tags) {
+            titles.add(pageTitle(key, null));
+            if (value) titles.add(pageTitle(key, value));
+        }
+    }
+    const resolved = {};
+    const list = [...titles].filter(t => !/[#<>[\]{}|]/.test(t));
+    for (let i = 0; i < list.length; i += 50) {
+        const data = await call({ action: 'query', titles: list.slice(i, i + 50).join('|'), redirects: '1' });
+        const renamed = Object.fromEntries((data.query.normalized ?? []).map(n => [n.from, n.to]));
+        const redirects = Object.fromEntries((data.query.redirects ?? []).map(r => [r.from, r.to]));
+        const missing = new Set(data.query.pages.filter(p => p.missing || p.invalid).map(p => p.title));
+        for (const t of list.slice(i, i + 50)) {
+            const name = renamed[t] ?? t;
+            const to = redirects[name] ?? name;
+            resolved[t] = missing.has(to) ? null : to;
+        }
+    }
+    console.log(`pages of proposed keys and tags: ${list.length}, ${Object.values(resolved).filter(Boolean).length} on the wiki`);
+    return resolved;
+}
+
+
 /* ---------- what Lane Studio reads ---------- */
 
 function readCode(root = 'modules/lanes') {
@@ -130,6 +280,8 @@ function readCode(root = 'modules/lanes') {
                 const own = { keys: new Set(), values: new Set(), text: text.toLowerCase() };
                 for (const m of text.matchAll(/tags\??\.([a-z_][a-z0-9_]*)/g)) own.keys.add(m[1]);
                 for (const m of text.matchAll(/(?:tags|values|next)\??\[\s*['"]([a-z_:0-9]+)['"]\s*\]/g)) own.keys.add(m[1]);
+                // a key matched by name (`key === 'placement'`)
+                for (const m of text.matchAll(/\bkey === '([a-z_][a-z0-9_:]*)'/g)) own.keys.add(m[1]);
                 for (const m of text.matchAll(/'([a-z_][a-z0-9_:;.\-]*)'/g)) {
                     own.values.add(m[1]);
                     // a key written out with its colons (`'cycleway:left'`)
@@ -221,10 +373,16 @@ const streetKeys = new Set(['advertising', 'traffic_sign', 'kerb', 'tactile_pavi
     'layer', 'covered', 'road_marking', 'area:highway', 'turn', 'lanes', 'placement', 'segregated', 'electrified', 'gauge', 'tracks',
     'platform', 'bus_stop', 'shelter', 'bench', 'bin', 'flashing_lights', 'button_operated', 'priority', 'priority_road', 'traffic_signals',
     'stop', 'give_way', 'speed_camera', 'enforcement', 'toll', 'ford', 'passing_places', 'overtaking', 'change', 'oneway', 'street_lamp',
-    'trolley_wire', 'kerb:height', 'sidewalk:surface', 'cycleway:surface', 'footway:surface']);
+    'trolley_wire', 'kerb:height', 'sidewalk:surface', 'cycleway:surface', 'footway:surface',
+    // and keys only proposed so far, with no wiki group to sort them by
+    'separation', 'buffer', 'traffic_mode', 'median', 'stop_line', 'mini_roundabout', 'turning_loop', 'tactile_indicator', 'traffic_mirror',
+    'traffic_signal', 'traffic_signals', 'parking_space', 'access_aisle', 'animal_crossing', 'guide_rail', 'pedestrian_lane', 'roadside', 'sign']);
 
 // information about a feature rather than its shape
-const infoKey = /^(name|alt_name|old_name|official_name|short_name|loc_name|nat_name|int_name|reg_name|addr|contact|website|url|phone|fax|email|opening_hours|service_times|collection_times|operator|owner|brand|network|wikidata|wikipedia|wikimedia_commons|image|mapillary|panoramax|description|note|fixme|FIXME|check_date|survey|start_date|end_date|opening_date|payment|currency|cuisine|diet|internet_access|stars|level|ele|population|is_in|gnis|tiger|ref|old_ref|official_ref|int_ref|nat_ref|reg_ref|loc_ref|source|attribution|license|ISO|iata|icao|wheelchair|capacity|fee|charge|maxstay|access_hours|sport|religion|denomination|healthcare|office|craft|shop|was|heritage|architect|artist|material|colour|wifi|toilets|changing_table|smoking|self_service|takeaway|delivery|drive_through|outdoor_seating|reservation|dog|indoor|min_age|max_age)(:|$)/;
+const infoKey = /^(name|alt_name|old_name|official_name|short_name|loc_name|nat_name|int_name|reg_name|addr|contact|website|url|phone|fax|email|opening_hours|service_times|collection_times|operator|owner|brand|network|wikidata|wikipedia|wikimedia_commons|image|mapillary|panoramax|description|note|fixme|FIXME|check_date|survey|start_date|end_date|opening_date|payment|currency|cuisine|diet|internet_access|stars|level|ele|population|is_in|gnis|tiger|ref|old_ref|official_ref|int_ref|nat_ref|reg_ref|loc_ref|source|attribution|license|ISO|iata|icao|wheelchair|capacity|fee|charge|maxstay|access_hours|sport|religion|denomination|healthcare|office|craft|shop|was|heritage|architect|artist|material|colour|wifi|toilets|changing_table|smoking|self_service|takeaway|delivery|drive_through|outdoor_seating|reservation|dog|indoor|min_age|max_age|mtb)(:|$)/;
+// what a route or service carries, and how often: on the route relation, not the street
+const routeKey = /^(ferry|cargo|interval|passenger|duration)(:|$)/;
+const offRoad = /^(piste|ski|golf)(:|$)/;
 const lifecycle = /^(proposed|construction|disused|abandoned|razed|demolished|removed|destroyed|was|not|planned):/;
 const hidden = /(^location$|underground|^pipeline|^cable|^substance|^culvert)/;
 const height = /^(height|min_height|building:|roof:|building_levels|min_level|max_level|levels)/;
@@ -242,7 +400,7 @@ const directional = ['maxspeed:forward', 'maxspeed:backward', 'maxspeed:hgv:forw
     'traffic_sign:backward', 'oneway:bicycle', 'oneway:bus', 'oneway:psv'];
 // values the code names near their key for something else (a path's kind, a prefix it reads past): not drawn
 const notDrawn = {
-    highway: ['corridor', 'no', 'ladder', 'proposed', 'platform', 'priority', 'turntable'], construction: ['steps'], cycleway: ['proposed'],
+    highway: ['corridor', 'no', 'ladder', 'proposed', 'platform', 'priority', 'turntable', 'minor', 'stop_line'], junction: ['ramp'], construction: ['steps'], cycleway: ['proposed'],
     footway: ['residential', 'service'], path: ['sidewalk'], 'restriction:bicycle': ['stop'], 'lane_markings': []
 };
 // broad keys of which Lane Studio draws only these values (the rest of each key is iD's)
@@ -257,7 +415,9 @@ const onlyValues = {
 // keys every value of which is drawn: any water=* is water (geometry/water.ts); anything in a tunnel is drawn faded
 const everyValue = new Set(['water', 'tunnel']);
 // values read as a pattern, not named in the code: placement=left_of:<n>, middle_of:<n>, right_of:<n> (geometry/layout.ts)
-const patternValues = { placement: /^(transition|(left|middle|right)_of:\d+)$/ };
+const placementValues = /^(transition|(left|middle|right)_of:\d+)$/;
+const patternValues = Object.fromEntries(['placement', 'placement:forward', 'placement:backward', 'placement:start', 'placement:end',
+    'placement:forward:start', 'placement:forward:end', 'placement:backward:start', 'placement:backward:end'].map(k => [k, placementValues]));
 
 // what is being built, read through the lifecycle prefix `construction:<key>=*` (modules/lanes/core/lifecycle.ts)
 const builtKeys = ['highway', 'railway', 'building', 'amenity', 'leisure', 'shop', 'tourism', 'man_made', 'power', 'aeroway', 'waterway',
@@ -296,6 +456,8 @@ function sorter(code, groupOf) {
             return [RENDERED, 'Drawn as being built'];
         }
         if (lifecycle.test(key)) return [CANNOT, reasons.life];
+        if (routeKey.test(key)) return [CANNOT, reasons.relation];
+        if (offRoad.test(key)) return [CANNOT, reasons.away];
         if (hidden.test(key) || (value && hidden.test(`${key}=${value}`))) return [CANNOT, reasons.hidden];
         if (height.test(key)) return [CANNOT, reasons.height];
         const things = streetThings[top];
@@ -339,13 +501,78 @@ function guidePage(key, value) {
 }
 
 
+/* ---------- the proposed keys and tags ---------- */
+
+// statuses of pages not for mapping: a proposal's tag with one of these is left out
+const notForMapping = new Set(['deprecated', 'obsolete', 'discardable', 'imaginary']);
+// proposed keys in families Lane Studio reads whose part the code names for something else (`reversible` for `oneway`)
+const notRead = new Set(['lanes:reversible', 'lanes:reversible:type', 'lanes:unmarked', 'lanes:marked', 'parking:parking',
+    'cycleway:right:track', 'cycleway:traffic_signals', 'destination:access:motor_vehicle', 'destination:parking', 'destination:toll']);
+// the parts of a key saying where or when, not what
+const keyParts = new Set(['left', 'right', 'both', 'forward', 'backward', 'lanes', 'start', 'end']);
+// values standing for any value (yes and no, numbers, placeholders): their key's row covers them
+const anyValue = /^(yes|no|[A-Z]|[a-z]|number|name|text|\w*\.\.\.)$|^[\d;]|^value|[%°]$/;
+
+/**
+ * The keys and tags proposed and not yet documented: those the open proposals propose (the keys their template names,
+ * with their values and sub keys, and any key with no page on the wiki), and the wiki's `Key:` and `Tag:` pages with
+ * the status proposed or voting. Each with where it is proposed and Lane Studio's answer.
+ */
+function proposedRows(wiki, documented, sort, code) {
+    // a page as the wiki has it: itself, or the page it redirects to (`Key:turn:lanes` is on `Key:turn`)
+    const page = title => (wiki.resolved[title] === undefined ? title : wiki.resolved[title]);
+    const known = title => page(title) !== null && (wiki.resolved[title] !== undefined || wiki.status[title] !== undefined || wiki.pages[title] !== undefined);
+    const rows = new Map();
+    const add = (title, source) => {
+        const status = wiki.status[page(title)];
+        if (documented.has(title) || documented.has(page(title)) || kept.has(status) || notForMapping.has(status)) return;
+        if (!rows.has(title)) {
+            const [key, value] = split(title);
+            // a pattern standing for many keys (`Tag:*:sales=retail`) is not a key
+            if (!/^[A-Za-z]/.test(key)) return;
+            rows.set(title, { title, key, value, sources: [], ...answer(key, title) });
+        }
+        const sources = rows.get(title).sources;
+        if (!sources.some(s => s.page === source.page)) sources.push(source);
+    };
+    for (const [title, proposal] of Object.entries(wiki.proposals)) {
+        // its keys, their sub keys, and the keys a `prefix:*` stands for
+        const own = key => proposal.keys.some(k => key === k || key.startsWith(k.endsWith(':*') ? k.slice(0, -1) : `${k}:`));
+        // a proposal to deprecate or remove tags names them as its own
+        const retiring = /deprecat|discourag|remov|abandon|retire/i.test(title);
+        for (const [key, value] of proposal.tags) {
+            // keys standing for many (`cycleway:*`): the keys it names are listed
+            if (key.includes('*') || (retiring && own(key)) || (!own(key) && known(pageTitle(key, null)))) continue;
+            add(pageTitle(key, value && !anyValue.test(value) ? value : null), { page: title, status: proposal.status, name: proposal.name });
+        }
+    }
+    for (const [title, status] of Object.entries(wiki.status)) {
+        if ((status === 'proposed' || status === 'voting') && !(title.startsWith('Tag:') && !title.includes('='))) add(title, { page: title, status });
+    }
+    return [...rows.values()];
+
+    // Lane Studio's answer; a new key in a family Lane Studio reads (`cycleway:doorzone`) is drawn only if the code
+    // names its part (`separation` near `cycleway`)
+    function answer(key, title) {
+        const [ls, note] = sort(title);
+        const family = families.find(f => key.startsWith(f));
+        const base = family?.replace(/:$/, '');
+        if (notRead.has(key)) return { ls: COULD, note: `Lane Studio reads other \`${base}:*\` keys, not this one yet` };
+        if (ls !== RENDERED || !family || code.keys.has(key) || routingKeys.has(key) || directional.includes(key)) return { ls, note };
+        const parts = key.slice(family.length).split(':').filter(p => p && p !== '*' && !keyParts.has(p));
+        if (parts.every(p => code.named(base, p))) return { ls, note };
+        return { ls: COULD, note: `Lane Studio reads other \`${base}:*\` keys, not this one yet` };
+    }
+}
+
+
 /* ---------- the pages ---------- */
 
 const pageName = group => `Tags-${group.replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').map(w => w[0].toUpperCase() + w.slice(1)).join('-')}`;
 const title = group => group[0].toUpperCase() + group.slice(1);
 const cell = text => String(text).replace(/\|/g, '\\|');
 
-function writePages(rows, date, depth) {
+function writePages(rows, proposed, date, depth) {
     const byGroup = new Map();
     for (const row of rows) byGroup.set(row.group, [...(byGroup.get(row.group) ?? []), row]);
     const groups = [...byGroup.keys()].sort((a, b) => (a === 'other') - (b === 'other') || a.localeCompare(b));
@@ -372,6 +599,7 @@ function writePages(rows, date, depth) {
         ];
         fs.writeFileSync(`docs/tags/${pageName(group)}.md`, lines.join('\n') + '\n');
     }
+    const proposals = writeProposed(proposed);
 
     const total = rows.length;
     const lines = [
@@ -393,6 +621,12 @@ function writePages(rows, date, depth) {
             return `| [${title(g)}](tags/${pageName(g)}.md) | ${list.length} | ${count(list, RENDERED)} | ${count(list, COULD)} | ${count(list, CANNOT)} |`;
         }),
         '',
+        '## Proposed tags',
+        '',
+        `[Proposed tags](tags/Tags-Proposed.md): ${proposed.length} keys and tags proposed on the wiki and not documented yet, from ` +
+        `${proposals} open proposals and \`Key:\` and \`Tag:\` pages with the status proposed: ${count(proposed, RENDERED)} rendered, ` +
+        `${count(proposed, COULD)} could be, ${count(proposed, CANNOT)} cannot be.`,
+        '',
         '## How it is made',
         '',
         `- Read from the wiki on ${date}: every English \`Key:\` and \`Tag:\` page in the trees of`,
@@ -401,8 +635,13 @@ function writePages(rows, date, depth) {
         `  (${depth['Category:Features'].categories} categories, ${depth['Category:Features'].levels} levels), translations left out, going`,
         '  deeper until a level adds no more keys or tags; and every one [Map features](https://wiki.openstreetmap.org/wiki/Map_features)',
         '  links to.',
-        '- Kept: the statuses approved, de facto, in use, imported, undefined and none given. Left out: proposed and voting',
-        '  pages, and deprecated, obsolete, discardable and imaginary ones (not for mapping).',
+        '- Kept: the statuses approved, de facto, in use, imported, undefined and none given. Proposed and voting pages are',
+        '  listed apart (Proposed tags, above); deprecated, obsolete, discardable and imaginary ones are left out (not for mapping).',
+        '- Proposed tags: the [proposals](https://wiki.openstreetmap.org/wiki/Proposal_process) with the status draft,',
+        '  proposed, voting or inactive (English pages), each one\'s keys from its template, with the values and sub keys its',
+        '  text gives them and any key it names that has no wiki page; and the `Key:` and `Tag:` pages with the status',
+        '  proposed or voting. Keys and tags already documented, on their own page or one theirs redirects to, are left out;',
+        '  a proposal to deprecate tags does not list them.',
         '- Grouped by the wiki\'s groups (a tag without one takes its key\'s); "Other" has none.',
         '- Lane Studio\'s answer comes from its code (`modules/lanes/`): a key it reads, with the value named in the code, is',
         '  rendered; the rest is sorted by what it is (on the street, information, a place, land, a rule…). The sort is',
@@ -411,7 +650,56 @@ function writePages(rows, date, depth) {
         '  key or value.'
     ];
     fs.writeFileSync('docs/TAGS.md', lines.join('\n') + '\n');
-    console.log(`${total} keys and tags in ${groups.length} groups`);
+    console.log(`${total} keys and tags in ${groups.length} groups; ${proposed.length} proposed`);
+}
+
+/** The proposed keys and tags' page, the ones that could be rendered first; returns how many proposals they come from */
+function writeProposed(rows) {
+    const proposals = new Set(rows.flatMap(r => r.sources.filter(s => s.page.startsWith('Proposal:')).map(s => s.page)));
+    const link = page => `${WIKI}${encodeURI(page.replace(/ /g, '_')).replace(/\(/g, '%28').replace(/\)/g, '%29')}`;
+    const source = s => `[${cell(s.page.startsWith('Proposal:') ? s.page.slice('Proposal:'.length) : 'Wiki page')}](${link(s.page)}) (${s.status})`;
+    const order = (a, b) => a.key.localeCompare(b.key) || (a.value === null ? -1 : b.value === null ? 1 : a.value.localeCompare(b.value));
+    const table = list => [
+        '| Key or tag | Proposed in | Lane Studio | Why, or how |',
+        '| --- | --- | --- | --- |',
+        ...list.sort(order).map(r => {
+            const where = r.ls === RENDERED ? `[${guidePage(r.key, r.value).replace(/-/g, ' ')}](../guide/${guidePage(r.key, r.value)}.md)` : '';
+            const note = [cell(r.note), where].filter(Boolean).join('; ');
+            const shown = r.sources.slice(0, 3).map(source).join(', ') + (r.sources.length > 3 ? ` and ${r.sources.length - 3} more` : '');
+            return `| \`${cell(r.value === null ? `${r.key}=*` : `${r.key}=${r.value}`)}\` | ${shown} | ${r.ls} | ${note} |`;
+        })
+    ];
+    const lines = [
+        '# Tags: Proposed',
+        '',
+        'Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them',
+        '([Tag coverage](../TAGS.md)): those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and',
+        '`Tag:` pages with the status proposed. A proposal\'s tags can still change before it is approved.',
+        `${rows.length} keys and tags from ${proposals.size} proposals: ${rows.filter(r => r.ls === RENDERED).length} rendered, ` +
+        `${rows.filter(r => r.ls === COULD).length} could be, ${rows.filter(r => r.ls === CANNOT).length} cannot be.`
+    ];
+    for (const [heading, status] of [['Could be rendered', COULD], ['Rendered', RENDERED]]) {
+        lines.push('', `## ${heading}`, '', ...table(rows.filter(r => r.ls === status)));
+    }
+    // the rest on pages of their own, a range of letters each, small enough for the wiki to show
+    const cannot = rows.filter(r => r.ls === CANNOT).sort(order);
+    lines.push('', '## Cannot be rendered', '');
+    for (let i = 0; i < cannot.length; i += 1000) {
+        const part = cannot.slice(i, i + 1000);
+        const letters = [part[0], part[part.length - 1]].map(r => r.key[0].toUpperCase());
+        const name = `Tags-Proposed-Cannot-${letters.join('-')}`;
+        const range = letters.join('–');
+        fs.writeFileSync(`docs/tags/${name}.md`, [
+            `# Tags: Proposed, cannot be rendered (${range})`,
+            '',
+            `The [proposed](Tags-Proposed.md) keys and tags from ${range} that Lane Studio's street layer could not draw, with the reason.`,
+            '',
+            ...table(part)
+        ].join('\n') + '\n');
+        lines.push(`- [${range}](${name}.md): ${part.length} keys and tags`);
+    }
+    fs.writeFileSync('docs/tags/Tags-Proposed.md', lines.join('\n') + '\n');
+    return proposals.size;
 }
 
 
@@ -425,8 +713,14 @@ async function main() {
         wiki.date = new Date().toISOString().slice(0, 10);
         if (cache) fs.writeFileSync(cache, JSON.stringify(wiki));
     }
+    if (!wiki.proposals || !wiki.resolved) {
+        wiki.proposals ??= await readProposals();
+        wiki.resolved = await resolvePages(wiki.proposals);
+        if (cache) fs.writeFileSync(cache, JSON.stringify(wiki));
+    }
     const groupOf = (t, key) => wiki.group[t] ?? wiki.group[`Key:${key}`] ?? wiki.group[`Key:${key.split(':')[0]}`];
-    const sort = sorter(readCode(), groupOf);
+    const code = readCode();
+    const sort = sorter(code, groupOf);
     const rows = [];
     for (const t of Object.keys(wiki.pages)) {
         const status = wiki.status[t] ?? 'none';
@@ -435,7 +729,8 @@ async function main() {
         const [ls, note] = sort(t);
         rows.push({ title: t, key, value, status, group: groupOf(t, key) ?? 'other', ls, note });
     }
-    writePages(rows, wiki.date, wiki.depth);
+    const documented = new Set(rows.map(r => r.title));
+    writePages(rows, proposedRows(wiki, documented, sort, code), wiki.date, wiki.depth);
 }
 
 main().catch(error => {

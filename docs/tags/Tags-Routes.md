@@ -12,7 +12,7 @@ The wiki's keys and tags in its group "routes", and whether Lane Studio draws th
 | [`distance=*`](https://wiki.openstreetmap.org/wiki/Key:distance) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`educational=*`](https://wiki.openstreetmap.org/wiki/Key:educational) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`educational=planet_trail`](https://wiki.openstreetmap.org/wiki/Tag:educational=planet_trail) | — | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`european_cultural_path=*`](https://wiki.openstreetmap.org/wiki/Key:european_cultural_path) | — | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`european_cultural_path=*`](https://wiki.openstreetmap.org/wiki/Key:european_cultural_path) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`from=*`](https://wiki.openstreetmap.org/wiki/Key:from) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`ignore_for_routing=*`](https://wiki.openstreetmap.org/wiki/Key:ignore_for_routing) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`kct_blue=*`](https://wiki.openstreetmap.org/wiki/Key:kct_blue) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
