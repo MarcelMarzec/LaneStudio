@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.11r3
+##### 2026-Dec-11
+
+#### Editing
+* Lanes along the road shows where the way runs as a blue line across the lanes (dashed while there is no `placement`); drag its handle, or click the rail under the lanes, to put the way on any lane's edge or middle, and the `placement` tag is written for you (`placement:forward` or `placement:backward` on two-way roads)
+* **Different at each end** splits the line into a start handle under the lanes and an end handle over them, writing `placement:start` and `placement:end` (`placement:forward:start`…); **Same at both ends** joins them again
+* The handles work from the keyboard: Tab to one, then the arrow keys, Home and End move it a lane edge or middle at a time and Delete takes the tag off (without deleting the road)
+
 # 26.12.11r2
 ##### 2026-Dec-11
 

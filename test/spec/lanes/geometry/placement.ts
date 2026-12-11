@@ -1,7 +1,7 @@
 import { laneLayout, placementProblems, type LaneLayout } from '../../../../modules/lanes/geometry/layout';
 import { roadGeometry } from '../../../../modules/lanes/geometry/road_geometry';
 import { parseLanes } from '../../../../modules/lanes/model';
-import { placementPicks } from '../../../../modules/lanes/ui/road_fields';
+import { placementPicks, withPlacement } from '../../../../modules/lanes/ui/placement';
 
 // The examples of the wiki's Proposal:Placement, near Berlin (right-hand traffic): ways run west to east, so a way's
 // left is north. 1 m ≈ 1/111320° of latitude.
@@ -240,6 +240,19 @@ describe('placement (wiki: Proposal:Placement)', () => {
                 expect(layoutOf(placed, 'w1').shiftStart).toBeCloseTo(pick.at, 6);
                 expect(pick.at).toBeCloseTo(-layout.edges[Math.floor(pick.slot)] - (pick.slot % 1 ? layout.lanes[Math.floor(pick.slot)].width / 2 : 0), 6);
             }
+        });
+
+        it('writes one tag for the whole way, or one for each end, replacing the others', () => {
+            const twoWay = road([{ tags: primary({ lanes: '3', 'lanes:backward': '2', 'lanes:forward': '1' }) }]);
+            const [kerb, , , , centre] = placementPicks(layoutOf(twoWay, 'w1'));
+            const tags = { highway: 'primary', placement: 'middle_of:1', 'placement:end': 'right_of:1' };
+            expect(withPlacement(tags, centre, centre)).toEqual({ highway: 'primary', 'placement:forward': 'left_of:1' });
+            expect(withPlacement(tags, kerb, centre)).toEqual({
+                highway: 'primary', 'placement:backward:start': 'right_of:2', 'placement:forward:end': 'left_of:1'
+            });
+            // an end left to the road joining there keeps a transition
+            expect(withPlacement({ placement: 'transition' }, centre, undefined)).toEqual({ 'placement:forward:start': 'left_of:1', placement: 'transition' });
+            expect(withPlacement(tags, undefined, undefined)).toEqual({ highway: 'primary' });
         });
     });
 });

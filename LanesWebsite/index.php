@@ -121,7 +121,7 @@ require __DIR__ . '/includes/head.php';
         <h3>Lay out the carriageway</h3>
         <ul>
           <li>Lanes drawn at real width over the imagery</li>
-          <li>Drawn where <code>placement</code> puts the way, transitions joining the roads either side</li>
+          <li>Drawn where <code>placement</code> puts the way: drag it across the lanes, or join the roads either side</li>
           <li>Add, remove and reorder lanes</li>
           <li>Set direction, turn arrows, widths and limits</li>
           <li>Bus and cycle lanes</li>

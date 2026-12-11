@@ -32,7 +32,7 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   widths, where `placement` puts the way on the road (a `placement=transition` joining the roads either side).
 * **Lane editing**: click a lane to select it; add, remove and move lanes; set turn arrows, lane
   changes, lane types, speeds, destinations, access, widths and limits; drag lane widths; paint
-  values onto lanes; set the centre line (dashed, or a double white line
+  values onto lanes; drag where the way runs across the lanes (`placement`); set the centre line (dashed, or a double white line
   where overtaking is banned) from the sidebar, from a lane beside it, or by clicking it on the map.
 * **One sidebar with iD's**: Lane Studio's road fields (number of lanes, centre line, speed limits,
   advisory and practical speeds, structure, pavements, cycleways, hard shoulders, street parking, active traffic
