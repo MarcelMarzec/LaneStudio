@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.16
+##### 2026-Dec-16
+
+#### Behind the scenes
+* All 213 junction region labels checked by hand (127 right, 74 corrected, 12 wrong), so the yardstick scores
+  201 junctions' regions: today's drawing finds 111 of them exactly, sharing 73% of their nodes on average
+
 # 26.12.11r5
 ##### 2026-Dec-11
 

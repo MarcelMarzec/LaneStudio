@@ -79,7 +79,9 @@ The plan's rules join nodes into one junction when the roads' widths overlap the
 road of a dual carriageway, a link road within the junction or a turn restriction's via way, signals cluster round
 them, or they are on one small roundabout; never over a bridge or through a tunnel (`test/yardstick/regions.ts`).
 `YARDSTICK_REGIONS=propose npm run yardstick` proposes labels for about 200 junctions with a picture of each; they are
-checked by hand, and a label marked `right` or `corrected` is never proposed again.
+checked by hand in the region review, and a reviewed label is never proposed again. All 213 were reviewed on 16 December
+2026: 127 `right`, 74 `corrected` and 12 `wrong`. A `wrong` label (the junction is too tangled to label, or the nodes
+aren't one junction) is left out of the score; a reviewer's `note` says why.
 
 ## Ground truth
 

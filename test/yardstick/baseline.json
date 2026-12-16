@@ -72,9 +72,9 @@
    "right": 541
   },
   "regions": {
-   "labelled": 97,
-   "found": 43,
-   "overlap": 0.679
+   "labelled": 201,
+   "found": 111,
+   "overlap": 0.725
   },
   "ms": {
    "median": 32.7,
@@ -632,7 +632,7 @@
     2,
     35
    ],
-   "region": 0.222
+   "region": 0.333
   },
   "audit-hyde-park-corner-london": {
    "ms": 285,
@@ -681,8 +681,7 @@
    "guessed": [
     0,
     2
-   ],
-   "region": 1
+   ]
   },
   "audit-elephant-castle-london": {
    "ms": 160.1,
@@ -732,7 +731,7 @@
     4,
     12
    ],
-   "region": 0.571
+   "region": 0.5
   },
   "audit-vauxhall-cross-london": {
    "ms": 196.9,
@@ -782,7 +781,7 @@
     5,
     12
    ],
-   "region": 0.727
+   "region": 0.875
   },
   "audit-old-street-london": {
    "ms": 128,
@@ -832,7 +831,7 @@
     6,
     16
    ],
-   "region": 1
+   "region": 0.75
   },
   "audit-a4-great-west-road-chiswick": {
    "ms": 7.2,
@@ -927,7 +926,7 @@
     5,
     11
    ],
-   "region": 0.5
+   "region": 1
   },
   "audit-bank-junction-london": {
    "ms": 52.3,
@@ -973,7 +972,7 @@
      2
     ]
    },
-   "region": 0.667
+   "region": 1
   },
   "audit-ladywood-birmingham": {
    "ms": 15.2,
@@ -1158,7 +1157,7 @@
     3,
     4
    ],
-   "region": 0.313
+   "region": 0.125
   },
   "audit-hogarth-roundabout-london": {
    "ms": 79.7,
@@ -1208,7 +1207,7 @@
     12,
     27
    ],
-   "region": 0.235
+   "region": 0.154
   },
   "audit-plough-roundabout-hemel-hempstead": {
    "ms": 29.8,
@@ -1258,7 +1257,7 @@
     0,
     31
    ],
-   "region": 1
+   "region": 0.167
   },
   "audit-gravelly-hill-interchange-birmingham": {
    "ms": 262.7,
@@ -1353,7 +1352,7 @@
     9,
     26
    ],
-   "region": 0.5
+   "region": 0.111
   },
   "audit-temple-circus-bristol": {
    "ms": 355.2,
@@ -1403,7 +1402,7 @@
     10,
     29
    ],
-   "region": 0.455
+   "region": 0.8
   },
   "audit-the-plain-oxford": {
    "ms": 41,
@@ -1638,8 +1637,7 @@
      0,
      2
     ]
-   },
-   "region": 0.5
+   }
   },
   "audit-picardy-place-edinburgh": {
    "ms": 148.2,
@@ -1688,8 +1686,7 @@
    "guessed": [
     5,
     7
-   ],
-   "region": 0.375
+   ]
   },
   "audit-haudagain-roundabout-aberdeen": {
    "ms": 113,
@@ -2018,7 +2015,7 @@
     5,
     13
    ],
-   "region": 1
+   "region": 0.667
   },
   "audit-broadway-belfast": {
    "ms": 543.9,
@@ -2162,7 +2159,7 @@
     3,
     6
    ],
-   "region": 0.8
+   "region": 1
   },
   "audit-ernst-reuter-platz-berlin": {
    "ms": 336,
@@ -2357,8 +2354,7 @@
      0,
      2
     ]
-   },
-   "region": 1
+   }
   },
   "audit-plaza-de-cibeles-madrid": {
    "ms": 217,
@@ -2407,8 +2403,7 @@
    "guessed": [
     1,
     8
-   ],
-   "region": 0.545
+   ]
   },
   "audit-place-montgomery-brussels": {
    "ms": 109.8,
@@ -2454,7 +2449,7 @@
      2
     ]
    },
-   "region": 1
+   "region": 0.083
   },
   "audit-schwarzenbergplatz-vienna": {
    "ms": 127.1,
@@ -2504,7 +2499,7 @@
     22,
     47
    ],
-   "region": 0.714
+   "region": 0.8
   },
   "audit-leidseplein-amsterdam": {
    "ms": 35.2,
@@ -2695,7 +2690,7 @@
      2
     ]
    },
-   "region": 0.438
+   "region": 1
   },
   "audit-hyde-park-corner-cambridge": {
    "ms": 14.6,
@@ -2980,7 +2975,7 @@
     1,
     2
    ],
-   "region": 1
+   "region": 0.333
   },
   "uk-t-junction-n444600153": {
    "ms": 11.5,
@@ -3118,7 +3113,7 @@
      2
     ]
    },
-   "region": 0.385
+   "region": 0.8
   },
   "uk-dual-crossing-n4347844152": {
    "ms": 34.8,
@@ -3214,7 +3209,7 @@
     0,
     4
    ],
-   "region": 0.75
+   "region": 0.571
   },
   "uk-roundabout-single-w439223570": {
    "ms": 23.2,
@@ -3402,7 +3397,7 @@
     6,
     8
    ],
-   "region": 1
+   "region": 0.143
   },
   "uk-motorway-merge-n218673": {
    "ms": 9.9,
@@ -3552,7 +3547,7 @@
     0,
     6
    ],
-   "region": 0.5
+   "region": 0.667
   },
   "uk-crossroads-n3058115094": {
    "ms": 62.9,
@@ -3648,7 +3643,7 @@
      2
     ]
    },
-   "region": 0.667
+   "region": 1
   },
   "uk-t-junction-n931776940": {
    "ms": 10.4,
@@ -3744,7 +3739,7 @@
      2
     ]
    },
-   "region": 0.5
+   "region": 1
   },
   "uk-y-fork-n4654496419": {
    "ms": 40.7,
@@ -3790,7 +3785,7 @@
      2
     ]
    },
-   "region": 0.75
+   "region": 0.667
   },
   "uk-dual-crossing-n11127064901": {
    "ms": 53.8,
@@ -4070,7 +4065,7 @@
      2
     ]
    },
-   "region": 1
+   "region": 0.111
   },
   "uk-motorway-merge-n11218150": {
    "ms": 71.1,
@@ -4308,7 +4303,7 @@
     1,
     10
    ],
-   "region": 0.4
+   "region": 1
   },
   "uk-t-junction-n25529938": {
    "ms": 40.7,
@@ -4403,8 +4398,7 @@
    "guessed": [
     0,
     0
-   ],
-   "region": 1
+   ]
   },
   "uk-y-fork-n36453486": {
    "ms": 30.9,
@@ -4454,7 +4448,7 @@
     0,
     0
    ],
-   "region": 0.333
+   "region": 1
   },
   "uk-dual-crossing-n254537": {
    "ms": 60,
@@ -4504,7 +4498,7 @@
     2,
     3
    ],
-   "region": 0.333
+   "region": 0.5
   },
   "uk-channelled-n445888409": {
    "ms": 10.7,
@@ -4550,7 +4544,7 @@
      2
     ]
    },
-   "region": 0.25
+   "region": 1
   },
   "uk-roundabout-single-w4041097": {
    "ms": 7.3,
@@ -4646,7 +4640,7 @@
     20,
     36
    ],
-   "region": 0.182
+   "region": 0.1
   },
   "uk-mini-roundabout-n18126573": {
    "ms": 4.4,
@@ -4841,8 +4835,7 @@
    "guessed": [
     3,
     6
-   ],
-   "region": 0.905
+   ]
   },
   "uk-crossroads-n822997222": {
    "ms": 20.3,
@@ -4887,7 +4880,8 @@
      1,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-crossroads-signals-n292987228": {
    "ms": 35.9,
@@ -4932,7 +4926,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-t-junction-n2399640313": {
    "ms": 13.6,
@@ -4977,7 +4972,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.2
   },
   "uk-t-junction-signals-n1691253920": {
    "ms": 33.5,
@@ -5026,7 +5022,8 @@
    "guessed": [
     0,
     2
-   ]
+   ],
+   "region": 0.375
   },
   "uk-y-fork-n181308263": {
    "ms": 27.1,
@@ -5116,7 +5113,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-channelled-n289667364": {
    "ms": 154.4,
@@ -5165,7 +5163,8 @@
    "guessed": [
     2,
     7
-   ]
+   ],
+   "region": 1
   },
   "uk-roundabout-single-w26052158": {
    "ms": 25.6,
@@ -5210,7 +5209,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.286
   },
   "uk-roundabout-multi-w836171441": {
    "ms": 166.5,
@@ -5259,7 +5259,8 @@
    "guessed": [
     14,
     34
-   ]
+   ],
+   "region": 0.125
   },
   "uk-mini-roundabout-n18395278": {
    "ms": 11.4,
@@ -5354,7 +5355,8 @@
    "guessed": [
     2,
     2
-   ]
+   ],
+   "region": 1
   },
   "uk-motorway-diverge-n3350613": {
    "ms": 206.1,
@@ -5403,7 +5405,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 1
   },
   "uk-slip-road-n252528724": {
    "ms": 133.2,
@@ -5448,7 +5451,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-crossroads-n27555733": {
    "ms": 7,
@@ -5493,7 +5497,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-crossroads-signals-n83719096": {
    "ms": 56,
@@ -5542,7 +5547,8 @@
    "guessed": [
     1,
     2
-   ]
+   ],
+   "region": 1
   },
   "uk-t-junction-n31199394": {
    "ms": 11.3,
@@ -5587,7 +5593,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.5
   },
   "uk-t-junction-signals-n6018494689": {
    "ms": 24.1,
@@ -5636,7 +5643,8 @@
    "guessed": [
     1,
     4
-   ]
+   ],
+   "region": 1
   },
   "uk-y-fork-n97920780": {
    "ms": 22.7,
@@ -5730,7 +5738,8 @@
      1,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-channelled-n3411573926": {
    "ms": 44.8,
@@ -5779,7 +5788,8 @@
    "guessed": [
     0,
     4
-   ]
+   ],
+   "region": 0.5
   },
   "uk-roundabout-single-w1011560842": {
    "ms": 6.6,
@@ -5824,7 +5834,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.2
   },
   "uk-roundabout-multi-w146417955": {
    "ms": 84.6,
@@ -5873,7 +5884,8 @@
    "guessed": [
     2,
     10
-   ]
+   ],
+   "region": 0.1
   },
   "uk-mini-roundabout-n311136522": {
    "ms": 3.5,
@@ -5918,7 +5930,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-motorway-merge-n687712": {
    "ms": 10,
@@ -5967,7 +5980,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 1
   },
   "uk-motorway-diverge-n27456222": {
    "ms": 25.5,
@@ -6012,7 +6026,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-slip-road-n17394360": {
    "ms": 78.8,
@@ -6057,7 +6072,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-crossroads-n158733059": {
    "ms": 20.2,
@@ -6106,7 +6122,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 1
   },
   "uk-crossroads-signals-n1433628940": {
    "ms": 54.9,
@@ -6151,7 +6168,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.556
   },
   "uk-t-junction-n8231192738": {
    "ms": 6.7,
@@ -6196,7 +6214,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-t-junction-signals-n307755720": {
    "ms": 17.9,
@@ -6241,7 +6260,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.5
   },
   "uk-y-fork-n445871683": {
    "ms": 12.5,
@@ -6286,7 +6306,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.5
   },
   "uk-dual-crossing-n11810577809": {
    "ms": 53.5,
@@ -6335,7 +6356,8 @@
    "guessed": [
     0,
     2
-   ]
+   ],
+   "region": 0.667
   },
   "uk-channelled-n1370118026": {
    "ms": 17.6,
@@ -6384,7 +6406,8 @@
    "guessed": [
     2,
     3
-   ]
+   ],
+   "region": 0.6
   },
   "uk-roundabout-single-w14411516": {
    "ms": 14.7,
@@ -6429,7 +6452,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.25
   },
   "uk-roundabout-multi-w95239366": {
    "ms": 85.5,
@@ -6474,7 +6498,8 @@
      1,
      2
     ]
-   }
+   },
+   "region": 0.1
   },
   "uk-mini-roundabout-n20698065": {
    "ms": 6.7,
@@ -6519,7 +6544,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.25
   },
   "uk-motorway-merge-n21099339": {
    "ms": 61.6,
@@ -6568,7 +6594,8 @@
    "guessed": [
     0,
     3
-   ]
+   ],
+   "region": 1
   },
   "uk-motorway-diverge-n358204009": {
    "ms": 342.3,
@@ -6617,7 +6644,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 1
   },
   "uk-slip-road-n289667845": {
    "ms": 60.4,
@@ -6666,7 +6694,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 1
   },
   "uk-crossroads-n12372855703": {
    "ms": 10.6,
@@ -6711,7 +6740,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-crossroads-signals-n36428415": {
    "ms": 33.1,
@@ -6760,7 +6790,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 1
   },
   "uk-t-junction-n3357398834": {
    "ms": 13.5,
@@ -6805,7 +6836,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-t-junction-signals-n6172555366": {
    "ms": 14.5,
@@ -6850,7 +6882,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.8
   },
   "uk-y-fork-n2126811765": {
    "ms": 10.7,
@@ -6895,7 +6928,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-dual-crossing-n276188953": {
    "ms": 17.6,
@@ -6944,7 +6978,8 @@
    "guessed": [
     1,
     2
-   ]
+   ],
+   "region": 1
   },
   "uk-channelled-n250997310": {
    "ms": 38.7,
@@ -7038,7 +7073,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.2
   },
   "uk-roundabout-multi-w930978": {
    "ms": 67.6,
@@ -7083,7 +7119,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.133
   },
   "uk-mini-roundabout-n5954247857": {
    "ms": 14.1,
@@ -7128,7 +7165,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.667
   },
   "uk-motorway-merge-n323816": {
    "ms": 87.9,
@@ -7177,7 +7215,8 @@
    "guessed": [
     2,
     3
-   ]
+   ],
+   "region": 1
   },
   "uk-motorway-diverge-n3821163139": {
    "ms": 207.3,
@@ -7226,7 +7265,8 @@
    "guessed": [
     2,
     17
-   ]
+   ],
+   "region": 1
   },
   "uk-slip-road-n1632846263": {
    "ms": 38.3,
@@ -7271,7 +7311,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-crossroads-n21391360": {
    "ms": 7.1,
@@ -7316,7 +7357,8 @@
      1,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-crossroads-signals-n27229354": {
    "ms": 21.2,
@@ -7361,7 +7403,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-t-junction-n30841433": {
    "ms": 7.6,
@@ -7406,7 +7449,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.5
   },
   "uk-t-junction-signals-n11445328859": {
    "ms": 162.9,
@@ -7451,7 +7495,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.692
   },
   "uk-y-fork-n664134293": {
    "ms": 13.3,
@@ -7541,7 +7586,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-channelled-n367659395": {
    "ms": 70,
@@ -7590,7 +7636,8 @@
    "guessed": [
     2,
     6
-   ]
+   ],
+   "region": 1
   },
   "uk-roundabout-single-w295854026": {
    "ms": 46.3,
@@ -7639,7 +7686,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 0.222
   },
   "uk-roundabout-multi-w2544354": {
    "ms": 65.5,
@@ -7684,7 +7732,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.25
   },
   "uk-mini-roundabout-n427613216": {
    "ms": 3.6,
@@ -7729,7 +7778,8 @@
      1,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-motorway-merge-n218679": {
    "ms": 12.5,
@@ -7774,7 +7824,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-motorway-diverge-n1659250607": {
    "ms": 95.6,
@@ -7823,7 +7874,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 1
   },
   "uk-slip-road-n1736734440": {
    "ms": 19.4,
@@ -7868,7 +7920,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-crossroads-n187081685": {
    "ms": 7.5,
@@ -8326,7 +8379,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "uk-motorway-merge-n21133756": {
    "ms": 151,
@@ -8375,7 +8429,8 @@
    "guessed": [
     3,
     23
-   ]
+   ],
+   "region": 1
   },
   "uk-slip-road-n332482": {
    "ms": 8.2,
@@ -8886,7 +8941,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 0.5
   },
   "uk-slip-road-n32650517": {
    "ms": 188.5,
@@ -15360,7 +15416,7 @@
     1,
     2
    ],
-   "region": 0.875
+   "region": 1
   },
   "eu-t-junction-n725249783": {
    "ms": 19.8,
@@ -15510,7 +15566,7 @@
     0,
     4
    ],
-   "region": 0.6
+   "region": 1
   },
   "eu-dual-crossing-n1349668349": {
    "ms": 180.1,
@@ -15706,7 +15762,7 @@
     14,
     33
    ],
-   "region": 0.25
+   "region": 0.182
   },
   "eu-mini-roundabout-n311674246": {
    "ms": 18.7,
@@ -15902,7 +15958,7 @@
     18,
     43
    ],
-   "region": 0.5
+   "region": 1
   },
   "eu-crossroads-n258277649": {
    "ms": 20.5,
@@ -15947,7 +16003,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-crossroads-signals-n659696": {
    "ms": 47.2,
@@ -15996,7 +16053,8 @@
    "guessed": [
     0,
     2
-   ]
+   ],
+   "region": 0.667
   },
   "eu-t-junction-n939235315": {
    "ms": 97.8,
@@ -16041,7 +16099,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-t-junction-signals-n46799469": {
    "ms": 20.8,
@@ -16086,7 +16145,8 @@
      1,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-y-fork-n1200319778": {
    "ms": 40.1,
@@ -16131,7 +16191,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-dual-crossing-n8637567268": {
    "ms": 65.2,
@@ -16180,7 +16241,8 @@
    "guessed": [
     3,
     7
-   ]
+   ],
+   "region": 1
   },
   "eu-channelled-n2383668109": {
    "ms": 73.9,
@@ -16229,7 +16291,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 0.571
   },
   "eu-roundabout-single-w7009137": {
    "ms": 33.1,
@@ -16274,7 +16337,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.2
   },
   "eu-roundabout-multi-w5312312": {
    "ms": 137.1,
@@ -16319,7 +16383,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.25
   },
   "eu-mini-roundabout-n26079704": {
    "ms": 23.6,
@@ -16364,7 +16429,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-slip-road-n1525017081": {
    "ms": 20.2,
@@ -16409,7 +16475,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-crossroads-n26161117": {
    "ms": 13.2,
@@ -16454,7 +16521,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-crossroads-signals-n26400941": {
    "ms": 70.5,
@@ -16499,7 +16567,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-t-junction-n622103511": {
    "ms": 21.1,
@@ -16544,7 +16613,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-t-junction-signals-n15643098": {
    "ms": 15.2,
@@ -16589,7 +16659,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-y-fork-n2116041872": {
    "ms": 12.9,
@@ -16634,7 +16705,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.5
   },
   "eu-dual-crossing-n367505": {
    "ms": 86.9,
@@ -16679,7 +16751,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.333
   },
   "eu-channelled-n5258212049": {
    "ms": 125.4,
@@ -16728,7 +16801,8 @@
    "guessed": [
     0,
     20
-   ]
+   ],
+   "region": 0.933
   },
   "eu-roundabout-single-w62170303": {
    "ms": 42.3,
@@ -16777,7 +16851,8 @@
    "guessed": [
     1,
     2
-   ]
+   ],
+   "region": 0.333
   },
   "eu-roundabout-multi-w7371802": {
    "ms": 80.1,
@@ -16826,7 +16901,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 0.143
   },
   "eu-mini-roundabout-n278313085": {
    "ms": 15.9,
@@ -16871,7 +16947,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-slip-road-n315112276": {
    "ms": 78.7,
@@ -16916,7 +16993,8 @@
      1,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-crossroads-n46405764": {
    "ms": 5.1,
@@ -16961,7 +17039,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-crossroads-signals-n16738072": {
    "ms": 107.2,
@@ -17010,7 +17089,8 @@
    "guessed": [
     9,
     19
-   ]
+   ],
+   "region": 0.889
   },
   "eu-t-junction-n47147269": {
    "ms": 23.5,
@@ -17059,7 +17139,8 @@
    "guessed": [
     4,
     4
-   ]
+   ],
+   "region": 1
   },
   "eu-t-junction-signals-n12842943292": {
    "ms": 72.9,
@@ -17108,7 +17189,8 @@
    "guessed": [
     2,
     6
-   ]
+   ],
+   "region": 1
   },
   "eu-y-fork-n46370309": {
    "ms": 22.2,
@@ -17157,7 +17239,8 @@
    "guessed": [
     1,
     11
-   ]
+   ],
+   "region": 1
   },
   "eu-dual-crossing-n1077566436": {
    "ms": 31.2,
@@ -17206,7 +17289,8 @@
    "guessed": [
     5,
     12
-   ]
+   ],
+   "region": 0.333
   },
   "eu-channelled-n706331": {
    "ms": 50.5,
@@ -17255,7 +17339,8 @@
    "guessed": [
     3,
     19
-   ]
+   ],
+   "region": 1
   },
   "eu-roundabout-single-w10647493": {
    "ms": 78.8,
@@ -17300,7 +17385,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.143
   },
   "eu-roundabout-multi-w10516167": {
    "ms": 50.2,
@@ -17349,7 +17435,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 0.167
   },
   "eu-mini-roundabout-n12879736322": {
    "ms": 8.2,
@@ -17394,7 +17481,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "eu-slip-road-n20982472": {
    "ms": 35.1,
@@ -17443,7 +17531,8 @@
    "guessed": [
     2,
     9
-   ]
+   ],
+   "region": 0.6
   },
   "eu-crossroads-n283039344": {
    "ms": 54,
@@ -21658,7 +21747,7 @@
     0,
     0
    ],
-   "region": 0.8
+   "region": 1
   },
   "world-t-junction-n1863941452": {
    "ms": 13.3,
@@ -21750,7 +21839,7 @@
      2
     ]
    },
-   "region": 1
+   "region": 0.667
   },
   "world-y-fork-n428702844": {
    "ms": 50.4,
@@ -21896,7 +21985,7 @@
     2,
     6
    ],
-   "region": 1
+   "region": 0.714
   },
   "world-roundabout-single-w992818925": {
    "ms": 18,
@@ -21992,7 +22081,7 @@
     0,
     0
    ],
-   "region": 0.273
+   "region": 0.222
   },
   "world-motorway-merge-n12045314043": {
    "ms": 129.7,
@@ -22183,7 +22272,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.25
   },
   "world-crossroads-signals-n42430669": {
    "ms": 35.5,
@@ -22232,7 +22322,8 @@
    "guessed": [
     8,
     12
-   ]
+   ],
+   "region": 1
   },
   "world-t-junction-n1790748725": {
    "ms": 14.5,
@@ -22281,7 +22372,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 0.5
   },
   "world-t-junction-signals-n933322049": {
    "ms": 18.5,
@@ -22330,7 +22422,8 @@
    "guessed": [
     1,
     10
-   ]
+   ],
+   "region": 0.667
   },
   "world-y-fork-n4273639245": {
    "ms": 16.3,
@@ -22379,7 +22472,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 1
   },
   "world-dual-crossing-n13604258343": {
    "ms": 33.8,
@@ -22428,7 +22522,8 @@
    "guessed": [
     1,
     3
-   ]
+   ],
+   "region": 1
   },
   "world-channelled-n7658581131": {
    "ms": 42.7,
@@ -22473,7 +22568,8 @@
      1,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "world-roundabout-single-w918605343": {
    "ms": 90.8,
@@ -22522,7 +22618,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 0.2
   },
   "world-roundabout-multi-w1051193769": {
    "ms": 117.5,
@@ -22567,7 +22664,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 0.167
   },
   "world-motorway-merge-n3458707": {
    "ms": 61.4,
@@ -22616,7 +22714,8 @@
    "guessed": [
     8,
     14
-   ]
+   ],
+   "region": 1
   },
   "world-motorway-diverge-n1617306814": {
    "ms": 43.7,
@@ -22665,7 +22764,8 @@
    "guessed": [
     0,
     0
-   ]
+   ],
+   "region": 1
   },
   "world-slip-road-n7372860102": {
    "ms": 55.1,
@@ -22714,7 +22814,8 @@
    "guessed": [
     1,
     3
-   ]
+   ],
+   "region": 1
   },
   "world-crossroads-n1107253804": {
    "ms": 64.9,
@@ -23192,7 +23293,8 @@
      0,
      2
     ]
-   }
+   },
+   "region": 1
   },
   "world-slip-road-n289607026": {
    "ms": 17.4,
@@ -23670,7 +23772,8 @@
    "guessed": [
     3,
     11
-   ]
+   ],
+   "region": 1
   },
   "world-motorway-diverge-n1267079742": {
    "ms": 60.1,
@@ -23719,7 +23822,8 @@
    "guessed": [
     4,
     18
-   ]
+   ],
+   "region": 1
   },
   "world-slip-road-n11046758434": {
    "ms": 31.7,
