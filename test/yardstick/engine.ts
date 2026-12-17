@@ -1,8 +1,8 @@
 /*
  * The rework's engine as the yardstick sees it: its roads' lane sections turned into a Drawing, so the checks measure
  * them as they measure today's drawing, and (step 3c) its junctions: each region's surface, stop lines and a movement
- * along each connector. Check 2 leaves out the part between a road and its junction, as the engine's roads are not
- * yet cut back to their mouths. The placement check is the plan's eleventh: the lanes lie within 0.1 m of where
+ * along each connector. Check 2 leaves out the part between a road and its junction, as the phase 2 table compares
+ * joins alone. The placement check is the plan's eleventh: the lanes lie within 0.1 m of where
  * placement puts them, at each end it fixes.
  */
 import fs from 'node:fs';

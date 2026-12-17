@@ -11,8 +11,10 @@ use std::collections::HashMap;
 use crate::fit::{Section, SectionLines, guessed, lay, placement_errors, sections};
 use crate::geo::EARTH_RADIUS_M;
 use crate::json::Json;
+use crate::junctions;
 use crate::network::{Changes, Network, Road, RoadId, is_lane_road};
 use crate::reference::{Point, ReferenceLine, reference_line};
+use crate::regions::Regions;
 use crate::store::{Id, Store, Tags};
 use crate::tags::lanes::{DriveSide, built_highway, parse_lanes};
 use crate::tags::profile::Profile;
@@ -39,6 +41,8 @@ pub struct RoadShape {
     pub lanes: Vec<SectionLines>,
     /// for each section, how far its lanes are from where placement puts them, at each end it fixes
     pub placement: Vec<Vec<f64>>,
+    /// how far its lanes stop short of its first and last node, at the mouths of the junctions there
+    pub trim: (f64, f64),
 }
 
 /// Every road with its shape, kept up to date batch by batch
@@ -81,14 +85,28 @@ impl Roads {
     /// Rebuilds the roads after a batch, with the ways it changed (as [`Store::take_dirty`] gives them), and the
     /// shapes of the roads that are new or were edited
     pub fn update(&mut self, store: &Store, dirty: &[Id]) -> Changes {
-        let changes = self.network.update(store, dirty);
+        let mut changes = self.network.update(store, dirty);
         for id in &changes.removed {
             self.shapes.remove(id);
+        }
+        // where each road stops at its junctions: a road is rebuilt when an edit nearby moves its junction's mouths
+        let mouths = junctions::mouths(store, &Regions::solve(store), self.profile.as_ref());
+        let mut trims: HashMap<RoadId, (f64, f64)> = HashMap::new();
+        for road in self.network.roads() {
+            let trim = trim(store, road, &mouths, self.profile.as_ref());
+            if self.shapes.get(&road.id).is_some_and(|s| s.trim != trim)
+                && !changes.added.contains(&road.id)
+                && !changes.reshaped.contains(&road.id)
+            {
+                changes.reshaped.push(road.id);
+            }
+            trims.insert(road.id, trim);
         }
         let mut widths = HashMap::new();
         for &id in changes.added.iter().chain(&changes.reshaped) {
             if let Some(road) = self.network.road(id) {
-                if let Some(shape) = shape(store, road, self.profile.as_ref(), &mut widths) {
+                let trim = trims.get(&id).copied().unwrap_or((0.0, 0.0));
+                if let Some(shape) = shape(store, road, self.profile.as_ref(), &mut widths, trim) {
                     self.shapes.insert(id, shape);
                 } else {
                     self.shapes.remove(&id);
@@ -267,7 +285,57 @@ pub fn way_width(tags: &Tags, profile: Option<&Profile>) -> f64 {
 }
 
 /// A road's shape, or `None` when a node is missing
-fn shape(store: &Store, road: &Road, profile: Option<&Profile>, widths: &mut HashMap<Id, f64>) -> Option<RoadShape> {
+/// How far a road's lanes stop short of its first and last node: the mouth of the junction there (or, at a junction
+/// node in no region, half the widest road meeting there)
+fn trim(store: &Store, road: &Road, mouths: &HashMap<(Id, Id, Id), f64>, profile: Option<&Profile>) -> (f64, f64) {
+    if road.is_loop() || road.nodes.len() < 2 || road.pieces.is_empty() {
+        return (0.0, 0.0);
+    }
+    let n = road.nodes.len();
+    let at = |node: Id, way: Id, next: Id| {
+        mouths
+            .get(&(node, way, next))
+            .copied()
+            .unwrap_or_else(|| half_widest(store, node, profile))
+    };
+    (
+        at(road.nodes[0], road.pieces[0].way, road.nodes[1]),
+        at(
+            road.nodes[n - 1],
+            road.pieces[road.pieces.len() - 1].way,
+            road.nodes[n - 2],
+        ),
+    )
+}
+
+/// Half the widest lane road meeting at a node where three or more road ends meet, else 0
+fn half_widest(store: &Store, node: Id, profile: Option<&Profile>) -> f64 {
+    let mut ends = 0;
+    let mut widest: f64 = 0.0;
+    for &w in store.ways_of(node) {
+        let Some(way) = store.way(w).filter(|w| is_lane_road(w)) else {
+            continue;
+        };
+        let last = way.nodes.len() - 1;
+        ends += way
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| **n == node)
+            .map(|(i, _)| if i == 0 || i == last { 1 } else { 2 })
+            .sum::<u32>();
+        widest = widest.max(way_width(&way.tags, profile));
+    }
+    if ends >= 3 { widest / 2.0 } else { 0.0 }
+}
+
+fn shape(
+    store: &Store,
+    road: &Road,
+    profile: Option<&Profile>,
+    widths: &mut HashMap<Id, f64>,
+    trim: (f64, f64),
+) -> Option<RoadShape> {
     let first = store.node(*road.nodes.first()?)?;
     let origin = (first.lon, first.lat);
     let metres_per_degree = EARTH_RADIUS_M.to_radians();
@@ -302,31 +370,6 @@ fn shape(store: &Store, road: &Road, profile: Option<&Profile>, widths: &mut Has
         }
     }
     let line = reference_line(&points, &segment_widths);
-    // roads ending at a junction stop short of it by half the widest road there
-    let trim_at = |node: Id| -> f64 {
-        let mut ends = 0;
-        let mut widest: f64 = 0.0;
-        for &w in store.ways_of(node) {
-            let Some(way) = store.way(w).filter(|w| is_lane_road(w)) else {
-                continue;
-            };
-            let last = way.nodes.len() - 1;
-            ends += way
-                .nodes
-                .iter()
-                .enumerate()
-                .filter(|(_, n)| **n == node)
-                .map(|(i, _)| if i == 0 || i == last { 1 } else { 2 })
-                .sum::<u32>();
-            widest = widest.max(way_width(&way.tags, profile));
-        }
-        if ends >= 3 { widest / 2.0 } else { 0.0 }
-    };
-    let trim = if road.is_loop() {
-        (0.0, 0.0)
-    } else {
-        (trim_at(road.nodes[0]), trim_at(road.nodes[road.nodes.len() - 1]))
-    };
     let lanes = lay(&sections, &line, &points, trim);
     let placement = placement_errors(&sections, &lanes, &line, &points);
     Some(RoadShape {
@@ -337,6 +380,7 @@ fn shape(store: &Store, road: &Road, profile: Option<&Profile>, widths: &mut Has
         sections,
         lanes,
         placement,
+        trim,
     })
 }
 

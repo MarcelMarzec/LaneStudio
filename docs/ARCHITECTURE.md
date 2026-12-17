@@ -162,8 +162,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   connector per lane movement (`junctionGeometry`). A connector follows the roads inside the region (the shortest way
   they may be driven: round a roundabout's ring, along a link between islands), moved sideways to its lane, jogs under
   1 m straightened, and each corner rounded into the widest arc that fits it, so its heading turns one way at each
-  corner and it never loops or hooks. Lanes merging into one end side by side across it. Roads are not yet cut back
-  to their mouths.
+  corner and it never loops or hooks. Lanes merging into one end side by side across it. Each road's lanes stop at
+  its junctions' mouths (`junctions::mouths`, worked out for every junction after each batch in `roads.rs`; a road is
+  rebuilt when an edit nearby moves a mouth), so no lane line runs into a junction.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.
@@ -206,8 +207,8 @@ by the wiki's rules, once, for everything after it.
   rest move across the road by a least-squares fit of their lane edges to their neighbours' at each join (lanes
   that carry on are matched by count, turn arrows or placement; a lane gained mostly opens on the side its arrow
   turns to). Where edges still differ at a join, the section that is free, shorter or gaining lanes eases into the
-  other over up to 30 m, as an S. Lanes stop short of junction nodes by half the widest road there, until phase 3
-  draws junctions.
+  other over up to 30 m, as an S. Lanes stop short of junction nodes at the junction's mouth (step 3c), keeping at
+  least half of the section.
 
 `LaneStudio.engine.stats()` gives the counts and timings: an edit reaches the engine and comes back in under 1 ms
 (phase 0's gate: under 10 ms), and is on screen in a few milliseconds. The speed harness (`npm run speed`) times a

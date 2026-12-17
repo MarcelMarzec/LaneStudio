@@ -20,6 +20,7 @@ use std::collections::HashMap;
 
 use crate::geo::EARTH_RADIUS_M;
 use crate::movements::{ArmEnd, Junction, Link};
+use crate::regions::{Regions, junction_arms, walk};
 use crate::roads::way_width;
 use crate::store::{Id, Store};
 use crate::tags::lanes::DriveSide;
@@ -155,6 +156,39 @@ impl Shape {
         let lane = 2.0 * self.half / self.slots.len() as f64;
         Some(self.half - (k as f64 + 0.5) * lane)
     }
+}
+
+/// Where each road stops at each junction (its mouth), in metres along it from the node: by the node, the way and the
+/// way's next node from it. Roads are cut back to these, so no lane line runs into a junction.
+pub fn mouths(store: &Store, regions: &Regions, profile: Option<&Profile>) -> HashMap<(Id, Id, Id), f64> {
+    let arms = junction_arms(store);
+    let mut out = HashMap::new();
+    let north = EARTH_RADIUS_M.to_radians();
+    for nodes in regions.all() {
+        let Some(first) = nodes.first().and_then(|n| store.node(*n)) else {
+            continue;
+        };
+        let (lon0, lat0) = (first.lon, first.lat);
+        let east = north * lat0.to_radians().cos();
+        let to_m = |id: &Id| store.node(*id).map(|n| [(n.lon - lon0) * east, (n.lat - lat0) * north]);
+        for &node in nodes {
+            let Some(list) = arms.get(&node) else { continue };
+            let mut keys = vec![];
+            let mut spokes = vec![];
+            for arm in list {
+                let path = walk(store, &arms, arm).nodes;
+                if let (Some(&next), Some(spoke)) = (path.get(1), link_shape(store, arm.way, &path, profile, &to_m)) {
+                    keys.push((node, arm.way, next));
+                    spokes.push(spoke);
+                }
+            }
+            let refs: Vec<&Shape> = spokes.iter().collect();
+            for (key, (mouth, _)) in keys.into_iter().zip(piece(&refs).0) {
+                out.insert(key, mouth);
+            }
+        }
+    }
+    out
 }
 
 /// Solves a junction's geometry
