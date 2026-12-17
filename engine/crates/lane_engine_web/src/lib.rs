@@ -3,8 +3,11 @@
 
 use lane_engine::batch::decode_tags;
 use lane_engine::json::Json;
-use lane_engine::tags::keys::parse_lane_tag_key;
+use lane_engine::tags::keys::{Key, parse_lane_tag_key};
 use lane_engine::tags::lanes::{DriveSide, parse_lanes};
+use lane_engine::tags::lists::{split_lanes, split_list};
+use lane_engine::tags::profile::Profile;
+use lane_engine::tags::{conditional, hours, units};
 use lane_engine::{Batch, Id, Store, Tags, TileIndex, TileKey, tiles};
 use wasm_bindgen::prelude::*;
 
@@ -132,4 +135,70 @@ pub fn parse_lane_tag_key_json(key: &str) -> String {
         ]),
     }
     .to_string()
+}
+
+/// A value with units (`maxheight=14'6"`, `width:lanes=3.5|3`) read for its key: one reading per lane or list item,
+/// each with its number in the key's default unit, its problems and the value as the wiki writes it; `null` for a key
+/// without units
+#[wasm_bindgen(js_name = parseUnits)]
+pub fn parse_units_json(key: &str, value: &str) -> String {
+    let Some(values) = units::parse_values(key, value) else {
+        return "null".to_owned();
+    };
+    let items = split_lanes_or_value(key, value);
+    Json::Arr(
+        values
+            .iter()
+            .zip(items)
+            .map(|(v, written)| {
+                let mut json = v.to_json();
+                if let Json::Obj(pairs) = &mut json {
+                    pairs.push(("formatted".into(), units::format(v, &written).into()));
+                }
+                json
+            })
+            .collect(),
+    )
+    .to_string()
+}
+
+/// The items [`units::parse_values`] reads, as written
+fn split_lanes_or_value(key: &str, value: &str) -> Vec<String> {
+    let slots = if Key::parse(key).has_lanes() {
+        split_lanes(value)
+    } else {
+        vec![value.to_owned()]
+    };
+    slots.iter().flat_map(|slot| split_list(slot)).collect()
+}
+
+/// A `*:conditional` value's rules, conditions by kind, problems and the value as the wiki writes it, as JSON
+#[wasm_bindgen(js_name = parseConditional)]
+pub fn parse_conditional_json(value: &str) -> String {
+    conditional::parse(value).to_json().to_string()
+}
+
+/// An opening hours value checked: valid, the first error's position, warnings and the value written back, as JSON
+#[wasm_bindgen(js_name = checkOpeningHours)]
+pub fn check_opening_hours_json(value: &str) -> String {
+    hours::check(value).to_json().to_string()
+}
+
+/// Whether an opening hours value is open at a local time (`2026-12-25T12:00`), with a country's holidays (`GB`)
+#[wasm_bindgen(js_name = openingHoursState)]
+pub fn opening_hours_state_json(value: &str, at: &str, country: &str) -> Result<String, JsError> {
+    let at = chrono::NaiveDateTime::parse_from_str(at, "%Y-%m-%dT%H:%M")?;
+    let country = (!country.is_empty()).then_some(country);
+    hours::state(value, at, country)
+        .map(|s| s.to_json().to_string())
+        .map_err(|(_, message)| JsError::new(&message))
+}
+
+/// A country's lane widths by `highway=*` from its region profile, as JSON, or `null` where it has no profile yet
+#[wasm_bindgen(js_name = profileLaneWidths)]
+pub fn profile_lane_widths_json(country: &str) -> String {
+    match Profile::for_country(country) {
+        None => "null".to_owned(),
+        Some(p) => Json::Obj(p.lane_widths.into_iter().map(|(h, w)| (h, Json::Num(w))).collect()).to_string(),
+    }
 }

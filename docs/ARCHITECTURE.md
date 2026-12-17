@@ -142,6 +142,15 @@ by the wiki's rules, once, for everything after it.
 - **The lane model** (`lanes.rs`) is `model/parse.ts` in Rust, giving the same answers: the tests compare the two on
   hand-made cases, osm2lanes' test cases and every road in the yardstick's data
   ([Code map](develop/Code-Map.md#the-engine-engine-the-rework)).
+- **Units** (`units.rs`): every key the wiki gives units for reads as a number in its default unit (metres, km/h,
+  tonnes, minutes…), from `14'6"`, `10 st` or `30 mph`; words such as `below_default` stay words. Spellings the wiki
+  doesn't list (`4,4`, `30mph`, `kph`) are read and reported, and the formatter writes them as the wiki does.
+- **Conditions** (`conditional.rs`): `*:conditional` values split into rules and conditions by kind (time, vehicle
+  property, purpose, user, weather), the wiki's mistakes reported, and written back with brackets round every
+  condition and `AND` in capitals, never reordered.
+- **Opening hours** (`hours.rs`): checked, with the first error's place, and evaluated (open now, next change) by the
+  opening-hours crates, with each country's public holidays.
+- **Region profiles** (`profile.rs`, data in `engine/data/profiles/`): the UK's lane widths, the same as today's.
 
 `LaneStudio.engine.stats()` gives the counts and timings: an edit reaches the engine and comes back in under 1 ms
 (phase 0's gate: under 10 ms), and is on screen in a few milliseconds. The speed harness (`npm run speed`) times a

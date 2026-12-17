@@ -6,11 +6,19 @@
 //! - [`lists`]: values. `|` splits lanes, then `;` splits a list, never inside a condition's brackets, and `;;` is
 //!   a literal semicolon. Lists keep the order the mapper wrote.
 //! - [`lanes`]: a way's lane model, the port of `modules/lanes/model/parse.ts`, giving the same answers.
+//! - [`units`]: numbers with units, for every key the wiki gives units for.
+//! - [`conditional`]: `*:conditional` values, read, checked and formatted.
+//! - [`hours`]: `opening_hours` and the time parts of conditions, through the opening-hours crates.
+//! - [`profile`]: region profiles, the data a region's defaults come from (the UK's lane widths first).
 
+pub mod conditional;
+pub mod hours;
 pub mod keys;
 pub mod lanes;
 pub mod lists;
 pub mod numbers;
+pub mod profile;
+pub mod units;
 
 use crate::store::Tags;
 

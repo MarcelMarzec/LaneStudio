@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r2
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine reads units, conditions and opening hours (plan step 2a, done): every key the wiki gives units for (`14'6"`, `10 st`, `30 mph`, `2 hours`), `*:conditional` values split into rules and conditions with the wiki's mistakes reported and written back as the wiki writes them, never reordered, and `opening_hours` checked and evaluated with each country's holidays, all tested on the wiki's own examples; the UK's lane widths move into a region profile
+* The engine's download is about 620 KB (250 KB compressed), most of it the opening hours parser, now that its function names are left out
+
 # 26.12.17
 ##### 2026-Dec-17
 

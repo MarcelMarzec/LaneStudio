@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 
 import { encodeTags } from '../../../../modules/lanes/engine/encode';
+import { defaultLaneWidths, parseWidth } from '../../../../modules/lanes/geometry/layout';
 import { parseLanes, parseLaneTagKey } from '../../../../modules/lanes/model';
+import { parseLaneConditional } from '../../../../modules/lanes/model/conditional_lanes';
+import { parseSpeed } from '../../../../modules/lanes/model/speed_limits';
 import type { DriveSide } from '../../../../modules/lanes/model/types';
 
 type Glue = typeof import('../../../../engine/pkg/lane_engine.js');
@@ -22,6 +25,24 @@ interface Osm2lanes {
         osm2lanesRustSkips?: boolean;
     }[];
 }
+
+/** every road's tags in the yardstick's data, once each */
+function yardstickRoads(): Tags[] {
+    const seen = new Map<string, Tags>();
+    for (const group of ['uk', 'eu', 'world']) {
+        const data = JSON.parse(zlib.gunzipSync(fs.readFileSync(`test/yardstick/data/${group}.json.gz`)).toString()) as {
+            junctions: Record<string, { ways: Record<string, { tags: Tags }> }>;
+        };
+        for (const junction of Object.values(data.junctions)) {
+            for (const way of Object.values(junction.ways)) {
+                if (way.tags.highway || way.tags['construction:highway']) seen.set(JSON.stringify(way.tags), way.tags);
+            }
+        }
+    }
+    return [...seen.values()];
+}
+
+const fixture = <T>(name: string) => (JSON.parse(fs.readFileSync(`test/spec/lanes/fixtures/tags/${name}`, 'utf8')) as { cases: T[] }).cases;
 
 /** a value as JSON would carry it: no undefined properties */
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown;
@@ -68,29 +89,84 @@ describe('the engine reads tags as model/parse.ts does', () => {
     });
 
     it('agrees on every road in the yardstick\'s data, on both sides of the road', () => {
-        const seen = new Set<string>();
+        const roads = yardstickRoads();
         const keys = new Set<string>();
-        for (const group of ['uk', 'eu', 'world']) {
-            const data = JSON.parse(zlib.gunzipSync(fs.readFileSync(`test/yardstick/data/${group}.json.gz`)).toString()) as {
-                junctions: Record<string, { ways: Record<string, { tags: Tags }> }>;
-            };
-            for (const junction of Object.values(data.junctions)) {
-                for (const way of Object.values(junction.ways)) {
-                    if (!way.tags.highway && !way.tags['construction:highway']) continue;
-                    const json = JSON.stringify(way.tags);
-                    if (seen.has(json)) continue;
-                    seen.add(json);
-                    for (const key of Object.keys(way.tags)) keys.add(key);
-                    for (const side of ['left', 'right'] as const) {
-                        expect(engineModel(way.tags, side), json).toEqual(tsModel(way.tags, side));
-                    }
-                }
+        for (const tags of roads) {
+            for (const key of Object.keys(tags)) keys.add(key);
+            for (const side of ['left', 'right'] as const) {
+                expect(engineModel(tags, side), JSON.stringify(tags)).toEqual(tsModel(tags, side));
             }
         }
-        expect(seen.size).toBeGreaterThan(1000);
+        expect(roads.length).toBeGreaterThan(1000);
         for (const key of keys) {
             expect(JSON.parse(glue.parseLaneTagKey(key)), key).toEqual(plain(parseLaneTagKey(key)));
         }
+    });
+
+    it('reads widths and speeds as today\'s code does, wherever it reads them', () => {
+        // each value today's code reads, with its answer and the engine's, in metres or km/h to a millionth
+        const round = (n: number | null | undefined) => (n === null || n === undefined ? n : Math.round(n * 1e6) / 1e6);
+        const pairs: [string, number | null | undefined, number | null | undefined][] = [];
+        for (const tags of yardstickRoads()) {
+            for (const [key, value] of Object.entries(tags)) {
+                const engine = JSON.parse(glue.parseUnits(key, value)) as { value?: number | null }[] | null;
+                if (!engine || engine.length !== 1) continue;
+                const number = engine[0].value;
+                const width = /(^|:)(width|est_width)$/.test(key) ? parseWidth(value) : undefined;
+                const speed = /^(maxspeed|minspeed)(:|$)/.test(key) && !key.endsWith(':conditional') ? parseSpeed(value) : null;
+                if (width !== undefined) pairs.push([`${key}=${value}`, round(number), round(width)]);
+                // (today's code rounds knots to whole km/h)
+                if (speed) {
+                    const kmh = /knots/i.test(value) ? Math.round(number ?? NaN) : number;
+                    pairs.push([`${key}=${value}`, round(kmh), round(speed.unit === 'mph' ? speed.n * 1.609344 : speed.n)]);
+                }
+            }
+        }
+        expect(pairs.length).toBeGreaterThan(500);
+        expect(pairs.filter(([, a, b]) => a !== b)).toEqual([]);
+    });
+
+    it('splits conditional lane values into the rules today\'s code finds', () => {
+        let compared = 0;
+        const conditionals = fixture<{ value: string }>('conditional.json').map(c => c.value);
+        for (const tags of yardstickRoads()) {
+            for (const [key, value] of Object.entries(tags)) if (key.endsWith(':conditional')) conditionals.push(value);
+        }
+        for (const value of conditionals) {
+            const ts = parseLaneConditional(value);
+            const engine = JSON.parse(glue.parseConditional(value)) as { rules: { value: string }[]; problems: string[] };
+            if (!ts || engine.problems.some(p => ['no_condition', 'unbalanced_brackets', 'unbracketed_semicolon'].includes(p))) continue;
+            expect(engine.rules.map(r => r.value.split('|').map(v => v.trim())), value).toEqual(ts.map(r => r.values));
+            compared++;
+        }
+        expect(compared).toBeGreaterThan(50);
+    });
+
+    it('reads the wiki\'s examples as the fixtures say: units, conditions and opening hours', () => {
+        for (const c of fixture<{ key: string; value: string; read: { number?: number; problems: string[]; formatted: string }[] }>('units.json')) {
+            const engine = JSON.parse(glue.parseUnits(c.key, c.value)) as { value: number | null; problems: string[]; formatted: string }[];
+            expect(engine.map(v => v.problems), `${c.key}=${c.value}`).toEqual(c.read.map(r => r.problems));
+            expect(engine.map(v => v.formatted), `${c.key}=${c.value}`).toEqual(c.read.map(r => r.formatted));
+            const numbers = c.read.map((r, i) => (r.number === undefined ? undefined : Math.round((engine[i].value ?? NaN) * 1e6) / 1e6));
+            expect(numbers, `${c.key}=${c.value}`).toEqual(c.read.map(r => r.number));
+        }
+        for (const c of fixture<{ value: string; values: string[]; problems: string[]; formatted: string }>('conditional.json')) {
+            const engine = JSON.parse(glue.parseConditional(c.value)) as { rules: { value: string }[]; problems: string[]; formatted: string };
+            expect([engine.rules.map(r => r.value), engine.problems, engine.formatted], c.value).toEqual([c.values, c.problems, c.formatted]);
+            const again = JSON.parse(glue.parseConditional(engine.formatted)) as { formatted: string };
+            expect(again.formatted, c.value).toBe(engine.formatted);
+        }
+        for (const c of fixture<{ value: string; valid: boolean }>('hours.json')) {
+            expect((JSON.parse(glue.checkOpeningHours(c.value)) as { valid: boolean }).valid, c.value).toBe(c.valid);
+        }
+        // Christmas Day 2026 is a Friday and a bank holiday: closed with the UK's holidays
+        expect(JSON.parse(glue.openingHoursState('Mo-Fr 09:00-17:00; PH off', '2026-12-25T12:00', 'GB'))).toMatchObject({ state: 'closed' });
+        expect(JSON.parse(glue.openingHoursState('Mo-Fr 09:00-17:00; PH off', '2026-12-24T12:00', 'GB'))).toEqual({ state: 'open', comment: '', nextChange: '2026-12-24T17:00' });
+    });
+
+    it('gives the UK profile\'s lane widths, the same as today\'s', () => {
+        expect(JSON.parse(glue.profileLaneWidths('GB'))).toEqual(defaultLaneWidths);
+        expect(JSON.parse(glue.profileLaneWidths('DE'))).toBeNull();
     });
 });
 

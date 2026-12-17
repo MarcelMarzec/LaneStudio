@@ -1,0 +1,33 @@
+# Region profile: Great Britain (GB), the first of the rework's profiles (plan: Regional differences become data).
+# Read by engine/crates/lane_engine/src/tags/profile.rs; a profile holds facts from the country's regulations and the
+# OSM wiki, each with its source. Only what the engine reads so far is here: more arrives with each phase.
+
+[profile]
+country = "GB"
+name = "Great Britain"
+drive_side = "left"
+
+# Lane widths in metres for lanes with no width tagged, by highway=*. Sources: 3.65 m lanes on motorways and dual
+# carriageways and a 7.3 m single carriageway (Design Manual for Roads and Bridges, CD 127); local roads narrowing to
+# a 5.5 m residential street and a 4.8 m living street (Manual for Streets, 2007). The same as
+# modules/lanes/geometry/layout.ts's defaultLaneWidths, which test/spec/lanes/engine/tags.ts checks.
+[lane_width]
+motorway = 3.65
+motorway_link = 3.65
+trunk = 3.65
+trunk_link = 3.65
+primary = 3.65
+primary_link = 3.5
+secondary = 3.5
+secondary_link = 3.5
+tertiary = 3.25
+tertiary_link = 3.25
+unclassified = 3.25
+road = 3.25
+busway = 3.25
+bus_guideway = 3.25
+# an escape lane (highway=escape) is one wide lane for a runaway lorry
+escape = 4.5
+residential = 2.75
+service = 2.75
+living_street = 2.4
