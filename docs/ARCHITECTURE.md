@@ -163,6 +163,15 @@ by the wiki's rules, once, for everything after it.
   at most 2°. Corners too close for their arcs are merged, as long as the line stays within half the road's width of
   every node; where it wouldn't, their arcs are made tighter instead. Where a road turns back on itself (over 120°,
   as carriageways joined at a tip do) the corner is kept.
+- **Each way's lanes** (`layout.rs`): main's lane layout (lanes, widths, `placement` and its shift), read by the same
+  rules as `laneLayout`; a test holds the two the same on every yardstick road. Which side a way drives on comes with
+  each batch (the bridge asks the country coder at the way's middle node).
+- **The fit** (`fit.rs`): a road's ways are its lane sections. A section whose `placement` fixes it stays put; the
+  rest move across the road by a least-squares fit of their lane edges to their neighbours' at each join (lanes
+  that carry on are matched by count, turn arrows or placement; a lane gained mostly opens on the side its arrow
+  turns to). Where edges still differ at a join, the section that is free, shorter or gaining lanes eases into the
+  other over up to 30 m, as an S. Lanes stop short of junction nodes by half the widest road there, until phase 3
+  draws junctions.
 
 `LaneStudio.engine.stats()` gives the counts and timings: an edit reaches the engine and comes back in under 1 ms
 (phase 0's gate: under 10 ms), and is on screen in a few milliseconds. The speed harness (`npm run speed`) times a
@@ -175,6 +184,8 @@ Files: [Code map](develop/Code-Map.md#the-engine-engine-the-rework).
 engine built). The engine's Rust has its own tests (`npm run test:engine`). Geometry and routing tests build small
 graphs in code or load fixtures from real data (`test/spec/lanes/fixtures/`). The rework's yardstick
 (`npm run yardstick`) scores the drawing of about 500 real junctions by ten checks: [Yardstick](develop/Yardstick.md).
+`test/yardstick/engine.ts` turns the engine's lanes into the yardstick's drawing, so `engine/fit.ts` holds checks 1
+and 2 and the placement check (lanes within 0.1 m of where `placement` puts them) on the engine as well.
 
 ## Developer pages
 

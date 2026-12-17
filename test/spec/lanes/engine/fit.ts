@@ -1,0 +1,48 @@
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+
+import { engineChecks, enginesDrawing, loadEngine } from '../../../yardstick/engine';
+import { graphOf } from '../../../yardstick/today';
+
+/** a run over all 500 yardstick junctions: slower on CI than the default 5 s allows */
+const YARDSTICK_MS = 300_000;
+
+interface Listed { id: string; group: string; at: [number, number]; radius: number; source: string }
+
+/*
+ * Step 2c of the plan: the engine lays each road's lanes along its reference line, with placement fixed and the
+ * rest fitted. Checks 1 and 2 and the placement check, over the whole yardstick, are held at least as good as
+ * when the step was built (today's figures, in test/yardstick/baseline.json: check 1 fails 69, check 2 584).
+ */
+describe('the engine\'s lane fit', () => {
+    it('keeps lanes simple, joined and where placement puts them, across the yardstick', async () => {
+        const engine = await loadEngine();
+        if (!engine) throw new Error('The engine is not built: run npm run build:engine');
+        const list = JSON.parse(fs.readFileSync('test/yardstick/junctions.json', 'utf8'));
+        const junctions: Listed[] = Array.isArray(list) ? list : list.junctions;
+        const failed: Record<number, number> = {};
+        const units: Record<number, number> = {};
+        const examples: string[] = [];
+        for (const group of ['uk', 'eu', 'world']) {
+            const data = JSON.parse(zlib.gunzipSync(fs.readFileSync(`test/yardstick/data/${group}.json.gz`)).toString());
+            for (const j of junctions.filter(x => x.group === group)) {
+                const fixture = data.junctions[j.id];
+                if (!fixture) continue;
+                const radius = j.source === 'sample' ? Math.max(30, j.radius - 70) : j.radius - 50;
+                const { graph, ids } = graphOf(fixture);
+                const { drawing, sections } = enginesDrawing(engine, graph, ids, j.at);
+                for (const c of engineChecks(drawing, sections, radius)) {
+                    units[c.check] = (units[c.check] ?? 0) + c.units;
+                    failed[c.check] = (failed[c.check] ?? 0) + c.failed;
+                    if (c.check !== 3) examples.push(...c.examples.map(x => `${j.id}: ${x}`));
+                }
+            }
+        }
+        const summary = `${JSON.stringify({ units, failed })}\n${examples.slice(0, 20).join('\n')}`;
+        expect(units[1], summary).toBeGreaterThan(20000);
+        expect(failed[1], summary).toBeLessThanOrEqual(55);
+        expect(failed[2], summary).toBeLessThanOrEqual(6);
+        expect(units[11], summary).toBeGreaterThan(300);
+        expect(failed[11], summary).toBeLessThanOrEqual(4);
+    }, YARDSTICK_MS);
+});

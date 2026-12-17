@@ -17,7 +17,7 @@ describe('the engine', () => {
     });
 
     const apply = (engine: Engine, batch: EngineBatch) =>
-        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays);
+        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
     const node = (id: iD.OsmEntity['id'], lon: number, lat: number) => new iD.osmNode({ id, loc: [lon, lat] });
     // a road of two segments of 0.001° of latitude each, about 111 m
     const road = () => [
@@ -90,7 +90,7 @@ describe('the engine', () => {
 
     it('refuses a broken batch', () => {
         const engine = new glue.Engine();
-        expect(() => engine.apply(false, new Float64Array([1, 2]), '', new Float64Array(), '', new Float64Array(), new Float64Array()))
+        expect(() => engine.apply(false, new Float64Array([1, 2]), '', new Float64Array(), '', new Float64Array(), new Float64Array(), new Float64Array()))
             .toThrow(/triples/);
     });
 

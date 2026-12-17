@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::geo::distance_m;
+use crate::tags::lanes::DriveSide;
 
 /// An OSM id as iD numbers it: positive for saved entities, negative for new ones. Nodes and ways are counted
 /// apart, so a node and a way may share a number.
@@ -37,6 +38,8 @@ pub struct Store {
     node_ways: HashMap<Id, Vec<Id>>,
     /// ways changed (added, reshaped, retagged or deleted) since the last [`Store::take_dirty`]
     dirty: HashSet<Id>,
+    /// the ways in left-hand traffic (the page says which, from where they are); the rest keep right
+    left: HashSet<Id>,
 }
 
 impl Store {
@@ -51,6 +54,7 @@ impl Store {
         self.nodes.clear();
         self.ways.clear();
         self.node_ways.clear();
+        self.left.clear();
     }
 
     pub fn node(&self, id: Id) -> Option<&Node> {
@@ -115,7 +119,28 @@ impl Store {
         if self.ways.contains_key(&id) {
             self.unlink(id);
             self.ways.remove(&id);
+            self.left.remove(&id);
             self.dirty.insert(id);
+        }
+    }
+
+    /// Says which side traffic keeps to on a way; a change marks it
+    pub fn set_drive_side(&mut self, id: Id, side: DriveSide) {
+        let changed = match side {
+            DriveSide::Left => self.left.insert(id),
+            DriveSide::Right => self.left.remove(&id),
+        };
+        if changed && self.ways.contains_key(&id) {
+            self.dirty.insert(id);
+        }
+    }
+
+    /// The side traffic keeps to on a way: the right unless the page said the left
+    pub fn drive_side(&self, id: Id) -> DriveSide {
+        if self.left.contains(&id) {
+            DriveSide::Left
+        } else {
+            DriveSide::Right
         }
     }
 

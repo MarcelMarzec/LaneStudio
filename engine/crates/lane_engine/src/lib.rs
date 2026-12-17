@@ -10,8 +10,10 @@
 //! Positions are longitude and latitude in degrees as iD has them; lengths are in metres.
 
 pub mod batch;
+pub mod fit;
 pub mod geo;
 pub mod json;
+pub mod layout;
 pub mod network;
 pub mod reference;
 pub mod roads;

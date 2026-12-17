@@ -195,13 +195,17 @@ export function noGaps(drawing: Drawing, radius: number): CheckResult {
 
 /* ---------- 3. no kinks across joins ---------- */
 
-export function smoothJoins(drawing: Drawing, radius: number): CheckResult {
+/**
+ * `reach`: how far either side of the join the lines' directions are taken, 2 m for today's mitred corners; the
+ * engine's lines are curves, whose inner edges turn faster than their middle, so it is measured at the join itself
+ */
+export function smoothJoins(drawing: Drawing, radius: number, reach = 2): CheckResult {
     const tally = new Tally(3);
     for (const { node, a, b } of joins(drawing, radius)) {
         // a's line carrying on out past the node, b's line leading away from it: the turn between them
         const bend = (la: Vec[], lb: Vec[]) => turnFrom(
-            a.atEnd ? directionAt(la, true, 2) : scale(directionAt(la, false, 2), -1),
-            b.atEnd ? scale(directionAt(lb, true, 2), -1) : directionAt(lb, false, 2));
+            a.atEnd ? directionAt(la, true, reach) : scale(directionAt(la, false, reach), -1),
+            b.atEnd ? scale(directionAt(lb, true, reach), -1) : directionAt(lb, false, reach));
         // the ways themselves may bend at the node: an edge is kinked by how much more (or less) it turns than they do
         const ways = bend(a.road.centre, b.road.centre);
         let worst = 0;

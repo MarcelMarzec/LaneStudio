@@ -3,6 +3,9 @@ import zlib from 'node:zlib';
 
 import { encodeBatch } from '../../../../modules/lanes/engine/encode';
 
+/** a run over all 500 yardstick junctions: slower on CI than the default 5 s allows */
+const YARDSTICK_MS = 120_000;
+
 type Glue = typeof import('../../../../engine/pkg/lane_engine.js');
 
 const wasm = 'engine/pkg/lane_engine_bg.wasm';
@@ -70,7 +73,7 @@ describe('the engine\'s roads', () => {
             node('n1', 0, 51), node('n2', 0, 51.001), node('n3', 0, 51.002), node('n4', 0, 51.003), node('n5', 0.001, 51.002),
             way('w1', ['n1', 'n2']), way('w2', ['n2', 'n3', 'n4']), way('w3', ['n3', 'n5'])
         ]);
-        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays);
+        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
         expect(engine.updateRoads(engine.takeDirty())).toBe(3);
         const roads = JSON.parse(engine.roadsSummary()) as RoadSummary[];
         expect(roads.map(r => r.ways).sort()).toEqual([[1, 2], [2], [3]]);
@@ -89,7 +92,7 @@ describe('the engine\'s roads', () => {
         let deviation = 0;
         for (const { name, entities } of yardstickJunctions()) {
             const batch = encodeBatch(entities, [], true);
-            engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays);
+            engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
             engine.updateRoads(engine.takeDirty());
             for (const road of JSON.parse(engine.roadsSummary()) as RoadSummary[]) {
                 roads++;
@@ -114,5 +117,5 @@ describe('the engine\'s roads', () => {
         expect(astray).toEqual([]);
         // for the record
         console.info(`yardstick roads: ${roads}; corners merged ${merged}, squeezed ${squeezed}; cusps ${cusps}; furthest from the way ${deviation.toFixed(1)} m`);
-    });
+    }, YARDSTICK_MS);
 });

@@ -61,7 +61,7 @@ scope.onmessage = event => {
         }
         const { seq, batch } = request;
         const start = performance.now();
-        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays);
+        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
         const dirty = engine.takeDirty();
         // the tiles are kept up to date whether or not the lines are shown, so turning them on needs no catching up
         const changed = engine.updateTiles(dirty);

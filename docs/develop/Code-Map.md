@@ -36,7 +36,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 Elsewhere: styles `css-lanes/` (built into `dist/lanes.css`), strings `data/lanes.yaml` (read as `t('_lanes.…')`),
 the logo `docs/img/lane-studio-logo.svg`, site packaging `scripts/build_lanes_site.js`, the wiki
 `scripts/build_wiki.js`, the tag coverage pages `scripts/build_tag_coverage.js`, tests `test/spec/lanes/`, the rework's
-test junctions and their checks `test/yardstick/` and `scripts/yardstick_junctions.js` ([Yardstick](Yardstick.md)).
+test junctions and their checks `test/yardstick/` and `scripts/yardstick_junctions.js` ([Yardstick](Yardstick.md)); the engine's lanes as a drawing for the checks `test/yardstick/engine.ts`.
 
 The website is `LanesWebsite/`; its statistics' collector and page parts are in `LanesWebsite/includes/statistics/`,
 their country borders built by `scripts/build_statistics_countries.js` ([Statistics](Statistics.md)). Reports from the
@@ -50,7 +50,7 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | --- | --- |
 | The street model: nodes, ways, the ways on each node, the ways an edit touched (`store.rs`); batches as the page sends them (`batch.rs`); distances (`geo.rs`); ways filed by tile, and each tile's lines (`tiles.rs`) | `crates/lane_engine/`, plain Rust tested with `cargo test` |
 | Tags in: the key grammar (`keys.rs`), lists and lane slots (`lists.rs`), the lane model ported from `model/parse.ts` (`lanes.rs`), numbers read as JavaScript reads them (`numbers.rs`), units (`units.rs`), conditional values (`conditional.rs`), opening hours through the opening-hours crates (`hours.rs`), region profiles (`profile.rs`) | `crates/lane_engine/src/tags/` |
-| Network and roads: lane roads chained from junction node to junction node (`network.rs`), each road's reference line (`reference.rs`), its shape and widths, rebuilt for the roads a batch changed (`roads.rs`) | `crates/lane_engine/src/` |
+| Network and roads: lane roads chained from junction node to junction node (`network.rs`), each road's reference line (`reference.rs`), its shape and widths, rebuilt for the roads a batch changed (`roads.rs`); each way's lanes and placement (`layout.rs`); the fit of a road's lane sections and their eased joins (`fit.rs`) | `crates/lane_engine/src/` |
 | Region profiles, one file per country (`gb.toml`: drive side and lane widths) | `data/profiles/` |
 | The wiki's examples of units, conditions and opening hours, checked against the fixtures the TypeScript tests read too | `crates/lane_engine/tests/wiki_examples.rs` |
 | JSON written for the page, without a JSON library (`json.rs`) | `crates/lane_engine/src/` |

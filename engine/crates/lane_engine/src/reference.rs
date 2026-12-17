@@ -17,26 +17,26 @@ const STRAIGHT: f64 = 2e-4;
 
 pub type Point = [f64; 2];
 
-fn sub(a: Point, b: Point) -> Point {
+pub(crate) fn sub(a: Point, b: Point) -> Point {
     [a[0] - b[0], a[1] - b[1]]
 }
-fn add(a: Point, b: Point) -> Point {
+pub(crate) fn add(a: Point, b: Point) -> Point {
     [a[0] + b[0], a[1] + b[1]]
 }
-fn scale(a: Point, k: f64) -> Point {
+pub(crate) fn scale(a: Point, k: f64) -> Point {
     [a[0] * k, a[1] * k]
 }
-fn len(a: Point) -> f64 {
+pub(crate) fn len(a: Point) -> f64 {
     a[0].hypot(a[1])
 }
-fn unit(a: Point) -> Point {
+pub(crate) fn unit(a: Point) -> Point {
     let l = len(a);
     if l == 0.0 { [0.0, 0.0] } else { scale(a, 1.0 / l) }
 }
 fn cross(a: Point, b: Point) -> f64 {
     a[0] * b[1] - a[1] * b[0]
 }
-fn dot(a: Point, b: Point) -> f64 {
+pub(crate) fn dot(a: Point, b: Point) -> f64 {
     a[0] * b[0] + a[1] * b[1]
 }
 

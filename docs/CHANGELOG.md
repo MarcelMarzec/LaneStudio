@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r5
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine lays each road's lanes along its reference line (plan step 2c): lanes and placement read as main reads them, sections fixed by `placement` kept where it puts them, the rest fitted to their neighbours, and lanes eased into each other where they change. Over the yardstick's 500 junctions, 51 of 25,201 lanes cross themselves or overlap (today's drawing: 69 of 21,081), 4 of 3,265 joins leave a gap (today: 584 of 17,994 with junctions) and 347 of 350 placed ends are within 0.1 m of their placement
+* The engine's yardstick-wide tests get time enough to run on the checks workflow
+
 # 26.12.17r4
 ##### 2026-Dec-17
 

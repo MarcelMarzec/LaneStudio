@@ -8,9 +8,10 @@
 
 use std::collections::HashMap;
 
+use crate::fit::{Section, SectionLines, guessed, lay, placement_errors, sections};
 use crate::geo::EARTH_RADIUS_M;
 use crate::json::Json;
-use crate::network::{Changes, Network, Road, RoadId};
+use crate::network::{Changes, Network, Road, RoadId, is_lane_road};
 use crate::reference::{Point, ReferenceLine, reference_line};
 use crate::store::{Id, Store, Tags};
 use crate::tags::lanes::{DriveSide, built_highway, parse_lanes};
@@ -19,6 +20,8 @@ use crate::tags::{tag, units};
 
 /// The width of a lane where neither the tags nor the profile give one, in metres
 const FALLBACK_LANE_WIDTH: f64 = 3.0;
+/// How much further than its lanes reach a road's bends are rounded, in metres
+const REACH_MARGIN_M: f64 = 0.5;
 
 /// A road's shape
 #[derive(Clone, Debug, PartialEq)]
@@ -30,6 +33,12 @@ pub struct RoadShape {
     /// the road's width along each segment between its nodes, in metres
     pub widths: Vec<f64>,
     pub line: ReferenceLine,
+    /// its lane sections, one per piece of a way, in order along the road
+    pub sections: Vec<Section>,
+    /// each section's lane edges along the line
+    pub lanes: Vec<SectionLines>,
+    /// for each section, how far its lanes are from where placement puts them, at each end it fixes
+    pub placement: Vec<Vec<f64>>,
 }
 
 /// Every road with its shape, kept up to date batch by batch
@@ -54,6 +63,11 @@ impl Roads {
             shapes: HashMap::new(),
             profile: Profile::for_country("GB"),
         }
+    }
+
+    /// The region profile the roads are built with
+    pub fn profile(&self) -> Option<&Profile> {
+        self.profile.as_ref()
     }
 
     pub fn shape(&self, id: RoadId) -> Option<&RoadShape> {
@@ -109,6 +123,8 @@ impl Roads {
                         let narrowest = shape.widths.iter().copied().fold(f64::INFINITY, f64::min);
                         let widest = shape.widths.iter().copied().fold(0.0, f64::max);
                         pairs.push(("narrowest".into(), Json::Num(narrowest)));
+                        let guesses = shape.sections.iter().filter(|s| guessed(s)).count();
+                        pairs.push(("guessed".into(), Json::Num(guesses as f64)));
                         pairs.push(("widest".into(), Json::Num(widest)));
                     }
                     Some(json)
@@ -148,6 +164,91 @@ impl RoadShape {
     }
 }
 
+impl Roads {
+    /// A road's lanes, as JSON, for the yardstick: each section as its way, its first and last node and its nodes in
+    /// the way's order, its lanes and lane edges (left kerb first) in the way's order as longitude and latitude, and
+    /// whether the fit guessed its place
+    pub fn lanes_json(&self, id: RoadId) -> Option<Json> {
+        let road = self.network.road(id)?;
+        let shape = self.shapes.get(&id)?;
+        let metres_per_degree = EARTH_RADIUS_M.to_radians();
+        let east = metres_per_degree * shape.origin.1.to_radians().cos();
+        let lon_lat = |p: &Point| {
+            Json::Arr(vec![
+                Json::Num(shape.origin.0 + p[0] / east),
+                Json::Num(shape.origin.1 + p[1] / metres_per_degree),
+            ])
+        };
+        let sections = shape
+            .sections
+            .iter()
+            .zip(&shape.lanes)
+            .zip(&shape.placement)
+            .map(|((section, lines), placement)| {
+                let mut nodes: Vec<Id> = road.nodes[section.from..=section.to].to_vec();
+                let mut edges = lines.edges.clone();
+                let mut centre = lines.centre.clone();
+                if section.reversed {
+                    centre.reverse();
+                    nodes.reverse();
+                    edges.reverse();
+                    for e in &mut edges {
+                        e.reverse();
+                    }
+                }
+                let refs = &section.layout.refs;
+                let lanes: Vec<Json> = refs
+                    .iter()
+                    .enumerate()
+                    .map(|(k, r)| {
+                        let mut ring: Vec<Json> = edges[k].iter().map(lon_lat).collect();
+                        ring.extend(edges[k + 1].iter().rev().map(lon_lat));
+                        let lane = &section.layout.model.lanes[r.direction.index()][r.index];
+                        Json::obj([
+                            ("ref", Some(format!("{}:{}", r.direction.as_str(), r.index).into())),
+                            ("turn", Some(lane.value("turn:lanes").unwrap_or("").into())),
+                            ("polygon", Some(Json::Arr(ring))),
+                        ])
+                    })
+                    .collect();
+                Json::obj([
+                    ("way", Some(Json::Num(section.way as f64))),
+                    (
+                        "nodes",
+                        Some(Json::Arr(nodes.iter().map(|n| Json::Num(*n as f64)).collect())),
+                    ),
+                    ("lanes", Some(Json::Arr(lanes))),
+                    (
+                        "edges",
+                        Some(Json::Arr(
+                            edges
+                                .iter()
+                                .map(|e| Json::Arr(e.iter().map(lon_lat).collect()))
+                                .collect(),
+                        )),
+                    ),
+                    ("centre", Some(Json::Arr(centre.iter().map(lon_lat).collect()))),
+                    ("placed", Some(section.placed.into())),
+                    ("guessed", Some(guessed(section).into())),
+                    ("fitted", Some(Json::Num(section.fitted))),
+                    (
+                        "placement",
+                        Some(Json::Arr(placement.iter().map(|e| Json::Num(*e)).collect())),
+                    ),
+                ])
+            })
+            .collect();
+        Some(Json::Arr(sections))
+    }
+
+    /// Every road's id, as the engine has them
+    pub fn ids(&self) -> Vec<RoadId> {
+        let mut ids: Vec<RoadId> = self.shapes.keys().copied().collect();
+        ids.sort_unstable();
+        ids
+    }
+}
+
 /// A way's width in metres: its `width` tag, or its lanes times the profile's lane width
 pub fn way_width(tags: &Tags, profile: Option<&Profile>) -> f64 {
     let tagged = tag(tags, "width")
@@ -179,6 +280,8 @@ fn shape(store: &Store, road: &Road, profile: Option<&Profile>, widths: &mut Has
             Some([(node.lon - origin.0) * east, (node.lat - origin.1) * metres_per_degree])
         })
         .collect::<Option<Vec<Point>>>()?;
+    let sections = sections(store, road, profile);
+    // each segment is as wide as twice the furthest its lanes reach from the way line, so offset lines never fold
     let mut segment_widths = Vec::with_capacity(points.len().saturating_sub(1));
     for piece in &road.pieces {
         let width = *widths
@@ -186,12 +289,54 @@ fn shape(store: &Store, road: &Road, profile: Option<&Profile>, widths: &mut Has
             .or_insert_with(|| store.way(piece.way).map_or(0.0, |w| way_width(&w.tags, profile)));
         segment_widths.extend(std::iter::repeat_n(width, piece.to.abs_diff(piece.from)));
     }
+    for section in &sections {
+        let ends = [section.along.first(), section.along.last()];
+        let reach = ends
+            .iter()
+            .flatten()
+            .flat_map(|&&f| section.edges_at(f))
+            .fold(0.0_f64, |m, e| m.max(e.abs()));
+        // (and a little more, so the inner kerb of a bend is an arc, not a point)
+        for w in segment_widths.iter_mut().take(section.to).skip(section.from) {
+            *w = 2.0 * (reach + REACH_MARGIN_M);
+        }
+    }
     let line = reference_line(&points, &segment_widths);
+    // roads ending at a junction stop short of it by half the widest road there
+    let trim_at = |node: Id| -> f64 {
+        let mut ends = 0;
+        let mut widest: f64 = 0.0;
+        for &w in store.ways_of(node) {
+            let Some(way) = store.way(w).filter(|w| is_lane_road(w)) else {
+                continue;
+            };
+            let last = way.nodes.len() - 1;
+            ends += way
+                .nodes
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| **n == node)
+                .map(|(i, _)| if i == 0 || i == last { 1 } else { 2 })
+                .sum::<u32>();
+            widest = widest.max(way_width(&way.tags, profile));
+        }
+        if ends >= 3 { widest / 2.0 } else { 0.0 }
+    };
+    let trim = if road.is_loop() {
+        (0.0, 0.0)
+    } else {
+        (trim_at(road.nodes[0]), trim_at(road.nodes[road.nodes.len() - 1]))
+    };
+    let lanes = lay(&sections, &line, &points, trim);
+    let placement = placement_errors(&sections, &lanes, &line, &points);
     Some(RoadShape {
         origin,
         points,
         widths: segment_widths,
         line,
+        sections,
+        lanes,
+        placement,
     })
 }
 

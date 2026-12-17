@@ -1,0 +1,181 @@
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+
+import { laneDriveSide } from '../../../../modules/lanes/core/drive_side';
+import { isLaneRoad } from '../../../../modules/lanes/core/roads';
+import { encodeBatch } from '../../../../modules/lanes/engine/encode';
+import { laneLayout, stripOnCarriageway, type LaneLayout } from '../../../../modules/lanes/geometry/layout';
+
+/** a run over all 500 yardstick junctions: slower on CI than the default 5 s allows */
+const YARDSTICK_MS = 120_000;
+
+type Glue = typeof import('../../../../engine/pkg/lane_engine.js');
+type Engine = InstanceType<Glue['Engine']>;
+type Graph = InstanceType<typeof iD.coreGraph>;
+type NodeId = `n${number}`;
+type WayId = `w${number}`;
+
+const wasm = 'engine/pkg/lane_engine_bg.wasm';
+
+/** what both give, rounded to the micrometre */
+interface Layout {
+    lanes: string[];
+    widths: number[];
+    total: number;
+    edges: number[];
+    shiftStart: number;
+    shiftEnd: number;
+    widthsAlong?: { start: number[]; end: number[] };
+    joined?: { start: boolean; end: boolean };
+    assumed: boolean;
+}
+
+const round = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
+const rounded = (l: Layout): Layout => ({
+    ...l,
+    widths: l.widths.map(round),
+    total: round(l.total),
+    edges: l.edges.map(round),
+    shiftStart: round(l.shiftStart),
+    shiftEnd: round(l.shiftEnd),
+    ...(l.widthsAlong ? { widthsAlong: { start: l.widthsAlong.start.map(round), end: l.widthsAlong.end.map(round) } } : {})
+});
+
+function todays(layout: LaneLayout): Layout {
+    return rounded({
+        lanes: layout.lanes.map(l => `${l.ref.direction}:${l.ref.index}`),
+        widths: layout.lanes.map(l => l.width),
+        total: layout.total,
+        edges: layout.edges,
+        shiftStart: layout.shiftStart,
+        shiftEnd: layout.shiftEnd,
+        ...(layout.widthsAlong ? { widthsAlong: layout.widthsAlong } : {}),
+        ...(layout.joined ? { joined: layout.joined } : {}),
+        assumed: layout.assumed
+    });
+}
+
+// main's placement tests' roads (test/spec/lanes/geometry/placement.ts): the wiki's examples near Berlin, sections of
+// 40 m running west to east, each its own way
+const m = 1 / 111320;
+const mx = m / Math.cos(52.52 * Math.PI / 180);
+const at = (dx: number, dy: number): [number, number] => [13.40 + dx * mx, 52.52 + dy * m];
+type Tags = Record<string, string>;
+function road(sections: { tags: Tags; reversed?: boolean }[]): Graph {
+    const nodes = sections.concat([{ tags: {} }]).map((_, i) => new iD.osmNode({ id: `n${i + 1}` as NodeId, loc: at(i * 40, 0) }));
+    const ways = sections.map(({ tags, reversed }, i) => {
+        const ids = [`n${i + 1}`, `n${i + 2}`] as NodeId[];
+        return new iD.osmWay({ id: `w${i + 1}` as WayId, nodes: reversed ? ids.reverse() : ids, tags });
+    });
+    return new iD.coreGraph([...nodes, ...ways]);
+}
+const motorway = (tags: Tags): Tags => ({ highway: 'motorway', oneway: 'yes', ...tags });
+const primary = (tags: Tags): Tags => ({ highway: 'primary', ...tags });
+const placementRoads = (): Graph[] => [
+    road([
+        { tags: motorway({ lanes: '1' }) },
+        { tags: motorway({ lanes: '2', placement: 'middle_of:1' }) },
+        { tags: motorway({ lanes: '4', placement: 'middle_of:2' }) },
+        { tags: motorway({ lanes: '3', placement: 'transition' }) },
+        { tags: motorway({ lanes: '3', placement: 'right_of:1' }) }
+    ]),
+    road([
+        { tags: primary({ lanes: '3', 'lanes:backward': '2', 'lanes:forward': '1', 'placement:forward': 'left_of:1' }) },
+        { tags: primary({ lanes: '3', 'lanes:backward': '1', 'lanes:forward': '2', 'placement:forward': 'left_of:1' }) },
+        { tags: primary({ lanes: '3', 'lanes:backward': '1', 'lanes:forward': '2', placement: 'transition' }) },
+        { tags: primary({ lanes: '4', 'lanes:backward': '1', 'lanes:forward': '3', 'placement:forward': 'left_of:2' }) },
+        { tags: primary({ lanes: '3', 'lanes:backward': '1', 'lanes:forward': '2', 'placement:backward': 'middle_of:1' }) }
+    ]),
+    road([{ tags: primary({ lanes: '3', 'lanes:backward': '2', 'lanes:forward': '1', 'placement:backward': 'left_of:1' }) }]),
+    road([
+        { tags: primary({ lanes: '3', 'lanes:backward': '2', 'lanes:forward': '1', 'placement:forward': 'left_of:1' }) },
+        { tags: primary({ lanes: '3', 'lanes:backward': '1', 'lanes:forward': '2', placement: 'transition' }), reversed: true },
+        { tags: primary({ lanes: '4', 'lanes:backward': '1', 'lanes:forward': '3', 'placement:forward': 'left_of:2' }) }
+    ]),
+    road([
+        { tags: motorway({ lanes: '3', placement: 'middle_of:2' }) },
+        { tags: motorway({ lanes: '4', placement: 'transition' }) },
+        { tags: motorway({ lanes: '4', placement: 'middle_of:2' }) }
+    ]),
+    road([{ tags: primary({ oneway: '-1', lanes: '2', placement: 'middle_of:1' }) }]),
+    road([{ tags: primary({ lanes: '3', 'lanes:backward': '2', 'lanes:forward': '1', placement: 'right_of:2' }) }]),
+    road([{ tags: motorway({ lanes: '4', 'placement:start': 'middle_of:2', 'placement:end': 'right_of:2' }) }]),
+    road([{ tags: primary({ lanes: '4', 'placement:forward:start': 'left_of:2', 'placement:forward': 'left_of:1' }) }]),
+    road([
+        { tags: motorway({ lanes: '3', placement: 'middle_of:2' }) },
+        { tags: motorway({ lanes: '4', 'placement:end': 'middle_of:2' }) }
+    ]),
+    road([
+        { tags: motorway({ lanes: '4', placement: 'middle_of:2' }) },
+        { tags: motorway({ lanes: '4', 'placement:start': 'middle_of:1' }) }
+    ]),
+    road([
+        { tags: primary({ lanes: '2', width: '9', 'width:lanes': '3|' }) },
+        { tags: primary({ lanes: '3', 'width:lanes:start': '3|3|0', 'width:lanes:end': '3|3|3' }) },
+        { tags: motorway({ lanes: '2', width: '3' }) }
+    ])
+];
+
+/** The engine's lanes across each way give `laneLayout`'s answers, placement included (step 2c) */
+describe('the engine\'s lanes across the road', () => {
+    let glue: Glue;
+    beforeAll(async () => {
+        if (!fs.existsSync(wasm)) throw new Error('The engine is not built: run npm run build:engine');
+        glue = await import('../../../../engine/pkg/lane_engine.js');
+        glue.initSync({ module: fs.readFileSync(wasm) });
+    });
+
+    const load = (engine: Engine, graph: Graph, entities: iD.OsmEntity[]) => {
+        const batch = encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left');
+        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
+    };
+    const engines = (engine: Engine, id: string) => {
+        const json = JSON.parse(engine.wayLayout(Number(id.slice(1)))) as Layout | null;
+        return json && rounded(json);
+    };
+
+    it('places the way as main does on the wiki\'s placement examples', () => {
+        const engine = new glue.Engine();
+        for (const graph of placementRoads()) {
+            const entities = Object.values(graph.base().entities).filter(Boolean) as iD.OsmEntity[];
+            load(engine, graph, entities);
+            for (const way of entities.filter(e => e.type === 'way')) {
+                expect(engines(engine, way.id), `${way.id} ${JSON.stringify(way.tags)}`).toEqual(todays(laneLayout(way as iD.OsmWay, graph)));
+            }
+        }
+        engine.free();
+    });
+
+    it('gives main\'s lanes across every road in the yardstick', () => {
+        const engine = new glue.Engine();
+        const differ: string[] = [];
+        let compared = 0;
+        for (const group of ['uk', 'eu', 'world']) {
+            const data = JSON.parse(zlib.gunzipSync(fs.readFileSync(`test/yardstick/data/${group}.json.gz`)).toString()) as {
+                junctions: Record<string, { nodes: Record<NodeId, { loc: [number, number]; tags: Tags }>; ways: Record<WayId, { nodes: NodeId[]; tags: Tags }> }>;
+            };
+            for (const [name, junction] of Object.entries(data.junctions)) {
+                const entities: iD.OsmEntity[] = [
+                    ...(Object.entries(junction.nodes) as [NodeId, { loc: [number, number]; tags: Tags }][]).map(([id, n]) => new iD.osmNode({ id, loc: n.loc, tags: n.tags })),
+                    ...(Object.entries(junction.ways) as [WayId, { nodes: NodeId[]; tags: Tags }][]).map(([id, w]) => new iD.osmWay({ id, nodes: w.nodes, tags: w.tags }))
+                ];
+                const graph = new iD.coreGraph(entities);
+                load(engine, graph, entities);
+                for (const way of entities) {
+                    if (way.type !== 'way' || !isLaneRoad(way)) continue;
+                    const today = laneLayout(way, graph);
+                    // (roadside strips on the carriageway take their share of a `width` today; they come with the roadside)
+                    const strips = [...today.roadside.left, ...today.roadside.right].some(stripOnCarriageway);
+                    if (strips && (way.tags.width || way.tags['width:carriageway'] || way.tags.est_width)) continue;
+                    compared++;
+                    const a = engines(engine, way.id);
+                    const b = todays(today);
+                    if (JSON.stringify(a) !== JSON.stringify(b)) differ.push(`${name} ${way.id}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+                }
+            }
+        }
+        engine.free();
+        expect(compared).toBeGreaterThan(5000);
+        expect(differ.slice(0, 5)).toEqual([]);
+    }, YARDSTICK_MS);
+});

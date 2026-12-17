@@ -8,6 +8,9 @@ import { parseLaneConditional } from '../../../../modules/lanes/model/conditiona
 import { parseSpeed } from '../../../../modules/lanes/model/speed_limits';
 import type { DriveSide } from '../../../../modules/lanes/model/types';
 
+/** a run over all 500 yardstick junctions: slower on CI than the default 5 s allows */
+const YARDSTICK_MS = 120_000;
+
 type Glue = typeof import('../../../../engine/pkg/lane_engine.js');
 
 const wasm = 'engine/pkg/lane_engine_bg.wasm';
@@ -101,7 +104,7 @@ describe('the engine reads tags as model/parse.ts does', () => {
         for (const key of keys) {
             expect(JSON.parse(glue.parseLaneTagKey(key)), key).toEqual(plain(parseLaneTagKey(key)));
         }
-    });
+    }, YARDSTICK_MS);
 
     it('reads widths and speeds as today\'s code does, wherever it reads them', () => {
         // each value today's code reads, with its answer and the engine's, in metres or km/h to a millionth

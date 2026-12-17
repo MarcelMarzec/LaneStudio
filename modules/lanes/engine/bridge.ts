@@ -12,6 +12,8 @@ import type { coreDifference } from '../../core/difference';
 import type { coreGraph } from '../../core/graph';
 import type { OsmEntity } from '../../osm';
 import { laneStudioVersion } from '../version';
+import * as countryCoder from '@rapideditor/country-coder';
+
 import { batchBuffers, encodeBatch } from './encode';
 import type { EngineReply, EngineRequest } from './protocol';
 
@@ -127,6 +129,7 @@ export function laneEngine(context: coreContext) {
     let scheduled = false;
     let seq = 0;
 
+    const sides = new Map<string, boolean>();
     const flush = () => {
         scheduled = false;
         const graph = context.graph();
@@ -137,7 +140,21 @@ export function laneEngine(context: coreContext) {
             if (entity) present.push(entity);
             else gone.push(id);
         }
-        const batch = encodeBatch(present, gone, reset);
+        // which side traffic keeps to, from each way's middle node (as the lanes layer reads it), looked up once per
+        // place a few kilometres across
+        const driveLeft = (way: OsmEntity & { type: 'way' }) => {
+            const node = graph.hasEntity(way.nodes[Math.floor(way.nodes.length / 2)]);
+            if (!node || node.type !== 'node' || !node.loc) return false;
+            const key = `${node.loc[0].toFixed(2)},${node.loc[1].toFixed(2)}`;
+            let left = sides.get(key);
+            if (left === undefined) {
+                left = countryCoder.driveSide(node.loc) === 'left';
+                if (sides.size > 5000) sides.clear();
+                sides.set(key, left);
+            }
+            return left;
+        };
+        const batch = encodeBatch(present, gone, reset, driveLeft);
         const request: EngineRequest = { kind: 'batch', seq: ++seq, batch };
         const time = performance.now();
         sent.set(seq, { time, edit });

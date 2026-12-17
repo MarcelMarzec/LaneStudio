@@ -3,6 +3,7 @@
 
 use lane_engine::batch::decode_tags;
 use lane_engine::json::Json;
+use lane_engine::layout::way_layout;
 use lane_engine::roads::Roads;
 use lane_engine::tags::keys::{Key, parse_lane_tag_key};
 use lane_engine::tags::lanes::{DriveSide, parse_lanes};
@@ -28,7 +29,8 @@ impl Engine {
         Engine::default()
     }
 
-    /// Applies a batch of changes, encoded as `lane_engine::batch` describes
+    /// Applies a batch of changes, encoded as `lane_engine::batch` describes, with the ids of its ways that are in
+    /// left-hand traffic (the rest keep right)
     #[allow(clippy::too_many_arguments)]
     pub fn apply(
         &mut self,
@@ -39,8 +41,20 @@ impl Engine {
         way_tags: &str,
         deleted_nodes: &[f64],
         deleted_ways: &[f64],
+        left_ways: &[f64],
     ) -> Result<(), JsError> {
-        Batch::decode(reset, nodes, node_tags, ways, way_tags, deleted_nodes, deleted_ways)?.apply(&mut self.store);
+        let batch = Batch::decode(reset, nodes, node_tags, ways, way_tags, deleted_nodes, deleted_ways)?;
+        let ids: Vec<Id> = batch.ways.iter().map(|(id, _)| *id).collect();
+        batch.apply(&mut self.store);
+        let left: std::collections::HashSet<Id> = left_ways.iter().map(|&id| id as Id).collect();
+        for id in ids {
+            let side = if left.contains(&id) {
+                DriveSide::Left
+            } else {
+                DriveSide::Right
+            };
+            self.store.set_drive_side(id, side);
+        }
         Ok(())
     }
 
@@ -105,6 +119,20 @@ impl Engine {
             .map_or_else(|| "null".to_owned(), |s| s.to_json().to_string())
     }
 
+    /// Every road's id
+    #[wasm_bindgen(js_name = roadIds)]
+    pub fn road_ids(&self) -> Vec<u32> {
+        self.roads.ids()
+    }
+
+    /// A road's lane sections and their lanes, as JSON (longitude and latitude), or `null`
+    #[wasm_bindgen(js_name = roadLanes)]
+    pub fn road_lanes(&self, id: u32) -> String {
+        self.roads
+            .lanes_json(id)
+            .map_or_else(|| "null".to_owned(), |j| j.to_string())
+    }
+
     /// Every tile with ways in it
     #[wasm_bindgen(js_name = allTiles)]
     pub fn all_tiles(&self) -> Vec<f64> {
@@ -115,6 +143,14 @@ impl Engine {
     #[wasm_bindgen(js_name = tileLines)]
     pub fn tile_lines(&self, key: f64) -> Vec<f32> {
         self.tiles.lines(&self.store, key as TileKey)
+    }
+
+    /// A way's lanes across the road, as JSON in the shape `layout.ts`'s `laneLayout` gives (lanes, widths, edges,
+    /// the placement shift at each end, widths along it and the ends joined to the next road), or `null`
+    #[wasm_bindgen(js_name = wayLayout)]
+    pub fn way_layout_json(&self, id: f64) -> String {
+        way_layout(&self.store, id as Id, self.roads.profile(), 0)
+            .map_or_else(|| "null".to_owned(), |l| l.to_json().to_string())
     }
 
     /// A way's length in metres, or NaN for a way the engine doesn't have

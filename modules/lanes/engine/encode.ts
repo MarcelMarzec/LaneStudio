@@ -7,10 +7,12 @@
  * - `nodeTags`, `wayTags`: one part per node or way, in the same order, joined by U+0002; a part is
  *   `key U+0001 value U+0001 …`, empty for no tags.
  * - `deletedNodes`, `deletedWays`: ids.
+ * - `leftWays`: the ids of the batch's ways in left-hand traffic (the rest keep right).
  *
  * Ids are iD's without their letter: `n123` is 123 and a new node `n-1` is -1. Relations come later.
  */
 import type { OsmEntity } from '../../osm';
+import type { osmWay } from '../../osm/way';
 
 export interface EngineBatch {
     /** forget everything first (iD's history was reset or restored) */
@@ -21,6 +23,7 @@ export interface EngineBatch {
     wayTags: string;
     deletedNodes: Float64Array;
     deletedWays: Float64Array;
+    leftWays: Float64Array;
 }
 
 const PAIR = '\u0001';
@@ -34,12 +37,17 @@ export const engineId = (id: string) => Number(id.slice(1));
 export const encodeTags = (tags: Record<string, string>) =>
     Object.entries(tags).map(([key, value]) => `${clean(key)}${PAIR}${clean(value)}`).join(PAIR);
 
-/** A batch of the given nodes and ways (others are left out) and the ids of deleted ones */
-export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<string> = [], reset = false): EngineBatch {
+/**
+ * A batch of the given nodes and ways (others are left out) and the ids of deleted ones; `driveLeft` says which ways
+ * are in left-hand traffic
+ */
+export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<string> = [], reset = false,
+    driveLeft: (way: osmWay) => boolean = () => false): EngineBatch {
     const nodes: number[] = [];
     const nodeTags: string[] = [];
     const ways: number[] = [];
     const wayTags: string[] = [];
+    const leftWays: number[] = [];
     for (const entity of entities) {
         if (entity.type === 'node') {
             if (!entity.loc) continue;
@@ -49,6 +57,7 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
             ways.push(engineId(entity.id), entity.nodes.length);
             for (const node of entity.nodes) ways.push(engineId(node));
             wayTags.push(encodeTags(entity.tags));
+            if (driveLeft(entity)) leftWays.push(engineId(entity.id));
         }
     }
     const deletedNodes: number[] = [];
@@ -64,10 +73,11 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
         ways: Float64Array.from(ways),
         wayTags: wayTags.join(PART),
         deletedNodes: Float64Array.from(deletedNodes),
-        deletedWays: Float64Array.from(deletedWays)
+        deletedWays: Float64Array.from(deletedWays),
+        leftWays: Float64Array.from(leftWays)
     };
 }
 
 /** The arrays a batch carries, for postMessage to hand over rather than copy */
 export const batchBuffers = (batch: EngineBatch): ArrayBuffer[] =>
-    [batch.nodes, batch.ways, batch.deletedNodes, batch.deletedWays].map(array => array.buffer as ArrayBuffer);
+    [batch.nodes, batch.ways, batch.deletedNodes, batch.deletedWays, batch.leftWays].map(array => array.buffer as ArrayBuffer);
