@@ -3,6 +3,7 @@
 
 use lane_engine::batch::decode_tags;
 use lane_engine::json::Json;
+use lane_engine::junctions;
 use lane_engine::layout::way_layout;
 use lane_engine::mesh::{LaneTiles, TIER_ZOOMS, TileMesh};
 use lane_engine::movements::{self, Weights};
@@ -175,6 +176,72 @@ impl Engine {
                     ("arms", Some(Json::Arr(arms))),
                     ("approaches", Some(Json::Arr(approaches))),
                 ])
+            })
+            .collect();
+        Json::Arr(list).to_string()
+    }
+
+    /// Every junction's geometry (plan step 3c), solved afresh, as JSON: `[{nodes, arms: [{way, node, forward}],
+    /// mouths, surface, stopLines: [{arm, line}], connectors: [{from: [arm, lane], to: [arm, lane], guessed, line}]}]`,
+    /// points as `[lon, lat]`; lanes count from the left, driving in for `from` and out for `to`
+    #[wasm_bindgen(js_name = junctionGeometry)]
+    pub fn junction_geometry(&self) -> String {
+        let regions = Regions::solve(&self.store);
+        let line = |points: &[(f64, f64)]| {
+            Json::Arr(
+                points
+                    .iter()
+                    .map(|p| Json::Arr(vec![Json::Num(p.0), Json::Num(p.1)]))
+                    .collect(),
+            )
+        };
+        let pair = |p: (usize, usize)| Json::Arr(vec![Json::Num(p.0 as f64), Json::Num(p.1 as f64)]);
+        let list = movements::solve(&self.store, &regions, &self.weights)
+            .iter()
+            .filter_map(|j| {
+                let g = junctions::geometry(&self.store, j, self.roads.profile())?;
+                let arms = j
+                    .arms
+                    .iter()
+                    .map(|a| {
+                        Json::obj([
+                            ("way", Some(Json::Num(a.way as f64))),
+                            ("node", Some(Json::Num(a.node as f64))),
+                            ("forward", Some(Json::Bool(a.forward))),
+                        ])
+                    })
+                    .collect();
+                let stops = g
+                    .stop_lines
+                    .iter()
+                    .map(|(arm, l)| Json::obj([("arm", Some(Json::Num(*arm as f64))), ("line", Some(line(l)))]))
+                    .collect();
+                let connectors = g
+                    .connectors
+                    .iter()
+                    .map(|c| {
+                        Json::obj([
+                            ("from", Some(pair(c.from))),
+                            ("to", Some(pair(c.to))),
+                            ("guessed", Some(Json::Bool(c.guessed))),
+                            ("line", Some(line(&c.line))),
+                        ])
+                    })
+                    .collect();
+                Some(Json::obj([
+                    (
+                        "nodes",
+                        Some(Json::Arr(j.nodes.iter().map(|&n| Json::Num(n as f64)).collect())),
+                    ),
+                    ("arms", Some(Json::Arr(arms))),
+                    (
+                        "mouths",
+                        Some(Json::Arr(g.mouths.iter().map(|&m| Json::Num(m)).collect())),
+                    ),
+                    ("surface", Some(line(&g.surface))),
+                    ("stopLines", Some(Json::Arr(stops))),
+                    ("connectors", Some(Json::Arr(connectors))),
+                ]))
             })
             .collect();
         Json::Arr(list).to_string()

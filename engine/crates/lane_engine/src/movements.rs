@@ -67,6 +67,10 @@ pub struct ArmEnd {
     pub approach: Vec<Vec<String>>,
     /// how many lanes leave the junction along it
     pub exit_lanes: usize,
+    /// lanes used by both directions (a centre turn lane)
+    pub both_lanes: usize,
+    /// its nodes from the junction node out, to the next junction node or [`crate::regions`]' walk's end
+    pub path: Vec<Id>,
 }
 
 /// Where one approach lane goes: the arms it leads to, and whether that was guessed
@@ -260,6 +264,7 @@ fn junction(
         for arm in arms.get(&node)? {
             let way = store.way(arm.way)?;
             let Walk { to, nodes: path, .. } = walk(store, arms, arm);
+            let path_nodes = path.clone();
             if let Some(v) = to.filter(|v| inside.contains(v)) {
                 inner_ways.insert(arm.way);
                 if v != node && one_way(&way.tags).is_none_or(|along| along == arm.forward) {
@@ -294,6 +299,8 @@ fn junction(
                 out,
                 approach,
                 exit_lanes: model.lanes[leaving.index()].len(),
+                both_lanes: model.lanes[Direction::BothWays.index()].len(),
+                path: path_nodes,
             });
         }
     }

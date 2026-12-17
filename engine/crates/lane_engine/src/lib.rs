@@ -14,6 +14,7 @@ pub mod batch;
 pub mod fit;
 pub mod geo;
 pub mod json;
+pub mod junctions;
 pub mod layout;
 pub mod mesh;
 pub mod movements;

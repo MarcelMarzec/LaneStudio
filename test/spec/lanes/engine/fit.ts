@@ -13,10 +13,12 @@ interface Listed { id: string; group: string; at: [number, number]; radius: numb
  * Step 2c of the plan: the engine lays each road's lanes along its reference line, with placement fixed and the
  * rest fitted. Checks 1 and 2 and the placement check, over the whole yardstick, are held at least as good as
  * when the step was built (today's figures, in test/yardstick/baseline.json: check 1 fails 69, check 2 584). Step 2e:
- * every lane says where its count, direction, width, arrows and position came from.
+ * every lane says where its count, direction, width, arrows and position came from. Step 3c: the junctions' geometry,
+ * held at least as good as when it was built on checks 4, 6, 7 and 9 (today fails 7,268, 3,585, 595 and 1,611 of them)
+ * and the movements that fold (cross themselves or turn back: today 371, the engine 45).
  */
 describe('the engine\'s lane fit', () => {
-    it('keeps lanes simple, joined and where placement puts them, and explains each, across the yardstick', async () => {
+    it('keeps lanes simple, joined and where placement puts them, explains each, and joins them at junctions, across the yardstick', async () => {
         const engine = await loadEngine();
         if (!engine) throw new Error('The engine is not built: run npm run build:engine');
         const list = JSON.parse(fs.readFileSync('test/yardstick/junctions.json', 'utf8'));
@@ -47,7 +49,7 @@ describe('the engine\'s lane fit', () => {
                 for (const c of engineChecks(drawing, sections, radius)) {
                     units[c.check] = (units[c.check] ?? 0) + c.units;
                     failed[c.check] = (failed[c.check] ?? 0) + c.failed;
-                    if (c.check !== 3) examples.push(...c.examples.map(x => `${j.id}: ${x}`));
+                    if ([1, 2, 11, 12].includes(c.check)) examples.push(...c.examples.map(x => `${j.id}: ${x}`));
                 }
             }
         }
@@ -58,6 +60,13 @@ describe('the engine\'s lane fit', () => {
         expect(failed[3], summary).toBeLessThanOrEqual(80);
         expect(units[11], summary).toBeGreaterThan(300);
         expect(failed[11], summary).toBeLessThanOrEqual(4);
+        // step 3c
+        expect(units[4], summary).toBeGreaterThan(20000);
+        expect(failed[4], summary).toBeLessThanOrEqual(1360);
+        expect(failed[6], summary).toBeLessThanOrEqual(1761);
+        expect(failed[7], summary).toBeLessThanOrEqual(609);
+        expect(failed[9], summary).toBeLessThanOrEqual(327);
+        expect(failed[12], summary).toBeLessThanOrEqual(46);
         expect(lanes).toBeGreaterThan(20000);
         expect(unexplained.slice(0, 10)).toEqual([]);
     }, YARDSTICK_MS);

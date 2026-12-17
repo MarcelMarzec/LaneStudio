@@ -156,6 +156,11 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   less than 150° and not forbidden by a turn restriction. Its lanes are shared over those exits left to right, so no
   two cross: by `turn:lanes` where tagged, else the cheapest sharing by weights fitted on the yardstick's tagged UK
   junctions, marked as a guess (`junctionMovements`).
+- **Junction geometry** (step 3c, `junctions.rs`): for each region, where each road stops (its mouth, past where the
+  other roads' kerbs cross its own and a 4 m corner), the surface joining the mouths with rounded corners, a stop line
+  square across each approach's own lanes, and one connector per lane movement: straights either side of the widest
+  arc that fits the corner, so its heading turns one way only and it never loops or hooks (`junctionGeometry`). Roads
+  are not yet cut back to their mouths, and a roundabout's ring is still one region crossed straight over.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

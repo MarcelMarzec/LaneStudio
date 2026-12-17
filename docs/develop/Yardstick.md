@@ -51,8 +51,8 @@ place's junctions in one query; all 500 take an hour or two. Measuring them all 
 | 3 | Lane edges run on smoothly across way joins: no kink over 2° beyond the ways' own bend |
 | 4 | Every lane arriving at a junction has a movement; every lane leaving is fed, or starts as an added lane |
 | 5 | Movements from one approach never cross |
-| 6 | Movements stay inside the surface, with turns a car can drive |
-| 7 | Stop and give-way lines are square to their approach within 5° and span only its lanes |
+| 6 | Movements stay inside the surface, with turns a car can drive: none crosses itself, turns back on its heading (more than 100° from both its start and its end) or turns tighter than a 4 m radius |
+| 7 | Stop and give-way lines are square to their approach within 5° and span only its lanes, measured where the line crosses its road |
 | 8 | No lane line or arrow inside a junction |
 | 9 | Every arrow has a movement, and every movement follows a drawn connector or lane |
 | 10 | The same data gives the same drawing, and an edit changes only what it touches |
@@ -73,6 +73,7 @@ memory in use, goes to `test/yardstick/out/progress.txt` as it runs.
 | Speed | Time to draw each junction (in Node, so slower than a browser), and frame time from the speed harness ([Running locally](Running-Locally.md#speed)) |
 | Tag coverage | Keys and tags drawn per wiki group ([Tag coverage](../TAGS.md)); the rework may not draw fewer than main in any group |
 | Junction regions: the engine against today | With the engine built, the labelled junctions whose region the engine's solver (`regions.rs`) finds exactly beside today's drawing, and the mean overlap, by junction type: step 3a |
+| Junctions: the engine against today | With the engine built, checks 4–9 on the engine's junctions (`junctions.rs`: surfaces, stop lines, a movement and connector per lane movement) beside today's, per hundred, by junction type, and the movements that fold (cross themselves or turn back on their heading) in each: step 3c. Check 8 fails until roads are cut back to their mouths |
 | The new engine against today | With the engine built (`npm run build:engine`), checks 1–3 and placement for the engine's roads beside today's, per hundred, by junction type: the phase 2 gate. Both are measured alike: roads and their joins only (the engine draws no junctions until phase 3), check 3 at the join itself (`AT_THE_JOIN`), as the engine's lines curve round a bend there. `YARDSTICK_ENGINE=off` leaves it out |
 
 ### Region labels

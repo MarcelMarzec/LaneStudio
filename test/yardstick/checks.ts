@@ -27,7 +27,7 @@ export const checkNames: Record<number, string> = {
     3: 'Lane edges run on smoothly across way joins: no kink over 2° beyond the ways\' own bend',
     4: 'Every lane arriving at a junction has a movement; every lane leaving is fed, or starts as an added lane',
     5: 'Movements from one approach never cross',
-    6: 'Movements stay inside the surface, with turns a car can drive',
+    6: 'Movements stay inside the surface, with turns a car can drive: none crosses itself, turns back or turns tighter than a 4 m radius',
     7: 'Stop and give-way lines are square to their approach within 5° and span only its lanes',
     8: 'No lane line or arrow inside a junction',
     9: 'Every arrow has a movement, and every movement follows a drawn connector or lane',
@@ -336,6 +336,36 @@ function circleRadius(a: Vec, b: Vec, c: Vec) {
     return area2 < 1e-9 ? Infinity : (dist(a, b) * dist(b, c) * dist(a, c)) / (2 * area2);
 }
 
+/** the tightest radius a car's path can turn on, at the lane's middle, in metres */
+export const TURNING_RADIUS = 4;
+
+/** where an open line first crosses itself (segments not next to each other), or null */
+export function lineCrossesItself(line: Vec[]): Vec | null {
+    for (let i = 1; i < line.length; i++) {
+        for (let j = i + 2; j < line.length; j++) {
+            const hit = linesCross([line[i - 1], line[i]], [line[j - 1], line[j]]);
+            if (hit) return hit;
+        }
+    }
+    return null;
+}
+
+/**
+ * Where a line turns back on its heading, or null: heading more than 100° away from both its start and its end. A
+ * turn that bends one way, even a U-turn, never heads more than 90° from both; a hook or a loop does.
+ */
+export function turnsBack(line: Vec[]): Vec | null {
+    const even = resample(line, 0.5);
+    if (even.length < 3) return null;
+    const [start, end] = [directionAt(line, false, 2), directionAt(line, true, 2)];
+    for (let i = 1; i < even.length; i++) {
+        const heading = sub(even[i], even[i - 1]);
+        if (len(heading) < 1e-6) continue;
+        if (Math.min(angleBetween(heading, start), angleBetween(heading, end)) > 100) return even[i];
+    }
+    return null;
+}
+
 export function drivableMovements(drawing: Drawing, radius: number): CheckResult {
     const tally = new Tally(6);
     const surfaces: { ring: Vec[]; box: Box }[] = [
@@ -358,8 +388,25 @@ export function drivableMovements(drawing: Drawing, radius: number): CheckResult
             if (r < tightest) [tightest, bend] = [r, even[i]];
         }
         const name = `${m.from.road} lane ${m.from.lane} to ${m.to.road} lane ${m.to.lane}`;
+        const loop = lineCrossesItself(even);
+        const back = turnsBack(m.line);
         if (outside > 1) tally.fail(`${name}: ${fixed(outside)} m off the road`, off[Math.floor(off.length / 2)]);
-        else if (tightest < 4) tally.fail(`${name}: turns on a ${fixed(tightest)} m radius`, bend);
+        else if (loop) tally.fail(`${name}: crosses itself`, loop);
+        else if (back) tally.fail(`${name}: turns back on its heading`, back);
+        else if (tightest < TURNING_RADIUS) tally.fail(`${name}: turns on a ${fixed(tightest)} m radius`, bend);
+        else tally.pass();
+    }
+    return tally.result();
+}
+
+/** movements whose lines fold: cross themselves or turn back on their heading (plan step 3c: no hooks or loops) */
+export function foldedMovements(drawing: Drawing, radius: number): CheckResult {
+    const tally = new Tally(12);
+    for (const m of drawing.movements) {
+        const junction = drawing.junctions.find(j => j.id === m.junction);
+        if (!junction || !junctionNear(drawing, junction.nodes, radius)) continue;
+        const fold = lineCrossesItself(resample(m.line, 1)) ?? turnsBack(m.line);
+        if (fold) tally.fail(`${m.from.road} lane ${m.from.lane} to ${m.to.road} lane ${m.to.lane} folds`, fold);
         else tally.pass();
     }
     return tally.result();
@@ -373,17 +420,18 @@ export function squareStopLines(drawing: Drawing, radius: number): CheckResult {
         const [a, b] = [stop.line[0], stop.line[stop.line.length - 1]];
         const mid: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         if (!near(mid, radius) || dist(a, b) < 0.5) continue;
-        // its road runs through its node (a stop line may be on a link between traffic islands, drawn over the junction)
-        const node = drawing.nodes.get(stop.node) ?? mid;
-        const road = drawing.roads.filter(r => r.nodes.includes(stop.node))
-            .map(r => ({ r, skew: Math.abs(90 - angleBetween(sub(b, a), directionNear(r.centre, node, 3))) }))
+        // its road runs through its node (a stop line may be on a link between traffic islands, drawn over the junction),
+        // and is measured where the line crosses it (a stop line may stand back from its node, where the road bends)
+        const road = drawing.roads.filter(r => r.nodes.includes(stop.node) && r.centre.length > 1)
+            .map(r => ({ r, skew: Math.abs(90 - angleBetween(sub(b, a), directionNear(r.centre, nearestOn(r.centre, mid), 3))) }))
             .sort((x, y) => x.skew - y.skew)[0];
         if (!road) {
             tally.fail(`${stop.id}: not on a road`, mid);
             continue;
         }
-        // the road's lanes across it, as offsets to the left of its line at the node (where its lanes are nearest the
-        // node: a road pulled back from a junction ends short of it)
+        // the road's lanes across it, as offsets to the left of its line where the stop line crosses it (or at its end
+        // nearest the stop line, where a road is pulled back from its junction)
+        const node = nearestOn(road.r.centre, mid);
         const along = unit(directionNear(road.r.centre, node, 3));
         const left: Vec = [-along[1], along[0]];
         const offset = (p: Vec) => dot(sub(p, node), left);

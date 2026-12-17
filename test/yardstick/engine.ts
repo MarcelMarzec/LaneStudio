@@ -1,16 +1,20 @@
 /*
- * The rework's engine as the yardstick sees it (phase 2): its roads' lane sections turned into a Drawing, so checks 1
- * to 3 measure them as they measure today's drawing. It draws no junctions yet (phase 3), so the checks that need
- * them are left out, and so is check 2's part between a road and its junction. The placement check is the plan's
- * eleventh: the lanes lie within 0.1 m of where placement puts them, at each end it fixes.
+ * The rework's engine as the yardstick sees it: its roads' lane sections turned into a Drawing, so the checks measure
+ * them as they measure today's drawing, and (step 3c) its junctions: each region's surface, stop lines and a movement
+ * along each connector. Check 2 leaves out the part between a road and its junction, as the engine's roads are not
+ * yet cut back to their mouths. The placement check is the plan's eleventh: the lanes lie within 0.1 m of where
+ * placement puts them, at each end it fixes.
  */
 import fs from 'node:fs';
 
 import { laneDriveSide } from '../../modules/lanes/core/drive_side';
 import { applyBatch, encodeBatch } from '../../modules/lanes/engine/encode';
 import { parseTurn } from '../../modules/lanes/model/values';
-import { AT_THE_JOIN, noGaps, simpleLanes, smoothJoins, type CheckResult } from './checks';
-import type { Drawing, DrawnRoad, Travel } from './drawing';
+import {
+    arrowsHaveMovements, AT_THE_JOIN, clearJunctions, drivableMovements, foldedMovements, lanesUsed, noCrossings, noGaps,
+    simpleLanes, smoothJoins, squareStopLines, type CheckResult
+} from './checks';
+import type { Drawing, DrawnRoad, LaneEnd, Travel, Vec } from './drawing';
 import { metresFrom } from './drawing';
 
 type Glue = typeof import('../../engine/pkg/lane_engine.js');
@@ -84,10 +88,55 @@ export function enginesDrawing(e: Engine, graph: any, ids: string[], centre: [nu
         };
         drawing.roads.push(road);
     }
+    addJunctions(e, drawing, m);
     return { drawing, ms, sections };
 }
 
-/** Checks 1 to 3 on the engine's drawing, and the placement check */
+interface EngineJunction {
+    nodes: number[];
+    arms: { way: number; node: number; forward: boolean }[];
+    mouths: number[];
+    surface: [number, number][];
+    stopLines: { arm: number; line: [number, number][] }[];
+    connectors: { from: [number, number]; to: [number, number]; guessed: boolean; line: [number, number][] }[];
+}
+
+/**
+ * The engine's junctions (step 3c) added to its drawing: each region's surface, its stop lines, and a movement and
+ * connector for each lane movement, from the approach lane's road (the section of its way that ends at the arm's node)
+ * to the exit lane's
+ */
+function addJunctions(e: Engine, drawing: Drawing, m: (loc: number[]) => Vec) {
+    const ends = new Map<string, DrawnRoad>();
+    for (const road of drawing.roads) {
+        ends.set(`${road.way}|${road.from}|out`, road);
+        ends.set(`${road.way}|${road.to}|in`, road);
+    }
+    // a lane of an arm: driving in, its lanes are the way's backward lanes when the way runs out from the node
+    const laneEnd = (arm: EngineJunction['arms'][number], k: number, arriving: boolean): LaneEnd | null => {
+        // (the way runs out from the node when the arm is forward: its section starting there)
+        const road = ends.get(`w${arm.way}|n${arm.node}|${arm.forward ? 'out' : 'in'}`);
+        const direction = arm.forward === arriving ? 'backward' : 'forward';
+        const lane = road?.lanes.findIndex(l => l.ref === `${direction}:${k}`) ?? -1;
+        return road && lane >= 0 ? { road: road.id, lane } : null;
+    };
+    for (const j of JSON.parse(e.junctionGeometry()) as EngineJunction[]) {
+        const id = `j${j.nodes[0]}`;
+        drawing.junctions.push({ id, nodes: j.nodes.map(n => `n${n}`), polygons: [j.surface.map(p => m(p))] });
+        j.stopLines.forEach((stop, i) => drawing.stopLines.push({
+            id: `${id}:stop${i}`, node: `n${j.arms[stop.arm].node}`, kind: 'stop', line: stop.line.map(p => m(p))
+        }));
+        for (const c of j.connectors) {
+            const line = c.line.map(p => m(p));
+            drawing.connectors.push(line);
+            const from = laneEnd(j.arms[c.from[0]], c.from[1], true);
+            const to = laneEnd(j.arms[c.to[0]], c.to[1], false);
+            if (from && to) drawing.movements.push({ junction: id, from, to, line });
+        }
+    }
+}
+
+/** Checks 1 to 9 on the engine's drawing, the placement check (11) and folded movements (12) */
 export function engineChecks(drawing: Drawing, sections: EngineSection[], radius: number): CheckResult[] {
     const placement: CheckResult = { check: 11, units: 0, failed: 0, examples: [], marks: [] };
     sections.forEach((section, i) => {
@@ -101,5 +150,9 @@ export function engineChecks(drawing: Drawing, sections: EngineSection[], radius
             }
         }
     });
-    return [simpleLanes(drawing, radius), noGaps(drawing, radius), smoothJoins(drawing, radius, AT_THE_JOIN), placement];
+    return [
+        simpleLanes(drawing, radius), noGaps(drawing, radius, false), smoothJoins(drawing, radius, AT_THE_JOIN), placement,
+        ...[lanesUsed, noCrossings, drivableMovements, squareStopLines, clearJunctions, arrowsHaveMovements, foldedMovements]
+            .map(check => check(drawing, radius))
+    ];
 }

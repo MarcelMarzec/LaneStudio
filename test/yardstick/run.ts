@@ -19,7 +19,9 @@
 import fs from 'node:fs';
 import { readData } from '../../scripts/yardstick_junctions.js';
 import { laneStudioVersion } from '../../modules/lanes/version';
-import { AT_THE_JOIN, checkNames, noGaps, runChecks, simpleLanes, smoothJoins, steadyDrawing, type CheckResult } from './checks';
+import {
+    AT_THE_JOIN, checkNames, foldedMovements, noGaps, runChecks, simpleLanes, smoothJoins, steadyDrawing, type CheckResult
+} from './checks';
 import { tagCoverage } from './coverage';
 import { dist, len } from './drawing';
 import { picture } from './picture';
@@ -97,7 +99,8 @@ const checkRadius = (j: Junction) => (j.source === 'sample' ? Math.max(30, j.rad
 type LoadedEngine = NonNullable<Awaited<ReturnType<typeof loadEngine>>>;
 
 /** checks 1 to 3 as the engine's phase 2 drawing can be measured, on today's drawing and the engine's alike */
-function measureEngine(engine: LoadedEngine, j: Junction, fixture: Fixture, today: ReturnType<typeof todaysDrawing>['drawing'], label?: RegionLabel) {
+function measureEngine(engine: LoadedEngine, j: Junction, fixture: Fixture, today: ReturnType<typeof todaysDrawing>['drawing'],
+    todays: CheckResult[], label?: RegionLabel) {
     const radius = checkRadius(j);
     const { graph, ids } = graphOf(fixture);
     const { drawing, sections } = enginesDrawing(engine, graph, ids, j.at);
@@ -115,7 +118,10 @@ function measureEngine(engine: LoadedEngine, j: Junction, fixture: Fixture, toda
             .sort((a, b) => b.overlap - a.overlap)[0];
     }
     return {
-        today: Object.fromEntries([simpleLanes(today, radius), noGaps(today, radius, false), smoothJoins(today, radius, AT_THE_JOIN)].map(c => [c.check, pair(c)])),
+        today: Object.fromEntries([
+            simpleLanes(today, radius), noGaps(today, radius, false), smoothJoins(today, radius, AT_THE_JOIN),
+            ...todays.filter(c => c.check >= 4 && c.check <= 9), foldedMovements(today, radius)
+        ].map(c => [c.check, pair(c)])),
         engine: Object.fromEntries(engineChecks(drawing, sections, radius).map(c => [c.check, pair(c)])),
         region,
         truth: engineMovementsAgainstTags(engine, fixture, j.at, radius)
@@ -159,7 +165,7 @@ function measure(j: Junction, fixture: Fixture, pictures: boolean, label?: Regio
         }
         return {
             ...base, ms: Math.min(first.ms, again.ms), truth, region,
-            engine: engine ? measureEngine(engine, j, fixture, first.drawing, label) : undefined,
+            engine: engine ? measureEngine(engine, j, fixture, first.drawing, results, label) : undefined,
             checks: results.map(r => ({ check: r.check, units: r.units, failed: r.failed, examples: r.examples }))
         };
     } catch (error) {
@@ -346,6 +352,33 @@ function engineTable(results: Result[]) {
     ].join('\n');
 }
 
+/** the engine's junctions against today's, by junction type: checks 4 to 9 and folded movements, failures per hundred */
+function junctionTable(results: Result[]) {
+    const measured = results.filter(r => r.engine);
+    const sum = (rs: Result[], side: 'today' | 'engine', check: number) => rs.reduce(
+        (s, r) => [s[0] + (r.engine![side][check]?.[0] ?? 0), s[1] + (r.engine![side][check]?.[1] ?? 0)], [0, 0]);
+    const rate = ([failed, units]: number[]) => (units ? Math.round(failed / units * 1000) / 10 : null);
+    const checks = [4, 5, 6, 7, 8, 9, 12];
+    const cell = (rs: Result[], check: number) => {
+        const [today, engine] = [rate(sum(rs, 'today', check)), rate(sum(rs, 'engine', check))];
+        const mark = today === null || engine === null ? '' : engine < today ? ' ✓' : engine > today ? ' ✗' : ' =';
+        return `${today ?? '–'} → ${engine ?? '–'}${mark}`;
+    };
+    const folds = (rs: Result[], side: 'today' | 'engine') => sum(rs, side, 12)[0];
+    const types = [...new Set(measured.map(r => r.type))].sort();
+    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${checks.map(c => cell(rs, c)).join(' | ')} |`;
+    return [
+        '## Junctions: the new engine against today (phase 3)', '',
+        'Failures per hundred checked, today → the engine (✓ fewer, ✗ more), on each one\'s own junctions and movements. ' +
+        `Folded movements cross themselves or turn back on their heading: today ${folds(measured, 'today')}, ` +
+        `the engine ${folds(measured, 'engine')}.`, '',
+        `| type | Junctions | ${checks.map(c => (c === 12 ? 'Folded' : `${c}. ${checkNames[c]}`)).join(' | ')} |`,
+        `| --- | ---: | ${checks.map(() => '---:').join(' | ')} |`,
+        ...types.map(type => row(type, measured.filter(r => r.type === type))),
+        row('**all**', measured), ''
+    ].join('\n');
+}
+
 /** junction regions found exactly by today's drawing and by the engine's region solver, by junction type */
 function regionTable(results: Result[]) {
     const labelled = results.filter(r => r.region && r.engine?.region);
@@ -418,7 +451,7 @@ function report(results: Result[], all: Figures, baseline: { figures: Figures; v
         lines.push(`Your ground truth: ${t.right} of ${t.lanes} lanes at ${truthJunctions.length} junctions (${percent(t.right, t.lanes)}%).`, '');
     }
     lines.push(table(results, r => r.group, 'group'), table(results, r => r.type, 'type'));
-    if (results.some(r => r.engine)) lines.push(engineTable(results), regionTable(results));
+    if (results.some(r => r.engine)) lines.push(engineTable(results), junctionTable(results), regionTable(results));
     const coverage = tagCoverage();
     lines.push('## Tag coverage', '', `Of the ${coverage.total.tags} keys and tags on the OpenStreetMap wiki (docs/TAGS.md), ` +
         `Lane Studio draws ${coverage.total.drawn}; ${coverage.total.could} more could be drawn. The groups it draws most of:`, '',
