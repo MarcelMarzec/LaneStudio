@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r4
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine builds roads (plan step 2b, done): lane roads are chained from junction node to junction node, and each gets a smooth reference line, rounded to half the road's width and turning at most 2° at a point, that never strays from the way by more than the road is wide; where a way's corners are closer than the road is wide the arcs are made tighter, and where a road turns back on itself (carriageways joined at a tip) the corner is kept. All 28,932 roads of the yardstick's 500 junctions pass
+
 # 26.12.17r3
 ##### 2026-Dec-17
 

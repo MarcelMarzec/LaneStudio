@@ -50,16 +50,17 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | --- | --- |
 | The street model: nodes, ways, the ways on each node, the ways an edit touched (`store.rs`); batches as the page sends them (`batch.rs`); distances (`geo.rs`); ways filed by tile, and each tile's lines (`tiles.rs`) | `crates/lane_engine/`, plain Rust tested with `cargo test` |
 | Tags in: the key grammar (`keys.rs`), lists and lane slots (`lists.rs`), the lane model ported from `model/parse.ts` (`lanes.rs`), numbers read as JavaScript reads them (`numbers.rs`), units (`units.rs`), conditional values (`conditional.rs`), opening hours through the opening-hours crates (`hours.rs`), region profiles (`profile.rs`) | `crates/lane_engine/src/tags/` |
+| Network and roads: lane roads chained from junction node to junction node (`network.rs`), each road's reference line (`reference.rs`), its shape and widths, rebuilt for the roads a batch changed (`roads.rs`) | `crates/lane_engine/src/` |
 | Region profiles, one file per country (`gb.toml`: drive side and lane widths) | `data/profiles/` |
 | The wiki's examples of units, conditions and opening hours, checked against the fixtures the TypeScript tests read too | `crates/lane_engine/tests/wiki_examples.rs` |
 | JSON written for the page, without a JSON library (`json.rs`) | `crates/lane_engine/src/` |
-| The engine as the browser sees it (`Engine`: `apply`, `takeDirty`, `updateTiles`, `tileLines`, `wayLength`, counts; `parseLanes` and `parseLaneTagKey`, giving `model/parse.ts`'s and `keys.ts`'s answers as JSON; `parseUnits`, `parseConditional`, `checkOpeningHours`, `openingHoursState`, `profileLaneWidths`) | `crates/lane_engine_web/` (wasm-bindgen) |
+| The engine as the browser sees it (`Engine`: `apply`, `takeDirty`, `updateTiles`, `tileLines`, `wayLength`, `updateRoads`, `roadsSummary`, `roadShape`, counts; `parseLanes` and `parseLaneTagKey`, giving `model/parse.ts`'s and `keys.ts`'s answers as JSON; `parseUnits`, `parseConditional`, `checkOpeningHours`, `openingHoursState`, `profileLaneWidths`) | `crates/lane_engine_web/` (wasm-bindgen) |
 | The renderer's shaders, in WGSL; checked and translated to GLSL for WebGL2 by naga when the engine is built, into `pkg/shaders.js` | `shaders/`, `crates/lane_shaders/` |
 | The worker that runs it, built as `dist/lane_engine_worker.js`; kept out of `modules/`, which iD's file fetcher bundles whole into `lanes.js` | `worker.ts` |
 | Rust's version, the WebAssembly target, the crates' versions | `rust-toolchain.toml`, `Cargo.toml`, `Cargo.lock` |
 | Built and git-ignored: the glue and its types, and Rust's output (the `.wasm`, without its function names, is copied to `dist/lane_engine_bg.wasm`) | `pkg/`, `target/` |
 
-Its tests in the page's language are in `test/spec/lanes/engine/` (they load `engine/pkg/`; `tags.ts` checks the engine reads tags as `model/parse.ts` does, on `test/spec/lanes/fixtures/tags/lanes.json`, which the Rust tests read too, as they do the wiki's examples in `units.json`, `conditional.json` and `hours.json`, osm2lanes' cases in `fixtures/osm2lanes/` and the yardstick's data); the setup for building it is
+Its tests in the page's language are in `test/spec/lanes/engine/` (they load `engine/pkg/`; `tags.ts` checks the engine reads tags as `model/parse.ts` does, on `test/spec/lanes/fixtures/tags/lanes.json`, which the Rust tests read too, as they do the wiki's examples in `units.json`, `conditional.json` and `hours.json`, osm2lanes' cases in `fixtures/osm2lanes/` and the yardstick's data; `roads.ts` checks every road in the yardstick's data gets a smooth reference line that keeps to the road); the setup for building it is
 in `.github/actions/setup-engine/`, used by the **Check the rework** and deploy workflows. The speed harness is
 `scripts/speed_harness.js` (`npm run speed`, its own tests in `test/spec/lanes/speed.ts`); it keeps the data it fetches
 and its results in `test/speed/` (git-ignored).

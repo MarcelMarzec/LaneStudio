@@ -12,6 +12,9 @@
 pub mod batch;
 pub mod geo;
 pub mod json;
+pub mod network;
+pub mod reference;
+pub mod roads;
 pub mod store;
 pub mod tags;
 pub mod tiles;

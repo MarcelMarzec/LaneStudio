@@ -27,6 +27,8 @@ export type EngineReply =
         /** the engine's counts after the batch */
         nodes: number;
         ways: number;
+        /** lane roads chained from junction node to junction node, each with its reference line */
+        roads: number;
         /** how many ways the batch changed */
         dirty: number;
         /** the changed ways' lengths in metres, as the engine measures them, for batches of up to 50 ways */

@@ -65,9 +65,11 @@ scope.onmessage = event => {
         const dirty = engine.takeDirty();
         // the tiles are kept up to date whether or not the lines are shown, so turning them on needs no catching up
         const changed = engine.updateTiles(dirty);
+        // the roads and their reference lines, rebuilt where the batch changed them
+        engine.updateRoads(dirty);
         const lengths = dirty.length <= 50 ? Array.from(dirty, (id): [number, number] => [id, engine.wayLength(id)]) : [];
         scope.postMessage({
-            kind: 'applied', seq, nodes: engine.nodeCount(), ways: engine.wayCount(), dirty: dirty.length, lengths,
+            kind: 'applied', seq, nodes: engine.nodeCount(), ways: engine.wayCount(), roads: engine.roadCount(), dirty: dirty.length, lengths,
             engineMs: performance.now() - start
         });
         if (linesOn && changed.length) sendTiles(engine, changed, seq);

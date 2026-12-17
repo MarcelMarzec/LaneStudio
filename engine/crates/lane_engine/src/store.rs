@@ -57,6 +57,11 @@ impl Store {
         self.nodes.get(&id)
     }
 
+    /// Every way, in no particular order
+    pub fn ways(&self) -> impl Iterator<Item = (Id, &Way)> {
+        self.ways.iter().map(|(id, way)| (*id, way))
+    }
+
     pub fn way(&self, id: Id) -> Option<&Way> {
         self.ways.get(&id)
     }

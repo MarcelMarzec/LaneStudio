@@ -3,6 +3,7 @@
 
 use lane_engine::batch::decode_tags;
 use lane_engine::json::Json;
+use lane_engine::roads::Roads;
 use lane_engine::tags::keys::{Key, parse_lane_tag_key};
 use lane_engine::tags::lanes::{DriveSide, parse_lanes};
 use lane_engine::tags::lists::{split_lanes, split_list};
@@ -17,6 +18,7 @@ use wasm_bindgen::prelude::*;
 pub struct Engine {
     store: Store,
     tiles: TileIndex,
+    roads: Roads,
 }
 
 #[wasm_bindgen]
@@ -70,6 +72,37 @@ impl Engine {
             .into_iter()
             .map(f64::from)
             .collect()
+    }
+
+    /// Rebuilds the roads after a batch, with the ways it changed (from [`Engine::take_dirty`]), and the reference
+    /// lines of those that are new or edited; returns how many roads were rebuilt
+    #[wasm_bindgen(js_name = updateRoads)]
+    pub fn update_roads(&mut self, ways: &[f64]) -> u32 {
+        let ways: Vec<Id> = ways.iter().map(|&id| id as Id).collect();
+        let changes = self.roads.update(&self.store, &ways);
+        (changes.added.len() + changes.reshaped.len()) as u32
+    }
+
+    /// How many roads the engine has: lane roads chained from junction node to junction node
+    #[wasm_bindgen(js_name = roadCount)]
+    pub fn road_count(&self) -> u32 {
+        self.roads.count() as u32
+    }
+
+    /// Every road in brief, as JSON: its id, ways, nodes, widths and its reference line's tightest arc, greatest
+    /// turn and distance from the nodes, for tests and the yardstick
+    #[wasm_bindgen(js_name = roadsSummary)]
+    pub fn roads_summary(&self) -> String {
+        self.roads.summary_json().to_string()
+    }
+
+    /// A road's shape in full, as JSON: its nodes and reference line in metres from its first node, and its widths;
+    /// `null` for a road the engine doesn't have
+    #[wasm_bindgen(js_name = roadShape)]
+    pub fn road_shape(&self, id: u32) -> String {
+        self.roads
+            .shape(id)
+            .map_or_else(|| "null".to_owned(), |s| s.to_json().to_string())
     }
 
     /// Every tile with ways in it

@@ -23,7 +23,7 @@ The `lanes.js` (or `lanes.min.js`) bundle defines `LaneStudio` and `iD`. `lanes.
 | `options.locatorOverlay` | A tile URL (`{zoom}`, `{x}`, `{y}`) for roads shown below zoom 16, in place of iD's Locator Overlay (Mapbox doesn't serve it to Lane Studio); `options.locatorOverlayCredit` credits it |
 | `options.reportUrl` | Where the Report pane posts reports (`LanesWebsite/report.php`, [Reports](develop/Reports.md)). Default: `/report` on lanestudio.marcelmarzec.com, none elsewhere, where the pane opens GitHub's issue form filled in instead; `null` for none |
 | `LaneStudio.version` | The version in the footer and in `created_by=LaneStudio <version>` |
-| `LaneStudio.engine.stats()` | The rework's engine: whether it loaded (or why not), the nodes and ways it holds, and how long the last and slowest edits took to reach it and come back; under `canvas`, the GPU canvas's backend, tiles, segments and frame times; `null` before Lane Studio starts |
+| `LaneStudio.engine.stats()` | The rework's engine: whether it loaded (or why not), the nodes, ways and roads it holds, and how long the last and slowest edits took to reach it and come back; under `canvas`, the GPU canvas's backend, tiles, segments and frame times; `null` before Lane Studio starts |
 | `LaneStudio.engine.lines(on, gpu)` | Shows or hides the engine's lines on the GPU canvas (`gpu`: `'webgpu'` or `'webgl2'` to pick one); resolves with the canvas's stats |
 
 Serve `land.html` next to the page (logins return to it). `dist/` also holds the engine's worker,

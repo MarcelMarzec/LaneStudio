@@ -38,6 +38,8 @@ export interface LaneEngineStats {
     /** the nodes and ways the engine has */
     nodes: number;
     ways: number;
+    /** the roads the engine has built: lane roads chained from junction node to junction node */
+    roads: number;
     /** batches the engine has applied */
     batches: number;
     /** milliseconds from an edit in iD to the engine's answer: the last edit's, and the slowest (both include the
@@ -69,7 +71,7 @@ function allIds(graph: coreGraph): string[] {
 /** Starts the engine's worker and keeps it in step with iD's history */
 export function laneEngine(context: coreContext) {
     const stats: LaneEngineStats = {
-        ready: false, version: null, nodes: 0, ways: 0, batches: 0, lastEditMs: null, slowestEditMs: null,
+        ready: false, version: null, nodes: 0, ways: 0, roads: 0, batches: 0, lastEditMs: null, slowestEditMs: null,
         lastEngineMs: null, lastLengths: {}, error: null
     };
     current = stats;
@@ -104,7 +106,7 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'applied') {
             const batch = sent.get(reply.seq);
             sent.delete(reply.seq);
-            Object.assign(stats, { nodes: reply.nodes, ways: reply.ways, batches: stats.batches + 1, lastEngineMs: reply.engineMs });
+            Object.assign(stats, { nodes: reply.nodes, ways: reply.ways, roads: reply.roads, batches: stats.batches + 1, lastEngineMs: reply.engineMs });
             stats.lastLengths = Object.fromEntries(reply.lengths.map(([id, metres]) => [`w${id}`, Math.round(metres * 100) / 100]));
             if (batch?.edit) {
                 stats.lastEditMs = performance.now() - batch.time;

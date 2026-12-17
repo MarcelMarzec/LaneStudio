@@ -153,6 +153,17 @@ by the wiki's rules, once, for everything after it.
   is left out to keep the download small.
 - **Region profiles** (`profile.rs`, data in `engine/data/profiles/`): the UK's lane widths, the same as today's.
 
+**Network and roads** (phase 2) come next, rebuilt after each batch for the roads it changed:
+
+- **Roads from junction node to junction node** (`network.rs`): lane roads (`core/roads.ts`'s list) are chained
+  through every node where only two road ends meet, whatever their tags, so a change of lanes along a road is a lane
+  section of one road (step 2c), not a join. A road keeps its id while its ways are unchanged.
+- **A reference line per road** (`reference.rs`, `roads.rs`): the road's nodes in metres, each corner rounded by an
+  arc of half the road's width (its `width` tag, or its lanes times the profile's lane width), drawn as chords turning
+  at most 2°. Corners too close for their arcs are merged, as long as the line stays within half the road's width of
+  every node; where it wouldn't, their arcs are made tighter instead. Where a road turns back on itself (over 120°,
+  as carriageways joined at a tip do) the corner is kept.
+
 `LaneStudio.engine.stats()` gives the counts and timings: an edit reaches the engine and comes back in under 1 ms
 (phase 0's gate: under 10 ms), and is on screen in a few milliseconds. The speed harness (`npm run speed`) times a
 redraw after a pan at five places and three zooms, and fails a commit more than 10% slower than the one before.
