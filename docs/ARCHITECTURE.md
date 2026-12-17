@@ -190,6 +190,12 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   the ways inside it, to the exit's way, listing every lane into that exit, or the change to the relation there is. A
   U-turn, a banned turn or an exit the roads don't lead to is refused, with why. `actions/connect_on_model.ts` writes
   the answer as one iD action, splitting a way that runs on through the junction, so one undo takes it back.
+- **Section roundabout** (step 3e, `actions/section_roundabout.ts`): splits a roundabout's ring (one closed way or
+  several) where its arms join, or at its exits only, in one iD action. Each section keeps the ring's tags. Relations
+  through it are kept right: a route gets the sections it travels, in travel order, found from its members either
+  side of the ring (every section, flagged, when that can't be told); a `from`, `via` or `to` on the ring (turn
+  restrictions, connectivity, destination signs) becomes the section at the via, or the sections between; other
+  relations get every section. `sectionRoundaboutPlan` works it all out first, without changing anything, to show.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

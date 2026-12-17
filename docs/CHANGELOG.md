@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r19
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's Section roundabout (plan step 3e, second part) splits a ring at its arms or exits in one undo: routes get the sections travelled, from/via/to restrictions move to the sections at the via, other relations get every section
+
 # 26.12.17r18
 ##### 2026-Dec-17
 

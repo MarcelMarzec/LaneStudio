@@ -8,7 +8,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | --- | --- |
 | Entry point and boot | `index.ts`, `core/boot.ts`, `lanes.html` |
 | Lane model: parse, edit and write `*:lanes` tags; lane types; markings; connectivity; street features and the centre line; street parking (`parking.ts`); access keys, their hierarchy and values (`access.ts`); active traffic management | `model/` |
-| Actions (lanes, markings, signs, copy, connect; on the rework, connect on the engine's model: `connect_on_model.ts`), each one undo step | `actions/` |
+| Actions (lanes, markings, signs, copy, connect; on the rework, connect on the engine's model: `connect_on_model.ts`, and Section roundabout: `section_roundabout.ts`), each one undo step | `actions/` |
 | State: selected lanes, tools, keyboard, settings, roadside detection, what's new, links; fields, a preset for every road marking (`markingPresets`) and for the other features iD has none for (`featurePresets`) added to iD's presets (`preset_fields.ts`) | `core/` |
 | Geometry in metres: lane layout, roads and junctions, street features (crossings, UK crossings, tactile paving, advanced stop lines, multipolygon areas), road markings, symbols along lanes, parking, parking spaces, railways, water, building work, signs, routing | `geometry/` |
 | Look-ahead corridor, roundabouts | `osm/` |
