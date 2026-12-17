@@ -299,13 +299,22 @@ export async function laneEngineCompare(on: boolean): Promise<void> {
         });
         map.appendChild(handle);
         divider = handle;
-        move(0.5);
+        move(visibleMiddle(context, map));
     }
     schedule();
     if (!on) applyCompare(context, context.map().dimensions()[0]);
 }
 
 export const laneEngineComparing = () => compareAt !== null;
+
+/** the middle of the map left uncovered by an open pane (the Why pane, say), as a share of the map's width */
+function visibleMiddle(context: coreContext, map: HTMLElement): number {
+    const box = map.getBoundingClientRect();
+    if (!box.width) return 0.5;
+    const pane = context.container().select<HTMLElement>('.map-pane.shown').node()?.getBoundingClientRect();
+    const right = pane && pane.width && pane.left > box.left ? Math.min(box.right, pane.left) : box.right;
+    return (right - box.left) / 2 / box.width;
+}
 
 /** The lane under a point of the map (CSS pixels from its top left), as the lane layer last drew it */
 export function laneEnginePick(x: number, y: number): PickedLane | null {

@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r8
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The yardstick reports the rework's new engine against today's drawing by junction type (the phase 2 gate): fewer failures on checks 1 to 3 overall, and on check 3 (smooth joins) at every type, with lane edges measured at the join itself
+* The Why pane says "1 lane", not "1 lanes", and Compare starts its divider in the middle of the map the open pane leaves uncovered
+
 # 26.12.17r7
 ##### 2026-Dec-17
 

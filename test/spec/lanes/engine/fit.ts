@@ -55,6 +55,7 @@ describe('the engine\'s lane fit', () => {
         expect(units[1], summary).toBeGreaterThan(20000);
         expect(failed[1], summary).toBeLessThanOrEqual(55);
         expect(failed[2], summary).toBeLessThanOrEqual(6);
+        expect(failed[3], summary).toBeLessThanOrEqual(80);
         expect(units[11], summary).toBeGreaterThan(300);
         expect(failed[11], summary).toBeLessThanOrEqual(4);
         expect(lanes).toBeGreaterThan(20000);

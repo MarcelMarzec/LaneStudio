@@ -79,18 +79,23 @@ pub fn lane_why(store: &Store, roads: &Roads, way: Id, lane: LaneRef) -> Option<
 
     // how many lanes
     let count = layout.refs.len();
+    let count = if count == 1 {
+        "1 lane".to_string()
+    } else {
+        format!("{count} lanes")
+    };
     let count_keys = present(tags, &["lanes", "lanes:forward", "lanes:backward", "lanes:both_ways"]);
     out.push(match layout.model.count_source {
-        CountSource::Tagged => Reason::new("lanes", format!("{count} lanes, as tagged"), count_keys, false),
+        CountSource::Tagged => Reason::new("lanes", format!("{count}, as tagged"), count_keys, false),
         CountSource::Inferred => Reason::new(
             "lanes",
-            format!("{count} lanes, worked out from the way's other lane tags"),
+            format!("{count}, worked out from the way's other lane tags"),
             count_keys,
             false,
         ),
         CountSource::Assumed => Reason::new(
             "lanes",
-            format!("{count} lanes, assumed for highway={highway}: no lanes tag"),
+            format!("{count}, assumed for highway={highway}: no lanes tag"),
             None,
             true,
         ),

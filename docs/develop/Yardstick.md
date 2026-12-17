@@ -72,6 +72,7 @@ memory in use, goes to `test/yardstick/out/progress.txt` as it runs.
 | Junction regions | The nodes the drawing makes one junction, against hand-checked labels (`regions.json`), as the share of nodes in both |
 | Speed | Time to draw each junction (in Node, so slower than a browser), and frame time from the speed harness ([Running locally](Running-Locally.md#speed)) |
 | Tag coverage | Keys and tags drawn per wiki group ([Tag coverage](../TAGS.md)); the rework may not draw fewer than main in any group |
+| The new engine against today | With the engine built (`npm run build:engine`), checks 1–3 and placement for the engine's roads beside today's, per hundred, by junction type: the phase 2 gate. Both are measured alike: roads and their joins only (the engine draws no junctions until phase 3), check 3 at the join itself (`AT_THE_JOIN`), as the engine's lines curve round a bend there. `YARDSTICK_ENGINE=off` leaves it out |
 
 ### Region labels
 

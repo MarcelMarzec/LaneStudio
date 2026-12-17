@@ -162,7 +162,8 @@ function endGap(road: DrawnRoad, atEnd: boolean, surface: Vec[][]): { gap: numbe
     return { gap, at };
 }
 
-export function noGaps(drawing: Drawing, radius: number): CheckResult {
+/** `junctions`: false to leave out the part between a road and its junction (the engine draws no junctions in phase 2) */
+export function noGaps(drawing: Drawing, radius: number, junctions = true): CheckResult {
     const tally = new Tally(2);
     // between two roads meeting end to end: the narrower end lies wholly on the other road (a road widening or
     // narrowing at a join steps out, which is no gap)
@@ -176,7 +177,7 @@ export function noGaps(drawing: Drawing, radius: number): CheckResult {
     // between a road and its junction: the road's end lies on the junction's surface (its polygons, or the roads
     // meeting there, where a road runs on through it)
     const regionOf = regions(drawing);
-    for (const junction of drawing.junctions) {
+    for (const junction of junctions ? drawing.junctions : []) {
         if (!junctionNear(drawing, junction.nodes, radius)) continue;
         const here = drawing.roads.filter(r => r.inJunction || regionOf.get(r.from) === junction.id || regionOf.get(r.to) === junction.id);
         for (const road of here) {
@@ -195,9 +196,13 @@ export function noGaps(drawing: Drawing, radius: number): CheckResult {
 
 /* ---------- 3. no kinks across joins ---------- */
 
+/** check 3 measured at the join itself: the lines' first pieces either side, however short */
+export const AT_THE_JOIN = 1e-6;
+
 /**
- * `reach`: how far either side of the join the lines' directions are taken, 2 m for today's mitred corners; the
- * engine's lines are curves, whose inner edges turn faster than their middle, so it is measured at the join itself
+ * `reach`: how far either side of the join the lines' directions are taken, 2 m for today's mitred corners. The
+ * engine's lines curve round a bend at a join, and an inner edge turns faster than the middle, so over any reach its
+ * direction drifts from the middle's on a perfectly smooth curve: it is measured `AT_THE_JOIN`.
  */
 export function smoothJoins(drawing: Drawing, radius: number, reach = 2): CheckResult {
     const tally = new Tally(3);

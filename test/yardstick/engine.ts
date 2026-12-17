@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { laneDriveSide } from '../../modules/lanes/core/drive_side';
 import { encodeBatch } from '../../modules/lanes/engine/encode';
 import { parseTurn } from '../../modules/lanes/model/values';
-import { noGaps, simpleLanes, smoothJoins, type CheckResult } from './checks';
+import { AT_THE_JOIN, noGaps, simpleLanes, smoothJoins, type CheckResult } from './checks';
 import type { Drawing, DrawnRoad, Travel } from './drawing';
 import { metresFrom } from './drawing';
 
@@ -101,5 +101,5 @@ export function engineChecks(drawing: Drawing, sections: EngineSection[], radius
             }
         }
     });
-    return [simpleLanes(drawing, radius), noGaps(drawing, radius), smoothJoins(drawing, radius, 0.01), placement];
+    return [simpleLanes(drawing, radius), noGaps(drawing, radius), smoothJoins(drawing, radius, AT_THE_JOIN), placement];
 }
