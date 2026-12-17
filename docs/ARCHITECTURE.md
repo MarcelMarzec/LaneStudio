@@ -179,7 +179,10 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   each junction from an approach lane to an exit lane as the movements pair them. Its checks: an arrow that points to
   no road the lane can take, a lane that leads nowhere at a junction or that nothing leads into, and a connectivity
   relation the junction can't follow; lanes used both ways, roads inside a junction and ends at a dead end or the edge
-  of the data are left out (`laneGraph`).
+  of the data are left out (`laneGraph`). The worker works them out once edits stop for a second (`checks`, never
+  in an edit's own round trip), and Issues' **Lane graph** rule (`validations/lane_graph.ts`) shows them; iD's
+  validator reruns the rule on the features whose checks changed (`revalidateRule`, added to iD's validator for it).
+  Relations reach the worker with the nodes and ways, so it knows the restrictions and connectivity.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

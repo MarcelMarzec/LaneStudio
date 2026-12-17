@@ -14,7 +14,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Look-ahead corridor, roundabouts | `osm/` |
 | Map drawing and click targets | `svg/` |
 | Sidebar sections; road fields in iD's Fields (`road_fields.ts`); the way line on the lanes strip and the placement field's picks (`placement.ts`); shared field parts (`lane_fields.ts`); i button topics (`field_info.ts`); parking (`parking_fields.ts`) and cycle lane (`cycleway_fields.ts`) details; the + menu (`roadside_menu.ts`); iD's Allowed Access field as Lane Studio draws it (`access_field.ts`); the field filter (`field_filter.ts`); panes (settings, Map key `pane_key.ts`, Report `pane_report.ts`, the rework's Why `pane_why.ts`); Lanes › Place on the map (`place_on_map.ts`); welcome screen, what's new, walkthrough (`intro.ts`), help pages (`help.ts`), logo, speed roundels | `ui/` |
-| Lane tags rule | `validations/` |
+| Lane tags rule; the Lane graph rule, showing the engine's lane graph checks (rework) | `validations/` |
 | The rework's engine as the page sees it: iD's nodes and ways sent to its worker with every edit (`bridge.ts`), in batches (`encode.ts`, `protocol.ts`); the GPU canvas (`canvas.ts`) with its WebGPU (`webgpu.ts`) and WebGL2 (`webgl2.ts`) renderers and what they share: zoom tiers, the tile cache and picking (`gpu.ts`) | `engine/` |
 | Version | `version.ts` |
 
@@ -85,7 +85,7 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `uiVersionSetProduct()`, the footer's version | `modules/ui/version.js` | iD's version |
 | `uiIntroSetChapters()`, the walkthrough's chapters; `uiIntro(context, { chapter })` starts at one | `modules/ui/intro/intro.js` | iD's chapters, from the first |
 | `uiPaneHelpAddDocs()`, help pages before iD's | `modules/ui/panes/help.js` | none |
-| `coreValidatorAddRule()`, extra validation rules | `modules/core/validator.js` | none |
+| `coreValidatorAddRule()`, extra validation rules; `validator.revalidateRule(type, ids)`, a rule rerun on some features when its answers arrive later (the engine's lane graph checks) | `modules/core/validator.js` | none |
 | `svgVerticesSetImportance()`, which vertices are drawn unselected | `modules/svg/vertices.js` | iD's choice |
 | A second esbuild entry, CSS bundle and strings file | `config/`, `scripts/` | iD unchanged |
 | `fas-tools` always in the icon sprite, for report pins | `scripts/build_data.js` | iD's icons |

@@ -13,7 +13,26 @@ export type EngineRequest =
     | { kind: 'layer'; layer: EngineLayer | null }
     | { kind: 'tiles'; keys: number[] }
     /** why a lane is drawn as it is (`ref` as `forward:0`) */
-    | { kind: 'why'; id: number; way: number; ref: string };
+    | { kind: 'why'; id: number; way: number; ref: string }
+    /** what the lane graph's checks find (engine/crates/lane_engine/src/graph.rs) */
+    | { kind: 'checks' };
+
+/**
+ * one thing the lane graph shows is wrong: an arrow pointing to no road (`arrow_nowhere`), a lane leading nowhere at a
+ * junction (`lane_nowhere`) or that nothing leads into (`lane_from_nowhere`), or a connectivity relation the junction
+ * can't follow (`connectivity_syntax`, `connectivity_from_lane`, `connectivity_to_lane`, `connectivity_banned`)
+ */
+export interface LaneGraphCheck {
+    code: string;
+    /** the lane's way, its direction (`forward`, `backward`, `both_ways`) and place from the left */
+    way?: number;
+    direction?: string;
+    index?: number;
+    /** the junction node */
+    node?: number;
+    arrow?: string;
+    relation?: number;
+}
 
 /** one reason a lane is drawn as it is (engine/crates/lane_engine/src/why.rs) */
 export interface LaneReason {
@@ -69,4 +88,5 @@ export type EngineReply =
     /** tiles of the layer shown that changed: all of them when it is turned on, and those asked for again */
     | { kind: 'tiles'; seq?: number; tiles: EngineTile[]; meshMs: number }
     | { kind: 'why'; id: number; reasons: LaneReason[] | null }
+    | { kind: 'checks'; checks: LaneGraphCheck[]; ms: number }
     | { kind: 'error'; seq?: number; message: string };

@@ -43,7 +43,7 @@ en:
       connectivity: "Connectivity draws lane connections through junctions: blue where Lane Studio works them out, orange where a relation declares them. Click a lane, then the lanes it leads into."
       key: "The Map key (G) explains every colour, line and symbol on the map."
       settings: "The Lane Studio pane (P) holds the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes."
-      checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends and more."
+      checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends, lanes that lead nowhere at junctions and more."
     report:
       title: Reporting
       button: "Something drawn or routed wrongly? The Report pane (K), the flag at the top, sends it to Lane Studio's developer."
@@ -1038,6 +1038,22 @@ en:
     construction_service_reference: "On highway=construction, construction=* is the road's highway=* value once built. A drive-through, parking aisle, driveway or alley is highway=service with service=*: construction=service + service=drive-through."
     fix_construction_service: "Tag it construction=service + service={service}"
     connectivity_lanes_reference: "Lanes are counted from 1 at the driver's left among the lanes travelling the relation's way, from the lanes tags of the road. A road without lanes tags has lane 1."
+  lane_graph:
+    title: Lane graph
+    tip: Find lanes that can't be driven at junctions, arrows that point to no road and connectivity relations a junction can't follow
+    lane_ref:
+      oneway: "{n}"
+      forward: "{n} (forward)"
+      backward: "{n} (backward)"
+      both_ways: "{n} (both ways)"
+    arrow_nowhere: "Lane {lane} of {feature} has a {arrow} arrow, but no road it can take leaves the junction that way."
+    arrow_nowhere_reference: "Check the lane's turn:lanes arrows against the roads at the junction, its one-way roads and its turn restrictions."
+    lane_nowhere: "Lane {lane} of {feature} leads nowhere at the junction: no turn or lane change goes on from it."
+    lane_nowhere_reference: "Give the lane an arrow to a road it can take, or check the junction's one-way roads and turn restrictions."
+    lane_from_nowhere: "Nothing leads into lane {lane} of {feature} at the junction."
+    lane_from_nowhere_reference: "Check the arrows of the lanes arriving at the junction, its one-way roads and its turn restrictions."
+    connectivity_banned: "{feature} leads lanes into a turn that can't be made."
+    connectivity_banned_reference: "A turn restriction bans the turn from its from way to its to way, or the to way is one-way towards the junction. Check the relation's members and the turn restrictions at its via."
 
   settings:
     title: Lane Studio

@@ -28,6 +28,21 @@ is certain.
 
 The dead end and merge checks need the roads around, so they run only where the map data at the road's ends is loaded.
 
+## Lane graph (the new engine, on the rework branch)
+
+The **Lane graph** rule shows what the new engine's lane graph finds: every lane linked to the next along its road,
+into its neighbours, and across each junction. It is worked out a moment after you stop editing.
+
+| Check | What to look at |
+| --- | --- |
+| A lane's arrow points to no road it can take at the junction | Its [`turn:lanes`](https://wiki.openstreetmap.org/wiki/Key:turn) arrows, the junction's one-way roads and [turn restrictions](https://wiki.openstreetmap.org/wiki/Relation:restriction) |
+| A lane leads nowhere at a junction: no turn or lane change goes on from it | The same |
+| Nothing leads into a lane at a junction | The arrows of the lanes arriving there |
+| A `type=connectivity` relation leads lanes into a turn that can't be made | Its `to` way, and the restrictions and one-way roads at its via |
+
+Lanes used both ways, roads inside a junction, and lanes ending at a dead end or the edge of the loaded data are not
+checked.
+
 More on lane connections: [Connectivity](Connectivity.md).
 
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Relation:connectivity](https://wiki.openstreetmap.org/wiki/Relation:connectivity).

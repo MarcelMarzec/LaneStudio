@@ -7,7 +7,7 @@
  * what they draw, and any tile the canvas asks for again.
  */
 import init, { Engine, engineVersion, tileOrigin } from './pkg/lane_engine.js';
-import type { EngineLayer, EngineReply, EngineRequest, EngineTile, LaneTier } from '../modules/lanes/engine/protocol';
+import type { EngineLayer, EngineReply, EngineRequest, EngineTile, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
 
 const scope = globalThis as unknown as {
@@ -90,6 +90,12 @@ scope.onmessage = event => {
         if (request.kind === 'why') {
             const [direction, index] = request.ref.split(':');
             scope.postMessage({ kind: 'why', id: request.id, reasons: JSON.parse(engine.laneWhy(request.way, direction, Number(index))) });
+            return;
+        }
+        if (request.kind === 'checks') {
+            const start = performance.now();
+            const graph = JSON.parse(engine.laneGraph()) as { checks: LaneGraphCheck[] };
+            scope.postMessage({ kind: 'checks', checks: graph.checks, ms: performance.now() - start });
             return;
         }
         const { seq, batch } = request;

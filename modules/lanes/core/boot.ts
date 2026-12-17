@@ -25,6 +25,7 @@ import { laneStudioLaneHash } from './lane_hash';
 import { svgLanes } from '../svg/lanes';
 import { vertexImportance } from '../svg/vertices';
 import { validationLaneTags } from '../validations/lane_tags';
+import { validationLaneGraph } from '../validations/lane_graph';
 import { uiSectionLanes } from '../ui/section_lanes';
 import { laneStudioCrossingSignals, laneStudioPresetFields } from './preset_fields';
 import { laneStudioFieldFilter } from '../ui/field_filter';
@@ -43,7 +44,7 @@ import { uiLaneStudioLogo } from '../ui/logo';
 import { laneStudioWhatsNew } from '../ui/whats_new';
 import { laneSettings, laneSettingsKeys } from './lane_settings';
 import { laneStudioZoomedOutMap } from './zoomed_out_map';
-import { laneEngine } from '../engine/bridge';
+import { laneEngine, laneEngineOnChecks } from '../engine/bridge';
 import { laneEngineCanvas } from '../engine/canvas';
 import { laneStudioRepository, laneStudioVersion } from '../version';
 
@@ -81,6 +82,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // the lane tags rule runs with iD's own validation rules
     coreValidatorAddRule(validationLaneTags);
+    // and the engine's lane graph checks (step 3d of the rework), which arrive from its worker after an edit
+    coreValidatorAddRule(validationLaneGraph);
 
     const context = coreContext.call({})
         .assetPath(options.assetPath ?? 'dist/')
@@ -148,7 +151,10 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // (merged as soon as strings load, before iD's UI first renders)
     localizer.ensureLoaded().then(() => {
         localizer.mergeStrings('general', 'en', {
-            issues: { lane_tags: { title: t('_lanes.validation.title'), tip: t('_lanes.validation.tip') } }
+            issues: {
+                lane_tags: { title: t('_lanes.validation.title'), tip: t('_lanes.validation.tip') },
+                lane_graph: { title: t('_lanes.lane_graph.title'), tip: t('_lanes.lane_graph.tip') }
+            }
         });
     }).catch(() => { /* without strings the rule still runs, unnamed */ });
 
@@ -187,6 +193,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // the new engine (the rework): a copy of the map's nodes and ways in a worker, updated with every edit, a GPU
     // canvas that can draw it (`#engine=lines` or `lanes`), and Lanes › Place's handle over its lanes
     laneEngine(context);
+    laneEngineOnChecks(ids => context.validator().revalidateRule?.('lane_graph', ids));
     laneEngineCanvas(context);
     uiPlaceOnMap(context);
 

@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r17
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's lane checks in Issues (plan step 3d done, on the rework branch only): a new **Lane graph** rule shows lanes whose arrow points to no road at a junction, lanes that lead nowhere there or that nothing leads into, and connectivity relations into a turn that can't be made, worked out by the new engine a moment after you stop editing. Relations now reach the engine with the map's nodes and ways
+
 # 26.12.17r16
 ##### 2026-Dec-17
 

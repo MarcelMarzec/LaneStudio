@@ -5,7 +5,9 @@
  *
  * Phase 0 of the rework: the engine only keeps the copy and reports what changed. `LaneStudio.engine.stats()` shows
  * its counts and how long an edit takes to reach the engine and come back. The canvas (canvas.ts) can draw the
- * engine's lines, which come back from the worker tile by tile through `laneEngineConnection()`.
+ * engine's lines, which come back from the worker tile by tile through `laneEngineConnection()`. Relations go too, for
+ * junctions' turn restrictions and connectivity. Once changes stop for a moment, the lane graph's checks are asked
+ * for (step 3d), for the Lane graph rule in Issues (validations/lane_graph.ts).
  */
 import type { coreContext } from '../../core/context';
 import type { coreDifference } from '../../core/difference';
@@ -15,7 +17,7 @@ import { laneStudioVersion } from '../version';
 import * as countryCoder from '@rapideditor/country-coder';
 
 import { batchBuffers, encodeBatch } from './encode';
-import type { EngineReply, EngineRequest, LaneReason } from './protocol';
+import type { EngineReply, EngineRequest, LaneGraphCheck, LaneReason } from './protocol';
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -47,6 +49,33 @@ export function laneEngineWhy(way: string, ref: string): Promise<LaneReason[] | 
     });
 }
 
+/** How long after the last change the lane graph's checks are asked for, so editing never waits on them */
+const CHECKS_DELAY_MS = 1000;
+
+// the lane graph's checks (step 3d), by the feature each is on: a way (`w1`) or a relation (`r1`)
+let checksById = new Map<string, LaneGraphCheck[]>();
+let checksListener: ((ids: string[]) => void) | null = null;
+
+/** The lane graph's checks on a feature, as the engine last found them */
+export const laneEngineChecks = (id: string): LaneGraphCheck[] => checksById.get(id) ?? [];
+
+/** Keeps the lane graph's checks the worker found, and tells the listener which features' checks may have changed */
+export function laneEngineReceiveChecks(checks: LaneGraphCheck[]) {
+    const next = new Map<string, LaneGraphCheck[]>();
+    for (const check of checks) {
+        const id = check.relation !== undefined ? `r${check.relation}` : `w${check.way}`;
+        next.set(id, [...(next.get(id) ?? []), check]);
+    }
+    const ids = [...new Set([...checksById.keys(), ...next.keys()])];
+    checksById = next;
+    checksListener?.(ids);
+}
+
+/** Calls `listener` with the features whose checks may have changed (before and after) each time new ones arrive */
+export function laneEngineOnChecks(listener: ((ids: string[]) => void) | null) {
+    checksListener = listener;
+}
+
 export interface LaneEngineStats {
     /** the engine has loaded */
     ready: boolean;
@@ -65,6 +94,9 @@ export interface LaneEngineStats {
     slowestEditMs: number | null;
     /** milliseconds the engine itself took over the last batch, in its worker */
     lastEngineMs: number | null;
+    /** milliseconds the lane graph's checks last took, and how many they found */
+    checksMs: number | null;
+    checks: number;
     /** the ways the last batch changed, with their lengths in metres as the engine measured them */
     lastLengths: Record<string, number>;
     /** why the engine isn't running, if it isn't */
@@ -76,11 +108,11 @@ let current: LaneEngineStats | null = null;
 /** The engine's counts and timings, or null before Lane Studio starts it */
 export const laneEngineStats = (): LaneEngineStats | null => (current ? { ...current, lastLengths: { ...current.lastLengths } } : null);
 
-/** the ids of every node and way in iD's graph, base and edits alike */
+/** the ids of every node, way and relation in iD's graph, base and edits alike */
 function allIds(graph: coreGraph): string[] {
     const ids: string[] = [];
     for (const id in graph.entities) {
-        if ((id[0] === 'n' || id[0] === 'w') && graph.entities[id as keyof typeof graph.entities]) ids.push(id);
+        if ((id[0] === 'n' || id[0] === 'w' || id[0] === 'r') && graph.entities[id as keyof typeof graph.entities]) ids.push(id);
     }
     return ids;
 }
@@ -89,7 +121,7 @@ function allIds(graph: coreGraph): string[] {
 export function laneEngine(context: coreContext) {
     const stats: LaneEngineStats = {
         ready: false, version: null, nodes: 0, ways: 0, roads: 0, batches: 0, lastEditMs: null, slowestEditMs: null,
-        lastEngineMs: null, lastLengths: {}, error: null
+        lastEngineMs: null, checksMs: null, checks: 0, lastLengths: {}, error: null
     };
     current = stats;
 
@@ -115,6 +147,15 @@ export function laneEngine(context: coreContext) {
     const sent = new Map<number, { time: number; edit: boolean }>();
     let lastEdit = { seq: 0, time: 0 };
     connection = { send: request => worker.postMessage(request), onTiles: null };
+    // the lane graph's checks, asked for once changes have stopped coming for a moment
+    let checksTimer: ReturnType<typeof setTimeout> | null = null;
+    const askForChecks = () => {
+        if (checksTimer) clearTimeout(checksTimer);
+        checksTimer = setTimeout(() => {
+            checksTimer = null;
+            worker.postMessage({ kind: 'checks' } satisfies EngineRequest);
+        }, CHECKS_DELAY_MS);
+    };
     worker.onmessage = (event: MessageEvent<EngineReply>) => {
         const reply = event.data;
         if (reply.kind === 'ready') {
@@ -129,11 +170,15 @@ export function laneEngine(context: coreContext) {
                 stats.lastEditMs = performance.now() - batch.time;
                 stats.slowestEditMs = Math.max(stats.slowestEditMs ?? 0, stats.lastEditMs);
             }
+            askForChecks();
         } else if (reply.kind === 'tiles') {
             connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
         } else if (reply.kind === 'why') {
             asked.get(reply.id)?.(reply.reasons);
             asked.delete(reply.id);
+        } else if (reply.kind === 'checks') {
+            Object.assign(stats, { checksMs: reply.ms, checks: reply.checks.length });
+            laneEngineReceiveChecks(reply.checks);
         } else {
             fail(reply.message);
         }
@@ -185,7 +230,7 @@ export function laneEngine(context: coreContext) {
 
     const queue = (ids: Iterable<string>, isEdit: boolean) => {
         for (const id of ids) {
-            if (id[0] === 'n' || id[0] === 'w') pending.add(id);
+            if (id[0] === 'n' || id[0] === 'w' || id[0] === 'r') pending.add(id);
         }
         edit ||= isEdit;
         if (!scheduled) {
