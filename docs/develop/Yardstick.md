@@ -20,7 +20,7 @@ vitest with iD loaded, so it measures exactly what the editor draws today.
 
 | Group | Junctions | From |
 | --- | --- | --- |
-| `uk` | 300 | The rendering audit's places, and junctions sampled by type in 22 towns and cities and on 5 motorways |
+| `uk` | 301 | The rendering audit's places, Spilsby Road and Freiston Road in Boston (where connectors were drawn as hooks and loops), and junctions sampled by type in 22 towns and cities and on 5 motorways |
 | `eu` | 150 | The same in 17 cities of Ireland, France, Germany, the Netherlands, Belgium, Spain, Italy, Austria and Denmark (Meppel's turbo roundabout among them) |
 | `world` | 50 | Sampled in the United States, Canada, Australia and Japan |
 | Ground truth | Any | Junctions you have checked on the ground, from the Report pane |
@@ -40,7 +40,7 @@ npm run yardstick:junctions -- truth "<line>"     # adds Ground truth lines and 
 ```
 
 Fetching uses overpass.openstreetmap.fr, then maps.mail.ru (overpass-api.de refuses this project's address), a
-place's junctions in one query; all 500 take an hour or two. Measuring them all takes about two minutes.
+place's junctions in one query; all 501 take an hour or two. Measuring them all takes about two minutes.
 
 ## The ten checks
 
@@ -51,7 +51,7 @@ place's junctions in one query; all 500 take an hour or two. Measuring them all 
 | 3 | Lane edges run on smoothly across way joins: no kink over 2° beyond the ways' own bend |
 | 4 | Every lane arriving at a junction has a movement; every lane leaving is fed, or starts as an added lane |
 | 5 | Movements from one approach never cross |
-| 6 | Movements stay inside the surface, with turns a car can drive: none crosses itself, turns back on its heading (more than 100° from both its start and its end) or turns tighter than a 4 m radius |
+| 6 | Movements stay inside the surface, with turns a car can drive: none crosses itself, turns back on its heading (over any 15 m, heading more than 100° from both that stretch's start and its end) or turns tighter than a 4 m radius |
 | 7 | Stop and give-way lines are square to their approach within 5° and span only its lanes, measured where the line crosses its road |
 | 8 | No lane line or arrow inside a junction |
 | 9 | Every arrow has a movement, and every movement follows a drawn connector or lane |

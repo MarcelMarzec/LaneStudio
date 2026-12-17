@@ -93,6 +93,20 @@ pub struct Junction {
     pub nodes: Vec<Id>,
     pub arms: Vec<ArmEnd>,
     pub approaches: Vec<Approach>,
+    /// the roads inside the junction, each way they may be driven
+    pub links: Vec<Link>,
+}
+
+/// A road inside a junction, from one of its nodes to another, the way it may be driven
+#[derive(Clone, Debug, PartialEq)]
+pub struct Link {
+    pub way: Id,
+    pub from: Id,
+    pub to: Id,
+    /// its nodes from `from` to `to`
+    pub nodes: Vec<Id>,
+    /// a one-way road (its lanes lie either side of its line, not on one side of it)
+    pub one_way: bool,
 }
 
 impl Junction {
@@ -259,6 +273,7 @@ fn junction(
     // the roads inside the junction, the ways they may be driven; and the arms leaving it
     let mut links: HashMap<Id, Vec<Id>> = HashMap::new();
     let mut inner_ways: HashSet<Id> = HashSet::new();
+    let mut inner: Vec<Link> = vec![];
     let mut ends: Vec<ArmEnd> = vec![];
     for &node in nodes {
         for arm in arms.get(&node)? {
@@ -267,8 +282,16 @@ fn junction(
             let path_nodes = path.clone();
             if let Some(v) = to.filter(|v| inside.contains(v)) {
                 inner_ways.insert(arm.way);
-                if v != node && one_way(&way.tags).is_none_or(|along| along == arm.forward) {
+                let along = one_way(&way.tags);
+                if v != node && along.is_none_or(|along| along == arm.forward) {
                     links.entry(node).or_default().push(v);
+                    inner.push(Link {
+                        way: arm.way,
+                        from: node,
+                        to: v,
+                        nodes: path_nodes,
+                        one_way: along.is_some(),
+                    });
                 }
                 continue;
             }
@@ -323,6 +346,7 @@ fn junction(
         nodes: nodes.to_vec(),
         arms: ends,
         approaches: vec![],
+        links: inner,
     };
     for a in 0..junction.arms.len() {
         let arm = &junction.arms[a];

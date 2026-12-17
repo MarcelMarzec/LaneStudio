@@ -96,7 +96,7 @@ interface EngineJunction {
     nodes: number[];
     arms: { way: number; node: number; forward: boolean }[];
     mouths: number[];
-    surface: [number, number][];
+    surface: [number, number][][];
     stopLines: { arm: number; line: [number, number][] }[];
     connectors: { from: [number, number]; to: [number, number]; guessed: boolean; line: [number, number][] }[];
 }
@@ -122,7 +122,7 @@ function addJunctions(e: Engine, drawing: Drawing, m: (loc: number[]) => Vec) {
     };
     for (const j of JSON.parse(e.junctionGeometry()) as EngineJunction[]) {
         const id = `j${j.nodes[0]}`;
-        drawing.junctions.push({ id, nodes: j.nodes.map(n => `n${n}`), polygons: [j.surface.map(p => m(p))] });
+        drawing.junctions.push({ id, nodes: j.nodes.map(n => `n${n}`), polygons: j.surface.map(ring => ring.map(p => m(p))) });
         j.stopLines.forEach((stop, i) => drawing.stopLines.push({
             id: `${id}:stop${i}`, node: `n${j.arms[stop.arm].node}`, kind: 'stop', line: stop.line.map(p => m(p))
         }));

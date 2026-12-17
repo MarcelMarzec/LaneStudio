@@ -350,18 +350,25 @@ export function lineCrossesItself(line: Vec[]): Vec | null {
     return null;
 }
 
+/** how far along a line `turnsBack` looks for a hook, in metres */
+const HOOK_M = 15;
+
 /**
- * Where a line turns back on its heading, or null: heading more than 100° away from both its start and its end. A
- * turn that bends one way, even a U-turn, never heads more than 90° from both; a hook or a loop does.
+ * Where a line turns back on its heading, or null: over any stretch of it up to 15 m long, heading more than 100° away
+ * from both the stretch's start and its end. A turn that bends one way, even a U-turn, never heads more than 90° from
+ * both; a hook or a loop does. (Over a longer stretch a movement may rightly head every way, round a roundabout.)
  */
 export function turnsBack(line: Vec[]): Vec | null {
     const even = resample(line, 0.5);
-    if (even.length < 3) return null;
-    const [start, end] = [directionAt(line, false, 2), directionAt(line, true, 2)];
-    for (let i = 1; i < even.length; i++) {
-        const heading = sub(even[i], even[i - 1]);
-        if (len(heading) < 1e-6) continue;
-        if (Math.min(angleBetween(heading, start), angleBetween(heading, end)) > 100) return even[i];
+    const headings = even.slice(1).map((p, i) => sub(p, even[i])).filter(h => len(h) > 1e-6);
+    const span = HOOK_M / 0.5;
+    for (let i = 0; i < headings.length - 1; i++) {
+        const last = Math.min(headings.length - 1, i + span);
+        const [start, end] = [headings[i], headings[last]];
+        for (let k = i + 1; k < last; k++) {
+            if (Math.min(angleBetween(headings[k], start), angleBetween(headings[k], end)) > 100) return even[k + 1];
+        }
+        if (last === headings.length - 1) break;
     }
     return null;
 }

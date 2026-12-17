@@ -16,8 +16,10 @@
 //!
 //! Lanes across a road are spread evenly over its width, the way line as its middle; the fit's offsets come later.
 
+use std::collections::HashMap;
+
 use crate::geo::EARTH_RADIUS_M;
-use crate::movements::{ArmEnd, Junction};
+use crate::movements::{ArmEnd, Junction, Link};
 use crate::roads::way_width;
 use crate::store::{Id, Store};
 use crate::tags::lanes::DriveSide;
@@ -29,8 +31,12 @@ pub const KERB_RADIUS_M: f64 = 4.0;
 pub const MOUTH_SHARE: f64 = 0.45;
 /// How far along an arm another arm's kerbs are looked for, in metres
 const REACH_M: f64 = 80.0;
+/// How far a connector's guide may be straightened, in metres: jogs smaller than this are driven straight through
+const SIMPLIFY_M: f64 = 1.0;
 
 type P = [f64; 2];
+/// A mouth: its left and right kerb points looking out, its middle and the arm's direction there
+type Mouth = (P, P, P, P);
 
 fn sub(a: P, b: P) -> P {
     [a[0] - b[0], a[1] - b[1]]
@@ -49,6 +55,13 @@ fn length(a: P) -> f64 {
 }
 fn left(u: P) -> P {
     [-u[1], u[0]]
+}
+fn dot(a: P, b: P) -> f64 {
+    a[0] * b[0] + a[1] * b[1]
+}
+fn unit(a: P) -> P {
+    let l = length(a);
+    if l > 0.0 { mul(a, 1.0 / l) } else { [0.0, 0.0] }
 }
 
 /// Where rays `a + t·u` and `b + s·v` meet: (t, s), or `None` when they're parallel
@@ -77,7 +90,8 @@ pub struct Connector {
 pub struct Geometry {
     /// how far along each arm its mouth is from its node, in metres
     pub mouths: Vec<f64>,
-    pub surface: Vec<(f64, f64)>,
+    /// a polygon round each node of the junction where roads meet
+    pub surface: Vec<Vec<(f64, f64)>>,
     /// each approach's arm and its stop line, from its left end to its right, driving in
     pub stop_lines: Vec<(usize, [(f64, f64); 2])>,
     pub connectors: Vec<Connector>,
@@ -119,6 +133,22 @@ impl Shape {
         self.path.windows(2).map(|w| length(sub(w[1], w[0]))).sum()
     }
 
+    /// The middle of the arriving (or the leaving) lanes, as an offset from the way line, left positive looking out
+    fn middle(&self, arriving: bool) -> f64 {
+        let offsets: Vec<f64> = (0..self.slots.len())
+            .filter_map(|k| match self.slots[k] {
+                Slot::Arriving(_) if arriving => self.offset(self.slots[k]),
+                Slot::Leaving(_) if !arriving => self.offset(self.slots[k]),
+                _ => None,
+            })
+            .collect();
+        if offsets.is_empty() {
+            0.0
+        } else {
+            offsets.iter().sum::<f64>() / offsets.len() as f64
+        }
+    }
+
     /// The offset of a lane's middle from the way line, left positive looking out
     fn offset(&self, slot: Slot) -> Option<f64> {
         let k = self.slots.iter().position(|s| *s == slot)?;
@@ -146,86 +176,66 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
         .map(|arm| shape(store, arm, profile, &to_m))
         .collect::<Option<_>>()?;
 
-    // mouths: past every crossing of another arm's kerbs, and a corner
-    let n = shapes.len();
-    let mut mouths = vec![0.0; n];
-    for a in 0..n {
-        let sa = &shapes[a];
-        let kerbs_a = [
-            add(sa.node, mul(left(sa.out), sa.half)),
-            sub(sa.node, mul(left(sa.out), sa.half)),
-        ];
-        let mut reach: f64 = 0.0;
-        for (b, sb) in shapes.iter().enumerate() {
-            if b == a {
+    // each node of the junction on its own: the arms and the roads inside the junction leaving it (spokes), where
+    // each stops and the surface between them; a junction of one node is one piece
+    let mut spokes: Vec<Shape> = vec![];
+    let mut seen: Vec<(Id, Id, Id)> = vec![];
+    for link in &junction.links {
+        for reversed in [false, true] {
+            let mut nodes = link.nodes.clone();
+            if reversed {
+                nodes.reverse();
+            }
+            let (Some(&at), Some(&next)) = (nodes.first(), nodes.get(1)) else {
+                continue;
+            };
+            if seen.contains(&(at, next, link.way)) {
                 continue;
             }
-            let kerbs_b = [
-                add(sb.node, mul(left(sb.out), sb.half)),
-                sub(sb.node, mul(left(sb.out), sb.half)),
-            ];
-            for ka in kerbs_a {
-                for kb in kerbs_b {
-                    if let Some((t, s)) = meet(ka, sa.out, kb, sb.out)
-                        && (0.0..=REACH_M).contains(&t)
-                        && s >= 0.0
-                    {
-                        reach = reach.max(t);
-                    }
-                }
+            seen.push((at, next, link.way));
+            if let Some(spoke) = link_shape(store, link.way, &nodes, profile, &to_m) {
+                spokes.push(spoke);
             }
         }
-        let room = sa.length() * MOUTH_SHARE;
-        mouths[a] = (reach + KERB_RADIUS_M).max(sa.half + 1.0).min(room.max(1.0));
     }
-
-    // the mouths' kerb points, looking out: left and right
-    let ends: Vec<(P, P, P, P)> = (0..n)
-        .map(|a| {
-            let (p, u) = shapes[a].along(mouths[a]);
-            let l = left(u);
-            (add(p, mul(l, shapes[a].half)), sub(p, mul(l, shapes[a].half)), p, u)
-        })
-        .collect();
-
-    // the surface: the arms in turn anticlockwise round the junction's middle, each corner rounded
-    let middle = mul(shapes.iter().fold([0.0, 0.0], |s, sh| add(s, sh.node)), 1.0 / n as f64);
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&x, &y| {
-        let ax = sub(ends[x].2, middle);
-        let ay = sub(ends[y].2, middle);
-        ax[1].atan2(ax[0]).total_cmp(&ay[1].atan2(ay[0]))
-    });
-    let mut surface: Vec<P> = vec![];
-    for (i, &a) in order.iter().enumerate() {
-        let b = order[(i + 1) % n];
-        let (_, right_a, _, _) = ends[a];
-        let (left_a, ..) = ends[a];
-        surface.push(right_a);
-        surface.push(left_a);
-        // from a's left kerb round to b's right kerb
-        let (_, right_b, _, ub) = ends[b];
-        let ua = ends[a].3;
-        let corner = meet(left_a, mul(ua, -1.0), right_b, mul(ub, -1.0))
-            .filter(|(t, s)| *t > 0.0 && *s > 0.0)
-            .map(|(t, _)| sub(left_a, mul(ua, t)));
-        if let Some(c) = corner {
-            for k in 1..8 {
-                let t = k as f64 / 8.0;
-                surface.push(add(
-                    add(mul(left_a, (1.0 - t) * (1.0 - t)), mul(c, 2.0 * t * (1.0 - t))),
-                    mul(right_b, t * t),
-                ));
+    let n = shapes.len();
+    let mut mouths = vec![0.0; n];
+    let mut ends: Vec<Mouth> = vec![([0.0; 2], [0.0; 2], [0.0; 2], [1.0, 0.0]); n];
+    let mut surface: Vec<Vec<P>> = vec![];
+    for &node in &junction.nodes {
+        let Some(at) = to_m(&node) else { continue };
+        let here: Vec<(Option<usize>, &Shape)> = shapes
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| length(sub(s.node, at)) < 1e-6)
+            .map(|(a, s)| (Some(a), s))
+            .chain(
+                spokes
+                    .iter()
+                    .filter(|s| length(sub(s.node, at)) < 1e-6)
+                    .map(|s| (None, s)),
+            )
+            .collect();
+        let pieces: Vec<&Shape> = here.iter().map(|(_, s)| *s).collect();
+        let (reach, polygon) = piece(&pieces);
+        for (k, (arm, _)) in here.iter().enumerate() {
+            if let Some(a) = arm {
+                mouths[*a] = reach[k].0;
+                ends[*a] = reach[k].1;
             }
+        }
+        if polygon.len() > 2 {
+            surface.push(polygon);
         }
     }
 
     // stop lines across each approach's own lanes, and connectors
     let mut stop_lines = vec![];
     let mut connectors = vec![];
+    let mut routes: HashMap<(Id, Id), Vec<(P, bool)>> = HashMap::new();
     for approach in &junction.approaches {
         let a = approach.arm;
-        let (p, u, l) = (ends[a].2, ends[a].3, left(ends[a].3));
+        let (p, l) = (ends[a].2, left(ends[a].3));
         let lanes = approach.lanes.len();
         let lane_w = 2.0 * shapes[a].half / shapes[a].slots.len().max(1) as f64;
         let offsets: Vec<f64> = (0..lanes).filter_map(|i| shapes[a].offset(Slot::Arriving(i))).collect();
@@ -250,18 +260,37 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
             if m == 0 {
                 continue;
             }
-            for (k, &i) in using.iter().enumerate() {
-                let j = (((k as f64 + 0.5) * m as f64 / using.len() as f64) - 0.5)
+            let target = |k: usize| {
+                (((k as f64 + 0.5) * m as f64 / using.len() as f64) - 0.5)
                     .round()
-                    .clamp(0.0, (m - 1) as f64) as usize;
+                    .clamp(0.0, (m - 1) as f64) as usize
+            };
+            let exit_w = 2.0 * shapes[e].half / shapes[e].slots.len().max(1) as f64;
+            for (k, &i) in using.iter().enumerate() {
+                let j = target(k);
                 let (Some(oi), Some(oj)) = (shapes[a].offset(Slot::Arriving(i)), shapes[e].offset(Slot::Leaving(j)))
                 else {
                     continue;
                 };
-                let start = add(p, mul(l, oi));
-                let (pe, ue) = (ends[e].2, ends[e].3);
-                let end = add(pe, mul(left(ue), oj));
-                let line = curve(start, mul(u, -1.0), end, ue);
+                // lanes merging into one end side by side across it, in their order, so they never cross
+                let sharing: Vec<usize> = (0..using.len()).filter(|&x| target(x) == j).collect();
+                let rank = sharing.iter().position(|&x| x == k).unwrap_or(0) as f64;
+                let oj = oj - (rank - (sharing.len() - 1) as f64 / 2.0) * exit_w * 0.6 / sharing.len() as f64;
+                let route = routes
+                    .entry((junction.arms[a].node, junction.arms[e].node))
+                    .or_insert_with(|| route(junction, junction.arms[a].node, junction.arms[e].node, &to_m));
+                let ends_at = (
+                    Lane {
+                        offset: -oi,
+                        centre: -shapes[a].middle(true),
+                    },
+                    Lane {
+                        offset: oj,
+                        centre: shapes[e].middle(false),
+                    },
+                );
+                let guide = guide(&shapes[a], mouths[a], route, &shapes[e], mouths[e], ends_at);
+                let line = fillet(&simplify(&guide, SIMPLIFY_M));
                 connectors.push(Connector {
                     from: (a, i),
                     to: (e, j),
@@ -273,59 +302,326 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
     }
     Some(Geometry {
         mouths,
-        surface: surface.into_iter().map(to_ll).collect(),
+        surface: surface
+            .into_iter()
+            .map(|ring| ring.into_iter().map(to_ll).collect())
+            .collect(),
         stop_lines,
         connectors,
     })
 }
 
-/// A curve leaving `start` along `u` and arriving at `end` along `v`, as points about a metre apart. Where the two
-/// directions meet ahead of both ends it is a straight, the widest circular arc that fits the corner, and a straight,
-/// so its heading turns one way only and never tighter than it must; otherwise (an approach and exit side by side or
-/// offset across) a cubic with handles a third of the way.
-fn curve(start: P, u: P, end: P, v: P) -> Vec<P> {
-    let chord = length(sub(end, start));
-    let turn = cross(u, v).atan2(u[0] * v[0] + u[1] * v[1]);
-    if let Some((t, s)) = meet(start, u, end, mul(v, -1.0))
-        && t > 0.0
-        && s > 0.0
-        && t < 2.0 * chord
-        && s < 2.0 * chord
-        && turn.abs() > 5f64.to_radians()
-    {
-        let corner = add(start, mul(u, t));
-        let reach = t.min(s);
+/// One node of a junction: where each of its spokes stops (past every crossing of another spoke's kerbs, and a
+/// corner, never past [`MOUTH_SHARE`] of its length) with its mouth's kerb points (left and right, looking out), its
+/// middle and its direction there; and the surface joining the mouths in turn round the node, each corner rounded
+fn piece(spokes: &[&Shape]) -> (Vec<(f64, Mouth)>, Vec<P>) {
+    let n = spokes.len();
+    let kerbs = |s: &Shape| {
+        [
+            add(s.node, mul(left(s.out), s.half)),
+            sub(s.node, mul(left(s.out), s.half)),
+        ]
+    };
+    let mut out = vec![];
+    for a in 0..n {
+        let sa = spokes[a];
+        let mut reach: f64 = 0.0;
+        for (b, sb) in spokes.iter().enumerate() {
+            if b == a {
+                continue;
+            }
+            for ka in kerbs(sa) {
+                for kb in kerbs(sb) {
+                    if let Some((t, s)) = meet(ka, sa.out, kb, sb.out)
+                        && (0.0..=REACH_M).contains(&t)
+                        && s >= 0.0
+                    {
+                        reach = reach.max(t);
+                    }
+                }
+            }
+        }
+        let room = sa.length() * MOUTH_SHARE;
+        let mouth = if n > 1 {
+            (reach + KERB_RADIUS_M).max(sa.half + 1.0)
+        } else {
+            0.0
+        }
+        .min(room.max(1.0));
+        let (p, u) = sa.along(mouth);
+        let l = left(u);
+        out.push((mouth, (add(p, mul(l, sa.half)), sub(p, mul(l, sa.half)), p, u)));
+    }
+    if n < 2 {
+        return (out, vec![]);
+    }
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&x, &y| {
+        let (ax, ay) = (spokes[x].out, spokes[y].out);
+        ax[1].atan2(ax[0]).total_cmp(&ay[1].atan2(ay[0]))
+    });
+    let mut surface: Vec<P> = vec![];
+    for (i, &a) in order.iter().enumerate() {
+        let b = order[(i + 1) % n];
+        let (left_a, right_a, _, ua) = out[a].1;
+        let (_, right_b, _, ub) = out[b].1;
+        surface.push(right_a);
+        surface.push(left_a);
+        // from a's left kerb round to b's right kerb
+        let corner = meet(left_a, mul(ua, -1.0), right_b, mul(ub, -1.0))
+            .filter(|(t, s)| *t > 0.0 && *s > 0.0)
+            .map(|(t, _)| sub(left_a, mul(ua, t)));
+        if let Some(c) = corner {
+            for k in 1..8 {
+                let t = k as f64 / 8.0;
+                surface.push(add(
+                    add(mul(left_a, (1.0 - t) * (1.0 - t)), mul(c, 2.0 * t * (1.0 - t))),
+                    mul(right_b, t * t),
+                ));
+            }
+        }
+    }
+    (out, surface)
+}
+
+/// A road inside a junction as a spoke of the node it leaves: along its nodes, as wide as its way
+fn link_shape(
+    store: &Store,
+    way: Id,
+    nodes: &[Id],
+    profile: Option<&Profile>,
+    to_m: &dyn Fn(&Id) -> Option<P>,
+) -> Option<Shape> {
+    let path: Vec<P> = nodes.iter().map(to_m).collect::<Option<_>>()?;
+    let node = *path.first()?;
+    let next = path.iter().find(|p| length(sub(**p, node)) > 1e-6)?;
+    Some(Shape {
+        node,
+        out: unit(sub(*next, node)),
+        half: way_width(&store.way(way)?.tags, profile) / 2.0,
+        path,
+        slots: vec![Slot::Both],
+    })
+}
+
+/// The way through a junction from one arm's node to another's, along the roads inside it as they may be driven (the
+/// shortest), as points in metres, each with whether the road from it on is one-way; just the node where they are
+/// the same node or no road leads there
+fn route(junction: &Junction, from: Id, to: Id, to_m: &dyn Fn(&Id) -> Option<P>) -> Vec<(P, bool)> {
+    let only = || to_m(&from).map(|p| vec![(p, false)]).unwrap_or_default();
+    if from == to {
+        return only();
+    }
+    let length_of = |l: &Link| {
+        let points: Vec<P> = l.nodes.iter().filter_map(to_m).collect();
+        points.windows(2).map(|w| length(sub(w[1], w[0]))).sum::<f64>()
+    };
+    // Dijkstra over the junction's few links
+    let mut best: HashMap<Id, (f64, Option<usize>)> = HashMap::from([(from, (0.0, None))]);
+    let mut open = vec![from];
+    while let Some(i) = (0..open.len()).min_by(|&x, &y| best[&open[x]].0.total_cmp(&best[&open[y]].0)) {
+        let u = open.swap_remove(i);
+        if u == to {
+            break;
+        }
+        let here = best[&u].0;
+        for (k, link) in junction.links.iter().enumerate().filter(|(_, l)| l.from == u) {
+            let d = here + length_of(link);
+            if best.get(&link.to).is_none_or(|b| d < b.0) {
+                best.insert(link.to, (d, Some(k)));
+                open.push(link.to);
+            }
+        }
+    }
+    let mut chain = vec![];
+    let mut at = to;
+    while let Some(&(_, Some(k))) = best.get(&at) {
+        chain.push(k);
+        at = junction.links[k].from;
+        if chain.len() > junction.links.len() {
+            break;
+        }
+    }
+    if at != from || chain.is_empty() {
+        return only();
+    }
+    chain.reverse();
+    let mut points: Vec<(P, bool)> = vec![];
+    for k in chain {
+        let link = &junction.links[k];
+        let nodes = if points.is_empty() {
+            &link.nodes[..]
+        } else {
+            &link.nodes[1..]
+        };
+        if let Some(last) = points.last_mut() {
+            *last = (last.0, link.one_way);
+        }
+        points.extend(nodes.iter().filter_map(to_m).map(|p| (p, link.one_way)));
+    }
+    points
+}
+
+/// The points of an arm from its node out to `d` metres along it
+fn out_to(shape: &Shape, d: f64) -> Vec<P> {
+    let mut points = vec![shape.node];
+    let mut walked = 0.0;
+    for w in shape.path.windows(2) {
+        let step = length(sub(w[1], w[0]));
+        if walked + step >= d {
+            break;
+        }
+        walked += step;
+        points.push(w[1]);
+    }
+    points.push(shape.along(d).0);
+    points
+}
+
+/// A lane at one end of a movement: its offset to the left of the way line, driving, and the middle of its direction's
+/// lanes
+#[derive(Clone, Copy)]
+struct Lane {
+    offset: f64,
+    centre: f64,
+}
+
+/// A movement's guide: the approach from its mouth in to its node, the way through the junction and the exit from its
+/// node out to its mouth, each piece moved sideways to the lane (`from` and `to` metres to the left, driving): the
+/// approach and exit by their lanes' offsets, a two-way road inside the junction by an offset going from one to the
+/// other, a one-way road inside it by the lane's place among its direction's lanes, either side of its middle. Where two pieces meet, the lines meet as a mitre (or halfway
+/// between them, where a mitre would reach far out).
+fn guide(
+    approach: &Shape,
+    mouth_a: f64,
+    route: &[(P, bool)],
+    exit: &Shape,
+    mouth_e: f64,
+    (from, to): (Lane, Lane),
+) -> Vec<P> {
+    // the base line, and each piece's offset
+    let mut base: Vec<P> = out_to(approach, mouth_a);
+    base.reverse();
+    let mut offsets: Vec<Option<f64>> = vec![Some(from.offset); base.len().saturating_sub(1)];
+    let inner: f64 = route.windows(2).map(|w| length(sub(w[1].0, w[0].0))).sum();
+    let mut walked = 0.0;
+    for w in route.windows(2) {
+        let step = length(sub(w[1].0, w[0].0));
+        let middle = if inner > 0.0 {
+            (walked + step / 2.0) / inner
+        } else {
+            0.5
+        };
+        walked += step;
+        base.push(w[1].0);
+        // (on a one-way road the lanes keep their places either side of its middle)
+        let (a, b) = if w[0].1 {
+            (from.offset - from.centre, to.offset - to.centre)
+        } else {
+            (from.offset, to.offset)
+        };
+        offsets.push(Some(a + (b - a) * middle));
+    }
+    for p in out_to(exit, mouth_e).into_iter().skip(1) {
+        base.push(p);
+        offsets.push(Some(to.offset));
+    }
+    // leave out pieces of no length
+    let mut points: Vec<P> = vec![base[0]];
+    let mut shifts: Vec<f64> = vec![];
+    for (k, p) in base.iter().enumerate().skip(1) {
+        if length(sub(*p, *points.last().unwrap())) > 1e-6 {
+            points.push(*p);
+            shifts.push(offsets[k - 1].unwrap_or(0.0));
+        }
+    }
+    if points.len() < 2 {
+        return points;
+    }
+    let n = points.len();
+    let dir = |k: usize| unit(sub(points[k + 1], points[k]));
+    let mut out = vec![add(points[0], mul(left(dir(0)), shifts[0]))];
+    for k in 1..n - 1 {
+        let (u, v) = (dir(k - 1), dir(k));
+        let a = add(points[k], mul(left(u), shifts[k - 1]));
+        let b = add(points[k], mul(left(v), shifts[k]));
+        let reach = 2.0 * shifts[k - 1].abs().max(shifts[k].abs()) + 1.0;
+        let mitre = meet(a, u, b, v)
+            .map(|(t, _)| add(a, mul(u, t)))
+            .filter(|m| length(sub(*m, points[k])) <= reach && cross(u, v).abs() > 0.03);
+        out.push(mitre.unwrap_or_else(|| mul(add(a, b), 0.5)));
+    }
+    out.push(add(points[n - 1], mul(left(dir(n - 2)), shifts[n - 2])));
+    out
+}
+
+/// A line with every point left out that lies within `tolerance` of the line without it (Douglas–Peucker), its ends kept
+fn simplify(points: &[P], tolerance: f64) -> Vec<P> {
+    if points.len() < 3 {
+        return points.to_vec();
+    }
+    let (a, b) = (points[0], points[points.len() - 1]);
+    let ab = sub(b, a);
+    let off = |p: P| {
+        let l = length(ab);
+        if l < 1e-9 {
+            length(sub(p, a))
+        } else {
+            (cross(ab, sub(p, a)) / l).abs()
+        }
+    };
+    let (k, far) = points[1..points.len() - 1]
+        .iter()
+        .enumerate()
+        .map(|(k, p)| (k + 1, off(*p)))
+        .fold((0, -1.0), |m, x| if x.1 > m.1 { x } else { m });
+    if far <= tolerance {
+        return vec![a, b];
+    }
+    let mut left_part = simplify(&points[..=k], tolerance);
+    left_part.pop();
+    left_part.extend(simplify(&points[k..], tolerance));
+    left_part
+}
+
+/// A line with each corner rounded into the widest circular arc that fits it, as points about a metre apart: an arc
+/// reaches back at most half of each piece shared with another corner and all of the first and the last, so the
+/// heading turns at each corner one way only and the line never loops or hooks
+fn fillet(points: &[P]) -> Vec<P> {
+    let n = points.len();
+    if n < 2 {
+        return points.to_vec();
+    }
+    let piece = |k: usize| length(sub(points[k + 1], points[k]));
+    let mut out = vec![points[0]];
+    for k in 1..n - 1 {
+        let (a, b, c) = (points[k - 1], points[k], points[k + 1]);
+        let (u, v) = (unit(sub(b, a)), unit(sub(c, b)));
+        let turn = cross(u, v).atan2(dot(u, v));
+        let reach = (piece(k - 1) * if k == 1 { 1.0 } else { 0.5 }).min(piece(k) * if k + 2 == n { 1.0 } else { 0.5 });
+        let last = *out.last().unwrap();
+        if turn.abs() < 1e-3 || reach < 1e-6 {
+            out.extend(straight(last, b).into_iter().skip(1));
+            continue;
+        }
         let radius = reach / (turn.abs() / 2.0).tan();
-        let (p1, p2) = (sub(corner, mul(u, reach)), add(corner, mul(v, reach)));
+        let p1 = sub(b, mul(u, reach));
         let side = if turn > 0.0 { left(u) } else { mul(left(u), -1.0) };
         let centre = add(p1, mul(side, radius));
         let from = sub(p1, centre);
-        let arc = radius * turn.abs();
-        let mut points = straight(start, p1);
-        let steps = (arc.ceil() as usize).clamp(4, 200);
-        for k in 1..=steps {
-            let a = turn * k as f64 / steps as f64;
-            let (sin, cos) = a.sin_cos();
-            points.push(add(
+        out.extend(straight(last, p1).into_iter().skip(1));
+        let steps = ((radius * turn.abs()).ceil() as usize).clamp(4, 200);
+        for s in 1..=steps {
+            let (sin, cos) = (turn * s as f64 / steps as f64).sin_cos();
+            out.push(add(
                 centre,
                 [from[0] * cos - from[1] * sin, from[0] * sin + from[1] * cos],
             ));
         }
-        points.extend(straight(p2, end).into_iter().skip(1));
-        return points;
     }
-    let (c1, c2) = (add(start, mul(u, chord / 3.0)), sub(end, mul(v, chord / 3.0)));
-    let steps = (chord.ceil() as usize).clamp(4, 200);
-    (0..=steps)
-        .map(|k| {
-            let t = k as f64 / steps as f64;
-            let s = 1.0 - t;
-            add(
-                add(mul(start, s * s * s), mul(c1, 3.0 * s * s * t)),
-                add(mul(c2, 3.0 * s * t * t), mul(end, t * t * t)),
-            )
-        })
-        .collect()
+    let last = *out.last().unwrap();
+    out.extend(straight(last, points[n - 1]).into_iter().skip(1));
+    out
 }
 
 /// Points about a metre apart from `a` to `b`, both included (just `a` where they are the same point)
@@ -426,7 +722,8 @@ mod tests {
         for d in &g.mouths {
             assert!((d - 7.0).abs() < 0.01, "{:?}", g.mouths);
         }
-        assert!(g.surface.len() > 8);
+        assert_eq!(g.surface.len(), 1);
+        assert!(g.surface[0].len() > 8);
         assert_eq!(g.stop_lines.len(), 4);
         // every stop line is square across its road and as long as its one lane
         for (arm, [a, b]) in &g.stop_lines {
@@ -463,7 +760,7 @@ mod tests {
     fn a_turn_is_the_widest_arc_that_fits_its_corner() {
         // leaving east from (0, 0), arriving north at (10, 6): the corner is (10, 0), 10 m and 6 m from the ends,
         // so the arc is 6 m in radius, after 4 m of straight
-        let line = curve([0.0, 0.0], [1.0, 0.0], [10.0, 6.0], [0.0, 1.0]);
+        let line = fillet(&[[0.0, 0.0], [10.0, 0.0], [10.0, 6.0]]);
         assert_eq!(line.first(), Some(&[0.0, 0.0]));
         let last = line.last().unwrap();
         assert!(length(sub(*last, [10.0, 6.0])) < 1e-9);

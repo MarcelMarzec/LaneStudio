@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r12
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's junction connectors follow the roads through a junction of several nodes (round a roundabout's ring, along links between islands) with a surface at each node, and the yardstick gains Spilsby Road and Freiston Road, Boston, where connectors were drawn as hooks and loops (plan step 3c, second part)
+
 # 26.12.17r11
 ##### 2026-Dec-17
 

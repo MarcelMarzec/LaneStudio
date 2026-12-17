@@ -182,7 +182,7 @@ impl Engine {
     }
 
     /// Every junction's geometry (plan step 3c), solved afresh, as JSON: `[{nodes, arms: [{way, node, forward}],
-    /// mouths, surface, stopLines: [{arm, line}], connectors: [{from: [arm, lane], to: [arm, lane], guessed, line}]}]`,
+    /// mouths, surface: [polygon per node], stopLines: [{arm, line}], connectors: [{from: [arm, lane], to: [arm, lane], guessed, line}]}]`,
     /// points as `[lon, lat]`; lanes count from the left, driving in for `from` and out for `to`
     #[wasm_bindgen(js_name = junctionGeometry)]
     pub fn junction_geometry(&self) -> String {
@@ -238,7 +238,7 @@ impl Engine {
                         "mouths",
                         Some(Json::Arr(g.mouths.iter().map(|&m| Json::Num(m)).collect())),
                     ),
-                    ("surface", Some(line(&g.surface))),
+                    ("surface", Some(Json::Arr(g.surface.iter().map(|r| line(r)).collect()))),
                     ("stopLines", Some(Json::Arr(stops))),
                     ("connectors", Some(Json::Arr(connectors))),
                 ]))

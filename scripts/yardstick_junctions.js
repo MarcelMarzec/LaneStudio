@@ -97,7 +97,8 @@ export const auditPlaces = [
   ['Hyde Park Corner, Cambridge', 52.19932, 0.12735, 'crossroads_signals', 150],
   ['Red Cow Interchange, Dublin', 53.31680, -6.36960, 'interchange', 350],
   ['Old Green Interchange, Newport', 51.59010, -2.99585, 'interchange', 250],
-  ['Kingston Bridge north, Glasgow', 55.85920, -4.27020, 'interchange', 300]
+  ['Kingston Bridge north, Glasgow', 55.85920, -4.27020, 'interchange', 300],
+  ['Spilsby Road and Freiston Road, Boston', 52.98214, -0.01740, 'complex', 150]
 ];
 
 /** where junctions are sampled: a 2.5 km square round each centre */
