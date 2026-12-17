@@ -5,6 +5,9 @@
 //! record per lane (its way, its lane and the triangles it covers). Positions are iD's Web Mercator from the tile's
 //! corner, as the way lines are.
 //!
+//! Junctions (step 3c) are filed the same way, under their first node's tile: each node's surface as triangles in
+//! the junctions' colour, and its stop lines and connectors as lines.
+//!
 //! One mesh serves each zoom tier: its lines are simplified to a quarter of a pixel at the tier's lowest zoom, and the
 //! renderer scales widths in the shader, so it never meshes again while you zoom within a tier.
 
@@ -12,9 +15,13 @@ use std::collections::{HashMap, HashSet};
 use std::f64::consts::PI;
 
 use crate::geo::EARTH_RADIUS_M;
+use crate::junctions::{self, Geometry};
+use crate::movements::{self, Weights};
 use crate::network::{Changes, RoadId};
 use crate::reference::{Point, dot, len, sub};
+use crate::regions::Regions;
 use crate::roads::{RoadShape, Roads};
+use crate::store::{Id, Store};
 use crate::tags::lanes::Direction;
 use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
 use crate::why::lane_guessed;
@@ -105,16 +112,136 @@ impl LaneTiles {
     }
 
     /// A tile's mesh for a tier (an index into [`TIER_ZOOMS`])
-    pub fn mesh(&self, roads: &Roads, key: TileKey, tier: usize) -> TileMesh {
+    pub fn mesh(&self, roads: &Roads, junctions: &JunctionTiles, key: TileKey, tier: usize) -> TileMesh {
         let zoom = TIER_ZOOMS[tier.min(TIER_ZOOMS.len() - 1)];
         let (ox, oy) = tile_origin(key);
         let mut mesh = TileMesh::default();
+        for g in junctions.in_tile(key) {
+            mesh_junction(g, (ox, oy), zoom, &mut mesh);
+        }
         for id in self.roads(key) {
             if let Some(shape) = roads.shape(id) {
                 mesh_road(shape, (ox, oy), zoom, &mut mesh);
             }
         }
         mesh
+    }
+}
+
+/// Every junction's geometry, by its first node, and the tile it is filed under
+#[derive(Debug, Default)]
+pub struct JunctionTiles {
+    junctions: HashMap<Id, (TileKey, Geometry)>,
+}
+
+impl JunctionTiles {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Works out every junction's geometry again and returns the tiles of those that changed, appeared or went
+    pub fn update(&mut self, store: &Store, roads: &Roads, weights: &Weights) -> Vec<TileKey> {
+        let regions = Regions::solve(store);
+        let mut next: HashMap<Id, (TileKey, Geometry)> = HashMap::new();
+        for j in movements::solve(store, &regions, weights) {
+            let (Some(&first), Some(g)) = (j.nodes.first(), junctions::geometry(store, &j, roads.profile())) else {
+                continue;
+            };
+            let Some(node) = store.node(first) else { continue };
+            next.insert(first, (tile_of(node.lon, node.lat), g));
+        }
+        let mut changed = HashSet::new();
+        for (id, (tile, g)) in &next {
+            match self.junctions.get(id) {
+                Some((old, before)) if old == tile && before == g => {}
+                Some((old, _)) => {
+                    changed.insert(*old);
+                    changed.insert(*tile);
+                }
+                None => {
+                    changed.insert(*tile);
+                }
+            }
+        }
+        for (id, (tile, _)) in &self.junctions {
+            if !next.contains_key(id) {
+                changed.insert(*tile);
+            }
+        }
+        self.junctions = next;
+        let mut tiles: Vec<TileKey> = changed.into_iter().collect();
+        tiles.sort_unstable();
+        tiles
+    }
+
+    /// Every tile with a junction in it, in order
+    pub fn tiles(&self) -> Vec<TileKey> {
+        let mut tiles: Vec<TileKey> = self.junctions.values().map(|(t, _)| *t).collect();
+        tiles.sort_unstable();
+        tiles.dedup();
+        tiles
+    }
+
+    /// The junctions filed under a tile, in order of their first node
+    fn in_tile(&self, key: TileKey) -> Vec<&Geometry> {
+        let mut here: Vec<(&Id, &Geometry)> = self
+            .junctions
+            .iter()
+            .filter(|(_, (t, _))| *t == key)
+            .map(|(id, (_, g))| (id, g))
+            .collect();
+        here.sort_unstable_by_key(|(id, _)| **id);
+        here.into_iter().map(|(_, g)| g).collect()
+    }
+}
+
+/// The colour of a junction's surface, as four bytes
+const JUNCTION_COLOUR: [u8; 4] = [96, 97, 104, 224];
+
+/// Adds a junction's surfaces, stop lines and connectors to a tile's mesh
+fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
+    let Some(&(lon0, lat0)) = g.surface.first().and_then(|r| r.first()) else {
+        return;
+    };
+    let north = EARTH_RADIUS_M.to_radians();
+    let east = north * lat0.to_radians().cos();
+    let to_m = |p: &(f64, f64)| -> Point { [(p.0 - lon0) * east, (p.1 - lat0) * north] };
+    let to_tile = |p: &Point| -> [f64; 2] {
+        let (x, y) = mercator(lon0 + p[0] / east, lat0 + p[1] / north);
+        [x - tile.0, y - tile.1]
+    };
+    let pixels_per_radian = 256.0 * f64::from(1u32 << zoom) / (2.0 * PI);
+    let tolerance = SIMPLIFY_PX / pixels_per_radian * EARTH_RADIUS_M * lat0.to_radians().cos();
+    let bits = f32::from_bits(u32::from_le_bytes(JUNCTION_COLOUR));
+    // each node's surface: a fan from its middle (the surfaces are drawn round their node, so each sees it whole)
+    for ring in &g.surface {
+        let points: Vec<[f64; 2]> = ring.iter().map(|p| to_tile(&to_m(p))).collect();
+        if points.len() < 3 {
+            continue;
+        }
+        let n = points.len() as f64;
+        let middle = points
+            .iter()
+            .fold([0.0, 0.0], |m, p| [m[0] + p[0] / n, m[1] + p[1] / n]);
+        for k in 0..points.len() {
+            let (a, b) = (points[k], points[(k + 1) % points.len()]);
+            for p in [middle, a, b] {
+                mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
+            }
+        }
+    }
+    let lines = g
+        .stop_lines
+        .iter()
+        .map(|(_, l)| l.to_vec())
+        .chain(g.connectors.iter().map(|c| c.line.clone()));
+    for line in lines {
+        let metres: Vec<Point> = line.iter().map(to_m).collect();
+        let points: Vec<[f64; 2]> = simplify(&metres, tolerance).iter().map(to_tile).collect();
+        for w in points.windows(2) {
+            mesh.lines
+                .extend([w[0][0] as f32, w[0][1] as f32, w[1][0] as f32, w[1][1] as f32]);
+        }
     }
 }
 
@@ -313,5 +440,54 @@ mod tests {
         let pixels_per_radian = 256.0 * f64::from(1u32 << TIER_ZOOMS[0]) / (2.0 * PI);
         let metres = SIMPLIFY_PX / pixels_per_radian * EARTH_RADIUS_M;
         assert!((metres - 0.597).abs() < 0.01, "{metres}");
+    }
+
+    #[test]
+    fn draws_a_junctions_surface_stop_lines_and_connectors_in_its_tile() {
+        use crate::store::{Node, Way};
+        const M: f64 = 1.0 / 111_195.0;
+        let mut store = Store::new();
+        for (id, x, y) in [
+            (1, 0.0, 0.0),
+            (2, -100.0, 0.0),
+            (3, 0.0, 100.0),
+            (4, 100.0, 0.0),
+            (5, 0.0, -100.0),
+        ] {
+            store.set_node(
+                id,
+                Node {
+                    lon: 0.1 + x * M,
+                    lat: 51.5 + y * M,
+                    tags: vec![],
+                },
+            );
+        }
+        let tags = vec![
+            ("highway".to_owned(), "primary".to_owned()),
+            ("lanes".to_owned(), "2".to_owned()),
+        ];
+        for (id, nodes) in [(10, vec![2, 1]), (11, vec![1, 3]), (12, vec![1, 4]), (13, vec![1, 5])] {
+            store.set_way(
+                id,
+                Way {
+                    nodes,
+                    tags: tags.clone(),
+                },
+            );
+        }
+        let mut roads = Roads::new();
+        let dirty = store.take_dirty();
+        roads.update(&store, &dirty);
+        let mut junctions = JunctionTiles::new();
+        let tiles = junctions.update(&store, &roads, &Weights::default());
+        assert_eq!(tiles, vec![tile_of(0.1, 51.5)]);
+        // nothing changed: no tile to redraw
+        assert!(junctions.update(&store, &roads, &Weights::default()).is_empty());
+        let mut mesh = TileMesh::default();
+        mesh_junction(junctions.in_tile(tiles[0])[0], tile_origin(tiles[0]), 18, &mut mesh);
+        assert!(mesh.fills.len() >= 3 * FILL_WORDS * 8, "{}", mesh.fills.len());
+        // four stop lines and twelve connectors, each at least one segment
+        assert!(mesh.lines.len() / 4 >= 16, "{}", mesh.lines.len());
     }
 }

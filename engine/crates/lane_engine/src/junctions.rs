@@ -172,16 +172,7 @@ pub fn mouths(store: &Store, regions: &Regions, profile: Option<&Profile>) -> Ha
         let east = north * lat0.to_radians().cos();
         let to_m = |id: &Id| store.node(*id).map(|n| [(n.lon - lon0) * east, (n.lat - lat0) * north]);
         for &node in nodes {
-            let Some(list) = arms.get(&node) else { continue };
-            let mut keys = vec![];
-            let mut spokes = vec![];
-            for arm in list {
-                let path = walk(store, &arms, arm).nodes;
-                if let (Some(&next), Some(spoke)) = (path.get(1), link_shape(store, arm.way, &path, profile, &to_m)) {
-                    keys.push((node, arm.way, next));
-                    spokes.push(spoke);
-                }
-            }
+            let (keys, spokes) = spokes_at(store, &arms, node, profile, &to_m);
             let refs: Vec<&Shape> = spokes.iter().collect();
             for (key, (mouth, _)) in keys.into_iter().zip(piece(&refs).0) {
                 out.insert(key, mouth);
@@ -189,6 +180,27 @@ pub fn mouths(store: &Store, regions: &Regions, profile: Option<&Profile>) -> Ha
         }
     }
     out
+}
+
+/// Every road leaving a node (its spokes), each keyed by the node, its way and the way's next node from it
+type Spokes = (Vec<(Id, Id, Id)>, Vec<Shape>);
+fn spokes_at(
+    store: &Store,
+    arms: &HashMap<Id, Vec<crate::regions::Arm>>,
+    node: Id,
+    profile: Option<&Profile>,
+    to_m: &dyn Fn(&Id) -> Option<P>,
+) -> Spokes {
+    let mut keys = vec![];
+    let mut spokes = vec![];
+    for arm in arms.get(&node).into_iter().flatten() {
+        let path = walk(store, arms, arm).nodes;
+        if let (Some(&next), Some(spoke)) = (path.get(1), link_shape(store, arm.way, &path, profile, to_m)) {
+            keys.push((node, arm.way, next));
+            spokes.push(spoke);
+        }
+    }
+    (keys, spokes)
 }
 
 /// Solves a junction's geometry
@@ -210,52 +222,22 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
         .map(|arm| shape(store, arm, profile, &to_m))
         .collect::<Option<_>>()?;
 
-    // each node of the junction on its own: the arms and the roads inside the junction leaving it (spokes), where
-    // each stops and the surface between them; a junction of one node is one piece
-    let mut spokes: Vec<Shape> = vec![];
-    let mut seen: Vec<(Id, Id, Id)> = vec![];
-    for link in &junction.links {
-        for reversed in [false, true] {
-            let mut nodes = link.nodes.clone();
-            if reversed {
-                nodes.reverse();
-            }
-            let (Some(&at), Some(&next)) = (nodes.first(), nodes.get(1)) else {
-                continue;
-            };
-            if seen.contains(&(at, next, link.way)) {
-                continue;
-            }
-            seen.push((at, next, link.way));
-            if let Some(spoke) = link_shape(store, link.way, &nodes, profile, &to_m) {
-                spokes.push(spoke);
-            }
-        }
-    }
+    // each node of the junction on its own: every road leaving it (spokes: the arms, and the roads inside the
+    // junction), where each stops and the surface between them, as `mouths` works them out for the roads
+    let all_arms = junction_arms(store);
     let n = shapes.len();
     let mut mouths = vec![0.0; n];
     let mut ends: Vec<Mouth> = vec![([0.0; 2], [0.0; 2], [0.0; 2], [1.0, 0.0]); n];
     let mut surface: Vec<Vec<P>> = vec![];
     for &node in &junction.nodes {
-        let Some(at) = to_m(&node) else { continue };
-        let here: Vec<(Option<usize>, &Shape)> = shapes
-            .iter()
-            .enumerate()
-            .filter(|(_, s)| length(sub(s.node, at)) < 1e-6)
-            .map(|(a, s)| (Some(a), s))
-            .chain(
-                spokes
-                    .iter()
-                    .filter(|s| length(sub(s.node, at)) < 1e-6)
-                    .map(|s| (None, s)),
-            )
-            .collect();
-        let pieces: Vec<&Shape> = here.iter().map(|(_, s)| *s).collect();
-        let (reach, polygon) = piece(&pieces);
-        for (k, (arm, _)) in here.iter().enumerate() {
-            if let Some(a) = arm {
-                mouths[*a] = reach[k].0;
-                ends[*a] = reach[k].1;
+        let (keys, spokes) = spokes_at(store, &all_arms, node, profile, &to_m);
+        let refs: Vec<&Shape> = spokes.iter().collect();
+        let (reach, polygon) = piece(&refs);
+        for (a, arm) in junction.arms.iter().enumerate().filter(|(_, arm)| arm.node == node) {
+            let key = (node, arm.way, arm.path.get(1).copied().unwrap_or(node));
+            if let Some(k) = keys.iter().position(|x| *x == key) {
+                mouths[a] = reach[k].0;
+                ends[a] = reach[k].1;
             }
         }
         if polygon.len() > 2 {

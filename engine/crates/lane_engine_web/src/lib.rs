@@ -5,7 +5,7 @@ use lane_engine::batch::decode_tags;
 use lane_engine::json::Json;
 use lane_engine::junctions;
 use lane_engine::layout::way_layout;
-use lane_engine::mesh::{LaneTiles, TIER_ZOOMS, TileMesh};
+use lane_engine::mesh::{JunctionTiles, LaneTiles, TIER_ZOOMS, TileMesh};
 use lane_engine::movements::{self, Weights};
 use lane_engine::regions::Regions;
 use lane_engine::roads::Roads;
@@ -27,6 +27,8 @@ pub struct Engine {
     roads: Roads,
     /// the lane layer's tiles, and those changed since the renderer last asked
     lane_tiles: LaneTiles,
+    /// the junctions drawn in the lane layer's tiles (step 3c)
+    junction_tiles: JunctionTiles,
     changed_lane_tiles: Vec<TileKey>,
     /// the mesh last made, handed over a part at a time
     mesh: TileMesh,
@@ -285,6 +287,8 @@ impl Engine {
         let changes = self.roads.update(&self.store, &ways);
         let tiles = self.lane_tiles.update(&self.roads, &changes);
         self.changed_lane_tiles.extend(tiles);
+        let tiles = self.junction_tiles.update(&self.store, &self.roads, &self.weights);
+        self.changed_lane_tiles.extend(tiles);
         (changes.added.len() + changes.reshaped.len()) as u32
     }
 
@@ -300,7 +304,11 @@ impl Engine {
     /// Every tile of the lane layer
     #[wasm_bindgen(js_name = allLaneTiles)]
     pub fn all_lane_tiles(&self) -> Vec<f64> {
-        self.lane_tiles.tiles().into_iter().map(f64::from).collect()
+        let mut tiles = self.lane_tiles.tiles();
+        tiles.extend(self.junction_tiles.tiles());
+        tiles.sort_unstable();
+        tiles.dedup();
+        tiles.into_iter().map(f64::from).collect()
     }
 
     /// How many zoom tiers the lane layer has, and the lowest zoom of each
@@ -313,7 +321,9 @@ impl Engine {
     /// to hand over
     #[wasm_bindgen(js_name = meshLaneTile)]
     pub fn mesh_lane_tile(&mut self, key: f64, tier: u32) {
-        self.mesh = self.lane_tiles.mesh(&self.roads, key as TileKey, tier as usize);
+        self.mesh = self
+            .lane_tiles
+            .mesh(&self.roads, &self.junction_tiles, key as TileKey, tier as usize);
     }
 
     /// Why a lane is drawn as it is: the tags and rules it came from and what was guessed, as JSON (a list of

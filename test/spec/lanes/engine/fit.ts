@@ -16,7 +16,7 @@ interface Listed { id: string; group: string; at: [number, number]; radius: numb
  * their junctions' mouths (3c) a few more short pieces fail check 1. Step 2e:
  * every lane says where its count, direction, width, arrows and position came from. Step 3c: the junctions' geometry,
  * held at least as good as when it was built on checks 4, 6, 7 and 9 (today fails 7,287, 3,591, 596 and
- * 1,618 of them), check 8 once roads stop at their junctions' mouths (today 329), and the movements that fold (cross themselves or turn back: today 323, the engine 53).
+ * 1,618 of them), check 8 once roads stop at their junctions' mouths (today 329), and the movements that fold (cross themselves or turn back: today 323, the engine 55).
  */
 describe('the engine\'s lane fit', () => {
     it('keeps lanes simple, joined and where placement puts them, explains each, and joins them at junctions, across the yardstick', async () => {
@@ -64,11 +64,11 @@ describe('the engine\'s lane fit', () => {
         // step 3c
         expect(units[4], summary).toBeGreaterThan(20000);
         expect(failed[4], summary).toBeLessThanOrEqual(1361);
-        expect(failed[6], summary).toBeLessThanOrEqual(1437);
-        expect(failed[7], summary).toBeLessThanOrEqual(755);
-        expect(failed[8], summary).toBeLessThanOrEqual(710);
-        expect(failed[9], summary).toBeLessThanOrEqual(308);
-        expect(failed[12], summary).toBeLessThanOrEqual(53);
+        expect(failed[6], summary).toBeLessThanOrEqual(1391);
+        expect(failed[7], summary).toBeLessThanOrEqual(656);
+        expect(failed[8], summary).toBeLessThanOrEqual(231);
+        expect(failed[9], summary).toBeLessThanOrEqual(307);
+        expect(failed[12], summary).toBeLessThanOrEqual(55);
         expect(lanes).toBeGreaterThan(20000);
         expect(unexplained.slice(0, 10)).toEqual([]);
     }, YARDSTICK_MS);

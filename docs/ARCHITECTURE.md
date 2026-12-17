@@ -130,7 +130,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   widened in the vertex shader and smoothed over a pixel (`lines.wgsl`); areas are triangles with a colour at each
   corner (`fills.wgsl`), with 4× multisampling.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
-  as strips of triangles between their edges, the edges as lines, and a pick record per lane. One mesh is made for each
+  as strips of triangles between their edges, the edges as lines, and a pick record per lane. Junctions (step 3c) are
+  filed under their first node's tile too: each node's surface as triangles, its stop lines and connectors as lines;
+  after each batch every junction is worked out again and only the tiles of those that changed are meshed again. One mesh is made for each
   zoom tier (16–17, 18–19, 20 on), simplified to a quarter of a pixel at the tier's lowest zoom, so zooming within a
   tier never meshes again; edge widths (0.15 m, never under a pixel) are scaled in the shader. Nothing is drawn below
   zoom 16, and only tiles in view are drawn.
