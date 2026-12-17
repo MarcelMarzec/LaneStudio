@@ -14,6 +14,7 @@ pub mod fit;
 pub mod geo;
 pub mod json;
 pub mod layout;
+pub mod mesh;
 pub mod network;
 pub mod reference;
 pub mod roads;

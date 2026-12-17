@@ -4,6 +4,7 @@
 use lane_engine::batch::decode_tags;
 use lane_engine::json::Json;
 use lane_engine::layout::way_layout;
+use lane_engine::mesh::{LaneTiles, TIER_ZOOMS, TileMesh};
 use lane_engine::roads::Roads;
 use lane_engine::tags::keys::{Key, parse_lane_tag_key};
 use lane_engine::tags::lanes::{DriveSide, parse_lanes};
@@ -20,6 +21,11 @@ pub struct Engine {
     store: Store,
     tiles: TileIndex,
     roads: Roads,
+    /// the lane layer's tiles, and those changed since the renderer last asked
+    lane_tiles: LaneTiles,
+    changed_lane_tiles: Vec<TileKey>,
+    /// the mesh last made, handed over a part at a time
+    mesh: TileMesh,
 }
 
 #[wasm_bindgen]
@@ -94,7 +100,56 @@ impl Engine {
     pub fn update_roads(&mut self, ways: &[f64]) -> u32 {
         let ways: Vec<Id> = ways.iter().map(|&id| id as Id).collect();
         let changes = self.roads.update(&self.store, &ways);
+        let tiles = self.lane_tiles.update(&self.roads, &changes);
+        self.changed_lane_tiles.extend(tiles);
         (changes.added.len() + changes.reshaped.len()) as u32
+    }
+
+    /// The lane layer's tiles whose meshes changed since the last call, in order
+    #[wasm_bindgen(js_name = takeLaneTiles)]
+    pub fn take_lane_tiles(&mut self) -> Vec<f64> {
+        let mut keys = std::mem::take(&mut self.changed_lane_tiles);
+        keys.sort_unstable();
+        keys.dedup();
+        keys.into_iter().map(f64::from).collect()
+    }
+
+    /// Every tile of the lane layer
+    #[wasm_bindgen(js_name = allLaneTiles)]
+    pub fn all_lane_tiles(&self) -> Vec<f64> {
+        self.lane_tiles.tiles().into_iter().map(f64::from).collect()
+    }
+
+    /// How many zoom tiers the lane layer has, and the lowest zoom of each
+    #[wasm_bindgen(js_name = laneTierZooms)]
+    pub fn lane_tier_zooms() -> Vec<u32> {
+        TIER_ZOOMS.to_vec()
+    }
+
+    /// Meshes a lane tile for a tier, for [`Engine::mesh_fills`], [`Engine::mesh_lines`] and [`Engine::mesh_picks`]
+    /// to hand over
+    #[wasm_bindgen(js_name = meshLaneTile)]
+    pub fn mesh_lane_tile(&mut self, key: f64, tier: u32) {
+        self.mesh = self.lane_tiles.mesh(&self.roads, key as TileKey, tier as usize);
+    }
+
+    /// The last mesh's triangles: x, y and the colour's bits for each vertex
+    #[wasm_bindgen(js_name = meshFills)]
+    pub fn mesh_fills(&mut self) -> Vec<f32> {
+        std::mem::take(&mut self.mesh.fills)
+    }
+
+    /// The last mesh's lane edges: x1, y1, x2, y2 for each segment
+    #[wasm_bindgen(js_name = meshLines)]
+    pub fn mesh_lines(&mut self) -> Vec<f32> {
+        std::mem::take(&mut self.mesh.lines)
+    }
+
+    /// The last mesh's pick records: way, direction (0 forward, 1 backward, 2 both ways), lane index, box, first
+    /// vertex and vertex count for each lane
+    #[wasm_bindgen(js_name = meshPicks)]
+    pub fn mesh_picks(&mut self) -> Vec<f64> {
+        std::mem::take(&mut self.mesh.picks)
     }
 
     /// How many roads the engine has: lane roads chained from junction node to junction node

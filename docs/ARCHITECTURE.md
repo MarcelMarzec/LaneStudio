@@ -119,15 +119,26 @@ WebAssembly and run in a web worker, so the page stays free while it works. Phas
   string. They move to the worker without being copied.
 - **The engine says what an edit touched**: the ways whose nodes or tags changed, so later phases redraw only those.
 
-**The GPU canvas** (`canvas.ts`) sits in iD's map under its SVG and above the imagery. Phase 0 draws the engine's copy
-of every way as a thin line, to check the plumbing (`#engine=lines`):
+**The GPU canvas** (`canvas.ts`) sits in iD's map under its SVG and above the imagery. It shows one layer: phase 0's
+copy of every way as a thin line, to check the plumbing (`#engine=lines`), or the lane layer (step 2d, `#engine=lanes`):
 
 - **Tiles.** The engine files each way under the zoom 14 tile of its first node and sends a tile's lines measured from
   the tile's corner, so 32-bit floats on the GPU stay exact at every zoom. After an edit only the tiles it touched are
   sent again; they move to the page without being copied.
-- **One shader, two APIs.** WebGPU draws `engine/shaders/lines.wgsl`; where WebGPU is missing, WebGL2 draws the same
-  shader, translated to GLSL by naga when the engine is built (`lane_shaders`). Each segment is one instance, widened
-  in the vertex shader and smoothed over a pixel.
+- **One set of shaders, two APIs.** WebGPU draws `engine/shaders/*.wgsl`; where WebGPU is missing, WebGL2 draws the
+  same shaders, translated to GLSL by naga when the engine is built (`lane_shaders`). A line's segment is one instance,
+  widened in the vertex shader and smoothed over a pixel (`lines.wgsl`); areas are triangles with a colour at each
+  corner (`fills.wgsl`), with 4× multisampling.
+- **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
+  as strips of triangles between their edges, the edges as lines, and a pick record per lane. One mesh is made for each
+  zoom tier (16–17, 18–19, 20 on), simplified to a quarter of a pixel at the tier's lowest zoom, so zooming within a
+  tier never meshes again; edge widths (0.15 m, never under a pixel) are scaled in the shader. Nothing is drawn below
+  zoom 16, and only tiles in view are drawn.
+- **Picking** (`gpu.ts`): `LaneStudio.engine.pick(x, y)` finds the lane under a point from the finest tier's
+  triangles, kept on the main thread with each tile.
+- **A tile cache with a budget** (`gpu.ts`, `TileCache`): tiles not drawn lately are let go once the cache passes its
+  budget (300 MB, or `engine_budget` in the address), never those in view or a screen around it, and asked of the
+  engine again when they come back into view. `npm run speed -- --memory` checks it over a long session.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

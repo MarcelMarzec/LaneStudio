@@ -1,0 +1,74 @@
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+
+import { laneDriveSide } from '../../../../modules/lanes/core/drive_side';
+import { encodeBatch } from '../../../../modules/lanes/engine/encode';
+import { pickLane, type LineView } from '../../../../modules/lanes/engine/gpu';
+import { loadEngine } from '../../../yardstick/engine';
+import { graphOf } from '../../../yardstick/today';
+
+/** Step 2d: the lane layer's meshes, by tile and zoom tier, as the worker hands them to the GPU canvas */
+describe('the engine\'s lane layer', () => {
+    it('meshes every lane of Hyde Park Corner, finer at each tier, and picks each lane where it is drawn', async () => {
+        const engine = await loadEngine();
+        if (!engine) throw new Error('The engine is not built: run npm run build:engine');
+        const data = JSON.parse(zlib.gunzipSync(fs.readFileSync('test/yardstick/data/uk.json.gz')).toString());
+        const { graph, ids } = graphOf(data.junctions['audit-hyde-park-corner-london']);
+        const entities: any[] = ids.map(id => graph.hasEntity(id)).filter(Boolean);
+        const batch = encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left');
+        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
+        engine.updateRoads(engine.takeDirty());
+        const keys = engine.takeLaneTiles();
+        expect(Array.from(keys)).toEqual(Array.from(engine.allLaneTiles()));
+        expect(keys.length).toBeGreaterThan(0);
+
+        const glue = await import('../../../../engine/pkg/lane_engine.js');
+        // every lane the engine laid along any length, across all the roads (a section the junction trims take whole
+        // is a point on each edge, so its outline has two)
+        let lanes = 0;
+        for (const id of engine.roadIds()) {
+            for (const section of JSON.parse(engine.roadLanes(id)) ?? []) {
+                for (const lane of section.lanes as { polygon: [number, number][] }[]) {
+                    if (lane.polygon.length > 2) lanes++;
+                }
+            }
+        }
+
+        const tiers = Array.from(glue.Engine.laneTierZooms());
+        expect(tiers).toEqual([16, 18, 20]);
+        let picked = 0;
+        let records = 0;
+        const vertices = tiers.map(() => 0);
+        for (const key of keys) {
+            for (let tier = 0; tier < tiers.length; tier++) {
+                engine.meshLaneTile(key, tier);
+                const fills = engine.meshFills();
+                const lines = engine.meshLines();
+                const picks = engine.meshPicks();
+                vertices[tier] += fills.length / 3;
+                expect(fills.length % 9).toBe(0);
+                expect(lines.length % 4).toBe(0);
+                if (tier < tiers.length - 1) continue;
+                records += picks.length / 9;
+                // a point inside each lane's middle triangle names that lane
+                for (let r = 0; r < picks.length; r += 9) {
+                    const v = picks[r + 7] + 3 * Math.floor(picks[r + 8] / 6);
+                    const centre = [0, 1].map(axis => (fills[v * 3 + axis] + fills[(v + 1) * 3 + axis] + fills[(v + 2) * 3 + axis]) / 3);
+                    // a view at zoom 20 with the tile's corner at its top left
+                    const k = 2 ** 20 * 256 / (2 * Math.PI);
+                    const [ox, oy] = glue.tileOrigin(key);
+                    const view: LineView = { k, x: -ox * k, y: oy * k, width: 1000, height: 1000, pixelRatio: 1 };
+                    const lane = pickLane([{ origin: [ox, oy], fills, picks }], view, centre[0] * k, -centre[1] * k);
+                    const direction = ['forward', 'backward', 'both_ways'][picks[r + 1]];
+                    // (a lane overlapping its neighbour at a join may be found first: same way or not, it is a lane)
+                    if (lane?.way === `w${picks[r]}` && lane.ref === `${direction}:${picks[r + 2]}`) picked++;
+                }
+            }
+        }
+        // a pick record for every lane drawn; coarser tiers keep fewer points
+        expect(records).toBe(lanes);
+        expect(vertices[0]).toBeLessThan(vertices[1]);
+        expect(vertices[1]).toBeLessThanOrEqual(vertices[2]);
+        expect(picked / records).toBeGreaterThan(0.95);
+    });
+});

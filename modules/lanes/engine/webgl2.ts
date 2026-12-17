@@ -1,17 +1,33 @@
 /*
- * Lines drawn with WebGL2, for browsers without WebGPU: the same shader, translated to GLSL ES 3.00 by naga when the
- * engine is built. Each tile's segments are in a buffer of their own, one instance per segment, and each draw's
- * uniforms are written to one uniform buffer just before it.
+ * The GPU canvas drawn with WebGL2, for browsers without WebGPU: the same shaders, translated to GLSL ES 3.00 by naga
+ * when the engine is built. Each tile's buffers are its own: the ways' lines, one instance per segment, or the lane
+ * layer's mesh for each zoom tier (triangles, and the lanes' edges as lines). Each draw's uniforms are written to one
+ * uniform buffer just before it.
  */
-import { lines } from '../../../engine/pkg/shaders.js';
-import { DRAW_FLOATS, placeTiles, tileArea, writeDraw, type LineRenderer, type TileArea } from './gpu';
+import { fills, lines } from '../../../engine/pkg/shaders.js';
+import {
+    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, LANE_LINES_ZOOM, TileCache, laneLineWidth, pickLane, placeTiles, tierAt, tileArea,
+    tileBytes, writeDraw, zoomOf, type LineRenderer, type PickData, type TileArea
+} from './gpu';
 
-interface GlTile {
-    tile: TileArea;
+interface GlBuffer {
     buffer: WebGLBuffer;
     vao: WebGLVertexArrayObject;
     count: number;
 }
+
+interface GlTile {
+    tile: TileArea;
+    /** the ways' lines (one instance per segment) */
+    lines: GlBuffer | null;
+    /** the lane layer: per tier, its triangles (vertices) and its edges (instances) */
+    tiers: { fills: GlBuffer | null; lines: GlBuffer | null }[];
+    pick: PickData | null;
+}
+
+/** the lane layer's edges: white, a little see-through, premultiplied */
+const LANE_LINE_COLOUR: [number, number, number, number] = [0.85, 0.85, 0.85, 0.85];
+const OPAQUE: [number, number, number, number] = [1, 1, 1, 1];
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
     const shader = gl.createShader(type)!;
@@ -21,82 +37,170 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
     return shader;
 }
 
-export function webGl2Lines(canvas: HTMLCanvasElement): LineRenderer | null {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
-    if (!gl) return null;
-
+function link(gl: WebGL2RenderingContext, shader: typeof lines): WebGLProgram | null {
     const program = gl.createProgram();
-    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, lines.glsl.vertex));
-    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, lines.glsl.fragment));
+    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, shader.glsl.vertex));
+    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, shader.glsl.fragment));
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
         console.warn(`Lane Studio's engine: WebGL2 shaders did not link: ${gl.getProgramInfoLog(program)}`);
         return null;
     }
     // naga names each stage's uniform block apart; both stand for the same WGSL binding
-    for (const [name, binding] of Object.entries(lines.glsl.blocks)) {
+    for (const [name, binding] of Object.entries(shader.glsl.blocks)) {
         const index = gl.getUniformBlockIndex(program, name);
         if (index !== gl.INVALID_INDEX) gl.uniformBlockBinding(program, index, binding);
     }
+    return program;
+}
+
+export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_BYTES): LineRenderer | null {
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false });
+    if (!gl) return null;
+    const lineProgram = link(gl, lines);
+    const fillProgram = link(gl, fills);
+    if (!lineProgram || !fillProgram) return null;
+
     const uniforms = gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER, uniforms);
     gl.bufferData(gl.UNIFORM_BUFFER, DRAW_FLOATS * 4, gl.DYNAMIC_DRAW);
     const draw = new Float32Array(DRAW_FLOATS);
 
-    const tiles = new Map<number, GlTile>();
-    const remove = (key: number) => {
-        const tile = tiles.get(key);
-        if (!tile) return;
-        gl.deleteBuffer(tile.buffer);
-        gl.deleteVertexArray(tile.vao);
-        tiles.delete(key);
+    /** segments as instances: x1, y1, x2, y2 each */
+    const segmentBuffer = (data: Float32Array): GlBuffer | null => {
+        if (!data.length) return null;
+        const vao = gl.createVertexArray();
+        const buffer = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
+        gl.vertexAttribDivisor(0, 1);
+        gl.bindVertexArray(null);
+        return { buffer, vao, count: data.length / 4 };
+    };
+    /** triangles: x, y and four colour bytes for each vertex */
+    const fillBuffer = (data: Float32Array): GlBuffer | null => {
+        if (!data.length) return null;
+        const vao = gl.createVertexArray();
+        const buffer = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 12, 0);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 12, 8);
+        gl.bindVertexArray(null);
+        return { buffer, vao, count: data.length / 3 };
+    };
+    const freeBuffer = (b: GlBuffer | null) => {
+        if (!b) return;
+        gl.deleteBuffer(b.buffer);
+        gl.deleteVertexArray(b.vao);
+    };
+    const tiles = new TileCache<GlTile>(budget, tile => {
+        freeBuffer(tile.lines);
+        for (const tier of tile.tiers) {
+            freeBuffer(tier.fills);
+            freeBuffer(tier.lines);
+        }
+    });
+    let frame = 0;
+    const counts = { segments: 0, triangles: 0 };
+    const recount = () => {
+        counts.segments = 0;
+        counts.triangles = 0;
+        for (const t of tiles.values()) {
+            counts.segments += t.lines?.count ?? 0;
+            for (const tier of t.tiers) counts.triangles += (tier.fills?.count ?? 0) / 3;
+        }
+    };
+
+    const drawBuffer = (program: WebGLProgram, b: GlBuffer, instances: boolean) => {
+        gl.useProgram(program);
+        gl.bufferSubData(gl.UNIFORM_BUFFER, 0, draw);
+        gl.bindVertexArray(b.vao);
+        if (instances) gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, b.count);
+        else gl.drawArrays(gl.TRIANGLES, 0, b.count);
     };
 
     return {
         backend: 'webgl2',
 
         setTile(tile) {
-            remove(tile.key);
-            if (!tile.segments.length) return;
-            const vao = gl.createVertexArray();
-            const buffer = gl.createBuffer();
-            gl.bindVertexArray(vao);
-            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-            gl.bufferData(gl.ARRAY_BUFFER, tile.segments, gl.STATIC_DRAW);
-            gl.enableVertexAttribArray(0);
-            gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
-            gl.vertexAttribDivisor(0, 1);
-            gl.bindVertexArray(null);
-            tiles.set(tile.key, { tile: tileArea(tile), buffer, vao, count: tile.segments.length / 4 });
+            tiles.delete(tile.key);
+            const finest = tile.tiers?.[tile.tiers.length - 1];
+            if (!tile.segments.length && !finest?.fills.length) return;
+            tiles.set(tile.key, {
+                tile: tileArea(tile),
+                lines: segmentBuffer(tile.segments),
+                tiers: (tile.tiers ?? []).map(tier => ({ fills: fillBuffer(tier.fills), lines: segmentBuffer(tier.lines) })),
+                pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
+            }, tileBytes(tile), frame);
+            recount();
         },
 
         draw(view, style) {
+            frame++;
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT);
             const placed = placeTiles(tiles.values(), view, style.width);
-            let segments = 0;
+            const zoom = zoomOf(view.k);
+            const tier = tierAt(zoom);
+            let [segments, triangles] = [0, 0];
             if (placed.length) {
-                gl.useProgram(program);
                 gl.enable(gl.BLEND);
                 gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
                 gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, uniforms);
+                // the lanes first, then every edge over them
                 for (const place of placed) {
-                    writeDraw(draw, 0, place.origin, view, style);
-                    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, draw);
-                    gl.bindVertexArray(place.entry.vao);
-                    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, place.entry.count);
-                    segments += place.entry.count;
+                    tiles.touch(place.entry.tile.key, frame);
+                    const fill = tier === null ? null : place.entry.tiers[tier]?.fills;
+                    if (!fill) continue;
+                    writeDraw(draw, 0, place.origin, view, { width: 0, color: OPAQUE });
+                    drawBuffer(fillProgram, fill, false);
+                    triangles += fill.count / 3;
+                }
+                for (const place of placed) {
+                    const { lines: wayLines, tiers } = place.entry;
+                    if (wayLines) {
+                        writeDraw(draw, 0, place.origin, view, style);
+                        drawBuffer(lineProgram, wayLines, true);
+                        segments += wayLines.count;
+                    }
+                    const edges = tier === null || zoom < LANE_LINES_ZOOM ? null : tiers[tier]?.lines;
+                    if (edges) {
+                        writeDraw(draw, 0, place.origin, view, { width: laneLineWidth(view, place.entry.tile.origin[1]), color: LANE_LINE_COLOUR });
+                        drawBuffer(lineProgram, edges, true);
+                        segments += edges.count;
+                    }
                 }
                 gl.bindVertexArray(null);
             }
-            return { tiles: placed.length, segments };
+            // keep what is in view and a screen around it; let the rest go once over budget
+            const near = Math.max(view.width, view.height);
+            tiles.trim(new Set(placeTiles(tiles.values(), view, near).map(p => p.entry.tile.key)));
+            recount();
+            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near) };
+        },
+
+        pick(view, x, y) {
+            const near = placeTiles(tiles.values(), view, 0).filter(p => p.entry.pick);
+            return pickLane(near.map(p => p.entry.pick!), view, x, y);
+        },
+
+        held() {
+            return { tiles: tiles.size, bytes: tiles.bytes, ...counts };
         },
 
         destroy() {
-            for (const key of [...tiles.keys()]) remove(key);
+            tiles.clear();
             gl.deleteBuffer(uniforms);
-            gl.deleteProgram(program);
+            gl.deleteProgram(lineProgram);
+            gl.deleteProgram(fillProgram);
             gl.getExtension('WEBGL_lose_context')?.loseContext();
         }
     };

@@ -8,11 +8,17 @@
 //   --cpu 4         Chrome's CPU slowdown, standing in for a slower laptop
 //   --places 2      only the first places, for a quick run
 //   --chromium      Playwright's own Chromium (CI) rather than the Chrome installed on this computer
+//   --browser path  the Chrome or Chromium at this path instead
 //   --out file      where to write the results as JSON (default test/speed/results.json)
+//   --memory        the long session instead: the yardstick's junctions visited in turn, then the first again, with
+//                   the canvas's tile cache held to --budget MB (default 8); fails if the cache passes its budget or
+//                   the last frame is more than 10% slower than the first. Needs no network: the yardstick's data
+//                   stands in for OpenStreetMap's API
+//   --visits 60     how many junctions the long session visits
 //
 // A redraw is timed from the pan (iD redraws at once, its layers with it) to the end of the animation frame after it,
 // where the lanes layer finishes; once with the lanes layer and once without it, as the plan measured. With the
-// engine's canvas (`#engine=lines`), its frame time too. The median of six pans is kept.
+// engine's canvas showing the lane layer (`#engine=lanes`), its frame time too. The median of six pans is kept.
 // OpenStreetMap's data and iD's presets (from its CDN) are fetched once and kept in test/speed/cache/, so every run,
 // and both checkouts, draw the same data; everything else from outside (imagery, taginfo) is blocked.
 import crypto from 'node:crypto';
@@ -21,6 +27,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import zlib from 'node:zlib';
 import serve from 'serve-handler';
 
 /** UK places with busy junctions, from the plan's first measurement (Hyde Park Corner) on */
@@ -135,7 +142,7 @@ async function measure(browser, baseUrl, place, zoom, cpu) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
     await routeRequests(page);
-    await page.goto(`${baseUrl}/lanes.html#map=${zoom}.00/${place.lat}/${place.lon}&engine=lines`);
+    await page.goto(`${baseUrl}/lanes.html#map=${zoom}.00/${place.lat}/${place.lon}&engine=lanes`);
     await page.waitForFunction(() => window.context?.history().intersects(window.context.map().extent()).length > 20, null, { timeout: 60000 });
     // once there and back, so both views' data is loaded before timing
     await page.evaluate(() => window.context.map().pan([400, 0]));
@@ -164,6 +171,95 @@ async function measure(browser, baseUrl, place, zoom, cpu) {
 
 const ms = value => (value === null || value === undefined ? '–' : value.toFixed(1));
 
+/* ---------- the long session ---------- */
+
+/** The yardstick's junctions with their data as OpenStreetMap's API gives it (JSON), in the list's order */
+function yardstickPlaces() {
+  const list = JSON.parse(fs.readFileSync('test/yardstick/junctions.json', 'utf8'));
+  const junctions = Array.isArray(list) ? list : list.junctions;
+  const data = {};
+  for (const group of ['uk', 'eu', 'world']) {
+    data[group] = JSON.parse(zlib.gunzipSync(fs.readFileSync(`test/yardstick/data/${group}.json.gz`)).toString()).junctions;
+  }
+  const num = id => Number(id.slice(1));
+  return junctions.filter(j => data[j.group][j.id]).map(j => {
+    const fixture = data[j.group][j.id];
+    const elements = [
+      ...Object.entries(fixture.nodes).map(([id, n]) => ({ type: 'node', id: num(id), lat: n.loc[1], lon: n.loc[0], version: 1, tags: n.tags })),
+      ...Object.entries(fixture.ways).map(([id, w]) => ({ type: 'way', id: num(id), nodes: w.nodes.map(num), version: 1, tags: w.tags })),
+      ...Object.entries(fixture.relations).map(([id, r]) => ({
+        type: 'relation', id: num(id), version: 1, tags: r.tags, members: r.members.map(m => ({ type: m.type, ref: num(m.id), role: m.role }))
+      }))
+    ];
+    return { id: j.id, lon: j.at[0], lat: j.at[1], elements };
+  });
+}
+
+/** OpenStreetMap's API answered from the yardstick (the junctions near the box asked for), iD's presets from its
+ * own package, the page's files served, and everything else blocked */
+async function routeYardstick(page, junctions) {
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === '127.0.0.1') return route.continue();
+    const cdn = /^\/npm\/@openstreetmap\/([^@/]+)@[^/]+\/(.*)$/.exec(url.pathname);
+    if (url.hostname === 'cdn.jsdelivr.net' && cdn) {
+      const file = path.join('node_modules/@openstreetmap', cdn[1], cdn[2]);
+      if (fs.existsSync(file)) return route.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(file) });
+    }
+    if (url.pathname.includes('/api/0.6/map')) {
+      const [west, south, east, north] = (url.searchParams.get('bbox') ?? '0,0,0,0').split(',').map(Number);
+      const near = junctions.filter(j => j.lon > west - 0.01 && j.lon < east + 0.01 && j.lat > south - 0.01 && j.lat < north + 0.01);
+      const seen = new Set();
+      const elements = near.flatMap(j => j.elements).filter(e => !seen.has(`${e.type}${e.id}`) && seen.add(`${e.type}${e.id}`));
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: '0.6', elements }) });
+    }
+    return route.abort();
+  });
+}
+
+/**
+ * The long session: the junctions in turn at zoom 17, a frame timed at each, then the first junction again. The
+ * canvas's tile cache must stay within its budget, letting far tiles go and asking for them again on the way back,
+ * and the last frame must be as quick as the first.
+ */
+async function memoryRun(browser, baseUrl, { budget, visits, cpu }) {
+  const junctions = yardstickPlaces();
+  const route = junctions.slice(0, visits);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const rows = [];
+  try {
+    await routeYardstick(page, junctions);
+    const [first] = route;
+    await page.goto(`${baseUrl}/lanes.html#map=17.00/${first.lat}/${first.lon}&engine=lanes&engine_budget=${budget}&background=none`);
+    await page.waitForFunction(() => window.LaneStudio?.engine?.stats?.()?.canvas?.tiles > 0, null, { timeout: 60000 });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
+    for (const [i, place] of [...route, first].entries()) {
+      await page.evaluate(([lon, lat]) => window.context.map().centerZoom([lon, lat], 17), [place.lon, place.lat]);
+      await page.waitForTimeout(600);
+      const pans = await timePans(page, false);
+      const stats = await page.evaluate(() => ({
+        canvas: window.LaneStudio.engine.stats().canvas,
+        heap: performance.memory?.usedJSHeapSize ?? null
+      }));
+      const row = {
+        place: place.id, canvasMs: median(pans.map(r => r.canvasMs)), redrawMs: median(pans.map(r => r.redrawMs)),
+        tiles: stats.canvas.tiles, mb: stats.canvas.bytes / 1024 / 1024, refetched: stats.canvas.refetched,
+        heapMb: stats.heap === null ? null : stats.heap / 1024 / 1024
+      };
+      rows.push(row);
+      console.log(`${String(i + 1).padStart(3)} ${place.id.padEnd(48)} canvas ${ms(row.canvasMs)} ms, redraw ${ms(row.redrawMs)} ms, ${row.tiles} tiles, ${row.mb.toFixed(1)} MB, ${row.refetched} asked for again, heap ${ms(row.heapMb)} MB`);
+    }
+  } finally {
+    await page.close();
+  }
+  const [start, end] = [rows[0], rows[rows.length - 1]];
+  const largest = Math.max(...rows.map(r => r.mb));
+  // frames under a millisecond are too quick to time apart
+  const slower = end.canvasMs > Math.max(start.canvasMs * 1.1, 1);
+  return { rows, largestMb: largest, overBudget: largest > budget, slower };
+}
+
 async function main() {
   const args = parseArgs({
     options: {
@@ -171,9 +267,14 @@ async function main() {
       cpu: { type: 'string', default: '1' },
       places: { type: 'string' },
       chromium: { type: 'boolean' },
-      out: { type: 'string', default: 'test/speed/results.json' }
+      browser: { type: 'string' },
+      out: { type: 'string', default: 'test/speed/results.json' },
+      memory: { type: 'boolean' },
+      budget: { type: 'string', default: '8' },
+      visits: { type: 'string', default: '60' }
     }
   }).values;
+  if (args.memory) return memorySession(args);
   const cpu = Number(args.cpu);
   const chosen = places.slice(0, args.places ? Number(args.places) : places.length);
   const checkouts = [{ name: 'this', root: '.' }];
@@ -186,7 +287,7 @@ async function main() {
   }
 
   const { chromium } = await import('playwright-core');
-  const browser = await chromium.launch(args.chromium ? {} : { channel: 'chrome' });
+  const browser = await chromium.launch(launchOptions(args));
   const servers = await Promise.all(checkouts.map(checkout => staticServer(checkout.root)));
   const urls = servers.map(server => `http://127.0.0.1:${server.address().port}`);
   const results = checkouts.map(() => ({}));
@@ -229,6 +330,39 @@ async function main() {
       console.error('This checkout is more than 10% slower than the other.');
       process.exit(1);
     }
+  }
+}
+
+/** Chrome on this computer, Playwright's own Chromium (--chromium), or the browser at --browser */
+function launchOptions(args) {
+  if (args.browser) return { executablePath: args.browser };
+  return args.chromium ? {} : { channel: 'chrome' };
+}
+
+async function memorySession(args) {
+  if (!fs.existsSync('dist/lanes.js')) {
+    console.error('This checkout isn\'t built: run npm run build first');
+    process.exit(1);
+  }
+  const { chromium } = await import('playwright-core');
+  const browser = await chromium.launch(launchOptions(args));
+  const server = await staticServer('.');
+  const budget = Number(args.budget);
+  let result;
+  try {
+    console.log(`The long session: ${args.visits} junctions at zoom 17 and back, the tile cache held to ${budget} MB`);
+    result = await memoryRun(browser, `http://127.0.0.1:${server.address().port}`, { budget, visits: Number(args.visits), cpu: Number(args.cpu) });
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  fs.mkdirSync(path.dirname(args.out), { recursive: true });
+  fs.writeFileSync(args.out, `${JSON.stringify({ memory: { budget, ...result } }, null, 2)}\n`);
+  const [start, end] = [result.rows[0], result.rows[result.rows.length - 1]];
+  console.log(`Largest cache ${result.largestMb.toFixed(1)} MB of ${budget}; first frame ${ms(start.canvasMs)} ms, last ${ms(end.canvasMs)} ms`);
+  if (result.overBudget || result.slower) {
+    console.error(result.overBudget ? 'The tile cache passed its budget.' : 'The last frame is more than 10% slower than the first.');
+    process.exit(1);
   }
 }
 

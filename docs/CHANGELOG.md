@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r6
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's lane layer on the GPU (plan step 2d): `#engine=lanes` draws each road's lanes as the engine lays them, from zoom 16, in three zoom tiers, only the tiles in view; `LaneStudio.engine.pick(x, y)` names the lane under a point. Its tile cache keeps to a memory budget (`engine_budget`), letting far tiles go and fetching them again on the way back. A lane frame takes 0.1 to 0.3 ms at the yardstick's busiest junctions
+* `npm run speed` times the lane layer, and `npm run speed -- --memory` runs a long session over the yardstick's junctions with no network: over 40 junctions in nine countries the cache stayed within 8 MB and the last frame was as quick as the first
+
 # 26.12.17r5
 ##### 2026-Dec-17
 

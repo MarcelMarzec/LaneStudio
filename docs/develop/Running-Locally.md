@@ -34,12 +34,15 @@ download.
 npm run speed                       # times a redraw after a pan at five places and three zooms
 npm run speed -- --compare ../other # and against another built checkout: fails if this one is over 10% slower
 npm run speed -- --cpu 4            # with Chrome's 4x CPU slowdown, for a slower laptop
+npm run speed -- --memory           # the long session: 60 yardstick junctions and back, the tile cache held to 8 MB
 ```
 
 The harness drives the Chrome installed on this computer (Playwright, `--chromium` for its own) on a built checkout.
 The first run fetches OpenStreetMap's data and iD's presets into `test/speed/cache/` (about 50 MB, git-ignored), so
 later runs and both checkouts draw the same data; results go to `test/speed/results.json`. The **Check the rework**
-workflow runs it on each push against the commit before.
+workflow runs it on each push against the commit before. The long session needs no network: the yardstick's data
+stands in for OpenStreetMap's API. It fails if the canvas's tile cache passes its budget (`--budget`, in MB) or the
+last frame is more than 10% slower than the first. `--browser <path>` drives another Chrome or Chromium.
 
 ## Yardstick
 
