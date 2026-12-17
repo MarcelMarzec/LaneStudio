@@ -15,7 +15,7 @@ import { laneStudioVersion } from '../version';
 import * as countryCoder from '@rapideditor/country-coder';
 
 import { batchBuffers, encodeBatch } from './encode';
-import type { EngineReply, EngineRequest } from './protocol';
+import type { EngineReply, EngineRequest, LaneReason } from './protocol';
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -31,6 +31,21 @@ let connection: LaneEngineConnection | null = null;
 
 /** The engine's worker, once Lane Studio has started it (null if the browser couldn't) */
 export const laneEngineConnection = () => connection;
+
+// questions asked of the worker, answered in turn
+type WhyAnswer = (reasons: LaneReason[] | null) => void;
+const asked = new Map<number, WhyAnswer>();
+let askedId = 0;
+
+/** Why the engine draws a lane as it does (`ref` as `forward:0`), or null when it draws no such lane */
+export function laneEngineWhy(way: string, ref: string): Promise<LaneReason[] | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'why', id, way: Number(way.slice(1)), ref });
+    return new Promise(resolve => {
+        asked.set(id, resolve);
+    });
+}
 
 export interface LaneEngineStats {
     /** the engine has loaded */
@@ -116,6 +131,9 @@ export function laneEngine(context: coreContext) {
             }
         } else if (reply.kind === 'tiles') {
             connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
+        } else if (reply.kind === 'why') {
+            asked.get(reply.id)?.(reply.reasons);
+            asked.delete(reply.id);
         } else {
             fail(reply.message);
         }

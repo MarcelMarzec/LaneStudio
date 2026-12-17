@@ -722,6 +722,34 @@
 .ideditor.lane-studio .lanes-key-swatch .lanes-key-chevrons { fill: none; stroke: rgba(255, 255, 255, 0.9); stroke-width: 2.4; stroke-linejoin: miter; }
 .ideditor.lane-studio .lanes-key-label { color: var(--text-color, inherit); }
 
+/* The Why pane: each reason a lane is drawn as it is, a guess marked */
+.ideditor.lane-studio .lanes-why-title { margin: 4px 0 8px; }
+.ideditor.lane-studio .lanes-why-list { list-style: none; margin: 0; padding: 0 0 8px; }
+.ideditor.lane-studio .lanes-why-item { display: grid; grid-template-columns: 80px 1fr; gap: 2px 8px; padding: 4px 0; border-top: 1px solid var(--border-color, #ccc); }
+.ideditor.lane-studio .lanes-why-topic { font-weight: bold; grid-row: span 3; }
+.ideditor.lane-studio .lanes-why-tag { font-family: monospace; font-size: 12px; word-break: break-all; }
+.ideditor.lane-studio .lanes-why-guess { justify-self: start; padding: 0 6px; border-radius: 3px; font-size: 11px; color: #000; background: rgb(245, 158, 31); }
+
+/* Compare: the divider between today's drawing and the new engine's, dragged across the map */
+.ideditor.lane-studio .lanes-compare-divider {
+    position: absolute; top: 0; bottom: 0; z-index: 10; width: 4px; margin-left: -2px;
+    background: #fff; box-shadow: 0 0 3px rgba(0, 0, 0, 0.6); cursor: ew-resize; touch-action: none;
+}
+.ideditor.lane-studio .lanes-compare-divider::after {
+    content: ''; position: absolute; top: 50%; left: -10px; width: 24px; height: 24px; margin-top: -12px;
+    border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+}
+.ideditor.lane-studio .lanes-compare-divider:focus-visible { outline: 2px solid rgb(245, 158, 31); }
+
+/* Lanes › Place on the map: a rail across the selected road, a tick at each place the way line can be, the handle */
+.ideditor.lane-studio .lanes-place-overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+.ideditor.lane-studio .lanes-place-rail { stroke: #fff; stroke-width: 2; stroke-dasharray: 4 3; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-place-tick { fill: rgba(255, 255, 255, 0.85); stroke: rgba(0, 0, 0, 0.6); pointer-events: all; cursor: pointer; }
+.ideditor.lane-studio .lanes-place-tick.current { fill: rgb(245, 158, 31); }
+.ideditor.lane-studio .lanes-place-knob { fill: rgb(245, 158, 31); stroke: #fff; stroke-width: 2; pointer-events: all; cursor: ew-resize; touch-action: none; }
+.ideditor.lane-studio .lanes-place-knob:focus-visible { outline: none; stroke: #000; stroke-width: 3; }
+.ideditor.lane-studio .lanes-place-letter { fill: #000; font-size: 10px; font-weight: bold; text-anchor: middle; pointer-events: none; }
+
 /* Lane Studio's pages in the Help pane: lists read like iD's paragraphs */
 .ideditor.lane-studio .help-pane .left-content ul {
     list-style: disc;

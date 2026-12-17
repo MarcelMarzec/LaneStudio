@@ -9,6 +9,8 @@ import { uiSectionPresetFieldsSetFilter } from '../../ui/sections/preset_fields'
 import { uiInitAddPane, uiInitHidePane, uiInitSetSidebarHeader } from '../../ui/init';
 import { locatorOverlayCredit, locatorOverlayUrl } from '../../../config/id.js';
 import { uiPaneMapKey } from '../ui/pane_key';
+import { uiPaneWhy } from '../ui/pane_why';
+import { uiPlaceOnMap } from '../ui/place_on_map';
 import { uiIntroSetChapters } from '../../ui/intro/intro';
 import { uiPaneHelpAddDocs } from '../../ui/panes/help';
 import { lanesIntroChapters } from '../ui/intro';
@@ -107,6 +109,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiInitHidePane('preferences');
     // the Map key, after it
     uiInitAddPane(uiPaneMapKey);
+    // the rework's Why pane: the new engine's lanes, its guesses, Compare, and why each lane is drawn as it is
+    uiInitAddPane(uiPaneWhy);
     // the Report pane, at the top of the map controls in a group of its own
     uiInitAddPane(uiPaneReport, { top: true });
     setReportEndpoint(options.reportUrl);
@@ -180,10 +184,11 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // zoomed out too far to edit, the OpenStreetMap map fades in over the imagery
     laneStudioZoomedOutMap(context);
 
-    // the new engine (the rework): a copy of the map's nodes and ways in a worker, updated with every edit, and a GPU
-    // canvas that can draw it (`#engine=lines`)
+    // the new engine (the rework): a copy of the map's nodes and ways in a worker, updated with every edit, a GPU
+    // canvas that can draw it (`#engine=lines` or `lanes`), and Lanes › Place's handle over its lanes
     laneEngine(context);
     laneEngineCanvas(context);
+    uiPlaceOnMap(context);
 
     // the lanes layer, drawn under iD's own data
     context.layers().add([{ id: 'lanes', layer: svgLanes(context.projection, context) }]);

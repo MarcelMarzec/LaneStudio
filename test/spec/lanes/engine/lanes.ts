@@ -45,15 +45,15 @@ describe('the engine\'s lane layer', () => {
                 const fills = engine.meshFills();
                 const lines = engine.meshLines();
                 const picks = engine.meshPicks();
-                vertices[tier] += fills.length / 3;
-                expect(fills.length % 9).toBe(0);
+                vertices[tier] += fills.length / 4;
+                expect(fills.length % 12).toBe(0);
                 expect(lines.length % 4).toBe(0);
                 if (tier < tiers.length - 1) continue;
                 records += picks.length / 9;
                 // a point inside each lane's middle triangle names that lane
                 for (let r = 0; r < picks.length; r += 9) {
                     const v = picks[r + 7] + 3 * Math.floor(picks[r + 8] / 6);
-                    const centre = [0, 1].map(axis => (fills[v * 3 + axis] + fills[(v + 1) * 3 + axis] + fills[(v + 2) * 3 + axis]) / 3);
+                    const centre = [0, 1].map(axis => (fills[v * 4 + axis] + fills[(v + 1) * 4 + axis] + fills[(v + 2) * 4 + axis]) / 3);
                     // a view at zoom 20 with the tile's corner at its top left
                     const k = 2 ** 20 * 256 / (2 * Math.PI);
                     const [ox, oy] = glue.tileOrigin(key);

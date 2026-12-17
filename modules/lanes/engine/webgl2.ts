@@ -6,7 +6,7 @@
  */
 import { fills, lines } from '../../../engine/pkg/shaders.js';
 import {
-    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, LANE_LINES_ZOOM, TileCache, laneLineWidth, pickLane, placeTiles, tierAt, tileArea,
+    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, TileCache, laneLineWidth, pickLane, placeTiles, tierAt, tileArea,
     tileBytes, writeDraw, zoomOf, type LineRenderer, type PickData, type TileArea
 } from './gpu';
 
@@ -80,7 +80,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.bindVertexArray(null);
         return { buffer, vao, count: data.length / 4 };
     };
-    /** triangles: x, y and four colour bytes for each vertex */
+    /** triangles: x, y, four colour bytes and the guess flag for each vertex */
     const fillBuffer = (data: Float32Array): GlBuffer | null => {
         if (!data.length) return null;
         const vao = gl.createVertexArray();
@@ -89,11 +89,14 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0);
-        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 12, 0);
+        const stride = FILL_WORDS * 4;
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, stride, 0);
         gl.enableVertexAttribArray(1);
-        gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 12, 8);
+        gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, stride, 8);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 1, gl.FLOAT, false, stride, 12);
         gl.bindVertexArray(null);
-        return { buffer, vao, count: data.length / 3 };
+        return { buffer, vao, count: data.length / FILL_WORDS };
     };
     const freeBuffer = (b: GlBuffer | null) => {
         if (!b) return;
@@ -160,7 +163,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                     tiles.touch(place.entry.tile.key, frame);
                     const fill = tier === null ? null : place.entry.tiers[tier]?.fills;
                     if (!fill) continue;
-                    writeDraw(draw, 0, place.origin, view, { width: 0, color: OPAQUE });
+                    writeDraw(draw, 0, place.origin, view, { width: 0, color: OPAQUE, shade: style.shade });
                     drawBuffer(fillProgram, fill, false);
                     triangles += fill.count / 3;
                 }

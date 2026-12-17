@@ -37,7 +37,7 @@ pub enum End {
 }
 
 impl End {
-    fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             End::Start => "start",
             End::End => "end",
@@ -148,6 +148,11 @@ fn placement_shift(value: Option<&str>, scope: Scope, refs: &[LaneRef], edges: &
 
 /// The way line's offset from the carriageway's middle at one end, from the tags alone
 fn tagged_shift(tags: &Tags, end: End, refs: &[LaneRef], edges: &[f64]) -> Option<f64> {
+    placement_in_force(tags, end, refs, edges).map(|(_, shift)| shift)
+}
+
+/// The placement tag that fixes one end of a way, if any, as `key=value`, and the shift it gives
+pub fn placement_in_force(tags: &Tags, end: End, refs: &[LaneRef], edges: &[f64]) -> Option<(String, f64)> {
     let e = end.as_str();
     let keys = [
         (format!("placement:forward:{e}"), Scope::Forward),
@@ -157,8 +162,10 @@ fn tagged_shift(tags: &Tags, end: End, refs: &[LaneRef], edges: &[f64]) -> Optio
         ("placement:backward".to_owned(), Scope::Backward),
         ("placement".to_owned(), Scope::Way),
     ];
-    keys.iter()
-        .find_map(|(key, scope)| placement_shift(tag(tags, key), *scope, refs, edges))
+    keys.iter().find_map(|(key, scope)| {
+        let value = tag(tags, key)?;
+        placement_shift(Some(value), *scope, refs, edges).map(|shift| (format!("{key}={value}"), shift))
+    })
 }
 
 fn is_placement_key(key: &str) -> bool {

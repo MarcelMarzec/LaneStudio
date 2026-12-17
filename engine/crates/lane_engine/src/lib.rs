@@ -21,6 +21,7 @@ pub mod roads;
 pub mod store;
 pub mod tags;
 pub mod tiles;
+pub mod why;
 
 pub use batch::{Batch, DecodeError};
 pub use store::{Id, Node, Store, Tags, Way};

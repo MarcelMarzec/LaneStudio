@@ -48,7 +48,7 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
                 engine.meshLaneTile(key, tier);
                 const fills = engine.meshFills();
                 tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks() });
-                grow(box, fills, 3);
+                grow(box, fills, 4);
             }
             const empty = !tiers[tierCount - 1]?.fills.length;
             return { key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers: empty ? [] : tiers };
@@ -84,6 +84,11 @@ scope.onmessage = event => {
         }
         if (request.kind === 'tiles') {
             if (layer) sendTiles(engine, request.keys);
+            return;
+        }
+        if (request.kind === 'why') {
+            const [direction, index] = request.ref.split(':');
+            scope.postMessage({ kind: 'why', id: request.id, reasons: JSON.parse(engine.laneWhy(request.way, direction, Number(index))) });
             return;
         }
         const { seq, batch } = request;

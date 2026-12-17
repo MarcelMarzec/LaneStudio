@@ -139,6 +139,12 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
 - **A tile cache with a budget** (`gpu.ts`, `TileCache`): tiles not drawn lately are let go once the cache passes its
   budget (300 MB, or `engine_budget` in the address), never those in view or a screen around it, and asked of the
   engine again when they come back into view. `npm run speed -- --memory` checks it over a long session.
+- **Why** (step 2e, `why.rs`): for any lane, where its count, direction, width, arrows and position came from (the tag
+  read, the region's default, the road joining it, or the fit's guess) and its other lane tags. The worker answers the
+  Why pane (`ui/pane_why.ts`) for the lane under the pointer. Each mesh vertex carries its lane's guess flag, and guess
+  shading tints those lanes amber in the shader. Compare clips iD's SVG left of a divider and the canvas right of it
+  (`canvas.ts`). Lanes › Place (`ui/place_on_map.ts`) draws main's placement handle across the selected road on the
+  map and writes through `ui/placement.ts`, as the Position of the way field does.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

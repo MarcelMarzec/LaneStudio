@@ -76,7 +76,7 @@ describe('the GPU renderer', () => {
         const px = 1 / view.k;
         const origin: [number, number] = [-view.x / view.k, view.y / view.k];
         const corners = [[0, 0], [10, 0], [10, -10], [0, 0], [10, -10], [0, -10]];
-        const fills = new Float32Array(corners.flatMap(([x, y]) => [x * px, y * px, 0]));
+        const fills = new Float32Array(corners.flatMap(([x, y]) => [x * px, y * px, 0, 0]));
         const picks = new Float64Array([42, 0, 1, 0, -10 * px, 10 * px, 0, 0, 6]);
         expect(pickLane([{ origin, fills, picks }], view, 5, 5)).toEqual({ way: 'w42', ref: 'forward:1' });
         expect(pickLane([{ origin, fills, picks }], view, 15, 5)).toBeNull();

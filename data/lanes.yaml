@@ -69,6 +69,7 @@ en:
         - The **Lanes** section in the sidebar, and road fields among iD's (number of lanes, centre line, speed limits, pavements, cycleways, hard shoulders, parking).
         - **Tools** in the top bar: Routing, Speed Limit and Connectivity.
         - The **Lane Studio** pane (`P`) for settings, the **Map key** pane (`G`), and the **Report** pane (`K`) to report drawing problems.
+        - On the rework branch, the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing and place the way on the map.
         - **Zoomed out** too far to edit (below zoom 16), the OpenStreetMap map fades in over the imagery.
         - **Checks** of lane tags in the Issues pane.
 
@@ -753,6 +754,33 @@ en:
         green: Green
         red: Red
         blue: Blue
+  why:
+    title: Why
+    description: The new engine's lanes, and where each one came from
+    sections:
+      engine: The new engine
+      lane: The lane under the pointer
+    options:
+      lanes: Draw the new engine's lanes
+      shade: Shade guesses
+      compare: Compare with today's drawing
+      place: Place the way on the map (with a road selected)
+    compare_divider: Today's drawing on the left, the new engine's on the right
+    off: Turn on the new engine's lanes to see where each one came from.
+    point: Point at a lane on the map to see where it came from.
+    lane: "{way}: {direction} lane {number}"
+    directions:
+      forward: forward
+      backward: backward
+      both_ways: centre
+    topics:
+      lanes: Lanes
+      direction: Direction
+      width: Width
+      turns: Arrows
+      position: Position
+      tag: Tag
+    guess: guess
   key:
     title: Map key
     description: What the colours, lines and symbols on the map mean

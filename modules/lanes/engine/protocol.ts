@@ -11,11 +11,22 @@ export type EngineLayer = 'lines' | 'lanes';
 export type EngineRequest =
     | { kind: 'batch'; seq: number; batch: EngineBatch }
     | { kind: 'layer'; layer: EngineLayer | null }
-    | { kind: 'tiles'; keys: number[] };
+    | { kind: 'tiles'; keys: number[] }
+    /** why a lane is drawn as it is (`ref` as `forward:0`) */
+    | { kind: 'why'; id: number; way: number; ref: string };
+
+/** one reason a lane is drawn as it is (engine/crates/lane_engine/src/why.rs) */
+export interface LaneReason {
+    topic: 'lanes' | 'direction' | 'width' | 'turns' | 'position' | 'tag';
+    text: string;
+    /** the tag it was read from, as key=value (several separated by commas) */
+    tag: string | null;
+    guess: boolean;
+}
 
 /** A lane layer tile's mesh for one zoom tier (engine/crates/lane_engine/src/mesh.rs) */
 export interface LaneTier {
-    /** triangles: x, y and the colour's four bytes, for each vertex */
+    /** triangles: x, y, the colour's four bytes and 1 for a guessed lane (else 0), for each vertex */
     fills: Float32Array;
     /** the lanes' edges: x1, y1, x2, y2 for each segment */
     lines: Float32Array;
@@ -57,4 +68,5 @@ export type EngineReply =
     }
     /** tiles of the layer shown that changed: all of them when it is turned on, and those asked for again */
     | { kind: 'tiles'; seq?: number; tiles: EngineTile[]; meshMs: number }
+    | { kind: 'why'; id: number; reasons: LaneReason[] | null }
     | { kind: 'error'; seq?: number; message: string };

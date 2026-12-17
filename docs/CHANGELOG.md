@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r7
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's Why pane (plan step 2e, on the rework branch only): draws the new engine's lanes; point at a lane to see where its count, direction, width, arrows and position came from, with the tag each was read from or marked as a guess; shade guesses in amber; compare the engine's drawing with today's by dragging a divider across the map; and place the way across a selected road on the map (Lanes › Place), writing the same `placement` tags as Position of the way. Every lane of the yardstick's 500 junctions says where it came from
+
 # 26.12.17r6
 ##### 2026-Dec-17
 

@@ -5,7 +5,7 @@
  */
 import { fills, lines } from '../../../engine/pkg/shaders.js';
 import {
-    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, LANE_LINES_ZOOM, TileCache, laneLineWidth, pickLane, placeTiles, tierAt, tileArea,
+    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, TileCache, laneLineWidth, pickLane, placeTiles, tierAt, tileArea,
     tileBytes, writeDraw, zoomOf, type LineRenderer, type LineStyle, type PickData, type TileArea
 } from './gpu';
 
@@ -76,9 +76,13 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             module: fillModule,
             entryPoint: 'vs',
             buffers: [{
-                arrayStride: 12,
+                arrayStride: FILL_WORDS * 4,
                 stepMode: 'vertex',
-                attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }, { shaderLocation: 1, offset: 8, format: 'unorm8x4' }]
+                attributes: [
+                    { shaderLocation: 0, offset: 0, format: 'float32x2' },
+                    { shaderLocation: 1, offset: 8, format: 'unorm8x4' },
+                    { shaderLocation: 2, offset: 12, format: 'float32' }
+                ]
             }]
         },
         fragment: { module: fillModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
@@ -144,7 +148,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             tiles.set(tile.key, {
                 tile: tileArea(tile),
                 lines: upload(tile.segments, 4),
-                tiers: (tile.tiers ?? []).map(tier => ({ fills: upload(tier.fills, 3), lines: upload(tier.lines, 4) })),
+                tiers: (tile.tiers ?? []).map(tier => ({ fills: upload(tier.fills, FILL_WORDS), lines: upload(tier.lines, 4) })),
                 pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
             recount();
@@ -160,7 +164,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             for (const place of placed) {
                 tiles.touch(place.entry.tile.key, frame);
                 const fill = tier === null ? null : place.entry.tiers[tier]?.fills;
-                if (fill) draws.push({ pipeline: fillPipeline, buffer: fill, origin: place.origin, style: { width: 0, color: OPAQUE }, instances: false });
+                if (fill) draws.push({ pipeline: fillPipeline, buffer: fill, origin: place.origin, style: { width: 0, color: OPAQUE, shade: style.shade }, instances: false });
             }
             for (const place of placed) {
                 const { lines: wayLines, tiers } = place.entry;

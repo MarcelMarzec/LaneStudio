@@ -17,6 +17,7 @@ use crate::reference::{Point, dot, len, sub};
 use crate::roads::{RoadShape, Roads};
 use crate::tags::lanes::Direction;
 use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
+use crate::why::lane_guessed;
 
 /// The lowest zoom of each tier: 16 and 17, 18 and 19, 20 on. Nothing is drawn below 16, where iD loads no data.
 pub const TIER_ZOOMS: [u32; 3] = [16, 18, 20];
@@ -26,13 +27,14 @@ const SIMPLIFY_PX: f64 = 0.25;
 /// What one pick record holds, in numbers: the way, the lane's direction (0 forward, 1 backward, 2 both ways) and
 /// index as the way's tags number them, its box (min x, min y, max x, max y), and its first vertex and vertex count
 pub const PICK_NUMBERS: usize = 9;
-/// What one fill vertex holds, in 32-bit words: x, y and its colour as four bytes
-pub const FILL_WORDS: usize = 3;
+/// What one fill vertex holds, in 32-bit words: x, y, its colour as four bytes, and 1 if its lane is a guess (shaded
+/// when guess shading is on) or 0
+pub const FILL_WORDS: usize = 4;
 
 /// A tile's mesh for one tier
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TileMesh {
-    /// triangles, three vertices each: x, y and the colour's bits ([`FILL_WORDS`] a vertex)
+    /// triangles, three vertices each: x, y, the colour's bits and the guess flag ([`FILL_WORDS`] a vertex)
     pub fills: Vec<f32>,
     /// the lanes' edges: x1, y1, x2, y2 for each segment
     pub lines: Vec<f32>,
@@ -161,6 +163,7 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
         }
         // lanes left to right along the road; the way numbers them its own way round
         let refs = section.refs();
+        let guess = if lane_guessed(section) { 1.0 } else { 0.0 };
         for (k, lane) in refs.iter().enumerate() {
             let (Some(left), Some(right)) = (edges.get(k), edges.get(k + 1)) else {
                 continue;
@@ -170,7 +173,7 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
             let mut bounds = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
             for triangle in strip(left, right) {
                 for p in triangle {
-                    mesh.fills.extend([p[0] as f32, p[1] as f32, bits]);
+                    mesh.fills.extend([p[0] as f32, p[1] as f32, bits, guess]);
                     bounds = [
                         bounds[0].min(p[0]),
                         bounds[1].min(p[1]),

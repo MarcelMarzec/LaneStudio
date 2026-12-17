@@ -21,4 +21,18 @@ their own: [Routing](Routing.md), [Connectivity](Connectivity.md).
 
 The Map key pane (`G`) shows every colour, line, symbol and surface on the map beside what it means.
 
+## Why (the new engine, on the rework branch)
+
+The Why pane (the **?** button) tries out the new engine:
+
+- **Draw the new engine's lanes**: its lane layer on the GPU, from zoom 16.
+- **Point at a lane**: where its count, direction, width, arrows and position came from, each with the tag it was read
+  from (linked to its wiki page) or marked **guess** where no tag says.
+- **Shade guesses**: lanes with a guessed count, width or position in amber.
+- **Compare with today's drawing**: a divider across the map, today's drawing on the left and the engine's on the
+  right; drag it, or use the arrow keys on it.
+- **Place the way on the map**: with a road selected, a rail across it with a tick at every lane edge and middle the
+  way line can be on ([`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement)); drag the handle, click a
+  tick, or use the arrow keys, Home and End; Delete takes the tag off. It writes the same tags as Position of the way.
+
 On the OpenStreetMap wiki: [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed), [Key:minspeed](https://wiki.openstreetmap.org/wiki/Key:minspeed).

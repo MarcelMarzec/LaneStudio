@@ -11,6 +11,7 @@
  * under a point of the map.
  */
 import type { coreContext } from '../../core/context';
+import { t } from '../../core/localizer';
 import { utilStringQs } from '../../util';
 import { laneEngineConnection, type EngineTilesReply } from './bridge';
 import { DEFAULT_BUDGET_BYTES, type GpuBackend, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
@@ -63,6 +64,11 @@ let renderer: LineRenderer | null = null;
 // each turn on or off is a new generation, so a renderer that finishes starting after being turned off is dropped
 let generation = 0;
 let scheduled = false;
+// guess shading: guessed lanes drawn in amber
+let shade = false;
+// Compare: where the divider is, as a share of the map's width (today's drawing left of it, the engine's right)
+let compareAt: number | null = null;
+let divider: HTMLDivElement | null = null;
 let editSentAt: number | undefined;
 
 /** The canvas's counts and timings */
@@ -106,8 +112,9 @@ function frame() {
     const [x, y, scale] = stretch(surface);
     canvas.style.transform = x || y || scale !== 1 ? `translate3d(${-x / scale}px, ${-y / scale}px, 0) scale(${1 / scale})` : '';
 
+    applyCompare(context, width);
     const start = performance.now();
-    const drawn = renderer.draw(viewOf(context), STYLE);
+    const drawn = renderer.draw(viewOf(context), { ...STYLE, shade });
     const ms = performance.now() - start;
     // tiles the cache let go and the view needs again
     if (drawn.wanted.length) {
@@ -149,6 +156,12 @@ function stop() {
         link.onTiles = null;
     }
     contextRef?.map().on(`move.${NAMESPACE}`, null).on(`drawn.${NAMESPACE}`, null);
+    if (compareAt !== null && contextRef) {
+        compareAt = null;
+        divider?.remove();
+        divider = null;
+        applyCompare(contextRef, 0);
+    }
     renderer?.destroy();
     canvas?.remove();
     renderer = null;
@@ -214,6 +227,85 @@ export const laneEngineLines = (on: boolean, prefer?: GpuBackend) => laneEngineL
 
 /** Shows or hides the lane layer */
 export const laneEngineLanes = (on: boolean, prefer?: GpuBackend) => laneEngineLayer(on ? 'lanes' : null, prefer);
+
+/** Shades guessed lanes in amber, or stops */
+export function laneEngineShade(on: boolean) {
+    shade = on;
+    schedule();
+}
+
+export const laneEngineShading = () => shade;
+
+/** Clips today's drawing (iD's SVG, Lane Studio's lanes in it) to the left of the divider and the canvas to its right */
+function applyCompare(context: coreContext, width: number) {
+    const svg = context.surface()?.node() as SVGSVGElement | null;
+    if (compareAt === null) {
+        if (svg) svg.style.clipPath = '';
+        if (canvas) canvas.style.clipPath = '';
+        return;
+    }
+    const x = Math.round(compareAt * width);
+    if (svg) svg.style.clipPath = `inset(0 ${width - x}px 0 0)`;
+    if (canvas) canvas.style.clipPath = `inset(0 0 0 ${x}px)`;
+    if (divider) divider.style.left = `${x}px`;
+}
+
+/**
+ * Compare: a divider across the map, today's drawing on its left and the engine's lane layer on its right; drag it
+ * (or use the arrow keys on it) to swipe between them. Turns the lane layer on if it isn't.
+ */
+export async function laneEngineCompare(on: boolean): Promise<void> {
+    const context = contextRef;
+    if (!context) return;
+    divider?.remove();
+    divider = null;
+    compareAt = null;
+    if (on) {
+        if (stats.layer !== 'lanes') await laneEngineLanes(true);
+        const map = context.container().select<HTMLElement>('.main-map').node();
+        if (!map) return;
+        compareAt = 0.5;
+        const handle = document.createElement('div');
+        handle.className = 'lanes-compare-divider';
+        handle.tabIndex = 0;
+        handle.setAttribute('role', 'separator');
+        handle.setAttribute('aria-orientation', 'vertical');
+        handle.setAttribute('aria-label', t('_lanes.why.compare_divider'));
+        const move = (fraction: number) => {
+            compareAt = Math.min(1, Math.max(0, fraction));
+            handle.setAttribute('aria-valuenow', String(Math.round(compareAt * 100)));
+            schedule();
+        };
+        handle.addEventListener('pointerdown', down => {
+            down.preventDefault();
+            down.stopPropagation();
+            handle.setPointerCapture(down.pointerId);
+            const box = map.getBoundingClientRect();
+            const drag = (event: PointerEvent) => move((event.clientX - box.left) / box.width);
+            const up = () => {
+                handle.removeEventListener('pointermove', drag);
+                handle.removeEventListener('pointerup', up);
+            };
+            handle.addEventListener('pointermove', drag);
+            handle.addEventListener('pointerup', up);
+        });
+        handle.addEventListener('keydown', event => {
+            const step = event.shiftKey ? 0.1 : 0.02;
+            if (event.key === 'ArrowLeft') move((compareAt ?? 0.5) - step);
+            else if (event.key === 'ArrowRight') move((compareAt ?? 0.5) + step);
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        map.appendChild(handle);
+        divider = handle;
+        move(0.5);
+    }
+    schedule();
+    if (!on) applyCompare(context, context.map().dimensions()[0]);
+}
+
+export const laneEngineComparing = () => compareAt !== null;
 
 /** The lane under a point of the map (CSS pixels from its top left), as the lane layer last drew it */
 export function laneEnginePick(x: number, y: number): PickedLane | null {

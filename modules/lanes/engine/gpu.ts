@@ -23,6 +23,8 @@ export interface LineStyle {
     width: number;
     /** red, green, blue and alpha from 0 to 1, premultiplied by alpha */
     color: [number, number, number, number];
+    /** the lane layer: shade guessed lanes */
+    shade?: boolean;
 }
 
 export type GpuBackend = 'webgpu' | 'webgl2';
@@ -193,7 +195,7 @@ export interface PickData {
 
 /** numbers in each pick record and words in each fill vertex (mesh.rs's PICK_NUMBERS and FILL_WORDS) */
 const PICK_NUMBERS = 9;
-const FILL_WORDS = 3;
+export const FILL_WORDS = 4;
 const DIRECTIONS = ['forward', 'backward', 'both_ways'];
 
 /** The lane under a point on screen, from the tiles' pick data: exact to the triangles drawn at the finest tier */
@@ -254,5 +256,5 @@ export function placeTiles<T extends { tile: TileArea }>(tiles: Iterable<T>, vie
 
 /** writes one draw's uniforms at `offset` (in floats) */
 export function writeDraw(out: Float32Array, offset: number, origin: [number, number], view: LineView, style: LineStyle) {
-    out.set([origin[0], origin[1], view.k, style.width, view.width, view.height, view.pixelRatio, 0, ...style.color], offset);
+    out.set([origin[0], origin[1], view.k, style.width, view.width, view.height, view.pixelRatio, style.shade ? 1 : 0, ...style.color], offset);
 }

@@ -12,10 +12,11 @@ interface Listed { id: string; group: string; at: [number, number]; radius: numb
 /*
  * Step 2c of the plan: the engine lays each road's lanes along its reference line, with placement fixed and the
  * rest fitted. Checks 1 and 2 and the placement check, over the whole yardstick, are held at least as good as
- * when the step was built (today's figures, in test/yardstick/baseline.json: check 1 fails 69, check 2 584).
+ * when the step was built (today's figures, in test/yardstick/baseline.json: check 1 fails 69, check 2 584). Step 2e:
+ * every lane says where its count, direction, width, arrows and position came from.
  */
 describe('the engine\'s lane fit', () => {
-    it('keeps lanes simple, joined and where placement puts them, across the yardstick', async () => {
+    it('keeps lanes simple, joined and where placement puts them, and explains each, across the yardstick', async () => {
         const engine = await loadEngine();
         if (!engine) throw new Error('The engine is not built: run npm run build:engine');
         const list = JSON.parse(fs.readFileSync('test/yardstick/junctions.json', 'utf8'));
@@ -23,6 +24,8 @@ describe('the engine\'s lane fit', () => {
         const failed: Record<number, number> = {};
         const units: Record<number, number> = {};
         const examples: string[] = [];
+        const unexplained: string[] = [];
+        let lanes = 0;
         for (const group of ['uk', 'eu', 'world']) {
             const data = JSON.parse(zlib.gunzipSync(fs.readFileSync(`test/yardstick/data/${group}.json.gz`)).toString());
             for (const j of junctions.filter(x => x.group === group)) {
@@ -31,6 +34,16 @@ describe('the engine\'s lane fit', () => {
                 const radius = j.source === 'sample' ? Math.max(30, j.radius - 70) : j.radius - 50;
                 const { graph, ids } = graphOf(fixture);
                 const { drawing, sections } = enginesDrawing(engine, graph, ids, j.at);
+                // step 2e: every lane says where it came from
+                for (const section of sections) {
+                    for (const lane of section.lanes) {
+                        const [direction, index] = lane.ref.split(':');
+                        const reasons: { topic: string }[] | null = JSON.parse(engine.laneWhy(section.way, direction, Number(index)));
+                        const topics = new Set(reasons?.map(r => r.topic));
+                        lanes++;
+                        if (!['lanes', 'direction', 'width', 'turns', 'position'].every(topic => topics.has(topic))) unexplained.push(`${j.id}: w${section.way} ${lane.ref}`);
+                    }
+                }
                 for (const c of engineChecks(drawing, sections, radius)) {
                     units[c.check] = (units[c.check] ?? 0) + c.units;
                     failed[c.check] = (failed[c.check] ?? 0) + c.failed;
@@ -44,5 +57,7 @@ describe('the engine\'s lane fit', () => {
         expect(failed[2], summary).toBeLessThanOrEqual(6);
         expect(units[11], summary).toBeGreaterThan(300);
         expect(failed[11], summary).toBeLessThanOrEqual(4);
+        expect(lanes).toBeGreaterThan(20000);
+        expect(unexplained.slice(0, 10)).toEqual([]);
     }, YARDSTICK_MS);
 });

@@ -7,10 +7,11 @@ use lane_engine::layout::way_layout;
 use lane_engine::mesh::{LaneTiles, TIER_ZOOMS, TileMesh};
 use lane_engine::roads::Roads;
 use lane_engine::tags::keys::{Key, parse_lane_tag_key};
-use lane_engine::tags::lanes::{DriveSide, parse_lanes};
+use lane_engine::tags::lanes::{Direction, DriveSide, LaneRef, parse_lanes};
 use lane_engine::tags::lists::{split_lanes, split_list};
 use lane_engine::tags::profile::Profile;
 use lane_engine::tags::{conditional, hours, units};
+use lane_engine::why::lane_why;
 use lane_engine::{Batch, Id, Store, Tags, TileIndex, TileKey, tiles};
 use wasm_bindgen::prelude::*;
 
@@ -133,7 +134,27 @@ impl Engine {
         self.mesh = self.lane_tiles.mesh(&self.roads, key as TileKey, tier as usize);
     }
 
-    /// The last mesh's triangles: x, y and the colour's bits for each vertex
+    /// Why a lane is drawn as it is: the tags and rules it came from and what was guessed, as JSON (a list of
+    /// `{ topic, text, tag, guess }`), or `null` when the engine draws no such lane. `direction` is `forward`,
+    /// `backward` or `both_ways`; `index` counts that direction's lanes from the left, as the way's tags do.
+    #[wasm_bindgen(js_name = laneWhy)]
+    pub fn lane_why_json(&self, way: f64, direction: &str, index: u32) -> String {
+        let direction = match direction {
+            "backward" => Direction::Backward,
+            "both_ways" => Direction::BothWays,
+            _ => Direction::Forward,
+        };
+        let lane = LaneRef {
+            direction,
+            index: index as usize,
+        };
+        lane_why(&self.store, &self.roads, way as Id, lane).map_or_else(
+            || "null".to_owned(),
+            |reasons| Json::Arr(reasons.iter().map(|r| r.to_json()).collect()).to_string(),
+        )
+    }
+
+    /// The last mesh's triangles: x, y, the colour's bits and the guess flag for each vertex
     #[wasm_bindgen(js_name = meshFills)]
     pub fn mesh_fills(&mut self) -> Vec<f32> {
         std::mem::take(&mut self.mesh.fills)
