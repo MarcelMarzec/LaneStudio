@@ -99,6 +99,9 @@ pub struct Approach {
     pub pairs: Vec<Pair>,
     /// arrows that lead to no exit: (lane, arrow)
     pub missing: Vec<(usize, String)>,
+    /// the exits it can take, left to right, and those a turn restriction bans, with the turn to each
+    pub exits: Exits,
+    pub banned: Exits,
 }
 
 /// One lane's way into one exit: approach lane `lane` (from the left, driving in) to lane `to` of arm `exit` (from
@@ -425,9 +428,26 @@ pub fn solve(store: &Store, regions: &Regions, weights: &Weights) -> Vec<Junctio
     regions
         .all()
         .iter()
-        .filter_map(|nodes| junction(store, &arms, nodes, &restrictions, &connectivities, weights))
+        .filter_map(|nodes| junction(store, &arms, nodes, &restrictions, &connectivities, weights, None))
         .collect()
 }
+
+/// One junction's arms and movements, solved as [`solve`] does; with `arrows`, as if the approach along a way from
+/// a node had those arrows on its lanes (to try an edit before making it)
+pub fn solve_one(store: &Store, nodes: &[Id], weights: &Weights, arrows: Option<&Arrows>) -> Option<Junction> {
+    junction(
+        store,
+        &junction_arms(store),
+        nodes,
+        &restrictions(store),
+        &connectivities(store),
+        weights,
+        arrows,
+    )
+}
+
+/// An approach's arrows to try: its way, its node and each lane's arrows
+pub type Arrows = (Id, Id, Vec<Vec<String>>);
 
 fn junction(
     store: &Store,
@@ -436,6 +456,7 @@ fn junction(
     restrictions: &[Restriction],
     connectivities: &[Connectivity],
     weights: &Weights,
+    trial: Option<&Arrows>,
 ) -> Option<Junction> {
     let inside: HashSet<Id> = nodes.iter().copied().collect();
     // the roads inside the junction, the ways they may be driven; and the arms leaving it
@@ -476,7 +497,7 @@ fn junction(
                 && !model.lanes[Direction::BothWays.index()].is_empty();
             let arriving = if shared { Direction::BothWays } else { arriving };
             let leaving = if shared { Direction::BothWays } else { leaving };
-            let approach = model.lanes[arriving.index()]
+            let mut approach: Vec<Vec<String>> = model.lanes[arriving.index()]
                 .iter()
                 .map(|lane| {
                     lane.value("turn:lanes")
@@ -489,6 +510,13 @@ fn junction(
                         .unwrap_or_default()
                 })
                 .collect();
+            if let Some((way, at, arrows)) = trial
+                && *way == arm.way
+                && *at == node
+                && arrows.len() == approach.len()
+            {
+                approach = arrows.clone();
+            }
             ends.push(ArmEnd {
                 way: arm.way,
                 node,
@@ -647,6 +675,8 @@ fn junction(
             lanes,
             pairs,
             missing,
+            exits,
+            banned,
         });
     }
     Some(junction)

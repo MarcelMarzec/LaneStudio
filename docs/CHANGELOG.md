@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r18
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine works out what connecting one lane to another at a junction writes (plan step 3e, first part): the turn's arrow on `turn:lanes` when the arrows then lead the lane there, else a `type=connectivity` relation as the wiki writes it (or a change to the one there is), and a U-turn or banned turn refused. It is written as one edit, so one undo takes it back, and the engine reads the result back as the connection made
+
 # 26.12.17r17
 ##### 2026-Dec-17
 

@@ -15,7 +15,27 @@ export type EngineRequest =
     /** why a lane is drawn as it is (`ref` as `forward:0`) */
     | { kind: 'why'; id: number; way: number; ref: string }
     /** what the lane graph's checks find (engine/crates/lane_engine/src/graph.rs) */
-    | { kind: 'checks' };
+    | { kind: 'checks' }
+    /** what dropping one lane onto another at a junction would write (engine/crates/lane_engine/src/connect.rs) */
+    | { kind: 'connect'; id: number; from: LaneEnd; to: LaneEnd };
+
+/** a lane at a junction: its way, the junction node the way reaches, its place from the left (driving in or out) */
+export interface LaneEnd { way: number; node: number; lane: number }
+
+/**
+ * What a drop writes: nothing (`already`), each lane's arrows on the approach's lanes going `direction` (`arrows`), a
+ * `type=connectivity` relation, new or one there is (`connectivity`), or nothing because the turn can't be made
+ * (`refused`: `u_turn`, `banned`, `unreachable` or `no_lane`)
+ */
+export type ConnectPlan =
+    | { kind: 'already' }
+    | { kind: 'arrows'; way: number; direction: 'forward' | 'backward' | 'both_ways'; arrows: string[][] }
+    | {
+        kind: 'connectivity'; relation?: number; from: number; viaNode?: number; viaWays: number[]; to: number; value: string;
+        /** where the from and the to way reach the junction, and the next node out along each */
+        ends: [[node: number, next: number], [node: number, next: number]];
+    }
+    | { kind: 'refused'; reason: 'u_turn' | 'banned' | 'unreachable' | 'no_lane' };
 
 /**
  * one thing the lane graph shows is wrong: an arrow pointing to no road (`arrow_nowhere`), a lane leading nowhere at a
@@ -89,4 +109,5 @@ export type EngineReply =
     | { kind: 'tiles'; seq?: number; tiles: EngineTile[]; meshMs: number }
     | { kind: 'why'; id: number; reasons: LaneReason[] | null }
     | { kind: 'checks'; checks: LaneGraphCheck[]; ms: number }
+    | { kind: 'connect'; id: number; plan: ConnectPlan }
     | { kind: 'error'; seq?: number; message: string };

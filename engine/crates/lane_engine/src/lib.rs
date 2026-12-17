@@ -7,11 +7,12 @@
 //!
 //! Phase 2 begins with [`tags`]: a way's tags read by the wiki's rules, once, for every stage after. Phase 3 begins
 //! with [`regions`]: which junction nodes make one junction, [`movements`]: where each lane arriving there goes, and
-//! [`graph`]: every lane linked to the next.
+//! [`graph`]: every lane linked to the next, and [`connect`]: what connecting two lanes writes.
 //!
 //! Positions are longitude and latitude in degrees as iD has them; lengths are in metres.
 
 pub mod batch;
+pub mod connect;
 pub mod fit;
 pub mod geo;
 pub mod graph;

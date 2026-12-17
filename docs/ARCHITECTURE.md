@@ -183,6 +183,13 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   in an edit's own round trip), and Issues' **Lane graph** rule (`validations/lane_graph.ts`) shows them; iD's
   validator reruns the rule on the features whose checks changed (`revalidateRule`, added to iD's validator for it).
   Relations reach the worker with the nodes and ways, so it knows the restrictions and connectivity.
+- **Connecting lanes** (step 3e, `connect.rs`): what dropping one lane onto another at a junction writes, worked out
+  on the model before anything is written (`connectPlan`, asked through `laneEngineConnectPlan` in `bridge.ts`). The
+  lane gains the turn's arrow when the arrows then lead it there (every lane given arrows where none had any, tried on
+  the model first); otherwise a `type=connectivity` relation from the approach's way, through the junction's node or
+  the ways inside it, to the exit's way, listing every lane into that exit, or the change to the relation there is. A
+  U-turn, a banned turn or an exit the roads don't lead to is refused, with why. `actions/connect_on_model.ts` writes
+  the answer as one iD action, splitting a way that runs on through the junction, so one undo takes it back.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

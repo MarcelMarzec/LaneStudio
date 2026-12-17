@@ -2,6 +2,7 @@
 //! `engine/worker.ts`. `npm run build:engine` builds it and generates its TypeScript types.
 
 use lane_engine::batch::decode_tags;
+use lane_engine::connect::{self, LaneEnd, Plan};
 use lane_engine::graph::{self, Check};
 use lane_engine::json::Json;
 use lane_engine::junctions;
@@ -326,6 +327,86 @@ impl Engine {
             ),
             ("checks", Some(Json::Arr(checks))),
         ])
+        .to_string()
+    }
+
+    /// What dropping one lane onto another at a junction would write (plan step 3e), as JSON: `{kind: 'already'}`,
+    /// `{kind: 'arrows', way, direction, arrows: [[arrow]]}` (each lane's arrows from the left, for the lanes going
+    /// `direction`), `{kind: 'connectivity', relation, from, viaNode, viaWays, to, value, ends: [[node, next] × 2]}`
+    /// (`relation` the one there is, if any; `ends` where the from and to ways reach the junction and their next node
+    /// out) or `{kind: 'refused', reason}`. Lanes count from the left, driving in for the approach and out for
+    /// the exit; each is given by its way and the junction node that way reaches.
+    #[wasm_bindgen(js_name = connectPlan)]
+    pub fn connect_plan(
+        &self,
+        from_way: f64,
+        from_node: f64,
+        from_lane: u32,
+        to_way: f64,
+        to_node: f64,
+        to_lane: u32,
+    ) -> String {
+        let regions = Regions::solve(&self.store);
+        let end = |way: f64, node: f64, lane: u32| LaneEnd {
+            way: way as Id,
+            node: node as Id,
+            lane: lane as usize,
+        };
+        let plan = connect::plan(
+            &self.store,
+            &regions,
+            &self.weights,
+            end(from_way, from_node, from_lane),
+            end(to_way, to_node, to_lane),
+        );
+        let num = |n: Id| Some(Json::Num(n as f64));
+        let kind = |k: &str| Some(Json::Str(k.to_owned()));
+        match plan {
+            Plan::Already => Json::obj([("kind", kind("already"))]),
+            Plan::Refused(reason) => Json::obj([("kind", kind("refused")), ("reason", kind(reason))]),
+            Plan::Arrows { way, direction, arrows } => Json::obj([
+                ("kind", kind("arrows")),
+                ("way", num(way)),
+                ("direction", kind(direction.as_str())),
+                (
+                    "arrows",
+                    Some(Json::Arr(
+                        arrows
+                            .iter()
+                            .map(|l| Json::Arr(l.iter().map(|v| Json::Str(v.clone())).collect()))
+                            .collect(),
+                    )),
+                ),
+            ]),
+            Plan::Connectivity {
+                relation,
+                from,
+                via_node,
+                via_ways,
+                to,
+                value,
+                ends,
+            } => Json::obj([
+                ("kind", kind("connectivity")),
+                ("relation", relation.map(|r| Json::Num(r as f64))),
+                ("from", num(from)),
+                ("viaNode", via_node.map(|n| Json::Num(n as f64))),
+                (
+                    "viaWays",
+                    Some(Json::Arr(via_ways.iter().map(|&w| Json::Num(w as f64)).collect())),
+                ),
+                ("to", num(to)),
+                ("value", Some(Json::Str(value))),
+                (
+                    "ends",
+                    Some(Json::Arr(
+                        ends.iter()
+                            .map(|(n, next)| Json::Arr(vec![Json::Num(*n as f64), Json::Num(*next as f64)]))
+                            .collect(),
+                    )),
+                ),
+            ]),
+        }
         .to_string()
     }
 

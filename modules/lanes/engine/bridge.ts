@@ -17,7 +17,7 @@ import { laneStudioVersion } from '../version';
 import * as countryCoder from '@rapideditor/country-coder';
 
 import { batchBuffers, encodeBatch } from './encode';
-import type { EngineReply, EngineRequest, LaneGraphCheck, LaneReason } from './protocol';
+import type { ConnectPlan, EngineReply, EngineRequest, LaneEnd, LaneGraphCheck, LaneReason } from './protocol';
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -37,7 +37,19 @@ export const laneEngineConnection = () => connection;
 // questions asked of the worker, answered in turn
 type WhyAnswer = (reasons: LaneReason[] | null) => void;
 const asked = new Map<number, WhyAnswer>();
+type ConnectAnswer = (plan: ConnectPlan | null) => void;
+const askedConnect = new Map<number, ConnectAnswer>();
 let askedId = 0;
+
+/** What dropping lane `from` onto lane `to` at a junction would write, as the engine works it out (null without it) */
+export function laneEngineConnectPlan(from: LaneEnd, to: LaneEnd): Promise<ConnectPlan | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'connect', id, from, to });
+    return new Promise(resolve => {
+        askedConnect.set(id, resolve);
+    });
+}
 
 /** Why the engine draws a lane as it does (`ref` as `forward:0`), or null when it draws no such lane */
 export function laneEngineWhy(way: string, ref: string): Promise<LaneReason[] | null> {
@@ -176,6 +188,9 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'why') {
             asked.get(reply.id)?.(reply.reasons);
             asked.delete(reply.id);
+        } else if (reply.kind === 'connect') {
+            askedConnect.get(reply.id)?.(reply.plan);
+            askedConnect.delete(reply.id);
         } else if (reply.kind === 'checks') {
             Object.assign(stats, { checksMs: reply.ms, checks: reply.checks.length });
             laneEngineReceiveChecks(reply.checks);

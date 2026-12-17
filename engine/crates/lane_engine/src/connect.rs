@@ -1,0 +1,476 @@
+//! Connecting lanes (plan step 3e): what dropping one lane onto another at a junction writes, worked out on the
+//! model before anything is written, so the tooltip, the junction's panel and the edit agree.
+//!
+//! As the plan and the wiki's Relation:connectivity say: `turn:lanes` when the arrows say it all (the lane given the
+//! arrow for the turn, every lane given arrows where none had any, leads where it was dropped), otherwise a
+//! `type=connectivity` relation from the approach's way, through the junction's node (or the ways inside it), to the
+//! exit's way, listing every lane that leads into that exit, numbered from 1 at the left. A turn that can't be made is
+//! refused, with why: a U-turn, a banned turn, or roads that don't lead there.
+
+use std::collections::{HashMap, VecDeque};
+
+use crate::movements::{self, Junction, MAX_TURN_DEG, Pair, Weights, turn_matches};
+use crate::regions::{Regions, tag};
+use crate::store::{Id, MemberKind, Store};
+use crate::tags::lanes::Direction;
+
+/// A lane at a junction: the way it is on, the junction node the way reaches, and its place from the left (driving
+/// in for an approach lane, driving out for an exit lane)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LaneEnd {
+    pub way: Id,
+    pub node: Id,
+    pub lane: usize,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Plan {
+    /// the lane already leads there
+    Already,
+    /// the approach's arrows, one list per lane from the left, on its lanes going `direction` along the way
+    Arrows {
+        way: Id,
+        direction: Direction,
+        arrows: Vec<Vec<String>>,
+    },
+    /// a connectivity relation, new or (`relation`) one there is, with its value
+    Connectivity {
+        relation: Option<Id>,
+        from: Id,
+        via_node: Option<Id>,
+        via_ways: Vec<Id>,
+        to: Id,
+        value: String,
+        /// where the from and to ways reach the junction, and their next node out: a way running on through its
+        /// node is split there, keeping the half with that next node
+        ends: [(Id, Id); 2],
+    },
+    /// the drop can't be made: `u_turn`, `banned`, `unreachable` or `no_lane`
+    Refused(&'static str),
+}
+
+/// The arrow for a turn of `angle` degrees (left positive), as the wiki's `turn=*` values name them
+pub fn arrow_for(angle: f64) -> &'static str {
+    const ARROWS: [(&str, f64); 7] = [
+        ("sharp_left", 135.0),
+        ("left", 90.0),
+        ("slight_left", 35.0),
+        ("through", 0.0),
+        ("slight_right", -35.0),
+        ("right", -90.0),
+        ("sharp_right", -135.0),
+    ];
+    ARROWS
+        .iter()
+        .filter(|(v, _)| turn_matches(v, angle) == Some(true))
+        .min_by(|a, b| (a.1 - angle).abs().total_cmp(&(b.1 - angle).abs()))
+        .map_or("through", |(v, _)| v)
+}
+
+/// A connectivity value from its pairs: statements by from lane, to lanes in order, a lane change in brackets
+pub fn connectivity_value(pairs: &[Pair]) -> String {
+    let mut by: Vec<(usize, Vec<(usize, bool)>)> = vec![];
+    let mut sorted: Vec<&Pair> = pairs.iter().collect();
+    sorted.sort_by_key(|p| (p.lane, p.to));
+    for p in sorted {
+        match by.last_mut() {
+            Some((lane, tos)) if *lane == p.lane => {
+                if !tos.iter().any(|t| t.0 == p.to) {
+                    tos.push((p.to, p.change));
+                }
+            }
+            _ => by.push((p.lane, vec![(p.to, p.change)])),
+        }
+    }
+    by.iter()
+        .map(|(lane, tos)| {
+            let tos: Vec<String> = tos
+                .iter()
+                .map(|(to, change)| {
+                    if *change {
+                        format!("({})", to + 1)
+                    } else {
+                        (to + 1).to_string()
+                    }
+                })
+                .collect();
+            format!("{}:{}", lane + 1, tos.join(","))
+        })
+        .collect::<Vec<_>>()
+        .join("|")
+}
+
+/// The ways inside a junction from one of its nodes to another, the way they may be driven (the fewest)
+fn via_ways(junction: &Junction, from: Id, to: Id) -> Option<Vec<Id>> {
+    let mut back: HashMap<Id, (Id, Id)> = HashMap::new();
+    let mut queue = VecDeque::from([from]);
+    while let Some(u) = queue.pop_front() {
+        if u == to {
+            let mut ways = vec![];
+            let mut at = to;
+            while at != from {
+                let (prev, way) = back[&at];
+                if ways.last() != Some(&way) {
+                    ways.push(way);
+                }
+                at = prev;
+            }
+            ways.reverse();
+            return Some(ways);
+        }
+        for link in junction.links.iter().filter(|l| l.from == u) {
+            if link.to != from && !back.contains_key(&link.to) {
+                back.insert(link.to, (u, link.way));
+                queue.push_back(link.to);
+            }
+        }
+    }
+    None
+}
+
+/// What dropping lane `from` onto lane `to` would write
+pub fn plan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd, to: LaneEnd) -> Plan {
+    let Some(nodes) = regions.of(from.node) else {
+        return Plan::Refused("no_lane");
+    };
+    let Some(junction) = movements::solve_one(store, nodes, weights, None) else {
+        return Plan::Refused("no_lane");
+    };
+    let arm = |end: LaneEnd| {
+        junction
+            .arms
+            .iter()
+            .position(|a| a.way == end.way && a.node == end.node)
+    };
+    let (Some(a), Some(e)) = (arm(from), arm(to)) else {
+        return Plan::Refused("no_lane");
+    };
+    let Some(approach) = junction.approaches.iter().find(|x| x.arm == a) else {
+        return Plan::Refused("no_lane");
+    };
+    if from.lane >= approach.lanes.len() || to.lane >= junction.arms[e].exit_lanes {
+        return Plan::Refused("no_lane");
+    }
+    if approach
+        .pairs
+        .iter()
+        .any(|p| p.lane == from.lane && p.exit == e && p.to == to.lane)
+    {
+        return Plan::Already;
+    }
+    let turn = junction.turn(a, e);
+    if e == a || turn.abs() > MAX_TURN_DEG {
+        return Plan::Refused("u_turn");
+    }
+    if approach.banned.iter().any(|x| x.0 == e) {
+        return Plan::Refused("banned");
+    }
+    if !approach.exits.iter().any(|x| x.0 == e) {
+        return Plan::Refused("unreachable");
+    }
+
+    // the arrows, where they can say it: the lane gains the turn's arrow; with no arrows on any lane, every lane gets
+    // the arrows of the turns it makes now
+    let arm_end = &junction.arms[a];
+    let tagged = arm_end
+        .approach
+        .iter()
+        .any(|l| l.iter().any(|v| turn_matches(v, 0.0).is_some()));
+    let mut arrows: Vec<Vec<String>> = if tagged {
+        arm_end.approach.clone()
+    } else {
+        approach
+            .lanes
+            .iter()
+            .map(|l| {
+                let mut out: Vec<String> = vec![];
+                for &x in &l.exits {
+                    let v = arrow_for(junction.turn(a, x)).to_owned();
+                    if !out.contains(&v) {
+                        out.push(v);
+                    }
+                }
+                out
+            })
+            .collect()
+    };
+    let arrow = arrow_for(turn).to_owned();
+    let lane = &mut arrows[from.lane];
+    lane.retain(|v| v != "none" && !v.is_empty());
+    if !lane.contains(&arrow) {
+        lane.push(arrow);
+    }
+    for lane in arrows.iter_mut().filter(|l| l.is_empty()) {
+        lane.push("none".to_owned());
+    }
+    let trial = (from.way, from.node, arrows.clone());
+    // (a connectivity relation into that exit decides its lanes whatever the arrows say)
+    let fixed = connectivity_relation(store, &junction, a, e);
+    if fixed.is_none()
+        && let Some(tried) = movements::solve_one(store, nodes, weights, Some(&trial))
+        && let Some(t) = tried.approaches.iter().find(|x| x.arm == a)
+        && t.pairs
+            .iter()
+            .any(|p| p.lane == from.lane && p.exit == e && p.to == to.lane)
+    {
+        let direction = if arm_end.shared {
+            Direction::BothWays
+        } else if arm_end.forward {
+            Direction::Backward
+        } else {
+            Direction::Forward
+        };
+        return Plan::Arrows {
+            way: from.way,
+            direction,
+            arrows,
+        };
+    }
+
+    // else a connectivity relation: every lane into that exit now, and the one dropped
+    let mut pairs: Vec<Pair> = approach.pairs.iter().filter(|p| p.exit == e).copied().collect();
+    pairs.push(Pair {
+        lane: from.lane,
+        exit: e,
+        to: to.lane,
+        change: false,
+        guessed: false,
+    });
+    let (via_node, via) = if junction.arms[a].node == junction.arms[e].node {
+        (Some(junction.arms[a].node), vec![])
+    } else {
+        (
+            None,
+            via_ways(&junction, junction.arms[a].node, junction.arms[e].node).unwrap_or_default(),
+        )
+    };
+    let end = |arm: usize| {
+        let arm = &junction.arms[arm];
+        (arm.node, arm.path.get(1).copied().unwrap_or(arm.node))
+    };
+    Plan::Connectivity {
+        relation: fixed,
+        from: from.way,
+        via_node,
+        via_ways: via,
+        to: to.way,
+        value: connectivity_value(&pairs),
+        ends: [end(a), end(e)],
+    }
+}
+
+/// The connectivity relation from an approach through the junction into an exit, if there is one
+fn connectivity_relation(store: &Store, junction: &Junction, a: usize, e: usize) -> Option<Id> {
+    let (from, to) = (junction.arms[a].way, junction.arms[e].way);
+    let inner: Vec<Id> = junction.links.iter().map(|l| l.way).collect();
+    store.relations().find_map(|(id, r)| {
+        let has = |kind: MemberKind, role: &str, f: &dyn Fn(Id) -> bool| {
+            r.members.iter().any(|m| m.kind == kind && m.role == role && f(m.id))
+        };
+        let ok = tag(&r.tags, "type") == Some("connectivity")
+            && has(MemberKind::Way, "from", &|id| id == from)
+            && has(MemberKind::Way, "to", &|id| id == to)
+            && (has(MemberKind::Node, "via", &|id| junction.nodes.contains(&id))
+                || has(MemberKind::Way, "via", &|id| inner.contains(&id)));
+        ok.then_some(id)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::{Member, Node, Relation, Tags, Way};
+
+    const M: f64 = 1.0 / 111_195.0;
+
+    fn tags(pairs: &[(&str, &str)]) -> Tags {
+        pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+    }
+
+    /// A crossroads at node 1: one-way in from the west (way 10), north (11), east (12, one-way out, two lanes),
+    /// south (13)
+    fn crossroads(approach: &[(&str, &str)]) -> Store {
+        let mut s = Store::new();
+        for (id, x, y) in [
+            (1, 0.0, 0.0),
+            (2, -100.0, 0.0),
+            (3, 0.0, 100.0),
+            (4, 100.0, 0.0),
+            (5, 0.0, -100.0),
+        ] {
+            s.set_node(
+                id,
+                Node {
+                    lon: x * M,
+                    lat: y * M,
+                    tags: vec![],
+                },
+            );
+        }
+        let mut road = |id, nodes: Vec<Id>, t: Tags| s.set_way(id, Way { nodes, tags: t });
+        road(10, vec![2, 1], tags(approach));
+        road(11, vec![1, 3], tags(&[("highway", "residential")]));
+        road(
+            12,
+            vec![1, 4],
+            tags(&[("highway", "primary"), ("oneway", "yes"), ("lanes", "2")]),
+        );
+        road(13, vec![1, 5], tags(&[("highway", "residential")]));
+        s
+    }
+
+    fn drop(store: &Store, lane: usize, way: Id, to: usize) -> Plan {
+        let regions = Regions::solve(store);
+        plan(
+            store,
+            &regions,
+            &Weights::default(),
+            LaneEnd { way: 10, node: 1, lane },
+            LaneEnd { way, node: 1, lane: to },
+        )
+    }
+
+    fn pairs_into(store: &Store, way: Id) -> Vec<(usize, usize)> {
+        let regions = Regions::solve(store);
+        let j = movements::solve(store, &regions, &Weights::default()).remove(0);
+        let a = j.approaches.iter().find(|x| j.arms[x.arm].way == 10).unwrap();
+        a.pairs
+            .iter()
+            .filter(|p| j.arms[p.exit].way == way)
+            .map(|p| (p.lane, p.to))
+            .collect()
+    }
+
+    const TAGGED: &[(&str, &str)] = &[
+        ("highway", "primary"),
+        ("oneway", "yes"),
+        ("lanes", "2"),
+        ("turn:lanes", "left|through;right"),
+    ];
+
+    #[test]
+    fn an_arrow_says_it_when_it_can_and_round_trips() {
+        let store = crossroads(TAGGED);
+        let plan = drop(&store, 0, 12, 0);
+        assert_eq!(
+            plan,
+            Plan::Arrows {
+                way: 10,
+                direction: Direction::Forward,
+                arrows: vec![
+                    vec!["left".into(), "through".into()],
+                    vec!["through".into(), "right".into()]
+                ],
+            }
+        );
+        let mut after = crossroads(&[
+            ("highway", "primary"),
+            ("oneway", "yes"),
+            ("lanes", "2"),
+            ("turn:lanes", "left;through|through;right"),
+        ]);
+        after.take_dirty();
+        assert!(pairs_into(&after, 12).contains(&(0, 0)));
+        assert_eq!(drop(&after, 0, 12, 0), Plan::Already);
+    }
+
+    #[test]
+    fn a_lane_arrows_cannot_pick_takes_a_connectivity_relation_and_round_trips() {
+        let mut store = crossroads(TAGGED);
+        assert_eq!(pairs_into(&store, 12), vec![(1, 1)]);
+        let Plan::Connectivity {
+            relation: None,
+            from: 10,
+            via_node: Some(1),
+            to: 12,
+            value,
+            ..
+        } = drop(&store, 1, 12, 0)
+        else {
+            panic!("{:?}", drop(&store, 1, 12, 0));
+        };
+        assert_eq!(value, "2:1,2");
+        let member = |kind, id, role: &str| Member {
+            kind,
+            id,
+            role: role.to_owned(),
+        };
+        store.set_relation(
+            5,
+            Relation {
+                members: vec![
+                    member(MemberKind::Way, 10, "from"),
+                    member(MemberKind::Node, 1, "via"),
+                    member(MemberKind::Way, 12, "to"),
+                ],
+                tags: tags(&[("type", "connectivity"), ("connectivity", &value)]),
+            },
+        );
+        assert_eq!(pairs_into(&store, 12), vec![(1, 0), (1, 1)]);
+        assert_eq!(drop(&store, 1, 12, 0), Plan::Already);
+        // the next drop into that exit updates the relation there is
+        assert!(matches!(
+            drop(&store, 0, 12, 1),
+            Plan::Connectivity { relation: Some(5), .. }
+        ));
+    }
+
+    #[test]
+    fn untagged_lanes_all_get_arrows() {
+        let store = crossroads(&[("highway", "primary"), ("oneway", "yes"), ("lanes", "2")]);
+        let Plan::Arrows { arrows, .. } = drop(&store, 0, 13, 0) else {
+            panic!("{:?}", drop(&store, 0, 13, 0));
+        };
+        assert!(arrows.iter().all(|l| !l.is_empty()), "{arrows:?}");
+        assert!(arrows[0].contains(&"right".to_owned()), "{arrows:?}");
+    }
+
+    #[test]
+    fn a_banned_turn_and_a_u_turn_are_refused() {
+        let mut store = crossroads(TAGGED);
+        store.set_relation(
+            6,
+            Relation {
+                members: vec![
+                    Member {
+                        kind: MemberKind::Way,
+                        id: 10,
+                        role: "from".into(),
+                    },
+                    Member {
+                        kind: MemberKind::Node,
+                        id: 1,
+                        role: "via".into(),
+                    },
+                    Member {
+                        kind: MemberKind::Way,
+                        id: 11,
+                        role: "to".into(),
+                    },
+                ],
+                tags: tags(&[("type", "restriction"), ("restriction", "no_left_turn")]),
+            },
+        );
+        assert_eq!(drop(&store, 0, 11, 0), Plan::Refused("banned"));
+        assert_eq!(drop(&store, 0, 10, 0), Plan::Refused("no_lane"));
+    }
+
+    #[test]
+    fn arrows_are_named_as_the_wiki_names_them() {
+        assert_eq!(arrow_for(0.0), "through");
+        assert_eq!(arrow_for(90.0), "left");
+        assert_eq!(arrow_for(-30.0), "slight_right");
+        assert_eq!(arrow_for(-150.0), "sharp_right");
+        let p = |lane, to, change| Pair {
+            lane,
+            exit: 0,
+            to,
+            change,
+            guessed: false,
+        };
+        assert_eq!(
+            connectivity_value(&[p(1, 1, false), p(0, 0, false), p(1, 2, true)]),
+            "1:1|2:2,(3)"
+        );
+    }
+}
