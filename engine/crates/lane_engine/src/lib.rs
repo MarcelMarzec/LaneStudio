@@ -5,11 +5,15 @@
 //! renderer to check its plumbing with. The street model, lane graph and meshes are built on this in the phases
 //! that follow; they recompute only what [`Store::take_dirty`] reports.
 //!
+//! Phase 2 begins with [`tags`]: a way's tags read by the wiki's rules, once, for every stage after.
+//!
 //! Positions are longitude and latitude in degrees as iD has them; lengths are in metres.
 
 pub mod batch;
 pub mod geo;
+pub mod json;
 pub mod store;
+pub mod tags;
 pub mod tiles;
 
 pub use batch::{Batch, DecodeError};

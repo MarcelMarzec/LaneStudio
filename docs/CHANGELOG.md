@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine reads tags (plan step 2a): keys by one grammar (base key, side, direction, vehicle, `lanes`, suffixes), lists split at `|` and `;` but never inside a condition's brackets, with `;;` kept as a semicolon, and the lane model ported from today's code, giving the same lanes as it on every road in the yardstick and on osm2lanes' test cases
+
 # 26.12.16
 ##### 2026-Dec-16
 

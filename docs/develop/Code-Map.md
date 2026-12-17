@@ -49,13 +49,15 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | Part | Where |
 | --- | --- |
 | The street model: nodes, ways, the ways on each node, the ways an edit touched (`store.rs`); batches as the page sends them (`batch.rs`); distances (`geo.rs`); ways filed by tile, and each tile's lines (`tiles.rs`) | `crates/lane_engine/`, plain Rust tested with `cargo test` |
-| The engine as the browser sees it (`Engine`: `apply`, `takeDirty`, `updateTiles`, `tileLines`, `wayLength`, counts) | `crates/lane_engine_web/` (wasm-bindgen) |
+| Tags in: the key grammar (`keys.rs`), lists and lane slots (`lists.rs`), the lane model ported from `model/parse.ts` (`lanes.rs`), numbers read as JavaScript reads them (`numbers.rs`) | `crates/lane_engine/src/tags/` |
+| JSON written for the page, without a JSON library (`json.rs`) | `crates/lane_engine/src/` |
+| The engine as the browser sees it (`Engine`: `apply`, `takeDirty`, `updateTiles`, `tileLines`, `wayLength`, counts; `parseLanes` and `parseLaneTagKey`, giving `model/parse.ts`'s and `keys.ts`'s answers as JSON) | `crates/lane_engine_web/` (wasm-bindgen) |
 | The renderer's shaders, in WGSL; checked and translated to GLSL for WebGL2 by naga when the engine is built, into `pkg/shaders.js` | `shaders/`, `crates/lane_shaders/` |
 | The worker that runs it, built as `dist/lane_engine_worker.js`; kept out of `modules/`, which iD's file fetcher bundles whole into `lanes.js` | `worker.ts` |
 | Rust's version, the WebAssembly target, the crates' versions | `rust-toolchain.toml`, `Cargo.toml`, `Cargo.lock` |
 | Built and git-ignored: the glue and its types, and Rust's output (the `.wasm` is copied to `dist/lane_engine_bg.wasm`) | `pkg/`, `target/` |
 
-Its tests in the page's language are in `test/spec/lanes/engine/` (they load `engine/pkg/`); the setup for building it is
+Its tests in the page's language are in `test/spec/lanes/engine/` (they load `engine/pkg/`; `tags.ts` checks the engine reads tags as `model/parse.ts` does, on `test/spec/lanes/fixtures/tags/lanes.json`, which the Rust tests read too, osm2lanes' cases in `fixtures/osm2lanes/` and the yardstick's data); the setup for building it is
 in `.github/actions/setup-engine/`, used by the **Check the rework** and deploy workflows. The speed harness is
 `scripts/speed_harness.js` (`npm run speed`, its own tests in `test/spec/lanes/speed.ts`); it keeps the data it fetches
 and its results in `test/speed/` (git-ignored).

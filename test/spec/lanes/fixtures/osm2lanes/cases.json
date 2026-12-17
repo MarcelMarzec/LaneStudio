@@ -1,0 +1,1105 @@
+{
+ "source": "osm2lanes data/tests.yml, https://github.com/a-b-street/osm2lanes (Apache-2.0), fetched 17 December 2026, sha256 abf63730d375979a",
+ "note": "travelLanes counts each case's expected travel lanes designated motor_vehicle or bus, by direction",
+ "cases": [
+  {
+   "name": "Great Northern Highway, a 2 lane rural road.",
+   "wayId": 62176050,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "trunk",
+    "surface": "asphalt"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "Alaska Highway, a 2 lane rural road.",
+   "wayId": 159276650,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "trunk",
+    "lanes": "2",
+    "surface": "paved"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "tertiary road",
+   "wayId": 3981656,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "tertiary"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "Dutch Autoweg 100km/h",
+   "wayId": 6537276,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "trunk",
+    "maxspeed": "100",
+    "motorroad": "yes"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "Japanese Expressway",
+   "wayId": 380103730,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "motorway",
+    "lanes": "2",
+    "oneway": "yes",
+    "maxspeed": "100",
+    "ref": "E1A"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "Italian Autostrada, motorway in mountainous terrain with no shoulder",
+   "wayId": 560651884,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "motorway",
+    "lanes": "2",
+    "oneway": "yes",
+    "surface": "asphalt",
+    "toll": "yes",
+    "maxspeed": "110",
+    "nat_ref": "A12",
+    "int_ref": "E 80"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 0,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "Invalid lanes:both_ways value",
+   "wayId": 240294912,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "primary",
+    "lanes": "4",
+    "lanes:both_ways": "2",
+    "sidewalk": "both"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 2,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "Road with impossible speed limit",
+   "wayId": 102917976,
+   "drivingSide": "right",
+   "tags": {
+    "bicycle": "designated",
+    "cycleway": "lane",
+    "highway": "secondary",
+    "lanes": "5",
+    "lanes:backward": "1",
+    "lanes:both_ways": "1",
+    "lanes:forward": "3",
+    "maxspeed": "3025 mph",
+    "turn:lanes:backward": "right",
+    "turn:lanes:both_ways": "left"
+   },
+   "travelLanes": {
+    "forward": 3,
+    "backward": 1,
+    "both_ways": 1
+   }
+  },
+  {
+   "name": "way 40297361",
+   "wayId": 40297361,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "steps"
+   },
+   "travelLanes": {
+    "forward": 0,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk=no",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "shoulder": "no",
+    "sidewalk": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk=none",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "sidewalk": "none"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk=separate",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "sidewalk": "separate"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk=both",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "shoulder": "no",
+    "sidewalk": "both"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk=left (forward)",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "shoulder": "no",
+    "sidewalk": "left"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk=right (forward)",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "shoulder": "no",
+    "sidewalk": "right"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk=right (backward)",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "shoulder": "no",
+    "sidewalk": "right"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk:both=yes",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "shoulder": "no",
+    "sidewalk:both": "yes"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk:left=yes",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "shoulder": "no",
+    "sidewalk:left": "yes"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "sidewalk:right=yes",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "shoulder": "no",
+    "sidewalk:right": "yes"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway=lane",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "2",
+    "cycleway": "lane",
+    "sidewalk": "no",
+    "shoulder": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway=lane oneway=yes",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "lanes": "2",
+    "oneway": "yes",
+    "cycleway:left": "lane",
+    "sidewalk": "no",
+    "shoulder": "no"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway:FORWARD=lane",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "2",
+    "cycleway:left": "lane",
+    "sidewalk": "no",
+    "shoulder": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway:FORWARD=lane oneway=yes",
+   "wayId": 4188078,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "cycleway:left": "lane",
+    "oneway": "yes",
+    "sidewalk": "left"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway:BACKWARD=lane",
+   "wayId": 49207928,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "residential",
+    "cycleway:right": "lane",
+    "sidewalk": "both"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway:BACKWARD=lane oneway=yes, cycleway is in the forward direction",
+   "wayId": 428294122,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "bicycle": "designated",
+    "lanes": "2",
+    "oneway": "yes",
+    "sidewalk": "both",
+    "cycleway:left": "lane"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway:FORWARD=lane cycleway:FORWARD:oneway=no",
+   "wayId": 534549104,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "tertiary",
+    "lanes": "2",
+    "oneway": "yes",
+    "sidewalk": "both",
+    "cycleway:right": "track",
+    "cycleway:right:oneway": "no",
+    "oneway:bicycle": "no"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway=opposite_track oneway=yes, deprecated",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "cycleway": "opposite_track",
+    "sidewalk": "no",
+    "shoulder": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway=opposite oneway=yes oneway:bicycle=no",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "oneway": "yes",
+    "oneway:bicycle": "no",
+    "cycleway": "opposite",
+    "sidewalk": "no",
+    "shoulder": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "cycleway:BACKWARD:lane=advisory oneway=yes oneway:bicycle=no",
+   "wayId": 25745877,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "residential",
+    "oneway": "yes",
+    "oneway:bicycle": "no",
+    "sidewalk": "both",
+    "shoulder": "no",
+    "cycleway:left": "lane",
+    "cycleway:left:lane": "advisory",
+    "cycleway:right": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "cycleway:BACKWARD:lane=advisory oneway=yes oneway:bicycle=no cycleway:left:BACKWARD=yes",
+   "wayId": 25745877,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "residential",
+    "oneway": "yes",
+    "oneway:bicycle": "no",
+    "sidewalk": "both",
+    "shoulder": "no",
+    "cycleway:left": "lane",
+    "cycleway:left:lane": "advisory",
+    "cycleway:left:oneway": "yes",
+    "cycleway:right": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "Neukölln Cycle Path",
+   "wayId": 276795234,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "lanes": "3",
+    "lanes:backward": "2",
+    "lanes:forward": "1",
+    "sidewalk:both": "separate",
+    "bicycle:lanes:backward": "yes|designated|yes",
+    "cycleway:both": "lane",
+    "cycleway:both:surface:colour": "red",
+    "cycleway:lanes:backward": "no|lane|no",
+    "cycleway:left:width": "1.5",
+    "cycleway:right:width": "1.3",
+    "foot": "use_sidepath",
+    "lane_markings": "yes",
+    "lane_markings:junction": "yes",
+    "maxspeed": "50",
+    "parking:lane:both": "no_stopping",
+    "placement:backward": "left_of:1",
+    "turn:lanes:backward": "through|through|right",
+    "vehicle:lanes:backward": "yes|no|yes",
+    "width:lanes:backward": "3|1.5|3",
+    "width:lanes:forward": "6"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 2,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "busway=lane",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "4",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "busway": "lane"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 2,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "busway:both=lane",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "lanes": "4",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "busway:both": "lane"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 2,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "busway:FORWARD=lane",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "lanes": "3",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "busway:right": "lane"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "busway:BACKWARD=lane",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "3",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "busway:right": "lane"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 2,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "busway=opposite_lane, deprecated",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "2",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "busway": "opposite_lane"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "bus:lanes=designated|",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "2",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "bus:lanes": "designated|"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "psv:lanes=|yes|designated|no",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "lanes": "4",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "psv:lanes": "|yes|designated|no"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 2,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "bus:lanes:forward=designated|",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "lanes": "3",
+    "lanes:forward": "2",
+    "bus:lanes:forward": "designated|"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 1,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "bus:lanes:forward=designated| with lane hint",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "lanes": "3",
+    "lanes:forward": "2",
+    "bus:lanes:forward": "designated|"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "bus:lanes:backward=designated",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "2",
+    "sidewalk": "no",
+    "shoulder": "no",
+    "bus:lanes:backward": "designated"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "busway=* and lanes:bus=*",
+   "wayId": 988980354,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "primary",
+    "busway": "lane",
+    "hgv": "local",
+    "lanes:bus": "2",
+    "lit": "yes",
+    "maxspeed": "25 mph",
+    "name": "East 42nd Street",
+    "sidewalk": "both",
+    "surface": "asphalt"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 2,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "mixing lanes:bus and bus:lanes",
+   "wayId": 679636490,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "oneway": "yes",
+    "maxspeed": "25 mph",
+    "lanes": "3",
+    "lanes:backward": "1",
+    "lanes:bus:backward": "1",
+    "lanes:forward": "2",
+    "access:lanes:backward": "no",
+    "bus:lanes:backward": "yes",
+    "sidewalk": "separate",
+    "surface": "asphalt"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 1,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "London's Lambeth Bridge",
+   "wayId": 201619353,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "primary",
+    "busway:left": "lane",
+    "cycleway:left": "share_busway",
+    "cycleway:right": "lane",
+    "cycleway:right:lane": "exclusive",
+    "cycleway:right:width": "1.25",
+    "parking:condition:both": "no_stopping",
+    "sidewalk": "no",
+    "surface": "asphalt",
+    "maxspeed": "20 mph",
+    "hgv": "no",
+    "bridge": "yes",
+    "lit": "yes"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "construction",
+   "drivingSide": "left",
+   "tags": {
+    "highway": "construction",
+    "construction": "road",
+    "lanes": "1",
+    "oneway": "yes",
+    "shoulder": "no",
+    "sidewalk": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "a bidirectional cycleway, oneway:bicycle",
+   "wayId": 8591383,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "tertiary",
+    "lanes": "1",
+    "oneway": "yes",
+    "sidewalk": "both",
+    "cycleway:left": "track",
+    "oneway:bicycle": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "a bidirectional cycleway, cycleway:left",
+   "wayId": 8591383,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "tertiary",
+    "lanes": "1",
+    "oneway": "yes",
+    "sidewalk": "both",
+    "cycleway:left": "track",
+    "cycleway:left:oneway": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "way 353690151",
+   "wayId": 353690151,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "lanes": "4",
+    "sidewalk": "both",
+    "parking:lane:both": "parallel",
+    "cycleway:right": "track",
+    "cycleway:right:oneway": "no"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 2,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "way 389654080",
+   "wayId": 389654080,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "lanes": "2",
+    "sidewalk": "both",
+    "parking:lane:left": "parallel",
+    "parking:lane:right": "no_stopping",
+    "centre_turn_lane": "yes",
+    "cycleway:right": "track",
+    "cycleway:right:oneway": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 1
+   }
+  },
+  {
+   "name": "way 369623526",
+   "wayId": 369623526,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "residential",
+    "lanes": "1",
+    "oneway": "yes",
+    "sidewalk": "both",
+    "parking:lane:right": "diagonal",
+    "cycleway:left": "opposite_track",
+    "oneway:bicycle": "no"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 0,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "way 777565028",
+   "wayId": 777565028,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "residential",
+    "oneway": "no",
+    "sidewalk": "both"
+   },
+   "travelLanes": {
+    "forward": 1,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "way 224637155",
+   "wayId": 224637155,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "oneway": "yes",
+    "sidewalk": "left"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 0,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "3 lanes",
+   "wayId": 898731283,
+   "drivingSide": "left",
+   "tags": {
+    "highway": "road",
+    "lanes": "3",
+    "sidewalk": "both"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "5 lanes",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "lanes": "5",
+    "sidewalk": "no"
+   },
+   "travelLanes": {
+    "forward": 3,
+    "backward": 2,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "lanes, lanes:backward",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "lanes": "4",
+    "lanes:backward": "1",
+    "sidewalk": "no"
+   },
+   "travelLanes": {
+    "forward": 3,
+    "backward": 1,
+    "both_ways": 0
+   }
+  },
+  {
+   "name": "a narrow alleyway tagged lanes=1",
+   "wayId": 335668924,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "service",
+    "lanes": "1"
+   },
+   "travelLanes": {
+    "forward": 0,
+    "backward": 0,
+    "both_ways": 1
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "way 13859146",
+   "wayId": 13859146,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "busway:both": "lane",
+    "lanes": "4",
+    "maxspeed": "50",
+    "name": "Rue Gabriel Péri",
+    "ref": "D 986",
+    "surface": "asphalt"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 2,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "way 84867915",
+   "wayId": 84867915,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "busway:right": "lane",
+    "cycleway:right": "share_busway",
+    "lanes": "2",
+    "maxspeed": "30",
+    "name": "Boulevard Raspail",
+    "oneway": "yes",
+    "surface": "asphalt"
+   },
+   "travelLanes": {
+    "forward": 2,
+    "backward": 0,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "way 323605308",
+   "wayId": 323605308,
+   "drivingSide": "right",
+   "tags": {
+    "highway": "primary",
+    "bus:lanes": "yes|yes|designated",
+    "busway:right": "lane",
+    "cycleway:right": "share_busway",
+    "lanes": "3",
+    "lanes:psv": "1",
+    "lit": "yes",
+    "maxspeed": "30",
+    "name": "Quai Aimé Césaire",
+    "oneway": "yes",
+    "psv:lanes": "yes|yes|designated",
+    "surface": "asphalt",
+    "taxi:lanes": "yes|yes|designated"
+   },
+   "travelLanes": {
+    "forward": 3,
+    "backward": 0,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "way 490351863",
+   "wayId": 490351863,
+   "drivingSide": "right",
+   "tags": {
+    "cycleway:right": "share_busway",
+    "highway": "secondary",
+    "lanes": "3",
+    "lanes:psv": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Kurfürstendamm",
+    "note": "Ergänzungsstraße mit besonderer Bedeutung",
+    "oneway": "yes",
+    "postal_code": "10719",
+    "psv:lanes": "yes|designated|yes",
+    "sidewalk": "right",
+    "surface": "asphalt",
+    "turn:lanes": "left;through|none|right",
+    "vehicle:lanes": "yes|no|yes",
+    "wikidata": "Q160272",
+    "wikipedia": "de:Kurfürstendamm"
+   },
+   "travelLanes": {
+    "forward": 3,
+    "backward": 0,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "road",
+    "lanes": "3",
+    "oneway": "yes",
+    "maxspeed:lanes": "100|100|80"
+   },
+   "travelLanes": {
+    "forward": 3,
+    "backward": 0,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  },
+  {
+   "name": "",
+   "drivingSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "oneway": "yes",
+    "lanes": "3",
+    "busway:right": "lane",
+    "cycleway": "share_busway"
+   },
+   "travelLanes": {
+    "forward": 3,
+    "backward": 0,
+    "both_ways": 0
+   },
+   "osm2lanesRustSkips": true
+  }
+ ]
+}

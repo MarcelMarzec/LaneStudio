@@ -1,7 +1,11 @@
 //! Lane Studio's engine for the browser: [`lane_engine`] as WebAssembly, driven by the worker in
 //! `engine/worker.ts`. `npm run build:engine` builds it and generates its TypeScript types.
 
-use lane_engine::{Batch, Id, Store, TileIndex, TileKey, tiles};
+use lane_engine::batch::decode_tags;
+use lane_engine::json::Json;
+use lane_engine::tags::keys::parse_lane_tag_key;
+use lane_engine::tags::lanes::{DriveSide, parse_lanes};
+use lane_engine::{Batch, Id, Store, Tags, TileIndex, TileKey, tiles};
 use wasm_bindgen::prelude::*;
 
 /// The engine's copy of the map
@@ -95,4 +99,37 @@ pub fn tile_origin(key: f64) -> Vec<f64> {
 #[wasm_bindgen(js_name = engineVersion)]
 pub fn engine_version() -> String {
     env!("CARGO_PKG_VERSION").to_owned()
+}
+
+/// Reads one entity's tags, encoded as a batch encodes them (`key U+0001 value U+0001 …`)
+fn decode_one(tags: &str) -> Result<Tags, JsError> {
+    Ok(decode_tags(tags, 1)?.pop().unwrap_or_default())
+}
+
+/// A way's lane model from its tags (encoded as a batch encodes them) and the side traffic keeps to (`left` or
+/// `right`), as JSON in the shape `modules/lanes/model/parse.ts` gives
+#[wasm_bindgen(js_name = parseLanes)]
+pub fn parse_lanes_json(tags: &str, drive_side: &str) -> Result<String, JsError> {
+    let side = if drive_side == "left" {
+        DriveSide::Left
+    } else {
+        DriveSide::Right
+    };
+    Ok(parse_lanes(&decode_one(tags)?, side).to_json().to_string())
+}
+
+/// A per-lane key's id, base, direction and whether it is conditional, as JSON in the shape `keys.ts`'s
+/// `parseLaneTagKey` gives, or `null` for a key that isn't a per-lane list
+#[wasm_bindgen(js_name = parseLaneTagKey)]
+pub fn parse_lane_tag_key_json(key: &str) -> String {
+    match parse_lane_tag_key(key) {
+        None => Json::Null,
+        Some(k) => Json::obj([
+            ("id", Some(k.id.into())),
+            ("base", Some(k.base.into())),
+            ("direction", k.direction.map(|d| d.as_str().into())),
+            ("conditional", Some(k.conditional.into())),
+        ]),
+    }
+    .to_string()
 }

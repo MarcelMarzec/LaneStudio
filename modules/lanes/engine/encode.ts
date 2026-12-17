@@ -31,7 +31,7 @@ const clean = (text: string) => text.replaceAll(PAIR, '').replaceAll(PART, '');
 /** an id without its letter: `w-3` is -3 */
 export const engineId = (id: string) => Number(id.slice(1));
 
-const encodeTags = (tags: Record<string, string>) =>
+export const encodeTags = (tags: Record<string, string>) =>
     Object.entries(tags).map(([key, value]) => `${clean(key)}${PAIR}${clean(value)}`).join(PAIR);
 
 /** A batch of the given nodes and ways (others are left out) and the ids of deleted ones */

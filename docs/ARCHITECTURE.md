@@ -132,6 +132,17 @@ of every way as a thin line, to check the plumbing (`#engine=lines`):
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.
 
+**Tags in** (phase 2, `engine/crates/lane_engine/src/tags/`) is the first of the engine's stages: it reads a way's tags
+by the wiki's rules, once, for everything after it.
+
+- **Keys by a grammar** (`keys.rs`): a key splits at its colons into the base key, side, direction, transport mode
+  (Key:access's list), `lanes` and suffixes (`conditional`, `start`, `end`, `reason`); parts it doesn't know are kept.
+- **Values by the wiki's rules** (`lists.rs`): `|` splits lanes, then `;` a list, never inside brackets; `;;` is a
+  semicolon in a value. Lists keep the mapper's order, which is never changed.
+- **The lane model** (`lanes.rs`) is `model/parse.ts` in Rust, giving the same answers: the tests compare the two on
+  hand-made cases, osm2lanes' test cases and every road in the yardstick's data
+  ([Code map](develop/Code-Map.md#the-engine-engine-the-rework)).
+
 `LaneStudio.engine.stats()` gives the counts and timings: an edit reaches the engine and comes back in under 1 ms
 (phase 0's gate: under 10 ms), and is on screen in a few milliseconds. The speed harness (`npm run speed`) times a
 redraw after a pan at five places and three zooms, and fails a commit more than 10% slower than the one before.
