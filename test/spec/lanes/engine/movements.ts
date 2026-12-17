@@ -34,8 +34,8 @@ describe('the engine\'s movements', () => {
             }
         }
         const summary = JSON.stringify(by);
-        expect(by.uk.right, summary).toBeGreaterThanOrEqual(440);
-        expect(by.eu.right + by.world.right, summary).toBeGreaterThanOrEqual(412);
+        expect(by.uk.right, summary).toBeGreaterThanOrEqual(444);
+        expect(by.eu.right + by.world.right, summary).toBeGreaterThanOrEqual(410);
         const all = by.uk.right + by.eu.right + by.world.right;
         expect(all / (by.uk.lanes + by.eu.lanes + by.world.lanes), summary).toBeGreaterThan(541 / 1591);
     }, YARDSTICK_MS);

@@ -108,6 +108,8 @@ struct Shape {
     path: Vec<P>,
     /// the lanes across from its left kerb to its right, looking out: (arriving lane in driving order, or leaving)
     slots: Vec<Slot>,
+    /// its lanes are used both ways, and are its only lanes ([`ArmEnd::shared`])
+    shared: bool,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -154,7 +156,11 @@ impl Shape {
 
     /// The offset of a lane's middle from the way line, left positive looking out
     fn offset(&self, slot: Slot) -> Option<f64> {
-        let k = self.slots.iter().position(|s| *s == slot)?;
+        let k = match slot {
+            // a shared lane arrives and leaves alike
+            Slot::Arriving(i) | Slot::Leaving(i) if self.shared => Some(i).filter(|&i| i < self.slots.len()),
+            _ => self.slots.iter().position(|s| *s == slot),
+        }?;
         let lane = 2.0 * self.half / self.slots.len() as f64;
         Some(self.half - (k as f64 + 0.5) * lane)
     }
@@ -257,7 +263,8 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
         let lanes = approach.lanes.len();
         let lane_w = 2.0 * shapes[a].half / shapes[a].slots.len().max(1) as f64;
         let offsets: Vec<f64> = (0..lanes).filter_map(|i| shapes[a].offset(Slot::Arriving(i))).collect();
-        if offsets.len() == lanes && lanes > 0 {
+        // (a road of one shared lane has no stop line of its own)
+        if offsets.len() == lanes && lanes > 0 && !shapes[a].shared {
             // driving in, the left end is the first lane's left edge
             let first = offsets[0];
             let last = offsets[lanes - 1];
@@ -268,60 +275,49 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
                 [edge(first, -toward * lane_w / 2.0), edge(last, toward * lane_w / 2.0)],
             ));
         }
-        // each exit's approach lanes, in order, to its lanes in order
-        let mut exits: Vec<usize> = approach.lanes.iter().flat_map(|l| l.exits.iter().copied()).collect();
-        exits.sort_unstable();
-        exits.dedup();
-        for e in exits {
-            let using: Vec<usize> = (0..lanes).filter(|&i| approach.lanes[i].exits.contains(&e)).collect();
-            let m = junction.arms[e].exit_lanes;
-            if m == 0 {
-                continue;
-            }
-            let target = |k: usize| {
-                (((k as f64 + 0.5) * m as f64 / using.len() as f64) - 0.5)
-                    .round()
-                    .clamp(0.0, (m - 1) as f64) as usize
-            };
+        // each lane into its exit lane; lanes merging into one end side by side across it, in their order, so they
+        // never cross
+        for p in &approach.pairs {
+            let (i, e, j) = (p.lane, p.exit, p.to);
             let exit_w = 2.0 * shapes[e].half / shapes[e].slots.len().max(1) as f64;
-            for (k, &i) in using.iter().enumerate() {
-                let j = target(k);
-                let (Some(oi), Some(oj)) = (shapes[a].offset(Slot::Arriving(i)), shapes[e].offset(Slot::Leaving(j)))
-                else {
-                    continue;
-                };
-                // lanes merging into one end side by side across it, in their order, so they never cross
-                let sharing: Vec<usize> = (0..using.len()).filter(|&x| target(x) == j).collect();
-                let rank = sharing.iter().position(|&x| x == k).unwrap_or(0) as f64;
-                let oj = oj - (rank - (sharing.len() - 1) as f64 / 2.0) * exit_w * 0.6 / sharing.len() as f64;
-                let route = routes
-                    .entry((junction.arms[a].node, junction.arms[e].node))
-                    .or_insert_with(|| route(junction, junction.arms[a].node, junction.arms[e].node, &to_m));
-                let ends_at = (
-                    Lane {
-                        offset: -oi,
-                        centre: -shapes[a].middle(true),
-                    },
-                    Lane {
-                        offset: oj,
-                        centre: shapes[e].middle(false),
-                    },
-                );
-                let guide = guide(&shapes[a], mouths[a], route, &shapes[e], mouths[e], ends_at);
-                let mut line = fillet(&simplify(&guide, SIMPLIFY_M));
-                // a curve that would still fold is flagged and drawn straight across, never as a loop or a hook
-                let flagged = folds(&line);
-                if flagged && let (Some(&first), Some(&last)) = (line.first(), line.last()) {
-                    line = straight(first, last);
-                }
-                connectors.push(Connector {
-                    from: (a, i),
-                    to: (e, j),
-                    guessed: approach.lanes[i].guessed,
-                    flagged,
-                    line: line.into_iter().map(to_ll).collect(),
-                });
+            let (Some(oi), Some(oj)) = (shapes[a].offset(Slot::Arriving(i)), shapes[e].offset(Slot::Leaving(j))) else {
+                continue;
+            };
+            let sharing: Vec<usize> = approach
+                .pairs
+                .iter()
+                .filter(|q| q.exit == e && q.to == j)
+                .map(|q| q.lane)
+                .collect();
+            let rank = sharing.iter().position(|&x| x == i).unwrap_or(0) as f64;
+            let oj = oj - (rank - (sharing.len() - 1) as f64 / 2.0) * exit_w * 0.6 / sharing.len() as f64;
+            let route = routes
+                .entry((junction.arms[a].node, junction.arms[e].node))
+                .or_insert_with(|| route(junction, junction.arms[a].node, junction.arms[e].node, &to_m));
+            let ends_at = (
+                Lane {
+                    offset: -oi,
+                    centre: -shapes[a].middle(true),
+                },
+                Lane {
+                    offset: oj,
+                    centre: shapes[e].middle(false),
+                },
+            );
+            let guide = guide(&shapes[a], mouths[a], route, &shapes[e], mouths[e], ends_at);
+            let mut line = fillet(&simplify(&guide, SIMPLIFY_M));
+            // a curve that would still fold is flagged and drawn straight across, never as a loop or a hook
+            let flagged = folds(&line);
+            if flagged && let (Some(&first), Some(&last)) = (line.first(), line.last()) {
+                line = straight(first, last);
             }
+            connectors.push(Connector {
+                from: (a, i),
+                to: (e, j),
+                guessed: p.guessed,
+                flagged,
+                line: line.into_iter().map(to_ll).collect(),
+            });
         }
     }
     Some(Geometry {
@@ -425,6 +421,7 @@ fn link_shape(
         half: way_width(&store.way(way)?.tags, profile) / 2.0,
         path,
         slots: vec![Slot::Both],
+        shared: false,
     })
 }
 
@@ -733,19 +730,22 @@ fn shape(store: &Store, arm: &ArmEnd, profile: Option<&Profile>, to_m: &dyn Fn(&
     let path: Vec<P> = arm.path.iter().map(to_m).collect::<Option<_>>()?;
     let node = *path.first()?;
     let out = [arm.out.to_radians().cos(), arm.out.to_radians().sin()];
-    let arriving = arm.approach.len();
-    let leaving = arm.exit_lanes;
+    let (arriving, leaving, both) = if arm.shared {
+        (0, 0, arm.exit_lanes)
+    } else {
+        (arm.approach.len(), arm.exit_lanes, arm.both_lanes)
+    };
     // looking out, right-hand traffic arrives on the left: its rightmost lane (driving in) by the kerb
     let mut slots: Vec<Slot> = vec![];
     let right_hand = store.drive_side(arm.way) == DriveSide::Right;
     if right_hand {
         slots.extend((0..arriving).rev().map(Slot::Arriving));
-        slots.extend((0..arm.both_lanes).map(|_| Slot::Both));
+        slots.extend((0..both).map(|_| Slot::Both));
         slots.extend((0..leaving).map(Slot::Leaving));
     } else {
         // left-hand traffic arrives on the right, its leftmost lane (driving in) by the kerb
         slots.extend((0..leaving).map(Slot::Leaving));
-        slots.extend((0..arm.both_lanes).map(|_| Slot::Both));
+        slots.extend((0..both).map(|_| Slot::Both));
         slots.extend((0..arriving).rev().map(Slot::Arriving));
     }
     if slots.is_empty() {
@@ -757,6 +757,7 @@ fn shape(store: &Store, arm: &ArmEnd, profile: Option<&Profile>, to_m: &dyn Fn(&
         half: way_width(&way.tags, profile) / 2.0,
         path,
         slots,
+        shared: arm.shared,
     })
 }
 

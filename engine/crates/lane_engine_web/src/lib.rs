@@ -2,6 +2,7 @@
 //! `engine/worker.ts`. `npm run build:engine` builds it and generates its TypeScript types.
 
 use lane_engine::batch::decode_tags;
+use lane_engine::graph::{self, Check};
 use lane_engine::json::Json;
 use lane_engine::junctions;
 use lane_engine::layout::way_layout;
@@ -118,7 +119,8 @@ impl Engine {
     }
 
     /// Every junction's arms and movements (plan step 3b), solved afresh, as JSON: `[{nodes, arms: [{way, node,
-    /// forward, out}], approaches: [{arm, lanes: [{arrows, exits, turns, guessed}]}]}]`, `out` and `turns` in degrees
+    /// forward, out, shared}], approaches: [{arm, lanes: [{arrows, exits, turns, guessed}]}]}]`, `out` and `turns` in
+    /// degrees; a `shared` arm's lanes are used both ways and are its approach and exit lanes alike
     #[wasm_bindgen(js_name = junctionMovements)]
     pub fn junction_movements(&self) -> String {
         let regions = Regions::solve(&self.store);
@@ -136,6 +138,7 @@ impl Engine {
                             ("node", Some(Json::Num(a.node as f64))),
                             ("forward", Some(Json::Bool(a.forward))),
                             ("out", Some(Json::Num(a.out))),
+                            ("shared", Some(Json::Bool(a.shared))),
                         ])
                     })
                     .collect();
@@ -183,7 +186,7 @@ impl Engine {
         Json::Arr(list).to_string()
     }
 
-    /// Every junction's geometry (plan step 3c), solved afresh, as JSON: `[{nodes, arms: [{way, node, forward}],
+    /// Every junction's geometry (plan step 3c), solved afresh, as JSON: `[{nodes, arms: [{way, node, forward, shared}],
     /// mouths, surface: [polygon per node], stopLines: [{arm, line}], connectors: [{from: [arm, lane], to: [arm, lane], guessed, flagged, line}]}]`,
     /// points as `[lon, lat]`; lanes count from the left, driving in for `from` and out for `to`
     #[wasm_bindgen(js_name = junctionGeometry)]
@@ -210,6 +213,7 @@ impl Engine {
                             ("way", Some(Json::Num(a.way as f64))),
                             ("node", Some(Json::Num(a.node as f64))),
                             ("forward", Some(Json::Bool(a.forward))),
+                            ("shared", Some(Json::Bool(a.shared))),
                         ])
                     })
                     .collect();
@@ -248,6 +252,81 @@ impl Engine {
             })
             .collect();
         Json::Arr(list).to_string()
+    }
+
+    /// The lane graph (plan step 3d), built afresh from the roads and junctions, as JSON: `{lanes, links: {along,
+    /// fork, merge, change, connector}, checked, arrows, units: [[node, arrows, lanes]], checks: [{code, way, node,
+    /// direction, index, arrow, relation}]}`: how many lanes and links of each kind, how many lanes and arrows the
+    /// checks looked at (all, and by the node they arrive at), and what they found (a lane's `way`, `direction` and `index` as `laneWhy` takes them, and the junction `node`)
+    #[wasm_bindgen(js_name = laneGraph)]
+    pub fn lane_graph(&self) -> String {
+        let regions = Regions::solve(&self.store);
+        let junctions = movements::solve(&self.store, &regions, &self.weights);
+        let g = graph::build(&self.store, &self.roads, &regions, &junctions);
+        let count = |kind: graph::Kind| Some(Json::Num(g.links.iter().filter(|l| l.kind == kind).count() as f64));
+        let num = |n: Id| Some(Json::Num(n as f64));
+        let lane = |l: &graph::LaneId| {
+            [
+                ("way", num(l.way)),
+                ("direction", Some(Json::Str(l.lane.direction.as_str().to_owned()))),
+                ("index", Some(Json::Num(l.lane.index as f64))),
+            ]
+        };
+        let checks = g
+            .checks
+            .iter()
+            .map(|c| {
+                let mut fields = vec![("code", Some(Json::Str(c.code().to_owned())))];
+                match c {
+                    Check::ArrowNowhere { lane: l, node, arrow } => {
+                        fields.extend(lane(l));
+                        fields.push(("node", num(*node)));
+                        fields.push(("arrow", Some(Json::Str(arrow.clone()))));
+                    }
+                    Check::LaneNowhere { lane: l, node } | Check::LaneFromNowhere { lane: l, node } => {
+                        fields.extend(lane(l));
+                        fields.push(("node", num(*node)));
+                    }
+                    Check::Relation { relation, .. } => fields.push(("relation", num(*relation))),
+                }
+                Json::Obj(
+                    fields
+                        .into_iter()
+                        .filter_map(|(k, v)| v.map(|v| (k.to_owned(), v)))
+                        .collect(),
+                )
+            })
+            .collect();
+        Json::obj([
+            ("lanes", Some(Json::Num(g.lanes.len() as f64))),
+            (
+                "links",
+                Some(Json::obj([
+                    ("along", count(graph::Kind::Along)),
+                    ("fork", count(graph::Kind::Fork)),
+                    ("merge", count(graph::Kind::Merge)),
+                    ("change", count(graph::Kind::Change)),
+                    ("connector", count(graph::Kind::Connector)),
+                ])),
+            ),
+            ("checked", Some(Json::Num(g.checked as f64))),
+            ("arrows", Some(Json::Num(g.arrows as f64))),
+            (
+                "units",
+                Some(Json::Arr({
+                    let mut units: Vec<_> = g.units.iter().collect();
+                    units.sort_unstable_by_key(|u| u.0);
+                    units
+                        .into_iter()
+                        .map(|(n, (a, l))| {
+                            Json::Arr(vec![Json::Num(*n as f64), Json::Num(*a as f64), Json::Num(*l as f64)])
+                        })
+                        .collect()
+                })),
+            ),
+            ("checks", Some(Json::Arr(checks))),
+        ])
+        .to_string()
     }
 
     /// How many nodes the engine has

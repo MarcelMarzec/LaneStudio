@@ -99,7 +99,7 @@ impl Section {
     }
 
     /// Whether a lane (by its place looking along the road) carries traffic the road's way
-    fn with_road(&self, k: usize) -> Option<bool> {
+    pub fn with_road(&self, k: usize) -> Option<bool> {
         let r = self.refs().get(k).copied()?;
         match r.direction {
             Direction::BothWays => None,
@@ -170,7 +170,7 @@ pub fn sections(store: &Store, road: &Road, profile: Option<&Profile>) -> Vec<Se
 
 /// Which lanes carry on across a join: pairs of edge indexes (the earlier section's, the later's), and whether the
 /// lanes are known to line up that way (by their arrows or by having as many lanes) rather than guessed
-fn matching(a: &Section, b: &Section) -> (Vec<(usize, usize)>, bool) {
+pub fn matching(a: &Section, b: &Section) -> (Vec<(usize, usize)>, bool) {
     let (na, nb) = (a.layout.refs.len(), b.layout.refs.len());
     // placement fixing both sides of the join says where each lane is: the edges that line up there carry on (a
     // lane may open on one side and close on the other, where lanes change direction)

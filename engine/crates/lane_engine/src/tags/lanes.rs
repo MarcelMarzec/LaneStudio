@@ -158,7 +158,7 @@ pub struct LaneModel {
 }
 
 /// A lane by direction and index
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct LaneRef {
     pub direction: Direction,
     pub index: usize,

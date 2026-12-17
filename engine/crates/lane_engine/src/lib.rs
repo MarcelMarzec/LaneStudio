@@ -6,13 +6,15 @@
 //! that follow; they recompute only what [`Store::take_dirty`] reports.
 //!
 //! Phase 2 begins with [`tags`]: a way's tags read by the wiki's rules, once, for every stage after. Phase 3 begins
-//! with [`regions`]: which junction nodes make one junction, and [`movements`]: where each lane arriving there goes.
+//! with [`regions`]: which junction nodes make one junction, [`movements`]: where each lane arriving there goes, and
+//! [`graph`]: every lane linked to the next.
 //!
 //! Positions are longitude and latitude in degrees as iD has them; lengths are in metres.
 
 pub mod batch;
 pub mod fit;
 pub mod geo;
+pub mod graph;
 pub mod json;
 pub mod junctions;
 pub mod layout;

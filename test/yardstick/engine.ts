@@ -89,12 +89,42 @@ export function enginesDrawing(e: Engine, graph: any, ids: string[], centre: [nu
         drawing.roads.push(road);
     }
     addJunctions(e, drawing, m);
-    return { drawing, ms, sections };
+    const laneGraph = JSON.parse(e.laneGraph()) as LaneGraph;
+    return { drawing, ms, sections, laneGraph };
+}
+
+/** The engine's lane graph (step 3d), as `laneGraph` gives it */
+export interface LaneGraph {
+    lanes: number;
+    links: Record<'along' | 'fork' | 'merge' | 'change' | 'connector', number>;
+    checked: number;
+    arrows: number;
+    /** by node: arrows arriving there, checked lanes ending there */
+    units: [node: number, arrows: number, lanes: number][];
+    checks: { code: string; way?: number; node?: number; direction?: string; index?: number; arrow?: string; relation?: number }[];
+}
+
+/**
+ * The lane graph's two tests near the centre: every arrow has a successor (check 14: arrows on lanes arriving at nodes
+ * in reach, failed where the arrow points to no road), and every drawn lane can be driven (check 15: lanes ending at
+ * nodes in reach, failed where a lane leads nowhere or nothing leads into it)
+ */
+function laneGraphChecks(graph: LaneGraph, drawing: Drawing, radius: number): CheckResult[] {
+    const near = (node?: number) => Math.hypot(...(drawing.nodes.get(`n${node}`) ?? [Infinity, 0])) <= radius;
+    const units = graph.units.filter(([node]) => near(node));
+    const describe = (c: LaneGraph['checks'][number]) =>
+        `w${c.way} ${c.direction}:${c.index} at n${c.node}: ${c.code}${c.arrow ? ` (${c.arrow})` : ''}`;
+    const arrows = graph.checks.filter(c => c.code === 'arrow_nowhere' && near(c.node));
+    const lanes = graph.checks.filter(c => (c.code === 'lane_nowhere' || c.code === 'lane_from_nowhere') && near(c.node));
+    return [
+        { check: 14, units: units.reduce((s, u) => s + u[1], 0), failed: arrows.length, marks: [], examples: arrows.slice(0, 5).map(describe) },
+        { check: 15, units: units.reduce((s, u) => s + u[2], 0), failed: lanes.length, marks: [], examples: lanes.slice(0, 5).map(describe) }
+    ];
 }
 
 interface EngineJunction {
     nodes: number[];
-    arms: { way: number; node: number; forward: boolean }[];
+    arms: { way: number; node: number; forward: boolean; shared: boolean }[];
     mouths: number[];
     surface: [number, number][][];
     stopLines: { arm: number; line: [number, number][] }[];
@@ -116,7 +146,7 @@ function addJunctions(e: Engine, drawing: Drawing, m: (loc: number[]) => Vec) {
     const laneEnd = (arm: EngineJunction['arms'][number], k: number, arriving: boolean): LaneEnd | null => {
         // (the way runs out from the node when the arm is forward: its section starting there)
         const road = ends.get(`w${arm.way}|n${arm.node}|${arm.forward ? 'out' : 'in'}`);
-        const direction = arm.forward === arriving ? 'backward' : 'forward';
+        const direction = arm.shared ? 'both_ways' : arm.forward === arriving ? 'backward' : 'forward';
         const lane = road?.lanes.findIndex(l => l.ref === `${direction}:${k}`) ?? -1;
         return road && lane >= 0 ? { road: road.id, lane } : null;
     };
@@ -136,8 +166,11 @@ function addJunctions(e: Engine, drawing: Drawing, m: (loc: number[]) => Vec) {
     }
 }
 
-/** Checks 1 to 9 on the engine's drawing, the placement check (11), folded movements (12) and flagged ones (13) */
-export function engineChecks(drawing: Drawing, sections: EngineSection[], radius: number): CheckResult[] {
+/**
+ * Checks 1 to 9 on the engine's drawing, the placement check (11), folded movements (12), flagged ones (13) and the
+ * lane graph's tests (14 and 15)
+ */
+export function engineChecks(drawing: Drawing, sections: EngineSection[], radius: number, laneGraph: LaneGraph): CheckResult[] {
     const placement: CheckResult = { check: 11, units: 0, failed: 0, examples: [], marks: [] };
     sections.forEach((section, i) => {
         const road = drawing.roads[i];
@@ -154,7 +187,8 @@ export function engineChecks(drawing: Drawing, sections: EngineSection[], radius
         simpleLanes(drawing, radius), noGaps(drawing, radius, false), smoothJoins(drawing, radius, AT_THE_JOIN), placement,
         ...[lanesUsed, noCrossings, drivableMovements, squareStopLines, clearJunctions, arrowsHaveMovements, foldedMovements]
             .map(check => check(drawing, radius)),
-        flaggedMovements(drawing, radius)
+        flaggedMovements(drawing, radius),
+        ...laneGraphChecks(laneGraph, drawing, radius)
     ];
 }
 

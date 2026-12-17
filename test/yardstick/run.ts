@@ -79,7 +79,8 @@ const DIR = 'test/yardstick';
 const OUT = `${DIR}/out`;
 const BASELINE = `${DIR}/baseline.json`;
 const REGIONS = `${DIR}/regions.json`;
-const CHECKS = Object.keys(checkNames).map(Number);
+/** today's checks (14 and 15 are the engine's lane graph alone) */
+const CHECKS = Object.keys(checkNames).map(Number).filter(c => c <= 10);
 // eslint-disable-next-line no-process-env
 const env = (name: string) => process.env[`YARDSTICK_${name}`];
 
@@ -103,7 +104,7 @@ function measureEngine(engine: LoadedEngine, j: Junction, fixture: Fixture, toda
     todays: CheckResult[], label?: RegionLabel) {
     const radius = checkRadius(j);
     const { graph, ids } = graphOf(fixture);
-    const { drawing, sections } = enginesDrawing(engine, graph, ids, j.at);
+    const { drawing, sections, laneGraph } = enginesDrawing(engine, graph, ids, j.at);
     const pair = (c: CheckResult): [number, number] => [c.failed, c.units];
     let region: NonNullable<Result['engine']>['region'];
     if (label && label.review !== 'wrong' && label.nodes.length) {
@@ -122,7 +123,7 @@ function measureEngine(engine: LoadedEngine, j: Junction, fixture: Fixture, toda
             simpleLanes(today, radius), noGaps(today, radius, false), smoothJoins(today, radius, AT_THE_JOIN),
             ...todays.filter(c => c.check >= 4 && c.check <= 9), foldedMovements(today, radius)
         ].map(c => [c.check, pair(c)])),
-        engine: Object.fromEntries(engineChecks(drawing, sections, radius).map(c => [c.check, pair(c)])),
+        engine: Object.fromEntries(engineChecks(drawing, sections, radius, laneGraph).map(c => [c.check, pair(c)])),
         region,
         truth: engineMovementsAgainstTags(engine, fixture, j.at, radius)
     };
@@ -380,6 +381,29 @@ function junctionTable(results: Result[]) {
     ].join('\n');
 }
 
+/** the lane graph's two tests on the engine's junctions (step 3d), by junction type: failures per hundred */
+function laneGraphTable(results: Result[]) {
+    const measured = results.filter(r => r.engine?.engine[14]);
+    if (!measured.length) return '';
+    const sum = (rs: Result[], check: number) => rs.reduce((s, r) => [s[0] + r.engine!.engine[check][0], s[1] + r.engine!.engine[check][1]], [0, 0]);
+    const cell = (rs: Result[], check: number) => {
+        const [failed, units] = sum(rs, check);
+        return units ? `${Math.round(failed / units * 1000) / 10} (${failed} of ${units})` : '–';
+    };
+    const types = [...new Set(measured.map(r => r.type))].sort();
+    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${cell(rs, 14)} | ${cell(rs, 15)} |`;
+    return [
+        '## The lane graph (phase 3)', '',
+        'Failures per hundred checked in the engine\'s lane graph (engine/crates/lane_engine/src/graph.rs), near each ' +
+        'junction: arrows that point to no road the lane can take, and lanes that lead nowhere at a junction or that nothing ' +
+        'leads into. Today\'s drawing has no lane graph to compare.', '',
+        `| type | Junctions | 14. ${checkNames[14]} | 15. ${checkNames[15]} |`,
+        '| --- | ---: | ---: | ---: |',
+        ...types.map(type => row(type, measured.filter(r => r.type === type))),
+        row('**all**', measured), ''
+    ].join('\n');
+}
+
 /** junction regions found exactly by today's drawing and by the engine's region solver, by junction type */
 function regionTable(results: Result[]) {
     const labelled = results.filter(r => r.region && r.engine?.region);
@@ -452,7 +476,7 @@ function report(results: Result[], all: Figures, baseline: { figures: Figures; v
         lines.push(`Your ground truth: ${t.right} of ${t.lanes} lanes at ${truthJunctions.length} junctions (${percent(t.right, t.lanes)}%).`, '');
     }
     lines.push(table(results, r => r.group, 'group'), table(results, r => r.type, 'type'));
-    if (results.some(r => r.engine)) lines.push(engineTable(results), junctionTable(results), regionTable(results));
+    if (results.some(r => r.engine)) lines.push(engineTable(results), junctionTable(results), laneGraphTable(results), regionTable(results));
     const coverage = tagCoverage();
     lines.push('## Tag coverage', '', `Of the ${coverage.total.tags} keys and tags on the OpenStreetMap wiki (docs/TAGS.md), ` +
         `Lane Studio draws ${coverage.total.drawn}; ${coverage.total.could} more could be drawn. The groups it draws most of:`, '',

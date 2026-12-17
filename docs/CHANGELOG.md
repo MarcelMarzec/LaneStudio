@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r16
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine links every lane to the next (plan step 3d, first part): along each road across way joins, between neighbours where `change:lanes` allows, and across each junction as its movements pair the lanes. `type=connectivity` relations are read as the wiki writes them, and the yardstick checks that every arrow has a successor (4.3 per 100 fail) and every drawn lane can be driven (1.3 per 100 fail). Unmarked lanes now reach every exit, and roads of one lane shared both ways (`lanes=1` on a two-way road) count as exits
+
 # 26.12.17r15
 ##### 2026-Dec-17
 

@@ -157,7 +157,12 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   roads leaving it; an approach reaches the exits that the roads inside lead to (as their one-way tags allow), turning
   less than 150° and not forbidden by a turn restriction. Its lanes are shared over those exits left to right, so no
   two cross: by `turn:lanes` where tagged, else the cheapest sharing by weights fitted on the yardstick's tagged UK
-  junctions, marked as a guess (`junctionMovements`).
+  junctions, marked as a guess. An arrow meant for a junction further on leads to the nearest exit on its side. A
+  `type=connectivity` relation through the junction fixes which lanes reach its to way and into which of its lanes
+  (lane 1 the leftmost, a lane in brackets reached by changing lane), and one it can't follow is a check. Each lane's
+  exit lane is solved here too, once, for drawing and the lane graph alike; where no lane is marked, an exit the guess
+  left out is still reached from the lane nearest it, and a road of one shared lane is an approach and exit of its own
+  (`junctionMovements`).
 - **Junction geometry** (step 3c, `junctions.rs`): for each region, where each road stops (its mouth, past where the
   other roads' kerbs cross its own and a 4 m corner), a surface round each of the region's nodes joining the mouths
   of the roads meeting there with rounded corners, a stop line square across each approach's own lanes, and one
@@ -168,6 +173,13 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   (cross itself, or hook back within 15 m) is flagged and drawn straight across, never as a loop or a hook. Lanes merging into one end side by side across it. Each road's lanes stop at
   its junctions' mouths (`junctions::mouths`, worked out for every junction after each batch in `roads.rs`; a road is
   rebuilt when an edit nearby moves a mouth), so no lane line runs into a junction.
+- **Lane graph** (step 3d, `graph.rs`): every lane of every lane section is a node. Successors run along each road
+  across its way joins (a lane gained forks from its neighbour, a lane lost merges into one, a lane used both ways
+  joins either way), lane changes link neighbours going the same way where `change:lanes` allows, and connectors cross
+  each junction from an approach lane to an exit lane as the movements pair them. Its checks: an arrow that points to
+  no road the lane can take, a lane that leads nowhere at a junction or that nothing leads into, and a connectivity
+  relation the junction can't follow; lanes used both ways, roads inside a junction and ends at a dead end or the edge
+  of the data are left out (`laneGraph`).
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

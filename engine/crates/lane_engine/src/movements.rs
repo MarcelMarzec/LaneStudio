@@ -9,6 +9,13 @@
 //!
 //! An exit is reachable when the roads inside the junction lead to it the way their one-way tags allow, it is not
 //! the approach itself, it turns less than [`MAX_TURN_DEG`], and no turn restriction forbids it.
+//!
+//! An arrow that fits no exit (it says where the lane goes at a junction further on) leads to the nearest exit on its
+//! side ([`arrow_exit`]); one that points only to a banned turn, or to no road at all, is left without a successor
+//! (`missing`), for the lane graph's checks. A `type=connectivity` relation from an approach through the junction to
+//! an exit fixes which of its lanes reach that exit and into which lanes, as the wiki's Relation:connectivity reads
+//! ([`parse_connectivity`]); one the junction can't follow is a [`RelationProblem`]. Each lane's exit lane is worked
+//! out once here ([`Pair`]), for the drawing and the lane graph alike.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -41,7 +48,8 @@ pub struct Weights {
 
 impl Default for Weights {
     /// Fitted on the yardstick's tagged UK junctions (see the module) by a coordinate search from (1, 1, 3, 1, 0.5):
-    /// 440 of their 709 tagged lanes right, and 412 of 621 at the EU and world junctions held back
+    /// 440 of their 709 tagged lanes right, and 412 of 621 at the EU and world junctions held back. Since roads of one
+    /// shared lane count as exits (step 3d): 444 of 716, and 410 of 621 held back
     fn default() -> Self {
         Weights {
             multi: 3.0,
@@ -71,6 +79,8 @@ pub struct ArmEnd {
     pub both_lanes: usize,
     /// its nodes from the junction node out, to the next junction node or [`crate::regions`]' walk's end
     pub path: Vec<Id>,
+    /// a road of lanes used both ways and no other (one shared lane): they are its approach and exit lanes alike
+    pub shared: bool,
 }
 
 /// Where one approach lane goes: the arms it leads to, and whether that was guessed
@@ -85,6 +95,46 @@ pub struct Approach {
     /// the arm it arrives along
     pub arm: usize,
     pub lanes: Vec<LaneMove>,
+    /// which exit lane each lane leads into, for each of its exits
+    pub pairs: Vec<Pair>,
+    /// arrows that lead to no exit: (lane, arrow)
+    pub missing: Vec<(usize, String)>,
+}
+
+/// One lane's way into one exit: approach lane `lane` (from the left, driving in) to lane `to` of arm `exit` (from
+/// the left, driving out)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pair {
+    pub lane: usize,
+    pub exit: usize,
+    pub to: usize,
+    /// reached only by changing lane (a connectivity relation's lane in brackets)
+    pub change: bool,
+    pub guessed: bool,
+}
+
+/// A connectivity relation the junction can't follow, and why
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RelationProblem {
+    /// its value isn't `from:to|…` as the wiki writes it
+    Syntax,
+    /// it names a lane its from way doesn't have
+    FromLane,
+    /// it names a lane its to way doesn't have
+    ToLane,
+    /// its turn can't be made: banned by a restriction, against a one-way road or a U-turn
+    Banned,
+}
+
+impl RelationProblem {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            RelationProblem::Syntax => "connectivity_syntax",
+            RelationProblem::FromLane => "connectivity_from_lane",
+            RelationProblem::ToLane => "connectivity_to_lane",
+            RelationProblem::Banned => "connectivity_banned",
+        }
+    }
 }
 
 /// A junction's arms and movements
@@ -95,6 +145,8 @@ pub struct Junction {
     pub approaches: Vec<Approach>,
     /// the roads inside the junction, each way they may be driven
     pub links: Vec<Link>,
+    /// connectivity relations at the junction it can't follow
+    pub problems: Vec<(Id, RelationProblem)>,
 }
 
 /// A road inside a junction, from one of its nodes to another, the way it may be driven
@@ -144,6 +196,36 @@ pub fn turn_matches(value: &str, angle: f64) -> Option<bool> {
         _ => None,
     }
 }
+
+/// The exit an arrow leads to: the nearest its way among those it could be (`turn_matches`), else, where the arrow
+/// says where the lane goes at a junction further on, the nearest on its side (no right turn for a left arrow, nor a
+/// left turn for a right one; up to a right angle off for `through`). `None` for an arrow no exit fits, an arrow to a
+/// turn a restriction bans (one of `banned`), or no arrow.
+pub fn arrow_exit(value: &str, exits: &[(usize, f64)], banned: &[(usize, f64)]) -> Option<usize> {
+    turn_matches(value, 0.0)?;
+    let angle = arrow_angle(value);
+    let nearest = |fits: &dyn Fn(f64) -> bool| {
+        exits
+            .iter()
+            .filter(|(_, t)| fits(*t))
+            .min_by(|x, y| (x.1 - angle).abs().total_cmp(&(y.1 - angle).abs()))
+            .map(|e| e.0)
+    };
+    nearest(&|t| turn_matches(value, t) == Some(true)).or_else(|| {
+        if value == "reverse" || banned.iter().any(|(_, t)| turn_matches(value, *t) == Some(true)) {
+            None
+        } else if value.contains("left") {
+            nearest(&|t| t >= -SIDE_SLACK_DEG)
+        } else if value.contains("right") {
+            nearest(&|t| t <= SIDE_SLACK_DEG)
+        } else {
+            nearest(&|t| t.abs() <= 90.0)
+        }
+    })
+}
+
+/// How far to the other side an exit may turn and still be on an arrow's side, in degrees
+const SIDE_SLACK_DEG: f64 = 20.0;
 
 /// The angle an arrow points, for choosing between exits it could be
 fn arrow_angle(value: &str) -> f64 {
@@ -225,6 +307,90 @@ fn restrictions(store: &Store) -> Vec<Restriction> {
     out
 }
 
+/// One lane named in a connectivity relation: a number from 1 at the left, or `bw`, the both-ways lane
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RelationLane {
+    Number(usize),
+    BothWays,
+}
+
+/// One statement of a connectivity value: a from lane and the to lanes it leads into, each with whether it is
+/// reached only by changing lane (in brackets)
+pub type Statement = (RelationLane, Vec<(RelationLane, bool)>);
+
+/// Reads a `connectivity=*` value as the wiki's Relation:connectivity writes it: statements `from:to` separated by
+/// `|`, several to lanes separated by `,`, a to lane in brackets reached only by changing lane. `None` when it isn't
+/// written so (two from lanes in one statement, a lane 0, a missing side …)
+pub fn parse_connectivity(value: &str) -> Option<Vec<Statement>> {
+    let lane = |s: &str| -> Option<RelationLane> {
+        let s = s.trim();
+        if s == "bw" {
+            return Some(RelationLane::BothWays);
+        }
+        let n: usize = s.parse().ok()?;
+        (n > 0).then_some(RelationLane::Number(n))
+    };
+    value
+        .split('|')
+        .map(|statement| {
+            let (from, to) = statement.split_once(':')?;
+            let from = lane(from)?;
+            let to = to
+                .split(',')
+                .map(|t| {
+                    let t = t.trim();
+                    match t.strip_prefix('(').and_then(|t| t.strip_suffix(')')) {
+                        Some(inner) => Some((lane(inner)?, true)),
+                        None => Some((lane(t)?, false)),
+                    }
+                })
+                .collect::<Option<Vec<_>>>()?;
+            Some((from, to))
+        })
+        .collect()
+}
+
+/// A connectivity relation: from a way, through nodes or ways, to a way
+struct Connectivity {
+    id: Id,
+    from: Id,
+    to: Id,
+    via_nodes: Vec<Id>,
+    via_ways: Vec<Id>,
+    statements: Option<Vec<Statement>>,
+}
+
+fn connectivities(store: &Store) -> Vec<Connectivity> {
+    let mut out = vec![];
+    for (id, relation) in store.relations() {
+        if tag(&relation.tags, "type") != Some("connectivity") {
+            continue;
+        }
+        let members = |kind: MemberKind, role: &str| {
+            relation
+                .members
+                .iter()
+                .filter(|m| m.kind == kind && m.role == role)
+                .map(|m| m.id)
+                .collect::<Vec<_>>()
+        };
+        let (from, to) = (members(MemberKind::Way, "from"), members(MemberKind::Way, "to"));
+        let (Some(&from), Some(&to)) = (from.first(), to.first()) else {
+            continue;
+        };
+        out.push(Connectivity {
+            id,
+            from,
+            to,
+            via_nodes: members(MemberKind::Node, "via"),
+            via_ways: members(MemberKind::Way, "via"),
+            statements: tag(&relation.tags, "connectivity").and_then(parse_connectivity),
+        });
+    }
+    out.sort_by_key(|c| c.id);
+    out
+}
+
 /// The direction leaving `node` along a walk's nodes, taken [`HEADING_M`] along, in degrees anticlockwise from east
 fn heading(store: &Store, nodes: &[Id]) -> Option<f64> {
     let start = store.node(*nodes.first()?)?;
@@ -255,10 +421,11 @@ fn heading(store: &Store, nodes: &[Id]) -> Option<f64> {
 pub fn solve(store: &Store, regions: &Regions, weights: &Weights) -> Vec<Junction> {
     let arms = junction_arms(store);
     let restrictions = restrictions(store);
+    let connectivities = connectivities(store);
     regions
         .all()
         .iter()
-        .filter_map(|nodes| junction(store, &arms, nodes, &restrictions, weights))
+        .filter_map(|nodes| junction(store, &arms, nodes, &restrictions, &connectivities, weights))
         .collect()
 }
 
@@ -267,6 +434,7 @@ fn junction(
     arms: &HashMap<Id, Vec<Arm>>,
     nodes: &[Id],
     restrictions: &[Restriction],
+    connectivities: &[Connectivity],
     weights: &Weights,
 ) -> Option<Junction> {
     let inside: HashSet<Id> = nodes.iter().copied().collect();
@@ -302,6 +470,12 @@ fn junction(
             } else {
                 (Direction::Backward, Direction::Forward)
             };
+            // a road of one shared lane (or several, used both ways) arrives and leaves on them
+            let shared = model.lanes[arriving.index()].is_empty()
+                && model.lanes[leaving.index()].is_empty()
+                && !model.lanes[Direction::BothWays.index()].is_empty();
+            let arriving = if shared { Direction::BothWays } else { arriving };
+            let leaving = if shared { Direction::BothWays } else { leaving };
             let approach = model.lanes[arriving.index()]
                 .iter()
                 .map(|lane| {
@@ -322,8 +496,13 @@ fn junction(
                 out,
                 approach,
                 exit_lanes: model.lanes[leaving.index()].len(),
-                both_lanes: model.lanes[Direction::BothWays.index()].len(),
+                both_lanes: if shared {
+                    0
+                } else {
+                    model.lanes[Direction::BothWays.index()].len()
+                },
                 path: path_nodes,
+                shared,
             });
         }
     }
@@ -347,6 +526,7 @@ fn junction(
         arms: ends,
         approaches: vec![],
         links: inner,
+        problems: vec![],
     };
     for a in 0..junction.arms.len() {
         let arm = &junction.arms[a];
@@ -360,28 +540,175 @@ fn junction(
                     || r.via_ways.iter().any(|w| inner_ways.contains(w))
                     || (r.via_nodes.is_empty() && r.via_ways.is_empty()))
         };
-        let mut exits: Vec<(usize, f64)> = (0..junction.arms.len())
+        let (mut exits, banned): (Exits, Exits) = (0..junction.arms.len())
             .filter(|&e| e != a && junction.arms[e].exit_lanes > 0 && reached.contains(&junction.arms[e].node))
             .map(|e| (e, junction.turn(a, e)))
             .filter(|(_, t)| t.abs() <= MAX_TURN_DEG)
-            .filter(|(e, _)| {
+            .partition(|(e, _)| {
                 let to = junction.arms[*e].way;
                 !restrictions
                     .iter()
                     .filter(|r| here(r))
                     .any(|r| if r.only { r.to != to } else { r.to == to })
-            })
-            .collect();
+            });
         // left to right
         exits.sort_by(|x, y| y.1.total_cmp(&x.1));
-        let lanes = share(&junction.arms[a].approach, &exits, &junction.arms, weights);
-        junction.approaches.push(Approach { arm: a, lanes });
+        let arrows = &junction.arms[a].approach;
+        let mut lanes = share(arrows, &exits, &banned, &junction.arms, weights);
+        // arrows that point to no exit it can take (a U-turn arrow excepted: a lane may turn back on its road)
+        let missing = arrows
+            .iter()
+            .enumerate()
+            .flat_map(|(i, lane)| lane.iter().map(move |v| (i, v)))
+            .filter(|(_, v)| v.as_str() != "reverse" && arrow_exit(v, &exits, &banned).is_none())
+            .filter(|(_, v)| turn_matches(v, 0.0).is_some())
+            .map(|(i, v)| (i, v.clone()))
+            .collect();
+        // connectivity relations from this arm through the junction fix which lanes reach their exit, and into
+        // which of its lanes
+        let mut fixed: Vec<Pair> = vec![];
+        let mut fixed_exits: Vec<usize> = vec![];
+        let arm_way = junction.arms[a].way;
+        for c in connectivities.iter().filter(|c| {
+            c.from == arm_way
+                && (c.via_nodes.iter().any(|n| inside.contains(n)) || c.via_ways.iter().any(|w| inner_ways.contains(w)))
+        }) {
+            let Some(e) = (0..junction.arms.len()).find(|&e| e != a && junction.arms[e].way == c.to) else {
+                continue;
+            };
+            let Some(statements) = &c.statements else {
+                junction.problems.push((c.id, RelationProblem::Syntax));
+                continue;
+            };
+            if !exits.iter().any(|x| x.0 == e) {
+                junction.problems.push((c.id, RelationProblem::Banned));
+                continue;
+            }
+            let (n, m) = (lanes.len(), junction.arms[e].exit_lanes);
+            let mut problem = None;
+            let mut pairs = vec![];
+            for (from, to) in statements {
+                // (the both-ways lane isn't an approach lane of its own yet: its statements are left to the guess)
+                let RelationLane::Number(i) = *from else { continue };
+                if i > n {
+                    problem = Some(RelationProblem::FromLane);
+                    continue;
+                }
+                for &(lane, change) in to {
+                    let RelationLane::Number(j) = lane else { continue };
+                    if j > m {
+                        problem = Some(RelationProblem::ToLane);
+                        continue;
+                    }
+                    pairs.push(Pair {
+                        lane: i - 1,
+                        exit: e,
+                        to: j - 1,
+                        change,
+                        guessed: false,
+                    });
+                }
+            }
+            if let Some(p) = problem {
+                junction.problems.push((c.id, p));
+            }
+            if pairs.is_empty() || fixed_exits.contains(&e) {
+                continue;
+            }
+            fixed_exits.push(e);
+            for lane in lanes.iter_mut() {
+                lane.exits.retain(|&x| x != e);
+            }
+            for p in &pairs {
+                if !lanes[p.lane].exits.contains(&e) {
+                    lanes[p.lane].exits.push(e);
+                }
+            }
+            fixed.extend(pairs);
+        }
+        let order = |x: &usize| exits.iter().position(|e| e.0 == *x).unwrap_or(usize::MAX);
+        for (i, lane) in lanes.iter_mut().enumerate() {
+            lane.exits.sort_by_key(order);
+            // a lane every exit of which a relation fixes is no guess
+            if !lane.exits.is_empty()
+                && lane
+                    .exits
+                    .iter()
+                    .all(|e| fixed.iter().any(|p| p.lane == i && p.exit == *e))
+            {
+                lane.guessed = false;
+            }
+        }
+        let mut pairs = default_pairs(&lanes, &exits, &junction.arms, &fixed_exits);
+        pairs.extend(fixed);
+        pairs.sort_by_key(|p| (p.exit, p.lane, p.to));
+        junction.approaches.push(Approach {
+            arm: a,
+            lanes,
+            pairs,
+            missing,
+        });
     }
     Some(junction)
 }
 
+/// Each lane's exit lane where nothing fixes it: an exit's lanes from the approach, in order, spread over its lanes
+/// in order, so no two cross. Where no lane's arrows are tagged, an exit the guess left out (`reachable`, left to
+/// right) is still reached, from the lane nearest it: a lane with no markings may turn any way the roads allow.
+fn default_pairs(lanes: &[LaneMove], reachable: &[(usize, f64)], arms: &[ArmEnd], skip: &[usize]) -> Vec<Pair> {
+    let mut using: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (i, lane) in lanes.iter().enumerate() {
+        for &e in &lane.exits {
+            using.entry(e).or_default().push(i);
+        }
+    }
+    if !lanes.is_empty() && lanes.iter().all(|l| l.guessed) {
+        let place = |e: usize| reachable.iter().position(|x| x.0 == e);
+        for (p, &(e, _)) in reachable.iter().enumerate() {
+            if using.contains_key(&e) {
+                continue;
+            }
+            // the last lane serving an exit to its left, else the first lane
+            let lane = (0..lanes.len())
+                .rev()
+                .find(|&i| lanes[i].exits.iter().any(|&x| place(x).is_some_and(|q| q < p)))
+                .unwrap_or(0);
+            using.insert(e, vec![lane]);
+        }
+    }
+    let mut exits: Vec<usize> = using.keys().copied().collect();
+    exits.sort_unstable();
+    let mut out = vec![];
+    for e in exits.into_iter().filter(|e| !skip.contains(e)) {
+        let using = &using[&e];
+        let m = arms[e].exit_lanes;
+        if m == 0 {
+            continue;
+        }
+        for (k, &i) in using.iter().enumerate() {
+            let to = (((k as f64 + 0.5) * m as f64 / using.len() as f64) - 0.5)
+                .round()
+                .clamp(0.0, (m - 1) as f64) as usize;
+            out.push(Pair {
+                lane: i,
+                exit: e,
+                to,
+                change: false,
+                guessed: lanes[i].guessed,
+            });
+        }
+    }
+    out
+}
+
 /// Each approach lane's exits: as its arrows say where it has them, else guessed
-fn share(arrows: &[Vec<String>], exits: &[(usize, f64)], arms: &[ArmEnd], weights: &Weights) -> Vec<LaneMove> {
+fn share(
+    arrows: &[Vec<String>],
+    exits: &[(usize, f64)],
+    banned: &[(usize, f64)],
+    arms: &[ArmEnd],
+    weights: &Weights,
+) -> Vec<LaneMove> {
     let n = arrows.len();
     if exits.is_empty() {
         return vec![
@@ -398,16 +725,7 @@ fn share(arrows: &[Vec<String>], exits: &[(usize, f64)], arms: &[ArmEnd], weight
         return arrows
             .iter()
             .map(|lane| {
-                let mut out: Vec<usize> = lane
-                    .iter()
-                    .filter_map(|v| {
-                        exits
-                            .iter()
-                            .filter(|(_, t)| turn_matches(v, *t) == Some(true))
-                            .min_by(|x, y| (x.1 - arrow_angle(v)).abs().total_cmp(&(y.1 - arrow_angle(v)).abs()))
-                            .map(|e| e.0)
-                    })
-                    .collect();
+                let mut out: Vec<usize> = lane.iter().filter_map(|v| arrow_exit(v, exits, banned)).collect();
                 out.dedup();
                 if out.is_empty() {
                     return LaneMove {
@@ -430,6 +748,9 @@ fn share(arrows: &[Vec<String>], exits: &[(usize, f64)], arms: &[ArmEnd], weight
         })
         .collect()
 }
+
+/// Exits by arm, with the turn to each
+type Exits = Vec<(usize, f64)>;
 
 /// Each lane's first and last exit, left to right
 type Plan = Vec<(usize, usize)>;

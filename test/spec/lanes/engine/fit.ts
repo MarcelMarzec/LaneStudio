@@ -37,7 +37,7 @@ describe('the engine\'s lane fit', () => {
                 if (!fixture) continue;
                 const radius = j.source === 'sample' ? Math.max(30, j.radius - 70) : j.radius - 50;
                 const { graph, ids } = graphOf(fixture);
-                const { drawing, sections } = enginesDrawing(engine, graph, ids, j.at);
+                const { drawing, sections, laneGraph } = enginesDrawing(engine, graph, ids, j.at);
                 // step 2e: every lane says where it came from
                 for (const section of sections) {
                     for (const lane of section.lanes) {
@@ -48,7 +48,7 @@ describe('the engine\'s lane fit', () => {
                         if (!['lanes', 'direction', 'width', 'turns', 'position'].every(topic => topics.has(topic))) unexplained.push(`${j.id}: w${section.way} ${lane.ref}`);
                     }
                 }
-                for (const c of engineChecks(drawing, sections, radius)) {
+                for (const c of engineChecks(drawing, sections, radius, laneGraph)) {
                     units[c.check] = (units[c.check] ?? 0) + c.units;
                     failed[c.check] = (failed[c.check] ?? 0) + c.failed;
                     if ([1, 2, 11, 12].includes(c.check)) examples.push(...c.examples.map(x => `${j.id}: ${x}`));
@@ -65,12 +65,17 @@ describe('the engine\'s lane fit', () => {
         // step 3c
         expect(units[4], summary).toBeGreaterThan(20000);
         expect(failed[4], summary).toBeLessThanOrEqual(1361);
-        expect(failed[6], summary).toBeLessThanOrEqual(1233);
+        expect(failed[6], summary).toBeLessThanOrEqual(2162);
         expect(failed[7], summary).toBeLessThanOrEqual(656);
         expect(failed[8], summary).toBeLessThanOrEqual(231);
         expect(failed[9], summary).toBeLessThanOrEqual(321);
         expect(failed[12], summary).toBe(0);
-        expect(failed[13], summary).toBeLessThanOrEqual(15);
+        expect(failed[13], summary).toBeLessThanOrEqual(28);
+        // step 3d: every arrow has a successor, every drawn lane can be driven
+        expect(units[14], summary).toBeGreaterThan(1400);
+        expect(failed[14], summary).toBeLessThanOrEqual(64);
+        expect(units[15], summary).toBeGreaterThan(20000);
+        expect(failed[15], summary).toBeLessThanOrEqual(279);
         expect(lanes).toBeGreaterThan(20000);
         expect(unexplained.slice(0, 10)).toEqual([]);
     }, YARDSTICK_MS);

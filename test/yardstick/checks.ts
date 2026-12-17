@@ -31,7 +31,9 @@ export const checkNames: Record<number, string> = {
     7: 'Stop and give-way lines are square to their approach within 5° and span only its lanes',
     8: 'No lane line or arrow inside a junction',
     9: 'Every arrow has a movement, and every movement follows a drawn connector or lane',
-    10: 'The same data gives the same drawing, and an edit changes only what it touches'
+    10: 'The same data gives the same drawing, and an edit changes only what it touches',
+    14: 'Every arrow has a successor in the lane graph',
+    15: 'Every drawn lane can be driven: something leads into it and it leads on'
 };
 
 const EXAMPLES = 5;
