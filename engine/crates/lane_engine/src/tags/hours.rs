@@ -5,15 +5,16 @@
 //! - [`check`] reads a value: whether it is valid, where the first error is, the parser's warnings (`mo` for `Mo`),
 //!   and the value as the crate writes it back, which means the same (`off` written `closed`). It is offered as a
 //!   fix where the parser warned, never written on its own.
-//! - [`state`] says whether it is open, closed or unknown at a time, and when that next changes. Public and school
-//!   holidays (`PH`, `SH`) come from the crate's database of each country's holidays (Nager.Date); for the United
-//!   Kingdom that is the holidays of the whole country, as the database has no nations.
+//! - [`state`] says whether it is open, closed or unknown at a time, and when that next changes. Public holidays
+//!   (`PH`) are the dates the caller gives: the crate's own database of every country's holidays is never used, so
+//!   it is left out of the download. A region's holidays will come as data of their own (plan: Opening hours).
 
 use std::str::FromStr;
+use std::sync::Arc;
 
 use chrono::{NaiveDate, NaiveDateTime};
-use opening_hours::localization::Country;
-use opening_hours::{Context, OpeningHours, RuleKind};
+use compact_calendar::CompactCalendar;
+use opening_hours::{Context, ContextHolidays, OpeningHours, RuleKind};
 use opening_hours_syntax::{Error, Parser};
 
 use crate::json::Json;
@@ -76,19 +77,20 @@ pub struct State {
     pub next_change: Option<NaiveDateTime>,
 }
 
-/// The holidays of a country, by its ISO 3166-1 code (`GB`), for `PH` and `SH`
-fn context(country: Option<&str>) -> Context {
-    match country.and_then(|c| Country::from_str(&c.to_ascii_uppercase()).ok()) {
-        Some(country) => Context::default().with_holidays(country.holidays()),
-        None => Context::default(),
+/// The public holidays given, for `PH`
+fn context(public_holidays: &[NaiveDate]) -> Context {
+    let mut public = CompactCalendar::default();
+    for &day in public_holidays {
+        public.insert(day);
     }
+    Context::default().with_holidays(ContextHolidays::new(Arc::new(public), Arc::default()))
 }
 
-/// Whether a value is open at a time, in the country given (for its holidays)
-pub fn state(value: &str, at: NaiveDateTime, country: Option<&str>) -> Result<State, (usize, String)> {
+/// Whether a value is open at a time, with the public holidays given
+pub fn state(value: &str, at: NaiveDateTime, public_holidays: &[NaiveDate]) -> Result<State, (usize, String)> {
     let hours = OpeningHours::from_str(value)
         .map_err(|e| error_at(value, &e))?
-        .with_context(context(country));
+        .with_context(context(public_holidays));
     let (kind, comment) = hours.state(at);
     let next_change = hours.next_change(at).filter(|t| t.date() < NaiveDate::MAX);
     Ok(State {
@@ -155,21 +157,22 @@ mod tests {
     #[test]
     fn open_or_closed_at_a_time() {
         // 17 December 2026 is a Thursday
-        let s = state("Mo-Fr 08:00-17:00", at("2026-12-17T12:00"), None).unwrap();
+        let s = state("Mo-Fr 08:00-17:00", at("2026-12-17T12:00"), &[]).unwrap();
         assert_eq!(s.kind, RuleKind::Open);
         assert_eq!(s.next_change, Some(at("2026-12-17T17:00")));
-        let s = state("Mo 20:00-26:00", at("2026-12-15T01:00"), None).unwrap();
+        let s = state("Mo 20:00-26:00", at("2026-12-15T01:00"), &[]).unwrap();
         assert_eq!(s.kind, RuleKind::Open);
     }
 
     #[test]
-    fn public_holidays_come_from_the_country() {
+    fn public_holidays_are_the_dates_given() {
         // Christmas Day 2026 is a Friday, a bank holiday in the UK
         let value = "Mo-Fr 09:00-17:00; PH off";
+        let christmas = NaiveDate::from_ymd_opt(2026, 12, 25).unwrap();
         assert_eq!(
-            state(value, at("2026-12-25T12:00"), Some("GB")).unwrap().kind,
+            state(value, at("2026-12-25T12:00"), &[christmas]).unwrap().kind,
             RuleKind::Closed
         );
-        assert_eq!(state(value, at("2026-12-25T12:00"), None).unwrap().kind, RuleKind::Open);
+        assert_eq!(state(value, at("2026-12-25T12:00"), &[]).unwrap().kind, RuleKind::Open);
     }
 }

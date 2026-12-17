@@ -159,9 +159,11 @@ describe('the engine reads tags as model/parse.ts does', () => {
         for (const c of fixture<{ value: string; valid: boolean }>('hours.json')) {
             expect((JSON.parse(glue.checkOpeningHours(c.value)) as { valid: boolean }).valid, c.value).toBe(c.valid);
         }
-        // Christmas Day 2026 is a Friday and a bank holiday: closed with the UK's holidays
-        expect(JSON.parse(glue.openingHoursState('Mo-Fr 09:00-17:00; PH off', '2026-12-25T12:00', 'GB'))).toMatchObject({ state: 'closed' });
-        expect(JSON.parse(glue.openingHoursState('Mo-Fr 09:00-17:00; PH off', '2026-12-24T12:00', 'GB'))).toEqual({ state: 'open', comment: '', nextChange: '2026-12-24T17:00' });
+        // Christmas Day 2026 is a Friday and a bank holiday: closed when it is given as a public holiday
+        const holidays = ['2026-12-25', '2026-12-28'];
+        expect(JSON.parse(glue.openingHoursState('Mo-Fr 09:00-17:00; PH off', '2026-12-25T12:00', holidays))).toMatchObject({ state: 'closed' });
+        expect(JSON.parse(glue.openingHoursState('Mo-Fr 09:00-17:00; PH off', '2026-12-25T12:00', []))).toMatchObject({ state: 'open' });
+        expect(JSON.parse(glue.openingHoursState('Mo-Fr 09:00-17:00; PH off', '2026-12-24T12:00', holidays))).toEqual({ state: 'open', comment: '', nextChange: '2026-12-24T17:00' });
     });
 
     it('gives the UK profile\'s lane widths, the same as today\'s', () => {

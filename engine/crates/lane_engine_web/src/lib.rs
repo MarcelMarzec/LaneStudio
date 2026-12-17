@@ -184,12 +184,16 @@ pub fn check_opening_hours_json(value: &str) -> String {
     hours::check(value).to_json().to_string()
 }
 
-/// Whether an opening hours value is open at a local time (`2026-12-25T12:00`), with a country's holidays (`GB`)
+/// Whether an opening hours value is open at a local time (`2026-12-25T12:00`), with the public holidays given
+/// (`['2026-12-25', '2026-12-28']`), as JSON
 #[wasm_bindgen(js_name = openingHoursState)]
-pub fn opening_hours_state_json(value: &str, at: &str, country: &str) -> Result<String, JsError> {
+pub fn opening_hours_state_json(value: &str, at: &str, public_holidays: Vec<String>) -> Result<String, JsError> {
     let at = chrono::NaiveDateTime::parse_from_str(at, "%Y-%m-%dT%H:%M")?;
-    let country = (!country.is_empty()).then_some(country);
-    hours::state(value, at, country)
+    let public_holidays = public_holidays
+        .iter()
+        .map(|d| chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d"))
+        .collect::<Result<Vec<_>, _>>()?;
+    hours::state(value, at, &public_holidays)
         .map(|s| s.to_json().to_string())
         .map_err(|(_, message)| JsError::new(&message))
 }

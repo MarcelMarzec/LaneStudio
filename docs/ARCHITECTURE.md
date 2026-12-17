@@ -149,7 +149,8 @@ by the wiki's rules, once, for everything after it.
   property, purpose, user, weather), the wiki's mistakes reported, and written back with brackets round every
   condition and `AND` in capitals, never reordered.
 - **Opening hours** (`hours.rs`): checked, with the first error's place, and evaluated (open now, next change) by the
-  opening-hours crates, with each country's public holidays.
+  opening-hours crates, with the public holidays the caller gives: the crates' database of every country's holidays
+  is left out to keep the download small.
 - **Region profiles** (`profile.rs`, data in `engine/data/profiles/`): the UK's lane widths, the same as today's.
 
 `LaneStudio.engine.stats()` gives the counts and timings: an edit reaches the engine and comes back in under 1 ms

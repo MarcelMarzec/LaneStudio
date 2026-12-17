@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r3
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine no longer carries a database of every country's public and school holidays: opening hours are evaluated with the public holidays they are given, so the engine's download drops to about 560 KB (200 KB compressed, from 250 KB)
+
 # 26.12.17r2
 ##### 2026-Dec-17
 

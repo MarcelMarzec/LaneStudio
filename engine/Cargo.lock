@@ -289,6 +289,7 @@ name = "lane_engine"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "compact-calendar",
  "opening-hours",
  "opening-hours-syntax",
  "pest",
