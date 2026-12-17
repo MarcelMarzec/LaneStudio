@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r15
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's junction connectors no longer loop or hook anywhere in the yardstick (plan step 3c done): each lane moves across gradually from its approach to its exit, and the 15 of 12,226 connectors where no curve fits are flagged and drawn straight (today's drawing has 323 that fold)
+
 # 26.12.17r14
 ##### 2026-Dec-17
 

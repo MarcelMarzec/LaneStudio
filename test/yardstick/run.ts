@@ -371,7 +371,8 @@ function junctionTable(results: Result[]) {
         '## Junctions: the new engine against today (phase 3)', '',
         'Failures per hundred checked, today → the engine (✓ fewer, ✗ more), on each one\'s own junctions and movements. ' +
         `Folded movements cross themselves or turn back on their heading: today ${folds(measured, 'today')}, ` +
-        `the engine ${folds(measured, 'engine')}.`, '',
+        `the engine ${folds(measured, 'engine')}; the engine flags ${sum(measured, 'engine', 13)[0]} where no curve fits ` +
+        'without folding, and draws them straight across.', '',
         `| type | Junctions | ${checks.map(c => (c === 12 ? 'Folded' : `${c}. ${checkNames[c]}`)).join(' | ')} |`,
         `| --- | ---: | ${checks.map(() => '---:').join(' | ')} |`,
         ...types.map(type => row(type, measured.filter(r => r.type === type))),

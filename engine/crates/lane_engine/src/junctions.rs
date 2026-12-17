@@ -83,6 +83,8 @@ pub struct Connector {
     /// the exit's arm and lane (left to right, driving out)
     pub to: (usize, usize),
     pub guessed: bool,
+    /// no curve fits without folding, so it is drawn straight and wants a look
+    pub flagged: bool,
     pub line: Vec<(f64, f64)>,
 }
 
@@ -306,11 +308,17 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
                     },
                 );
                 let guide = guide(&shapes[a], mouths[a], route, &shapes[e], mouths[e], ends_at);
-                let line = fillet(&simplify(&guide, SIMPLIFY_M));
+                let mut line = fillet(&simplify(&guide, SIMPLIFY_M));
+                // a curve that would still fold is flagged and drawn straight across, never as a loop or a hook
+                let flagged = folds(&line);
+                if flagged && let (Some(&first), Some(&last)) = (line.first(), line.last()) {
+                    line = straight(first, last);
+                }
                 connectors.push(Connector {
                     from: (a, i),
                     to: (e, j),
                     guessed: approach.lanes[i].guessed,
+                    flagged,
                     line: line.into_iter().map(to_ll).collect(),
                 });
             }
@@ -504,9 +512,8 @@ struct Lane {
 
 /// A movement's guide: the approach from its mouth in to its node, the way through the junction and the exit from its
 /// node out to its mouth, each piece moved sideways to the lane (`from` and `to` metres to the left, driving): the
-/// approach and exit by their lanes' offsets, a two-way road inside the junction by an offset going from one to the
-/// other, a one-way road inside it by the lane's place among its direction's lanes, either side of its middle. Where two pieces meet, the lines meet as a mitre (or halfway
-/// between them, where a mitre would reach far out).
+/// shift going from the approach lane's to the exit lane's along the way, and on a one-way road inside the junction
+/// by the lane's place among its direction's lanes, either side of its middle; at a corner along its bisector.
 fn guide(
     approach: &Shape,
     mouth_a: f64,
@@ -515,59 +522,72 @@ fn guide(
     mouth_e: f64,
     (from, to): (Lane, Lane),
 ) -> Vec<P> {
-    // the base line, and each piece's offset
+    // the base line, and whether each point is inside the junction on a one-way road
     let mut base: Vec<P> = out_to(approach, mouth_a);
     base.reverse();
-    let mut offsets: Vec<Option<f64>> = vec![Some(from.offset); base.len().saturating_sub(1)];
-    let inner: f64 = route.windows(2).map(|w| length(sub(w[1].0, w[0].0))).sum();
-    let mut walked = 0.0;
-    for w in route.windows(2) {
-        let step = length(sub(w[1].0, w[0].0));
-        let middle = if inner > 0.0 {
-            (walked + step / 2.0) / inner
-        } else {
-            0.5
-        };
-        walked += step;
+    let mut one_way: Vec<bool> = vec![false; base.len()];
+    let inner = route.len().saturating_sub(1);
+    for (k, w) in route.windows(2).enumerate() {
         base.push(w[1].0);
-        // (on a one-way road the lanes keep their places either side of its middle)
-        let (a, b) = if w[0].1 {
-            (from.offset - from.centre, to.offset - to.centre)
-        } else {
-            (from.offset, to.offset)
-        };
-        offsets.push(Some(a + (b - a) * middle));
+        // (a point between two one-way pieces, or a one-way piece and the next node inside)
+        one_way.push(k + 1 < inner && w[0].1 && route[k + 1].1);
     }
-    for p in out_to(exit, mouth_e).into_iter().skip(1) {
+    let along_exit = out_to(exit, mouth_e);
+    for p in along_exit.into_iter().skip(1) {
         base.push(p);
-        offsets.push(Some(to.offset));
+        one_way.push(false);
     }
     // leave out pieces of no length
     let mut points: Vec<P> = vec![base[0]];
-    let mut shifts: Vec<f64> = vec![];
+    let mut inside: Vec<bool> = vec![one_way[0]];
     for (k, p) in base.iter().enumerate().skip(1) {
         if length(sub(*p, *points.last().unwrap())) > 1e-6 {
             points.push(*p);
-            shifts.push(offsets[k - 1].unwrap_or(0.0));
+            inside.push(one_way[k]);
         }
     }
     if points.len() < 2 {
         return points;
     }
     let n = points.len();
-    let dir = |k: usize| unit(sub(points[k + 1], points[k]));
-    let mut out = vec![add(points[0], mul(left(dir(0)), shifts[0]))];
-    for k in 1..n - 1 {
-        let (u, v) = (dir(k - 1), dir(k));
-        let a = add(points[k], mul(left(u), shifts[k - 1]));
-        let b = add(points[k], mul(left(v), shifts[k]));
-        let reach = 2.0 * shifts[k - 1].abs().max(shifts[k].abs()) + 1.0;
-        let mitre = meet(a, u, b, v)
-            .map(|(t, _)| add(a, mul(u, t)))
-            .filter(|m| length(sub(*m, points[k])) <= reach && cross(u, v).abs() > 0.03);
-        out.push(mitre.unwrap_or_else(|| mul(add(a, b), 0.5)));
+    // each point's shift to the left: from the approach lane's to the exit lane's in proportion to the way along, so
+    // the lane moves across gradually, and on a one-way road inside the junction by its place among its direction's
+    // lanes, either side of the road's middle
+    let mut walked = vec![0.0];
+    for k in 1..n {
+        walked.push(walked[k - 1] + length(sub(points[k], points[k - 1])));
     }
-    out.push(add(points[n - 1], mul(left(dir(n - 2)), shifts[n - 2])));
+    let total = walked[n - 1].max(1e-9);
+    let shift = |k: usize| {
+        let t = walked[k] / total;
+        let offset = from.offset + (to.offset - from.offset) * t;
+        if inside[k] {
+            offset - (from.centre + (to.centre - from.centre) * t)
+        } else {
+            offset
+        }
+    };
+    let dir = |k: usize| unit(sub(points[k + 1], points[k]));
+    let mut out = vec![add(points[0], mul(left(dir(0)), shift(0)))];
+    for (k, p) in points.iter().enumerate().take(n - 1).skip(1) {
+        // along the corner's bisector, as far as keeps the shift from both pieces (a mitre, at most twice the shift)
+        let (u, v) = (dir(k - 1), dir(k));
+        let normal = unit(add(left(u), left(v)));
+        let cos = dot(normal, left(u)).max(0.5);
+        out.push(add(*p, mul(normal, shift(k) / cos)));
+    }
+    out.push(add(points[n - 1], mul(left(dir(n - 2)), shift(n - 1))));
+    // a corner moved past the line's end (or before its start) by the shift would make it hook back: leave it out
+    let (first, last) = (dir(0), dir(n - 2));
+    while out.len() > 2 && dot(sub(out[1], out[0]), first) <= 0.1 * length(sub(out[1], out[0])) {
+        out.remove(1);
+    }
+    while out.len() > 2 && {
+        let k = out.len();
+        dot(sub(out[k - 1], out[k - 2]), last) <= 0.1 * length(sub(out[k - 1], out[k - 2]))
+    } {
+        out.remove(out.len() - 2);
+    }
     out
 }
 
@@ -638,6 +658,62 @@ fn fillet(points: &[P]) -> Vec<P> {
     let last = *out.last().unwrap();
     out.extend(straight(last, points[n - 1]).into_iter().skip(1));
     out
+}
+
+/// How far along a line [`folds`] looks for a hook, in metres
+const HOOK_M: f64 = 15.0;
+
+/// Whether a line folds: crosses itself, or over any stretch up to [`HOOK_M`] long heads more than 100° away from both
+/// the stretch's start and its end (a turn that bends one way, even a U-turn, never does; a hook does). The yardstick
+/// measures the same (`test/yardstick/checks.ts`).
+fn folds(line: &[P]) -> bool {
+    let crosses = |a: P, b: P, c: P, d: P| {
+        let (r, q) = (sub(b, a), sub(d, c));
+        let den = cross(r, q);
+        if den.abs() < 1e-12 {
+            return false;
+        }
+        let w = sub(c, a);
+        let (t, u) = (cross(w, q) / den, cross(w, r) / den);
+        t > 0.0 && t < 1.0 && u > 0.0 && u < 1.0
+    };
+    for i in 1..line.len() {
+        for j in i + 2..line.len() {
+            if crosses(line[i - 1], line[i], line[j - 1], line[j]) {
+                return true;
+            }
+        }
+    }
+    // (headings taken every half metre, as the yardstick takes them)
+    let mut even: Vec<P> = line.first().copied().into_iter().collect();
+    for w in line.windows(2) {
+        let d = length(sub(w[1], w[0]));
+        let steps = (d / 0.5).ceil().max(1.0) as usize;
+        even.extend((1..=steps).map(|k| add(w[0], mul(sub(w[1], w[0]), k as f64 / steps as f64))));
+    }
+    let headings: Vec<(f64, P)> = {
+        let mut walked = 0.0;
+        even.windows(2)
+            .filter(|w| length(sub(w[1], w[0])) > 1e-6)
+            .map(|w| {
+                walked += length(sub(w[1], w[0]));
+                (walked, unit(sub(w[1], w[0])))
+            })
+            .collect()
+    };
+    let apart = |a: P, b: P| dot(a, b).clamp(-1.0, 1.0).acos().to_degrees();
+    for i in 0..headings.len() {
+        let reach = headings[i].0 + HOOK_M;
+        let last = headings.iter().rposition(|h| h.0 <= reach).unwrap_or(i);
+        let (start, end) = (headings[i].1, headings[last].1);
+        if headings[i + 1..last.max(i + 1)]
+            .iter()
+            .any(|h| apart(h.1, start).min(apart(h.1, end)) > 100.0)
+        {
+            return true;
+        }
+    }
+    false
 }
 
 /// Points about a metre apart from `a` to `b`, both included (just `a` where they are the same point)
@@ -783,5 +859,27 @@ mod tests {
         for p in line.iter().filter(|p| p[0] > 4.0 + 1e-9) {
             assert!((length(sub(*p, [4.0, 6.0])) - 6.0).abs() < 1e-9, "{p:?}");
         }
+    }
+
+    #[test]
+    fn a_hook_or_a_loop_folds_and_a_u_turn_does_not() {
+        let u_turn: Vec<P> = (0..=18)
+            .map(|k| {
+                let a = std::f64::consts::PI * k as f64 / 18.0;
+                [6.0 * a.sin(), 6.0 - 6.0 * a.cos()]
+            })
+            .collect();
+        assert!(!folds(&u_turn));
+        // on 2 m, then back across itself
+        assert!(folds(&[[0.0, 0.0], [2.0, 0.0], [2.0, 1.0], [1.0, -1.0]]));
+        // a hook: on, round past the way back, and on again
+        assert!(folds(&[
+            [0.0, 0.0],
+            [5.0, 0.0],
+            [5.0, 1.0],
+            [4.0, 1.0],
+            [4.0, 3.0],
+            [9.0, 3.0]
+        ]));
     }
 }

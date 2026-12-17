@@ -162,9 +162,10 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   other roads' kerbs cross its own and a 4 m corner), a surface round each of the region's nodes joining the mouths
   of the roads meeting there with rounded corners, a stop line square across each approach's own lanes, and one
   connector per lane movement (`junctionGeometry`). A connector follows the roads inside the region (the shortest way
-  they may be driven: round a roundabout's ring, along a link between islands), moved sideways to its lane, jogs under
-  1 m straightened, and each corner rounded into the widest arc that fits it, so its heading turns one way at each
-  corner and it never loops or hooks. Lanes merging into one end side by side across it. Each road's lanes stop at
+  they may be driven: round a roundabout's ring, along a link between islands), moved sideways to its lane by a shift
+  that goes gradually from the approach lane's to the exit lane's, jogs under 1 m straightened, and each corner
+  rounded into the widest arc that fits it, so its heading turns one way at each corner. One that would still fold
+  (cross itself, or hook back within 15 m) is flagged and drawn straight across, never as a loop or a hook. Lanes merging into one end side by side across it. Each road's lanes stop at
   its junctions' mouths (`junctions::mouths`, worked out for every junction after each batch in `roads.rs`; a road is
   rebuilt when an edit nearby moves a mouth), so no lane line runs into a junction.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.

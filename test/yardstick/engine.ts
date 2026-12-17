@@ -98,7 +98,7 @@ interface EngineJunction {
     mouths: number[];
     surface: [number, number][][];
     stopLines: { arm: number; line: [number, number][] }[];
-    connectors: { from: [number, number]; to: [number, number]; guessed: boolean; line: [number, number][] }[];
+    connectors: { from: [number, number]; to: [number, number]; guessed: boolean; flagged: boolean; line: [number, number][] }[];
 }
 
 /**
@@ -131,12 +131,12 @@ function addJunctions(e: Engine, drawing: Drawing, m: (loc: number[]) => Vec) {
             drawing.connectors.push(line);
             const from = laneEnd(j.arms[c.from[0]], c.from[1], true);
             const to = laneEnd(j.arms[c.to[0]], c.to[1], false);
-            if (from && to) drawing.movements.push({ junction: id, from, to, line });
+            if (from && to) drawing.movements.push({ junction: id, from, to, line, flagged: c.flagged });
         }
     }
 }
 
-/** Checks 1 to 9 on the engine's drawing, the placement check (11) and folded movements (12) */
+/** Checks 1 to 9 on the engine's drawing, the placement check (11), folded movements (12) and flagged ones (13) */
 export function engineChecks(drawing: Drawing, sections: EngineSection[], radius: number): CheckResult[] {
     const placement: CheckResult = { check: 11, units: 0, failed: 0, examples: [], marks: [] };
     sections.forEach((section, i) => {
@@ -153,6 +153,19 @@ export function engineChecks(drawing: Drawing, sections: EngineSection[], radius
     return [
         simpleLanes(drawing, radius), noGaps(drawing, radius, false), smoothJoins(drawing, radius, AT_THE_JOIN), placement,
         ...[lanesUsed, noCrossings, drivableMovements, squareStopLines, clearJunctions, arrowsHaveMovements, foldedMovements]
-            .map(check => check(drawing, radius))
+            .map(check => check(drawing, radius)),
+        flaggedMovements(drawing, radius)
     ];
+}
+
+/** movements near the centre the engine flagged (no curve fits without folding, so it drew them straight) */
+function flaggedMovements(drawing: Drawing, radius: number): CheckResult {
+    const near = new Set(drawing.junctions.filter(j => j.nodes.some(n => Math.hypot(...(drawing.nodes.get(n) ?? [Infinity, 0])) <= radius))
+        .map(j => j.id));
+    const here = drawing.movements.filter(m => near.has(m.junction));
+    const flagged = here.filter(m => m.flagged);
+    return {
+        check: 13, units: here.length, failed: flagged.length, marks: [],
+        examples: flagged.slice(0, 5).map(m => `${m.from.road} lane ${m.from.lane} to ${m.to.road} lane ${m.to.lane} flagged`)
+    };
 }
