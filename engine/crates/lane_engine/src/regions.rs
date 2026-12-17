@@ -56,29 +56,29 @@ const CAR_ROADS: &[&str] = &[
 ];
 const MAJOR: &[&str] = &["motorway", "trunk", "primary", "secondary", "tertiary"];
 
-fn tag<'a>(tags: &'a Tags, key: &str) -> Option<&'a str> {
+pub(crate) fn tag<'a>(tags: &'a Tags, key: &str) -> Option<&'a str> {
     tags.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
 }
 
 /// Whether a way is a road of the junctions: a car road drawn as a line, not a parking aisle or driveway
-fn is_junction_road(way: &Way) -> bool {
+pub(crate) fn is_junction_road(way: &Way) -> bool {
     way.nodes.len() > 1
         && tag(&way.tags, "highway").is_some_and(|h| CAR_ROADS.contains(&h))
         && tag(&way.tags, "area") != Some("yes")
         && !matches!(tag(&way.tags, "service"), Some("parking_aisle" | "driveway"))
 }
 
-fn is_ring(tags: &Tags) -> bool {
+pub(crate) fn is_ring(tags: &Tags) -> bool {
     matches!(tag(tags, "junction"), Some("roundabout" | "circular"))
 }
 
-fn is_raised(tags: &Tags) -> bool {
+pub(crate) fn is_raised(tags: &Tags) -> bool {
     ["bridge", "tunnel"]
         .iter()
         .any(|k| tag(tags, k).is_some_and(|v| v != "no"))
 }
 
-fn is_oneway(tags: &Tags) -> bool {
+pub(crate) fn is_oneway(tags: &Tags) -> bool {
     matches!(tag(tags, "oneway"), Some("yes" | "1" | "-1")) || tag(tags, "highway") == Some("motorway") || is_ring(tags)
 }
 
@@ -103,12 +103,90 @@ fn width(tags: &Tags) -> f64 {
     lanes * LANE_M
 }
 
-/// One road leaving a node: the way, the node's index in it and the step along it (+1 or −1)
-#[derive(Clone, Copy)]
-struct Arm {
-    way: Id,
-    at: usize,
-    forward: bool,
+/// One road leaving a node: the way, the node's index in it and whether it leaves along the way's order
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Arm {
+    pub way: Id,
+    pub at: usize,
+    pub forward: bool,
+}
+
+/// Every node's arms on the junctions' roads
+pub(crate) fn junction_arms(store: &Store) -> HashMap<Id, Vec<Arm>> {
+    let mut arms: HashMap<Id, Vec<Arm>> = HashMap::new();
+    for (id, way) in store.ways().filter(|(_, w)| is_junction_road(w)) {
+        let last = way.nodes.len() - 1;
+        for (at, node) in way.nodes.iter().enumerate() {
+            let entry = arms.entry(*node).or_default();
+            if at > 0 {
+                entry.push(Arm {
+                    way: id,
+                    at,
+                    forward: false,
+                });
+            }
+            if at < last {
+                entry.push(Arm {
+                    way: id,
+                    at,
+                    forward: true,
+                });
+            }
+        }
+    }
+    for list in arms.values_mut() {
+        list.sort_unstable_by_key(|a| (a.way, a.at, a.forward));
+    }
+    arms
+}
+
+/// Where an arm leads: the next junction node along it within [`WALK_MAX_M`] (if any), how far, and the nodes on the
+/// way there, the start and that node included
+pub(crate) struct Walk {
+    pub to: Option<Id>,
+    pub length: f64,
+    pub nodes: Vec<Id>,
+}
+
+pub(crate) fn walk(store: &Store, arms: &HashMap<Id, Vec<Arm>>, arm: &Arm) -> Walk {
+    let is_junction = |n: &Id| arms.get(n).is_some_and(|a| a.len() >= 3);
+    let Some(w) = store.way(arm.way) else {
+        return Walk {
+            to: None,
+            length: 0.0,
+            nodes: vec![],
+        };
+    };
+    let mut nodes = vec![w.nodes[arm.at]];
+    let mut length = 0.0;
+    let mut k = arm.at;
+    loop {
+        let next = if arm.forward { k + 1 } else { k.wrapping_sub(1) };
+        let (Some(&a), Some(&b)) = (w.nodes.get(k), w.nodes.get(next)) else {
+            break;
+        };
+        let (Some(pa), Some(pb)) = (store.node(a), store.node(b)) else {
+            break;
+        };
+        length += distance_m((pa.lon, pa.lat), (pb.lon, pb.lat));
+        nodes.push(b);
+        k = next;
+        if length > WALK_MAX_M {
+            break;
+        }
+        if is_junction(&b) {
+            return Walk {
+                to: Some(b),
+                length,
+                nodes,
+            };
+        }
+    }
+    Walk {
+        to: None,
+        length,
+        nodes,
+    }
 }
 
 /// The junctions found, each as its junction nodes in id order
@@ -131,27 +209,7 @@ impl Regions {
 
     /// Finds every junction in the store by the module's rules
     pub fn solve(store: &Store) -> Self {
-        let mut arms: HashMap<Id, Vec<Arm>> = HashMap::new();
-        for (id, way) in store.ways().filter(|(_, w)| is_junction_road(w)) {
-            let last = way.nodes.len() - 1;
-            for (at, node) in way.nodes.iter().enumerate() {
-                let entry = arms.entry(*node).or_default();
-                if at > 0 {
-                    entry.push(Arm {
-                        way: id,
-                        at,
-                        forward: false,
-                    });
-                }
-                if at < last {
-                    entry.push(Arm {
-                        way: id,
-                        at,
-                        forward: true,
-                    });
-                }
-            }
-        }
+        let arms = junction_arms(store);
         let is_junction = |n: &Id| arms.get(n).is_some_and(|a| a.len() >= 3);
         let mut junctions: Vec<Id> = arms.keys().copied().filter(is_junction).collect();
         junctions.sort_unstable();
@@ -239,32 +297,23 @@ impl Regions {
         for (u, node) in junctions.iter().enumerate() {
             for arm in &arms[node] {
                 let w = way(arm.way);
-                let mut length = 0.0;
-                let mut k = arm.at;
-                loop {
-                    let next = if arm.forward { k + 1 } else { k.wrapping_sub(1) };
-                    let (Some(&a), Some(&b)) = (w.nodes.get(k), w.nodes.get(next)) else {
-                        break;
-                    };
-                    let (Some(pa), Some(pb)) = (at(a), at(b)) else { break };
-                    length += distance_m(pa, pb);
-                    k = next;
-                    if length > WALK_MAX_M {
-                        break;
-                    }
-                    let Some(&v) = index.get(&b) else { continue };
-                    if is_raised(&w.tags) || is_ring(&w.tags) {
-                        break;
-                    }
-                    let both = |f: &[bool]| f[u] && f[v];
-                    let joins = length <= (width_at[u] + width_at[v]) / 2.0 + WIDTH_SLACK_M
-                        || (both(&on_carriageway) && !is_oneway(&w.tags) && length <= DUAL_JOIN_M)
-                        || (vias.binary_search(&arm.way).is_ok() && length <= VIA_JOIN_M)
-                        || (both(&signalled) && length <= SIGNALS_JOIN_M);
-                    if joins {
-                        sets.union(u, v);
-                    }
-                    break;
+                let Walk {
+                    to: Some(b), length, ..
+                } = walk(store, &arms, arm)
+                else {
+                    continue;
+                };
+                let v = index[&b];
+                if is_raised(&w.tags) || is_ring(&w.tags) {
+                    continue;
+                }
+                let both = |f: &[bool]| f[u] && f[v];
+                let joins = length <= (width_at[u] + width_at[v]) / 2.0 + WIDTH_SLACK_M
+                    || (both(&on_carriageway) && !is_oneway(&w.tags) && length <= DUAL_JOIN_M)
+                    || (vias.binary_search(&arm.way).is_ok() && length <= VIA_JOIN_M)
+                    || (both(&signalled) && length <= SIGNALS_JOIN_M);
+                if joins {
+                    sets.union(u, v);
                 }
             }
         }

@@ -151,6 +151,11 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   rules are tuned on the yardstick's 201 hand-checked labels at once, never per junction. Relations reach the engine
   with each batch (`applyBatch` in `encode.ts`), so restrictions' via ways are known. The worker solves them afresh
   when asked (`junctionRegions`); the junction surfaces of step 3c are built on them.
+- **Movements** (step 3b, `movements.rs`): where each lane arriving at a junction goes. Each region's arms are the
+  roads leaving it; an approach reaches the exits that the roads inside lead to (as their one-way tags allow), turning
+  less than 150° and not forbidden by a turn restriction. Its lanes are shared over those exits left to right, so no
+  two cross: by `turn:lanes` where tagged, else the cheapest sharing by weights fitted on the yardstick's tagged UK
+  junctions, marked as a guess (`junctionMovements`).
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

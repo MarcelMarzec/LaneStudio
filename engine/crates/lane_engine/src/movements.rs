@@ -1,0 +1,576 @@
+//! Movements (plan step 3b): where each lane arriving at a junction goes. A movement runs from an approach lane to an
+//! exit of the whole junction region, so a lane's arrows carry across the short roads inside a junction.
+//!
+//! For each approach, its lanes (left to right, driving in) are shared out over the exits it can reach, in turn
+//! order from the left, so no two lanes of one approach cross. `turn:lanes` fixes the answer where it is tagged. Elsewhere
+//! the cheapest sharing is chosen, as costs weighted by [`Weights`], and marked as a guess. The weights were fitted on
+//! the yardstick's tagged UK junctions with their arrows hidden; its EU and world junctions are held back to check
+//! them (`test/yardstick/movements.ts`).
+//!
+//! An exit is reachable when the roads inside the junction lead to it the way their one-way tags allow, it is not
+//! the approach itself, it turns less than [`MAX_TURN_DEG`], and no turn restriction forbids it.
+
+use std::collections::{HashMap, HashSet, VecDeque};
+
+use crate::geo::EARTH_RADIUS_M;
+use crate::regions::{Arm, Regions, Walk, junction_arms, tag, walk};
+use crate::store::{Id, MemberKind, Store, Tags};
+use crate::tags::lanes::{Direction, parse_lanes};
+
+/// The sharpest turn a movement makes: a U-turn is never guessed
+pub const MAX_TURN_DEG: f64 = 150.0;
+/// How far along an arm its direction is taken, in metres
+const HEADING_M: f64 = 15.0;
+/// The most lanes or exits whose every sharing is weighed; beyond, the lanes go ahead and the outer lanes turn
+const MAX_SHARED: usize = 8;
+
+/// The costs that choose a guessed sharing (lower is likelier)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Weights {
+    /// for each direction a lane takes beyond its first
+    pub multi: f64,
+    /// for each exit's lanes squared away from its fair share (by its own lanes)
+    pub share: f64,
+    /// for an exit no lane leads to
+    pub skip: f64,
+    /// and for each of that exit's lanes
+    pub skip_lane: f64,
+    /// taken off for each lane leading to the exit nearest straight ahead
+    pub straight: f64,
+}
+
+impl Default for Weights {
+    /// Fitted on the yardstick's tagged UK junctions (see the module) by a coordinate search from (1, 1, 3, 1, 0.5):
+    /// 440 of their 709 tagged lanes right, and 412 of 621 at the EU and world junctions held back
+    fn default() -> Self {
+        Weights {
+            multi: 3.0,
+            share: 3.0,
+            skip: 1.0,
+            skip_lane: 0.0,
+            straight: 0.0,
+        }
+    }
+}
+
+/// A road leaving the junction
+#[derive(Clone, Debug, PartialEq)]
+pub struct ArmEnd {
+    pub way: Id,
+    /// the junction node it leaves from
+    pub node: Id,
+    /// whether it leaves along the way's order of nodes
+    pub forward: bool,
+    /// its direction leaving the junction, in degrees anticlockwise from east
+    pub out: f64,
+    /// its lanes arriving, left to right driving in: each lane's arrows as tagged (`turn:lanes`)
+    pub approach: Vec<Vec<String>>,
+    /// how many lanes leave the junction along it
+    pub exit_lanes: usize,
+}
+
+/// Where one approach lane goes: the arms it leads to, and whether that was guessed
+#[derive(Clone, Debug, PartialEq)]
+pub struct LaneMove {
+    pub exits: Vec<usize>,
+    pub guessed: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Approach {
+    /// the arm it arrives along
+    pub arm: usize,
+    pub lanes: Vec<LaneMove>,
+}
+
+/// A junction's arms and movements
+#[derive(Clone, Debug, PartialEq)]
+pub struct Junction {
+    pub nodes: Vec<Id>,
+    pub arms: Vec<ArmEnd>,
+    pub approaches: Vec<Approach>,
+}
+
+impl Junction {
+    /// The turn from arriving along arm `from` to leaving along arm `to`, in degrees, left positive
+    pub fn turn(&self, from: usize, to: usize) -> f64 {
+        let arriving = self.arms[from].out + 180.0;
+        let mut d = self.arms[to].out - arriving;
+        while d > 180.0 {
+            d -= 360.0;
+        }
+        while d <= -180.0 {
+            d += 360.0;
+        }
+        d
+    }
+}
+
+/// Whether an arrow could be a turn of `angle` degrees (left positive), as the yardstick reads arrows; `None` for a
+/// value that is no arrow (`none`, `merge_to_left` …)
+pub fn turn_matches(value: &str, angle: f64) -> Option<bool> {
+    let a = angle.abs();
+    let side = if value.contains("left") {
+        angle > 0.0
+    } else if value.contains("right") {
+        angle < 0.0
+    } else {
+        true
+    };
+    match value {
+        "through" => Some(a <= 45.0),
+        "slight_left" | "slight_right" => Some(side && (5.0..=70.0).contains(&a)),
+        "left" | "right" => Some(side && (20.0..=160.0).contains(&a)),
+        "sharp_left" | "sharp_right" => Some(side && a >= 90.0),
+        "reverse" => Some(a >= 120.0),
+        _ => None,
+    }
+}
+
+/// The angle an arrow points, for choosing between exits it could be
+fn arrow_angle(value: &str) -> f64 {
+    match value {
+        "slight_left" => 35.0,
+        "left" => 90.0,
+        "sharp_left" => 135.0,
+        "slight_right" => -35.0,
+        "right" => -90.0,
+        "sharp_right" => -135.0,
+        "reverse" => 180.0,
+        _ => 0.0,
+    }
+}
+
+/// Which way a way's one-way tags let traffic go: `Some(true)` along its nodes only, `Some(false)` against only
+fn one_way(tags: &Tags) -> Option<bool> {
+    match tag(tags, "oneway") {
+        Some("yes" | "1" | "true") => Some(true),
+        Some("-1" | "reverse") => Some(false),
+        Some("no") => None,
+        _ if tag(tags, "highway") == Some("motorway")
+            || matches!(tag(tags, "junction"), Some("roundabout" | "circular")) =>
+        {
+            Some(true)
+        }
+        _ => None,
+    }
+}
+
+/// A turn restriction: from a way, through nodes, to a way; `only` for `only_*`
+struct Restriction {
+    from: Id,
+    to: Id,
+    via_nodes: Vec<Id>,
+    via_ways: Vec<Id>,
+    only: bool,
+}
+
+fn restrictions(store: &Store) -> Vec<Restriction> {
+    let mut out = vec![];
+    for (_, relation) in store.relations() {
+        if tag(&relation.tags, "type") != Some("restriction") {
+            continue;
+        }
+        let Some(kind) = tag(&relation.tags, "restriction") else {
+            continue;
+        };
+        let only = kind.starts_with("only_");
+        if !only && !kind.starts_with("no_") {
+            continue;
+        }
+        let ways = |role: &str| {
+            relation
+                .members
+                .iter()
+                .filter(|m| m.kind == MemberKind::Way && m.role == role)
+                .map(|m| m.id)
+                .collect::<Vec<_>>()
+        };
+        let (from, to) = (ways("from"), ways("to"));
+        let (Some(&from), Some(&to)) = (from.first(), to.first()) else {
+            continue;
+        };
+        let via_nodes = relation
+            .members
+            .iter()
+            .filter(|m| m.kind == MemberKind::Node && m.role == "via")
+            .map(|m| m.id)
+            .collect();
+        out.push(Restriction {
+            from,
+            to,
+            via_nodes,
+            via_ways: ways("via"),
+            only,
+        });
+    }
+    out
+}
+
+/// The direction leaving `node` along a walk's nodes, taken [`HEADING_M`] along, in degrees anticlockwise from east
+fn heading(store: &Store, nodes: &[Id]) -> Option<f64> {
+    let start = store.node(*nodes.first()?)?;
+    let east = EARTH_RADIUS_M.to_radians() * start.lat.to_radians().cos();
+    let north = EARTH_RADIUS_M.to_radians();
+    let at = |id: &Id| {
+        store
+            .node(*id)
+            .map(|n| ((n.lon - start.lon) * east, (n.lat - start.lat) * north))
+    };
+    let mut walked = 0.0;
+    let mut last = (0.0, 0.0);
+    for id in &nodes[1..] {
+        let p = at(id)?;
+        let step = ((p.0 - last.0).powi(2) + (p.1 - last.1).powi(2)).sqrt();
+        if walked + step >= HEADING_M && step > 0.0 {
+            let t = (HEADING_M - walked) / step;
+            let q = (last.0 + (p.0 - last.0) * t, last.1 + (p.1 - last.1) * t);
+            return Some(q.1.atan2(q.0).to_degrees());
+        }
+        walked += step;
+        last = p;
+    }
+    (walked > 0.0).then(|| last.1.atan2(last.0).to_degrees())
+}
+
+/// Every junction's arms and movements
+pub fn solve(store: &Store, regions: &Regions, weights: &Weights) -> Vec<Junction> {
+    let arms = junction_arms(store);
+    let restrictions = restrictions(store);
+    regions
+        .all()
+        .iter()
+        .filter_map(|nodes| junction(store, &arms, nodes, &restrictions, weights))
+        .collect()
+}
+
+fn junction(
+    store: &Store,
+    arms: &HashMap<Id, Vec<Arm>>,
+    nodes: &[Id],
+    restrictions: &[Restriction],
+    weights: &Weights,
+) -> Option<Junction> {
+    let inside: HashSet<Id> = nodes.iter().copied().collect();
+    // the roads inside the junction, the ways they may be driven; and the arms leaving it
+    let mut links: HashMap<Id, Vec<Id>> = HashMap::new();
+    let mut inner_ways: HashSet<Id> = HashSet::new();
+    let mut ends: Vec<ArmEnd> = vec![];
+    for &node in nodes {
+        for arm in arms.get(&node)? {
+            let way = store.way(arm.way)?;
+            let Walk { to, nodes: path, .. } = walk(store, arms, arm);
+            if let Some(v) = to.filter(|v| inside.contains(v)) {
+                inner_ways.insert(arm.way);
+                if v != node && one_way(&way.tags).is_none_or(|along| along == arm.forward) {
+                    links.entry(node).or_default().push(v);
+                }
+                continue;
+            }
+            let Some(out) = heading(store, &path) else { continue };
+            let model = parse_lanes(&way.tags, store.drive_side(arm.way));
+            let (leaving, arriving) = if arm.forward {
+                (Direction::Forward, Direction::Backward)
+            } else {
+                (Direction::Backward, Direction::Forward)
+            };
+            let approach = model.lanes[arriving.index()]
+                .iter()
+                .map(|lane| {
+                    lane.value("turn:lanes")
+                        .map(|v| {
+                            v.split(';')
+                                .map(|a| a.trim().to_owned())
+                                .filter(|a| !a.is_empty())
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                })
+                .collect();
+            ends.push(ArmEnd {
+                way: arm.way,
+                node,
+                forward: arm.forward,
+                out,
+                approach,
+                exit_lanes: model.lanes[leaving.index()].len(),
+            });
+        }
+    }
+    if ends.is_empty() {
+        return None;
+    }
+    let reach = |from: Id| -> HashSet<Id> {
+        let mut seen = HashSet::from([from]);
+        let mut queue = VecDeque::from([from]);
+        while let Some(u) = queue.pop_front() {
+            for v in links.get(&u).into_iter().flatten() {
+                if seen.insert(*v) {
+                    queue.push_back(*v);
+                }
+            }
+        }
+        seen
+    };
+    let mut junction = Junction {
+        nodes: nodes.to_vec(),
+        arms: ends,
+        approaches: vec![],
+    };
+    for a in 0..junction.arms.len() {
+        let arm = &junction.arms[a];
+        if arm.approach.is_empty() {
+            continue;
+        }
+        let reached = reach(arm.node);
+        let here = |r: &Restriction| {
+            r.from == arm.way
+                && (r.via_nodes.iter().any(|n| inside.contains(n))
+                    || r.via_ways.iter().any(|w| inner_ways.contains(w))
+                    || (r.via_nodes.is_empty() && r.via_ways.is_empty()))
+        };
+        let mut exits: Vec<(usize, f64)> = (0..junction.arms.len())
+            .filter(|&e| e != a && junction.arms[e].exit_lanes > 0 && reached.contains(&junction.arms[e].node))
+            .map(|e| (e, junction.turn(a, e)))
+            .filter(|(_, t)| t.abs() <= MAX_TURN_DEG)
+            .filter(|(e, _)| {
+                let to = junction.arms[*e].way;
+                !restrictions
+                    .iter()
+                    .filter(|r| here(r))
+                    .any(|r| if r.only { r.to != to } else { r.to == to })
+            })
+            .collect();
+        // left to right
+        exits.sort_by(|x, y| y.1.total_cmp(&x.1));
+        let lanes = share(&junction.arms[a].approach, &exits, &junction.arms, weights);
+        junction.approaches.push(Approach { arm: a, lanes });
+    }
+    Some(junction)
+}
+
+/// Each approach lane's exits: as its arrows say where it has them, else guessed
+fn share(arrows: &[Vec<String>], exits: &[(usize, f64)], arms: &[ArmEnd], weights: &Weights) -> Vec<LaneMove> {
+    let n = arrows.len();
+    if exits.is_empty() {
+        return vec![
+            LaneMove {
+                exits: vec![],
+                guessed: true
+            };
+            n
+        ];
+    }
+    let tagged = arrows.iter().any(|a| a.iter().any(|v| turn_matches(v, 0.0).is_some()));
+    if tagged {
+        let straightest = exits.iter().min_by(|x, y| x.1.abs().total_cmp(&y.1.abs())).map(|e| e.0);
+        return arrows
+            .iter()
+            .map(|lane| {
+                let mut out: Vec<usize> = lane
+                    .iter()
+                    .filter_map(|v| {
+                        exits
+                            .iter()
+                            .filter(|(_, t)| turn_matches(v, *t) == Some(true))
+                            .min_by(|x, y| (x.1 - arrow_angle(v)).abs().total_cmp(&(y.1 - arrow_angle(v)).abs()))
+                            .map(|e| e.0)
+                    })
+                    .collect();
+                out.dedup();
+                if out.is_empty() {
+                    return LaneMove {
+                        exits: straightest.into_iter().collect(),
+                        guessed: true,
+                    };
+                }
+                LaneMove {
+                    exits: out,
+                    guessed: false,
+                }
+            })
+            .collect();
+    }
+    guess(n, exits, arms, weights)
+        .into_iter()
+        .map(|(a, b)| LaneMove {
+            exits: exits[a..=b].iter().map(|e| e.0).collect(),
+            guessed: true,
+        })
+        .collect()
+}
+
+/// Each lane's first and last exit, left to right
+type Plan = Vec<(usize, usize)>;
+
+/// The cheapest sharing of `n` lanes over the exits (left to right): each lane's first and last exit
+pub fn guess(n: usize, exits: &[(usize, f64)], arms: &[ArmEnd], weights: &Weights) -> Vec<(usize, usize)> {
+    let m = exits.len();
+    if n == 0 || m == 0 {
+        return vec![];
+    }
+    let straight = (0..m)
+        .min_by(|&x, &y| exits[x].1.abs().total_cmp(&exits[y].1.abs()))
+        .unwrap_or(0);
+    if n > MAX_SHARED || m > MAX_SHARED {
+        // the lanes go ahead, the outer ones turning too
+        let mut out = vec![(straight, straight); n];
+        out[0].0 = 0;
+        out[n - 1].1 = m - 1;
+        return out;
+    }
+    let lanes: Vec<f64> = exits.iter().map(|e| arms[e.0].exit_lanes.max(1) as f64).collect();
+    let total: f64 = lanes.iter().sum();
+    let cost = |plan: &Plan| -> f64 {
+        let mut c = 0.0;
+        let mut served = vec![0usize; m];
+        for &(a, b) in plan {
+            c += weights.multi * (b - a) as f64;
+            for s in &mut served[a..=b] {
+                *s += 1;
+            }
+        }
+        for e in 0..m {
+            if served[e] == 0 {
+                c += weights.skip + weights.skip_lane * lanes[e];
+            }
+            let fair = n as f64 * lanes[e] / total;
+            c += weights.share * (served[e] as f64 - fair).powi(2);
+        }
+        c - weights.straight * served[straight] as f64
+    };
+    let mut best: (f64, Plan) = (f64::INFINITY, vec![]);
+    let mut plan = Vec::with_capacity(n);
+    fn search(plan: &mut Plan, n: usize, m: usize, from: usize, cost: &dyn Fn(&Plan) -> f64, best: &mut (f64, Plan)) {
+        if plan.len() == n {
+            let c = cost(plan);
+            if c < best.0 - 1e-12 {
+                *best = (c, plan.clone());
+            }
+            return;
+        }
+        for a in from..m {
+            for b in a..m {
+                plan.push((a, b));
+                search(plan, n, m, b, cost, best);
+                plan.pop();
+            }
+        }
+    }
+    search(&mut plan, n, m, 0, &cost, &mut best);
+    best.1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::{Node, Way};
+
+    const M: f64 = 1.0 / 111_195.0;
+
+    fn tags(pairs: &[(&str, &str)]) -> Tags {
+        pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+    }
+
+    /// A crossroads at node 1: arms to the west (approach, way 10), north, east and south
+    fn crossroads(approach: &[(&str, &str)]) -> Store {
+        let mut s = Store::new();
+        let mut node = |id, x: f64, y: f64| {
+            s.set_node(
+                id,
+                Node {
+                    lon: x * M,
+                    lat: y * M,
+                    tags: vec![],
+                },
+            );
+        };
+        node(1, 0.0, 0.0);
+        node(2, -100.0, 0.0);
+        node(3, 0.0, 100.0);
+        node(4, 100.0, 0.0);
+        node(5, 0.0, -100.0);
+        let mut road = |id, nodes: Vec<Id>, t: Tags| s.set_way(id, Way { nodes, tags: t });
+        road(10, vec![2, 1], tags(approach));
+        road(11, vec![1, 3], tags(&[("highway", "residential")]));
+        road(12, vec![1, 4], tags(&[("highway", "primary"), ("lanes", "2")]));
+        road(13, vec![1, 5], tags(&[("highway", "residential")]));
+        s
+    }
+
+    fn moves(store: &Store) -> (Junction, Vec<Vec<f64>>) {
+        let regions = Regions::solve(store);
+        let junction = solve(store, &regions, &Weights::default()).remove(0);
+        let approach = junction
+            .approaches
+            .iter()
+            .find(|a| junction.arms[a.arm].way == 10)
+            .unwrap();
+        let turns = approach
+            .lanes
+            .iter()
+            .map(|l| {
+                l.exits
+                    .iter()
+                    .map(|&e| junction.turn(approach.arm, e).round())
+                    .collect()
+            })
+            .collect();
+        (junction.clone(), turns)
+    }
+
+    #[test]
+    fn arrows_fix_where_each_lane_goes() {
+        let store = crossroads(&[
+            ("highway", "primary"),
+            ("oneway", "yes"),
+            ("lanes", "2"),
+            ("turn:lanes", "left|through;right"),
+        ]);
+        let (_, turns) = moves(&store);
+        assert_eq!(turns, vec![vec![90.0], vec![0.0, -90.0]]);
+    }
+
+    #[test]
+    fn lanes_never_cross_when_guessed() {
+        let store = crossroads(&[("highway", "primary"), ("oneway", "yes"), ("lanes", "3")]);
+        let (junction, turns) = moves(&store);
+        assert!(junction.approaches.iter().flat_map(|a| &a.lanes).all(|l| l.guessed));
+        // every exit served, the leftmost lane turning left and the rightmost right
+        assert_eq!(turns[0][0], 90.0);
+        assert_eq!(*turns[2].last().unwrap(), -90.0);
+        let order: Vec<f64> = turns.iter().flatten().copied().collect();
+        assert!(order.windows(2).all(|w| w[0] >= w[1]), "{order:?}");
+    }
+
+    #[test]
+    fn a_restriction_takes_away_its_turn() {
+        let mut store = crossroads(&[("highway", "primary"), ("oneway", "yes"), ("lanes", "2")]);
+        let member = |kind, id, role: &str| crate::store::Member {
+            kind,
+            id,
+            role: role.to_owned(),
+        };
+        store.set_relation(
+            1,
+            crate::store::Relation {
+                members: vec![
+                    member(MemberKind::Way, 10, "from"),
+                    member(MemberKind::Node, 1, "via"),
+                    member(MemberKind::Way, 11, "to"),
+                ],
+                tags: tags(&[("type", "restriction"), ("restriction", "no_left_turn")]),
+            },
+        );
+        let (_, turns) = moves(&store);
+        assert!(turns.iter().flatten().all(|t| *t != 90.0), "{turns:?}");
+    }
+
+    #[test]
+    fn arrows_read_as_the_yardstick_reads_them() {
+        assert_eq!(turn_matches("left", 90.0), Some(true));
+        assert_eq!(turn_matches("left", -90.0), Some(false));
+        assert_eq!(turn_matches("through", 30.0), Some(true));
+        assert_eq!(turn_matches("none", 0.0), None);
+    }
+}

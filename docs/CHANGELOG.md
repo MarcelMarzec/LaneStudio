@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r10
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine works out where each lane goes at a junction (plan step 3b, on the rework branch only): from `turn:lanes` where tagged, else guessed so no two lanes cross, with turn restrictions kept. With the arrows hidden it guesses 852 of 1,330 tagged lanes right (64%; today's drawing 541 of 1,591, 34%), its weights fitted on the UK junctions (62% right there) and checked on the European and world junctions held back (62% and 83%)
+
 # 26.12.17r9
 ##### 2026-Dec-17
 

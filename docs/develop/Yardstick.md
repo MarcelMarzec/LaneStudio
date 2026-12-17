@@ -68,7 +68,7 @@ memory in use, goes to `test/yardstick/out/progress.txt` as it runs.
 
 | Figure | What |
 | --- | --- |
-| Movements with tags hidden | Each lane tagged `turn:lanes` or in a connectivity relation, scored with those tags taken away: right when the drawing's movements from it go the ways its tags say |
+| Movements with tags hidden | Each lane tagged `turn:lanes` or in a connectivity relation, scored with those tags taken away: right when the drawing's movements from it go the ways its tags say. With the engine built, the engine's movement solver is scored the same way on the lanes arriving at its junctions (`movements.ts`), the UK (its weights were fitted there) apart from Europe and the world (held back) |
 | Junction regions | The nodes the drawing makes one junction, against hand-checked labels (`regions.json`), as the share of nodes in both |
 | Speed | Time to draw each junction (in Node, so slower than a browser), and frame time from the speed harness ([Running locally](Running-Locally.md#speed)) |
 | Tag coverage | Keys and tags drawn per wiki group ([Tag coverage](../TAGS.md)); the rework may not draw fewer than main in any group |

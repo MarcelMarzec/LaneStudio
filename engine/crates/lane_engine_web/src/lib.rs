@@ -5,6 +5,7 @@ use lane_engine::batch::decode_tags;
 use lane_engine::json::Json;
 use lane_engine::layout::way_layout;
 use lane_engine::mesh::{LaneTiles, TIER_ZOOMS, TileMesh};
+use lane_engine::movements::{self, Weights};
 use lane_engine::regions::Regions;
 use lane_engine::roads::Roads;
 use lane_engine::tags::keys::{Key, parse_lane_tag_key};
@@ -28,6 +29,8 @@ pub struct Engine {
     changed_lane_tiles: Vec<TileKey>,
     /// the mesh last made, handed over a part at a time
     mesh: TileMesh,
+    /// the movement solver's weights (fitted defaults; the yardstick sets others to fit them)
+    weights: Weights,
 }
 
 #[wasm_bindgen]
@@ -97,6 +100,84 @@ impl Engine {
             .map(|r| format!("[{}]", r.iter().map(Id::to_string).collect::<Vec<_>>().join(",")))
             .collect();
         format!("[{}]", parts.join(","))
+    }
+
+    /// Sets the movement solver's weights, to fit them (`lane_engine::movements::Weights`)
+    #[wasm_bindgen(js_name = setMovementWeights)]
+    pub fn set_movement_weights(&mut self, multi: f64, share: f64, skip: f64, skip_lane: f64, straight: f64) {
+        self.weights = Weights {
+            multi,
+            share,
+            skip,
+            skip_lane,
+            straight,
+        };
+    }
+
+    /// Every junction's arms and movements (plan step 3b), solved afresh, as JSON: `[{nodes, arms: [{way, node,
+    /// forward, out}], approaches: [{arm, lanes: [{arrows, exits, turns, guessed}]}]}]`, `out` and `turns` in degrees
+    #[wasm_bindgen(js_name = junctionMovements)]
+    pub fn junction_movements(&self) -> String {
+        let regions = Regions::solve(&self.store);
+        let junctions = movements::solve(&self.store, &regions, &self.weights);
+        let ids = |v: &[Id]| Json::Arr(v.iter().map(|&i| Json::Num(i as f64)).collect());
+        let list = junctions
+            .iter()
+            .map(|j| {
+                let arms = j
+                    .arms
+                    .iter()
+                    .map(|a| {
+                        Json::obj([
+                            ("way", Some(Json::Num(a.way as f64))),
+                            ("node", Some(Json::Num(a.node as f64))),
+                            ("forward", Some(Json::Bool(a.forward))),
+                            ("out", Some(Json::Num(a.out))),
+                        ])
+                    })
+                    .collect();
+                let approaches = j
+                    .approaches
+                    .iter()
+                    .map(|a| {
+                        let lanes = a
+                            .lanes
+                            .iter()
+                            .zip(&j.arms[a.arm].approach)
+                            .map(|(l, arrows)| {
+                                Json::obj([
+                                    (
+                                        "arrows",
+                                        Some(Json::Arr(arrows.iter().map(|v| Json::Str(v.clone())).collect())),
+                                    ),
+                                    (
+                                        "exits",
+                                        Some(Json::Arr(l.exits.iter().map(|&e| Json::Num(e as f64)).collect())),
+                                    ),
+                                    (
+                                        "turns",
+                                        Some(Json::Arr(
+                                            l.exits.iter().map(|&e| Json::Num(j.turn(a.arm, e))).collect(),
+                                        )),
+                                    ),
+                                    ("guessed", Some(Json::Bool(l.guessed))),
+                                ])
+                            })
+                            .collect();
+                        Json::obj([
+                            ("arm", Some(Json::Num(a.arm as f64))),
+                            ("lanes", Some(Json::Arr(lanes))),
+                        ])
+                    })
+                    .collect();
+                Json::obj([
+                    ("nodes", Some(ids(&j.nodes))),
+                    ("arms", Some(Json::Arr(arms))),
+                    ("approaches", Some(Json::Arr(approaches))),
+                ])
+            })
+            .collect();
+        Json::Arr(list).to_string()
     }
 
     /// How many nodes the engine has

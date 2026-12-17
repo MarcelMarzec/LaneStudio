@@ -25,6 +25,7 @@ import { dist, len } from './drawing';
 import { picture } from './picture';
 import { graphOf, todaysDrawing, type Fixture } from './today';
 import { engineChecks, enginesDrawing, loadEngine } from './engine';
+import { engineMovementsAgainstTags } from './movements';
 import { drawnRegion, overlap, proposeRegion, roadNetwork } from './regions';
 import { movementsAgainstTags, type TruthResult } from './truth';
 
@@ -67,6 +68,8 @@ interface Result extends Junction {
         engine: Record<number, [number, number]>;
         /** against its region label: the engine's region most like it (plan step 3a) */
         region?: { drawn: string[]; overlap: number };
+        /** lanes tagged with arrows, and how many the engine's movement solver guesses right with the tags hidden (3b) */
+        truth?: TruthResult;
     };
 }
 
@@ -114,7 +117,8 @@ function measureEngine(engine: LoadedEngine, j: Junction, fixture: Fixture, toda
     return {
         today: Object.fromEntries([simpleLanes(today, radius), noGaps(today, radius, false), smoothJoins(today, radius, AT_THE_JOIN)].map(c => [c.check, pair(c)])),
         engine: Object.fromEntries(engineChecks(drawing, sections, radius).map(c => [c.check, pair(c)])),
-        region
+        region,
+        truth: engineMovementsAgainstTags(engine, fixture, j.at, radius)
     };
 }
 
@@ -394,6 +398,15 @@ function report(results: Result[], all: Figures, baseline: { figures: Figures; v
     lines.push('', '## Movements with the turn tags hidden', '',
         `Of ${all.truth.lanes} lanes tagged with arrows (turn:lanes), today's engine guesses ${guessed ?? '–'}%` +
         `${change(guessed, guessedBefore)} right when the turn tags and connectivity relations are hidden.`, '');
+    const engineTruth = (group?: string) => results.filter(r => r.engine?.truth && (!group || r.group === group))
+        .reduce((s, r) => ({ lanes: s.lanes + r.engine!.truth!.lanes, right: s.right + r.engine!.truth!.right }), { lanes: 0, right: 0 });
+    const all3b = engineTruth();
+    if (all3b.lanes) {
+        const part = (group: string) => { const t = engineTruth(group); return `${t.right} of ${t.lanes} (${percent(t.right, t.lanes)}%)`; };
+        lines.push(`The engine's movement solver (phase 3) guesses ${all3b.right} of the ${all3b.lanes} tagged lanes arriving at its ` +
+            `junctions right (${percent(all3b.right, all3b.lanes)}%): ${part('uk')} in the UK, whose junctions its weights were ` +
+            `fitted on, and ${part('eu')} in Europe and ${part('world')} elsewhere, held back.`, '');
+    }
     if (all.regions.labelled) {
         lines.push('## Junction regions', '', `Of ${all.regions.labelled} junctions with a region label, today's drawing finds ` +
             `${all.regions.found} (${percent(all.regions.found, all.regions.labelled)}%) exactly; its regions share ` +
