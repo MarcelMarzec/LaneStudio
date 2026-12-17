@@ -62,7 +62,12 @@ interface Result extends Junction {
     region?: { label: string[]; drawn: string[]; overlap: number };
     /** checks 1 to 3 on the new engine's drawing and on today's measured alike (joins only, no junctions), and the
      * placement check (11) on the engine's: each as failed and checked */
-    engine?: { today: Record<number, [number, number]>; engine: Record<number, [number, number]> };
+    engine?: {
+        today: Record<number, [number, number]>;
+        engine: Record<number, [number, number]>;
+        /** against its region label: the engine's region most like it (plan step 3a) */
+        region?: { drawn: string[]; overlap: number };
+    };
 }
 
 const DIR = 'test/yardstick';
@@ -89,14 +94,27 @@ const checkRadius = (j: Junction) => (j.source === 'sample' ? Math.max(30, j.rad
 type LoadedEngine = NonNullable<Awaited<ReturnType<typeof loadEngine>>>;
 
 /** checks 1 to 3 as the engine's phase 2 drawing can be measured, on today's drawing and the engine's alike */
-function measureEngine(engine: LoadedEngine, j: Junction, fixture: Fixture, today: ReturnType<typeof todaysDrawing>['drawing']) {
+function measureEngine(engine: LoadedEngine, j: Junction, fixture: Fixture, today: ReturnType<typeof todaysDrawing>['drawing'], label?: RegionLabel) {
     const radius = checkRadius(j);
     const { graph, ids } = graphOf(fixture);
     const { drawing, sections } = enginesDrawing(engine, graph, ids, j.at);
     const pair = (c: CheckResult): [number, number] => [c.failed, c.units];
+    let region: NonNullable<Result['engine']>['region'];
+    if (label && label.review !== 'wrong' && label.nodes.length) {
+        const net = roadNetwork(graph, ids);
+        const regionOf = new Map<string, string[]>();
+        for (const nodes of JSON.parse(engine.junctionRegions()) as number[][]) {
+            const named = nodes.map(n => `n${n}`);
+            for (const n of named) regionOf.set(n, named);
+        }
+        region = label.nodes.map(n => (regionOf.get(n) ?? [n]).filter(net.junction).sort())
+            .map(found => ({ drawn: found, overlap: Math.round(overlap(label.nodes, found) * 1000) / 1000 }))
+            .sort((a, b) => b.overlap - a.overlap)[0];
+    }
     return {
         today: Object.fromEntries([simpleLanes(today, radius), noGaps(today, radius, false), smoothJoins(today, radius, AT_THE_JOIN)].map(c => [c.check, pair(c)])),
-        engine: Object.fromEntries(engineChecks(drawing, sections, radius).map(c => [c.check, pair(c)]))
+        engine: Object.fromEntries(engineChecks(drawing, sections, radius).map(c => [c.check, pair(c)])),
+        region
     };
 }
 
@@ -137,7 +155,7 @@ function measure(j: Junction, fixture: Fixture, pictures: boolean, label?: Regio
         }
         return {
             ...base, ms: Math.min(first.ms, again.ms), truth, region,
-            engine: engine ? measureEngine(engine, j, fixture, first.drawing) : undefined,
+            engine: engine ? measureEngine(engine, j, fixture, first.drawing, label) : undefined,
             checks: results.map(r => ({ check: r.check, units: r.units, failed: r.failed, examples: r.examples }))
         };
     } catch (error) {
@@ -324,6 +342,31 @@ function engineTable(results: Result[]) {
     ].join('\n');
 }
 
+/** junction regions found exactly by today's drawing and by the engine's region solver, by junction type */
+function regionTable(results: Result[]) {
+    const labelled = results.filter(r => r.region && r.engine?.region);
+    if (!labelled.length) return '';
+    const found = (rs: Result[], side: 'today' | 'engine') =>
+        rs.filter(r => (side === 'today' ? r.region!.overlap : r.engine!.region!.overlap) === 1).length;
+    const mean = (rs: Result[], side: 'today' | 'engine') =>
+        Math.round(rs.reduce((s, r) => s + (side === 'today' ? r.region!.overlap : r.engine!.region!.overlap), 0) / rs.length * 100);
+    const row = (name: string, rs: Result[]) => {
+        const [today, engine] = [found(rs, 'today'), found(rs, 'engine')];
+        const mark = engine > today ? ' ✓' : engine < today ? ' ✗' : ' =';
+        return `| ${name} | ${rs.length} | ${today} → ${engine}${mark} | ${mean(rs, 'today')}% → ${mean(rs, 'engine')}% |`;
+    };
+    const types = [...new Set(labelled.map(r => r.type))].sort();
+    return [
+        '## Junction regions: the engine against today (phase 3)', '',
+        'Labelled junctions whose region is found exactly, today\'s drawing → the engine\'s region solver ' +
+        '(engine/crates/lane_engine/src/regions.rs; ✓ more, ✗ fewer), and the regions\' mean share of nodes with their labels.', '',
+        '| type | Labelled | Found exactly | Mean overlap |',
+        '| --- | ---: | ---: | ---: |',
+        ...types.map(type => row(type, labelled.filter(r => r.type === type))),
+        row('**all**', labelled), ''
+    ].join('\n');
+}
+
 function report(results: Result[], all: Figures, baseline: { figures: Figures; version: string } | null) {
     const change = (now: number | null, before: number | null) =>
         now === null || before === null || now === before ? '' : ` (${now > before ? '+' : ''}${Math.round((now - before) * 10) / 10})`;
@@ -362,7 +405,7 @@ function report(results: Result[], all: Figures, baseline: { figures: Figures; v
         lines.push(`Your ground truth: ${t.right} of ${t.lanes} lanes at ${truthJunctions.length} junctions (${percent(t.right, t.lanes)}%).`, '');
     }
     lines.push(table(results, r => r.group, 'group'), table(results, r => r.type, 'type'));
-    if (results.some(r => r.engine)) lines.push(engineTable(results));
+    if (results.some(r => r.engine)) lines.push(engineTable(results), regionTable(results));
     const coverage = tagCoverage();
     lines.push('## Tag coverage', '', `Of the ${coverage.total.tags} keys and tags on the OpenStreetMap wiki (docs/TAGS.md), ` +
         `Lane Studio draws ${coverage.total.drawn}; ${coverage.total.could} more could be drawn. The groups it draws most of:`, '',

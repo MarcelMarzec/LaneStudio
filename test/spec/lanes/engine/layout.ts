@@ -3,7 +3,7 @@ import zlib from 'node:zlib';
 
 import { laneDriveSide } from '../../../../modules/lanes/core/drive_side';
 import { isLaneRoad } from '../../../../modules/lanes/core/roads';
-import { encodeBatch } from '../../../../modules/lanes/engine/encode';
+import { applyBatch, encodeBatch } from '../../../../modules/lanes/engine/encode';
 import { laneLayout, stripOnCarriageway, type LaneLayout } from '../../../../modules/lanes/geometry/layout';
 
 /** a run over all 500 yardstick junctions: slower on CI than the default 5 s allows */
@@ -127,7 +127,7 @@ describe('the engine\'s lanes across the road', () => {
 
     const load = (engine: Engine, graph: Graph, entities: iD.OsmEntity[]) => {
         const batch = encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left');
-        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
+        applyBatch(engine, batch);
     };
     const engines = (engine: Engine, id: string) => {
         const json = JSON.parse(engine.wayLayout(Number(id.slice(1)))) as Layout | null;

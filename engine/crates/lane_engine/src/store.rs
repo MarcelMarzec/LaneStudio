@@ -21,6 +21,29 @@ pub struct Node {
     pub tags: Tags,
 }
 
+/// What a relation member is
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MemberKind {
+    Node,
+    Way,
+    Relation,
+}
+
+/// A relation member: its kind, id and role
+#[derive(Clone, Debug, PartialEq)]
+pub struct Member {
+    pub kind: MemberKind,
+    pub id: Id,
+    pub role: String,
+}
+
+/// A relation: its members in order, and its tags
+#[derive(Clone, Debug, PartialEq)]
+pub struct Relation {
+    pub members: Vec<Member>,
+    pub tags: Tags,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Way {
     /// the ids of its nodes, in order; a closed way starts and ends with the same node
@@ -34,6 +57,7 @@ pub struct Way {
 pub struct Store {
     nodes: HashMap<Id, Node>,
     ways: HashMap<Id, Way>,
+    relations: HashMap<Id, Relation>,
     /// the ways each node is in, whether or not the node itself is loaded
     node_ways: HashMap<Id, Vec<Id>>,
     /// ways changed (added, reshaped, retagged or deleted) since the last [`Store::take_dirty`]
@@ -53,12 +77,18 @@ impl Store {
         self.dirty.extend(ways);
         self.nodes.clear();
         self.ways.clear();
+        self.relations.clear();
         self.node_ways.clear();
         self.left.clear();
     }
 
     pub fn node(&self, id: Id) -> Option<&Node> {
         self.nodes.get(&id)
+    }
+
+    /// Every node, in no particular order
+    pub fn nodes(&self) -> impl Iterator<Item = (Id, &Node)> {
+        self.nodes.iter().map(|(id, node)| (*id, node))
     }
 
     /// Every way, in no particular order
@@ -68,6 +98,43 @@ impl Store {
 
     pub fn way(&self, id: Id) -> Option<&Way> {
         self.ways.get(&id)
+    }
+
+    /// Every relation, in no particular order
+    pub fn relations(&self) -> impl Iterator<Item = (Id, &Relation)> {
+        self.relations.iter().map(|(id, relation)| (*id, relation))
+    }
+
+    pub fn relation(&self, id: Id) -> Option<&Relation> {
+        self.relations.get(&id)
+    }
+
+    /// Adds or replaces a relation; the ways it had or has as members are marked
+    pub fn set_relation(&mut self, id: Id, relation: Relation) {
+        if self.relations.get(&id) == Some(&relation) {
+            return;
+        }
+        self.mark_members(id);
+        self.relations.insert(id, relation);
+        self.mark_members(id);
+    }
+
+    /// Removes a relation; the ways it had as members are marked
+    pub fn delete_relation(&mut self, id: Id) {
+        self.mark_members(id);
+        self.relations.remove(&id);
+    }
+
+    fn mark_members(&mut self, id: Id) {
+        if let Some(relation) = self.relations.get(&id) {
+            let ways = relation
+                .members
+                .iter()
+                .filter(|m| m.kind == MemberKind::Way)
+                .map(|m| m.id);
+            self.dirty
+                .extend(ways.filter(|w| self.ways.contains_key(w)).collect::<Vec<_>>());
+        }
     }
 
     pub fn node_count(&self) -> usize {
@@ -217,6 +284,36 @@ mod tests {
         store.set_way(10, way(&[1, 2, 3], "primary"));
         store.take_dirty();
         store
+    }
+
+    #[test]
+    fn a_relation_marks_its_member_ways() {
+        let mut store = road();
+        store.take_dirty();
+        let member = |id| Member {
+            kind: MemberKind::Way,
+            id,
+            role: "via".to_owned(),
+        };
+        store.set_relation(
+            5,
+            Relation {
+                members: vec![member(10)],
+                tags: vec![],
+            },
+        );
+        assert_eq!(store.take_dirty(), vec![10]);
+        store.set_relation(
+            5,
+            Relation {
+                members: vec![member(10)],
+                tags: vec![],
+            },
+        );
+        assert!(store.take_dirty().is_empty());
+        store.delete_relation(5);
+        assert_eq!(store.take_dirty(), vec![10]);
+        assert!(store.relation(5).is_none());
     }
 
     #[test]

@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.17r9
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine finds junction regions (plan step 3a, on the rework branch only): which junction nodes make one junction, by one set of rules tuned on the 201 hand-checked junctions. It finds 156 of them exactly where today's drawing finds 111, and no fewer at any junction type; roundabouts go from 0 of 37 to 30. Relations now reach the engine, for turn restrictions' via ways
+
 # 26.12.17r8
 ##### 2026-Dec-17
 

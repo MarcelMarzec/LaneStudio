@@ -8,8 +8,11 @@
  *   `key U+0001 value U+0001 …`, empty for no tags.
  * - `deletedNodes`, `deletedWays`: ids.
  * - `leftWays`: the ids of the batch's ways in left-hand traffic (the rest keep right).
+ * - `relations`: `id, n, (kind, member id) × n` for each relation, kind 0 a node, 1 a way, 2 a relation;
+ *   `relationTags` as for ways; `relationRoles` one part per relation, its members' roles joined by U+0001;
+ *   `deletedRelations`: ids. The engine takes them in a call of their own (`applyBatch`).
  *
- * Ids are iD's without their letter: `n123` is 123 and a new node `n-1` is -1. Relations come later.
+ * Ids are iD's without their letter: `n123` is 123 and a new node `n-1` is -1.
  */
 import type { OsmEntity } from '../../osm';
 import type { osmWay } from '../../osm/way';
@@ -24,7 +27,26 @@ export interface EngineBatch {
     deletedNodes: Float64Array;
     deletedWays: Float64Array;
     leftWays: Float64Array;
+    relations: Float64Array;
+    relationTags: string;
+    relationRoles: string;
+    deletedRelations: Float64Array;
 }
+
+/** what a batch is applied to: the engine (engine/pkg's `Engine`) */
+export interface BatchTarget {
+    apply(reset: boolean, nodes: Float64Array, nodeTags: string, ways: Float64Array, wayTags: string,
+        deletedNodes: Float64Array, deletedWays: Float64Array, leftWays: Float64Array): void;
+    applyRelations(relations: Float64Array, relationTags: string, relationRoles: string, deletedRelations: Float64Array): void;
+}
+
+/** Applies a batch to the engine: nodes and ways, then relations */
+export function applyBatch(engine: BatchTarget, batch: EngineBatch) {
+    engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
+    engine.applyRelations(batch.relations, batch.relationTags, batch.relationRoles, batch.deletedRelations);
+}
+
+const MEMBER_KINDS: Record<string, number> = { node: 0, way: 1, relation: 2 };
 
 const PAIR = '\u0001';
 const PART = '\u0002';
@@ -48,6 +70,9 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
     const ways: number[] = [];
     const wayTags: string[] = [];
     const leftWays: number[] = [];
+    const relations: number[] = [];
+    const relationTags: string[] = [];
+    const relationRoles: string[] = [];
     for (const entity of entities) {
         if (entity.type === 'node') {
             if (!entity.loc) continue;
@@ -58,13 +83,21 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
             for (const node of entity.nodes) ways.push(engineId(node));
             wayTags.push(encodeTags(entity.tags));
             if (driveLeft(entity)) leftWays.push(engineId(entity.id));
+        } else if (entity.type === 'relation') {
+            const members = entity.members.filter(m => m.type in MEMBER_KINDS);
+            relations.push(engineId(entity.id), members.length);
+            for (const member of members) relations.push(MEMBER_KINDS[member.type], engineId(member.id));
+            relationTags.push(encodeTags(entity.tags));
+            relationRoles.push(members.map(m => clean(m.role ?? '')).join(PAIR));
         }
     }
     const deletedNodes: number[] = [];
     const deletedWays: number[] = [];
+    const deletedRelations: number[] = [];
     for (const id of deletedIds) {
         if (id[0] === 'n') deletedNodes.push(engineId(id));
         else if (id[0] === 'w') deletedWays.push(engineId(id));
+        else if (id[0] === 'r') deletedRelations.push(engineId(id));
     }
     return {
         reset,
@@ -74,10 +107,14 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
         wayTags: wayTags.join(PART),
         deletedNodes: Float64Array.from(deletedNodes),
         deletedWays: Float64Array.from(deletedWays),
-        leftWays: Float64Array.from(leftWays)
+        leftWays: Float64Array.from(leftWays),
+        relations: Float64Array.from(relations),
+        relationTags: relationTags.join(PART),
+        relationRoles: relationRoles.join(PART),
+        deletedRelations: Float64Array.from(deletedRelations)
     };
 }
 
 /** The arrays a batch carries, for postMessage to hand over rather than copy */
 export const batchBuffers = (batch: EngineBatch): ArrayBuffer[] =>
-    [batch.nodes, batch.ways, batch.deletedNodes, batch.deletedWays, batch.leftWays].map(array => array.buffer as ArrayBuffer);
+    [batch.nodes, batch.ways, batch.deletedNodes, batch.deletedWays, batch.leftWays, batch.relations, batch.deletedRelations].map(array => array.buffer as ArrayBuffer);

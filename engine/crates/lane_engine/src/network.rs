@@ -6,7 +6,7 @@
 //!
 //! The roads are rebuilt from every lane road after each batch, which is quick; each keeps its id while its ways
 //! and nodes are unchanged, so what is built on a road (its reference line) is rebuilt only for the roads a batch
-//! changed. Junction regions, which join several junction nodes into one junction, come in phase 3.
+//! changed. Junction regions, which join several junction nodes into one junction, are [`crate::regions`].
 
 use std::collections::{HashMap, HashSet};
 

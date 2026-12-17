@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 
 import { laneDriveSide } from '../../modules/lanes/core/drive_side';
-import { encodeBatch } from '../../modules/lanes/engine/encode';
+import { applyBatch, encodeBatch } from '../../modules/lanes/engine/encode';
 import { parseTurn } from '../../modules/lanes/model/values';
 import { AT_THE_JOIN, noGaps, simpleLanes, smoothJoins, type CheckResult } from './checks';
 import type { Drawing, DrawnRoad, Travel } from './drawing';
@@ -48,7 +48,7 @@ export function enginesDrawing(e: Engine, graph: any, ids: string[], centre: [nu
     const entities: any[] = ids.map(id => graph.hasEntity(id)).filter(Boolean);
     const start = performance.now();
     const batch = encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left');
-    e.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
+    applyBatch(e, batch);
     e.updateRoads(e.takeDirty());
     const sections: EngineSection[] = [];
     for (const id of e.roadIds()) sections.push(...(JSON.parse(e.roadLanes(id)) as EngineSection[] | null ?? []));

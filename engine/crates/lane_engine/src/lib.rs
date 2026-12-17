@@ -5,7 +5,8 @@
 //! renderer to check its plumbing with. The street model, lane graph and meshes are built on this in the phases
 //! that follow; they recompute only what [`Store::take_dirty`] reports.
 //!
-//! Phase 2 begins with [`tags`]: a way's tags read by the wiki's rules, once, for every stage after.
+//! Phase 2 begins with [`tags`]: a way's tags read by the wiki's rules, once, for every stage after. Phase 3 begins
+//! with [`regions`]: which junction nodes make one junction.
 //!
 //! Positions are longitude and latitude in degrees as iD has them; lengths are in metres.
 
@@ -17,6 +18,7 @@ pub mod layout;
 pub mod mesh;
 pub mod network;
 pub mod reference;
+pub mod regions;
 pub mod roads;
 pub mod store;
 pub mod tags;
@@ -24,5 +26,5 @@ pub mod tiles;
 pub mod why;
 
 pub use batch::{Batch, DecodeError};
-pub use store::{Id, Node, Store, Tags, Way};
+pub use store::{Id, Member, MemberKind, Node, Relation, Store, Tags, Way};
 pub use tiles::{TileIndex, TileKey};

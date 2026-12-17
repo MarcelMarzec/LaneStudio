@@ -24,10 +24,23 @@ describe('the engine\'s batches', () => {
         expect(batch.reset).toBe(false);
     });
 
-    it('lists deleted nodes and ways by id', () => {
+    it('puts relations apart, with their members\' kinds, ids and roles', () => {
+        const batch = encodeBatch([
+            new iD.osmRelation({ id: 'r9', tags: { type: 'restriction', restriction: 'no_left_turn' }, members: [
+                { type: 'way', id: 'w1', role: 'from' }, { type: 'way', id: 'w2', role: 'via' }, { type: 'node', id: 'n3', role: '' }
+            ] }),
+            new iD.osmRelation({ id: 'r-1', members: [], tags: { type: 'route' } })
+        ]);
+        expect(Array.from(batch.relations)).toEqual([9, 3, 1, 1, 1, 2, 0, 3, -1, 0]);
+        expect(batch.relationTags).toBe('type\u0001restriction\u0001restriction\u0001no_left_turn\u0002type\u0001route');
+        expect(batch.relationRoles).toBe('from\u0001via\u0001\u0002');
+    });
+
+    it('lists deleted nodes, ways and relations by id', () => {
         const batch = encodeBatch([], ['n5', 'w6', 'r7'], true);
         expect(Array.from(batch.deletedNodes)).toEqual([5]);
         expect(Array.from(batch.deletedWays)).toEqual([6]);
+        expect(Array.from(batch.deletedRelations)).toEqual([7]);
         expect(batch.reset).toBe(true);
         expect(batch.nodes.length + batch.ways.length).toBe(0);
         expect(batch.nodeTags + batch.wayTags).toBe('');

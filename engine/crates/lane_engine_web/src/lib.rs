@@ -5,6 +5,7 @@ use lane_engine::batch::decode_tags;
 use lane_engine::json::Json;
 use lane_engine::layout::way_layout;
 use lane_engine::mesh::{LaneTiles, TIER_ZOOMS, TileMesh};
+use lane_engine::regions::Regions;
 use lane_engine::roads::Roads;
 use lane_engine::tags::keys::{Key, parse_lane_tag_key};
 use lane_engine::tags::lanes::{Direction, DriveSide, LaneRef, parse_lanes};
@@ -63,6 +64,39 @@ impl Engine {
             self.store.set_drive_side(id, side);
         }
         Ok(())
+    }
+
+    /// Applies a batch's relations (`lane_engine::batch::Batch::decode_relations`), after its nodes and ways
+    #[wasm_bindgen(js_name = applyRelations)]
+    pub fn apply_relations(
+        &mut self,
+        relations: &[f64],
+        relation_tags: &str,
+        relation_roles: &str,
+        deleted_relations: &[f64],
+    ) -> Result<(), JsError> {
+        let mut batch = Batch::default();
+        batch.decode_relations(relations, relation_tags, relation_roles, deleted_relations)?;
+        batch.apply(&mut self.store);
+        Ok(())
+    }
+
+    /// How many relations the engine has
+    #[wasm_bindgen(js_name = relationCount)]
+    pub fn relation_count(&self) -> u32 {
+        self.store.relations().count() as u32
+    }
+
+    /// Every junction (plan step 3a) as its junction nodes' ids, as JSON: `[[1, 2], [3], …]`, solved afresh
+    #[wasm_bindgen(js_name = junctionRegions)]
+    pub fn junction_regions(&self) -> String {
+        let regions = Regions::solve(&self.store);
+        let parts: Vec<String> = regions
+            .all()
+            .iter()
+            .map(|r| format!("[{}]", r.iter().map(Id::to_string).collect::<Vec<_>>().join(",")))
+            .collect();
+        format!("[{}]", parts.join(","))
     }
 
     /// How many nodes the engine has

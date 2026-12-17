@@ -72,6 +72,7 @@ memory in use, goes to `test/yardstick/out/progress.txt` as it runs.
 | Junction regions | The nodes the drawing makes one junction, against hand-checked labels (`regions.json`), as the share of nodes in both |
 | Speed | Time to draw each junction (in Node, so slower than a browser), and frame time from the speed harness ([Running locally](Running-Locally.md#speed)) |
 | Tag coverage | Keys and tags drawn per wiki group ([Tag coverage](../TAGS.md)); the rework may not draw fewer than main in any group |
+| Junction regions: the engine against today | With the engine built, the labelled junctions whose region the engine's solver (`regions.rs`) finds exactly beside today's drawing, and the mean overlap, by junction type: step 3a |
 | The new engine against today | With the engine built (`npm run build:engine`), checks 1–3 and placement for the engine's roads beside today's, per hundred, by junction type: the phase 2 gate. Both are measured alike: roads and their joins only (the engine draws no junctions until phase 3), check 3 at the join itself (`AT_THE_JOIN`), as the engine's lines curve round a bend there. `YARDSTICK_ENGINE=off` leaves it out |
 
 ### Region labels
@@ -83,6 +84,10 @@ them, or they are on one small roundabout; never over a bridge or through a tunn
 checked by hand in the region review, and a reviewed label is never proposed again. All 213 were reviewed on 16 December
 2026: 127 `right`, 74 `corrected` and 12 `wrong`. A `wrong` label (the junction is too tangled to label, or the nodes
 aren't one junction) is left out of the score; a reviewer's `note` says why.
+
+The proposals use the plan's first rules (`regions.ts`). The engine's solver (`engine/crates/lane_engine/src/regions.rs`)
+was then tuned on all the reviewed labels at once: signals join nodes up to 25 m apart with signals within 20 m, a via
+way up to 25 m, a ring up to 700 m round, and a slip road is no reason of its own.
 
 ## Ground truth
 

@@ -7,6 +7,9 @@
  * each, and 5 m), when it is the short cross road between the two carriageways of a dual carriageway, a link road
  * within the junction or the via way of a turn restriction, when both have traffic signals close together, or when they
  * are on one roundabout's ring (one of under 450 m round). Roads on bridges or in tunnels never join.
+ *
+ * These are the plan's first rules, used to propose labels. The engine's solver (engine/crates/lane_engine/src/
+ * regions.rs) was tuned from them on every reviewed label at once.
  */
 import type { Drawing } from './drawing';
 

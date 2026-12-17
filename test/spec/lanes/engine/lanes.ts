@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 
 import { laneDriveSide } from '../../../../modules/lanes/core/drive_side';
-import { encodeBatch } from '../../../../modules/lanes/engine/encode';
+import { applyBatch, encodeBatch } from '../../../../modules/lanes/engine/encode';
 import { pickLane, type LineView } from '../../../../modules/lanes/engine/gpu';
 import { loadEngine } from '../../../yardstick/engine';
 import { graphOf } from '../../../yardstick/today';
@@ -16,7 +16,7 @@ describe('the engine\'s lane layer', () => {
         const { graph, ids } = graphOf(data.junctions['audit-hyde-park-corner-london']);
         const entities: any[] = ids.map(id => graph.hasEntity(id)).filter(Boolean);
         const batch = encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left');
-        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
+        applyBatch(engine, batch);
         engine.updateRoads(engine.takeDirty());
         const keys = engine.takeLaneTiles();
         expect(Array.from(keys)).toEqual(Array.from(engine.allLaneTiles()));

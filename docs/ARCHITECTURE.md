@@ -145,6 +145,12 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   shading tints those lanes amber in the shader. Compare clips iD's SVG left of a divider and the canvas right of it
   (`canvas.ts`). Lanes › Place (`ui/place_on_map.ts`) draws main's placement handle across the selected road on the
   map and writes through `ui/placement.ts`, as the Position of the way field does.
+- **Junction regions** (step 3a, `regions.rs`): which junction nodes make one junction, solved from the roads'
+  structure by one set of rules for every junction: widths that overlap, a dual carriageway's cross road, a turn
+  restriction's via way, signals close together, or a small roundabout's ring (the module lists the distances). The
+  rules are tuned on the yardstick's 201 hand-checked labels at once, never per junction. Relations reach the engine
+  with each batch (`applyBatch` in `encode.ts`), so restrictions' via ways are known. The worker solves them afresh
+  when asked (`junctionRegions`); the junction surfaces of step 3c are built on them.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

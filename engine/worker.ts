@@ -8,6 +8,7 @@
  */
 import init, { Engine, engineVersion, tileOrigin } from './pkg/lane_engine.js';
 import type { EngineLayer, EngineReply, EngineRequest, EngineTile, LaneTier } from '../modules/lanes/engine/protocol';
+import { applyBatch } from '../modules/lanes/engine/encode';
 
 const scope = globalThis as unknown as {
     postMessage(message: EngineReply, transfer?: Transferable[]): void;
@@ -93,7 +94,7 @@ scope.onmessage = event => {
         }
         const { seq, batch } = request;
         const start = performance.now();
-        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
+        applyBatch(engine, batch);
         const dirty = engine.takeDirty();
         // the tiles are kept up to date whether or not the lines are shown, so turning them on needs no catching up
         const changed = engine.updateTiles(dirty);

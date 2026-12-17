@@ -6,12 +6,15 @@
 //! - `node_tags`, `way_tags`: one part per node or way, in the same order, parts joined by U+0002; a part is
 //!   `key U+0001 value U+0001 key U+0001 value …`, empty for no tags. OSM data can't hold these characters.
 //! - `deleted_nodes`, `deleted_ways`: ids.
+//! - Relations come apart, in [`decode_relations`]: `relations` is `id, n, (kind, member id) × n` for each, kind 0
+//!   for a node, 1 a way, 2 a relation; `relation_tags` as for ways; `relation_roles` one part per relation, its
+//!   members' roles joined by U+0001; `deleted_relations` ids.
 //!
 //! Ids are whole numbers in `f64`s, exact up to 2⁵³.
 
 use std::fmt;
 
-use crate::store::{Id, Node, Store, Tags, Way};
+use crate::store::{Id, Member, MemberKind, Node, Relation, Store, Tags, Way};
 
 const PAIR: char = '\u{1}';
 const PART: char = '\u{2}';
@@ -25,6 +28,8 @@ pub struct Batch {
     pub ways: Vec<(Id, Way)>,
     pub deleted_nodes: Vec<Id>,
     pub deleted_ways: Vec<Id>,
+    pub relations: Vec<(Id, Relation)>,
+    pub deleted_relations: Vec<Id>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -39,6 +44,10 @@ pub enum DecodeError {
     TagCount { expected: usize, found: usize },
     /// a part of a tags string has a key without a value
     TagPair,
+    /// `relations` ends inside a relation, or a member's kind isn't 0, 1 or 2
+    RelationArray,
+    /// a relation's roles don't match its members
+    RoleCount,
 }
 
 impl fmt::Display for DecodeError {
@@ -53,6 +62,8 @@ impl fmt::Display for DecodeError {
                 write!(f, "tags for {found} entities, expected {expected}")
             }
             Self::TagPair => write!(f, "a tag key without a value"),
+            Self::RelationArray => write!(f, "relation array ends inside a relation or has a bad member kind"),
+            Self::RoleCount => write!(f, "a relation's roles don't match its members"),
         }
     }
 }
@@ -164,7 +175,76 @@ impl Batch {
             ways: decoded_ways,
             deleted_nodes: ids(deleted_nodes)?,
             deleted_ways: ids(deleted_ways)?,
+            relations: vec![],
+            deleted_relations: vec![],
         })
+    }
+
+    /// Adds relations to the batch, encoded as the module describes
+    pub fn decode_relations(
+        &mut self,
+        relations: &[f64],
+        tags: &str,
+        roles: &str,
+        deleted: &[f64],
+    ) -> Result<(), DecodeError> {
+        let mut decoded = Vec::new();
+        let mut i = 0;
+        while i < relations.len() {
+            let relation_id = id(relations[i])?;
+            let count = relations.get(i + 1).copied().ok_or(DecodeError::RelationArray)?;
+            if count < 0.0 || count.fract() != 0.0 {
+                return Err(DecodeError::RelationArray);
+            }
+            let start = i + 2;
+            let end = start + 2 * count as usize;
+            let pairs = relations.get(start..end).ok_or(DecodeError::RelationArray)?;
+            let members = pairs
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|[kind, member]| {
+                    let kind = match *kind as i64 {
+                        0 if kind.fract() == 0.0 => MemberKind::Node,
+                        1 if kind.fract() == 0.0 => MemberKind::Way,
+                        2 if kind.fract() == 0.0 => MemberKind::Relation,
+                        _ => return Err(DecodeError::RelationArray),
+                    };
+                    Ok(Member {
+                        kind,
+                        id: id(*member)?,
+                        role: String::new(),
+                    })
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            decoded.push((relation_id, Relation { members, tags: vec![] }));
+            i = end;
+        }
+        let tag_lists = decode_tags(tags, decoded.len())?;
+        let role_parts: Vec<&str> = if decoded.is_empty() {
+            vec![]
+        } else {
+            roles.split(PART).collect()
+        };
+        if role_parts.len() != decoded.len() {
+            return Err(DecodeError::RoleCount);
+        }
+        for (((_, relation), tags), part) in decoded.iter_mut().zip(tag_lists).zip(role_parts) {
+            relation.tags = tags;
+            if relation.members.is_empty() {
+                continue;
+            }
+            let parts: Vec<&str> = part.split(PAIR).collect();
+            if parts.len() != relation.members.len() {
+                return Err(DecodeError::RoleCount);
+            }
+            for (member, role) in relation.members.iter_mut().zip(parts) {
+                role.clone_into(&mut member.role);
+            }
+        }
+        self.relations = decoded;
+        self.deleted_relations = ids(deleted)?;
+        Ok(())
     }
 
     /// Applies the batch: a reset first, then nodes, ways, and deletions
@@ -178,6 +258,12 @@ impl Batch {
         for (id, way) in self.ways {
             store.set_way(id, way);
         }
+        for (id, relation) in self.relations {
+            store.set_relation(id, relation);
+        }
+        for id in self.deleted_relations {
+            store.delete_relation(id);
+        }
         for id in self.deleted_ways {
             store.delete_way(id);
         }
@@ -190,6 +276,32 @@ impl Batch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn decodes_relations_with_their_roles() {
+        let mut batch = Batch::default();
+        batch
+            .decode_relations(
+                &[9.0, 3.0, 1.0, 10.0, 1.0, 11.0, 0.0, 5.0, 8.0, 0.0],
+                "type\u{1}restriction\u{1}restriction\u{1}no_left_turn\u{2}type\u{1}route",
+                "from\u{1}via\u{1}\u{2}",
+                &[4.0],
+            )
+            .unwrap();
+        let (id, relation) = &batch.relations[0];
+        assert_eq!(*id, 9);
+        let roles: Vec<&str> = relation.members.iter().map(|m| m.role.as_str()).collect();
+        assert_eq!(roles, ["from", "via", ""]);
+        assert_eq!(relation.members[2].kind, MemberKind::Node);
+        assert_eq!(batch.relations[1].1.members.len(), 0);
+        assert_eq!(batch.relations[1].1.tags, vec![("type".to_owned(), "route".to_owned())]);
+        assert_eq!(batch.deleted_relations, vec![4]);
+        let mut bad = Batch::default();
+        assert_eq!(
+            bad.decode_relations(&[9.0, 1.0, 3.0, 10.0], "", "", &[]),
+            Err(DecodeError::RelationArray)
+        );
+    }
 
     #[test]
     fn decodes_nodes_ways_tags_and_deletions() {
