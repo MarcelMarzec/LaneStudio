@@ -64,3 +64,9 @@ edge_roads = "motorway motorway_link"
 # drawn as a symbol, not to the diagram's drawing.
 arrow = 4
 arrow_fast = 6
+# stop line at signals, diagram 1001: continuous, 200 mm; the stop sign's line (diagram 1002.1) is drawn the same
+# until its own size is sourced. Give way, diagram 1003: two broken lines each 200 mm wide, 600 mm marks, 300 mm gaps,
+# 300 mm apart (chapter 3, figure 3-5 gives the 600 and 300; widths from a UK highway designer's marking legend)
+stop = "0.2"
+give_way = "0.2 0.6 0.3"
+give_way_spacing = 0.3

@@ -85,6 +85,11 @@ pub struct Paint {
     /// the length of a lane's turn arrow, and on faster roads, in metres
     pub arrow: f64,
     pub arrow_fast: f64,
+    /// the line across an approach where traffic stops (at signals or a stop sign), and a give-way line's two
+    /// lines with the space between them
+    pub stop: Dash,
+    pub give_way: Dash,
+    pub give_way_spacing: f64,
 }
 
 /// `#rrggbb` as four bytes, opaque
@@ -205,6 +210,9 @@ impl Profile {
                     edge_roads: words("edge_roads"),
                     arrow: number("paint", "arrow").unwrap_or(4.0),
                     arrow_fast: number("paint", "arrow_fast").unwrap_or(6.0),
+                    stop: text("paint", "stop").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
+                    give_way: text("paint", "give_way").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
+                    give_way_spacing: number("paint", "give_way_spacing").unwrap_or(0.0),
                 })
             }
         };

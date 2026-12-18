@@ -15,16 +15,16 @@ use std::collections::{HashMap, HashSet};
 use std::f64::consts::PI;
 
 use crate::geo::EARTH_RADIUS_M;
-use crate::junctions::{self, Geometry};
+use crate::junctions::{self, Control, Geometry};
 use crate::movements::{self, Weights};
 use crate::network::{Changes, RoadId};
-use crate::paint::Stroke;
+use crate::paint::{self, Stroke};
 use crate::reference::{Point, dot, len, sub};
 use crate::regions::Regions;
 use crate::roads::{RoadShape, Roads};
 use crate::store::{Id, Store};
 use crate::tags::lanes::Direction;
-use crate::tags::profile::Dash;
+use crate::tags::profile::{Dash, Profile};
 use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
 use crate::why::lane_guessed;
 
@@ -124,7 +124,7 @@ impl LaneTiles {
         let (ox, oy) = tile_origin(key);
         let mut mesh = TileMesh::default();
         for g in junctions.in_tile(key) {
-            mesh_junction(g, (ox, oy), zoom, &mut mesh);
+            mesh_junction(g, roads.profile(), (ox, oy), zoom, &mut mesh);
         }
         for id in self.roads(key) {
             if let Some(shape) = roads.shape(id) {
@@ -206,7 +206,7 @@ impl JunctionTiles {
 const JUNCTION_COLOUR: [u8; 4] = [96, 97, 104, 224];
 
 /// Adds a junction's surfaces, stop lines and connectors to a tile's mesh
-fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
+fn mesh_junction(g: &Geometry, profile: Option<&Profile>, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
     let Some(&(lon0, lat0)) = g.surface.first().and_then(|r| r.first()) else {
         return;
     };
@@ -238,25 +238,26 @@ fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh)
         }
     }
     let per_radian = EARTH_RADIUS_M * lat0.to_radians().cos();
-    // stop lines as plain lines (their regions' sizes come with the junction markings); connectors as hairlines, a
-    // guide through the junction rather than paint
-    let lines = g
-        .stop_lines
-        .iter()
-        .map(|(_, l)| (l.to_vec(), STOP_LINE))
-        .chain(g.connectors.iter().map(|c| (c.line.clone(), CONNECTOR)));
-    for (line, stroke) in lines {
+    // each approach's line by what its traffic stops for, as the region paints it; connectors as hairlines, a guide
+    // through the junction rather than paint
+    for (arm, line) in &g.stop_lines {
         let metres: Vec<Point> = line.iter().map(to_m).collect();
-        push_stroke(mesh, &simplify(&metres, tolerance), &to_tile, &stroke, per_radian);
+        let control = g.controls.get(*arm).copied().unwrap_or(Control::Unknown);
+        for stroke in paint::control_strokes(control, profile) {
+            let line = if stroke.offset == 0.0 {
+                metres.clone()
+            } else {
+                offset_line(&metres, stroke.offset)
+            };
+            push_stroke(mesh, &simplify(&line, tolerance), &to_tile, &stroke, per_radian);
+        }
+    }
+    for c in &g.connectors {
+        let metres: Vec<Point> = c.line.iter().map(to_m).collect();
+        push_stroke(mesh, &simplify(&metres, tolerance), &to_tile, &CONNECTOR, per_radian);
     }
 }
 
-/// a stop line: plain, until the region's junction markings come
-const STOP_LINE: Stroke = Stroke {
-    offset: 0.0,
-    dash: Dash::PLAIN,
-    colour: [235, 235, 235, 235],
-};
 /// a connector through a junction: a hairline
 const CONNECTOR: Stroke = Stroke {
     offset: 0.0,
@@ -723,7 +724,13 @@ mod tests {
         // nothing changed: no tile to redraw
         assert!(junctions.update(&store, &roads, &Weights::default()).is_empty());
         let mut mesh = TileMesh::default();
-        mesh_junction(junctions.in_tile(tiles[0])[0], tile_origin(tiles[0]), 18, &mut mesh);
+        mesh_junction(
+            junctions.in_tile(tiles[0])[0],
+            None,
+            tile_origin(tiles[0]),
+            18,
+            &mut mesh,
+        );
         assert!(mesh.fills.len() >= 3 * FILL_WORDS * 8, "{}", mesh.fills.len());
         // four stop lines and twelve connectors, each at least one segment
         assert!(mesh.lines.len() / PAINT_WORDS >= 16, "{}", mesh.lines.len());

@@ -100,6 +100,8 @@ pub struct Geometry {
     pub surface: Vec<Vec<(f64, f64)>>,
     /// each approach's arm and its stop line, from its left end to its right, driving in
     pub stop_lines: Vec<(usize, [(f64, f64); 2])>,
+    /// what each arm's traffic stops for, by arm ([`control`])
+    pub controls: Vec<Control>,
     pub connectors: Vec<Connector>,
     /// where each lane meets the junction, at its mouth: every approach lane (`leaving` false) and exit lane, by its
     /// arm and its place from the left (driving in, or out), for the lane connector's nodes and rings
@@ -384,6 +386,7 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
             .map(|ring| ring.into_iter().map(to_ll).collect())
             .collect(),
         stop_lines,
+        controls: (0..junction.arms.len()).map(|a| control(store, junction, a)).collect(),
         connectors,
     })
 }
@@ -653,6 +656,92 @@ fn guide(
 
 /// How far back along an approach a node's per-lane line tags are read, in metres
 const CONTROL_REACH_M: f64 = 30.0;
+
+/// What an approach's traffic stops for, and so which line is painted across it
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Control {
+    /// nothing tagged: its line is drawn as a guide, not paint
+    Unknown,
+    Signals,
+    Stop,
+    GiveWay,
+}
+
+/// A road class's rank for `stop=minor`: motorway highest, a link as its road
+fn highway_rank(highway: &str) -> usize {
+    const ORDER: &[&str] = &[
+        "service",
+        "living_street",
+        "residential",
+        "unclassified",
+        "tertiary",
+        "secondary",
+        "primary",
+        "trunk",
+        "motorway",
+    ];
+    let class = highway.trim_end_matches("_link");
+    ORDER.iter().position(|h| *h == class).map_or(0, |i| i + 1)
+}
+
+/// What arm `a`'s traffic stops for, as tagged: a `highway=traffic_signals|stop|give_way` node up to
+/// [`CONTROL_REACH_M`] back whose `direction` (`traffic_signals:direction` for signals) is the traffic's or untagged,
+/// or the junction node (`stop=minor` there leaves out the arms of its biggest road); a mini-roundabout; or entering a
+/// roundabout's ring, whose traffic has priority
+pub fn control(store: &Store, junction: &Junction, a: usize) -> Control {
+    let arm = &junction.arms[a];
+    let travel = if arm.forward { "backward" } else { "forward" };
+    let way_tag = |way: Id, k: &str| -> Option<String> {
+        let w = store.way(way)?;
+        w.tags.iter().find(|(key, _)| key == k).map(|(_, v)| v.clone())
+    };
+    let ring = |way: Id| matches!(way_tag(way, "junction").as_deref(), Some("roundabout" | "circular"));
+    if ring(arm.way) {
+        return Control::Unknown;
+    }
+    let rank = |way: Id| highway_rank(way_tag(way, "highway").as_deref().unwrap_or(""));
+    let mut walked = 0.0;
+    let mut last: Option<(f64, f64)> = None;
+    for (i, id) in arm.path.iter().enumerate() {
+        let Some(node) = store.node(*id) else {
+            break;
+        };
+        let at = (node.lon, node.lat);
+        if let Some(prev) = last {
+            walked += crate::geo::distance_m(prev, at);
+        }
+        if walked > CONTROL_REACH_M {
+            break;
+        }
+        last = Some(at);
+        let tag = |k: &str| node.tags.iter().find(|(key, _)| key == k).map(|(_, v)| v.as_str());
+        let facing = |key: &str| !matches!(tag(key), Some(d) if (d == "forward" || d == "backward") && d != travel);
+        let control = match tag("highway") {
+            Some("traffic_signals") if facing("traffic_signals:direction") => Control::Signals,
+            Some("stop") if facing("direction") => Control::Stop,
+            Some("give_way") if facing("direction") => Control::GiveWay,
+            Some("mini_roundabout") if i == 0 => Control::GiveWay,
+            _ => continue,
+        };
+        // a stop or give way on the junction node itself is for every arm, or with `stop=minor` the lesser roads'
+        if i == 0 && control != Control::Signals && tag("stop") == Some("minor") {
+            let best = junction.arms.iter().map(|arm| rank(arm.way)).max().unwrap_or(0);
+            if rank(arm.way) >= best {
+                return Control::Unknown;
+            }
+        }
+        return control;
+    }
+    let rings = junction
+        .links
+        .iter()
+        .map(|l| l.way)
+        .chain(junction.arms.iter().map(|arm| arm.way));
+    if rings.into_iter().any(ring) {
+        return Control::GiveWay;
+    }
+    Control::Unknown
+}
 
 /// Which of an approach's lanes (left to right, driving in) stop at its line, from per-lane tags on its stop, give way
 /// or signals node, or the junction node, up to [`CONTROL_REACH_M`] back (proposed: Proposal:Per-lane or
@@ -1068,6 +1157,108 @@ mod tests {
         );
         assert_eq!(line_of(vec![("stop:lanes", "yes|no|no")]), whole);
         assert!(line_of(vec![("give_way:lanes", "no|no")]).is_empty());
+    }
+
+    #[test]
+    fn an_approach_stops_for_what_its_nodes_and_ring_say() {
+        let owned = |tags: &[(&str, &str)]| -> Vec<(String, String)> {
+            tags.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+        };
+        // the control of the road from the west (way 10, 2 -> 1), with node 6 20 m back and the junction node tagged
+        let control_of = |on_road: &[(&str, &str)], on_junction: &[(&str, &str)], west: &str| {
+            let mut store = crossroads();
+            store.set_node(
+                6,
+                Node {
+                    lon: -20.0 * M,
+                    lat: 0.0,
+                    tags: owned(on_road),
+                },
+            );
+            store.set_node(
+                1,
+                Node {
+                    lon: 0.0,
+                    lat: 0.0,
+                    tags: owned(on_junction),
+                },
+            );
+            store.set_way(
+                10,
+                Way {
+                    nodes: vec![2, 6, 1],
+                    tags: owned(&[("highway", west), ("lanes", "2")]),
+                },
+            );
+            let regions = Regions::solve(&store);
+            let junction = solve(&store, &regions, &Weights::default()).remove(0);
+            let arm = junction.arms.iter().position(|a| a.way == 10).unwrap();
+            control(&store, &junction, arm)
+        };
+        assert_eq!(control_of(&[], &[], "primary"), Control::Unknown);
+        assert_eq!(control_of(&[("highway", "give_way")], &[], "primary"), Control::GiveWay);
+        assert_eq!(
+            control_of(&[("highway", "stop"), ("direction", "forward")], &[], "primary"),
+            Control::Stop
+        );
+        // facing the traffic leaving, it is not this approach's
+        assert_eq!(
+            control_of(&[("highway", "stop"), ("direction", "backward")], &[], "primary"),
+            Control::Unknown
+        );
+        assert_eq!(
+            control_of(
+                &[("highway", "traffic_signals"), ("traffic_signals:direction", "forward")],
+                &[],
+                "primary"
+            ),
+            Control::Signals
+        );
+        assert_eq!(
+            control_of(&[], &[("highway", "traffic_signals")], "primary"),
+            Control::Signals
+        );
+        // an all-way stop, or the minor roads' only
+        assert_eq!(control_of(&[], &[("highway", "stop")], "primary"), Control::Stop);
+        assert_eq!(
+            control_of(&[], &[("highway", "stop"), ("stop", "minor")], "primary"),
+            Control::Unknown
+        );
+        assert_eq!(
+            control_of(&[], &[("highway", "stop"), ("stop", "minor")], "residential"),
+            Control::Stop
+        );
+        assert_eq!(
+            control_of(&[], &[("highway", "mini_roundabout")], "primary"),
+            Control::GiveWay
+        );
+    }
+
+    #[test]
+    fn traffic_entering_a_roundabout_gives_way_to_its_ring() {
+        let mut store = crossroads();
+        let ring = [("highway", "primary"), ("junction", "roundabout")]
+            .into_iter()
+            .map(|(k, v)| (k.to_owned(), v.to_owned()))
+            .collect();
+        store.set_way(
+            11,
+            Way {
+                nodes: vec![1, 3],
+                tags: ring,
+            },
+        );
+        let regions = Regions::solve(&store);
+        let junction = solve(&store, &regions, &Weights::default()).remove(0);
+        let of = |way| {
+            control(
+                &store,
+                &junction,
+                junction.arms.iter().position(|a| a.way == way).unwrap(),
+            )
+        };
+        assert_eq!(of(10), Control::GiveWay);
+        assert_eq!(of(11), Control::Unknown);
     }
 
     #[test]

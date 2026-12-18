@@ -17,6 +17,7 @@
 //! says they are marked. A region without a profile gets plain thin lines: no rules are guessed.
 
 use crate::fit::Section;
+use crate::junctions::Control;
 use crate::regions::tag;
 use crate::store::Tags;
 use crate::tags::lanes::{CountSource, Direction};
@@ -192,6 +193,48 @@ pub fn strokes(line: Line, tags: &Tags, profile: Option<&Profile>) -> Vec<Stroke
     }
 }
 
+/// The line painted across an approach for what its traffic stops for ([`crate::junctions::control`]): a stop line at
+/// signals or a stop sign, a give-way line's two broken lines either side of where the lanes end, or with nothing
+/// tagged a hairline that guides rather than paints (as with no profile, lines are plain)
+pub fn control_strokes(control: Control, profile: Option<&Profile>) -> Vec<Stroke> {
+    const GUIDE: Stroke = Stroke {
+        offset: 0.0,
+        dash: Dash {
+            width: 0.0,
+            mark: 0.0,
+            gap: 0.0,
+        },
+        colour: [235, 235, 235, 170],
+    };
+    let Some(paint) = profile.and_then(|p| p.paint.as_ref()) else {
+        let plain = Stroke {
+            offset: 0.0,
+            dash: Dash::PLAIN,
+            colour: [235, 235, 235, 235],
+        };
+        return vec![if control == Control::Unknown { GUIDE } else { plain }];
+    };
+    match control {
+        Control::Unknown => vec![GUIDE],
+        Control::Signals | Control::Stop => vec![Stroke {
+            offset: 0.0,
+            dash: paint.stop,
+            colour: paint.colour,
+        }],
+        Control::GiveWay => {
+            let apart = (paint.give_way.width + paint.give_way_spacing) / 2.0;
+            [-apart, apart]
+                .into_iter()
+                .map(|offset| Stroke {
+                    offset,
+                    dash: paint.give_way,
+                    colour: paint.colour,
+                })
+                .collect()
+        }
+    }
+}
+
 /// How long a lane's turn arrows are on a way, by the profile (4 m with none, as a symbol)
 pub fn arrow_length(tags: &Tags, profile: Option<&Profile>) -> f64 {
     match profile.and_then(|p| p.paint.as_ref()) {
@@ -362,5 +405,21 @@ mod tests {
         assert!(!has_edge_line(&tags(&[("highway", "residential")]), gb.as_ref()));
         // no profile: a plain line, no rules guessed
         assert_eq!(strokes(Line::Lane, &tags(&[]), None)[0].dash, Dash::PLAIN);
+    }
+
+    #[test]
+    fn stop_and_give_way_lines_are_painted_by_the_regions_rules() {
+        let gb = Profile::for_country("GB");
+        let stop = control_strokes(Control::Signals, gb.as_ref());
+        assert_eq!(stop.len(), 1);
+        assert!((stop[0].dash.width - 0.2).abs() < 1e-9 && stop[0].dash.gap == 0.0);
+        // diagram 1003: two broken lines, 600 mm marks and 300 mm gaps, 300 mm apart
+        let give_way = control_strokes(Control::GiveWay, gb.as_ref());
+        assert_eq!(give_way.len(), 2);
+        assert!((give_way[1].offset - give_way[0].offset - 0.5).abs() < 1e-9);
+        assert!((give_way[0].dash.mark - 0.6).abs() < 1e-9 && (give_way[0].dash.gap - 0.3).abs() < 1e-9);
+        // nothing tagged: a guide, not paint
+        assert_eq!(control_strokes(Control::Unknown, gb.as_ref())[0].dash.width, 0.0);
+        assert_eq!(control_strokes(Control::Stop, None)[0].dash, Dash::PLAIN);
     }
 }
