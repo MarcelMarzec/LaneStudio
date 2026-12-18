@@ -19,7 +19,7 @@ use crate::junctions::{self, Control, Geometry};
 use crate::markings::{Fill, Marking, MarkingTiles, Pattern};
 use crate::movements::{self, Weights};
 use crate::network::{Changes, RoadId};
-use crate::paint::{self, Stroke};
+use crate::paint::{self, Kind, Stroke};
 use crate::reference::{Point, dot, len, sub};
 use crate::regions::Regions;
 use crate::roads::{RoadShape, Roads};
@@ -340,6 +340,85 @@ fn offset_line(line: &[Point], d: f64) -> Vec<Point> {
         .collect()
 }
 
+/// A lane's colour by its look: a coloured surface, else its type's colour (bus red, taxi and PSV amber, cycle green,
+/// pedestrian sand, as today's layer), else by the way it carries traffic
+fn look_colour(look: paint::Look, direction: Direction) -> u32 {
+    if let Some(c) = look.colour {
+        return u32::from_le_bytes(c);
+    }
+    let c: [u8; 4] = match look.kind {
+        Kind::Bus => [204, 51, 51, 210],
+        Kind::Psv | Kind::Taxi => [230, 160, 30, 210],
+        Kind::Bicycle => [40, 150, 90, 210],
+        Kind::Pedestrian => [220, 205, 170, 215],
+        _ => return colour(direction),
+    };
+    u32::from_le_bytes(c)
+}
+
+/// A pattern over a lane by its type, from zoom 18: stripes over a restricted lane (white) or a variable one (amber),
+/// diamonds along an HOV lane, as today's layer draws them
+fn mesh_lane_pattern(
+    kind: Kind,
+    left: &[Point],
+    right: &[Point],
+    to_tile: &dyn Fn(&Point) -> [f64; 2],
+    per_radian: f64,
+    mesh: &mut TileMesh,
+) {
+    let stroke = |colour: [u8; 4]| Stroke {
+        offset: 0.0,
+        dash: Dash {
+            width: 0.15,
+            mark: 0.0,
+            gap: 0.0,
+        },
+        colour,
+    };
+    match kind {
+        Kind::Restricted | Kind::Variable => {
+            let (spacing, colour) = if kind == Kind::Restricted {
+                (1.5, [255, 255, 255, 150])
+            } else {
+                (3.0, [230, 160, 30, 220])
+            };
+            let ring: Vec<Point> = left.iter().chain(right.iter().rev()).copied().collect();
+            let stroke = stroke(colour);
+            for segment in hatch(&ring, Fill::Stripes, spacing, 45.0) {
+                push_stroke(mesh, &segment, to_tile, &stroke, per_radian);
+            }
+        }
+        Kind::Hov => {
+            let stroke = stroke([255, 255, 255, 210]);
+            // (the edges' points needn't match: each is walked in as many even steps)
+            let length = |line: &[Point]| line.windows(2).map(|w| len(sub(w[1], w[0]))).sum::<f64>();
+            let steps = (length(left).max(length(right)) / 2.0).ceil().max(1.0);
+            let (l, r) = (
+                along_line(left, length(left) / steps),
+                along_line(right, length(right) / steps),
+            );
+            let middle: Vec<Point> = l
+                .iter()
+                .zip(&r)
+                .map(|((a, _), (b, _))| [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0])
+                .collect();
+            for (p, u) in along_line(&middle, 30.0).into_iter().skip(1) {
+                let (half_long, half_wide) = (2.5, 0.6);
+                let side = [u[1] * half_wide, -u[0] * half_wide];
+                let diamond = vec![
+                    [p[0] - u[0] * half_long, p[1] - u[1] * half_long],
+                    [p[0] + side[0], p[1] + side[1]],
+                    [p[0] + u[0] * half_long, p[1] + u[1] * half_long],
+                    [p[0] - side[0], p[1] - side[1]],
+                    [p[0] - u[0] * half_long, p[1] - u[1] * half_long],
+                ];
+                push_stroke(mesh, &diamond, to_tile, &stroke, per_radian);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// A lane's colour as four bytes (red, green, blue, alpha), by the way it carries traffic
 fn colour(direction: Direction) -> u32 {
     let [r, g, b, a]: [u8; 4] = match direction {
@@ -397,7 +476,14 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
                 continue;
             };
             let first = mesh.fills.len() / FILL_WORDS;
-            let bits = f32::from_bits(colour(lane.direction));
+            let look = shape.looks.get(s).and_then(|l| l.get(k)).copied();
+            let bits = f32::from_bits(look.map_or(colour(lane.direction), |l| look_colour(l, lane.direction)));
+            if zoom >= MARKING_DETAIL_ZOOM
+                && let Some(look) = look
+                && let (Some(l), Some(r)) = (lines.edges.get(k), lines.edges.get(k + 1))
+            {
+                mesh_lane_pattern(look.kind, l, r, &to_tile, per_radian, mesh);
+            }
             let mut bounds = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
             for triangle in strip(left, right) {
                 for p in triangle {
@@ -536,6 +622,9 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
 /// Points every `step` metres along a line, with the way forward there
 fn along_line(line: &[Point], step: f64) -> Vec<(Point, Point)> {
     let mut out = vec![];
+    if step < 1e-6 {
+        return out;
+    }
     let mut next = 0.0;
     let mut walked = 0.0;
     for w in line.windows(2) {

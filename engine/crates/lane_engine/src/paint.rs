@@ -20,7 +20,7 @@ use crate::fit::Section;
 use crate::junctions::Control;
 use crate::regions::tag;
 use crate::store::Tags;
-use crate::tags::lanes::{CountSource, Direction};
+use crate::tags::lanes::{CountSource, Direction, Lane, built_highway, lane_oneway};
 use crate::tags::profile::{Dash, Paint, Profile};
 use crate::tags::units::parse_value;
 
@@ -239,6 +239,97 @@ pub fn control_strokes(control: Control, profile: Option<&Profile>) -> Vec<Strok
     }
 }
 
+/// What a lane is for, as drawn (as `modules/lanes/model/kinds.ts`): a lane type, or `Restricted` for a lane closed
+/// to traffic with no type of its own
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    General,
+    Bus,
+    Psv,
+    Taxi,
+    Hov,
+    Bicycle,
+    Pedestrian,
+    /// a lane opened and closed by signs, as a running hard shoulder (`access:lanes=variable`)
+    Variable,
+    Restricted,
+}
+
+/// A lane's type from its `*:lanes` values (wiki: Lanes): `designated` keeps a lane for a type of traffic; a lane closed
+/// to general traffic (`access`, `motor_vehicle` or `vehicle:lanes=no|private`) open to buses, PSVs, taxis, HOVs or
+/// cycles is kept for them; `cycleway:lanes=lane` is a cycle lane; a closed lane open to none of them is restricted. On
+/// a busway a lane with no type is a bus lane, and a lane against a one-way road's traffic where only buses or PSVs may
+/// go that way (`oneway:bus=no`, `oneway:psv=no`) is theirs.
+pub fn lane_kind(lane: &Lane, tags: &Tags, direction: Direction) -> Kind {
+    const RESERVED: [(Kind, &str); 6] = [
+        (Kind::Bus, "bus:lanes"),
+        (Kind::Psv, "psv:lanes"),
+        (Kind::Taxi, "taxi:lanes"),
+        (Kind::Hov, "hov:lanes"),
+        (Kind::Bicycle, "bicycle:lanes"),
+        (Kind::Pedestrian, "foot:lanes"),
+    ];
+    let v = |key: &str| lane.value(key).filter(|v| !v.is_empty());
+    let closed = |key: &str| matches!(v(key), Some("no" | "private"));
+    let open = |key: &str| matches!(v(key), Some("yes" | "designated" | "permissive"));
+    if let Some((kind, _)) = RESERVED.iter().find(|(_, key)| v(key) == Some("designated")) {
+        return *kind;
+    }
+    if v("cycleway:lanes") == Some("lane") {
+        return Kind::Bicycle;
+    }
+    if v("access:lanes") == Some("variable") {
+        return Kind::Variable;
+    }
+    if closed("access:lanes") || closed("motor_vehicle:lanes") || closed("vehicle:lanes") {
+        return RESERVED
+            .iter()
+            .find(|(kind, key)| *kind != Kind::Pedestrian && open(key))
+            .map_or(Kind::Restricted, |(kind, _)| *kind);
+    }
+    if matches!(built_highway(tags), Some("busway" | "bus_guideway")) {
+        return Kind::Bus;
+    }
+    match lane_oneway(tags) {
+        Some(traffic) if direction != traffic && direction != Direction::BothWays => {
+            if tag(tags, "oneway:bus") == Some("no") {
+                Kind::Bus
+            } else if tag(tags, "oneway:psv") == Some("no") {
+                Kind::Psv
+            } else {
+                Kind::General
+            }
+        }
+        _ => Kind::General,
+    }
+}
+
+/// A lane's look: its type, and a coloured surface (`surface:colour:lanes`, or the road's `surface:colour`)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Look {
+    pub kind: Kind,
+    pub colour: Option<[u8; 4]>,
+}
+
+/// A lane's [`Look`]
+pub fn lane_look(lane: &Lane, tags: &Tags, direction: Direction) -> Look {
+    let colour = lane
+        .value("surface:colour:lanes")
+        .filter(|v| !v.is_empty())
+        .or_else(|| tag(tags, "surface:colour"))
+        .and_then(|c| match c {
+            "red" => Some([190, 50, 45, 230]),
+            "green" => Some([40, 150, 70, 230]),
+            "blue" => Some([50, 110, 200, 220]),
+            "yellow" | "orange" => Some([220, 160, 40, 220]),
+            _ => None,
+        });
+    Look {
+        kind: lane_kind(lane, tags, direction),
+        colour,
+    }
+}
+
 /// How long a lane's turn arrows are on a way, by the profile (4 m with none, as a symbol)
 pub fn arrow_length(tags: &Tags, profile: Option<&Profile>) -> f64 {
     match profile.and_then(|p| p.paint.as_ref()) {
@@ -433,5 +524,26 @@ mod tests {
         // nothing tagged: a guide, not paint
         assert_eq!(control_strokes(Control::Unknown, gb.as_ref())[0].dash.width, 0.0);
         assert_eq!(control_strokes(Control::Stop, None)[0].dash, Dash::PLAIN);
+    }
+
+    #[test]
+    fn a_lanes_type_is_read_as_the_wiki_says() {
+        let lane = |pairs: &[(&str, &str)]| Lane {
+            values: pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect(),
+        };
+        let road = tags(&[("highway", "primary")]);
+        let kind = |pairs: &[(&str, &str)]| lane_kind(&lane(pairs), &road, Direction::Forward);
+        assert_eq!(kind(&[]), Kind::General);
+        assert_eq!(kind(&[("bus:lanes", "designated")]), Kind::Bus);
+        assert_eq!(kind(&[("access:lanes", "no"), ("psv:lanes", "yes")]), Kind::Psv);
+        assert_eq!(kind(&[("access:lanes", "no")]), Kind::Restricted);
+        assert_eq!(kind(&[("access:lanes", "variable")]), Kind::Variable);
+        assert_eq!(kind(&[("cycleway:lanes", "lane")]), Kind::Bicycle);
+        // a contraflow bus lane on a one-way road (Juliana Dunajewskiego, Kraków)
+        let one_way = tags(&[("highway", "primary"), ("oneway", "yes"), ("oneway:bus", "no")]);
+        assert_eq!(lane_kind(&lane(&[]), &one_way, Direction::Backward), Kind::Bus);
+        assert_eq!(lane_kind(&lane(&[]), &one_way, Direction::Forward), Kind::General);
+        let red = lane_look(&lane(&[("surface:colour:lanes", "red")]), &road, Direction::Forward);
+        assert_eq!(red.colour.map(|c| c[0]), Some(190));
     }
 }

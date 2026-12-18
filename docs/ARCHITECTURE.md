@@ -132,7 +132,7 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   and gaps in metres and their colour per segment: dashes are measured along the line so they stay put while you zoom,
   a line thinner than a pixel is drawn a pixel wide and fainter, and dashes too fine to see become a faint whole line.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
-  as strips of triangles between their edges, the lines painted along the edges, and a pick record per lane. Which
+  as strips of triangles between their edges (coloured by each lane's type, `paint::lane_kind`, with a pattern over restricted, variable and HOV lanes), the lines painted along the edges, and a pick record per lane. Which
   line an edge gets (centre, lane, continuous, double, bus lane, edge line, or none) comes from the tags in
   `paint.rs` (step 4a), and how it looks from the region profile's `[paint]`; a region without one gets plain lines. From the 18–19 tier each lane's `turn:lanes` values are added as arrow triangles (`arrow_triangles`), 2 m back from the end it drives to, on top of the lane fills, as long as the profile's `arrow` or `arrow_fast`. Mapped `road_marking=*` ways and areas (`markings.rs`) are filed under their first node's tile and meshed on top of the lanes: their strokes, hatching, chevrons and arrows. Junctions (step 3c) are
   filed under their first node's tile too: each node's surface as triangles, its stop lines (painted by what each approach stops for, `junctions::control` and `paint::control_strokes`) and connectors as lines;

@@ -48,6 +48,8 @@ pub struct RoadShape {
     pub paint: Vec<Vec<Vec<Stroke>>>,
     /// for each section, how long its lanes' turn arrows are, and their colour
     pub arrows: Vec<(f64, [u8; 4])>,
+    /// for each section, each lane's look, left to right along the road (as `section.refs()`)
+    pub looks: Vec<Vec<paint::Look>>,
 }
 
 /// Every road with its shape, kept up to date batch by batch
@@ -396,6 +398,20 @@ fn shape(
             (paint::arrow_length(&tags, profile), paint::arrow_colour(profile))
         })
         .collect();
+    let looks = sections
+        .iter()
+        .map(|section| {
+            let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
+            section
+                .refs()
+                .iter()
+                .map(|r| {
+                    let lane = &section.layout.model.lanes[r.direction.index()][r.index];
+                    paint::lane_look(lane, &tags, r.direction)
+                })
+                .collect()
+        })
+        .collect();
     Some(RoadShape {
         origin,
         points,
@@ -407,6 +423,7 @@ fn shape(
         trim,
         paint,
         arrows,
+        looks,
     })
 }
 

@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r16
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine colours each lane by its type, as today's lanes layer does (rework): bus lanes red, taxi and PSV lanes amber, cycle lanes green, pedestrian lanes sand, coloured surfaces (`surface:colour`) in their colour, with stripes over lanes with no access or variable access and diamonds along HOV lanes from zoom 18
+
 # 26.12.18r15
 ##### 2026-Dec-18
 

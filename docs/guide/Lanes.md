@@ -70,6 +70,10 @@ past the cycle lanes, and kept as tagged.
 | Bus lane | Every lane of a busway or guided busway ([`highway=busway`](https://wiki.openstreetmap.org/wiki/Tag:highway=busway), `bus_guideway`) |
 | Bus or PSV lane | A lane against a one-way road with no type, where only buses (`oneway:bus=no`) or PSVs (`oneway:psv=no`) may go that way ([below](#contraflow-lanes-on-one-way-roads)) |
 
+On the rework branch the new engine colours them the same way: bus red, taxi and PSV amber, cycle green, pedestrian
+sand, a coloured surface (`surface:colour:lanes`, or the road's `surface:colour`) in its colour, and from zoom 18 white
+stripes over a lane with no access, amber stripes over a variable lane and diamonds along an HOV lane.
+
 Making such a lane general traffic again opens its access too.
 
 ## Turn arrows and blank values
