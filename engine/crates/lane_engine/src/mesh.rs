@@ -16,6 +16,7 @@ use std::f64::consts::PI;
 
 use crate::geo::EARTH_RADIUS_M;
 use crate::junctions::{self, Control, Geometry};
+use crate::markings::{Fill, Marking, MarkingTiles, Pattern};
 use crate::movements::{self, Weights};
 use crate::network::{Changes, RoadId};
 use crate::paint::{self, Stroke};
@@ -119,7 +120,14 @@ impl LaneTiles {
     }
 
     /// A tile's mesh for a tier (an index into [`TIER_ZOOMS`])
-    pub fn mesh(&self, roads: &Roads, junctions: &JunctionTiles, key: TileKey, tier: usize) -> TileMesh {
+    pub fn mesh(
+        &self,
+        roads: &Roads,
+        junctions: &JunctionTiles,
+        markings: &MarkingTiles,
+        key: TileKey,
+        tier: usize,
+    ) -> TileMesh {
         let zoom = TIER_ZOOMS[tier.min(TIER_ZOOMS.len() - 1)];
         let (ox, oy) = tile_origin(key);
         let mut mesh = TileMesh::default();
@@ -130,6 +138,10 @@ impl LaneTiles {
             if let Some(shape) = roads.shape(id) {
                 mesh_road(shape, (ox, oy), zoom, &mut mesh);
             }
+        }
+        // mapped markings on top of the lanes
+        for m in markings.in_tile(key) {
+            mesh_marking(m, (ox, oy), zoom, &mut mesh);
         }
         mesh
     }
@@ -421,6 +433,323 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
             mesh_arrows(section, &lines.edges, arrows, &to_tile, mesh);
         }
     }
+}
+
+/// Zigzags and sharks' teeth are drawn as symbols: a zigzag's half width and step, a tooth's base and height, metres
+const ZIGZAG_M: (f64, f64) = (0.5, 2.0);
+const TOOTH_M: (f64, f64) = (0.5, 0.6);
+/// Patterns and arrows of mapped markings are drawn from this zoom; their lines from the first tier
+const MARKING_DETAIL_ZOOM: u32 = 18;
+
+/// Adds a mapped marking ([`crate::markings`]) to a tile's mesh
+fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
+    let Some(&(lon0, lat0)) = m.points.first() else {
+        return;
+    };
+    let north = EARTH_RADIUS_M.to_radians();
+    let east = north * lat0.to_radians().cos();
+    let to_tile = |p: &Point| -> [f64; 2] {
+        let (x, y) = mercator(lon0 + p[0] / east, lat0 + p[1] / north);
+        [x - tile.0, y - tile.1]
+    };
+    let per_radian = EARTH_RADIUS_M * lat0.to_radians().cos();
+    let points: Vec<Point> = m
+        .points
+        .iter()
+        .map(|p| [(p.0 - lon0) * east, (p.1 - lat0) * north])
+        .collect();
+    let bits = f32::from_bits(u32::from_le_bytes(m.colour));
+    let triangle = |mesh: &mut TileMesh, t: [Point; 3]| {
+        for p in t {
+            let q = to_tile(&p);
+            mesh.fills.extend([q[0] as f32, q[1] as f32, bits, 0.0]);
+        }
+    };
+    let detail = zoom >= MARKING_DETAIL_ZOOM;
+    if detail && m.area {
+        let ring = &points[..points.len() - 1];
+        match m.fill {
+            Fill::None => {}
+            Fill::Solid => {
+                for t in ear_clip(ring) {
+                    triangle(mesh, t);
+                }
+            }
+            fill => {
+                let (width, spacing, angle) = m.hatch;
+                let stroke = Stroke {
+                    offset: 0.0,
+                    dash: Dash {
+                        width,
+                        mark: 0.0,
+                        gap: 0.0,
+                    },
+                    colour: m.colour,
+                };
+                for segment in hatch(ring, fill, spacing, angle) {
+                    push_stroke(mesh, &segment, &to_tile, &stroke, per_radian);
+                }
+            }
+        }
+    }
+    for (stroke, pattern) in &m.lines {
+        let line = if stroke.offset == 0.0 {
+            points.clone()
+        } else {
+            offset_line(&points, stroke.offset)
+        };
+        match pattern {
+            Pattern::Line => push_stroke(mesh, &line, &to_tile, stroke, per_radian),
+            Pattern::Zigzag => push_stroke(mesh, &zigzag(&line), &to_tile, stroke, per_radian),
+            Pattern::Teeth if detail => {
+                for t in teeth(&line) {
+                    triangle(mesh, t);
+                }
+            }
+            Pattern::Teeth => push_stroke(mesh, &line, &to_tile, stroke, per_radian),
+        }
+    }
+    if detail && !m.arrows.is_empty() {
+        let (foot, tip) = (points[0], points[points.len() - 1]);
+        let along = sub(tip, foot);
+        let length = len(along);
+        if length > 0.1 {
+            let forward = [along[0] / length, along[1] / length];
+            let right = [forward[1], -forward[0]];
+            for value in &m.arrows {
+                for t in arrow_triangles(value, length) {
+                    triangle(
+                        mesh,
+                        t.map(|p| {
+                            [
+                                foot[0] + right[0] * p[0] + forward[0] * p[1],
+                                foot[1] + right[1] * p[0] + forward[1] * p[1],
+                            ]
+                        }),
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Points every `step` metres along a line, with the way forward there
+fn along_line(line: &[Point], step: f64) -> Vec<(Point, Point)> {
+    let mut out = vec![];
+    let mut next = 0.0;
+    let mut walked = 0.0;
+    for w in line.windows(2) {
+        let d = sub(w[1], w[0]);
+        let l = len(d);
+        if l < 1e-9 {
+            continue;
+        }
+        let u = [d[0] / l, d[1] / l];
+        while next <= walked + l {
+            let t = next - walked;
+            out.push(([w[0][0] + u[0] * t, w[0][1] + u[1] * t], u));
+            next += step;
+        }
+        walked += l;
+    }
+    out
+}
+
+/// A line drawn as a zigzag about itself ([`ZIGZAG_M`])
+fn zigzag(line: &[Point]) -> Vec<Point> {
+    let (half, step) = ZIGZAG_M;
+    along_line(line, step / 2.0)
+        .into_iter()
+        .enumerate()
+        .map(|(i, (p, u))| {
+            let side = if i % 2 == 0 { half } else { -half };
+            [p[0] + u[1] * side, p[1] - u[0] * side]
+        })
+        .collect()
+}
+
+/// Sharks' teeth along a line, pointing to its right ([`TOOTH_M`], a tooth's base apart)
+fn teeth(line: &[Point]) -> Vec<[Point; 3]> {
+    let (base, height) = TOOTH_M;
+    let total: f64 = line.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+    let count = (total / (2.0 * base)).floor() as usize;
+    along_line(line, base)
+        .into_iter()
+        .step_by(2)
+        .take(count)
+        .map(|(p, u)| {
+            let b = [p[0] + u[0] * base, p[1] + u[1] * base];
+            let m = [p[0] + u[0] * base / 2.0, p[1] + u[1] * base / 2.0];
+            [p, [m[0] + u[1] * height, m[1] - u[0] * height], b]
+        })
+        .collect()
+}
+
+/// The stripes filling an area: lines `spacing` metres apart at `angle` degrees to its longest side (both ways for
+/// cross-hatching, mirrored about its long axis for chevrons), or the two diagonals of its box for an X, each cut to
+/// the area
+fn hatch(ring: &[Point], fill: Fill, spacing: f64, angle: f64) -> Vec<Vec<Point>> {
+    if ring.len() < 3 || spacing <= 0.0 {
+        return vec![];
+    }
+    // the long side's direction, and the area's middle
+    let mut long = [1.0, 0.0];
+    let mut best = 0.0;
+    for k in 0..ring.len() {
+        let d = sub(ring[(k + 1) % ring.len()], ring[k]);
+        if len(d) > best {
+            best = len(d);
+            long = [d[0] / best, d[1] / best];
+        }
+    }
+    let n = ring.len() as f64;
+    let middle = ring.iter().fold([0.0, 0.0], |m, p| [m[0] + p[0] / n, m[1] + p[1] / n]);
+    let across = [-long[1], long[0]];
+    let rotate = |a: f64| {
+        let (s, c) = a.to_radians().sin_cos();
+        [long[0] * c - long[1] * s, long[0] * s + long[1] * c]
+    };
+    let reach = ring.iter().map(|p| len(sub(*p, middle))).fold(0.0, f64::max);
+    // stripes running along `d`, cut to the ring, kept where `keep` holds for their middle
+    let stripes = |d: Point, keep: Option<&dyn Fn(Point) -> bool>| -> Vec<Vec<Point>> {
+        let normal = [-d[1], d[0]];
+        let steps = (reach / spacing).ceil() as i64;
+        (-steps..=steps)
+            .flat_map(|k| {
+                let origin = [
+                    middle[0] + normal[0] * k as f64 * spacing,
+                    middle[1] + normal[1] * k as f64 * spacing,
+                ];
+                clip(ring, origin, d)
+            })
+            .flat_map(|(a, b)| {
+                // a chevron's halves meet on the long axis
+                let side = |p: Point| dot(sub(p, middle), across);
+                let (sa, sb) = (side(a), side(b));
+                let cut = if keep.is_some() && sa * sb < 0.0 {
+                    let t = sa / (sa - sb);
+                    let m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+                    vec![(a, m), (m, b)]
+                } else {
+                    vec![(a, b)]
+                };
+                cut.into_iter()
+                    .filter(|(a, b)| keep.is_none_or(|keep| keep([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0])))
+                    .map(|(a, b)| vec![a, b])
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    };
+    match fill {
+        Fill::Stripes => stripes(rotate(angle), None),
+        Fill::Crosshatch => {
+            let mut out = stripes(rotate(angle), None);
+            out.extend(stripes(rotate(-angle), None));
+            out
+        }
+        Fill::Chevron => {
+            let mut out = stripes(rotate(angle), Some(&|p| dot(sub(p, middle), across) >= 0.0));
+            out.extend(stripes(rotate(-angle), Some(&|p| dot(sub(p, middle), across) < 0.0)));
+            out
+        }
+        Fill::X => {
+            // the diagonals of the box along the long side
+            let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+            for p in ring {
+                let q = sub(*p, middle);
+                let (u, v) = (dot(q, long), dot(q, across));
+                lo = [lo[0].min(u), lo[1].min(v)];
+                hi = [hi[0].max(u), hi[1].max(v)];
+            }
+            let at = |u: f64, v: f64| {
+                [
+                    middle[0] + long[0] * u + across[0] * v,
+                    middle[1] + long[1] * u + across[1] * v,
+                ]
+            };
+            [
+                (at(lo[0], lo[1]), at(hi[0], hi[1])),
+                (at(lo[0], hi[1]), at(hi[0], lo[1])),
+            ]
+            .into_iter()
+            .flat_map(|(a, b)| {
+                let d = sub(b, a);
+                let l = len(d).max(1e-9);
+                clip(ring, a, [d[0] / l, d[1] / l])
+            })
+            .map(|(a, b)| vec![a, b])
+            .collect()
+        }
+        Fill::None | Fill::Solid => vec![],
+    }
+}
+
+/// The pieces of the line through `origin` along `d` that lie inside a ring (even-odd)
+fn clip(ring: &[Point], origin: Point, d: Point) -> Vec<(Point, Point)> {
+    let mut ts: Vec<f64> = vec![];
+    for k in 0..ring.len() {
+        let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+        let e = sub(b, a);
+        let denom = d[0] * e[1] - d[1] * e[0];
+        if denom.abs() < 1e-12 {
+            continue;
+        }
+        let w = sub(a, origin);
+        let t = (w[0] * e[1] - w[1] * e[0]) / denom;
+        let s = (w[0] * d[1] - w[1] * d[0]) / denom;
+        if (0.0..1.0).contains(&s) {
+            ts.push(t);
+        }
+    }
+    ts.sort_by(f64::total_cmp);
+    let at = |t: f64| [origin[0] + d[0] * t, origin[1] + d[1] * t];
+    ts.as_chunks::<2>().0.iter().map(|p| (at(p[0]), at(p[1]))).collect()
+}
+
+/// Triangles filling a simple ring, by cutting off its ears
+fn ear_clip(ring: &[Point]) -> Vec<[Point; 3]> {
+    let mut idx: Vec<usize> = (0..ring.len()).collect();
+    let area: f64 = (0..ring.len())
+        .map(|k| {
+            let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+            a[0] * b[1] - b[0] * a[1]
+        })
+        .sum();
+    if area < 0.0 {
+        idx.reverse();
+    }
+    let cross = |a: Point, b: Point, c: Point| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    let mut out = vec![];
+    let mut guard = 0;
+    while idx.len() > 3 && guard < ring.len() * ring.len() {
+        guard += 1;
+        let n = idx.len();
+        let mut cut = false;
+        for i in 0..n {
+            let (a, b, c) = (ring[idx[(i + n - 1) % n]], ring[idx[i]], ring[idx[(i + 1) % n]]);
+            if cross(a, b, c) <= 0.0 {
+                continue;
+            }
+            let inside = idx.iter().any(|&j| {
+                let p = ring[j];
+                p != a && p != b && p != c && cross(a, b, p) >= 0.0 && cross(b, c, p) >= 0.0 && cross(c, a, p) >= 0.0
+            });
+            if inside {
+                continue;
+            }
+            out.push([a, b, c]);
+            idx.remove(i);
+            cut = true;
+            break;
+        }
+        if !cut {
+            break;
+        }
+    }
+    if idx.len() == 3 {
+        out.push([ring[idx[0]], ring[idx[1]], ring[idx[2]]]);
+    }
+    out
 }
 
 /// How far before a lane's end its turn arrow's tip is, in metres
@@ -816,5 +1145,56 @@ mod tests {
         for v in arrows.chunks(FILL_WORDS) {
             assert!(f64::from(v[1]) + tile.1 > y_mid, "{v:?}");
         }
+    }
+
+    #[test]
+    fn a_hatched_area_is_striped_inside_its_outline() {
+        // 30 m by 6 m, along x
+        let ring = vec![[0.0, 0.0], [30.0, 0.0], [30.0, 6.0], [0.0, 6.0]];
+        let stripes = hatch(&ring, Fill::Stripes, 3.0, 45.0);
+        // every stripe inside the area, at 45 degrees, about 3 m apart: 30 m / (3 m / sin 45) = 7, give or take ends
+        assert!((7..=10).contains(&stripes.len()), "{}", stripes.len());
+        for s in &stripes {
+            for p in s {
+                assert!(
+                    p[0] > -1e-6 && p[0] < 30.0 + 1e-6 && p[1] > -1e-6 && p[1] < 6.0 + 1e-6,
+                    "{p:?}"
+                );
+            }
+            let d = sub(s[1], s[0]);
+            assert!((d[0].abs() - d[1].abs()).abs() < 1e-6, "{d:?}");
+        }
+        assert_eq!(hatch(&ring, Fill::Crosshatch, 3.0, 45.0).len(), 2 * stripes.len());
+        // chevrons: each half leans its own way, meeting on the long axis
+        let chevrons = hatch(&ring, Fill::Chevron, 3.0, 45.0);
+        assert!(chevrons.iter().all(|s| {
+            let up = s[0][1].max(s[1][1]) > 3.0 + 1e-6;
+            let down = s[0][1].min(s[1][1]) < 3.0 - 1e-6;
+            up != down
+        }));
+        assert_eq!(hatch(&ring, Fill::X, 3.0, 45.0).len(), 2);
+    }
+
+    #[test]
+    fn a_solid_area_is_filled_whole() {
+        // an L shape, 3 squares of 1 m
+        let ring = vec![[0.0, 0.0], [2.0, 0.0], [2.0, 1.0], [1.0, 1.0], [1.0, 2.0], [0.0, 2.0]];
+        let triangles = ear_clip(&ring);
+        assert_eq!(triangles.len(), 4);
+        let area: f64 = triangles
+            .iter()
+            .map(|[a, b, c]| ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs() / 2.0)
+            .sum();
+        assert!((area - 3.0).abs() < 1e-9, "{area}");
+    }
+
+    #[test]
+    fn sharks_teeth_point_to_the_right_of_their_way() {
+        let line = vec![[0.0, 0.0], [0.0, 10.0]];
+        let t = teeth(&line);
+        assert_eq!(t.len(), 10);
+        // going north, right is east
+        assert!(t.iter().all(|[_, tip, _]| tip[0] > 0.5));
+        assert!(zigzag(&line).len() > 10);
     }
 }

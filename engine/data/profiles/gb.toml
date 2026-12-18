@@ -70,3 +70,8 @@ arrow_fast = 6
 stop = "0.2"
 give_way = "0.2 0.6 0.3"
 give_way_spacing = 0.3
+# hatching inside a mapped restriction area (diagram 1040's stripes, from the same legend): continuous, 200 mm, 3 m
+# apart, at 45 degrees to its long side
+hatch = "0.2"
+hatch_spacing = 3
+hatch_angle = 45

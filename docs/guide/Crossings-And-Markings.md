@@ -104,6 +104,11 @@ The presets add the wiki's example tags (Box junction: `pattern=crosshatch`, `re
 marking: `pattern=zigzag`, `reason=bus_stop`). `reason=*` says why a restriction is painted. An area's outline takes
 `stroke=solid` or `dashed`; double, shark's teeth and zigzag outlines are drawn as one line.
 
+On the rework branch the new engine draws mapped lines, arrows and area outlines from zoom 16 and the patterns and
+arrows from zoom 18, with the region's sizes where the tags give none (a lane divider without `stroke` is the region's
+lane line; Great Britain's hatching is 200 mm stripes 3 m apart at 45°). Not drawn by it yet: `pattern=zigzag` and
+`chessboard`, multipolygons, `dasharray`, crossed-out banned arrows, and text, symbol and sign nodes.
+
 Legacy values are read but never written: `solid_stop_line`, `dash` (dashed `lane_divider`), `solid_lane_divider`,
 `solid_road_edge`, `solid_crossing_edge`, `gore_chevron` (chevrons), `left|right|through` (arrows), `box_junction`.
 

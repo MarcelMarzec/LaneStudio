@@ -8,6 +8,7 @@ use lane_engine::graph::{self, Check};
 use lane_engine::json::Json;
 use lane_engine::junctions;
 use lane_engine::layout::{self, way_layout};
+use lane_engine::markings::MarkingTiles;
 use lane_engine::mesh::{JunctionTiles, LaneTiles, TIER_ZOOMS, TileMesh};
 use lane_engine::movements::{self, Weights};
 use lane_engine::regions::Regions;
@@ -32,6 +33,7 @@ pub struct Engine {
     lane_tiles: LaneTiles,
     /// the junctions drawn in the lane layer's tiles (step 3c)
     junction_tiles: JunctionTiles,
+    marking_tiles: MarkingTiles,
     changed_lane_tiles: Vec<TileKey>,
     /// the mesh last made, handed over a part at a time
     mesh: TileMesh,
@@ -653,6 +655,8 @@ impl Engine {
         self.changed_lane_tiles.extend(tiles);
         let tiles = self.junction_tiles.update(&self.store, &self.roads, &self.weights);
         self.changed_lane_tiles.extend(tiles);
+        let tiles = self.marking_tiles.update(&self.store, &ways, self.roads.profile());
+        self.changed_lane_tiles.extend(tiles);
         (changes.added.len() + changes.reshaped.len()) as u32
     }
 
@@ -670,6 +674,7 @@ impl Engine {
     pub fn all_lane_tiles(&self) -> Vec<f64> {
         let mut tiles = self.lane_tiles.tiles();
         tiles.extend(self.junction_tiles.tiles());
+        tiles.extend(self.marking_tiles.tiles());
         tiles.sort_unstable();
         tiles.dedup();
         tiles.into_iter().map(f64::from).collect()
@@ -685,9 +690,13 @@ impl Engine {
     /// to hand over
     #[wasm_bindgen(js_name = meshLaneTile)]
     pub fn mesh_lane_tile(&mut self, key: f64, tier: u32) {
-        self.mesh = self
-            .lane_tiles
-            .mesh(&self.roads, &self.junction_tiles, key as TileKey, tier as usize);
+        self.mesh = self.lane_tiles.mesh(
+            &self.roads,
+            &self.junction_tiles,
+            &self.marking_tiles,
+            key as TileKey,
+            tier as usize,
+        );
     }
 
     /// Why a lane is drawn as it is: the tags and rules it came from and what was guessed, as JSON (a list of

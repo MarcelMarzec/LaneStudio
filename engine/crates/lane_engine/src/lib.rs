@@ -19,6 +19,7 @@ pub mod graph;
 pub mod json;
 pub mod junctions;
 pub mod layout;
+pub mod markings;
 pub mod mesh;
 pub mod movements;
 pub mod network;

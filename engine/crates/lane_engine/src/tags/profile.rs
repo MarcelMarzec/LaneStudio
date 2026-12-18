@@ -90,6 +90,11 @@ pub struct Paint {
     pub stop: Dash,
     pub give_way: Dash,
     pub give_way_spacing: f64,
+    /// the stripes hatching a restriction area: each line, the space from one to the next, and their angle in
+    /// degrees to the area's long side
+    pub hatch: Dash,
+    pub hatch_spacing: f64,
+    pub hatch_angle: f64,
 }
 
 /// `#rrggbb` as four bytes, opaque
@@ -213,6 +218,9 @@ impl Profile {
                     stop: text("paint", "stop").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
                     give_way: text("paint", "give_way").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
                     give_way_spacing: number("paint", "give_way_spacing").unwrap_or(0.0),
+                    hatch: text("paint", "hatch").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
+                    hatch_spacing: number("paint", "hatch_spacing").unwrap_or(3.0),
+                    hatch_angle: number("paint", "hatch_angle").unwrap_or(45.0),
                 })
             }
         };
