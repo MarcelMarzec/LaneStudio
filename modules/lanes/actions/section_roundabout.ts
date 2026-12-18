@@ -1,3 +1,5 @@
+import { actionChangeTags } from '../../actions/change_tags';
+import { actionJoin } from '../../actions/join';
 import { actionSplit } from '../../actions/split';
 import type { coreGraph } from '../../core/graph';
 import type { Action } from '../../core/history';
@@ -6,6 +8,7 @@ import type { osmRelation, RelationMember } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import { isLaneRoad } from '../core/roads';
 import { laneOneway } from '../model';
+import { copiedLaneTags } from './copy_lanes';
 
 /**
  * Section roundabout (plan step 3e, the plan's Roundabouts section): a roundabout's ring split where its arms join, so
@@ -220,4 +223,69 @@ export function sectionRoundaboutPlan(graph: coreGraph, wayID: WayId, at: Sectio
 /** Sections the roundabout `wayID` is on, as `sectionRoundaboutPlan` says, in one action */
 export function actionSectionRoundabout(wayID: WayId, at: SectionAt = 'arms'): Action {
     return sectionAction(wayID, at, () => {});
+}
+
+/**
+ * The sections of a sectioned ring that Join sections would merge: runs of neighbours (round the ring) whose tags are
+ * the same and which are in the same relations (turn restrictions and connectivity aside, as iD's Join has it), two or
+ * more long
+ */
+export function joinableSections(graph: coreGraph, ring: osmWay[]): osmWay[][] {
+    if (ring.length < 2) return [];
+    const key = (way: osmWay) => JSON.stringify([Object.entries(way.tags).sort(), (graph.parentRelations(way) as osmRelation[])
+        .filter(r => !r.isRestriction() && !r.isConnectivity()).map(r => r.id).sort()]);
+    const same = (a: osmWay, b: osmWay) => key(a) === key(b);
+    const runs: osmWay[][] = [[ring[0]]];
+    for (const way of ring.slice(1)) {
+        const run = runs[runs.length - 1];
+        if (same(run[run.length - 1], way)) run.push(way);
+        else runs.push([way]);
+    }
+    // (round the ring: the last run carries on into the first)
+    if (runs.length > 1 && same(ring[ring.length - 1], ring[0])) runs[0] = [...runs.pop()!, ...runs[0]];
+    return runs.filter(run => run.length > 1);
+}
+
+/**
+ * Join sections (the plan's Roundabouts section): merges each run of neighbouring sections whose tags and relations
+ * match into one way, with iD's Join, which keeps them in their relations (a route keeps one member where it had the
+ * run's). A run iD won't join (a turn restriction that would break) is left; `report` says how many were joined and left. One
+ * action, so one undo.
+ */
+export function actionJoinSections(wayID: WayId, report?: (joined: number, left: number) => void): Action {
+    return graph => {
+        const ring = roundaboutRing(graph, wayID);
+        let next = graph;
+        let joined = 0;
+        let left = 0;
+        for (const run of ring ? joinableSections(graph, ring) : []) {
+            const join = actionJoin(run.map(w => w.id));
+            if (join.disabled?.(next)) {
+                left++;
+                continue;
+            }
+            next = join(next);
+            joined++;
+        }
+        report?.(joined, left);
+        return next;
+    };
+}
+
+/**
+ * Same as previous (the plan's Roundabouts section, "then lanes"): the lanes of the section before this one in travel
+ * order, `turn:lanes` too, written on this one
+ */
+export function actionSameAsPreviousSection(wayID: WayId): Action {
+    return graph => {
+        const ring = roundaboutRing(graph, wayID);
+        const at = ring?.findIndex(w => w.id === wayID) ?? -1;
+        if (!ring || ring.length < 2 || at < 0) return graph;
+        const from = ring[(at - 1 + ring.length) % ring.length];
+        const to = ring[at];
+        const tags = copiedLaneTags(from.tags, to.tags, true);
+        for (const key of Object.keys(tags)) if (key.startsWith('turn:lanes')) delete tags[key];
+        for (const [key, value] of Object.entries(from.tags)) if (key.startsWith('turn:lanes')) tags[key] = value;
+        return actionChangeTags(to.id, tags)(graph);
+    };
 }

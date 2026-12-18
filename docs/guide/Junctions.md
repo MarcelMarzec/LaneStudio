@@ -77,6 +77,9 @@ On the rework branch, **Section roundabout** in the same section splits the ring
 as the wiki says to: at every arm, at exits only, or only where it is split already. It lists what happens to each
 relation first (a route keeps only the sections it travels, in order; a turn restriction moves to the section beside
 its via; others get every section), then **Section it** does it all in one undo and selects the first section.
+On a sectioned ring, **Ring sections** says which section this is in travel order, with **Previous section**,
+**Next section**, **Same as previous** (that section's lanes and `turn:lanes` copied on) and **Join sections**, which
+merges neighbouring sections whose tags and relations all match back into one way.
 
 ## Junction field
 

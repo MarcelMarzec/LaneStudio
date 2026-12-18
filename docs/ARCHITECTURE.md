@@ -198,7 +198,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   side of the ring (every section, flagged, when that can't be told); a `from`, `via` or `to` on the ring (turn
   restrictions, connectivity, destination signs) becomes the section at the via, or the sections between; other
   relations get every section. `sectionRoundaboutPlan` works it all out first, without changing anything, to show.
-  The Roundabout section shows it (`renderSectioning` in `ui/section_road.ts`).
+  The Roundabout section shows it (`renderSectioning` in `ui/section_road.ts`). On a sectioned ring `renderSections`
+  steps through the sections, copies the previous one's lanes (`actionSameAsPreviousSection`) and joins runs whose
+  tags and relations match (`joinableSections`, `actionJoinSections` with iD's `actionJoin`).
 - **Connect on the map** (step 3e, `ui/connect_on_map.ts`): the engine's `junctionAt` gives the selected node's
   junction: each lane's end at the region's edge (`Geometry::lane_ends` in `junctions.rs`), its connectors, and the
   exits each approach can't reach with why (`connect::refusal`). An SVG overlay draws nodes, rings and connectors; a

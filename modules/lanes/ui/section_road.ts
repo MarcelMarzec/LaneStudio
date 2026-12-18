@@ -7,7 +7,10 @@ import { utilHighlightEntities } from '../../util';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionChangeLanes } from '../actions/change_lanes';
 import { actionCopyLanes, canCopyLanes } from '../actions/copy_lanes';
-import { actionSectionRoundabout, roundaboutRing, sectionRoundaboutPlan, type SectionAt } from '../actions/section_roundabout';
+import {
+    actionJoinSections, actionSameAsPreviousSection, actionSectionRoundabout, joinableSections, roundaboutRing,
+    sectionRoundaboutPlan, type SectionAt
+} from '../actions/section_roundabout';
 import { laneDriveSide } from '../core/drive_side';
 import { laneState } from '../core/lane_state';
 import { laneCorridor } from '../osm/corridor';
@@ -72,9 +75,47 @@ export function uiSectionRoundabout(context: iD.Context) {
                     found < turboRestrictionCount ? 'lanes-suggestion' : '');
             }
             fieldNote(box, t('_lanes.roundabout.spiral'));
+            renderSections(context, box, road);
             renderSectioning(context, box, road);
         }
     });
+}
+
+/**
+ * A sectioned ring (the plan's Roundabouts section, "then lanes" and "join"): which section this is in travel order,
+ * Previous and Next section, Same as previous (its lanes and turn:lanes copied on) and Join sections
+ */
+function renderSections(context: iD.Context, box: Div, road: osmWay) {
+    const ring = roundaboutRing(context.graph(), road.id);
+    if (!ring || ring.length < 2) return;
+    const at = ring.findIndex(w => w.id === road.id);
+    const { field, wrap } = fieldShell(box, { id: 'roundabout-sections', label: t('_lanes.roundabout.sections_label'), info: 'section_roundabout' });
+    const go = (step: number) => context.enter(modeSelect(context, [ring[(at + step + ring.length) % ring.length].id]));
+    const buttons = wrap.append('div').attr('class', 'lane-buttons');
+    buttons.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-section-previous')
+        .text(t('_lanes.roundabout.previous_section')).on('click', () => go(-1));
+    buttons.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-section-next')
+        .text(t('_lanes.roundabout.next_section')).on('click', () => go(1));
+    buttons.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-section-same')
+        .attr('title', t('_lanes.roundabout.same_as_previous_tip'))
+        .text(t('_lanes.roundabout.same_as_previous'))
+        .on('click', () => context.perform(actionSameAsPreviousSection(road.id), t('_lanes.annotation.same_as_previous')));
+    const runs = joinableSections(context.graph(), ring);
+    const note = field.append('div').attr('class', 'lanes-section-plan') as unknown as Div;
+    fieldNote(note, t('_lanes.roundabout.section_of', { n: at + 1, total: ring.length }));
+    note.append('div').attr('class', 'lane-buttons').append('button')
+        .attr('type', 'button')
+        .attr('class', 'button-secondary lanes-section-join')
+        .attr('disabled', runs.length ? null : true)
+        .attr('title', t('_lanes.roundabout.join_tip'))
+        .text(t('_lanes.roundabout.join', { n: runs.reduce((sum, run) => sum + run.length, 0) }))
+        .on('click', () => {
+            let left = 0;
+            context.perform(actionJoinSections(road.id, (_joined, kept) => { left = kept; }), t('_lanes.annotation.join_sections'));
+            if (left) (context.ui() as any).flash.iconName('#iD-icon-no').label(() => t('_lanes.roundabout.join_left', { n: left }))();
+            const still = [road, ...ring].find(w => context.hasEntity(w.id))?.id;
+            if (still) context.enter(modeSelect(context, [still]));
+        });
 }
 
 /** where Section roundabout splits, as last chosen */

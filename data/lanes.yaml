@@ -695,6 +695,15 @@ en:
       from_via_to: "section {sections}, beside the via"
       added: "every section added"
     section_it: Section it
+    sections_label: Ring sections
+    section_of: "Section {n} of {total}, in travel order."
+    previous_section: Previous section
+    next_section: Next section
+    same_as_previous: Same as previous
+    same_as_previous_tip: Copies the lanes of the section before this one, turn:lanes too.
+    join: "Join sections ({n})"
+    join_tip: Merges neighbouring sections whose tags all match into one way, keeping every relation they are in.
+    join_left: "{n} run of sections kept apart: joining them would break a turn restriction."
   lookahead:
     exit_number: "Exit {n}:"
     title: Look ahead
@@ -1514,6 +1523,8 @@ en:
     connect: Changed lane connections.
     roundabout: Changed a roundabout.
     section_roundabout: Sectioned a roundabout.
+    same_as_previous: Copied the lanes of the previous ring section.
+    join_sections: Joined a roundabout's sections.
     reset_junction: Reset a junction's lane connections to the tags.
     no_u_turns: Banned U-turns at a junction.
     remove_all_junction: Removed every lane connection and turn restriction at a junction.

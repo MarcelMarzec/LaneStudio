@@ -2,7 +2,10 @@ import type { coreGraph } from '../../../../modules/core/graph';
 import type { NodeId, OsmEntity, RelationId, WayId } from '../../../../modules/osm';
 import type { osmRelation } from '../../../../modules/osm/relation';
 import type { osmWay } from '../../../../modules/osm/way';
-import { actionSectionRoundabout, roundaboutRing, sectionRoundaboutPlan } from '../../../../modules/lanes/actions/section_roundabout';
+import {
+    actionJoinSections, actionSameAsPreviousSection, actionSectionRoundabout, joinableSections, roundaboutRing,
+    sectionRoundaboutPlan
+} from '../../../../modules/lanes/actions/section_roundabout';
 
 /*
  * A roundabout drawn as one closed way w1 (n1, n2, n3, n4, round in that order) with four two-way arms: West Rd (w2) at n1,
@@ -114,5 +117,32 @@ describe('Section roundabout', () => {
         expect(roundaboutRing(context.graph(), 'w1')).toHaveLength(4);
         context.undo();
         expect(context.graph()).toBe(before);
+    });
+
+    it('joins neighbouring sections whose tags match, keeping the relations they are in, in one action', () => {
+        const route = relation('r1', { type: 'route', route: 'bus' }, [['', 'w2'], ['', 'w1'], ['', 'w3']]);
+        const split = actionSectionRoundabout('w1')(roundabout([route]));
+        let ring = roundaboutRing(split, 'w1')!;
+        expect(ring).toHaveLength(4);
+        // one section gets three lanes, and the bus travels another: the two left are one run
+        const odd = ring.find(w => w.first() === 'n2')!;
+        const graph = iD.actionChangeTags(odd.id, { ...odd.tags, lanes: '3' })(split);
+        ring = roundaboutRing(graph, ring[0].id)!;
+        expect(ringMembers(graph, 'r1')).toEqual(['n1-n2']);
+        expect(joinableSections(graph, ring).map(run => run.map(w => `${w.first()}-${w.last()}`))).toEqual([['n3-n4', 'n4-n1']]);
+        let joined = -1;
+        const after = actionJoinSections(ring[0].id, n => { joined = n; })(graph);
+        expect(joined).toBe(1);
+        expect(roundaboutRing(after, odd.id)).toHaveLength(3);
+        // the route still runs over its section
+        expect(ringMembers(after, 'r1')).toEqual(['n1-n2']);
+    });
+
+    it('copies the lanes of the section before, turn:lanes too', () => {
+        const split = actionSectionRoundabout('w1')(roundabout());
+        const ring = roundaboutRing(split, 'w1')!;
+        const graph = iD.actionChangeTags(ring[0].id, { ...ring[0].tags, lanes: '3', 'turn:lanes': 'left|through|through;right' })(split);
+        const after = actionSameAsPreviousSection(ring[1].id)(graph);
+        expect(after.entity(ring[1].id).tags).toMatchObject({ lanes: '3', 'turn:lanes': 'left|through|through;right', junction: 'roundabout' });
     });
 });
