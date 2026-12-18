@@ -23,6 +23,7 @@ use crate::paint::{self, Kind, Stroke};
 use crate::reference::{Point, dot, len, sub};
 use crate::regions::Regions;
 use crate::roads::{RoadShape, Roads};
+use crate::roadside::{Orientation, Parking, Strip, StripKind, Use};
 use crate::store::{Id, Store};
 use crate::tags::lanes::Direction;
 use crate::tags::profile::Dash;
@@ -505,6 +506,7 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
                 push_stroke(mesh, &simplify(&line, tolerance), &to_tile, stroke, per_radian);
             }
         }
+        mesh_roadside(shape, s, section, lines, zoom, tolerance, &to_tile, per_radian, mesh);
         // lanes left to right along the road; the way numbers them its own way round
         let refs = section.refs();
         let guess = if lane_guessed(section) { 1.0 } else { 0.0 };
@@ -522,7 +524,7 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
                 mesh_lane_pattern(look.kind, l, r, &to_tile, per_radian, mesh);
             }
             let mut bounds = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
-            for triangle in strip(left, right) {
+            for triangle in strip_triangles(left, right) {
                 for p in triangle {
                     mesh.fills.extend([p[0] as f32, p[1] as f32, bits, guess]);
                     bounds = [
@@ -583,6 +585,159 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
         let length: f64 = shape.points.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
         if let Some(p) = back_along(&shape.points, false, length / 2.0) {
             mesh.push_label(to_tile(&p), 0.0, 1.0, TIER_ZOOMS[0], *priority, label);
+        }
+    }
+}
+
+/// A strip's colour: what it is, a coloured surface where tagged, parking by what it is kept for
+fn strip_colour(strip: &Strip) -> [u8; 4] {
+    if let Some(c) = strip.cycle.as_ref().and_then(|c| c.colour) {
+        return c;
+    }
+    match strip.kind {
+        StripKind::Shoulder => [104, 106, 112, 224],
+        StripKind::Sidewalk => [168, 164, 156, 230],
+        StripKind::SidewalkUnknown => [168, 164, 156, 70],
+        StripKind::SidewalkLane => [220, 205, 170, 215],
+        StripKind::CycleLane => [40, 150, 90, 210],
+        StripKind::CycleBuffer => [92, 94, 100, 224],
+        StripKind::CycleTrack => [60, 130, 90, 220],
+        StripKind::BusLane => [204, 51, 51, 210],
+        StripKind::BusBay => [118, 112, 104, 224],
+        StripKind::Parking => match strip.parking.as_ref().and_then(|p| p.kept_for) {
+            Some(Use::Loading) => [200, 170, 60, 210],
+            Some(Use::Charging) => [60, 150, 110, 210],
+            Some(Use::Disabled) => [60, 110, 190, 210],
+            Some(Use::Permit) => [130, 110, 170, 210],
+            None => [112, 114, 122, 224],
+        },
+    }
+}
+
+/// The bays of a parking strip with painted bays, from zoom 18: a line across every 6 m where cars park along the
+/// kerb, every 2.4 m where they park across it (leaning 45 degrees where diagonal, the other way for `back_in`); the
+/// sizes are a symbol's, not a region's yet
+fn mesh_bays(
+    parking: &Parking,
+    inner: &[Point],
+    outer: &[Point],
+    forward: bool,
+    to_tile: &dyn Fn(&Point) -> [f64; 2],
+    per_radian: f64,
+    mesh: &mut TileMesh,
+) {
+    let length = |line: &[Point]| line.windows(2).map(|w| len(sub(w[1], w[0]))).sum::<f64>();
+    let bay = match parking.orientation {
+        Orientation::Parallel => 6.0,
+        _ => 2.4,
+    };
+    let steps = (length(inner).max(length(outer)) / bay).floor();
+    if steps < 1.0 {
+        return;
+    }
+    let (a, b) = (
+        along_line(inner, length(inner) / steps),
+        along_line(outer, length(outer) / steps),
+    );
+    let stroke = Stroke {
+        offset: 0.0,
+        dash: Dash {
+            width: 0.1,
+            mark: 0.0,
+            gap: 0.0,
+        },
+        colour: [235, 235, 235, 200],
+    };
+    for ((p, u), (q, _)) in a.iter().zip(&b) {
+        let mut q = *q;
+        if parking.orientation == Orientation::Diagonal {
+            // leaning along the road by as much as the strip is wide
+            let wide = len(sub(q, *p));
+            let lean = if forward != parking.back_in { wide } else { -wide };
+            q = [q[0] + u[0] * lean, q[1] + u[1] * lean];
+        }
+        push_stroke(mesh, &[*p, q], to_tile, &stroke, per_radian);
+    }
+}
+
+/// Adds a section's roadside to a tile's mesh: each strip filled between its lines, its lines and the kerb's paint,
+/// stripes over a cycle lane's buffer and bays in parking
+#[allow(clippy::too_many_arguments)]
+fn mesh_roadside(
+    shape: &RoadShape,
+    s: usize,
+    section: &crate::fit::Section,
+    lines: &crate::fit::SectionLines,
+    zoom: u32,
+    tolerance: f64,
+    to_tile: &dyn Fn(&Point) -> [f64; 2],
+    per_radian: f64,
+    mesh: &mut TileMesh,
+) {
+    let strips = section.road_strips();
+    let (Some(first), Some(last)) = (lines.edges.first(), lines.edges.last()) else {
+        return;
+    };
+    for side in 0..2 {
+        let lane_edge = if side == 0 { first } else { last };
+        let line_of = |i: usize| -> &[Point] { if i == 0 { lane_edge } else { &lines.sides[side][i - 1] } };
+        for (i, strip) in strips[side].iter().enumerate() {
+            let (inner, outer) = (line_of(i), line_of(i + 1));
+            let (a, b): (Vec<[f64; 2]>, Vec<[f64; 2]>) = (
+                simplify(inner, tolerance).iter().map(to_tile).collect(),
+                simplify(outer, tolerance).iter().map(to_tile).collect(),
+            );
+            let bits = f32::from_bits(u32::from_le_bytes(strip_colour(strip)));
+            let guess = if strip.kind == StripKind::SidewalkUnknown {
+                1.0
+            } else {
+                0.0
+            };
+            // (left to right across the road, as the lanes are)
+            let (l, r) = if side == 0 { (&b, &a) } else { (&a, &b) };
+            for triangle in strip_triangles(l, r) {
+                for p in triangle {
+                    mesh.fills.extend([p[0] as f32, p[1] as f32, bits, guess]);
+                }
+            }
+            if zoom >= MARKING_DETAIL_ZOOM {
+                if strip.kind == StripKind::CycleBuffer {
+                    let ring: Vec<Point> = inner.iter().chain(outer.iter().rev()).copied().collect();
+                    let stroke = Stroke {
+                        offset: 0.0,
+                        dash: Dash {
+                            width: 0.1,
+                            mark: 0.0,
+                            gap: 0.0,
+                        },
+                        colour: [255, 255, 255, 170],
+                    };
+                    for segment in hatch(&ring, Fill::Stripes, 1.5, 45.0) {
+                        push_stroke(mesh, &segment, to_tile, &stroke, per_radian);
+                    }
+                }
+                if let Some(parking) = strip.parking.as_ref().filter(|p| p.markings) {
+                    mesh_bays(parking, inner, outer, side == 1, to_tile, per_radian, mesh);
+                }
+            }
+        }
+        for (i, strokes) in shape
+            .roadside
+            .get(s)
+            .map(|r| &r[side])
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let line = line_of(i);
+            for stroke in strokes {
+                let moved = if stroke.offset == 0.0 {
+                    line.to_vec()
+                } else {
+                    offset_line(line, stroke.offset)
+                };
+                push_stroke(mesh, &simplify(&moved, tolerance), to_tile, stroke, per_radian);
+            }
         }
     }
 }
@@ -1053,7 +1208,7 @@ fn mesh_arrows(
 
 /// Triangles filling the band between two lines running the same way: each step moves along whichever line is
 /// further behind, measured as a share of its length, so lines with different numbers of points still zip together
-fn strip(left: &[[f64; 2]], right: &[[f64; 2]]) -> Vec<[[f64; 2]; 3]> {
+fn strip_triangles(left: &[[f64; 2]], right: &[[f64; 2]]) -> Vec<[[f64; 2]; 3]> {
     if left.len() < 2 && right.len() < 2 || left.is_empty() || right.is_empty() {
         return vec![];
     }
@@ -1126,7 +1281,7 @@ mod tests {
     fn zips_lines_with_different_points_into_a_band_of_triangles() {
         let left = [[0.0, 1.0], [5.0, 1.0], [10.0, 1.0]];
         let right = [[0.0, 0.0], [2.0, 0.0], [4.0, 0.0], [10.0, 0.0]];
-        let triangles = strip(&left, &right);
+        let triangles = strip_triangles(&left, &right);
         // one triangle per step along either line
         assert_eq!(triangles.len(), 5);
         // together they cover the band exactly: 10 by 1

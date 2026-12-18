@@ -121,6 +121,23 @@ pub struct Paint {
     pub hatch: Dash,
     pub hatch_spacing: f64,
     pub hatch_angle: f64,
+    /// lines along the kerb where waiting or stopping is banned, as Great Britain's yellow and red lines; `None`
+    /// where the country paints none (signs say it), and the restriction is drawn as a faint hint
+    pub kerb: Option<KerbPaint>,
+}
+
+/// The lines along the kerb for a parking restriction (`[paint]` `kerb`, `kerb_spacing`, `kerb_inset`,
+/// `no_waiting_colour`, `no_stopping_colour`)
+#[derive(Clone, Debug, PartialEq)]
+pub struct KerbPaint {
+    /// each line
+    pub line: Dash,
+    /// from one line of a pair to the other, centre to centre, and from the kerb to the nearer line's centre
+    pub spacing: f64,
+    pub inset: f64,
+    pub no_waiting: [u8; 4],
+    /// no stopping's colour, where it has lines of its own (London's red routes)
+    pub no_stopping: Option<[u8; 4]>,
 }
 
 /// `#rrggbb` as four bytes, opaque
@@ -442,6 +459,20 @@ impl Profile {
                     hatch: text("paint", "hatch").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
                     hatch_spacing: number("paint", "hatch_spacing").unwrap_or(3.0),
                     hatch_angle: number("paint", "hatch_angle").unwrap_or(45.0),
+                    kerb: match text("paint", "kerb") {
+                        None => None,
+                        Some(t) => Some(KerbPaint {
+                            line: Dash::read(&t)?,
+                            spacing: number("paint", "kerb_spacing").unwrap_or(0.1),
+                            inset: number("paint", "kerb_inset").unwrap_or(0.2),
+                            no_waiting: read_colour(
+                                &text("paint", "no_waiting_colour").unwrap_or_else(|| "#f2c500".to_owned()),
+                            )?,
+                            no_stopping: text("paint", "no_stopping_colour")
+                                .map(|c| read_colour(&c))
+                                .transpose()?,
+                        }),
+                    },
                 })
             }
         };

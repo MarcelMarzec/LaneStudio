@@ -47,6 +47,9 @@ pub struct RoadShape {
     pub trim: (f64, f64),
     /// for each section, the lines painted along each of its lane edges, left kerb first (step 4a, [`crate::paint`])
     pub paint: Vec<Vec<Vec<Stroke>>>,
+    /// for each section, the lines along its roadside on the road's left and right: the lanes' outer edge first, then
+    /// each strip's outer line ([`paint::roadside_strokes`])
+    pub roadside: Vec<[Vec<Vec<Stroke>>; 2]>,
     /// for each section, how long its lanes' turn arrows are, and their colour
     pub arrows: Vec<(f64, [u8; 4])>,
     /// for each section, each lane's look, left to right along the road (as `section.refs()`)
@@ -385,6 +388,19 @@ fn shape(store: &Store, road: &Road, widths: &mut HashMap<Id, f64>, trim: (f64, 
                 .collect()
         })
         .collect();
+    let roadside = sections
+        .iter()
+        .map(|section| {
+            let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
+            let profile = store.profile(section.way);
+            let strips = section.road_strips();
+            let kerbs = section.road_kerbs();
+            [
+                paint::roadside_strokes(strips[0], kerbs[0], 1.0, &tags, profile),
+                paint::roadside_strokes(strips[1], kerbs[1], -1.0, &tags, profile),
+            ]
+        })
+        .collect();
     let arrows = sections
         .iter()
         .map(|section| {
@@ -444,6 +460,7 @@ fn shape(store: &Store, road: &Road, widths: &mut HashMap<Id, f64>, trim: (f64, 
         placement,
         trim,
         paint,
+        roadside,
         arrows,
         looks,
         labels: lane_labels,
@@ -524,5 +541,50 @@ mod tests {
         let dirty = store.take_dirty();
         let changes = roads.update(&store, &dirty);
         assert_eq!((changes.removed.len(), roads.count()), (1, 0));
+    }
+
+    #[test]
+    fn the_roadside_lies_outside_the_lanes_with_its_lines() {
+        let mut store = Store::new();
+        let node = |lon: f64, lat: f64| Node {
+            lon,
+            lat,
+            tags: Tags::new(),
+        };
+        store.set_node(1, node(0.0, 51.0));
+        store.set_node(2, node(0.002, 51.0));
+        // running east, keeping left: a cycle lane and a pavement on the left (north), double yellow lines and a
+        // pavement on the right
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: tags(&[
+                    ("highway", "residential"),
+                    ("width", "9"),
+                    ("cycleway:left", "lane"),
+                    ("sidewalk", "both"),
+                    ("parking:right:restriction", "no_parking"),
+                ]),
+            },
+        );
+        let mut roads = Roads::new();
+        let dirty = store.take_dirty();
+        let changes = roads.update(&store, &dirty);
+        let shape = roads.shape(changes.added[0]).unwrap();
+        let lines = &shape.lanes[0];
+        assert_eq!((lines.sides[0].len(), lines.sides[1].len()), (2, 1));
+        // the lanes share what the cycle lane leaves of the width: 7.5 m
+        let section = &shape.sections[0];
+        assert!((section.layout.total - 7.5).abs() < 1e-9);
+        // the left pavement's outer line is the lanes' half, the cycle lane and the pavement north of the middle
+        let north = lines.sides[0][1][0][1] - lines.centre[0][1];
+        assert!((north - (3.75 + 1.5 + 2.0)).abs() < 0.05, "{north}");
+        // paint: the cycle lane's line at the lanes' edge, the kerb beyond it; two yellow lines inside the right kerb
+        let [left, right] = &shape.roadside[0];
+        assert!(!left[0].is_empty() && !left[1].is_empty());
+        let yellow = right[0].iter().filter(|s| s.colour == [0xf2, 0xc5, 0x00, 255]).count();
+        assert_eq!(yellow, 2);
+        assert!(right[0].iter().all(|s| s.offset <= 0.0));
     }
 }

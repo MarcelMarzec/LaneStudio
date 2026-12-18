@@ -20,6 +20,12 @@ section). Pick a side and what to add, fill in its tags, and **Add** writes it a
 
 What a side already has is ticked; picking it changes it.
 
+On the rework branch the new engine draws the roadside too, kerb outwards, at the same widths as today: hard
+shoulder, cycle lane buffer (striped) and cycle lane (solid line, or the warning line where `advisory`), parking, bus
+bay, cycle track, pavement. A side tagged `separate` draws no pavement on the road; an untagged side of a road that
+usually has one is drawn faintly. A tagged `width` is shared by the lanes once the cycle lanes and parking on the road
+have theirs. The kerb is a thin grey line where something lies beyond it.
+
 ## Pavements
 
 | Tag | Drawn |

@@ -68,8 +68,9 @@ describe('the engine\'s lane fit', () => {
         // (2213 with Great Britain's lane widths everywhere; 2243 since v26.12.18r18 draws the EU and world fixtures with
         // the world default's 3 m lanes until their countries' profiles give their own; 2244 with Ireland's, r19)
         expect(failed[6], summary).toBeLessThanOrEqual(2244);
-        // (657 since Germany's 3.75 m motorway lanes, v26.12.18r20)
-        expect(failed[7], summary).toBeLessThanOrEqual(657);
+        // (657 since Germany's 3.75 m motorway lanes, v26.12.18r20; 671 since a `width` is shared with the cycle lanes
+        // and parking on the road, as today's layout shares it, v26.12.18r23)
+        expect(failed[7], summary).toBeLessThanOrEqual(671);
         expect(failed[8], summary).toBeLessThanOrEqual(231);
         expect(failed[9], summary).toBeLessThanOrEqual(321);
         expect(failed[12], summary).toBe(0);

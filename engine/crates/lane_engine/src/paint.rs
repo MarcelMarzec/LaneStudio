@@ -19,6 +19,7 @@
 use crate::fit::Section;
 use crate::junctions::Control;
 use crate::regions::tag;
+use crate::roadside::{CycleLine, KerbMark, Strip, StripKind};
 use crate::store::Tags;
 use crate::tags::lanes::{CountSource, Direction, Lane, built_highway, lane_oneway};
 use crate::tags::profile::{Dash, Paint, Profile};
@@ -199,6 +200,101 @@ pub fn strokes(line: Line, tags: &Tags, profile: Option<&Profile>) -> Vec<Stroke
             vec![side(left, -apart), side(right, apart)]
         }
     }
+}
+
+/// Whether a strip is on the road side of the kerb: the shoulder, lanes painted on the carriageway, parking on the
+/// road or in a layby, and a bus bay
+pub fn before_kerb(strip: &Strip) -> bool {
+    match strip.kind {
+        StripKind::Sidewalk | StripKind::SidewalkUnknown | StripKind::CycleTrack => false,
+        StripKind::Parking => strip.parking.as_ref().is_none_or(|p| p.position != "on_kerb"),
+        _ => true,
+    }
+}
+
+/// A roadside's lines on one side of a section, by the region's rules: for the lanes' outer edge and then each strip's
+/// outer line (`strips.len() + 1` lists), kerb outwards. A cycle lane's line (solid where `exclusive`, the warning
+/// line where `advisory`), a buffer's two lines, an old-style bus lane's line, the kerb where something lies beyond
+/// it, and the kerb's paint for a parking restriction (`inward` is +1 on the road's left, -1 on its right).
+pub fn roadside_strokes(
+    strips: &[Strip],
+    kerb: Option<KerbMark>,
+    inward: f64,
+    tags: &Tags,
+    profile: Option<&Profile>,
+) -> Vec<Vec<Stroke>> {
+    let mut lines: Vec<Vec<Stroke>> = vec![Vec::new(); strips.len() + 1];
+    let painted = |line: Line| strokes(line, tags, profile);
+    for (i, strip) in strips.iter().enumerate() {
+        match strip.kind {
+            StripKind::CycleLane | StripKind::SidewalkLane => {
+                let line = match strip.cycle.as_ref().and_then(|c| c.line) {
+                    Some(CycleLine::Advisory) => Line::Warning,
+                    _ => Line::Solid,
+                };
+                // (unless a buffer's line is there already)
+                if lines[i].is_empty() {
+                    lines[i] = painted(line);
+                }
+            }
+            StripKind::CycleBuffer => {
+                lines[i] = painted(Line::Solid);
+                lines[i + 1] = painted(Line::Solid);
+            }
+            StripKind::BusLane => lines[i] = painted(Line::Bus),
+            _ => {}
+        }
+    }
+    // the kerb: after the last strip on the road side of it
+    let at = strips.iter().take_while(|s| before_kerb(s)).count();
+    if at < strips.len() {
+        lines[at].push(Stroke {
+            offset: 0.0,
+            dash: Dash {
+                width: 0.15,
+                mark: 0.0,
+                gap: 0.0,
+            },
+            colour: [205, 205, 210, 230],
+        });
+    }
+    if let Some(mark) = kerb {
+        lines[at].extend(kerb_strokes(mark, inward, profile));
+    }
+    lines
+}
+
+/// The lines along a kerb for a parking restriction: the region's paint (two lines where it holds at any time, one at
+/// times), or where the region paints none, a faint dotted hint
+pub fn kerb_strokes(mark: KerbMark, inward: f64, profile: Option<&Profile>) -> Vec<Stroke> {
+    let Some(kerb) = profile.and_then(|p| p.paint.as_ref()).and_then(|p| p.kerb.as_ref()) else {
+        return vec![Stroke {
+            offset: inward * 0.3,
+            dash: Dash {
+                width: 0.1,
+                mark: 0.3,
+                gap: 0.6,
+            },
+            colour: if mark.no_stopping() {
+                [230, 90, 90, 150]
+            } else {
+                [235, 200, 80, 150]
+            },
+        }];
+    };
+    let colour = if mark.no_stopping() {
+        kerb.no_stopping.unwrap_or(kerb.no_waiting)
+    } else {
+        kerb.no_waiting
+    };
+    let count = if mark.always() { 2 } else { 1 };
+    (0..count)
+        .map(|n| Stroke {
+            offset: inward * (kerb.inset + n as f64 * kerb.spacing),
+            dash: kerb.line,
+            colour,
+        })
+        .collect()
 }
 
 /// The line painted across an approach for what its traffic stops for ([`crate::junctions::control`]): a stop line at

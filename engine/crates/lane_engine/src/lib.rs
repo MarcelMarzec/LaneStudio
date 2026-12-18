@@ -28,6 +28,7 @@ pub mod paint;
 pub mod reference;
 pub mod regions;
 pub mod roads;
+pub mod roadside;
 pub mod store;
 pub mod tags;
 pub mod tiles;

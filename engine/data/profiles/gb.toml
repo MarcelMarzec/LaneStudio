@@ -90,6 +90,15 @@ give_way_spacing = 0.3
 hatch = "0.2"
 hatch_spacing = 3
 hatch_angle = 45
+# waiting restrictions along the kerb (TSRGD 2016 schedule 7 part 4): diagram 1018.1, two yellow lines, no waiting at
+# any time; 1017, one, at times only; 1018.2 and 1017.1 the same in red for no stopping (red routes). Lines 50 mm, as
+# Southwark's design standard DS-002 gives for new streets (older lines are wider); the space between the two and the
+# inset from the kerb are not sourced yet (the working drawings were not read): 0.1 m and 0.2 m, as drawn
+kerb = "0.05"
+kerb_spacing = 0.1
+kerb_inset = 0.2
+no_waiting_colour = "#f2c500"
+no_stopping_colour = "#c8102e"
 
 # road number shields as the road's signs show them (the OSM wiki's Roads in the United Kingdom: primary A roads,
 # highway=trunk, "yellow on green"; non-primary A roads "black on white"; B roads are signed black on white too;

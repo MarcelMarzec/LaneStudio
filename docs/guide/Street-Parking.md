@@ -15,6 +15,12 @@ Follows the wiki's Street parking scheme, in the **Parking** field (one dropdown
 | `separate` | Mapped as its own area |
 | `no` | Nobody parks (see no-waiting lines) |
 
+On the rework branch the new engine draws parking strips in grey (loading yellow, charging green, disabled blue,
+permit purple), with a bay line every 6 m along the kerb or every 2.4 m across it (leaning for diagonal parking) from
+zoom 18, unless `markings=no`. No-waiting lines follow the country: in Great Britain double yellow (diagram 1018.1) or,
+for times only, single yellow (1017), and red for no stopping (1018.2, 1017.1), 50 mm wide inside the kerb; in a
+country that paints none, a faint dotted line shows the restriction.
+
 ## Each side's details
 
 Folded under a title that sums them up ("Backward side parking: lane on the road, diagonal, pay, 2h, zone A").

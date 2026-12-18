@@ -18,6 +18,7 @@ use crate::geo::distance_m;
 use crate::layout::{WayLayout, way_layout};
 use crate::network::Road;
 use crate::reference::{Point, ReferenceLine, add, dot, len, scale, sub, unit};
+use crate::roadside::{KerbMark, Strip};
 use crate::store::{Id, Store};
 use crate::tags::lanes::{Direction, LaneRef};
 use crate::tags::lists::split_list;
@@ -86,6 +87,18 @@ impl Section {
         } else {
             self.layout.placed.1
         }
+    }
+
+    /// The roadside strips on the road's left and right looking along the road, kerb outwards
+    pub fn road_strips(&self) -> [&[Strip]; 2] {
+        let [left, right] = &self.layout.roadside.strips;
+        if self.reversed { [right, left] } else { [left, right] }
+    }
+
+    /// The kerb paint for parking restrictions on the road's left and right looking along the road
+    pub fn road_kerbs(&self) -> [Option<KerbMark>; 2] {
+        let [left, right] = self.layout.roadside.kerbs;
+        if self.reversed { [right, left] } else { [left, right] }
     }
 
     /// The lanes left to right looking along the road
@@ -338,6 +351,8 @@ pub struct SectionLines {
     pub centre: Vec<Point>,
     /// the lane edges' offsets at the section's first and last node, before any trim
     pub ends: [Vec<f64>; 2],
+    /// the roadside strips' outer lines on the road's left and right, kerb outwards ([`Section::road_strips`])
+    pub sides: [Vec<Vec<Point>>; 2],
 }
 
 /// Where each road node lies along the reference line, in metres from its start, found in order
@@ -582,21 +597,36 @@ pub fn lay(sections: &[Section], line: &ReferenceLine, nodes: &[Point], trim: (f
             let count = sec.layout.refs.len() + 1;
             let mut edges: Vec<Vec<Point>> = vec![Vec::with_capacity(samples.len()); count];
             let mut centre = Vec::with_capacity(samples.len());
+            let strips = sec.road_strips();
+            let mut sides: [Vec<Vec<Point>>; 2] = [
+                vec![Vec::with_capacity(samples.len()); strips[0].len()],
+                vec![Vec::with_capacity(samples.len()); strips[1].len()],
+            ];
             for s in samples {
+                let offs = offsets(s);
                 for (p, normal) in frames(&line.points, &s_line, &line.cusps, s.clamp(0.0, total)) {
                     centre.push(p);
-                    for (e, off) in offsets(s).into_iter().enumerate() {
-                        edges[e].push(add(p, scale(normal, off)));
+                    for (e, off) in offs.iter().enumerate() {
+                        edges[e].push(add(p, scale(normal, *off)));
+                    }
+                    // the strips outwards from the outer lane edges
+                    for (side, sign) in [(0, -1.0), (1, 1.0)] {
+                        let mut d = if side == 0 { offs[0] } else { offs[offs.len() - 1] };
+                        for (i, strip) in strips[side].iter().enumerate() {
+                            d += sign * strip.width;
+                            sides[side][i].push(add(p, scale(normal, d)));
+                        }
                     }
                 }
             }
-            for edge in &mut edges {
+            for edge in edges.iter_mut().chain(sides.iter_mut().flatten()) {
                 untangle(edge);
             }
             SectionLines {
                 edges,
                 centre,
                 ends: [offsets(s0), offsets(s1)],
+                sides,
             }
         })
         .collect()

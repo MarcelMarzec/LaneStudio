@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 import { laneDriveSide } from '../../../../modules/lanes/core/drive_side';
 import { isLaneRoad } from '../../../../modules/lanes/core/roads';
 import { applyBatch, encodeBatch } from '../../../../modules/lanes/engine/encode';
-import { laneLayout, stripOnCarriageway, type LaneLayout } from '../../../../modules/lanes/geometry/layout';
+import { laneLayout, type LaneLayout, type RoadsideStrip } from '../../../../modules/lanes/geometry/layout';
 
 /** a run over all 500 yardstick junctions: slower on CI than the default 5 s allows */
 const YARDSTICK_MS = 120_000;
@@ -28,6 +28,15 @@ interface Layout {
     widthsAlong?: { start: number[]; end: number[] };
     joined?: { start: boolean; end: boolean };
     assumed: boolean;
+    roadside: { left: Strip[]; right: Strip[]; kerbs: { left?: string; right?: string } };
+}
+
+interface Strip {
+    kind: string;
+    width: number;
+    assumed: boolean;
+    parking?: { orientation: string; position: string; markings: boolean; use?: string };
+    cycle?: { lane?: string; travel: string };
 }
 
 const round = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
@@ -38,7 +47,26 @@ const rounded = (l: Layout): Layout => ({
     edges: l.edges.map(round),
     shiftStart: round(l.shiftStart),
     shiftEnd: round(l.shiftEnd),
-    ...(l.widthsAlong ? { widthsAlong: { start: l.widthsAlong.start.map(round), end: l.widthsAlong.end.map(round) } } : {})
+    ...(l.widthsAlong ? { widthsAlong: { start: l.widthsAlong.start.map(round), end: l.widthsAlong.end.map(round) } } : {}),
+    roadside: {
+        left: l.roadside.left.map(s => ({ ...s, width: round(s.width) })),
+        right: l.roadside.right.map(s => ({ ...s, width: round(s.width) })),
+        kerbs: l.roadside.kerbs
+    }
+});
+
+/** today's roadside strips, as the engine writes them */
+const strip = (s: RoadsideStrip): Strip => ({
+    kind: s.kind,
+    width: s.width,
+    assumed: s.assumed,
+    ...(s.parking ? {
+        parking: {
+            orientation: s.parking.orientation, position: s.parking.position, markings: s.parking.markings,
+            ...(s.parking.use ? { use: s.parking.use } : {})
+        }
+    } : {}),
+    ...(s.cycle ? { cycle: { ...(s.cycle.lane ? { lane: s.cycle.lane } : {}), travel: s.cycle.travel } } : {})
 });
 
 function todays(layout: LaneLayout): Layout {
@@ -51,7 +79,15 @@ function todays(layout: LaneLayout): Layout {
         shiftEnd: layout.shiftEnd,
         ...(layout.widthsAlong ? { widthsAlong: layout.widthsAlong } : {}),
         ...(layout.joined ? { joined: layout.joined } : {}),
-        assumed: layout.assumed
+        assumed: layout.assumed,
+        roadside: {
+            left: layout.roadside.left.map(strip),
+            right: layout.roadside.right.map(strip),
+            kerbs: {
+                ...(layout.kerbMarkings.left ? { left: layout.kerbMarkings.left } : {}),
+                ...(layout.kerbMarkings.right ? { right: layout.kerbMarkings.right } : {})
+            }
+        }
     });
 }
 
@@ -165,9 +201,6 @@ describe('the engine\'s lanes across the road', () => {
                 for (const way of entities) {
                     if (way.type !== 'way' || !isLaneRoad(way)) continue;
                     const today = laneLayout(way, graph);
-                    // (roadside strips on the carriageway take their share of a `width` today; they come with the roadside)
-                    const strips = [...today.roadside.left, ...today.roadside.right].some(stripOnCarriageway);
-                    if (strips && (way.tags.width || way.tags['width:carriageway'] || way.tags.est_width)) continue;
                     compared++;
                     const a = engines(engine, way.id);
                     const b = todays(today);

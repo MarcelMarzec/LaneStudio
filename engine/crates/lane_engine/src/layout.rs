@@ -1,7 +1,8 @@
 //! A way's lanes across the road: each lane's width, the lane edges, and where the way line lies on them at each end
 //! (wiki: Proposal:Placement). This is `modules/lanes/geometry/layout.ts`'s `laneLayout` in Rust, giving the same
-//! answers; the tests compare the two on main's placement cases and on every way in the yardstick's data. Roadside
-//! strips (cycle lanes, parking) come with the roadside; until then a `width` is shared by the lanes alone.
+//! answers; the tests compare the two on main's placement cases and on every way in the yardstick's data. A `width`
+//! is shared by the lanes once the [roadside](crate::roadside) strips on the carriageway (cycle lanes, parking) take
+//! theirs.
 //!
 //! Offsets are in metres across the way, right positive, looking along it. `edges` are the lane edges from the
 //! carriageway's middle; the way line lies `shift` to the left of that middle, so a lane edge is `edge + shift` from
@@ -9,9 +10,11 @@
 
 use crate::json::Json;
 use crate::network::is_lane_road;
+use crate::paint::lane_kind;
+use crate::roadside::{LaneKinds, Roadside, roadside};
 use crate::store::{Id, Store, Tags};
 use crate::tags::lanes::{
-    CountSource, Direction, LaneModel, LaneRef, built_highway, lane_refs_in_way_order, parse_lanes,
+    CountSource, Direction, LaneModel, LaneRef, built_highway, lane_oneway, lane_refs_in_way_order, parse_lanes,
 };
 use crate::tags::profile::Profile;
 use crate::tags::tag;
@@ -68,6 +71,8 @@ pub struct WayLayout {
     pub joined: (bool, bool),
     /// whether the lane count or a width is a default rather than tagged
     pub assumed: bool,
+    /// what lies beside the lanes on each side, and the kerb paint for parking restrictions
+    pub roadside: Roadside,
 }
 
 /// Reads a width like `3.5`, `3.5 m` or `12'6"` into metres, as `layout.ts`'s `parseWidth` does
@@ -325,6 +330,7 @@ impl WayLayout {
                 }),
             ),
             ("assumed", Some(self.assumed.into())),
+            ("roadside", Some(self.roadside.to_json())),
         ])
     }
 }
@@ -355,12 +361,19 @@ fn joined_kerbs(store: &Store, way_id: Id, at_start: bool) -> Option<(Vec<f64>, 
 pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
     let way = store.way(way_id)?;
     let tags = &way.tags;
-    let model = parse_lanes(tags, store.drive_side(way_id));
+    let drive_side = store.drive_side(way_id);
+    let model = parse_lanes(tags, drive_side);
     let refs = lane_refs_in_way_order(&model);
     let count = refs.len();
     let value = |r: &LaneRef, id: &str| model.lanes[r.direction.index()][r.index].value(id).map(str::to_owned);
+    let kinds: Vec<_> = refs
+        .iter()
+        .map(|r| lane_kind(&model.lanes[r.direction.index()][r.index], tags, r.direction))
+        .collect();
+    let roadside = roadside(tags, drive_side, lane_oneway(tags), LaneKinds::of(&kinds));
 
-    // `width` is the carriageway kerb to kerb; lanes with no `width:lanes` share what the others leave
+    // `width` is the carriageway kerb to kerb, cycle lanes and parking on the road included (wiki: Key:width), so the
+    // lanes have what those leave; lanes with no `width:lanes` share what the others leave
     let kerb_to_kerb = parse_width(tag(tags, "width"))
         .or_else(|| parse_width(tag(tags, "width:carriageway")))
         .or_else(|| parse_width(tag(tags, "est_width")));
@@ -371,7 +384,8 @@ pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
     let mut per_lane = default_lane_width(tags, store.profile(way_id));
     if let Some(kerbs) = kerb_to_kerb {
         let untagged = tagged.iter().filter(|w| w.is_none()).count();
-        let left = kerbs - tagged.iter().flatten().sum::<f64>();
+        let left = kerbs - roadside.on_carriageway() - tagged.iter().flatten().sum::<f64>();
+        // (a width too narrow for its lanes and strips is shared out as tagged)
         per_lane = if untagged > 0 && left / untagged as f64 >= MINIMUM_LANE_WIDTH {
             left / untagged as f64
         } else {
@@ -503,6 +517,7 @@ pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
         widths_along,
         joined,
         assumed,
+        roadside,
     })
 }
 

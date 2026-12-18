@@ -171,7 +171,7 @@ export function lineInWords(value: string): string {
 
 /** The lines of a profile's `[paint]` that the Region rules section lists, in its order */
 export const regionLines = ['lane', 'lane_fast', 'centre', 'centre_fast', 'warning', 'warning_fast', 'solid', 'double', 'bus',
-    'edge', 'edge_motorway', 'stop', 'give_way', 'hatch'];
+    'edge', 'edge_motorway', 'stop', 'give_way', 'hatch', 'kerb'];
 
 /** A sign table's entry (`[sign]`: `name | tags | unit`) as its code, name and tags */
 export function signEntry(code: string, value: string): { code: string; name: string; tags: string } {

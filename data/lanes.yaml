@@ -820,6 +820,7 @@ en:
         stop: Stop line
         give_way: Give way line
         hatch: Hatching
+        kerb: No waiting line at the kerb
       source: "Source: {source}"
       signs: "Signs Lane Studio knows: {count}"
     options:
