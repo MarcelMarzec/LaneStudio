@@ -34,8 +34,10 @@ describe('the engine\'s movements', () => {
             }
         }
         const summary = JSON.stringify(by);
-        expect(by.uk.right, summary).toBeGreaterThanOrEqual(444);
-        expect(by.eu.right + by.world.right, summary).toBeGreaterThanOrEqual(410);
+        // (v26.12.18r2: round a ring, guessed lanes take exits in the order the ring reaches them, so lanes from one
+        // approach don't cross; the labels read tagged arrows by the angle between the roads, so a few no longer match)
+        expect(by.uk.right, summary).toBeGreaterThanOrEqual(437);
+        expect(by.eu.right + by.world.right, summary).toBeGreaterThanOrEqual(406);
         const all = by.uk.right + by.eu.right + by.world.right;
         expect(all / (by.uk.lanes + by.eu.lanes + by.world.lanes), summary).toBeGreaterThan(541 / 1591);
     }, YARDSTICK_MS);

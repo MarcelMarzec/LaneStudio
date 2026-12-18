@@ -26,6 +26,8 @@ use crate::store::{Id, Store};
 use crate::tags::lanes::DriveSide;
 use crate::tags::profile::Profile;
 
+/// how far before the last road inside a junction a lane starts moving across to its exit lane, in metres
+const LEAVE_M: f64 = 10.0;
 /// The radius of a junction's kerbs where they turn the corner, in metres
 pub const KERB_RADIUS_M: f64 = 4.0;
 /// The most of an arm's way to the next junction its mouth may take
@@ -585,8 +587,14 @@ fn guide(
         walked.push(walked[k - 1] + length(sub(points[k], points[k - 1])));
     }
     let total = walked[n - 1].max(1e-9);
+    // round a ring (or any one-way road inside the junction) each lane keeps its place, as lanes from one approach
+    // must to never cross, and moves across to its exit lane only as it leaves
+    let hold = (0..n)
+        .rev()
+        .find(|&k| inside[k])
+        .map_or(0.0, |k| (walked[k] - LEAVE_M).max(0.0));
     let shift = |k: usize| {
-        let t = walked[k] / total;
+        let t = ((walked[k] - hold) / (total - hold).max(1e-9)).clamp(0.0, 1.0);
         let offset = from.offset + (to.offset - from.offset) * t;
         if inside[k] {
             offset - (from.centre + (to.centre - from.centre) * t)

@@ -155,8 +155,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   when asked (`junctionRegions`); the junction surfaces of step 3c are built on them.
 - **Movements** (step 3b, `movements.rs`): where each lane arriving at a junction goes. Each region's arms are the
   roads leaving it; an approach reaches the exits that the roads inside lead to (as their one-way tags allow), turning
-  less than 150° and not forbidden by a turn restriction. Its lanes are shared over those exits left to right, so no
-  two cross: by `turn:lanes` where tagged, else the cheapest sharing by weights fitted on the yardstick's tagged UK
+  less than 150° and not forbidden by a turn restriction. Its lanes are shared over those exits left to right (round a
+  junction that is only a ring, in the order the ring reaches them, the first exit the outermost lane's), so no two
+  cross: by `turn:lanes` where tagged, else the cheapest sharing by weights fitted on the yardstick's tagged UK
   junctions, marked as a guess. An arrow meant for a junction further on leads to the nearest exit on its side. A
   `type=connectivity` relation through the junction fixes which lanes reach its to way and into which of its lanes
   (lane 1 the leftmost, a lane in brackets reached by changing lane), and one it can't follow is a check. Each lane's
@@ -168,7 +169,8 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   of the roads meeting there with rounded corners, a stop line square across each approach's own lanes, and one
   connector per lane movement (`junctionGeometry`). A connector follows the roads inside the region (the shortest way
   they may be driven: round a roundabout's ring, along a link between islands), moved sideways to its lane by a shift
-  that goes gradually from the approach lane's to the exit lane's, jogs under 1 m straightened, and each corner
+  that goes gradually from the approach lane's to the exit lane's (round a ring or along a one-way road inside, each
+  lane keeps its place until 10 m before it leaves, so lanes from one approach don't cross), jogs under 1 m straightened, and each corner
   rounded into the widest arc that fits it, so its heading turns one way at each corner. One that would still fold
   (cross itself, or hook back within 15 m) is flagged and drawn straight across, never as a loop or a hook. Lanes merging into one end side by side across it. Each road's lanes stop at
   its junctions' mouths (`junctions::mouths`, worked out for every junction after each batch in `roads.rs`; a road is

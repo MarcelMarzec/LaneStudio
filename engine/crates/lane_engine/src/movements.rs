@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use crate::geo::EARTH_RADIUS_M;
 use crate::regions::{Arm, Regions, Walk, junction_arms, tag, walk};
 use crate::store::{Id, MemberKind, Store, Tags};
-use crate::tags::lanes::{Direction, parse_lanes};
+use crate::tags::lanes::{Direction, DriveSide, parse_lanes};
 
 /// The sharpest turn a movement makes: a U-turn is never guessed
 pub const MAX_TURN_DEG: f64 = 150.0;
@@ -549,6 +549,29 @@ fn junction(
         }
         seen
     };
+    // a ring: a junction whose roads inside are all a roundabout's or a circular junction's
+    let ring_way = !inner.is_empty()
+        && inner.iter().all(|l| {
+            store
+                .way(l.way)
+                .is_some_and(|w| matches!(tag(&w.tags, "junction"), Some("roundabout" | "circular")))
+        });
+    // how many nodes along the roads inside the junction each node is from another (round a ring, the order it
+    // reaches them)
+    let hops = |from: Id| -> HashMap<Id, usize> {
+        let mut seen = HashMap::from([(from, 0)]);
+        let mut queue = VecDeque::from([from]);
+        while let Some(u) = queue.pop_front() {
+            let d = seen[&u];
+            for v in links.get(&u).into_iter().flatten() {
+                if !seen.contains_key(v) {
+                    seen.insert(*v, d + 1);
+                    queue.push_back(*v);
+                }
+            }
+        }
+        seen
+    };
     let mut junction = Junction {
         nodes: nodes.to_vec(),
         arms: ends,
@@ -579,8 +602,18 @@ fn junction(
                     .filter(|r| here(r))
                     .any(|r| if r.only { r.to != to } else { r.to == to })
             });
-        // left to right
+        // left to right: by the turn, or round a ring in the order it reaches them (the first exit the outermost
+        // lane's: the left where traffic keeps left, else the right)
         exits.sort_by(|x, y| y.1.total_cmp(&x.1));
+        if ring_way {
+            let along = hops(arm.node);
+            let at = |e: usize| along.get(&junction.arms[e].node).copied().unwrap_or(usize::MAX);
+            let left = store.drive_side(arm.way) == DriveSide::Left;
+            exits.sort_by(|x, y| {
+                let order = at(x.0).cmp(&at(y.0));
+                (if left { order } else { order.reverse() }).then(y.1.total_cmp(&x.1))
+            });
+        }
         let arrows = &junction.arms[a].approach;
         let mut lanes = share(arrows, &exits, &banned, &junction.arms, weights);
         // arrows that point to no exit it can take (a U-turn arrow excepted: a lane may turn back on its road)
