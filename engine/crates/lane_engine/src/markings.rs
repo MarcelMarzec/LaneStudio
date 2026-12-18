@@ -1,4 +1,4 @@
-//! Mapped road markings (plan step 4a): ways and areas tagged
+//! Mapped road markings (plan step 4a) and street features (step 5a): ways and areas tagged
 //! [`road_marking=*`](https://wiki.openstreetmap.org/wiki/Key:road_marking), drawn as tagged with the region's sizes
 //! where the tags say none.
 //!
@@ -12,9 +12,16 @@
 //!
 //! Sharks' teeth point to the right of the way, as the wiki says. Zigzags and teeth are drawn as symbols, not to a
 //! diagram's drawing.
+//!
+//! Street features mapped as their own ways are filed here too (step 5a), as [`street_feature`] reads them: footways,
+//! paths, cycleways and bridleways at their width (a pavement mapped as its own way, `footway=sidewalk`, in the
+//! pavement's colour, as the road's side tagged `sidewalk:<side>=separate` leaves it to), parking spaces
+//! (`amenity=parking_space`) in the layers of [`crate::values`], and street parking areas (`amenity=parking` with
+//! `parking=street_side|lane|layby|on_kerb|half_on_kerb|shoulder`).
 
 use std::collections::HashMap;
 
+use crate::labels::Label;
 use crate::paint::Stroke;
 use crate::regions::tag;
 use crate::store::{Id, Store, Tags};
@@ -22,6 +29,7 @@ use crate::tags::lists::split_list;
 use crate::tags::profile::{Dash, Profile};
 use crate::tags::units;
 use crate::tiles::{TileKey, tile_of};
+use crate::values;
 
 /// How a line marking runs along its way
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -57,6 +65,12 @@ pub struct Marking {
     pub colour: [u8; 4],
     /// an arrow way's `arrow=*` values
     pub arrows: Vec<String>,
+    /// words drawn at its middle from zoom 19 (a parking space's symbols and band)
+    pub words: Vec<Label>,
+    /// drawn only from zoom 18, where it is wider than a pixel or two (paths and parking)
+    pub detail_only: bool,
+    /// a path's width: filled in `colour` that wide along its way
+    pub band: f64,
 }
 
 /// A colour from `colour=*`: a few names and `#rrggbb`; white is the region's paint
@@ -129,6 +143,9 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
                 hatch: (0.0, 0.0, 0.0),
                 colour,
                 arrows,
+                words: vec![],
+                detail_only: false,
+                band: 0.0,
             });
         }
         _ => return None,
@@ -202,6 +219,142 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         hatch,
         colour,
         arrows: vec![],
+        words: vec![],
+        detail_only: false,
+        band: 0.0,
+    })
+}
+
+/// Paths drawn at their width, with their width in metres where none is tagged (today's `pathWidths`; the wiki gives
+/// none), and a path walked and cycled alike
+const PATH_WIDTHS: [(&str, f64); 6] = [
+    ("footway", 2.0),
+    ("path", 1.5),
+    ("cycleway", 2.0),
+    ("steps", 2.0),
+    ("bridleway", 2.5),
+    ("corridor", 2.0),
+];
+const SHARED_PATH_M: f64 = 2.5;
+/// Pavement and cycle colours, as today's layer and the roadside's
+const PAVEMENT: [u8; 4] = [236, 205, 150, 178];
+const CYCLE: [u8; 4] = [45, 170, 95, 178];
+const PATH: [u8; 4] = [200, 180, 150, 150];
+
+/// Whether a way is a street feature [`street_feature`] reads
+pub fn is_street_feature(tags: &Tags) -> bool {
+    tag(tags, "road_marking").is_some()
+        || matches!(tag(tags, "amenity"), Some("parking_space" | "parking"))
+        || tag(tags, "highway").is_some_and(|h| PATH_WIDTHS.iter().any(|(k, _)| *k == h))
+}
+
+/// A way's drawing as a street feature: a road marking ([`marking`]), a path, a parking space or a street parking
+/// area, or `None`
+pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) -> Option<Marking> {
+    if tag(tags, "road_marking").is_some() {
+        return marking(tags, points, profile);
+    }
+    let closed = points.len() > 3 && points.first() == points.last();
+    let plain = |width: f64, gap: f64, colour: [u8; 4]| Stroke {
+        offset: 0.0,
+        dash: Dash {
+            width,
+            mark: if gap > 0.0 { gap } else { 0.0 },
+            gap,
+        },
+        colour,
+    };
+    let area = |fill: [u8; 4], lines: Vec<(Stroke, Pattern)>, words: Vec<Label>| Marking {
+        points: points.clone(),
+        area: true,
+        lines,
+        fill: Fill::Solid,
+        hatch: (0.0, 0.0, 0.0),
+        colour: fill,
+        arrows: vec![],
+        words,
+        detail_only: true,
+        band: 0.0,
+    };
+    match tag(tags, "amenity") {
+        Some("parking_space") if closed => {
+            let space = values::parking_space(tags);
+            let mut lines = vec![(plain(0.1, 0.0, [235, 235, 235, 220]), Pattern::Line)];
+            // one label: the symbols, then the band's word, then ? for a value the table doesn't list
+            let mut text: Vec<String> = space.symbols.clone();
+            let mut background = [40, 90, 190, 230];
+            let mut colour = [255, 255, 255, 255];
+            if let Some((word, band)) = &space.band {
+                lines.push((plain(0.3, 0.0, *band), Pattern::Line));
+                text.push(word.clone());
+                background = *band;
+                colour = [30, 30, 30, 255];
+            }
+            if !space.unknown.is_empty() {
+                lines.push((plain(0.15, 0.5, [255, 255, 255, 230]), Pattern::Line));
+                text.push("?".to_owned());
+            }
+            let words = if text.is_empty() {
+                vec![]
+            } else {
+                vec![Label {
+                    text: text.join(" "),
+                    background,
+                    colour,
+                }]
+            };
+            return Some(area(space.fill, lines, words));
+        }
+        Some("parking")
+            if closed
+                && matches!(
+                    tag(tags, "parking"),
+                    Some("street_side" | "lane" | "layby" | "on_kerb" | "half_on_kerb" | "shoulder")
+                ) =>
+        {
+            let outline = (plain(0.1, 0.5, [235, 235, 235, 200]), Pattern::Line);
+            return Some(area([90, 96, 106, 200], vec![outline], vec![]));
+        }
+        _ => {}
+    }
+    // a path at its width: a crossing is left to its road's crossing markings (step 5b), an area to iD
+    let highway = tag(tags, "highway")?;
+    let default = PATH_WIDTHS.iter().find(|(k, _)| *k == highway)?.1;
+    if tag(tags, "footway") == Some("crossing")
+        || tag(tags, "cycleway") == Some("crossing")
+        || tag(tags, "area") == Some("yes")
+        || points.len() < 2
+    {
+        return None;
+    }
+    let designated = |k: &str| tag(tags, k) == Some("designated");
+    let foot = designated("foot") || highway == "footway";
+    let bike = designated("bicycle") || highway == "cycleway";
+    let width = tag(tags, "width")
+        .or_else(|| tag(tags, "est_width"))
+        .and_then(|v| units::parse_value("width", v))
+        .and_then(|v| v.number())
+        .filter(|w| *w > 0.2 && *w <= 30.0)
+        .unwrap_or(if foot && bike { SHARED_PATH_M } else { default });
+    let sidewalk = tag(tags, "footway") == Some("sidewalk") || tag(tags, "path") == Some("sidewalk");
+    let colour = if sidewalk || (foot && !bike) {
+        PAVEMENT
+    } else if bike {
+        CYCLE
+    } else {
+        PATH
+    };
+    Some(Marking {
+        points,
+        area: false,
+        lines: vec![],
+        fill: Fill::None,
+        hatch: (0.0, 0.0, 0.0),
+        colour,
+        arrows: vec![],
+        words: vec![],
+        detail_only: true,
+        band: width,
     })
 }
 
@@ -233,7 +386,7 @@ impl MarkingTiles {
             let Some(way) = store.way(*id) else {
                 continue;
             };
-            if tag(&way.tags, "road_marking").is_none() {
+            if !is_street_feature(&way.tags) {
                 continue;
             }
             let points: Vec<(f64, f64)> = way
@@ -245,7 +398,7 @@ impl MarkingTiles {
             let Some(&(lon, lat)) = points.first() else {
                 continue;
             };
-            if let Some(m) = marking(&way.tags, points, store.profile(*id)) {
+            if let Some(m) = street_feature(&way.tags, points, store.profile(*id)) {
                 let tile = tile_of(lon, lat);
                 tiles.push(tile);
                 self.markings.insert(*id, (tile, m));
@@ -384,5 +537,41 @@ mod tests {
         let dirty = store.take_dirty();
         assert_eq!(tiles.update(&store, &dirty), changed);
         assert!(tiles.tiles().is_empty());
+    }
+
+    #[test]
+    fn street_features_mapped_as_their_own_ways() {
+        let gb = Profile::for_country("GB");
+        let f = |t: &[(&str, &str)], p: &[(f64, f64)]| street_feature(&tags(t), p.to_vec(), gb);
+        // a pavement mapped as its own way, at its width, in the pavement's colour
+        let pavement = f(
+            &[("highway", "footway"), ("footway", "sidewalk"), ("width", "3")],
+            &LINE,
+        )
+        .unwrap();
+        assert_eq!((pavement.band, pavement.colour), (3.0, PAVEMENT));
+        assert!(pavement.detail_only);
+        let shared = f(
+            &[("highway", "path"), ("foot", "designated"), ("bicycle", "designated")],
+            &LINE,
+        )
+        .unwrap();
+        assert_eq!(shared.band, SHARED_PATH_M);
+        assert_eq!(f(&[("highway", "cycleway")], &LINE).unwrap().colour, CYCLE);
+        // crossings are the road's (step 5b)
+        assert!(f(&[("highway", "footway"), ("footway", "crossing")], &LINE).is_none());
+        // a disabled staff space: its fill, the symbol and the band's word in one label
+        let space = f(
+            &[("amenity", "parking_space"), ("parking_space", "staff;disabled")],
+            &SQUARE,
+        )
+        .unwrap();
+        assert!(space.area && space.fill == Fill::Solid);
+        assert_eq!(space.words[0].text, "♿ STAFF");
+        // a value the table doesn't list: a ?, the space still drawn
+        let odd = f(&[("amenity", "parking_space"), ("parking_space", "valet")], &SQUARE).unwrap();
+        assert_eq!(odd.words[0].text, "?");
+        assert!(f(&[("amenity", "parking"), ("parking", "street_side")], &SQUARE).is_some());
+        assert!(f(&[("amenity", "parking"), ("parking", "surface")], &SQUARE).is_none());
     }
 }

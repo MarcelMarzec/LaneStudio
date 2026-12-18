@@ -594,23 +594,32 @@ fn strip_colour(strip: &Strip) -> [u8; 4] {
     if let Some(c) = strip.cycle.as_ref().and_then(|c| c.colour) {
         return c;
     }
+    // (today's layer's colours and transparency, css-lanes/20_lanes_layer.css)
+    const PAVEMENT: [u8; 3] = [236, 205, 150];
+    let [r, g, b] = PAVEMENT;
     match strip.kind {
         StripKind::Shoulder => [104, 106, 112, 224],
-        StripKind::Sidewalk => [168, 164, 156, 230],
-        StripKind::SidewalkUnknown => [168, 164, 156, 70],
-        StripKind::SidewalkLane => [220, 205, 170, 215],
-        StripKind::CycleLane => [40, 150, 90, 210],
+        StripKind::Sidewalk if strip.assumed => [r, g, b, 128],
+        StripKind::Sidewalk => [r, g, b, 178],
+        StripKind::SidewalkUnknown => [r, g, b, 60],
+        StripKind::SidewalkLane => [r, g, b, 115],
+        StripKind::CycleLane => [45, 170, 95, 140],
         StripKind::CycleBuffer => [92, 94, 100, 224],
-        StripKind::CycleTrack => [60, 130, 90, 220],
-        StripKind::BusLane => [204, 51, 51, 210],
-        StripKind::BusBay => [118, 112, 104, 224],
-        StripKind::Parking => match strip.parking.as_ref().and_then(|p| p.kept_for) {
-            Some(Use::Loading) => [200, 170, 60, 210],
-            Some(Use::Charging) => [60, 150, 110, 210],
-            Some(Use::Disabled) => [60, 110, 190, 210],
-            Some(Use::Permit) => [130, 110, 170, 210],
-            None => [112, 114, 122, 224],
-        },
+        StripKind::CycleTrack => [45, 170, 95, 178],
+        StripKind::BusLane => [204, 51, 51, 140],
+        StripKind::BusBay => [84, 88, 96, 224],
+        StripKind::Parking => {
+            let on_kerb = strip.parking.as_ref().is_some_and(|p| p.position == "on_kerb");
+            match strip.parking.as_ref().and_then(|p| p.kept_for) {
+                Some(Use::Loading) => [150, 125, 30, 170],
+                Some(Use::Charging) => [30, 150, 80, 170],
+                Some(Use::Disabled) => [40, 90, 190, 170],
+                Some(Use::Permit) => [120, 80, 160, 170],
+                None if on_kerb => [r, g, b, 153],
+                None if strip.parking.as_ref().is_some_and(|p| p.position == "shoulder") => [130, 125, 110, 170],
+                None => [90, 96, 106, 200],
+            }
+        }
     }
 }
 
@@ -773,6 +782,18 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
         }
     };
     let detail = zoom >= MARKING_DETAIL_ZOOM;
+    if m.detail_only && !detail {
+        return;
+    }
+    if m.band > 0.0 && points.len() >= 2 {
+        let (l, r) = (offset_line(&points, -m.band / 2.0), offset_line(&points, m.band / 2.0));
+        let (l, r): (Vec<[f64; 2]>, Vec<[f64; 2]>) = (l.iter().map(to_tile).collect(), r.iter().map(to_tile).collect());
+        for t in strip_triangles(&l, &r) {
+            for q in t {
+                mesh.fills.extend([q[0] as f32, q[1] as f32, bits, 0.0]);
+            }
+        }
+    }
     if detail && m.area {
         let ring = &points[..points.len() - 1];
         match m.fill {
@@ -814,6 +835,15 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
                 }
             }
             Pattern::Teeth => push_stroke(mesh, &line, &to_tile, stroke, per_radian),
+        }
+    }
+    if zoom >= LANE_LABEL_ZOOM && !m.words.is_empty() {
+        // at the middle of its ring
+        let ring = &points[..points.len().saturating_sub(1).max(1)];
+        let n = ring.len() as f64;
+        let middle = ring.iter().fold([0.0, 0.0], |a, p| [a[0] + p[0] / n, a[1] + p[1] / n]);
+        for word in &m.words {
+            mesh.push_label(to_tile(&middle), 0.0, 0.0, LANE_LABEL_ZOOM, 6.0, word);
         }
     }
     if detail && !m.arrows.is_empty() {

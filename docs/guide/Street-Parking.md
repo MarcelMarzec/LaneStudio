@@ -67,4 +67,17 @@ Painted just inside the kerb where nobody parks on the road:
 - Car parks (`amenity=parking`, no [`parking=*`](https://wiki.openstreetmap.org/wiki/Key:parking) or [`parking=surface`](https://wiki.openstreetmap.org/wiki/Tag:parking=surface), multipolygons too): asphalt. Car parks, spaces
   and highway areas can be clicked anywhere on their surface.
 
+On the rework branch the new engine draws parking spaces in layers, from one table of values
+(`engine/data/values.yaml`), so any list of [`parking_space=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space)
+values draws, in any order (from zoom 18; words from 19):
+
+| Layer | Shows | Values |
+| --- | --- | --- |
+| Fill | What the space is for | normal, delivery, charging, pickup, emergency, vacuum_cleaner |
+| Word | The vehicle or person it is for: two, then +n | disabled (♿), parent, hgv, bus, motorcycle, caravan, motorhome, trailer, taxi, car_sharing, compact |
+| Orange band | Who else is kept out | staff (also `access=private` + `private=employees`), police, veteran, women, men |
+| Dashed outline and ? | A value the wiki doesn't list | anything else |
+
+Street parking areas are drawn grey with a dashed outline.
+
 On the OpenStreetMap wiki: [Street parking](https://wiki.openstreetmap.org/wiki/Street_parking), [Key:parking](https://wiki.openstreetmap.org/wiki/Key:parking).

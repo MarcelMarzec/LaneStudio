@@ -37,7 +37,10 @@ have theirs. The kerb is a thin grey line where something lies beyond it.
 | `sidewalk:<side>:surface` | Its surface |
 | `sidewalk:<side>:kerb` | Its kerb: lowered, flush or rolled |
 
-A pavement mapped separately beside the road offers **Set to mapped separately** (or warns of double mapping).
+A pavement mapped separately beside the road offers **Set to mapped separately** (or warns of double mapping). On the
+rework branch the new engine draws footways, paths, cycleways and bridleways at their `width` from zoom 18 (2 m, a
+path 1.5 m, a bridleway 2.5 m, a path for walking and cycling alike 2.5 m when untagged), a pavement mapped as its own
+way (`footway=sidewalk`) in the pavement's colour, so a side tagged `separate` still shows its pavement.
 
 ## Cycle lanes and tracks
 

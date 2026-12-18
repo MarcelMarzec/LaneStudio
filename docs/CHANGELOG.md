@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r24
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws paths and pavements mapped as their own ways at their width (rework, plan step 5a), a `footway=sidewalk` way in the pavement's colour, so a road side tagged `sidewalk:<side>=separate` still shows its pavement
+* Parking spaces in layers from one table of values: the fill says what a space is for, a word the vehicle or person (♿, HGV, PARENT…), an orange band who else is kept out (STAFF, POLICE…), and a ? marks a value the wiki doesn't list; `parking_space=staff;disabled` and `disabled;staff` look the same. Street parking areas are drawn too
+
 # 26.12.18r23
 ##### 2026-Dec-18
 

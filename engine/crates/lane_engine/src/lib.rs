@@ -32,6 +32,7 @@ pub mod roadside;
 pub mod store;
 pub mod tags;
 pub mod tiles;
+pub mod values;
 pub mod why;
 
 pub use batch::{Batch, DecodeError};

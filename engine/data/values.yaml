@@ -1,0 +1,32 @@
+# Values read through one table (plan: Semicolons and colons): for each key, each value's layer, the word or symbol
+# drawn for it, its colour and its status on the OSM wiki. Read by engine/crates/lane_engine/src/values.rs, which keeps
+# to this simple shape: a key on a line of its own, then its values indented, each "layer | word | colour | status".
+#
+# Layers: fill (what the space is for: its colour), symbol (the vehicle or person it is for: its word, up to two drawn,
+# then +n), band (who else is kept out: an orange band with its word). A value not listed here is drawn with a dashed
+# outline and a ?, and named in Why. A new value needs a row here, and no code.
+
+# Key:parking_space, its values table (22 values, read 18 December 2026)
+parking_space:
+  normal: "fill |  | #6a6e78 | documented"
+  delivery: "fill | DELIVERY | #c8a032 | documented"
+  charging: "fill | ⚡ | #1e9650 | documented"
+  pickup: "fill | PICK UP | #2a9a9a | documented"
+  emergency: "fill | EMERGENCY | #c83232 | documented"
+  vacuum_cleaner: "fill | VACUUM | #5a8cc8 | documented"
+  disabled: "symbol | ♿ |  | documented"
+  parent: "symbol | PARENT |  | documented"
+  hgv: "symbol | HGV |  | documented"
+  bus: "symbol | BUS |  | documented"
+  motorcycle: "symbol | MC |  | documented"
+  caravan: "symbol | CARAVAN |  | documented"
+  motorhome: "symbol | MOTORHOME |  | documented"
+  trailer: "symbol | TRAILER |  | documented"
+  taxi: "symbol | TAXI |  | documented"
+  car_sharing: "symbol | CAR SHARE |  | documented"
+  compact: "symbol | COMPACT |  | documented"
+  staff: "band | STAFF | #f08c1e | documented"
+  police: "band | POLICE | #f08c1e | documented"
+  veteran: "band | VETERAN | #f08c1e | documented"
+  women: "band | WOMEN | #f08c1e | documented"
+  men: "band | MEN | #f08c1e | documented"
