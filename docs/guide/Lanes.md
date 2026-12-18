@@ -173,4 +173,10 @@ with no profile yet gets plain thin lines and 3 m lanes. In Ireland, from its Tr
 | Yield line | one broken line, 200 mm, 1 m marks, 1 m gaps | the same |
 | Turn arrows | 3.6 m | 5 m |
 
+Austria (from its Bodenmarkierungsverordnung), Germany (the RMS) and France (the IISR, 7th part) are drawn by their own
+rules too: in Germany lane lines are 120 mm, 3 m marks and 6 m gaps, on the Autobahn 150 mm, 6 m and 12 m, with 500 mm
+stop lines and a single broken Wartelinie; in France lane lines are 3 m marks and 10 m gaps with a single broken
+cédez-le-passage line; in Austria 3 m and 3 m in towns and 6 m and 12 m on motorways. Road numbers outside Great Britain
+and Ireland are black on white until their countries' sign colours are added.
+
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Proposal:Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).

@@ -262,7 +262,8 @@ by the wiki's rules, once, for everything after it.
   (`wayCountries`, from country-coder through `lanePlace` in `core/drive_side.ts`), and the store keeps the way's
   profile (`Store::profile`): roads, junctions, markings and labels each read their own way's. `regionRules` gives a
   country's profile as read, with its `[source]` lines, for the Region rules pane. Profiles so far: `gb.toml` and `ie.toml` (Ireland's
-  Traffic Signs Manual, chapter 7; a one-line yield line, `give_way_lines = 1`, and yellow edge lines, `edge_colour`).
+  Traffic Signs Manual, chapter 7; a one-line yield line, `give_way_lines = 1`, and yellow edge lines, `edge_colour`),
+  and `at.toml`, `de.toml` and `fr.toml` over the `europe.toml` family (keeps right; covers no country itself).
 
 **Network and roads** (phase 2) come next, rebuilt after each batch for the roads it changed:
 

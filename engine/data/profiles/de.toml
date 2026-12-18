@@ -1,0 +1,53 @@
+# Region profile: Germany (DE), read over continental Europe's. Facts from the RMS (Richtlinien für die Markierung
+# von Straßen) as the DVR and DSGS guide quotes them (Leitfaden Fahrbahnmarkierung, annex A2, "Wichtige Abmessungen
+# aus den RMS"), and lane widths as Wikipedia's Lane article gives the RAA's and RAL's.
+
+[profile]
+country = "DE"
+name = "Germany"
+extends = "europe"
+countries = "DE"
+
+[source]
+lane_width = "Autobahn lanes 3.75 m (RAA), Bundesstraße lanes at least 3.5 m (RAL), as Wikipedia's Lane article gives them"
+paint = "RMS (Richtlinien für die Markierung von Straßen), as quoted in the DVR/DSGS Leitfaden Fahrbahnmarkierung, annex A2; stop and give way lines from German Wikipedia's Fahrbahnmarkierung"
+
+[lane_width]
+motorway = 3.75
+motorway_link = 3.75
+trunk = 3.5
+trunk_link = 3.5
+primary = 3.5
+primary_link = 3.5
+
+# Lines over 100 km/h take the Autobahn's form; with no maxspeed, on motorways. (Rural roads' 4 m and 8 m Leitlinie,
+# between the two, is not told apart yet.)
+[paint]
+fast_over_kmh = 100
+fast_roads = "motorway motorway_link"
+# Leitlinie (Zeichen 340), 1:2: 3 m marks, 6 m gaps, Schmalstrich 120 mm; on the Autobahn 6 m and 12 m, 150 mm
+lane = "0.12 3 6"
+lane_fast = "0.15 6 12"
+centre = "0.12 3 6"
+centre_fast = "0.15 6 12"
+# Warnlinie, 2:1: 3 m marks, 1.5 m gaps; on the Autobahn 6 m and 3 m
+warning = "0.12 3 1.5"
+warning_fast = "0.15 6 3"
+# Fahrstreifenbegrenzung (Zeichen 295): continuous Schmalstrich; the double form 120 mm apart
+solid = "0.12"
+double = "0.12 3 6"
+double_spacing = 0.12
+# a bus lane is kept apart by a continuous Breitstrich: 250 mm
+bus = "0.25"
+# Fahrbahnbegrenzung at the edge: Schmalstrich, on the Autobahn a 300 mm Breitstrich
+edge = "0.12"
+edge_motorway = "0.3"
+edge_roads = "motorway motorway_link trunk trunk_link primary primary_link"
+# Richtungspfeile (Zeichen 297): 5 m, 7.5 m on the Autobahn
+arrow = 5
+arrow_fast = 7.5
+# Haltlinie (Zeichen 294): continuous, 500 mm. Wartelinie (Zeichen 341): one broken line, 500 mm, 500 mm marks,
+# 250 mm gaps
+stop = "0.5"
+give_way = "0.5 0.5 0.25"
+give_way_lines = 1

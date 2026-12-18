@@ -18,6 +18,10 @@ const FILES: &[(&str, &str)] = &[
     ("world", include_str!("../../../../data/profiles/world.toml")),
     ("gb", include_str!("../../../../data/profiles/gb.toml")),
     ("ie", include_str!("../../../../data/profiles/ie.toml")),
+    ("europe", include_str!("../../../../data/profiles/europe.toml")),
+    ("at", include_str!("../../../../data/profiles/at.toml")),
+    ("de", include_str!("../../../../data/profiles/de.toml")),
+    ("fr", include_str!("../../../../data/profiles/fr.toml")),
 ];
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -543,13 +547,15 @@ mod tests {
                     profile.name
                 );
             }
-            if profile.layers.len() > 1 {
+            // a country's file (a family's covers none)
+            if !Profile::countries_of(profile).is_empty() {
                 assert!(
-                    !Profile::countries_of(profile).is_empty(),
-                    "{} covers no country",
+                    ["left", "right"].contains(&profile.drive_side.as_str()),
+                    "{}",
                     profile.name
                 );
-                assert!(!profile.drive_side.is_empty(), "{} has no drive side", profile.name);
+                assert!(profile.paint.is_some(), "{} has no paint", profile.name);
+                assert!(!profile.country.is_empty(), "{} names no country", profile.name);
             }
             if let Some(paint) = &profile.paint {
                 for dash in [
@@ -561,13 +567,31 @@ mod tests {
                     paint.edge,
                 ] {
                     assert!(
-                        dash.width > 0.0 && dash.width < 0.5 && dash.mark >= 0.0,
+                        dash.width > 0.0 && dash.width <= 0.5 && dash.mark >= 0.0,
                         "{}: {dash:?}",
                         profile.name
                     );
                 }
             }
         }
+    }
+
+    #[test]
+    fn each_eu_country_reads_over_continental_europe() {
+        for (code, give_way_gap) in [("AT", 0.3), ("DE", 0.25), ("FR", 0.5)] {
+            let p = Profile::of(code);
+            assert_eq!(p.country, code);
+            assert_eq!(p.layers, ["world", "europe", &code.to_ascii_lowercase()]);
+            assert_eq!(p.drive_side, "right");
+            let paint = p.paint.as_ref().unwrap();
+            assert_eq!(paint.colour, [255, 255, 255, 255]);
+            assert_eq!((paint.give_way_lines, paint.give_way.gap), (1, give_way_gap));
+            assert!(paint.stop.width >= 0.5);
+            // the world's plain shields, until the country's own are sourced
+            assert_eq!(p.shield("motorway"), Some(([255; 4], [0, 0, 0, 255])));
+        }
+        assert_eq!(Profile::of("DE").lane_width("motorway"), Some(3.75));
+        assert_eq!(Profile::of("DE").paint.as_ref().unwrap().lane_fast.gap, 12.0);
     }
 
     #[test]

@@ -1,0 +1,12 @@
+# Region profile family: continental Europe, the countries that keep right and paint white lines (plan step 4c: world,
+# then a family, then the country). It covers no country itself: each country's file extends it and gives its own
+# dimensions, since the Vienna Convention leaves them to each state. (Its lines are white, the profiles' default colour,
+# so it needs no [paint] of its own: a family's [paint] would have to give every line.)
+
+[profile]
+name = "Continental Europe"
+extends = "world"
+drive_side = "right"
+
+[source]
+drive_side = "Each country's highway code: traffic keeps right"

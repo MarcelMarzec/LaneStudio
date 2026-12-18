@@ -11,3 +11,15 @@ name = "World default"
 drive_side = "Where the way is, from country-coder (and the way's driving_side tag), never from the profile"
 lane_width = "None: 3 m lanes until the country has a profile"
 paint = "None: plain thin lines, since the dash patterns differ by country"
+shield = "None: road numbers in black on white, since sign colours differ by country"
+
+# road numbers as plain black on white shields, until a country's profile gives its signs' colours
+[shield]
+motorway = "#ffffff"
+motorway_text = "#000000"
+trunk = "#ffffff"
+trunk_text = "#000000"
+primary = "#ffffff"
+primary_text = "#000000"
+secondary = "#ffffff"
+secondary_text = "#000000"
