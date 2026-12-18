@@ -7,7 +7,7 @@
  * what they draw, and any tile the canvas asks for again.
  */
 import init, { Engine, engineVersion, tileOrigin } from './pkg/lane_engine.js';
-import type { ConnectPlan, EngineLayer, EngineReply, EngineRequest, EngineTile, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
+import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineTile, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
 
 const scope = globalThis as unknown as {
@@ -96,6 +96,17 @@ scope.onmessage = event => {
             const { from, to } = request;
             const plan = JSON.parse(engine.connectPlan(from.way, from.node, from.lane, to.way, to.node, to.lane)) as ConnectPlan;
             scope.postMessage({ kind: 'connect', id: request.id, plan });
+            return;
+        }
+        if (request.kind === 'disconnect') {
+            const { from, to } = request;
+            const plan = JSON.parse(engine.disconnectPlan(from.way, from.node, from.lane, to.way, to.node, to.lane)) as ConnectPlan;
+            scope.postMessage({ kind: 'connect', id: request.id, plan });
+            return;
+        }
+        if (request.kind === 'junction') {
+            const junction = JSON.parse(engine.junctionAt(request.node)) as JunctionHandles | null;
+            scope.postMessage({ kind: 'junction', id: request.id, junction });
             return;
         }
         if (request.kind === 'checks') {

@@ -17,7 +17,11 @@ export type EngineRequest =
     /** what the lane graph's checks find (engine/crates/lane_engine/src/graph.rs) */
     | { kind: 'checks' }
     /** what dropping one lane onto another at a junction would write (engine/crates/lane_engine/src/connect.rs) */
-    | { kind: 'connect'; id: number; from: LaneEnd; to: LaneEnd };
+    | { kind: 'connect'; id: number; from: LaneEnd; to: LaneEnd }
+    /** what taking away the connection from one lane into another would write */
+    | { kind: 'disconnect'; id: number; from: LaneEnd; to: LaneEnd }
+    /** the junction a node is in, for the lane connector's nodes, rings and connections */
+    | { kind: 'junction'; id: number; node: number };
 
 /** a lane at a junction: its way, the junction node the way reaches, its place from the left (driving in or out) */
 export interface LaneEnd { way: number; node: number; lane: number }
@@ -35,7 +39,26 @@ export type ConnectPlan =
         /** where the from and the to way reach the junction, and the next node out along each */
         ends: [[node: number, next: number], [node: number, next: number]];
     }
-    | { kind: 'refused'; reason: 'u_turn' | 'banned' | 'unreachable' | 'no_lane' };
+    | { kind: 'refused'; reason: ConnectRefusal };
+
+/**
+ * why a drop (or a removal) can't be made: a U-turn, a banned turn, roads that don't lead there, no such lane; the
+ * lane doesn't lead there, it is the lane's only turn, or the only lane into that road
+ */
+export type ConnectRefusal = 'u_turn' | 'banned' | 'unreachable' | 'no_lane' | 'not_connected' | 'only_turn' | 'last_lane';
+
+/** A junction as the lane connector draws it (engine `junctionAt`): points as `[lon, lat]` */
+export interface JunctionHandles {
+    nodes: number[];
+    /** its roads: `out` is the road's direction leaving the junction, in degrees anticlockwise from east */
+    arms: { way: number; node: number; forward: boolean; shared: boolean; out: number }[];
+    /** each lane's end at the junction's edge: approach lanes (`leaving` false) and exit lanes, by place from the left */
+    laneEnds: { arm: number; lane: number; leaving: boolean; point: [number, number] }[];
+    /** each connection: from an approach lane into an exit lane, as `[arm, lane]` */
+    connectors: { from: [number, number]; to: [number, number]; guessed: boolean; flagged: boolean; line: [number, number][] }[];
+    /** the exits no lane of an approach can lead into, and why: `[approach arm, exit arm, reason]` */
+    refused: [number, number, ConnectRefusal][];
+}
 
 /**
  * one thing the lane graph shows is wrong: an arrow pointing to no road (`arrow_nowhere`), a lane leading nowhere at a
@@ -110,4 +133,5 @@ export type EngineReply =
     | { kind: 'why'; id: number; reasons: LaneReason[] | null }
     | { kind: 'checks'; checks: LaneGraphCheck[]; ms: number }
     | { kind: 'connect'; id: number; plan: ConnectPlan }
+    | { kind: 'junction'; id: number; junction: JunctionHandles | null }
     | { kind: 'error'; seq?: number; message: string };

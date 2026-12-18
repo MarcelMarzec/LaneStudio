@@ -8,6 +8,18 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* On the rework branch, Connect lanes on the map (in the Why pane): select a junction node and drag a lane's node to the lane it should lead into. Rings it can't reach are dimmed and say why, the tooltip says what the drop writes (the lane's turn:lanes arrow, or a connectivity relation), and one undo takes it back. Click a connection and press Delete to take it away; the keyboard works too (Tab, Enter, the arrow keys)
+* On the rework branch, the junction node's Lane connections section lists every connection in words, each with a bin, and Reset to the tags deletes the connectivity relations through it
+* On the rework branch, Section roundabout in the Roundabout section splits a ring at every arm, at exits only, or where it is already split, shows what happens to each relation first, and does it in one undo
+
+#### Behind the scenes
+* The lane graph's checks run after an edit, or after new data loads only when Issues shows everything, so the worker isn't busy while the map draws
+* The lane layer test no longer depends on which test file ran before it in the same worker
+
 # 26.12.17r19
 ##### 2026-Dec-17
 

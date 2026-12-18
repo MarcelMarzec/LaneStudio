@@ -17,7 +17,8 @@ import { laneStudioVersion } from '../version';
 import * as countryCoder from '@rapideditor/country-coder';
 
 import { batchBuffers, encodeBatch } from './encode';
-import type { ConnectPlan, EngineReply, EngineRequest, LaneEnd, LaneGraphCheck, LaneReason } from './protocol';
+import { prefs } from '../../core/preferences';
+import type { ConnectPlan, EngineReply, EngineRequest, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason } from './protocol';
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -48,6 +49,29 @@ export function laneEngineConnectPlan(from: LaneEnd, to: LaneEnd): Promise<Conne
     connection.send({ kind: 'connect', id, from, to });
     return new Promise(resolve => {
         askedConnect.set(id, resolve);
+    });
+}
+
+/** What taking away the connection from lane `from` into lane `to` would write, as the engine works it out */
+export function laneEngineDisconnectPlan(from: LaneEnd, to: LaneEnd): Promise<ConnectPlan | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'disconnect', id, from, to });
+    return new Promise(resolve => {
+        askedConnect.set(id, resolve);
+    });
+}
+
+type JunctionAnswer = (junction: JunctionHandles | null) => void;
+const askedJunction = new Map<number, JunctionAnswer>();
+
+/** The junction a node (`n123`) is in, as the lane connector draws it, or null when it is in none */
+export function laneEngineJunctionAt(node: string): Promise<JunctionHandles | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'junction', id, node: Number(node.slice(1)) });
+    return new Promise(resolve => {
+        askedJunction.set(id, resolve);
     });
 }
 
@@ -168,6 +192,10 @@ export function laneEngine(context: coreContext) {
             worker.postMessage({ kind: 'checks' } satisfies EngineRequest);
         }, CHECKS_DELAY_MS);
     };
+    // (Issues switched to everything's issues: check what is loaded)
+    prefs.onChange('validate-what', () => {
+        if (prefs('validate-what') === 'all') askForChecks();
+    });
     worker.onmessage = (event: MessageEvent<EngineReply>) => {
         const reply = event.data;
         if (reply.kind === 'ready') {
@@ -182,7 +210,9 @@ export function laneEngine(context: coreContext) {
                 stats.lastEditMs = performance.now() - batch.time;
                 stats.slowestEditMs = Math.max(stats.slowestEditMs ?? 0, stats.lastEditMs);
             }
-            askForChecks();
+            // (after an edit, or after new data when Issues shows everything's issues: iD checks only edits by
+            // default, and checking every load keeps the worker busy while the map is drawn)
+            if (batch?.edit || prefs('validate-what') === 'all') askForChecks();
         } else if (reply.kind === 'tiles') {
             connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
         } else if (reply.kind === 'why') {
@@ -191,6 +221,9 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'connect') {
             askedConnect.get(reply.id)?.(reply.plan);
             askedConnect.delete(reply.id);
+        } else if (reply.kind === 'junction') {
+            askedJunction.get(reply.id)?.(reply.junction);
+            askedJunction.delete(reply.id);
         } else if (reply.kind === 'checks') {
             Object.assign(stats, { checksMs: reply.ms, checks: reply.checks.length });
             laneEngineReceiveChecks(reply.checks);

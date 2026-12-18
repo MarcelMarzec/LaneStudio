@@ -69,7 +69,7 @@ en:
         - The **Lanes** section in the sidebar, and road fields among iD's (number of lanes, centre line, speed limits, pavements, cycleways, hard shoulders, parking).
         - **Tools** in the top bar: Routing, Speed Limit and Connectivity.
         - The **Lane Studio** pane (`P`) for settings, the **Map key** pane (`G`), and the **Report** pane (`K`) to report drawing problems.
-        - On the rework branch, the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing and place the way on the map.
+        - On the rework branch, the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing, place the way on the map and connect lanes by dragging at a junction.
         - **Zoomed out** too far to edit (below zoom 16), the OpenStreetMap map fades in over the imagery.
         - **Checks** of lane tags in the Issues pane.
 
@@ -676,6 +676,25 @@ en:
     select_next: Select the next one
     restrictions: "{n} turn restrictions found; a standard turbo roundabout needs {needed}. Add missing ones with the Turn Restrictions field on the junction nodes."
     spiral: Spiral roundabouts have no tagging scheme of their own; use turn lanes, change:lanes=no and lane connections.
+    section_label: Section roundabout
+    section_info: "Splits the ring into sections so each can carry its own lanes. Every section keeps the ring's tags, and every relation through the ring is kept right. One undo puts it all back."
+    section_at:
+      arms: At every arm
+      exits: Exits only
+      lanes: Where the lanes change
+    section_summary: "{sections} sections, split where {at}; now {now}."
+    section_where:
+      arms: each road joins
+      exits: each road leaves
+      lanes: the ring is already split
+    section_none: Nothing to split here.
+    section_relation: "{name}: {change}"
+    section_change:
+      travelled: "sections {sections}, in travel order"
+      flagged: "all sections, order unknown: check it in Issues"
+      from_via_to: "section {sections}, beside the via"
+      added: "every section added"
+    section_it: Section it
   lookahead:
     exit_number: "Exit {n}:"
     title: Look ahead
@@ -765,6 +784,7 @@ en:
       shade: Shade guesses
       compare: Compare with today's drawing
       place: Place the way on the map (with a road selected)
+      connect: Connect lanes on the map (with a junction node selected)
     compare_divider: Today's drawing on the left, the new engine's on the right
     off: Turn on the new engine's lanes to see where each one came from.
     point: Point at a lane on the map to see where it came from.
@@ -1038,6 +1058,50 @@ en:
     construction_service_reference: "On highway=construction, construction=* is the road's highway=* value once built. A drive-through, parking aisle, driveway or alley is highway=service with service=*: construction=service + service=drive-through."
     fix_construction_service: "Tag it construction=service + service={service}"
     connectivity_lanes_reference: "Lanes are counted from 1 at the driver's left among the lanes travelling the relation's way, from the lanes tags of the road. A road without lanes tags has lane 1."
+  junction_panel:
+    title: Lane connections
+    summary: "{roads} roads meet here, with {links} lane connections, as the new engine works them out."
+    from: "From {road} ({side})"
+    link: "Lane {from} → lane {to} of {road} ({side})"
+    side:
+      north: north
+      north_east: north-east
+      east: east
+      south_east: south-east
+      south_west: south-west
+      south: south
+      west: west
+      north_west: north-west
+    guessed: (guessed)
+    remove: Take this connection away
+    reset: "Reset to the tags ({n} connectivity relations)"
+    reset_tip: Deletes the connectivity relations through this junction, so its lanes follow their arrows and the roads again.
+    hint: Drag a lane's node on the map to the lane it should lead into to add a connection.
+  connect_map:
+    annotation: Connected a lane.
+    annotation_remove: Took away a lane connection.
+    unnamed: unnamed road
+    node_label: "Lane {n} into the junction from {road}"
+    ring_label: "Lane {n} out of the junction onto {road}"
+    node_hint: "Drag it to a lane out of the junction, or press Enter, the arrow keys and Enter. Click to see only its connections."
+    link_label: "Lane {from} of {fromRoad} into lane {to} of {toRoad}"
+    link_hint: "Click it and press Delete to take it away."
+    drag_hint: Drop on a ring to connect the lane.
+    nowhere: This lane can't be connected to any road here.
+    no_engine: The new engine isn't running.
+    already: The lane already leads there.
+    writes: "Writes {tag}"
+    adds_relation: "Adds a connectivity relation: {tag}"
+    changes_relation: "Changes the connectivity relation to {tag}"
+    deletes_relation: Deletes the connectivity relation.
+    refused:
+      u_turn: A U-turn here is not allowed.
+      banned: A turn restriction bans this turn.
+      unreachable: No road from this lane leads there.
+      no_lane: There is no such lane here.
+      not_connected: The lane doesn't lead there.
+      only_turn: "It is the lane's only turn: give it another first."
+      last_lane: "It is the only lane into that road: add a turn restriction instead."
   lane_graph:
     title: Lane graph
     tip: Find lanes that can't be driven at junctions, arrows that point to no road and connectivity relations a junction can't follow
@@ -1355,6 +1419,8 @@ en:
     copy: Copied lanes to the next road.
     connect: Changed lane connections.
     roundabout: Changed a roundabout.
+    section_roundabout: Sectioned a roundabout.
+    reset_junction: Reset a junction's lane connections to the tags.
     add_lane: Added a lane.
     remove_lane: Removed a lane.
     move_lane: Changed a lane's direction.
@@ -1701,6 +1767,7 @@ en:
     sign_tool: "Pick a sign, a message sign or a camera, then click a lane: it is placed beside the road, facing that lane's traffic."
     sign_value: "The number on the sign, written in its code's brackets or, for a speed limit, as the node's maxspeed."
     street_parking: "Parking mapped as an area of its own (amenity=parking with parking=street_side, lane, layby, on_kerb, half_on_kerb or shoulder), joined to the road beside it."
+    section_roundabout: "The wiki says to split a roundabout's ring as needed for different tags or route relations. This splits it at each arm (or exit), copies the ring's tags to each section and keeps every relation through it right."
     surface: "The lane's own surface (surface:lanes), where it differs from the road's."
     tools: "Select edits lanes; Paint applies one value to many lanes; Width drags lane widths; Markings and Signs place features on the road. Lane connections have their own tool in the top bar, Connectivity."
     turbo: "A turbo roundabout (roundabout=turbo with change:lanes=no) keeps traffic in its lane round the ring. Tag every ring segment."

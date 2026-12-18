@@ -18,8 +18,11 @@ describe('the engine\'s lane layer', () => {
         const batch = encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left');
         applyBatch(engine, batch);
         engine.updateRoads(engine.takeDirty());
-        const keys = engine.takeLaneTiles();
-        expect(Array.from(keys)).toEqual(Array.from(engine.allLaneTiles()));
+        // every tile drawn is among those changed (the engine is shared by the test files a worker runs, so tiles an
+        // earlier one drew, emptied by the reset, are changed too)
+        const keys = Array.from(engine.allLaneTiles());
+        const changed = Array.from(engine.takeLaneTiles());
+        expect(keys.filter(key => !changed.includes(key))).toEqual([]);
         expect(keys.length).toBeGreaterThan(0);
 
         const glue = await import('../../../../engine/pkg/lane_engine.js');

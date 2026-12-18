@@ -73,6 +73,11 @@ Selecting a ring segment shows the whole ring, a **turbo** toggle for that segme
 `change:lanes=no|no`), the segments still untagged, and the turn restrictions against the six a standard turbo
 roundabout needs. Routes leave a roundabout only by the exits the entry lane's arrows point to.
 
+On the rework branch, **Section roundabout** in the same section splits the ring so each part can carry its own lanes,
+as the wiki says to: at every arm, at exits only, or only where it is split already. It lists what happens to each
+relation first (a route keeps only the sections it travels, in order; a turn restriction moves to the section beside
+its via; others get every section), then **Section it** does it all in one undo and selects the first section.
+
 ## Mini-roundabouts and turning heads
 
 - [`highway=mini_roundabout`](https://wiki.openstreetmap.org/wiki/Tag:highway=mini_roundabout): a circular carriageway ([`diameter=*`](https://wiki.openstreetmap.org/wiki/Key:diameter) or from the roads), the white disc, and a give way

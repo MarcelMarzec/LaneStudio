@@ -1,5 +1,6 @@
 import { actionAddEntity } from '../../actions/add_entity';
 import { actionChangeTags } from '../../actions/change_tags';
+import { actionDeleteRelation } from '../../actions/delete_relation';
 import { actionSplit } from '../../actions/split';
 import type { coreGraph } from '../../core/graph';
 import type { Action } from '../../core/history';
@@ -29,7 +30,8 @@ function endAt(graph: coreGraph, wayID: WayId, nodeID: NodeId, nextID: NodeId): 
  * Writes what the engine worked out a drop should (`laneEngineConnectPlan`), as one action, so one undo takes it back:
  * the approach's arrows (`turn:lanes`, through the lane model, so its key and direction are written as the road's other
  * lane keys are), or a `type=connectivity` relation from the approach's way through the junction's node (or the ways
- * inside it) to the exit's way, or a change to the relation there is. Null when there is nothing to write.
+ * inside it) to the exit's way, or a change to the relation there is (deleting it when no lane is left in its value).
+ * Taking a connection away (`laneEngineDisconnectPlan`) writes the same way. Null when there is nothing to write.
  */
 export function actionConnectPlan(plan: ConnectPlan): Action | null {
     if (plan.kind === 'arrows') {
@@ -40,6 +42,8 @@ export function actionConnectPlan(plan: ConnectPlan): Action | null {
     return function(graph) {
         if (plan.relation !== undefined) {
             const relation = graph.entity(`r${plan.relation}` as RelationId);
+            // (a relation left with no lanes says nothing: it goes)
+            if (!plan.value) return actionDeleteRelation(relation.id)(graph);
             return actionChangeTags(relation.id, { ...relation.tags, connectivity: plan.value })(graph);
         }
         const [[fromNode, fromNext], [toNode, toNext]] = plan.ends;

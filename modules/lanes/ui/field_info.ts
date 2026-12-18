@@ -70,6 +70,7 @@ export const fieldInfoPages = {
     road_access: 'Key:access',
     road_marking: 'Key:road_marking',
     roundabout: 'Tag:junction=roundabout',
+    section_roundabout: 'Tag:junction=roundabout',
     shoulder: 'Key:shoulder',
     shoulder_width: 'Key:shoulder',
     sidewalk: 'Key:sidewalk',

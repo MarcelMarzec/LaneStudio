@@ -1,9 +1,13 @@
+import fs from 'node:fs';
+import { load as loadYaml } from 'js-yaml';
 import { actionConnectPlan } from '../../../../modules/lanes/actions/connect_on_model';
 import { applyBatch, encodeBatch } from '../../../../modules/lanes/engine/encode';
-import type { ConnectPlan } from '../../../../modules/lanes/engine/protocol';
+import type { ConnectPlan, JunctionHandles } from '../../../../modules/lanes/engine/protocol';
 import type { coreGraph } from '../../../../modules/core/graph';
 import type { NodeId, OsmEntity } from '../../../../modules/osm';
 import type { osmRelation } from '../../../../modules/osm/relation';
+import { compassPoint, junctionConnectivity, actionResetJunction } from '../../../../modules/lanes/ui/section_junction';
+import { describePlan, refusalsFrom } from '../../../../modules/lanes/ui/connect_on_map';
 import { loadEngine } from '../../../yardstick/engine';
 
 const M = 1 / 111_195;
@@ -80,4 +84,55 @@ describe('connecting lanes on the engine\'s model', () => {
         expect(await plan(graph, 0, 10, 0)).toEqual({ kind: 'refused', reason: 'no_lane' });
         expect(actionConnectPlan({ kind: 'refused', reason: 'banned' })).toBeNull();
     });
+
+    it('takes a connection away, and the engine no longer has it', async () => {
+        const graph = crossroads('left;through|through;right');
+        const p = JSON.parse((await engineOf(graph)).disconnectPlan(10, 1, 0, 12, 1, 0)) as ConnectPlan;
+        expect(p).toEqual({ kind: 'arrows', way: 10, direction: 'forward', arrows: [['left'], ['through', 'right']] });
+        const after = actionConnectPlan(p)!(graph);
+        expect(await connections(after)).not.toContainEqual([0, 12, 0]);
+        // the only lane into a road is refused: a turn restriction says that
+        expect(JSON.parse((await engineOf(after)).disconnectPlan(10, 1, 1, 12, 1, 1))).toEqual({ kind: 'refused', reason: 'last_lane' });
+    });
+
+    it('gives the lane connector its junction: lane ends, connections and the exits each approach can\'t reach', async () => {
+        const graph = crossroads('left|through;right');
+        const engine = await engineOf(graph);
+        engine.updateRoads(engine.takeDirty());
+        const junction = JSON.parse(engine.junctionAt(1)) as JunctionHandles;
+        expect(junction.nodes).toEqual([1]);
+        const west = junction.arms.findIndex(a => a.way === 10);
+        // two lanes in from the west; the one-way road east has two lanes out
+        expect(junction.laneEnds.filter(e => e.arm === west && !e.leaving)).toHaveLength(2);
+        expect(junction.laneEnds.filter(e => junction.arms[e.arm].way === 12 && e.leaving)).toHaveLength(2);
+        expect(junction.connectors.length).toBeGreaterThan(0);
+        // (back the way it came is a U-turn)
+        expect(refusalsFrom(junction, west).get(west)).toBe('u_turn');
+        expect(compassPoint(junction.arms[west].out)).toBe('west');
+        expect(engine.junctionAt(5)).toBe('null');
+    });
+
+    it('says what a drop writes before it is written', async () => {
+        const cache: any = iD.fileFetcher.cache();
+        cache.locales_index_lanes = { en: { rtl: false, pct: 1 } };
+        cache.locale_lanes_en = loadYaml(fs.readFileSync('data/lanes.yaml', 'utf8'));
+        iD.localizer.addLocaleDir('lanes', 'locales/lanes');
+        await iD.localizer.ensureLoaded();
+        const graph = crossroads('left|through;right');
+        expect(describePlan(graph, { kind: 'arrows', way: 10, direction: 'forward', arrows: [['left', 'through'], ['right']] }))
+            .toContain('turn:lanes=left;through|right');
+        expect(describePlan(graph, { kind: 'connectivity', from: 10, viaNode: 1, viaWays: [], to: 12, value: '2:1,2', ends: [[1, 2], [1, 4]] }))
+            .toContain('connectivity=2:1,2');
+        expect(describePlan(graph, { kind: 'refused', reason: 'u_turn' })).not.toMatch(/Missing/);
+    });
+
+    it('resets a junction to its tags by deleting its connectivity relations, in one action', async () => {
+        const graph = crossroads('left|through;right');
+        const after = actionConnectPlan(await plan(graph, 1, 12, 0))!(graph);
+        const relations = junctionConnectivity(after, ['n1']);
+        expect(relations).toHaveLength(1);
+        const reset = actionResetJunction(relations.map(r => r.id))(after);
+        expect(junctionConnectivity(reset, ['n1'])).toHaveLength(0);
+    });
 });
+

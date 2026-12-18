@@ -196,6 +196,13 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   side of the ring (every section, flagged, when that can't be told); a `from`, `via` or `to` on the ring (turn
   restrictions, connectivity, destination signs) becomes the section at the via, or the sections between; other
   relations get every section. `sectionRoundaboutPlan` works it all out first, without changing anything, to show.
+  The Roundabout section shows it (`renderSectioning` in `ui/section_road.ts`).
+- **Connect on the map** (step 3e, `ui/connect_on_map.ts`): the engine's `junctionAt` gives the selected node's
+  junction: each lane's end at the region's edge (`Geometry::lane_ends` in `junctions.rs`), its connectors, and the
+  exits each approach can't reach with why (`connect::refusal`). An SVG overlay draws nodes, rings and connectors; a
+  drop asks `connectPlan` and a Delete asks `disconnectPlan` (`connect::unplan`: the turn's arrow off the lane, or the
+  connectivity relation without that lane), both written by `actionConnectPlan`. The node's **Lane connections**
+  section (`ui/section_junction.ts`) lists them and resets the junction's connectivity relations.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

@@ -750,6 +750,39 @@
 .ideditor.lane-studio .lanes-place-knob:focus-visible { outline: none; stroke: #000; stroke-width: 3; }
 .ideditor.lane-studio .lanes-place-letter { fill: #000; font-size: 10px; font-weight: bold; text-anchor: middle; pointer-events: none; }
 
+/* Connect on the map (rework, plan step 3e): nodes at approach lanes' stop lines, rings at exit lanes' starts */
+.ideditor.lane-studio .lanes-connect-overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+.ideditor.lane-studio .lanes-connect-link-line { fill: none; stroke: rgb(245, 158, 31); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-connect-link.guessed .lanes-connect-link-line { stroke-dasharray: 6 4; }
+.ideditor.lane-studio .lanes-connect-link.flagged .lanes-connect-link-line { stroke: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-connect-link.faded { opacity: 0.2; }
+.ideditor.lane-studio .lanes-connect-link.picked .lanes-connect-link-line { stroke: #fff; stroke-width: 5; }
+.ideditor.lane-studio .lanes-connect-link-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.ideditor.lane-studio .lanes-connect-link-hit:focus-visible { outline: none; stroke: rgba(255, 255, 255, 0.5); }
+.ideditor.lane-studio .lanes-connect-hit { fill: transparent; pointer-events: all; }
+.ideditor.lane-studio .lanes-connect-node { cursor: grab; touch-action: none; }
+.ideditor.lane-studio .lanes-connect-node .lanes-connect-mark { fill: rgb(245, 158, 31); stroke: #fff; stroke-width: 2; }
+.ideditor.lane-studio .lanes-connect-node.only .lanes-connect-mark { fill: #fff; stroke: rgb(245, 158, 31); stroke-width: 3; }
+.ideditor.lane-studio .lanes-connect-node:focus-visible { outline: none; }
+.ideditor.lane-studio .lanes-connect-node:focus-visible .lanes-connect-mark { stroke: #000; stroke-width: 3; }
+.ideditor.lane-studio .lanes-connect-ring .lanes-connect-hit { pointer-events: none; }
+.ideditor.lane-studio .lanes-connect-ring .lanes-connect-mark { fill: rgba(0, 0, 0, 0.35); stroke: #fff; stroke-width: 2.5; }
+.ideditor.lane-studio .lanes-connect-ring.reachable .lanes-connect-mark { stroke: rgb(245, 158, 31); }
+.ideditor.lane-studio .lanes-connect-ring.refused { opacity: 0.35; }
+.ideditor.lane-studio .lanes-connect-ring.refused .lanes-connect-hit { pointer-events: all; cursor: not-allowed; }
+.ideditor.lane-studio .lanes-connect-ring.snapped .lanes-connect-mark { fill: rgb(245, 158, 31); r: 8; }
+.ideditor.lane-studio .lanes-connect-drag { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 5 4; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-connect-tip { position: absolute; z-index: 6; max-width: 320px; padding: 4px 8px; border-radius: 4px; background: var(--bg-color, #fff); color: var(--text-color, #333); border: 1px solid var(--border-color, #ccc); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); font-size: 12px; pointer-events: none; overflow-wrap: anywhere; }
+
+.ideditor.lane-studio .lanes-junction-panel h4 { margin: 10px 0 4px; }
+.ideditor.lane-studio .lanes-junction-links li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; }
+.ideditor.lane-studio .lanes-junction-links li.flagged span { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-junction-remove { flex: 0 0 auto; width: 28px; height: 24px; padding: 0; background: none; color: var(--text-color, #333); }
+.ideditor.lane-studio .lanes-junction-remove .icon { fill: currentColor; }
+.ideditor.lane-studio .lanes-junction-remove:hover { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-section-plan { padding: 6px 10px 10px; }
+.ideditor.lane-studio .lanes-section-relations { margin: 4px 0 8px 18px; list-style: disc; }
+
 /* Lane Studio's pages in the Help pane: lists read like iD's paragraphs */
 .ideditor.lane-studio .help-pane .left-content ul {
     list-style: disc;

@@ -31,7 +31,8 @@ The dead end and merge checks need the roads around, so they run only where the 
 ## Lane graph (the new engine, on the rework branch)
 
 The **Lane graph** rule shows what the new engine's lane graph finds: every lane linked to the next along its road,
-into its neighbours, and across each junction. It is worked out a moment after you stop editing.
+into its neighbours, and across each junction. It is worked out a moment after you stop editing (and after new data
+loads, when Issues is set to show everything).
 
 | Check | What to look at |
 | --- | --- |

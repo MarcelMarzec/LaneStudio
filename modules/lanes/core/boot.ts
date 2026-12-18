@@ -10,6 +10,7 @@ import { uiInitAddPane, uiInitHidePane, uiInitSetSidebarHeader } from '../../ui/
 import { locatorOverlayCredit, locatorOverlayUrl } from '../../../config/id.js';
 import { uiPaneMapKey } from '../ui/pane_key';
 import { uiPaneWhy } from '../ui/pane_why';
+import { uiConnectOnMap } from '../ui/connect_on_map';
 import { uiPlaceOnMap } from '../ui/place_on_map';
 import { uiIntroSetChapters } from '../../ui/intro/intro';
 import { uiPaneHelpAddDocs } from '../../ui/panes/help';
@@ -29,6 +30,7 @@ import { validationLaneGraph } from '../validations/lane_graph';
 import { uiSectionLanes } from '../ui/section_lanes';
 import { laneStudioCrossingSignals, laneStudioPresetFields } from './preset_fields';
 import { laneStudioFieldFilter } from '../ui/field_filter';
+import { uiSectionJunction } from '../ui/section_junction';
 import { uiSectionLookAhead, uiSectionRoundabout } from '../ui/section_road';
 import { laneStudioRoadFields } from '../ui/road_fields';
 import { uiSectionSign } from '../ui/section_sign';
@@ -99,6 +101,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiEntityEditorAddSection(uiSectionStreetFeature);
     uiEntityEditorAddSection(uiSectionRoundabout, { afterFields: true });
     uiEntityEditorAddSection(uiSectionLookAhead, { afterFields: true });
+    uiEntityEditorAddSection(uiSectionJunction, { afterFields: true });
     uiSectionPresetFieldsSetFilter(laneStudioFieldFilter);
     laneStudioRoadFields();
 
@@ -196,6 +199,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     laneEngineOnChecks(ids => context.validator().revalidateRule?.('lane_graph', ids));
     laneEngineCanvas(context);
     uiPlaceOnMap(context);
+    uiConnectOnMap(context);
 
     // the lanes layer, drawn under iD's own data
     context.layers().add([{ id: 'lanes', layer: svgLanes(context.projection, context) }]);

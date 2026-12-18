@@ -359,54 +359,114 @@ impl Engine {
             end(from_way, from_node, from_lane),
             end(to_way, to_node, to_lane),
         );
-        let num = |n: Id| Some(Json::Num(n as f64));
-        let kind = |k: &str| Some(Json::Str(k.to_owned()));
-        match plan {
-            Plan::Already => Json::obj([("kind", kind("already"))]),
-            Plan::Refused(reason) => Json::obj([("kind", kind("refused")), ("reason", kind(reason))]),
-            Plan::Arrows { way, direction, arrows } => Json::obj([
-                ("kind", kind("arrows")),
-                ("way", num(way)),
-                ("direction", kind(direction.as_str())),
-                (
-                    "arrows",
-                    Some(Json::Arr(
-                        arrows
-                            .iter()
-                            .map(|l| Json::Arr(l.iter().map(|v| Json::Str(v.clone())).collect()))
-                            .collect(),
-                    )),
-                ),
-            ]),
-            Plan::Connectivity {
-                relation,
-                from,
-                via_node,
-                via_ways,
-                to,
-                value,
-                ends,
-            } => Json::obj([
-                ("kind", kind("connectivity")),
-                ("relation", relation.map(|r| Json::Num(r as f64))),
-                ("from", num(from)),
-                ("viaNode", via_node.map(|n| Json::Num(n as f64))),
-                (
-                    "viaWays",
-                    Some(Json::Arr(via_ways.iter().map(|&w| Json::Num(w as f64)).collect())),
-                ),
-                ("to", num(to)),
-                ("value", Some(Json::Str(value))),
-                (
-                    "ends",
-                    Some(Json::Arr(
-                        ends.iter()
-                            .map(|(n, next)| Json::Arr(vec![Json::Num(*n as f64), Json::Num(*next as f64)]))
-                            .collect(),
-                    )),
-                ),
-            ]),
+        plan_json(plan)
+    }
+
+    /// What taking away the connection from one lane into another at a junction would write (plan step 3e), as JSON
+    /// the shape of `connectPlan`'s; refused with `not_connected`, `only_turn` or `last_lane` as well
+    #[wasm_bindgen(js_name = disconnectPlan)]
+    pub fn disconnect_plan(
+        &self,
+        from_way: f64,
+        from_node: f64,
+        from_lane: u32,
+        to_way: f64,
+        to_node: f64,
+        to_lane: u32,
+    ) -> String {
+        let regions = Regions::solve(&self.store);
+        let end = |way: f64, node: f64, lane: u32| LaneEnd {
+            way: way as Id,
+            node: node as Id,
+            lane: lane as usize,
+        };
+        plan_json(connect::unplan(
+            &self.store,
+            &regions,
+            &self.weights,
+            end(from_way, from_node, from_lane),
+            end(to_way, to_node, to_lane),
+        ))
+    }
+
+    /// The junction a node is in, for the lane connector (plan step 3e), as JSON, or `null`: `{nodes, arms: [{way,
+    /// node, forward, shared, out}], laneEnds: [{arm, lane, leaving, point}], connectors: [{from: [arm, lane], to: [arm,
+    /// lane], guessed, flagged, line}], refused: [[approach arm, exit arm, reason]]}`, points as `[lon, lat]`
+    #[wasm_bindgen(js_name = junctionAt)]
+    pub fn junction_at(&self, node: f64) -> String {
+        let regions = Regions::solve(&self.store);
+        let Some(nodes) = regions.of(node as Id) else {
+            return "null".to_owned();
+        };
+        let Some(j) = movements::solve_one(&self.store, nodes, &self.weights, None) else {
+            return "null".to_owned();
+        };
+        let Some(g) = junctions::geometry(&self.store, &j, self.roads.profile()) else {
+            return "null".to_owned();
+        };
+        let num = |n: f64| Some(Json::Num(n));
+        let point = |p: (f64, f64)| Json::Arr(vec![Json::Num(p.0), Json::Num(p.1)]);
+        let pair = |p: (usize, usize)| Some(Json::Arr(vec![Json::Num(p.0 as f64), Json::Num(p.1 as f64)]));
+        let arms = j
+            .arms
+            .iter()
+            .map(|a| {
+                Json::obj([
+                    ("way", num(a.way as f64)),
+                    ("node", num(a.node as f64)),
+                    ("forward", Some(Json::Bool(a.forward))),
+                    ("shared", Some(Json::Bool(a.shared))),
+                    ("out", num(a.out)),
+                ])
+            })
+            .collect();
+        let ends = g
+            .lane_ends
+            .iter()
+            .map(|e| {
+                Json::obj([
+                    ("arm", num(e.arm as f64)),
+                    ("lane", num(e.lane as f64)),
+                    ("leaving", Some(Json::Bool(e.leaving))),
+                    ("point", Some(point(e.point))),
+                ])
+            })
+            .collect();
+        let connectors = g
+            .connectors
+            .iter()
+            .map(|c| {
+                Json::obj([
+                    ("from", pair(c.from)),
+                    ("to", pair(c.to)),
+                    ("guessed", Some(Json::Bool(c.guessed))),
+                    ("flagged", Some(Json::Bool(c.flagged))),
+                    ("line", Some(Json::Arr(c.line.iter().map(|&p| point(p)).collect()))),
+                ])
+            })
+            .collect();
+        let mut refused = vec![];
+        for approach in &j.approaches {
+            for e in 0..j.arms.len() {
+                if let Some(reason) = connect::refusal(&j, approach.arm, e) {
+                    refused.push(Json::Arr(vec![
+                        Json::Num(approach.arm as f64),
+                        Json::Num(e as f64),
+                        Json::Str(reason.to_owned()),
+                    ]));
+                }
+            }
         }
+        Json::obj([
+            (
+                "nodes",
+                Some(Json::Arr(j.nodes.iter().map(|&n| Json::Num(n as f64)).collect())),
+            ),
+            ("arms", Some(Json::Arr(arms))),
+            ("laneEnds", Some(Json::Arr(ends))),
+            ("connectors", Some(Json::Arr(connectors))),
+            ("refused", Some(Json::Arr(refused))),
+        ])
         .to_string()
     }
 
@@ -703,4 +763,57 @@ pub fn profile_lane_widths_json(country: &str) -> String {
         None => "null".to_owned(),
         Some(p) => Json::Obj(p.lane_widths.into_iter().map(|(h, w)| (h, Json::Num(w))).collect()).to_string(),
     }
+}
+
+/// A connect or disconnect plan as the worker hands it on (`ConnectPlan` in engine/protocol.ts)
+fn plan_json(plan: Plan) -> String {
+    let num = |n: Id| Some(Json::Num(n as f64));
+    let kind = |k: &str| Some(Json::Str(k.to_owned()));
+    match plan {
+        Plan::Already => Json::obj([("kind", kind("already"))]),
+        Plan::Refused(reason) => Json::obj([("kind", kind("refused")), ("reason", kind(reason))]),
+        Plan::Arrows { way, direction, arrows } => Json::obj([
+            ("kind", kind("arrows")),
+            ("way", num(way)),
+            ("direction", kind(direction.as_str())),
+            (
+                "arrows",
+                Some(Json::Arr(
+                    arrows
+                        .iter()
+                        .map(|l| Json::Arr(l.iter().map(|v| Json::Str(v.clone())).collect()))
+                        .collect(),
+                )),
+            ),
+        ]),
+        Plan::Connectivity {
+            relation,
+            from,
+            via_node,
+            via_ways,
+            to,
+            value,
+            ends,
+        } => Json::obj([
+            ("kind", kind("connectivity")),
+            ("relation", relation.map(|r| Json::Num(r as f64))),
+            ("from", num(from)),
+            ("viaNode", via_node.map(|n| Json::Num(n as f64))),
+            (
+                "viaWays",
+                Some(Json::Arr(via_ways.iter().map(|&w| Json::Num(w as f64)).collect())),
+            ),
+            ("to", num(to)),
+            ("value", Some(Json::Str(value))),
+            (
+                "ends",
+                Some(Json::Arr(
+                    ends.iter()
+                        .map(|(n, next)| Json::Arr(vec![Json::Num(*n as f64), Json::Num(*next as f64)]))
+                        .collect(),
+                )),
+            ),
+        ]),
+    }
+    .to_string()
 }

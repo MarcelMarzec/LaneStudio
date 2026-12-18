@@ -10,6 +10,7 @@ import {
 } from '../engine/canvas';
 import type { PickedLane } from '../engine/gpu';
 import type { LaneReason } from '../engine/protocol';
+import { connectOnMapEnabled, enableConnectOnMap } from './connect_on_map';
 import { enablePlaceOnMap, placeOnMapEnabled } from './place_on_map';
 
 type Div = d3.Selection<HTMLDivElement>;
@@ -44,7 +45,8 @@ function uiSectionWhyEngine(context: iD.Context, redraw: () => void) {
         { id: 'lanes', on: () => laneEngineCanvasStats().layer === 'lanes', set: on => laneEngineLanes(on) },
         { id: 'shade', on: laneEngineShading, set: on => laneEngineShade(on) },
         { id: 'compare', on: laneEngineComparing, set: on => laneEngineCompare(on) },
-        { id: 'place', on: placeOnMapEnabled, set: on => enablePlaceOnMap(on) }
+        { id: 'place', on: placeOnMapEnabled, set: on => enablePlaceOnMap(on) },
+        { id: 'connect', on: connectOnMapEnabled, set: on => enableConnectOnMap(on) }
     ];
 
     function render(selection: Div) {
@@ -60,6 +62,7 @@ function uiSectionWhyEngine(context: iD.Context, redraw: () => void) {
                     redraw();
                     // (the placement handle follows the lane layer)
                     enablePlaceOnMap(placeOnMapEnabled());
+                    enableConnectOnMap(connectOnMapEnabled());
                 });
             label.append('span').text(t(`_lanes.why.options.${option.id}`));
         }

@@ -34,5 +34,13 @@ The Why pane (the **?** button) tries out the new engine:
 - **Place the way on the map**: with a road selected, a rail across it with a tick at every lane edge and middle the
   way line can be on ([`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement)); drag the handle, click a
   tick, or use the arrow keys, Home and End; Delete takes the tag off. It writes the same tags as Position of the way.
+- **Connect lanes on the map**: with a junction node selected (zoom 17 and closer), a filled node at each lane's stop
+  line and a ring at each lane leaving the junction. Drag a node to a ring: rings it can't reach are dimmed and say why
+  (a U-turn, a banned turn, no road leading there), and the tooltip says what the drop writes before it is written:
+  the lane's arrow ([`turn:lanes`](https://wiki.openstreetmap.org/wiki/Key:turn)) when that says it, otherwise a
+  [`type=connectivity`](https://wiki.openstreetmap.org/wiki/Relation:connectivity) relation. Click a connection and
+  press Delete to take it away; click a node to see only its connections. One undo takes each back. The node's
+  **Lane connections** section lists every connection in words, each with a bin, and **Reset to the tags** deletes
+  the connectivity relations through the junction.
 
 On the OpenStreetMap wiki: [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed), [Key:minspeed](https://wiki.openstreetmap.org/wiki/Key:minspeed).

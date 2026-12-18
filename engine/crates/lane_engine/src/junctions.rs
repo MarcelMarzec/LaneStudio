@@ -98,6 +98,18 @@ pub struct Geometry {
     /// each approach's arm and its stop line, from its left end to its right, driving in
     pub stop_lines: Vec<(usize, [(f64, f64); 2])>,
     pub connectors: Vec<Connector>,
+    /// where each lane meets the junction, at its mouth: every approach lane (`leaving` false) and exit lane, by its
+    /// arm and its place from the left (driving in, or out), for the lane connector's nodes and rings
+    pub lane_ends: Vec<LanePoint>,
+}
+
+/// A lane's end at a junction's edge ([`Geometry::lane_ends`])
+#[derive(Clone, Debug, PartialEq)]
+pub struct LanePoint {
+    pub arm: usize,
+    pub lane: usize,
+    pub leaving: bool,
+    pub point: (f64, f64),
 }
 
 /// An arm in metres: its node, its direction out, its half width, its path, and its lanes across
@@ -320,7 +332,25 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
             });
         }
     }
+    let mut lane_ends = vec![];
+    for (a, arm) in junction.arms.iter().enumerate() {
+        let (p, l) = (ends[a].2, left(ends[a].3));
+        let slots = (0..arm.approach.len())
+            .map(|i| (i, false, Slot::Arriving(i)))
+            .chain((0..arm.exit_lanes).map(|j| (j, true, Slot::Leaving(j))));
+        for (lane, leaving, slot) in slots {
+            if let Some(o) = shapes[a].offset(slot) {
+                lane_ends.push(LanePoint {
+                    arm: a,
+                    lane,
+                    leaving,
+                    point: to_ll(add(p, mul(l, o))),
+                });
+            }
+        }
+    }
     Some(Geometry {
+        lane_ends,
         mouths,
         surface: surface
             .into_iter()
@@ -827,6 +857,32 @@ mod tests {
                 along.abs() < 0.01 && (length(sub(b, a)) - 3.0).abs() < 0.01,
                 "{a:?} {b:?}"
             );
+        }
+    }
+
+    #[test]
+    fn every_lane_has_an_end_at_its_mouth_where_its_connectors_start() {
+        let store = crossroads();
+        let regions = Regions::solve(&store);
+        let junction = solve(&store, &regions, &Weights::default()).remove(0);
+        let g = geometry(&store, &junction, None).unwrap();
+        // four two-lane roads: a lane in and a lane out each, 7 m out and half a lane off the way line
+        assert_eq!(g.lane_ends.len(), 8);
+        for e in &g.lane_ends {
+            let p = metres(e.point);
+            assert!((length(p) - (49.0f64 + 2.25).sqrt()).abs() < 0.01, "{e:?}");
+        }
+        for c in &g.connectors {
+            let end = |arm, lane, leaving| {
+                g.lane_ends
+                    .iter()
+                    .find(|e| e.arm == arm && e.lane == lane && e.leaving == leaving)
+                    .map(|e| metres(e.point))
+                    .unwrap()
+            };
+            let (first, last) = (metres(c.line[0]), metres(*c.line.last().unwrap()));
+            assert!(length(sub(first, end(c.from.0, c.from.1, false))) < 0.5, "{:?}", c.from);
+            assert!(length(sub(last, end(c.to.0, c.to.1, true))) < 0.5, "{:?}", c.to);
         }
     }
 

@@ -1,0 +1,441 @@
+import { t } from '../../core/localizer';
+import type { WayId } from '../../osm';
+import type { osmWay } from '../../osm/way';
+import { utilDisplayLabel } from '../../util/utilDisplayLabel';
+import { actionConnectPlan } from '../actions/connect_on_model';
+import { laneEngineConnectPlan, laneEngineDisconnectPlan, laneEngineJunctionAt } from '../engine/bridge';
+import { laneEngineCanvasStats } from '../engine/canvas';
+import type { ConnectPlan, JunctionHandles, LaneEnd } from '../engine/protocol';
+
+type Vec = [number, number];
+type End = JunctionHandles['laneEnds'][number];
+type Connector = JunctionHandles['connectors'][number];
+
+const NAMESPACE = 'lanes-connect';
+const SVG = 'http://www.w3.org/2000/svg';
+/** how near (in pixels) the pointer must come to a ring to snap to it */
+const SNAP_PX = 40;
+/** a touch held this long starts a drag, so a quick swipe still pans */
+const LONG_PRESS_MS = 350;
+/** hit targets: 44 px across at every zoom */
+const HIT_RADIUS = 22;
+
+let enabled = true;
+let redraw: (() => void) | null = null;
+
+/** Connect on the map: the lane connector's nodes and rings at the selected junction, while the new engine draws lanes */
+export const connectOnMapEnabled = () => enabled;
+
+export function enableConnectOnMap(on: boolean) {
+    enabled = on;
+    redraw?.();
+}
+
+/** the engine's lane end for a node or ring: its way, the junction node the way reaches, its place from the left */
+export function laneEndOf(junction: JunctionHandles, end: { arm: number; lane: number }): LaneEnd {
+    const arm = junction.arms[end.arm];
+    return { way: arm.way, node: arm.node, lane: end.lane };
+}
+
+/** the exits an approach can't lead into, and why, by exit arm */
+export function refusalsFrom(junction: JunctionHandles, arm: number): Map<number, string> {
+    return new Map(junction.refused.filter(r => r[0] === arm).map(r => [r[1], r[2]]));
+}
+
+/**
+ * What a plan writes, in a line for the tooltip and the screen reader: the arrows (`turn:lanes…=`), the connectivity
+ * relation's value, nothing, or why it can't be done
+ */
+export function describePlan(graph: iD.Graph, plan: ConnectPlan | null): string {
+    if (!plan) return t('_lanes.connect_map.no_engine');
+    if (plan.kind === 'already') return t('_lanes.connect_map.already');
+    if (plan.kind === 'refused') return t(`_lanes.connect_map.refused.${plan.reason}`);
+    if (plan.kind === 'arrows') {
+        const way = graph.hasEntity(`w${plan.way}` as WayId) as osmWay | undefined;
+        const key = plan.direction === 'both_ways' ? 'turn:lanes:both_ways'
+            : way?.isOneWay() ? 'turn:lanes' : `turn:lanes:${plan.direction}`;
+        return t('_lanes.connect_map.writes', { tag: `${key}=${plan.arrows.map(a => a.join(';')).join('|')}` });
+    }
+    if (plan.relation !== undefined && plan.value === '') return t('_lanes.connect_map.deletes_relation');
+    return t(plan.relation !== undefined ? '_lanes.connect_map.changes_relation' : '_lanes.connect_map.adds_relation',
+        { tag: `connectivity=${plan.value}` });
+}
+
+/**
+ * Connect on the map (plan step 3e): the lane connector of city-building games, at the junction selected while the
+ * new engine draws its lanes. A filled node sits at each approach lane's stop line and a ring at each exit lane's start,
+ * on the junction region's edge; drag a node to a ring (or Tab to a node, Enter, the arrow keys and Enter again) and
+ * the tooltip says what the drop will write before it is written through `actionConnectPlan`, as one undo. Rings it
+ * can't reach are dimmed with why. Click a connection and press Delete to take it away; click a node to see only its
+ * connections. Touch: a long press on a node starts the drag.
+ */
+export function uiConnectOnMap(context: iD.Context) {
+    let svg: SVGSVGElement | null = null;
+    let tip: HTMLDivElement | null = null;
+    let junction: JunctionHandles | null = null;
+    let junctionNode: string | null = null;
+    let asked = 0;
+    /** the approach node whose connections alone are shown, and the connection picked to delete */
+    let only: string | null = null;
+    let picked: number | null = null;
+    /** the node or connection to focus after the next draw (a keyboard edit redraws everything) */
+    let focusKey: string | null = null;
+    let dragging = false;
+
+    const selectedNode = (): string | null => {
+        const ids = context.selectedIDs();
+        return ids.length === 1 && ids[0].startsWith('n') ? ids[0] : null;
+    };
+    const shown = () => enabled && laneEngineCanvasStats().layer === 'lanes' && context.map().zoom() >= 17;
+    const roadName = (way: number) => {
+        const entity = context.hasEntity(`w${way}` as WayId);
+        return entity ? utilDisplayLabel(entity, context.graph()) || t('_lanes.connect_map.unnamed') : `w${way}`;
+    };
+    const endKey = (e: { arm: number; lane: number; leaving: boolean }) => `${e.leaving ? 'x' : 'a'}${e.arm}-${e.lane}`;
+    const endLabel = (e: End) => t(e.leaving ? '_lanes.connect_map.ring_label' : '_lanes.connect_map.node_label',
+        { n: e.lane + 1, road: roadName(junction!.arms[e.arm].way) });
+
+    /** asks the engine for the selected node's junction (after any batch the change queued has gone) */
+    function refresh() {
+        const node = shown() ? selectedNode() : null;
+        if (node !== junctionNode) {
+            only = null;
+            picked = null;
+        }
+        junctionNode = node;
+        if (!node) {
+            junction = null;
+            draw();
+            return;
+        }
+        const id = ++asked;
+        setTimeout(() => {
+            if (id !== asked) return;
+            laneEngineJunctionAt(node).then(answer => {
+                if (id !== asked) return;
+                junction = answer;
+                draw();
+            });
+        }, 0);
+    }
+
+    function hideTip() {
+        tip?.remove();
+        tip = null;
+    }
+
+    function showTip(at: Vec, text: string) {
+        const map = context.container().select<HTMLElement>('.main-map').node();
+        if (!map) return;
+        if (!tip || tip.parentNode !== map) {
+            tip?.remove();
+            tip = document.createElement('div');
+            tip.className = 'lanes-connect-tip';
+            tip.setAttribute('role', 'status');
+            map.appendChild(tip);
+        }
+        tip.textContent = text;
+        tip.style.left = `${at[0] + 14}px`;
+        tip.style.top = `${at[1] + 14}px`;
+    }
+
+    function flash(text: string) {
+        (context.ui() as any).flash.iconName('#iD-icon-no').label(() => text)();
+    }
+
+    async function connect(from: End, to: End) {
+        const j = junction;
+        if (!j) return;
+        const plan = await laneEngineConnectPlan(laneEndOf(j, from), laneEndOf(j, to));
+        const action = plan && actionConnectPlan(plan);
+        if (!action) {
+            if (plan?.kind !== 'already') flash(describePlan(context.graph(), plan));
+            return;
+        }
+        focusKey = endKey(from);
+        context.perform(action, t('_lanes.connect_map.annotation'));
+    }
+
+    async function disconnect(c: Connector) {
+        const j = junction;
+        if (!j) return;
+        const from = { arm: c.from[0], lane: c.from[1] };
+        const to = { arm: c.to[0], lane: c.to[1] };
+        const plan = await laneEngineDisconnectPlan(laneEndOf(j, from), laneEndOf(j, to));
+        const action = plan && actionConnectPlan(plan);
+        if (!action) {
+            flash(describePlan(context.graph(), plan));
+            return;
+        }
+        picked = null;
+        context.perform(action, t('_lanes.connect_map.annotation_remove'));
+    }
+
+    function draw() {
+        if (shown() && selectedNode() !== junctionNode) {
+            refresh();
+            return;
+        }
+        const map = context.container().select<HTMLElement>('.main-map').node();
+        const j = shown() && junctionNode === selectedNode() ? junction : null;
+        if (!map || !j || dragging) {
+            if (!j) {
+                svg?.remove();
+                svg = null;
+                hideTip();
+            }
+            return;
+        }
+        if (!svg || svg.parentNode !== map) {
+            svg?.remove();
+            svg = document.createElementNS(SVG, 'svg');
+            svg.setAttribute('class', 'lanes-connect-overlay');
+            map.appendChild(svg);
+        }
+        svg.replaceChildren();
+        const overlay = svg;
+        const project = (p: Vec) => context.projection(p) as Vec;
+        const ends = j.laneEnds.map(e => ({ ...e, at: project(e.point) }));
+        const centre: Vec = ends.length
+            ? [ends.reduce((s, e) => s + e.at[0], 0) / ends.length, ends.reduce((s, e) => s + e.at[1], 0) / ends.length]
+            : [0, 0];
+        const el = <K extends keyof SVGElementTagNameMap>(name: K, cls: string, parent: Element = overlay) => {
+            const e = document.createElementNS(SVG, name);
+            e.setAttribute('class', cls);
+            parent.appendChild(e);
+            return e;
+        };
+        const curve = (a: Vec, b: Vec) => {
+            const c: Vec = [a[0] + (centre[0] - a[0]) * 0.6, a[1] + (centre[1] - a[1]) * 0.6];
+            return `M${a[0]},${a[1]}Q${c[0]},${c[1]} ${b[0]},${b[1]}`;
+        };
+
+        // the connections: each a ribbon, dashed where guessed, red where it folds and is drawn straight
+        const connections = el('g', 'lanes-connect-links');
+        j.connectors.forEach((c, i) => {
+            const from = `a${c.from[0]}-${c.from[1]}`;
+            const group = el('g', `lanes-connect-link${c.guessed ? ' guessed' : ''}${c.flagged ? ' flagged' : ''}`
+                + `${only && only !== from ? ' faded' : ''}${picked === i ? ' picked' : ''}`, connections);
+            const d = c.line.map((p, k) => `${k ? 'L' : 'M'}${project(p).join(',')}`).join('');
+            el('path', 'lanes-connect-link-line', group).setAttribute('d', d);
+            const hit = el('path', 'lanes-connect-link-hit', group);
+            hit.setAttribute('d', d);
+            hit.setAttribute('tabindex', '0');
+            hit.setAttribute('role', 'button');
+            const label = t('_lanes.connect_map.link_label', {
+                from: c.from[1] + 1, fromRoad: roadName(j.arms[c.from[0]].way),
+                to: c.to[1] + 1, toRoad: roadName(j.arms[c.to[0]].way)
+            });
+            hit.setAttribute('aria-label', label);
+            el('title', '', hit).textContent = `${label}. ${t('_lanes.connect_map.link_hint')}`;
+            hit.addEventListener('click', event => {
+                event.stopPropagation();
+                picked = picked === i ? null : i;
+                focusKey = `l${i}`;
+                draw();
+            });
+            hit.addEventListener('keydown', event => {
+                if (event.key === 'Delete' || event.key === 'Backspace') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    disconnect(c);
+                } else if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    picked = picked === i ? null : i;
+                    focusKey = `l${i}`;
+                    draw();
+                }
+            });
+            hit.dataset.key = `l${i}`;
+        });
+
+        // the rings first (beneath), then the nodes
+        const rings = el('g', 'lanes-connect-rings');
+        const nodes = el('g', 'lanes-connect-nodes');
+        const ringEls = new Map<string, SVGGElement>();
+        for (const e of ends.filter(e => e.leaving)) {
+            const group = el('g', 'lanes-connect-ring', rings);
+            group.dataset.key = endKey(e);
+            el('circle', 'lanes-connect-hit', group).setAttribute('r', String(HIT_RADIUS));
+            el('circle', 'lanes-connect-mark', group).setAttribute('r', '6');
+            group.setAttribute('transform', `translate(${e.at[0]},${e.at[1]})`);
+            el('title', '', group).textContent = endLabel(e);
+            ringEls.set(endKey(e), group);
+        }
+
+        ends.filter(e => !e.leaving).forEach(from => {
+            const key = endKey(from);
+            const group = el('g', `lanes-connect-node${only === key ? ' only' : ''}`, nodes);
+            group.dataset.key = key;
+            el('circle', 'lanes-connect-hit', group).setAttribute('r', String(HIT_RADIUS));
+            el('circle', 'lanes-connect-mark', group).setAttribute('r', '6');
+            group.setAttribute('transform', `translate(${from.at[0]},${from.at[1]})`);
+            group.setAttribute('tabindex', '0');
+            group.setAttribute('role', 'button');
+            group.setAttribute('aria-label', `${endLabel(from)}. ${t('_lanes.connect_map.node_hint')}`);
+            el('title', '', group).textContent = `${endLabel(from)}. ${t('_lanes.connect_map.node_hint')}`;
+
+            const refusals = refusalsFrom(j, from.arm);
+            const targets = ends.filter(e => e.leaving);
+            const reachable = targets.filter(e => !refusals.has(e.arm));
+            /** dims the rings this node can't reach, each saying why; or clears them */
+            const markRings = (on: boolean) => {
+                for (const e of targets) {
+                    const ring = ringEls.get(endKey(e))!;
+                    const reason = refusals.get(e.arm);
+                    ring.classList.toggle('refused', on && !!reason);
+                    ring.classList.toggle('reachable', on && !reason);
+                    ring.classList.remove('snapped');
+                    ring.querySelector('title')!.textContent = on && reason
+                        ? `${endLabel(e)}: ${t(`_lanes.connect_map.refused.${reason}`)}` : endLabel(e);
+                }
+            };
+            // what dropping on a ring writes, asked once per ring while the drag lasts
+            const plans = new Map<string, Promise<ConnectPlan | null>>();
+            const planFor = (to: End) => {
+                const k = endKey(to);
+                if (!plans.has(k)) plans.set(k, laneEngineConnectPlan(laneEndOf(j, from), laneEndOf(j, to)));
+                return plans.get(k)!;
+            };
+            let target: (typeof ends)[number] | null = null;
+            const snapTo = (to: (typeof ends)[number] | null, tipAt: Vec) => {
+                for (const ring of ringEls.values()) ring.classList.remove('snapped');
+                target = to;
+                if (!to) {
+                    showTip(tipAt, t('_lanes.connect_map.drag_hint'));
+                    return;
+                }
+                ringEls.get(endKey(to))!.classList.add('snapped');
+                const asking = to;
+                planFor(to).then(plan => {
+                    if (target === asking) showTip(tipAt, `${endLabel(to)}: ${describePlan(context.graph(), plan)}`);
+                });
+            };
+
+            // dragging: the curve follows the pointer and snaps to the nearest ring it can reach
+            group.addEventListener('pointerdown', down => {
+                if (down.button !== 0) return;
+                down.stopPropagation();
+                const box = overlay.getBoundingClientRect();
+                const touch = down.pointerType === 'touch';
+                let started = false;
+                let line: SVGPathElement | null = null;
+                const start = () => {
+                    started = true;
+                    dragging = true;
+                    group.setPointerCapture(down.pointerId);
+                    markRings(true);
+                    line = el('path', 'lanes-connect-drag');
+                };
+                const timer = touch ? setTimeout(start, LONG_PRESS_MS) : null;
+                if (!touch) {
+                    down.preventDefault();
+                    start();
+                }
+                const move = (event: PointerEvent) => {
+                    const at: Vec = [event.clientX - box.left, event.clientY - box.top];
+                    if (!started) {
+                        if (Math.hypot(at[0] - from.at[0], at[1] - from.at[1]) > 8 && timer) clearTimeout(timer);
+                        return;
+                    }
+                    let best: (typeof ends)[number] | null = null;
+                    for (const e of reachable) {
+                        const d = Math.hypot(e.at[0] - at[0], e.at[1] - at[1]);
+                        if (d < SNAP_PX && (!best || d < Math.hypot(best.at[0] - at[0], best.at[1] - at[1]))) best = e;
+                    }
+                    line?.setAttribute('d', curve(from.at, best ? best.at : at));
+                    if (best !== target) snapTo(best, at);
+                    else if (tip) {
+                        tip.style.left = `${at[0] + 14}px`;
+                        tip.style.top = `${at[1] + 14}px`;
+                    }
+                };
+                const up = () => {
+                    if (timer) clearTimeout(timer);
+                    group.removeEventListener('pointermove', move);
+                    group.removeEventListener('pointerup', up);
+                    group.removeEventListener('pointercancel', cancel);
+                    if (!started) return;
+                    dragging = false;
+                    hideTip();
+                    line?.remove();
+                    markRings(false);
+                    const to = target;
+                    target = null;
+                    if (to) {
+                        connect(from, to);
+                    } else if (!touch) {
+                        // a click without a drag: show only this node's connections (again: all of them)
+                        only = only === key ? null : key;
+                        focusKey = key;
+                        draw();
+                    }
+                };
+                const cancel = () => {
+                    target = null;
+                    up();
+                };
+                group.addEventListener('pointermove', move);
+                group.addEventListener('pointerup', up);
+                group.addEventListener('pointercancel', cancel);
+            });
+
+            // the keyboard: Enter starts, the arrow keys step through the rings it can reach, Enter connects, Esc stops
+            let stepping = -1;
+            group.addEventListener('keydown', event => {
+                const step = (by: number) => {
+                    if (!reachable.length) return;
+                    stepping = (stepping + by + reachable.length) % reachable.length;
+                    const to = reachable[stepping];
+                    snapTo(to, to.at);
+                };
+                if (stepping < 0 && (event.key === 'Enter' || event.key === ' ')) {
+                    markRings(true);
+                    if (!reachable.length) {
+                        flash(t('_lanes.connect_map.nowhere'));
+                        markRings(false);
+                    } else {
+                        step(1);
+                    }
+                } else if (stepping >= 0 && ['ArrowRight', 'ArrowDown'].includes(event.key)) {
+                    step(1);
+                } else if (stepping >= 0 && ['ArrowLeft', 'ArrowUp'].includes(event.key)) {
+                    step(-1);
+                } else if (stepping >= 0 && event.key === 'Enter') {
+                    const to = reachable[stepping];
+                    stepping = -1;
+                    markRings(false);
+                    hideTip();
+                    connect(from, to);
+                } else if (stepping >= 0 && event.key === 'Escape') {
+                    stepping = -1;
+                    markRings(false);
+                    hideTip();
+                } else {
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+            });
+            group.addEventListener('blur', () => {
+                if (stepping >= 0 && !dragging) {
+                    stepping = -1;
+                    markRings(false);
+                    hideTip();
+                }
+            });
+        });
+
+        if (focusKey) {
+            const next = overlay.querySelector<SVGElement>(`[data-key="${focusKey}"]`);
+            focusKey = null;
+            next?.focus();
+        }
+    }
+
+    context.map().on(`drawn.${NAMESPACE}`, draw).on(`move.${NAMESPACE}`, draw);
+    context.on(`enter.${NAMESPACE}`, refresh);
+    context.history().on(`change.${NAMESPACE}`, refresh);
+    redraw = refresh;
+}

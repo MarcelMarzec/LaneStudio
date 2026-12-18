@@ -4,8 +4,10 @@ import { prefs } from '../../core/preferences';
 import { modeSelect } from '../../modes/select';
 import type { osmWay } from '../../osm/way';
 import { utilHighlightEntities } from '../../util';
+import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionChangeLanes } from '../actions/change_lanes';
 import { actionCopyLanes, canCopyLanes } from '../actions/copy_lanes';
+import { actionSectionRoundabout, roundaboutRing, sectionRoundaboutPlan, type SectionAt } from '../actions/section_roundabout';
 import { laneDriveSide } from '../core/drive_side';
 import { laneState } from '../core/lane_state';
 import { laneCorridor } from '../osm/corridor';
@@ -14,7 +16,7 @@ import {
     laneKindOf, laneValue, parseLanes, setLaneValue, toggleTurn,
     type LaneDirection, type LaneModel, type LaneRef
 } from '../model';
-import { fieldNote, fieldShell, laneArrowIcon, type FieldChrome } from './lane_fields';
+import { choiceButtons, fieldNote, fieldShell, laneArrowIcon, type FieldChrome } from './lane_fields';
 import { roadSection } from './road_sections';
 import { tooltip } from './section_lanes';
 
@@ -70,8 +72,56 @@ export function uiSectionRoundabout(context: iD.Context) {
                     found < turboRestrictionCount ? 'lanes-suggestion' : '');
             }
             fieldNote(box, t('_lanes.roundabout.spiral'));
+            renderSectioning(context, box, road);
         }
     });
+}
+
+/** where Section roundabout splits, as last chosen */
+let sectionAt: SectionAt = 'arms';
+
+/**
+ * Section roundabout (plan step 3e): where to split (each arm, exits only, or only where the ring is split already),
+ * what each relation through the ring becomes, shown before anything changes, and the button that does it in one undo
+ */
+function renderSectioning(context: iD.Context, box: Div, road: osmWay) {
+    const graph = context.graph();
+    const { field, wrap: choices } = fieldShell(box, { id: 'section-roundabout', label: t('_lanes.roundabout.section_label'), info: 'section_roundabout' });
+    // (the choices in the field's row, what it will do in a column under it)
+    const wrap = field.append('div').attr('class', 'lanes-section-plan') as unknown as Div;
+    choiceButtons<SectionAt>(choices, (['arms', 'exits', 'lanes'] as const).map(value => ({ value, label: t(`_lanes.roundabout.section_at.${value}`) })),
+        sectionAt, value => {
+            sectionAt = value;
+            context.enter(modeSelect(context, [road.id]));
+        });
+    const plan = sectionRoundaboutPlan(graph, road.id, sectionAt);
+    if (!plan || plan.sections.length <= plan.ring.length) {
+        fieldNote(wrap, t('_lanes.roundabout.section_none'));
+        return;
+    }
+    fieldNote(wrap, t('_lanes.roundabout.section_summary', {
+        sections: plan.sections.length, at: t(`_lanes.roundabout.section_where.${sectionAt}`), now: plan.ring.length
+    }));
+    if (plan.relations.length) {
+        const list = wrap.append('ul').attr('class', 'lanes-section-relations');
+        for (const change of plan.relations) {
+            const relation = graph.hasEntity(change.id);
+            const name = (relation && utilDisplayLabel(relation, graph)) || change.type || change.id;
+            list.append('li').attr('class', `lanes-section-${change.change}`).text(t('_lanes.roundabout.section_relation', {
+                name, change: t(`_lanes.roundabout.section_change.${change.change}`, { sections: change.sections.join(', ') })
+            }));
+        }
+    }
+    wrap.append('div').attr('class', 'lane-buttons').append('button')
+        .attr('type', 'button')
+        .attr('class', 'button-secondary')
+        .text(t('_lanes.roundabout.section_it'))
+        .on('click', () => {
+            context.perform(actionSectionRoundabout(road.id, sectionAt), t('_lanes.annotation.section_roundabout'));
+            // then lanes: the first section, ready to tag
+            const ring = roundaboutRing(context.graph(), road.id);
+            context.enter(modeSelect(context, [ring?.[0]?.id ?? road.id]));
+        });
 }
 
 
