@@ -89,6 +89,15 @@ scope.onmessage = event => {
             if (layer) sendTiles(engine, request.keys);
             return;
         }
+        if (request.kind === 'time') {
+            engine.setTime(request.at);
+            const dirty = engine.takeDirty();
+            engine.updateTiles(dirty);
+            engine.updateRoads(dirty);
+            const changedLanes = engine.takeLaneTiles();
+            if (layer === 'lanes') sendTiles(engine, changedLanes);
+            return;
+        }
         if (request.kind === 'rules') {
             scope.postMessage({ kind: 'rules', id: request.id, rules: JSON.parse(regionRules(request.country)) });
             return;

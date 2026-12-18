@@ -9,6 +9,7 @@
  * junctions' turn restrictions and connectivity. Once changes stop for a moment, the lane graph's checks are asked
  * for (step 3d), for the Lane graph rule in Issues (validations/lane_graph.ts).
  */
+import { utilStringQs } from '../../util';
 import type { coreContext } from '../../core/context';
 import type { coreDifference } from '../../core/difference';
 import type { coreGraph } from '../../core/graph';
@@ -116,6 +117,23 @@ export function laneEngineWayEdges(way: string): Promise<WayEdges | null> {
 
 type RulesAnswer = (rules: RegionRules | null) => void;
 const askedRules = new Map<number, RulesAnswer>();
+
+/** A time as the engine reads it: `YYYY-MM-DDTHH:MM`, in the page's local time */
+export function localTime(date: Date): string {
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** `engine_time=YYYY-MM-DDTHH:MM` in the address, for showing the map at another time */
+function engineTimeFromAddress(): string | undefined {
+    const at = utilStringQs(window.location.hash).engine_time;
+    return typeof at === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at) ? at : undefined;
+}
+
+/** Shows the map's conditional values (bus lanes by the hour…) as at a time; empty for their base tags (plan step 5e) */
+export function laneEngineSetTime(at: string) {
+    connection?.send({ kind: 'time', at });
+}
 
 /** A country's region profile as the engine reads it (null without the engine); a country with none gets the world's */
 export function laneEngineRegionRules(country: string): Promise<RegionRules | null> {
@@ -235,6 +253,8 @@ export function laneEngine(context: coreContext) {
     const sent = new Map<number, { time: number; edit: boolean }>();
     let lastEdit = { seq: 0, time: 0 };
     connection = { send: request => worker.postMessage(request), onTiles: null };
+    // the map shows conditional values as they are now (or at `engine_time` in the address), in the page's local time
+    laneEngineSetTime(engineTimeFromAddress() ?? localTime(new Date()));
     // the lane graph's checks, asked for once changes have stopped coming for a moment
     let checksTimer: ReturnType<typeof setTimeout> | null = null;
     const askForChecks = () => {

@@ -443,6 +443,53 @@ pub struct Look {
 }
 
 /// A lane's [`Look`]
+/// A lane as it is at a time (plan step 5e): each `<mode>:lanes:conditional` slot of its direction (or of a one-way
+/// road's plain key) whose rule matches then replaces the lane's `<mode>:lanes` value, as a conditional beats its base.
+/// With no time, the lane as its base tags say.
+pub fn lane_at(
+    lane: &Lane,
+    tags: &Tags,
+    direction: Direction,
+    index: usize,
+    oneway: bool,
+    at: Option<chrono::NaiveDateTime>,
+) -> Lane {
+    let mut out = lane.clone();
+    let Some(at) = at else { return out };
+    let side = match direction {
+        Direction::Forward => ":lanes:forward:conditional",
+        Direction::Backward => ":lanes:backward:conditional",
+        Direction::BothWays => ":lanes:both_ways:conditional",
+    };
+    for (key, value) in tags.iter() {
+        let base = key.strip_suffix(side).or_else(|| {
+            if oneway {
+                key.strip_suffix(":lanes:conditional")
+            } else {
+                None
+            }
+        });
+        let Some(base) = base else { continue };
+        let slots = crate::tags::lists::split_lanes(value);
+        let Some(slot) = slots.get(index).map(|s| s.trim()).filter(|s| !s.is_empty()) else {
+            continue;
+        };
+        let question = crate::access::Question {
+            mode: base,
+            at: Some(at),
+            ..crate::access::Question::default()
+        };
+        if let (Some((v, _)), _) = crate::access::evaluate(slot, &question) {
+            let id = format!("{base}:lanes");
+            match out.values.iter_mut().find(|(k, _)| *k == id) {
+                Some(slot) => slot.1 = v,
+                None => out.values.push((id, v)),
+            }
+        }
+    }
+    out
+}
+
 pub fn lane_look(lane: &Lane, tags: &Tags, direction: Direction) -> Look {
     let colour = lane
         .value("surface:colour:lanes")

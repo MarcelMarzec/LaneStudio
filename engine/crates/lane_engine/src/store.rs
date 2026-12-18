@@ -69,6 +69,8 @@ pub struct Store {
     left: HashSet<Id>,
     /// the region profile of each way's country, as the page says where it is
     profiles: HashMap<Id, &'static Profile>,
+    /// the time the map shows, for conditional values (plan step 5e); `None` shows every way as its base tags say
+    time: Option<chrono::NaiveDateTime>,
 }
 
 impl Store {
@@ -242,6 +244,30 @@ impl Store {
     #[inline(never)]
     pub fn profile(&self, id: Id) -> Option<&'static Profile> {
         Some(self.profiles.get(&id).copied().unwrap_or_else(|| Profile::of("GB")))
+    }
+
+    /// Sets the time the map shows; the ways with a conditional lane key are marked, as they may look different
+    pub fn set_time(&mut self, time: Option<chrono::NaiveDateTime>) {
+        if self.time == time {
+            return;
+        }
+        self.time = time;
+        let timed: Vec<Id> = self
+            .ways
+            .iter()
+            .filter(|(_, w)| {
+                w.tags
+                    .iter()
+                    .any(|(k, _)| k.contains(":lanes") && k.ends_with(":conditional"))
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        self.dirty.extend(timed);
+    }
+
+    /// The time the map shows
+    pub fn time(&self) -> Option<chrono::NaiveDateTime> {
+        self.time
     }
 
     /// The ways changed since the last call, in id order, deleted ones included

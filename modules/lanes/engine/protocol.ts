@@ -28,7 +28,9 @@ export type EngineRequest =
     /** the junction a node is in, for the lane connector's nodes, rings and connections */
     | { kind: 'junction'; id: number; node: number }
     /** a country's region profile as read, for the Region rules section (plan step 4c) */
-    | { kind: 'rules'; id: number; country: string };
+    | { kind: 'rules'; id: number; country: string }
+    /** the time the map shows, for conditional values (`YYYY-MM-DDTHH:MM`, local; empty for none; plan step 5e) */
+    | { kind: 'time'; at: string };
 
 /**
  * a road at a junction: its way, the junction node the way reaches and the way's next node out (which tells apart the

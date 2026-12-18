@@ -425,8 +425,10 @@ fn shape(store: &Store, road: &Road, widths: &mut HashMap<Id, f64>, trim: (f64, 
                 .refs()
                 .iter()
                 .map(|r| {
-                    let lane = &section.layout.model.lanes[r.direction.index()][r.index];
-                    paint::lane_look(lane, &tags, r.direction)
+                    let model = &section.layout.model;
+                    let lane = &model.lanes[r.direction.index()][r.index];
+                    let lane = paint::lane_at(lane, &tags, r.direction, r.index, model.oneway.is_some(), store.time());
+                    paint::lane_look(&lane, &tags, r.direction)
                 })
                 .collect()
         })
@@ -551,6 +553,44 @@ mod tests {
         let dirty = store.take_dirty();
         let changes = roads.update(&store, &dirty);
         assert_eq!((changes.removed.len(), roads.count()), (1, 0));
+    }
+
+    #[test]
+    fn a_lane_is_drawn_as_its_conditional_says_at_the_maps_time() {
+        let mut store = Store::new();
+        let node = |lon: f64| Node {
+            lon,
+            lat: 51.0,
+            tags: Tags::new(),
+        };
+        store.set_node(1, node(0.0));
+        store.set_node(2, node(0.002));
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: tags(&[
+                    ("highway", "primary"),
+                    ("oneway", "yes"),
+                    ("lanes", "2"),
+                    ("bus:lanes:conditional", "designated @ (Mo-Fr 07:00-10:00)|"),
+                ]),
+            },
+        );
+        let kind_at = |store: &mut Store, hour: Option<u32>| {
+            let time =
+                hour.and_then(|h| chrono::NaiveDate::from_ymd_opt(2026, 12, 14).and_then(|d| d.and_hms_opt(h, 0, 0)));
+            store.set_time(time);
+            let mut roads = Roads::new();
+            let dirty = store.take_dirty();
+            let changes = roads.update(store, &dirty);
+            let shape = roads.shape(changes.added[0]).unwrap();
+            shape.looks[0].iter().map(|l| l.kind).collect::<Vec<_>>()
+        };
+        // Monday 8 am: the left lane is a bus lane; at noon, and with no time, it isn't
+        assert_eq!(kind_at(&mut store, Some(8))[0], paint::Kind::Bus);
+        assert_ne!(kind_at(&mut store, Some(12))[0], paint::Kind::Bus);
+        assert_ne!(kind_at(&mut store, None)[0], paint::Kind::Bus);
     }
 
     #[test]

@@ -11,6 +11,7 @@
 //!
 //! Positions are longitude and latitude in degrees as iD has them; lengths are in metres.
 
+pub mod access;
 pub mod batch;
 pub mod connect;
 pub mod crossings;

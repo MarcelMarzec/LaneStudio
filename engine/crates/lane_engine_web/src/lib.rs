@@ -469,6 +469,43 @@ impl Engine {
     /// A way's vehicle limits (plan step 5d) for the traffic going `forward` along it, or backward: each one's measure
     /// (`weight`, `rating`, `axle`, `unladen`, `height`, `width`, `length`), vehicle (`""` for all, `hgv`…), value in
     /// metres or tonnes and value as tagged, as JSON; `[]` for a way that isn't loaded
+    /// Sets the time the map shows (`YYYY-MM-DDTHH:MM`, the page's local time; empty for none), for conditional
+    /// values (plan step 5e): the ways it changes are marked for [`Engine::take_dirty`]. Returns whether it was read.
+    #[wasm_bindgen(js_name = setTime)]
+    pub fn set_time(&mut self, at: &str) -> bool {
+        let time = chrono::NaiveDateTime::parse_from_str(at.trim(), "%Y-%m-%dT%H:%M").ok();
+        self.store.set_time(time);
+        time.is_some() || at.trim().is_empty()
+    }
+
+    /// Who may use a way (plan step 5e): `mode` (`bus`, `hgv`…), `direction` 1 along the way, -1 against it, 0 either
+    /// way, `lane` the lane in that direction's `:lanes` key (-1 for the road), at the map's time; as JSON
+    /// `{ value, key, condition, unsure }`, or `null` where nothing in the mode's chain is tagged
+    #[wasm_bindgen(js_name = wayAccess)]
+    pub fn way_access(&self, way: f64, mode: &str, direction: i32, lane: i32) -> String {
+        use lane_engine::json::Json;
+        let Some(w) = self.store.way(way as Id) else {
+            return "null".to_owned();
+        };
+        let question = lane_engine::access::Question {
+            mode,
+            forward: (direction != 0).then_some(direction > 0),
+            lane: usize::try_from(lane).ok(),
+            at: self.store.time(),
+            ..lane_engine::access::Question::default()
+        };
+        match lane_engine::access::access(&w.tags, &question) {
+            None => "null".to_owned(),
+            Some(a) => Json::obj([
+                ("value", Some(a.value.into())),
+                ("key", Some(a.key.into())),
+                ("condition", Some(a.condition.map_or(Json::Null, Json::from))),
+                ("unsure", Some(Json::Bool(a.unsure))),
+            ])
+            .to_string(),
+        }
+    }
+
     #[wasm_bindgen(js_name = wayLimits)]
     pub fn way_limits(&self, way: f64, forward: bool) -> String {
         let list = self

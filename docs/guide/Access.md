@@ -56,4 +56,15 @@ Faded: the value comes from a key above the vehicle's own ([`access=private`](ht
 `:conditional` restriction changes it. Nothing tagged: the usual surface. Road areas take their own tags, else
 their road's; for a bicycle, paths are coloured too. The panel's key counts the roads in view of each.
 
+## At a time (the new engine, on the rework branch)
+
+The new engine answers who may use a road, a direction or a lane at a time, by the wiki's order: a narrower mode beats
+a wider one (`bus` over `psv` over `motor_vehicle`), a direction beats none (`hgv:forward` over `hgv`), a
+`:conditional` beats its base when one of its rules holds (the last that holds wins), lanes beat the road, and
+conditional lanes beat lanes. Times are read in opening hours syntax; weight, size and purpose conditions need the
+vehicle, and an answer that turned on something not given says so.
+
+The lane layer shows lanes as they are now: `bus:lanes:conditional=designated @ (Mo-Fr 07:00-10:00)|` is a bus lane
+on a weekday morning only. `engine_time=2026-12-14T08:00` in the address shows another time.
+
 On the OpenStreetMap wiki: [Key:access](https://wiki.openstreetmap.org/wiki/Key:access), [Conditional restrictions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions), [OSM tags for routing/Access restrictions](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).
