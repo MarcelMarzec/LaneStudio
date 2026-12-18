@@ -53,6 +53,8 @@ pub struct RoadShape {
     pub roadside: Vec<[Vec<Vec<Stroke>>; 2]>,
     /// the crossings and traffic calming on its nodes ([`crossings::road_marks`])
     pub marks: Vec<crossings::Mark>,
+    /// the signs on its nodes, beside the road ([`crate::signs`])
+    pub signs: Vec<(Point, crate::signs::Sign)>,
     /// for each section, how long its lanes' turn arrows are, and their colour
     pub arrows: Vec<(f64, [u8; 4])>,
     /// for each section, each lane's look, left to right along the road (as `section.refs()`)
@@ -391,7 +393,8 @@ fn shape(store: &Store, road: &Road, widths: &mut HashMap<Id, f64>, trim: (f64, 
                 .collect()
         })
         .collect();
-    let marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes);
+    let mut signs = Vec::new();
+    let marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes, &mut signs);
     let roadside = sections
         .iter()
         .map(|section| {
@@ -466,6 +469,7 @@ fn shape(store: &Store, road: &Road, widths: &mut HashMap<Id, f64>, trim: (f64, 
         paint,
         roadside,
         marks,
+        signs,
         arrows,
         looks,
         labels: lane_labels,
@@ -546,6 +550,54 @@ mod tests {
         let dirty = store.take_dirty();
         let changes = roads.update(&store, &dirty);
         assert_eq!((changes.removed.len(), roads.count()), (1, 0));
+    }
+
+    #[test]
+    fn a_sign_on_the_road_stands_beside_it_by_the_traffic_it_faces() {
+        let mut store = Store::new();
+        let node = |lon: f64, lat: f64, t: &[(&str, &str)]| Node {
+            lon,
+            lat,
+            tags: tags(t),
+        };
+        store.set_node(1, node(0.0, 51.0, &[]));
+        store.set_node(
+            2,
+            node(0.001, 51.0, &[("traffic_sign", "GB:616"), ("direction", "backward")]),
+        );
+        store.set_node(
+            3,
+            node(0.002, 51.0, &[("traffic_sign", "GB:670[30]"), ("direction", "forward")]),
+        );
+        store.set_node(4, node(0.003, 51.0, &[]));
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2, 3, 4],
+                tags: tags(&[("highway", "service")]),
+            },
+        );
+        store.set_drive_side(10, crate::tags::lanes::DriveSide::Left);
+        let mut roads = Roads::new();
+        let dirty = store.take_dirty();
+        let changes = roads.update(&store, &dirty);
+        let shape = roads.shape(changes.added[0]).unwrap();
+        assert_eq!(shape.signs.len(), 2);
+        let centre = shape.lanes[0].centre[0][1];
+        // running east, keeping left: the forward traffic's sign on the north side, the backward one's on the south
+        let by = |face| shape.signs.iter().find(|s| s.1.face == face).unwrap();
+        let (south, north) = (by(crate::signs::Face::Bar), by(crate::signs::Face::Ring));
+        // each level with its node, 70 m and 140 m along
+        let along = |s: &(Point, crate::signs::Sign)| (s.0[0] - shape.lanes[0].centre[0][0]).abs();
+        let (a, b) = (along(south), along(north));
+        assert!((a - 70.0).abs() < 2.0 || (a - 140.0).abs() < 2.0, "{a}");
+        assert!((a - b).abs() > 60.0, "{a} {b}");
+        assert!(
+            south.0[1] < centre && north.0[1] > centre,
+            "{:?} {:?} {centre}",
+            south.0,
+            north.0
+        );
     }
 
     #[test]

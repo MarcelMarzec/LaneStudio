@@ -25,11 +25,24 @@ const RADIUS = 8;
 const CUTOFF = 0.25;
 const FONT = `600 ${GLYPH_PX}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
 
-/** each kind of label: its text size and the room round its words, in CSS pixels */
-const KINDS = [
-    { size: 11, padX: 3, padY: 2 },
-    { size: 11, padX: 4, padY: 2 }
+type Shape = 'box' | 'ring' | 'disc' | 'band' | 'bar' | 'triangle' | 'down';
+
+/**
+ * each kind of label: its text size, the room round its words in CSS pixels, and its shape. 0 is a lane's label, 1 a
+ * shield; 2 to 8 are sign faces (signs.rs `Face`: 8 a plate), round ones at least `min` pixels across
+ */
+const KINDS: { size: number; padX: number; padY: number; shape: Shape; min?: number }[] = [
+    { size: 11, padX: 3, padY: 2, shape: 'box' },
+    { size: 11, padX: 4, padY: 2, shape: 'box' },
+    { size: 10, padX: 5, padY: 5, shape: 'ring', min: 24 },
+    { size: 10, padX: 4, padY: 4, shape: 'disc', min: 24 },
+    { size: 10, padX: 4, padY: 4, shape: 'band', min: 24 },
+    { size: 10, padX: 4, padY: 4, shape: 'bar', min: 24 },
+    { size: 9, padX: 6, padY: 6, shape: 'triangle', min: 26 },
+    { size: 9, padX: 6, padY: 6, shape: 'down', min: 26 },
+    { size: 10, padX: 3, padY: 2, shape: 'box' }
 ];
+const SIGN_WHITE = 0xffffffff;
 
 export interface Glyph {
     /** where it is in the atlas, in texels (with its padding) */
@@ -245,18 +258,21 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
             if (labels[o + 4] > zoom + 1e-9) continue;
             const kind = KINDS[labels[o + 3]] ?? KINDS[0];
             const words = text[i] ?? '';
-            if (!words) continue;
+            // a sign's face may have no words (no entry, the national limit)
+            if (!words && kind.shape === 'box') continue;
             // y grows northwards in Web Mercator and downwards on screen, so angles turn the other way
             let angle = -labels[o + 2];
             if (angle > Math.PI / 2) angle -= Math.PI;
             if (angle < -Math.PI / 2) angle += Math.PI;
             const bits = new Uint32Array(labels.buffer, labels.byteOffset + (o + 6) * 4, 2);
+            const across = width(words, kind.size) + 2 * kind.padX;
+            const round = kind.min !== undefined ? Math.max(kind.min, across) : 0;
             wanted.push({
                 x: tile.origin[0] + labels[o] * view.k,
                 y: tile.origin[1] - labels[o + 1] * view.k,
                 angle,
-                width: width(words, kind.size) + 2 * kind.padX,
-                height: kind.size + 2 * kind.padY,
+                width: round || across,
+                height: round || kind.size + 2 * kind.padY,
                 kind: labels[o + 3],
                 text: words,
                 colour: bits[0],
@@ -316,15 +332,50 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
         for (const i of [0, 1, 2, 0, 2, 3]) out.push(corners[i][0], corners[i][1], uvs[i][0], uvs[i][1], fill, halo);
     };
     const [su, sv] = atlas.solid;
+    const triangle = (a: [number, number], b: [number, number], c: [number, number], fill: number) => {
+        for (const p of [a, b, c]) out.push(p[0], p[1], su, sv, fill, none);
+    };
     for (const label of placed) {
         const kind = KINDS[label.kind] ?? KINDS[0];
         const cos = Math.cos(label.angle), sin = Math.sin(label.angle);
         // a point in the label's own frame (x along it, y down, from its middle) on screen
         const at = (x: number, y: number): [number, number] => [label.x + x * cos - y * sin, label.y + x * sin + y * cos];
         const hw = label.width / 2, hh = label.height / 2;
-        quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], asFloat(label.background), none);
+        const background = asFloat(label.background);
+        const disc = (r: number, fill: number) => {
+            const n = 24;
+            for (let k = 0; k < n; k++) {
+                const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
+                triangle(at(0, 0), at(r * Math.cos(a0), r * Math.sin(a0)), at(r * Math.cos(a1), r * Math.sin(a1)), fill);
+            }
+        };
+        const bar = (half: number, thick: number, turn: number, fill: number) => {
+            const c = Math.cos(turn), s = Math.sin(turn);
+            const p = (x: number, y: number) => at(x * c - y * s, x * s + y * c);
+            quad([p(-half, -thick), p(half, -thick), p(half, thick), p(-half, thick)], [su, sv, su, sv], fill, none);
+        };
+        // a triangle with its point up (or down), its middle at 0,0
+        const tri = (r: number, down: boolean, fill: number) => {
+            const k = down ? -1 : 1;
+            triangle(at(0, -r * k), at(r * 0.87, r * 0.5 * k), at(-r * 0.87, r * 0.5 * k), fill);
+        };
+        const white = asFloat(SIGN_WHITE);
+        switch (kind.shape) {
+        case 'ring': disc(hw, background); disc(hw * 0.74, white); break;
+        case 'disc': disc(hw, background); break;
+        case 'band': disc(hw, background); disc(hw * 0.9, white); bar(hw * 0.86, hw * 0.16, -Math.PI / 4, background); break;
+        case 'bar': disc(hw, background); bar(hw * 0.62, hw * 0.16, 0, asFloat(label.colour)); break;
+        case 'triangle': case 'down': {
+            const down = kind.shape === 'down';
+            tri(hw, down, background);
+            tri(hw * 0.62, down, white);
+            break;
+        }
+        default: quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
+        }
         const scale = kind.size / GLYPH_PX;
-        let pen = -hw + kind.padX;
+        // words on a sign's face are centred; a box's start at its padding
+        let pen = kind.shape === 'box' ? -hw + kind.padX : -textWidth(atlas, label.text, kind.size) / 2;
         // the baseline, so capitals sit in the middle of the box
         const baseline = kind.size * 0.36;
         const fill = asFloat(label.colour);

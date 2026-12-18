@@ -13,6 +13,7 @@ use lane_engine::mesh::{JunctionTiles, LaneTiles, TIER_ZOOMS, TileMesh};
 use lane_engine::movements::{self, Weights};
 use lane_engine::regions::Regions;
 use lane_engine::roads::Roads;
+use lane_engine::signs::SignTiles;
 use lane_engine::tags::keys::{Key, parse_lane_tag_key};
 use lane_engine::tags::lanes::{Direction, DriveSide, LaneRef, parse_lanes};
 use lane_engine::tags::lists::{split_lanes, split_list};
@@ -34,6 +35,7 @@ pub struct Engine {
     /// the junctions drawn in the lane layer's tiles (step 3c)
     junction_tiles: JunctionTiles,
     marking_tiles: MarkingTiles,
+    sign_tiles: SignTiles,
     changed_lane_tiles: Vec<TileKey>,
     /// the mesh last made, handed over a part at a time
     mesh: TileMesh,
@@ -668,6 +670,17 @@ impl Engine {
         self.changed_lane_tiles.extend(tiles);
         let tiles = self.marking_tiles.update(&self.store, &ways);
         self.changed_lane_tiles.extend(tiles);
+        // signs off the roads, and those whose ways changed (a node joined to or taken off a road)
+        let mut nodes = self.store.take_dirty_nodes();
+        for id in &ways {
+            if let Some(way) = self.store.way(*id) {
+                nodes.extend(way.nodes.iter().copied());
+            }
+        }
+        nodes.sort_unstable();
+        nodes.dedup();
+        let tiles = self.sign_tiles.update(&self.store, &nodes);
+        self.changed_lane_tiles.extend(tiles);
         (changes.added.len() + changes.reshaped.len()) as u32
     }
 
@@ -686,6 +699,7 @@ impl Engine {
         let mut tiles = self.lane_tiles.tiles();
         tiles.extend(self.junction_tiles.tiles());
         tiles.extend(self.marking_tiles.tiles());
+        tiles.extend(self.sign_tiles.tiles());
         tiles.sort_unstable();
         tiles.dedup();
         tiles.into_iter().map(f64::from).collect()
@@ -705,6 +719,7 @@ impl Engine {
             &self.roads,
             &self.junction_tiles,
             &self.marking_tiles,
+            &self.sign_tiles,
             key as TileKey,
             tier as usize,
         );

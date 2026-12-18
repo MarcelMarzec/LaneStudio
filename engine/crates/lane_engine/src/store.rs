@@ -63,6 +63,8 @@ pub struct Store {
     node_ways: HashMap<Id, Vec<Id>>,
     /// ways changed (added, reshaped, retagged or deleted) since the last [`Store::take_dirty`]
     dirty: HashSet<Id>,
+    /// nodes changed (added, moved, retagged or deleted) since the last [`Store::take_dirty_nodes`]
+    dirty_nodes: HashSet<Id>,
     /// the ways in left-hand traffic (the page says which, from where they are); the rest keep right
     left: HashSet<Id>,
     /// the region profile of each way's country, as the page says where it is
@@ -78,6 +80,8 @@ impl Store {
     pub fn clear(&mut self) {
         let ways: Vec<Id> = self.ways.keys().copied().collect();
         self.dirty.extend(ways);
+        let nodes: Vec<Id> = self.nodes.keys().copied().collect();
+        self.dirty_nodes.extend(nodes);
         self.nodes.clear();
         self.ways.clear();
         self.relations.clear();
@@ -160,6 +164,7 @@ impl Store {
             return;
         }
         self.nodes.insert(id, node);
+        self.dirty_nodes.insert(id);
         self.mark_ways_of(id);
     }
 
@@ -181,6 +186,7 @@ impl Store {
     /// Removes a node; the ways it was in are marked
     pub fn delete_node(&mut self, id: Id) {
         if self.nodes.remove(&id).is_some() {
+            self.dirty_nodes.insert(id);
             self.mark_ways_of(id);
         }
     }
@@ -241,6 +247,13 @@ impl Store {
     /// The ways changed since the last call, in id order, deleted ones included
     pub fn take_dirty(&mut self) -> Vec<Id> {
         let mut ids: Vec<Id> = self.dirty.drain().collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// The nodes changed since the last call, in id order, deleted ones included
+    pub fn take_dirty_nodes(&mut self) -> Vec<Id> {
+        let mut ids: Vec<Id> = self.dirty_nodes.drain().collect();
         ids.sort_unstable();
         ids
     }

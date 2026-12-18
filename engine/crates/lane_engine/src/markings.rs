@@ -17,7 +17,7 @@
 //! paths, cycleways and bridleways at their width (a pavement mapped as its own way, `footway=sidewalk`, in the
 //! pavement's colour, as the road's side tagged `sidewalk:<side>=separate` leaves it to), parking spaces
 //! (`amenity=parking_space`) in the layers of [`crate::values`], and street parking areas (`amenity=parking` with
-//! `parking=street_side|lane|layby|on_kerb|half_on_kerb|shoulder`, with today's badge), and kerbs (`barrier=kerb`).
+//! `parking=street_side|lane|layby|on_kerb|half_on_kerb|shoulder`, with today's badge), kerbs (`barrier=kerb`), and gantries over the road (`man_made=gantry`, step 5c).
 
 use std::collections::HashMap;
 
@@ -249,6 +249,7 @@ pub fn is_street_feature(tags: &Tags) -> bool {
     tag(tags, "road_marking").is_some()
         || matches!(tag(tags, "amenity"), Some("parking_space" | "parking"))
         || tag(tags, "barrier") == Some("kerb")
+        || (tag(tags, "man_made") == Some("gantry") && tag(tags, "area") != Some("yes"))
         || tag(tags, "highway").is_some_and(|h| PATH_WIDTHS.iter().any(|(k, _)| *k == h))
 }
 
@@ -259,6 +260,21 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         return marking(tags, points, profile);
     }
     let closed = points.len() > 3 && points.first() == points.last();
+    // a gantry over the road (step 5c): its beam, as wide as a gantry's walkway; its signs are nodes on it
+    if tag(tags, "man_made") == Some("gantry") {
+        return Some(Marking {
+            points,
+            area: false,
+            lines: vec![],
+            fill: Fill::None,
+            hatch: (0.0, 0.0, 0.0),
+            colour: GANTRY,
+            arrows: vec![],
+            words: vec![],
+            detail_only: true,
+            band: GANTRY_M,
+        });
+    }
     let plain = |width: f64, gap: f64, colour: [u8; 4]| Stroke {
         offset: 0.0,
         dash: Dash {
@@ -387,6 +403,9 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         band: width,
     })
 }
+
+const GANTRY: [u8; 4] = [120, 124, 132, 230];
+const GANTRY_M: f64 = 1.2;
 
 /// Every mapped marking, by its way, filed under the tile of its first node
 #[derive(Debug, Default)]

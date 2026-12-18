@@ -20,6 +20,11 @@ On the rework branch:
   tags on the road (`GB:619` writes `motor_vehicle=no`), a turn restriction relation from the road through the junction
   ahead (`GB:612`, `613`, `614`), or a point of its own beside the sign (`GB:801` a lay-by, `GB:2713.1` an SOS phone).
   `GB:616` (no entry) makes the road one-way the other way, reversing it so it runs the way traffic may go.
+- The new engine draws signs from zoom 18 as faces of a fixed size: speed limits and zones, weight, width and height
+  limits as a red ring with their value, the national speed limit, minimum speed, no entry, stop and give way; other
+  codes as a plate with the code; message signs, cameras (with their speed), gantries (`man_made=gantry`) and toll
+  gantries across the road. A sign on the road's way stands beyond the kerb of the traffic it faces. The faces are
+  shapes, not the signs' full pictures yet.
 - The number comes from the sign (`GB:670[30]`, or the node's own key such as `maxweightrating=3`), the national limit
   from the road (`dual_carriageway=yes`, `highway=motorway`). It writes on the whole way: split it at the sign first
   if the rule starts there.

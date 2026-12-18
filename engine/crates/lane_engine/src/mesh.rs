@@ -24,6 +24,7 @@ use crate::reference::{Point, dot, len, sub};
 use crate::regions::Regions;
 use crate::roads::{RoadShape, Roads};
 use crate::roadside::{Orientation, Parking, Strip, StripKind, Use};
+use crate::signs::SignTiles;
 use crate::store::{Id, Store};
 use crate::tags::lanes::Direction;
 use crate::tags::profile::Dash;
@@ -163,6 +164,7 @@ impl LaneTiles {
         roads: &Roads,
         junctions: &JunctionTiles,
         markings: &MarkingTiles,
+        signs: &SignTiles,
         key: TileKey,
         tier: usize,
     ) -> TileMesh {
@@ -180,6 +182,20 @@ impl LaneTiles {
         // mapped markings on top of the lanes
         for m in markings.in_tile(key) {
             mesh_marking(m, (ox, oy), zoom, &mut mesh);
+        }
+        // signs off the roads, where they stand
+        if zoom >= MARKING_DETAIL_ZOOM {
+            for (at, sign) in signs.in_tile(key) {
+                let (x, y) = mercator(at[0], at[1]);
+                mesh.push_label(
+                    [x - ox, y - oy],
+                    0.0,
+                    sign.face as u8 as f32,
+                    MARKING_DETAIL_ZOOM,
+                    SIGN_PRIORITY,
+                    &sign.label,
+                );
+            }
         }
         mesh
     }
@@ -603,6 +619,19 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
             }
         }
     }
+    // its signs, beside it
+    if zoom >= MARKING_DETAIL_ZOOM {
+        for (p, sign) in &shape.signs {
+            mesh.push_label(
+                to_tile(p),
+                0.0,
+                sign.face as u8 as f32,
+                MARKING_DETAIL_ZOOM,
+                SIGN_PRIORITY,
+                &sign.label,
+            );
+        }
+    }
     // the road's number, once, at its middle
     if let Some((label, priority)) = &shape.shield {
         let length: f64 = shape.points.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
@@ -802,6 +831,8 @@ const ZIGZAG_M: (f64, f64) = (0.5, 2.0);
 const TOOTH_M: (f64, f64) = (0.5, 0.6);
 /// Patterns and arrows of mapped markings are drawn from this zoom; their lines from the first tier
 const MARKING_DETAIL_ZOOM: u32 = 18;
+/// signs are placed after lane labels (10) and before parking words (6)
+const SIGN_PRIORITY: f32 = 8.0;
 
 /// Adds a mapped marking ([`crate::markings`]) to a tile's mesh
 fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {

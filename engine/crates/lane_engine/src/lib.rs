@@ -30,6 +30,7 @@ pub mod reference;
 pub mod regions;
 pub mod roads;
 pub mod roadside;
+pub mod signs;
 pub mod store;
 pub mod tags;
 pub mod tiles;

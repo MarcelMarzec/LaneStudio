@@ -20,6 +20,7 @@ use crate::fit::{Section, SectionLines};
 use crate::paint::{Stroke, before_kerb};
 use crate::reference::{Point, add, dot, len, scale, sub};
 use crate::regions::tag;
+use crate::signs::{self, Sign};
 use crate::store::{Id, Store, Tags};
 use crate::tags::profile::{Dash, Paint};
 
@@ -40,6 +41,7 @@ const ISLAND: [u8; 4] = [190, 190, 185, 242];
 const TACTILE_RED: [u8; 4] = [200, 70, 60, 217];
 const TACTILE_BUFF: [u8; 4] = [222, 196, 140, 242];
 const AMBER: [u8; 4] = [255, 170, 0, 255];
+const GANTRY: [u8; 4] = [120, 124, 132, 230];
 
 /// The road across one of its nodes: where it is, which way the road runs and its right, the lane edges across it
 /// (left to right looking along the road), each lane's way of travel along the road, and the kerbs
@@ -108,21 +110,37 @@ impl Cross {
 /// The road across node `i` of its nodes, from the section holding it as laid out
 fn cross(section: &Section, lines: &SectionLines, node: Point, keep_left: bool) -> Option<Cross> {
     let centre = &lines.centre;
-    let j = (0..centre.len()).min_by(|&a, &b| {
-        len(sub(centre[a], node))
-            .partial_cmp(&len(sub(centre[b], node)))
-            .unwrap_or(std::cmp::Ordering::Equal)
-    })?;
-    let (a, b) = (centre[j.saturating_sub(1)], centre[(j + 1).min(centre.len() - 1)]);
-    let d = sub(b, a);
+    if centre.len() < 2 {
+        return None;
+    }
+    // the node on the centre line: its segment (every line is sampled at the same indices) and how far along it
+    let (j, t) = (0..centre.len() - 1)
+        .map(|j| {
+            let (a, b) = (centre[j], centre[j + 1]);
+            let d = sub(b, a);
+            let l2 = dot(d, d);
+            let t = if l2 > 1e-12 {
+                (dot(sub(node, a), d) / l2).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            (j, t, len(sub(add(a, scale(d, t)), node)))
+        })
+        .min_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))
+        .map(|(j, t, _)| (j, t))?;
+    let lerp = |line: &[Point]| -> Option<Point> {
+        let (a, b) = (*line.get(j)?, *line.get(j + 1)?);
+        Some(add(a, scale(sub(b, a), t)))
+    };
+    let d = sub(centre[j + 1], centre[j]);
     let l = len(d);
     if l < 1e-9 {
         return None;
     }
     let dir = [d[0] / l, d[1] / l];
     let normal = [dir[1], -dir[0]];
-    let at = centre[j];
-    let off = |line: &[Point]| line.get(j).map(|p| dot(sub(*p, at), normal));
+    let at = lerp(centre)?;
+    let off = |line: &[Point]| lerp(line).map(|p| dot(sub(p, at), normal));
     let edges: Vec<f64> = lines.edges.iter().filter_map(|e| off(e)).collect();
     if edges.len() < 2 {
         return None;
@@ -147,6 +165,26 @@ fn cross(section: &Section, lines: &SectionLines, node: Point, keep_left: bool) 
         way_forward: !section.reversed,
         keep_left,
     })
+}
+
+/// Where a sign on the road stands: beyond the kerb on the near side of the traffic it faces (`direction=forward|
+/// backward`, or the bearing it faces), or of the traffic along the road where that isn't tagged
+fn sign_place(c: &Cross, tags: &Tags) -> Point {
+    let facing = tag(tags, "direction").or_else(|| tag(tags, "traffic_sign:direction"));
+    let along = c.along(facing).or_else(|| {
+        let bearing: f64 = facing?.trim().parse().ok()?;
+        // the traffic reading it travels the other way from where it faces (x east, y north)
+        let r = bearing.to_radians();
+        Some(-(r.sin() * c.dir[0] + r.cos() * c.dir[1]) > 0.0)
+    });
+    let along = along.unwrap_or(true);
+    // keeping left, the traffic along the road is on its left
+    let left = along == c.keep_left;
+    if left {
+        c.p(0.0, c.kerbs[0] - 1.5)
+    } else {
+        c.p(0.0, c.kerbs[1] + 1.5)
+    }
 }
 
 fn fill(points: Vec<Point>, colour: [u8; 4]) -> Mark {
@@ -715,6 +753,7 @@ pub fn road_marks(
     points: &[Point],
     sections: &[Section],
     lines: &[SectionLines],
+    signs: &mut Vec<(Point, Sign)>,
 ) -> Vec<Mark> {
     let mut out = Vec::new();
     // how far along the road each node is, and where lines are mapped on it
@@ -732,7 +771,9 @@ pub fn road_marks(
         let Some(node) = store.node(id) else { continue };
         let calmed = tag(&node.tags, "traffic_calming").is_some();
         let crossed = crossing_tags(store, id, &node.tags);
-        if !calmed && crossed.is_none() {
+        let face = signs::face(&node.tags);
+        let toll = tag(&node.tags, "highway") == Some("toll_gantry");
+        if !calmed && crossed.is_none() && face.is_none() && !toll {
             continue;
         }
         // (a node shared by two sections is drawn with the first)
@@ -767,6 +808,13 @@ pub fn road_marks(
         }
         if calmed {
             calming(&c, &node.tags, &mut out);
+        }
+        if let Some(face) = face {
+            signs.push((sign_place(&c, &node.tags), face));
+        }
+        if toll {
+            // a gantry across the road, a little past each kerb
+            out.push(fill(c.band(-0.6, 0.6, c.kerbs[0] - 1.0, c.kerbs[1] + 1.0), GANTRY));
         }
     }
     out
