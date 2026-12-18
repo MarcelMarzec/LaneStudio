@@ -44,3 +44,12 @@ give_way_lines = 1
 hatch = "0.5"
 hatch_spacing = 1.85
 hatch_angle = 45
+
+# Restriction signs (Arrêté du 24 novembre 1967, signs B10a to B13a). France's weight sign is the gross weight rating,
+# so maxweightrating, not maxweight (wiki: Key:maxweight)
+[sign]
+B13 = "Weight limit (gross weight rating) | maxweightrating=N | t"
+B13a = "Axle load limit | maxaxleload=N | t"
+B11 = "Width limit | maxwidth=N | m"
+B12 = "Height limit | maxheight=N | m"
+B10a = "Length limit | maxlength=N | m"

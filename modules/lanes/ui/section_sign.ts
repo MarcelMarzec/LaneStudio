@@ -148,7 +148,10 @@ export function uiSectionSign(context: iD.Context) {
                         drawFace(svg.append('g') as unknown as d3.Selection<SVGGElement>, 13, { code: choice });
                     }
                 }
-                roadField(wrap, n, table, code.slice(country.length + 1), code === 'GB:670' ? (speedNumber(tags.maxspeed) ?? value) : value);
+                // the first sign on the post with its plates (Germany's DE:253,1052-35), or its code alone
+                const post = (tags.traffic_sign ?? '').split(';')[0].trim().replace(/\[[^\]]*\]/g, '').slice(country.length + 1);
+                const number = table.some(rule => rule.code === post) ? post : code.slice(country.length + 1);
+                roadField(wrap, n, table, number, code === 'GB:670' ? (speedNumber(tags.maxspeed) ?? value) : value);
             }
 
             // any sign code, as it is tagged (the pictures are UK signs)

@@ -26,6 +26,19 @@ is certain.
 | A `connectivity` value against the wiki's syntax | One statement per from lane, for `1,2:1` (to `1:1\|2:1`) or a from lane listed twice |
 | A `connectivity` lane the from or to road does not have | — |
 
+On the rework branch it also checks speed and vehicle limits, as [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed),
+[Key:maxweight](https://wiki.openstreetmap.org/wiki/Key:maxweight) and [Key:maxheight](https://wiki.openstreetmap.org/wiki/Key:maxheight) list their mistakes:
+
+| Check | Fix |
+| --- | --- |
+| A limit written against the wiki's form (`4,4`, `3.8m`, `14' 6"`, `7 ft`) or with a unit it doesn't list | The wiki's form (`4.4`, `3.8 m`, `14'6"`, `7'0"`), where it is sure |
+| `maxweight=none` | `maxweight:signed=no` |
+| A limit for one direction only (`maxheight:forward`), or a `:conditional` limit with none at other times | — |
+| `maxweight` on a UK road with a 622.1A sign on it (goods vehicles over a gross weight) | `maxweightrating:hgv`, after checking the sign |
+| `maxspeed=signals` or `variable`; `default`; `unposted` or `unknown` | `maxspeed:variable=yes`; `implicit`; remove it |
+| `maxspeed=national`, or several limits in one value | — |
+| `50mph`, `50 MPH` | `50 mph` |
+
 The dead end and merge checks need the roads around, so they run only where the map data at the road's ends is loaded.
 
 ## Lane graph (the new engine, on the rework branch)

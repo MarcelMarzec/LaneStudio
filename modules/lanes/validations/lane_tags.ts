@@ -8,7 +8,9 @@ import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import type { coreGraph } from '../../core/graph';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
+import * as countryCoder from '@rapideditor/country-coder';
 import { connectivityProblems } from '../geometry/connectivity';
+import { limitProblems } from '../model/limits';
 import { laneDriveSide } from '../core/drive_side';
 import { busValue, contraflowSide, hasOldCycleways, upgradeOldCycleways } from '../core/roadside';
 import { laneRoadHighways } from '../core/roads';
@@ -215,6 +217,20 @@ export const validationLaneTags: CreateValidator = () => {
         return [...constructionIssues(entity), ...laneIssues(entity, graph)];
     };
 
+    /** speed and vehicle limits written as the wiki says (plan step 5d), and the UK's lookalike weight sign */
+    function limitIssues(way: osmWay, graph: coreGraph | undefined): validationIssue[] {
+        const tags = way.tags;
+        const has = (id: string) => !!graph?.hasEntity(id as never);
+        const first = graph && has(way.first()) ? (graph.entity(way.first()) as { loc: [number, number] }).loc : undefined;
+        const country = first ? countryCoder.iso1A2Code(first) ?? '' : '';
+        const signs = graph ? way.nodes.filter(has).map(id => graph.entity(id).tags.traffic_sign ?? '').filter(Boolean) : [];
+        return limitProblems(tags, country, signs).map(problem => {
+            const fix = problem.fix;
+            return issue(way, problem.code, { key: problem.key, value: problem.value, fixed: fix ? (fix[problem.key] ?? '') : '' },
+                fix ? () => fix : undefined, `${problem.code}:${problem.key}`);
+        });
+    }
+
     function laneIssues(entity: OsmEntity, graph: coreGraph | undefined): validationIssue[] {
         if (entity.type === 'relation' && entity.tags.type === 'connectivity' && graph) return connectivityIssues(entity as osmRelation, graph);
         if (entity.type !== 'way' || !laneRoadHighways.has(entity.tags.highway ?? '')) return [];
@@ -259,6 +275,8 @@ export const validationLaneTags: CreateValidator = () => {
             issues.push(issue(entity, 'deprecated_change', { value, replacement: changeReplacements[value] },
                 () => fixSlots(tags, 'change', slot => changeReplacements[slot] ?? slot), value));
         }
+
+        issues.push(...limitIssues(way, graph));
 
         if (tags.hov === 'lane') {
             issues.push(issue(entity, 'hov_lane', {}));

@@ -88,4 +88,5 @@ secondary_text = "#000000"
 
 # Restriction signs the OSM wiki tags (Key:maxweightrating): code = "name | tags | unit", as gb.toml writes them
 [sign]
+RUS-053 = "Weight limit | maxweight=N | t"
 RUS-015 = "No heavy goods vehicles over 3.5 t | hgv=no + maxweightrating:goods=3.5 |"

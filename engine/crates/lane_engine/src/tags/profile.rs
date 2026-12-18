@@ -24,6 +24,7 @@ const FILES: &[(&str, &str)] = &[
     ("fr", include_str!("../../../../data/profiles/fr.toml")),
     ("es", include_str!("../../../../data/profiles/es.toml")),
     ("it", include_str!("../../../../data/profiles/it.toml")),
+    ("us", include_str!("../../../../data/profiles/us.toml")),
 ];
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -596,7 +597,12 @@ mod tests {
                     "{}",
                     profile.name
                 );
-                assert!(profile.paint.is_some(), "{} has no paint", profile.name);
+                // a country with no paint of its own yet says why in its source
+                assert!(
+                    profile.paint.is_some() || profile.source("paint").is_some_and(|s| s.starts_with("None")),
+                    "{} has no paint",
+                    profile.name
+                );
                 assert!(!profile.country.is_empty(), "{} names no country", profile.name);
             }
             if let Some(paint) = &profile.paint {

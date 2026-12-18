@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r29
+##### 2026-Dec-18
+
+#### Roads and signs
+* Issues checks speed and vehicle limits for the mistakes the wiki lists, with the documented form as a fix: `maxspeed=signals`, `50mph`, `maxheight=3.8m`, `14' 6"`, `maxweight=none`, and `maxweight` where the UK's 622.1A sign means `maxweightrating:hgv` (rework, plan step 5d)
+* Weight and size signs for Germany (`DE:262` to `266`), France (`FR:B13` writes `maxweightrating`), Ireland (`IE:RUS-053`) and the United States (`US:R12-1` in short tons) write the wiki's keys from a sign's **On the road** field
+
 # 26.12.18r28
 ##### 2026-Dec-18
 

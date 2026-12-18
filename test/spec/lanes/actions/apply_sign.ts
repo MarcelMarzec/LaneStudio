@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 import { actionApplySign, bannedTurn, bearingOf, signRoad, signTravel } from '../../../../modules/lanes/actions/apply_sign';
-import { signRule, signTable, type SignRule } from '../../../../modules/lanes/model/sign_rules';
+import { signRule, signTable, signWrites, type SignRule } from '../../../../modules/lanes/model/sign_rules';
 
 type Glue = typeof import('../../../../engine/pkg/lane_engine.js');
 
@@ -32,7 +32,7 @@ const graph = () => {
 
 /** the number a test types for a sign, in the unit the sign shows */
 const numberFor = (rule: SignRule) =>
-    rule.variant === 'light' ? '3' : ({ mph: '30', t: '7.5', lt: '25 lt', ft: '14\'6"', m: '4.4' } as Record<string, string>)[rule.unit] ?? '';
+    rule.variant === 'light' ? '3' : ({ mph: '30', t: '7.5', lt: '25', ft: '14\'6"', m: '4.4' } as Record<string, string>)[rule.unit] ?? '';
 
 describe('signs write what the region\'s sign table says', () => {
     let table: SignRule[];
@@ -92,6 +92,27 @@ describe('signs write what the region\'s sign table says', () => {
             const added = Object.values(after.entities).filter(e => e && e.type === 'node' && !g.hasEntity(e.id));
             expect(added.map(n => n!.tags), name).toEqual(Object.keys(expected.node).length ? [expected.node] : []);
         }
+    });
+
+    it('writes the wiki\'s keys for UK, German, French, Irish and US weight signs (Key:maxweight)', async () => {
+        const glue: Glue = await import('../../../../engine/pkg/lane_engine.js');
+        const of = (country: string) => signTable((JSON.parse(glue.regionRules(country)) as { sections: Record<string, Record<string, string>> }).sections.sign);
+        const writes = (country: string, code: string, value: string) => {
+            const rule = signRule(of(country), code, base, value);
+            return rule ? signWrites(rule, value, true)?.way : undefined;
+        };
+        expect(writes('GB', '626', '25')).toEqual({ maxweight: '25 lt' });
+        expect(writes('GB', '626.1', '20')).toEqual({ maxweight: '20' });
+        expect(writes('GB', '626.2A', '7.5')).toEqual({ maxweightrating: '7.5' });
+        expect(writes('GB', '622.1A', '7.5')).toEqual({ 'maxweightrating:hgv': '7.5' });
+        expect(writes('DE', '262', '5.5')).toEqual({ maxweight: '5.5' });
+        expect(writes('DE', '253,1052-35', '')).toEqual({ 'maxweightrating:hgv': '7.5' });
+        expect(writes('FR', 'B13', '3.5')).toEqual({ maxweightrating: '3.5' });
+        expect(writes('IE', 'RUS-053', '10')).toEqual({ maxweight: '10' });
+        expect(writes('US', 'R12-1', '10')).toEqual({ maxweight: '10 st' });
+        expect(writes('US', 'R12-2', '5')).toEqual({ maxaxleload: '5 st' });
+        expect(writes('US', 'R12-3', '7000')).toEqual({ 'maxunladenweight:hgv': '7000 lbs' });
+        expect(writes('US', 'W12-2', '12\'6"')).toEqual({ maxheight: '12\'6"' });
     });
 
     it('needs the number on a sign that carries one, and the way it faces for one-way and turn bans', () => {

@@ -55,3 +55,10 @@ give_way_lines = 1
 # Restriction signs the OSM wiki tags (Key:maxweightrating): code = "name | tags | unit", as gb.toml writes them
 [sign]
 253,1052-35 = "No goods vehicles, with the plate for those over 7.5 t | maxweightrating:hgv=7.5 |"
+# weight and size limits (StVO Anlage 2, Zeichen 262 to 266): 262 is the actual weight, so maxweight, not
+# maxweightrating (wiki: Key:maxweight); 265 is the actual height (wiki: Key:maxheight)
+262 = "Actual weight limit | maxweight=N | t"
+263 = "Actual axle load limit | maxaxleload=N | t"
+264 = "Actual width limit | maxwidth=N | m"
+265 = "Actual height limit | maxheight=N | m"
+266 = "Actual length limit | maxlength=N | m"
