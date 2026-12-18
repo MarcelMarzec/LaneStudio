@@ -6,8 +6,10 @@ import type { ConnectPlan, JunctionHandles } from '../../../../modules/lanes/eng
 import type { coreGraph } from '../../../../modules/core/graph';
 import type { NodeId, OsmEntity } from '../../../../modules/osm';
 import type { osmRelation } from '../../../../modules/osm/relation';
-import { compassPoint, junctionConnectivity, actionResetJunction } from '../../../../modules/lanes/ui/section_junction';
-import { describePlan, refusalsFrom } from '../../../../modules/lanes/ui/connect_on_map';
+import {
+    actionDropArrows, actionRemoveAllAtJunction, actionResetJunction, compassPoint, junctionConnectivity
+} from '../../../../modules/lanes/ui/section_junction';
+import { describePlan, junctionTurns, refusalsFrom } from '../../../../modules/lanes/ui/connect_on_map';
 import { loadEngine } from '../../../yardstick/engine';
 
 const M = 1 / 111_195;
@@ -36,7 +38,7 @@ describe('connecting lanes on the engine\'s model', () => {
         return engine;
     }
     const plan = async (graph: coreGraph, lane: number, to: number, toLane: number) =>
-        JSON.parse((await engineOf(graph)).connectPlan(10, 1, lane, to, 1, toLane)) as ConnectPlan;
+        JSON.parse((await engineOf(graph)).connectPlan(10, 1, 0, lane, to, 1, 0, toLane)) as ConnectPlan;
     /** where the engine's connectors from w10 run: [lane, way, lane] */
     async function connections(graph: coreGraph) {
         const engine = await engineOf(graph);
@@ -87,12 +89,12 @@ describe('connecting lanes on the engine\'s model', () => {
 
     it('takes a connection away, and the engine no longer has it', async () => {
         const graph = crossroads('left;through|through;right');
-        const p = JSON.parse((await engineOf(graph)).disconnectPlan(10, 1, 0, 12, 1, 0)) as ConnectPlan;
+        const p = JSON.parse((await engineOf(graph)).disconnectPlan(10, 1, 0, 0, 12, 1, 0, 0)) as ConnectPlan;
         expect(p).toEqual({ kind: 'arrows', way: 10, direction: 'forward', arrows: [['left'], ['through', 'right']] });
         const after = actionConnectPlan(p)!(graph);
         expect(await connections(after)).not.toContainEqual([0, 12, 0]);
         // the only lane into a road is refused: a turn restriction says that
-        expect(JSON.parse((await engineOf(after)).disconnectPlan(10, 1, 1, 12, 1, 1))).toEqual({ kind: 'refused', reason: 'last_lane' });
+        expect(JSON.parse((await engineOf(after)).disconnectPlan(10, 1, 0, 1, 12, 1, 0, 1))).toEqual({ kind: 'refused', reason: 'last_lane' });
     });
 
     it('gives the lane connector its junction: lane ends, connections and the exits each approach can\'t reach', async () => {
@@ -124,6 +126,8 @@ describe('connecting lanes on the engine\'s model', () => {
         expect(describePlan(graph, { kind: 'connectivity', from: 10, viaNode: 1, viaWays: [], to: 12, value: '2:1,2', ends: [[1, 2], [1, 4]] }))
             .toContain('connectivity=2:1,2');
         expect(describePlan(graph, { kind: 'refused', reason: 'u_turn' })).not.toMatch(/Missing/);
+        expect(describePlan(graph, { kind: 'restriction', from: 10, viaNode: 1, viaWays: [], to: 13, value: 'no_right_turn', ends: [[1, 2], [1, 5]] }))
+            .toContain('restriction=no_right_turn');
     });
 
     it('resets a junction to its tags by deleting its connectivity relations, in one action', async () => {
@@ -133,6 +137,58 @@ describe('connecting lanes on the engine\'s model', () => {
         expect(relations).toHaveLength(1);
         const reset = actionResetJunction(relations.map(r => r.id))(after);
         expect(junctionConnectivity(reset, ['n1'])).toHaveLength(0);
+    });
+    const restrict = async (graph: coreGraph, from: number, to: number) =>
+        JSON.parse((await engineOf(graph)).restrictPlan(from, 1, 0, to, 1, 0)) as ConnectPlan;
+    async function junctionOf(graph: coreGraph) {
+        const engine = await engineOf(graph);
+        engine.updateRoads(engine.takeDirty());
+        return JSON.parse(engine.junctionAt(1)) as JunctionHandles;
+    }
+    const relationsOf = (graph: coreGraph) => Object.values(graph.entities).filter(e => e?.type === 'relation') as osmRelation[];
+
+    it('bans a turn with a turn restriction named for it, and the same click allows it again', async () => {
+        const graph = crossroads('left|through;right');
+        const p = await restrict(graph, 10, 13);
+        expect(p).toMatchObject({ kind: 'restriction', from: 10, viaNode: 1, to: 13, value: 'no_right_turn' });
+        const after = actionConnectPlan(p)!(graph);
+        const [relation] = relationsOf(after);
+        expect(relation.tags).toEqual({ type: 'restriction', restriction: 'no_right_turn' });
+        expect(relation.members.map(m => `${m.role} ${m.id}`)).toEqual(['from w10', 'via n1', 'to w13']);
+        const junction = await junctionOf(after);
+        const [west, south] = [10, 13].map(w => junction.arms.findIndex(a => a.way === w));
+        expect(junction.restrictions).toContainEqual([west, south, Number(relation.id.slice(1)), 'no_right_turn']);
+        expect(junctionTurns(junction).find(x => x.from === west && x.to === south)).toMatchObject({ banned: true, value: 'no_right_turn' });
+        // (with the turn banned, the right arrow leads nowhere)
+        const again = await restrict(after, 10, 13);
+        expect(again).toMatchObject({ kind: 'restriction', value: '' });
+        expect(relationsOf(actionConnectPlan(again)!(after)).filter(r => after.hasEntity(r.id) && r.tags.type)).toHaveLength(0);
+    });
+
+    it('bans a U-turn from a road onto itself through the junction node', async () => {
+        const graph = crossroads('left|through;right');
+        const p = await restrict(graph, 11, 11);
+        expect(p).toMatchObject({ kind: 'restriction', from: 11, viaNode: 1, to: 11, value: 'no_u_turn' });
+        const [relation] = relationsOf(actionConnectPlan(p)!(graph));
+        expect(relation.members.map(m => `${m.role} ${m.id}`)).toEqual(['from w11', 'via n1', 'to w11']);
+        // a road leading nowhere in can't be banned from
+        expect(await restrict(graph, 12, 13)).toEqual({ kind: 'refused', reason: 'no_lane' });
+    });
+
+    it('removes every connection tagged at a junction: relations, restrictions and arrows', async () => {
+        const graph = crossroads('left|through;right');
+        let after = actionConnectPlan(await plan(graph, 1, 12, 0))!(graph);
+        after = actionConnectPlan(await restrict(after, 10, 11))!(after);
+        expect(relationsOf(after)).toHaveLength(2);
+        const cleared = actionRemoveAllAtJunction(after, await junctionOf(after))(after);
+        expect(relationsOf(cleared).filter(r => cleared.hasEntity(r.id))).toHaveLength(0);
+        expect(cleared.entity('w10').tags['turn:lanes']).toBeUndefined();
+    });
+
+    it('takes reverse arrows off, leaving none on a lane that had only that', () => {
+        const graph = crossroads('reverse|through;reverse');
+        const after = actionDropArrows('w10', 'forward', v => v === 'reverse', true)(graph);
+        expect(after.entity('w10').tags['turn:lanes']).toBe('none|through');
     });
 });
 

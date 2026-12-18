@@ -20,14 +20,22 @@ export type EngineRequest =
     | { kind: 'connect'; id: number; from: LaneEnd; to: LaneEnd }
     /** what taking away the connection from one lane into another would write */
     | { kind: 'disconnect'; id: number; from: LaneEnd; to: LaneEnd }
+    /** what banning the turn from one road into another would write, or allowing it again (Turn restrictions) */
+    | { kind: 'restrict'; id: number; from: RoadEnd; to: RoadEnd }
     /** the ways of the roads, junction to junction, that a way is on */
     | { kind: 'road'; id: number; way: number }
     | { kind: 'edges'; id: number; way: number }
     /** the junction a node is in, for the lane connector's nodes, rings and connections */
     | { kind: 'junction'; id: number; node: number };
 
-/** a lane at a junction: its way, the junction node the way reaches, its place from the left (driving in or out) */
-export interface LaneEnd { way: number; node: number; lane: number }
+/**
+ * a road at a junction: its way, the junction node the way reaches and the way's next node out (which tells apart the
+ * two roads of a way running on through the node; 0 for whichever comes first)
+ */
+export interface RoadEnd { way: number; node: number; next: number }
+
+/** a lane at a junction: its road, its place from the left (driving in or out) */
+export interface LaneEnd extends RoadEnd { lane: number }
 
 /**
  * What a drop writes: nothing (`already`), each lane's arrows on the approach's lanes going `direction` (`arrows`), a
@@ -42,6 +50,14 @@ export type ConnectPlan =
         /** where the from and the to way reach the junction, and the next node out along each */
         ends: [[node: number, next: number], [node: number, next: number]];
     }
+    /**
+     * a `type=restriction` relation banning the turn (`value` its `restriction=*`), or the one there is (`relation`),
+     * deleted (`value` empty)
+     */
+    | {
+        kind: 'restriction'; relation?: number; from: number; viaNode?: number; viaWays: number[]; to: number; value: string;
+        ends: [[node: number, next: number], [node: number, next: number]];
+    }
     | { kind: 'refused'; reason: ConnectRefusal };
 
 /**
@@ -54,13 +70,15 @@ export type ConnectRefusal = 'u_turn' | 'banned' | 'unreachable' | 'no_lane' | '
 export interface JunctionHandles {
     nodes: number[];
     /** its roads: `out` is the road's direction leaving the junction, in degrees anticlockwise from east */
-    arms: { way: number; node: number; forward: boolean; shared: boolean; out: number }[];
+    arms: { way: number; node: number; next: number; forward: boolean; shared: boolean; out: number }[];
     /** each lane's end at the junction's edge: approach lanes (`leaving` false) and exit lanes, by place from the left */
     laneEnds: { arm: number; lane: number; leaving: boolean; point: [number, number] }[];
     /** each connection: from an approach lane into an exit lane, as `[arm, lane]` */
     connectors: { from: [number, number]; to: [number, number]; guessed: boolean; flagged: boolean; line: [number, number][] }[];
     /** the exits no lane of an approach can lead into, and why: `[approach arm, exit arm, reason]` */
     refused: [number, number, ConnectRefusal][];
+    /** the turn restrictions from one road into another through the junction: `[from arm, to arm, relation, value]` */
+    restrictions: [number, number, number, string][];
 }
 
 /**

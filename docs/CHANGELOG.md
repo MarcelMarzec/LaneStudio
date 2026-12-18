@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r9
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Connect's sub tools in a junction's Lane connections section (rework): Turn restrictions shows each road's turns on the map, and a click bans one with a `type=restriction` (`no_left_turn`, `no_right_turn`, `no_straight_on`, `no_u_turn`) or allows it again; Via ways does the same across a junction of several nodes; No U-turns and Remove all
+* Dragging a lane on a road that runs on through a junction (Conduit Street at Andover Street) connects the half it is on, not whichever comes first
+
 # 26.12.18r8
 ##### 2026-Dec-18
 

@@ -336,29 +336,33 @@ impl Engine {
     /// `direction`), `{kind: 'connectivity', relation, from, viaNode, viaWays, to, value, ends: [[node, next] × 2]}`
     /// (`relation` the one there is, if any; `ends` where the from and to ways reach the junction and their next node
     /// out) or `{kind: 'refused', reason}`. Lanes count from the left, driving in for the approach and out for
-    /// the exit; each is given by its way and the junction node that way reaches.
+    /// the exit; each is given by its way, the junction node that way reaches and the way's next node out (0: any).
     #[wasm_bindgen(js_name = connectPlan)]
+    #[allow(clippy::too_many_arguments)]
     pub fn connect_plan(
         &self,
         from_way: f64,
         from_node: f64,
+        from_next: f64,
         from_lane: u32,
         to_way: f64,
         to_node: f64,
+        to_next: f64,
         to_lane: u32,
     ) -> String {
         let regions = Regions::solve(&self.store);
-        let end = |way: f64, node: f64, lane: u32| LaneEnd {
+        let end = |way: f64, node: f64, next: f64, lane: u32| LaneEnd {
             way: way as Id,
             node: node as Id,
+            next: next as Id,
             lane: lane as usize,
         };
         let plan = connect::plan(
             &self.store,
             &regions,
             &self.weights,
-            end(from_way, from_node, from_lane),
-            end(to_way, to_node, to_lane),
+            end(from_way, from_node, from_next, from_lane),
+            end(to_way, to_node, to_next, to_lane),
         );
         plan_json(plan)
     }
@@ -366,27 +370,55 @@ impl Engine {
     /// What taking away the connection from one lane into another at a junction would write (plan step 3e), as JSON
     /// the shape of `connectPlan`'s; refused with `not_connected`, `only_turn` or `last_lane` as well
     #[wasm_bindgen(js_name = disconnectPlan)]
+    #[allow(clippy::too_many_arguments)]
     pub fn disconnect_plan(
         &self,
         from_way: f64,
         from_node: f64,
+        from_next: f64,
         from_lane: u32,
         to_way: f64,
         to_node: f64,
+        to_next: f64,
         to_lane: u32,
     ) -> String {
         let regions = Regions::solve(&self.store);
-        let end = |way: f64, node: f64, lane: u32| LaneEnd {
+        let end = |way: f64, node: f64, next: f64, lane: u32| LaneEnd {
             way: way as Id,
             node: node as Id,
+            next: next as Id,
             lane: lane as usize,
         };
         plan_json(connect::unplan(
             &self.store,
             &regions,
             &self.weights,
-            end(from_way, from_node, from_lane),
-            end(to_way, to_node, to_lane),
+            end(from_way, from_node, from_next, from_lane),
+            end(to_way, to_node, to_next, to_lane),
+        ))
+    }
+
+    /// What banning the turn from one road into another at a junction writes, or allowing it again (plan step 3e,
+    /// Connect › Turn restrictions), as JSON: `{kind: 'restriction', relation, from, viaNode, viaWays, to, value, ends}`
+    /// (`value` the new restriction's, or empty with `relation` the one to delete) or `{kind: 'refused', reason}`; each
+    /// road by its way, the junction node it reaches and its next node out (0: any), a road into itself a U-turn
+    #[wasm_bindgen(js_name = restrictPlan)]
+    pub fn restrict_plan(
+        &self,
+        from_way: f64,
+        from_node: f64,
+        from_next: f64,
+        to_way: f64,
+        to_node: f64,
+        to_next: f64,
+    ) -> String {
+        let regions = Regions::solve(&self.store);
+        plan_json(connect::restrict(
+            &self.store,
+            &regions,
+            &self.weights,
+            (from_way as Id, from_node as Id, from_next as Id),
+            (to_way as Id, to_node as Id, to_next as Id),
         ))
     }
 
@@ -485,8 +517,9 @@ impl Engine {
     }
 
     /// The junction a node is in, for the lane connector (plan step 3e), as JSON, or `null`: `{nodes, arms: [{way,
-    /// node, forward, shared, out}], laneEnds: [{arm, lane, leaving, point}], connectors: [{from: [arm, lane], to: [arm,
-    /// lane], guessed, flagged, line}], refused: [[approach arm, exit arm, reason]]}`, points as `[lon, lat]`
+    /// node, next, forward, shared, out}], laneEnds: [{arm, lane, leaving, point}], connectors: [{from: [arm, lane], to: [arm,
+    /// lane], guessed, flagged, line}], refused: [[approach arm, exit arm, reason]], restrictions: [[from arm, to arm,
+    /// relation, value]]}`, points as `[lon, lat]`
     #[wasm_bindgen(js_name = junctionAt)]
     pub fn junction_at(&self, node: f64) -> String {
         let regions = Regions::solve(&self.store);
@@ -509,6 +542,7 @@ impl Engine {
                 Json::obj([
                     ("way", num(a.way as f64)),
                     ("node", num(a.node as f64)),
+                    ("next", num(a.path.get(1).copied().unwrap_or(a.node) as f64)),
                     ("forward", Some(Json::Bool(a.forward))),
                     ("shared", Some(Json::Bool(a.shared))),
                     ("out", num(a.out)),
@@ -540,6 +574,19 @@ impl Engine {
                 ])
             })
             .collect();
+        let mut restrictions = vec![];
+        for a in 0..j.arms.len() {
+            for e in 0..j.arms.len() {
+                for (id, value) in connect::restrictions_between(&self.store, &j, a, e) {
+                    restrictions.push(Json::Arr(vec![
+                        Json::Num(a as f64),
+                        Json::Num(e as f64),
+                        Json::Num(id as f64),
+                        Json::Str(value),
+                    ]));
+                }
+            }
+        }
         let mut refused = vec![];
         for approach in &j.approaches {
             for e in 0..j.arms.len() {
@@ -561,6 +608,7 @@ impl Engine {
             ("laneEnds", Some(Json::Arr(ends))),
             ("connectors", Some(Json::Arr(connectors))),
             ("refused", Some(Json::Arr(refused))),
+            ("restrictions", Some(Json::Arr(restrictions))),
         ])
         .to_string()
     }
@@ -862,6 +910,7 @@ pub fn profile_lane_widths_json(country: &str) -> String {
 
 /// A connect or disconnect plan as the worker hands it on (`ConnectPlan` in engine/protocol.ts)
 fn plan_json(plan: Plan) -> String {
+    let restriction = matches!(plan, Plan::Restriction { .. });
     let num = |n: Id| Some(Json::Num(n as f64));
     let kind = |k: &str| Some(Json::Str(k.to_owned()));
     match plan {
@@ -889,8 +938,17 @@ fn plan_json(plan: Plan) -> String {
             to,
             value,
             ends,
+        }
+        | Plan::Restriction {
+            relation,
+            from,
+            via_node,
+            via_ways,
+            to,
+            value,
+            ends,
         } => Json::obj([
-            ("kind", kind("connectivity")),
+            ("kind", kind(if restriction { "restriction" } else { "connectivity" })),
             ("relation", relation.map(|r| Json::Num(r as f64))),
             ("from", num(from)),
             ("viaNode", via_node.map(|n| Json::Num(n as f64))),

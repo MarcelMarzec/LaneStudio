@@ -94,13 +94,19 @@ scope.onmessage = event => {
         }
         if (request.kind === 'connect') {
             const { from, to } = request;
-            const plan = JSON.parse(engine.connectPlan(from.way, from.node, from.lane, to.way, to.node, to.lane)) as ConnectPlan;
+            const plan = JSON.parse(engine.connectPlan(from.way, from.node, from.next, from.lane, to.way, to.node, to.next, to.lane)) as ConnectPlan;
             scope.postMessage({ kind: 'connect', id: request.id, plan });
             return;
         }
         if (request.kind === 'disconnect') {
             const { from, to } = request;
-            const plan = JSON.parse(engine.disconnectPlan(from.way, from.node, from.lane, to.way, to.node, to.lane)) as ConnectPlan;
+            const plan = JSON.parse(engine.disconnectPlan(from.way, from.node, from.next, from.lane, to.way, to.node, to.next, to.lane)) as ConnectPlan;
+            scope.postMessage({ kind: 'connect', id: request.id, plan });
+            return;
+        }
+        if (request.kind === 'restrict') {
+            const { from, to } = request;
+            const plan = JSON.parse(engine.restrictPlan(from.way, from.node, from.next, to.way, to.node, to.next)) as ConnectPlan;
             scope.postMessage({ kind: 'connect', id: request.id, plan });
             return;
         }

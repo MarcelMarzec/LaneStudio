@@ -20,7 +20,18 @@ use crate::tags::lanes::Direction;
 pub struct LaneEnd {
     pub way: Id,
     pub node: Id,
+    /// the way's next node out of the junction, which tells apart the two roads of a way running on through its node
+    /// (0: whichever comes first)
+    pub next: Id,
     pub lane: usize,
+}
+
+/// The arm of a junction a road is: its way, the junction node it reaches and (unless 0) its next node out
+fn arm_of(junction: &Junction, way: Id, node: Id, next: Id) -> Option<usize> {
+    junction
+        .arms
+        .iter()
+        .position(|a| a.way == way && a.node == node && (next == 0 || a.path.get(1).copied().unwrap_or(a.node) == next))
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -43,6 +54,17 @@ pub enum Plan {
         value: String,
         /// where the from and to ways reach the junction, and their next node out: a way running on through its
         /// node is split there, keeping the half with that next node
+        ends: [(Id, Id); 2],
+    },
+    /// a turn restriction (plan step 3e, Connect › Turn restrictions), shaped as a connectivity relation is: a new
+    /// one banning the turn (`value` its `restriction=*`), or the one there is, deleted (`value` empty)
+    Restriction {
+        relation: Option<Id>,
+        from: Id,
+        via_node: Option<Id>,
+        via_ways: Vec<Id>,
+        to: Id,
+        value: String,
         ends: [(Id, Id); 2],
     },
     /// the drop can't be made: `u_turn`, `banned`, `unreachable` or `no_lane`
@@ -136,12 +158,7 @@ pub fn plan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd, 
     let Some(junction) = movements::solve_one(store, nodes, weights, None) else {
         return Plan::Refused("no_lane");
     };
-    let arm = |end: LaneEnd| {
-        junction
-            .arms
-            .iter()
-            .position(|a| a.way == end.way && a.node == end.node)
-    };
+    let arm = |end: LaneEnd| arm_of(&junction, end.way, end.node, end.next);
     let (Some(a), Some(e)) = (arm(from), arm(to)) else {
         return Plan::Refused("no_lane");
     };
@@ -280,12 +297,7 @@ pub fn unplan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd
     let Some(junction) = movements::solve_one(store, nodes, weights, None) else {
         return Plan::Refused("no_lane");
     };
-    let arm = |end: LaneEnd| {
-        junction
-            .arms
-            .iter()
-            .position(|a| a.way == end.way && a.node == end.node)
-    };
+    let arm = |end: LaneEnd| arm_of(&junction, end.way, end.node, end.next);
     let (Some(a), Some(e)) = (arm(from), arm(to)) else {
         return Plan::Refused("no_lane");
     };
@@ -392,6 +404,101 @@ pub fn unplan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd
 }
 
 /// The connectivity relation from an approach through the junction into an exit, if there is one
+/// The `restriction=*` value banning a turn of `angle` degrees (left positive), as the wiki's Relation:restriction
+/// lists them: `no_u_turn` past [`MAX_TURN_DEG`], else by the turn's arrow
+pub fn ban_for(angle: f64) -> &'static str {
+    if angle.abs() > MAX_TURN_DEG {
+        return "no_u_turn";
+    }
+    match arrow_for(angle) {
+        "through" => "no_straight_on",
+        a if a.ends_with("left") => "no_left_turn",
+        _ => "no_right_turn",
+    }
+}
+
+/// The turn restrictions from arm `a`'s way to arm `e`'s way through the junction (a via node of it, via ways inside
+/// it), with their `restriction=*` value
+pub fn restrictions_between(store: &Store, junction: &Junction, a: usize, e: usize) -> Vec<(Id, String)> {
+    let (from, to) = (junction.arms[a].way, junction.arms[e].way);
+    let inner: Vec<Id> = junction.links.iter().map(|l| l.way).collect();
+    store
+        .relations()
+        .filter_map(|(id, r)| {
+            let has = |kind: MemberKind, role: &str, f: &dyn Fn(Id) -> bool| {
+                r.members.iter().any(|m| m.kind == kind && m.role == role && f(m.id))
+            };
+            let value = tag(&r.tags, "restriction")?;
+            let ok = tag(&r.tags, "type") == Some("restriction")
+                && has(MemberKind::Way, "from", &|id| id == from)
+                && has(MemberKind::Way, "to", &|id| id == to)
+                && (has(MemberKind::Node, "via", &|id| junction.nodes.contains(&id))
+                    || has(MemberKind::Way, "via", &|id| inner.contains(&id)));
+            ok.then(|| (id, value.to_owned()))
+        })
+        .collect()
+}
+
+/// What banning the turn from one road into another at a junction writes, or allowing it again (plan step 3e,
+/// Connect › Turn restrictions and Via ways): a `no_*` restriction there is is deleted; an `only_*` one from that road
+/// is deleted (every turn it banned is allowed again); else a new `type=restriction` from the approach's way, through
+/// the junction's node or the ways inside it (via ways, in the order driven), to the exit's way, with the `no_*` value
+/// for the turn. Each road is given by its way and the junction node it reaches; a road into itself is a U-turn.
+/// Refused (`no_lane`) when the first road leads nowhere in or the second nowhere out, or `unreachable` when no road
+/// inside the junction leads from one to the other.
+pub fn restrict(store: &Store, regions: &Regions, weights: &Weights, from: (Id, Id, Id), to: (Id, Id, Id)) -> Plan {
+    let Some(nodes) = regions.of(from.1) else {
+        return Plan::Refused("no_lane");
+    };
+    let Some(junction) = movements::solve_one(store, nodes, weights, None) else {
+        return Plan::Refused("no_lane");
+    };
+    let arm = |(way, node, next): (Id, Id, Id)| arm_of(&junction, way, node, next);
+    let (Some(a), Some(e)) = (arm(from), arm(to)) else {
+        return Plan::Refused("no_lane");
+    };
+    if junction.arms[a].approach.is_empty() || junction.arms[e].exit_lanes == 0 {
+        return Plan::Refused("no_lane");
+    }
+    let end = |arm: usize| {
+        let arm = &junction.arms[arm];
+        (arm.node, arm.path.get(1).copied().unwrap_or(arm.node))
+    };
+    let shape = |relation: Option<Id>, value: String, via_node: Option<Id>, via_ways: Vec<Id>| Plan::Restriction {
+        relation,
+        from: junction.arms[a].way,
+        via_node,
+        via_ways,
+        to: junction.arms[e].way,
+        value,
+        ends: [end(a), end(e)],
+    };
+    if let Some((id, _)) = restrictions_between(store, &junction, a, e)
+        .into_iter()
+        .find(|(_, v)| v.starts_with("no_"))
+    {
+        return shape(Some(id), String::new(), None, vec![]);
+    }
+    for x in 0..junction.arms.len() {
+        if let Some((id, _)) = restrictions_between(store, &junction, a, x)
+            .into_iter()
+            .find(|(_, v)| v.starts_with("only_"))
+        {
+            return shape(Some(id), String::new(), None, vec![]);
+        }
+    }
+    let (via_node, via) = if junction.arms[a].node == junction.arms[e].node {
+        (Some(junction.arms[a].node), vec![])
+    } else {
+        match via_ways(&junction, junction.arms[a].node, junction.arms[e].node) {
+            Some(ways) if !ways.is_empty() => (None, ways),
+            _ => return Plan::Refused("unreachable"),
+        }
+    };
+    let turn = if a == e { 180.0 } else { junction.turn(a, e) };
+    shape(None, ban_for(turn).to_owned(), via_node, via)
+}
+
 fn connectivity_relation(store: &Store, junction: &Junction, a: usize, e: usize) -> Option<Id> {
     let (from, to) = (junction.arms[a].way, junction.arms[e].way);
     let inner: Vec<Id> = junction.links.iter().map(|l| l.way).collect();
@@ -457,8 +564,18 @@ mod tests {
             store,
             &regions,
             &Weights::default(),
-            LaneEnd { way: 10, node: 1, lane },
-            LaneEnd { way, node: 1, lane: to },
+            LaneEnd {
+                way: 10,
+                node: 1,
+                next: 0,
+                lane,
+            },
+            LaneEnd {
+                way,
+                node: 1,
+                next: 0,
+                lane: to,
+            },
         )
     }
 
@@ -593,8 +710,18 @@ mod tests {
             store,
             &regions,
             &Weights::default(),
-            LaneEnd { way: 10, node: 1, lane },
-            LaneEnd { way, node: 1, lane: to },
+            LaneEnd {
+                way: 10,
+                node: 1,
+                next: 0,
+                lane,
+            },
+            LaneEnd {
+                way,
+                node: 1,
+                next: 0,
+                lane: to,
+            },
         )
     }
 
@@ -665,6 +792,84 @@ mod tests {
         assert_eq!(
             connectivity_value(&[p(1, 1, false), p(0, 0, false), p(1, 2, true)]),
             "1:1|2:2,(3)"
+        );
+    }
+    fn ban(store: &Store, from: Id, to: Id) -> Plan {
+        let regions = Regions::solve(store);
+        restrict(store, &regions, &Weights::default(), (from, 1, 0), (to, 1, 0))
+    }
+
+    #[test]
+    fn a_ban_is_named_by_its_turn_and_round_trips() {
+        assert_eq!(ban_for(90.0), "no_left_turn");
+        assert_eq!(ban_for(-80.0), "no_right_turn");
+        assert_eq!(ban_for(5.0), "no_straight_on");
+        assert_eq!(ban_for(170.0), "no_u_turn");
+        let mut store = crossroads(TAGGED);
+        let Plan::Restriction {
+            relation: None,
+            from: 10,
+            via_node: Some(1),
+            to: 13,
+            value,
+            ..
+        } = ban(&store, 10, 13)
+        else {
+            panic!("{:?}", ban(&store, 10, 13));
+        };
+        assert_eq!(value, "no_right_turn");
+        let member = |kind, id, role: &str| Member {
+            kind,
+            id,
+            role: role.to_owned(),
+        };
+        store.set_relation(
+            7,
+            Relation {
+                members: vec![
+                    member(MemberKind::Way, 10, "from"),
+                    member(MemberKind::Node, 1, "via"),
+                    member(MemberKind::Way, 13, "to"),
+                ],
+                tags: tags(&[("type", "restriction"), ("restriction", &value)]),
+            },
+        );
+        // banned now, and the same click allows it again
+        let regions = Regions::solve(&store);
+        let j = movements::solve(&store, &regions, &Weights::default()).remove(0);
+        let a = j.arms.iter().position(|x| x.way == 10).unwrap();
+        let e = j.arms.iter().position(|x| x.way == 13).unwrap();
+        assert_eq!(refusal(&j, a, e), Some("banned"));
+        assert!(
+            matches!(ban(&store, 10, 13), Plan::Restriction { relation: Some(7), ref value, .. } if value.is_empty())
+        );
+        // a road leading nowhere in can't be banned from
+        assert_eq!(ban(&store, 12, 13), Plan::Refused("no_lane"));
+    }
+    #[test]
+    fn the_two_roads_of_a_way_through_the_junction_are_told_apart_by_their_next_node() {
+        // a street running on through node 1 (way 20, west to east) and a side road south (way 13)
+        let mut store = crossroads(TAGGED);
+        store.set_way(
+            20,
+            Way {
+                nodes: vec![2, 1, 4],
+                tags: tags(&[("highway", "residential")]),
+            },
+        );
+        for gone in [10, 11, 12] {
+            store.delete_way(gone);
+        }
+        let regions = Regions::solve(&store);
+        let plan = restrict(&store, &regions, &Weights::default(), (20, 1, 2), (20, 1, 4));
+        assert!(
+            matches!(&plan, Plan::Restriction { value, ends, .. } if value == "no_straight_on" && ends[0].1 == 2 && ends[1].1 == 4),
+            "{plan:?}"
+        );
+        let back = restrict(&store, &regions, &Weights::default(), (20, 1, 4), (20, 1, 4));
+        assert!(
+            matches!(&back, Plan::Restriction { value, .. } if value == "no_u_turn"),
+            "{back:?}"
         );
     }
 }

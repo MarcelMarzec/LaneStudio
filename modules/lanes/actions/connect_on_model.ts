@@ -31,29 +31,33 @@ function endAt(graph: coreGraph, wayID: WayId, nodeID: NodeId, nextID: NodeId): 
  * the approach's arrows (`turn:lanes`, through the lane model, so its key and direction are written as the road's other
  * lane keys are), or a `type=connectivity` relation from the approach's way through the junction's node (or the ways
  * inside it) to the exit's way, or a change to the relation there is (deleting it when no lane is left in its value).
- * Taking a connection away (`laneEngineDisconnectPlan`) writes the same way. Null when there is nothing to write.
+ * Taking a connection away (`laneEngineDisconnectPlan`) writes the same way, and so does banning a turn or allowing it
+ * again (`laneEngineRestrictPlan`: a `type=restriction` relation added or deleted). Null when there is nothing to write.
  */
 export function actionConnectPlan(plan: ConnectPlan): Action | null {
     if (plan.kind === 'arrows') {
         return actionChangeLanes(`w${plan.way}`, model => plan.arrows.reduce(
             (m, arrows, index) => setLaneValue(m, { direction: plan.direction, index }, 'turn:lanes', arrows.join(';')), model));
     }
-    if (plan.kind !== 'connectivity') return null;
+    if (plan.kind !== 'connectivity' && plan.kind !== 'restriction') return null;
+    const key = plan.kind === 'connectivity' ? 'connectivity' : 'restriction';
     return function(graph) {
         if (plan.relation !== undefined) {
             const relation = graph.entity(`r${plan.relation}` as RelationId);
-            // (a relation left with no lanes says nothing: it goes)
+            // (a relation left with no lanes says nothing, and a turn allowed again needs no restriction: it goes)
             if (!plan.value) return actionDeleteRelation(relation.id)(graph);
-            return actionChangeTags(relation.id, { ...relation.tags, connectivity: plan.value })(graph);
+            return actionChangeTags(relation.id, { ...relation.tags, [key]: plan.value })(graph);
         }
         const [[fromNode, fromNext], [toNode, toNext]] = plan.ends;
         const from = endAt(graph, `w${plan.from}`, `n${fromNode}`, `n${fromNext}`);
-        const to = endAt(from.graph, `w${plan.to}`, `n${toNode}`, `n${toNext}`);
+        // (a U-turn goes from and to the same half)
+        const uTurn = plan.from === plan.to && fromNode === toNode && fromNext === toNext;
+        const to = uTurn ? from : endAt(from.graph, `w${plan.to}`, `n${toNode}`, `n${toNext}`);
         const via = plan.viaNode !== undefined
             ? [{ id: `n${plan.viaNode}` as NodeId, type: 'node' as const, role: 'via' }]
             : plan.viaWays.map(id => ({ id: `w${id}` as WayId, type: 'way' as const, role: 'via' }));
         const relation = new osmRelation({
-            tags: { type: 'connectivity', connectivity: plan.value },
+            tags: { type: key, [key]: plan.value },
             members: [{ id: from.wayID, type: 'way', role: 'from' }, ...via, { id: to.wayID, type: 'way', role: 'to' }]
         });
         return actionAddEntity(relation)(to.graph);

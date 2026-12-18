@@ -18,7 +18,7 @@ import * as countryCoder from '@rapideditor/country-coder';
 
 import { batchBuffers, encodeBatch } from './encode';
 import { prefs } from '../../core/preferences';
-import type { ConnectPlan, EngineReply, EngineRequest, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, WayEdges } from './protocol';
+import type { ConnectPlan, EngineReply, EngineRequest, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RoadEnd, WayEdges } from './protocol';
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -57,6 +57,16 @@ export function laneEngineDisconnectPlan(from: LaneEnd, to: LaneEnd): Promise<Co
     if (!connection) return Promise.resolve(null);
     const id = ++askedId;
     connection.send({ kind: 'disconnect', id, from, to });
+    return new Promise(resolve => {
+        askedConnect.set(id, resolve);
+    });
+}
+
+/** What banning the turn from road `from` into road `to` would write, or allowing it again (Turn restrictions) */
+export function laneEngineRestrictPlan(from: RoadEnd, to: RoadEnd): Promise<ConnectPlan | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'restrict', id, from, to });
     return new Promise(resolve => {
         askedConnect.set(id, resolve);
     });

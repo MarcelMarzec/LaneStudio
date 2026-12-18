@@ -42,5 +42,17 @@ The Why pane (the **?** button) tries out the new engine:
   press Delete to take it away; click a node to see only its connections. One undo takes each back. The node's
   **Lane connections** section lists every connection in words, each with a bin, and **Reset to the tags** deletes
   the connectivity relations through the junction.
+- **Connect's sub tools**, at the top of the Lane connections section:
+
+  | Sub tool | What it does | Writes |
+  | --- | --- | --- |
+  | Lane connections | Drag a lane's node to a ring, as above | `turn:lanes` or `type=connectivity` |
+  | Turn restrictions | Click a road's node on the map, then a turn (green allowed, red crossed banned, grey a U-turn) to ban it or allow it again; each turn is listed with Ban or Allow too | [`type=restriction`](https://wiki.openstreetmap.org/wiki/Relation:restriction) (`no_left_turn`, `no_right_turn`, `no_straight_on`, `no_u_turn`), deleted to allow |
+  | Via ways | The same, for a junction of several nodes: the turns from one of its nodes to another | the restriction with its via ways in the order driven |
+  | No U-turns | Bans every U-turn no restriction bans yet, and takes `reverse` arrows off the lanes in | `restriction=no_u_turn` |
+  | Remove all | Takes away every connection tagged here, so the engine guesses them all | deletes the connectivity relations and turn restrictions, and `turn:lanes` on the lanes in |
+
+  A from or to way running on through the junction is split there, as the wiki asks. Ban a turn only where a sign
+  says so.
 
 On the OpenStreetMap wiki: [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed), [Key:minspeed](https://wiki.openstreetmap.org/wiki/Key:minspeed).

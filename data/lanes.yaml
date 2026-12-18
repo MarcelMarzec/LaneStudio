@@ -1136,6 +1136,26 @@ en:
     reset: "Reset to the tags ({n} connectivity relations)"
     reset_tip: Deletes the connectivity relations through this junction, so its lanes follow their arrows and the roads again.
     hint: Drag a lane's node on the map to the lane it should lead into to add a connection.
+    turns_summary: "{turns} turns here, {banned} of them banned by turn restrictions."
+    turn_into: "Into {road} ({side})"
+    turn_allowed: allowed
+    turn_u_turn: "U-turn, not drawn"
+    turn_banned: "banned ({tag})"
+    turn_only: "an only_* restriction"
+    ban: Ban
+    allow: Allow
+    turns_hint: "Pick a road's node on the map to see its turns: click a turn to ban it with a turn restriction, or a banned one to allow it again."
+    tool:
+      lanes: Lane connections
+      lanes_tip: Drag a lane's node on the map to the lane it should lead into.
+      turns: Turn restrictions
+      turns_tip: Ban or allow each turn from a road (type=restriction).
+      via: Via ways
+      via_tip: Ban or allow the turns across this junction from one of its nodes to another, through the ways inside it.
+    no_u_turns: "No U-turns ({n})"
+    no_u_turns_tip: Bans the U-turns no restriction bans yet with restriction=no_u_turn, and takes the reverse arrows off the lanes into the junction. Only where the signs say so.
+    remove_all: Remove all
+    remove_all_tip: "Takes away every connection tagged here, so the new engine guesses them all again: the connectivity relations, the turn restrictions, and the turn arrows (turn:lanes) on the lanes into the junction."
   connect_map:
     annotation: Connected a lane.
     annotation_remove: Took away a lane connection.
@@ -1153,6 +1173,16 @@ en:
     adds_relation: "Adds a connectivity relation: {tag}"
     changes_relation: "Changes the connectivity relation to {tag}"
     deletes_relation: Deletes the connectivity relation.
+    adds_restriction: "Adds a turn restriction: {tag}"
+    deletes_restriction: Deletes the turn restriction, so the turn is allowed again.
+    annotation_ban: Banned a turn.
+    annotation_allow: Allowed a turn again.
+    road_label: "Turns from {road}: press Enter to show them"
+    turn_allowed: "From {from} into {to}: allowed"
+    turn_banned: "From {from} into {to}: banned {tag}"
+    turn_u_turn: "U-turn on {from}: not drawn, no restriction bans it"
+    turn_ban_hint: Click or press Enter to ban it with a turn restriction.
+    turn_allow_hint: Click or press Enter to allow it again.
     refused:
       u_turn: A U-turn here is not allowed.
       banned: A turn restriction bans this turn.
@@ -1485,6 +1515,8 @@ en:
     roundabout: Changed a roundabout.
     section_roundabout: Sectioned a roundabout.
     reset_junction: Reset a junction's lane connections to the tags.
+    no_u_turns: Banned U-turns at a junction.
+    remove_all_junction: Removed every lane connection and turn restriction at a junction.
     lanes_along_road: Set lanes along a road.
     add_lane: Added a lane.
     remove_lane: Removed a lane.

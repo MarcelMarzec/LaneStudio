@@ -204,7 +204,12 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   exits each approach can't reach with why (`connect::refusal`). An SVG overlay draws nodes, rings and connectors; a
   drop asks `connectPlan` and a Delete asks `disconnectPlan` (`connect::unplan`: the turn's arrow off the lane, or the
   connectivity relation without that lane), both written by `actionConnectPlan`. The node's **Lane connections**
-  section (`ui/section_junction.ts`) lists them and resets the junction's connectivity relations.
+  section (`ui/section_junction.ts`) lists them and resets the junction's connectivity relations. Its sub tools:
+  Turn restrictions and Via ways draw each road's turns (`junctionTurns`, from `junctionAt`'s `refused` and
+  `restrictions`) and ask `restrictPlan` (`connect::restrict`: delete the `no_*` or `only_*` restriction there is,
+  else a new `no_*` one named by `connect::ban_for`, via the node or the ways inside), written by `actionConnectPlan`
+  too; No U-turns and Remove all are built from those. Roads are named by way, junction node and next node out, so the
+  two halves of a way running on through the junction are told apart.
 - **Corridor editing** (step 3f, `ui/section_corridor.ts`): the engine's `roadOf` gives the ways of the roads (junction
   to junction, as `roads.rs` chains them) a way is on, each with whether it runs against it. **Along the road** selects
   them, or sets the selected way's lanes on them all as one undo (`actionLanesAlongRoad` in `actions/copy_lanes.ts`,

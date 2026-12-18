@@ -785,11 +785,18 @@
 .ideditor.lane-studio .lanes-connect-ring.refused .lanes-connect-hit { pointer-events: all; cursor: not-allowed; }
 .ideditor.lane-studio .lanes-connect-ring.snapped .lanes-connect-mark { fill: rgb(245, 158, 31); r: 8; }
 .ideditor.lane-studio .lanes-connect-drag { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 5 4; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-connect-turn-line { fill: none; stroke: #2f9e44; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-connect-turn.banned .lanes-connect-turn-line { stroke: rgb(224, 49, 49); stroke-dasharray: 6 4; }
+.ideditor.lane-studio .lanes-connect-turn.u-turn .lanes-connect-turn-line { stroke: #adb5bd; stroke-dasharray: 2 4; }
+.ideditor.lane-studio .lanes-connect-turn-ban { fill: none; stroke: rgb(224, 49, 49); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 1px #fff); }
 .ideditor.lane-studio .lanes-connect-tip { position: absolute; z-index: 6; max-width: 320px; padding: 4px 8px; border-radius: 4px; background: var(--bg-color, #fff); color: var(--text-color, #333); border: 1px solid var(--border-color, #ccc); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); font-size: 12px; pointer-events: none; overflow-wrap: anywhere; }
 
 .ideditor.lane-studio .lanes-junction-panel h4 { margin: 10px 0 4px; }
 .ideditor.lane-studio .lanes-junction-links li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; }
 .ideditor.lane-studio .lanes-junction-links li.flagged span { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-junction-links li.banned span { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-junction-toggle { flex: 0 0 auto; height: 24px; padding: 0 8px; }
+.ideditor.lane-studio .lanes-connect-tools { margin-bottom: 6px; }
 .ideditor.lane-studio .lanes-junction-remove { flex: 0 0 auto; width: 28px; height: 24px; padding: 0; background: none; color: var(--text-color, #333); }
 .ideditor.lane-studio .lanes-junction-remove .icon { fill: currentColor; }
 .ideditor.lane-studio .lanes-junction-remove:hover { color: rgb(224, 49, 49); }
