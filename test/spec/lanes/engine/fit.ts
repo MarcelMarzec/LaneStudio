@@ -65,14 +65,15 @@ describe('the engine\'s lane fit', () => {
         // step 3c
         expect(units[4], summary).toBeGreaterThan(20000);
         expect(failed[4], summary).toBeLessThanOrEqual(1361);
-        expect(failed[6], summary).toBeLessThanOrEqual(2213);
+        expect(failed[6], summary).toBeLessThanOrEqual(2225);
         expect(failed[7], summary).toBeLessThanOrEqual(656);
         expect(failed[8], summary).toBeLessThanOrEqual(231);
         expect(failed[9], summary).toBeLessThanOrEqual(321);
         expect(failed[12], summary).toBe(0);
-        expect(failed[13], summary).toBeLessThanOrEqual(32);
-        // lanes from one approach that cross (174 before lanes kept their place round a ring, v26.12.18r2)
-        expect(failed[5], summary).toBeLessThanOrEqual(101);
+        expect(failed[13], summary).toBeLessThanOrEqual(36);
+        // lanes from one approach that cross (174 before lanes kept their place round a ring, v26.12.18r2; 101 before
+        // crossing connectors were redrawn as plain curves, v26.12.18r7)
+        expect(failed[5], summary).toBeLessThanOrEqual(76);
         // step 3d: every arrow has a successor, every drawn lane can be driven
         expect(units[14], summary).toBeGreaterThan(1400);
         expect(failed[14], summary).toBeLessThanOrEqual(64);

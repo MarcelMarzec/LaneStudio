@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r7
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* New engine: where a tight corner made a junction's lane connections from one road cross (seen at T-junctions, slip roads and roundabouts), they are redrawn apart: crossings down from 101 to 76 across the test junctions
+
 # 26.12.18r6
 ##### 2026-Dec-18
 

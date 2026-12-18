@@ -12,7 +12,8 @@
 //!   lane's place on its mouth, leaving and arriving along the roads. Where the two directions meet ahead of both
 //!   ends the curve is straights either side of the widest circular arc that fits the corner (its heading turns one
 //!   way only, so it never loops or hooks); otherwise its handles are a third of the distance between its ends. The approach's lanes for an exit go to its lanes in order, so
-//!   connectors from one approach never cross.
+//!   connectors from one approach never cross; where a tight corner still swings one across another, the fewest of
+//!   the two are redrawn as plain curves (handles a third of the way between their ends) to part them.
 //!
 //! Lanes across a road are spread evenly over its width, the way line as its middle; the fit's offsets come later.
 
@@ -291,6 +292,7 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
         }
         // each lane into its exit lane; lanes merging into one end side by side across it, in their order, so they
         // never cross
+        let mut drawn: Vec<(Connector, Vec<P>)> = vec![];
         for p in &approach.pairs {
             let (i, e, j) = (p.lane, p.exit, p.to);
             let exit_w = 2.0 * shapes[e].half / shapes[e].slots.len().max(1) as f64;
@@ -325,14 +327,22 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
             if flagged && let (Some(&first), Some(&last)) = (line.first(), line.last()) {
                 line = straight(first, last);
             }
-            connectors.push(Connector {
-                from: (a, i),
-                to: (e, j),
-                guessed: p.guessed,
-                flagged,
-                line: line.into_iter().map(to_ll).collect(),
-            });
+            drawn.push((
+                Connector {
+                    from: (a, i),
+                    to: (e, j),
+                    guessed: p.guessed,
+                    flagged,
+                    line: vec![],
+                },
+                line,
+            ));
         }
+        untangle(&mut drawn, mul(ends[a].3, -1.0), &ends);
+        connectors.extend(drawn.into_iter().map(|(mut c, line)| {
+            c.line = line.into_iter().map(to_ll).collect();
+            c
+        }));
     }
     let mut lane_ends = vec![];
     for (a, arm) in junction.arms.iter().enumerate() {
@@ -624,6 +634,105 @@ fn guide(
         out.remove(out.len() - 2);
     }
     out
+}
+
+/// Connectors from one approach whose curves still cross, between different lanes (as a tight corner can make a
+/// curve swing out across its neighbour's), each redrawn as a plain curve: leaving along the approach and arriving
+/// along the exit, its handles a third of the distance between its ends, or straight across where that would fold
+fn untangle(drawn: &mut [(Connector, Vec<P>)], arriving: P, ends: &[Mouth]) {
+    // the plain curve for a connector, or straight across where that would fold
+    let plain = |connector: &Connector, line: &[P]| -> (Vec<P>, bool) {
+        let (p0, p3) = (line[0], line[line.len() - 1]);
+        let leaving = ends[connector.to.0].3;
+        let h = length(sub(p3, p0)) / 3.0;
+        let (p1, p2) = (add(p0, mul(arriving, h)), sub(p3, mul(leaving, h)));
+        let steps = (3.0 * h).ceil().clamp(4.0, 200.0) as usize;
+        let curve: Vec<P> = (0..=steps)
+            .map(|s| {
+                let t = s as f64 / steps as f64;
+                let u = 1.0 - t;
+                let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
+                [
+                    w[0] * p0[0] + w[1] * p1[0] + w[2] * p2[0] + w[3] * p3[0],
+                    w[0] * p0[1] + w[1] * p1[1] + w[2] * p2[1] + w[3] * p3[1],
+                ]
+            })
+            .collect();
+        if folds(&curve) {
+            (straight(p0, p3), true)
+        } else {
+            (curve, false)
+        }
+    };
+    for i in 0..drawn.len() {
+        for j in i + 1..drawn.len() {
+            if drawn[i].0.from.1 == drawn[j].0.from.1 || drawn[i].1.len() < 2 || drawn[j].1.len() < 2 {
+                continue;
+            }
+            if !lines_cross(&drawn[i].1, &drawn[j].1) {
+                continue;
+            }
+            let (pi, pj) = (plain(&drawn[i].0, &drawn[i].1), plain(&drawn[j].0, &drawn[j].1));
+            // the fewest redrawn that part them: one, the other, or both
+            if !lines_cross(&pi.0, &drawn[j].1) {
+                drawn[i].0.flagged |= pi.1;
+                drawn[i].1 = pi.0;
+            } else if !lines_cross(&drawn[i].1, &pj.0) {
+                drawn[j].0.flagged |= pj.1;
+                drawn[j].1 = pj.0;
+            } else if !lines_cross(&pi.0, &pj.0) {
+                drawn[i].0.flagged |= pi.1;
+                drawn[i].1 = pi.0;
+                drawn[j].0.flagged |= pj.1;
+                drawn[j].1 = pj.0;
+            }
+        }
+    }
+}
+
+/// Whether two lines cross, a metre from either end of each left out (as the yardstick measures)
+fn lines_cross(a: &[P], b: &[P]) -> bool {
+    let trim = |line: &[P]| -> Vec<P> {
+        let total: f64 = line.windows(2).map(|w| length(sub(w[1], w[0]))).sum();
+        if total <= 2.0 {
+            return vec![];
+        }
+        let mut out = vec![];
+        let mut walked = 0.0;
+        for w in line.windows(2) {
+            let step = length(sub(w[1], w[0]));
+            for (d, p) in [(walked, w[0]), (walked + step, w[1])] {
+                if d >= 1.0 && d <= total - 1.0 {
+                    out.push(p);
+                }
+            }
+            if walked < 1.0 && walked + step > 1.0 {
+                out.insert(0, add(w[0], mul(sub(w[1], w[0]), (1.0 - walked) / step)));
+            }
+            if walked < total - 1.0 && walked + step > total - 1.0 {
+                out.push(add(w[0], mul(sub(w[1], w[0]), (total - 1.0 - walked) / step)));
+            }
+            walked += step;
+        }
+        out.dedup();
+        out
+    };
+    let (a, b) = (trim(a), trim(b));
+    for i in 1..a.len() {
+        for j in 1..b.len() {
+            let (r, q) = (sub(a[i], a[i - 1]), sub(b[j], b[j - 1]));
+            let den = cross(r, q);
+            if den.abs() < 1e-12 {
+                continue;
+            }
+            let w = sub(b[j - 1], a[i - 1]);
+            let (t, u) = (cross(w, q) / den, cross(w, r) / den);
+            if t > 0.0 && t < 1.0 && u > 0.0 && u < 1.0 {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// A line with every point left out that lies within `tolerance` of the line without it (Douglas–Peucker), its ends kept
@@ -924,6 +1033,31 @@ mod tests {
         for p in line.iter().filter(|p| p[0] > 4.0 + 1e-9) {
             assert!((length(sub(*p, [4.0, 6.0])) - 6.0).abs() < 1e-9, "{p:?}");
         }
+    }
+
+    #[test]
+    fn connectors_that_cross_are_redrawn_apart() {
+        let connector = |lane: usize, exit: usize| Connector {
+            from: (0, lane),
+            to: (exit, 0),
+            guessed: true,
+            flagged: false,
+            line: vec![],
+        };
+        // arriving east; the left lane (y 2) goes ahead to the east, the right lane (y 0) turns right to the south,
+        // but its line first swings up across the other
+        let ahead = straight([0.0, 2.0], [20.0, 2.0]);
+        let mut hooked = straight([0.0, 0.0], [8.0, 6.0]);
+        hooked.extend(straight([8.0, 6.0], [10.0, -10.0]).into_iter().skip(1));
+        assert!(lines_cross(&ahead, &hooked));
+        let mouth = |out: P| -> Mouth { ([0.0; 2], [0.0; 2], [0.0; 2], out) };
+        let ends = [mouth([-1.0, 0.0]), mouth([1.0, 0.0]), mouth([0.0, -1.0])];
+        let mut drawn = vec![(connector(0, 1), ahead.clone()), (connector(1, 2), hooked)];
+        untangle(&mut drawn, [1.0, 0.0], &ends);
+        assert!(!lines_cross(&drawn[0].1, &drawn[1].1));
+        // the fewest redrawn: the straight one stays as it was
+        assert_eq!(drawn[0].1, ahead);
+        assert!(!drawn[1].0.flagged);
     }
 
     #[test]
