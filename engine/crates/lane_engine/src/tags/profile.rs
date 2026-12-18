@@ -17,6 +17,7 @@ use std::sync::OnceLock;
 const FILES: &[(&str, &str)] = &[
     ("world", include_str!("../../../../data/profiles/world.toml")),
     ("gb", include_str!("../../../../data/profiles/gb.toml")),
+    ("ie", include_str!("../../../../data/profiles/ie.toml")),
 ];
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -96,8 +97,9 @@ pub struct Paint {
     pub bus: Dash,
     pub edge: Dash,
     pub edge_motorway: Dash,
-    /// the roads with an edge line at their kerbs
+    /// the roads with an edge line at their kerbs, and its colour (Ireland's are yellow)
     pub edge_roads: Vec<String>,
+    pub edge_colour: [u8; 4],
     /// the length of a lane's turn arrow, and on faster roads, in metres
     pub arrow: f64,
     pub arrow_fast: f64,
@@ -106,6 +108,8 @@ pub struct Paint {
     pub stop: Dash,
     pub give_way: Dash,
     pub give_way_spacing: f64,
+    /// how many broken lines a give-way line has: two in Great Britain, one in Ireland
+    pub give_way_lines: u8,
     /// the stripes hatching a restriction area: each line, the space from one to the next, and their angle in
     /// degrees to the area's long side
     pub hatch: Dash,
@@ -402,9 +406,12 @@ impl Profile {
                         .map(str::to_owned)
                         .collect::<Vec<_>>()
                 };
+                let colour = read_colour(&text("paint", "colour").unwrap_or_else(|| "#ffffff".to_owned()))?;
                 Some(Paint {
-                    colour: read_colour(&text("paint", "colour").unwrap_or_else(|| "#ffffff".to_owned()))?,
-                    fast_over_kmh: number("paint", "fast_over_mph").map_or(f64::INFINITY, |mph| mph * 1.609_344),
+                    colour,
+                    fast_over_kmh: number("paint", "fast_over_kmh")
+                        .or_else(|| number("paint", "fast_over_mph").map(|mph| mph * 1.609_344))
+                        .unwrap_or(f64::INFINITY),
                     fast_roads: words("fast_roads"),
                     lane: dash("lane")?,
                     lane_fast: dash("lane_fast")?,
@@ -419,11 +426,13 @@ impl Profile {
                     edge: dash("edge")?,
                     edge_motorway: dash("edge_motorway")?,
                     edge_roads: words("edge_roads"),
+                    edge_colour: text("paint", "edge_colour").map_or(Ok(colour), |t| read_colour(&t))?,
                     arrow: number("paint", "arrow").unwrap_or(4.0),
                     arrow_fast: number("paint", "arrow_fast").unwrap_or(6.0),
                     stop: text("paint", "stop").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
                     give_way: text("paint", "give_way").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
                     give_way_spacing: number("paint", "give_way_spacing").unwrap_or(0.0),
+                    give_way_lines: number("paint", "give_way_lines").map_or(2, |n| n.clamp(1.0, 2.0) as u8),
                     hatch: text("paint", "hatch").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
                     hatch_spacing: number("paint", "hatch_spacing").unwrap_or(3.0),
                     hatch_angle: number("paint", "hatch_angle").unwrap_or(45.0),
@@ -505,6 +514,60 @@ mod tests {
         assert_eq!(text_of(&under, "paint", "lane").as_deref(), Some("0.12 3 9"));
         assert_eq!(text_of(&under, "paint", "centre").as_deref(), Some("0.1 2 4"));
         assert_eq!(text_of(&under, "shield", "motorway").as_deref(), Some("#0000ff"));
+    }
+
+    #[test]
+    fn irelands_profile_loads_with_its_own_lines() {
+        let ie = Profile::of("IE");
+        assert_eq!((ie.country.as_str(), ie.drive_side.as_str()), ("IE", "left"));
+        assert_eq!(ie.layers, ["world", "ie"]);
+        assert_eq!(ie.lane_width("motorway"), Some(3.5));
+        assert_eq!(ie.lane_width("residential"), None);
+        let paint = ie.paint.as_ref().unwrap();
+        assert!((paint.fast_over_kmh - 80.0).abs() < 1e-9);
+        assert_eq!(paint.give_way_lines, 1);
+        assert_eq!(paint.edge_colour, [0xff, 0xd2, 0x00, 255]);
+        assert_eq!(paint.centre_fast.mark, 3.0);
+        assert_eq!(paint.centre_fast.gap, 9.0);
+        assert!(ie.source("paint").unwrap().contains("chapter 7"));
+        assert_eq!(ie.shield("trunk_link").unwrap().1, [0xff, 0xd2, 0x00, 255]);
+    }
+
+    #[test]
+    fn every_built_in_profile_loads_with_a_source_for_each_part() {
+        for profile in Profile::all() {
+            for part in ["drive_side", "lane_width", "paint"] {
+                assert!(
+                    profile.source(part).is_some(),
+                    "{} has no source for {part}",
+                    profile.name
+                );
+            }
+            if profile.layers.len() > 1 {
+                assert!(
+                    !Profile::countries_of(profile).is_empty(),
+                    "{} covers no country",
+                    profile.name
+                );
+                assert!(!profile.drive_side.is_empty(), "{} has no drive side", profile.name);
+            }
+            if let Some(paint) = &profile.paint {
+                for dash in [
+                    paint.lane,
+                    paint.centre,
+                    paint.stop,
+                    paint.give_way,
+                    paint.bus,
+                    paint.edge,
+                ] {
+                    assert!(
+                        dash.width > 0.0 && dash.width < 0.5 && dash.mark >= 0.0,
+                        "{}: {dash:?}",
+                        profile.name
+                    );
+                }
+            }
+        }
     }
 
     #[test]

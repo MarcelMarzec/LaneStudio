@@ -66,8 +66,8 @@ describe('the engine\'s lane fit', () => {
         expect(units[4], summary).toBeGreaterThan(20000);
         expect(failed[4], summary).toBeLessThanOrEqual(1361);
         // (2213 with Great Britain's lane widths everywhere; 2243 since v26.12.18r18 draws the EU and world fixtures with
-        // the world default's 3 m lanes until their countries' profiles give their own)
-        expect(failed[6], summary).toBeLessThanOrEqual(2243);
+        // the world default's 3 m lanes until their countries' profiles give their own; 2244 with Ireland's, r19)
+        expect(failed[6], summary).toBeLessThanOrEqual(2244);
         expect(failed[7], summary).toBeLessThanOrEqual(656);
         expect(failed[8], summary).toBeLessThanOrEqual(231);
         expect(failed[9], summary).toBeLessThanOrEqual(321);

@@ -176,7 +176,11 @@ pub fn strokes(line: Line, tags: &Tags, profile: Option<&Profile>) -> Vec<Stroke
         Line::Bus => one(paint.bus),
         Line::Edge => {
             let motorway = tag(tags, "highway").is_some_and(|h| h.starts_with("motorway"));
-            one(if motorway { paint.edge_motorway } else { paint.edge })
+            vec![Stroke {
+                offset: 0.0,
+                dash: if motorway { paint.edge_motorway } else { paint.edge },
+                colour: paint.edge_colour,
+            }]
         }
         Line::Double(left, right) => {
             let apart = (paint.double.width + paint.double_spacing) / 2.0;
@@ -227,8 +231,14 @@ pub fn control_strokes(control: Control, profile: Option<&Profile>) -> Vec<Strok
         }],
         Control::GiveWay => {
             let apart = (paint.give_way.width + paint.give_way_spacing) / 2.0;
-            [-apart, apart]
-                .into_iter()
+            let offsets: &[f64] = if paint.give_way_lines == 1 {
+                &[0.0]
+            } else {
+                &[-apart, apart]
+            };
+            offsets
+                .iter()
+                .copied()
                 .map(|offset| Stroke {
                     offset,
                     dash: paint.give_way,
@@ -536,5 +546,16 @@ mod tests {
         assert_eq!(lane_kind(&lane(&[]), &one_way, Direction::Forward), Kind::General);
         let red = lane_look(&lane(&[("surface:colour:lanes", "red")]), &road, Direction::Forward);
         assert_eq!(red.colour.map(|c| c[0]), Some(190));
+    }
+
+    #[test]
+    fn irelands_yield_line_is_one_broken_line_and_its_edge_lines_yellow() {
+        let ie = Profile::for_country("IE");
+        let give_way = control_strokes(Control::GiveWay, ie);
+        assert_eq!(give_way.len(), 1);
+        assert_eq!((give_way[0].dash.mark, give_way[0].dash.gap), (1.0, 1.0));
+        assert_eq!(control_strokes(Control::GiveWay, Profile::for_country("GB")).len(), 2);
+        let edge = strokes(Line::Edge, &tags(&[("highway", "trunk")]), ie);
+        assert_eq!(edge[0].colour, [0xff, 0xd2, 0x00, 255]);
     }
 }

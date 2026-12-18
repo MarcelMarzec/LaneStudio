@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r19
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws Ireland's roads by Ireland's rules (rework, plan step 4c): lane, centre and warning lines from its Traffic Signs Manual (faster forms over 80 km/h), yellow edge lines on motorways and national roads, a single broken yield line, 3.5 m lanes on motorways and national roads, and road number shields in Irish sign colours (Red Cow interchange, Dublin)
+
 # 26.12.18r18
 ##### 2026-Dec-18
 

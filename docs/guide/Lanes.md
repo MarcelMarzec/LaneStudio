@@ -162,6 +162,15 @@ measured on the ground. In Great Britain, from the Traffic Signs Manual:
 
 Arrows are drawn as plain symbols, one per value in the lane (`left;through` draws two); `none` draws none. Lanes the tags don't count (no `lanes`) get no lines between them unless `lane_markings=yes`. Each road is drawn by the rules
 of the country it is in (Great Britain's also cover Northern Ireland, the Isle of Man and the Channel Islands); a country
-with no profile yet gets plain thin lines and 3 m lanes.
+with no profile yet gets plain thin lines and 3 m lanes. In Ireland, from its Traffic Signs Manual, chapter 7:
+
+| Line | Up to 80 km/h | Over 80 km/h (or a motorway or national primary road with no `maxspeed`) |
+| --- | --- | --- |
+| Lane line (RRM 003A) | 100 mm, 3 m marks, 9 m gaps | the same |
+| Centre line | 100 mm, 3 m marks, 3 m gaps | 150 mm, 3 m marks, 9 m gaps |
+| Warning line ([`overtaking=caution`](https://wiki.openstreetmap.org/wiki/Key:overtaking)) | 100 mm, 3 m marks, 1 m gaps | 150 mm, 4 m marks, 2 m gaps |
+| Edge line (motorways and national roads) | yellow, 150 mm, 2 m marks, 2 m gaps; continuous on motorways | the same |
+| Yield line | one broken line, 200 mm, 1 m marks, 1 m gaps | the same |
+| Turn arrows | 3.6 m | 5 m |
 
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Proposal:Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).
