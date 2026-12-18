@@ -23,7 +23,8 @@ On the rework branch:
 - The new engine draws signs from zoom 18 as faces of a fixed size: speed limits and zones, weight, width and height
   limits as a red ring with their value, the national speed limit, minimum speed, no entry, stop and give way; other
   codes as a plate with the code; message signs, cameras (with their speed), gantries (`man_made=gantry`) and toll
-  gantries across the road. A sign on the road's way stands beyond the kerb of the traffic it faces. The faces are
+  gantries across the road; a bus stop's red flag (`highway=bus_stop`, or a platform with `bus=yes`) and a tram stop's
+  green one (`railway=tram_stop`, or `tram=yes`). A sign on the road's way stands beyond the kerb of the traffic it faces. The faces are
   shapes, not the signs' full pictures yet.
 - Where a stretch with a weight, height, width or length limit starts (`maxweight`, `maxweightrating`, `maxaxleload`,
   `maxheight`, `maxwidth`, `maxlength`, and their `:forward`, `:backward` and vehicle forms), the engine draws a red

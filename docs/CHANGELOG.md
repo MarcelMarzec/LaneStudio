@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r33
+##### 2026-Dec-18
+
+#### Railways
+* The new engine draws railway track at its gauge with ballast, sleepers, rails and conductor rails, tram rails in the road, abandoned and proposed lines as a dashed bed, and platforms with their yellow edge line (rework, plan step 5g)
+* It shows stations as a name board, railway signals as a plate with their number, and level crossings as a warning triangle beside the road
+
+#### Roads and signs
+* It shows bus stops as a red flag and tram stops as a green one beside the road
+* It draws rivers, streams, canals, drains and ditches at their width (culverts faded, water that dries up paler), and weirs, dams, lock gates and waterfalls across them
+
 # 26.12.18r32
 ##### 2026-Dec-18
 

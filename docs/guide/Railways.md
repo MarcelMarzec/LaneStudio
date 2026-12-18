@@ -12,6 +12,11 @@ Edited like any feature in iD; Lane Studio draws them (wiki: [Key:railway](https
 - Tunnels faded; disused track rusty; track being built striped; abandoned, razed and proposed lines a dashed bed;
   monorails their beam.
 - Railways pass under roads, except at crossings.
+- The new engine (`#engine=lanes`) draws track the same way (ballast, sleepers, rails and conductor rails at the
+  gauge; trams in the road as rails only, over it; abandoned and proposed lines as a dashed bed; tunnels faded), and
+  platforms with their yellow edge line. It draws level crossings as a warning triangle beside the road, signals as a
+  plate with their `ref`, and stations as a name board; not yet heritage, rusty or striped track, barriers, lights or
+  catenary masts.
 
 ## Level crossings (`railway=level_crossing`)
 

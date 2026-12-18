@@ -63,7 +63,9 @@ fn sign(face: Face, text: &str, background: [u8; 4], colour: [u8; 4]) -> Sign {
 
 /// Whether a node is a sign this module draws
 pub fn is_sign(tags: &Tags) -> bool {
-    tag(tags, "traffic_sign").is_some_and(|v| v != "no" && v != "none") || tag(tags, "highway") == Some("speed_camera")
+    tag(tags, "traffic_sign").is_some_and(|v| v != "no" && v != "none")
+        || tag(tags, "highway") == Some("speed_camera")
+        || stop(tags).is_some()
 }
 
 /// The number at the start of a value: `30 mph` → `30`, `7.5` → `7.5`
@@ -74,8 +76,45 @@ fn number(value: &str) -> Option<&str> {
     (end > 0).then(|| &value[..end])
 }
 
+/// A stop's or station's sign (step 5g, wiki: Public transport): a bus stop's flag (`highway=bus_stop`, or a
+/// platform with `bus=yes`), a tram stop's (`railway=tram_stop`, or a platform with `tram=yes`), and a station's name
+/// board (`railway=station|halt`, `public_transport=station`); and a level crossing's and a railway signal's
+fn stop(tags: &Tags) -> Option<Sign> {
+    let platform = tag(tags, "public_transport") == Some("platform");
+    if tag(tags, "highway") == Some("bus_stop") || (platform && tag(tags, "bus") == Some("yes")) {
+        return Some(sign(Face::Disc, "BUS", RED, WHITE));
+    }
+    if tag(tags, "railway") == Some("tram_stop") || (platform && tag(tags, "tram") == Some("yes")) {
+        return Some(sign(Face::Disc, "T", TRAM, WHITE));
+    }
+    // a level crossing's warning triangle beside the road (the barriers and lights are not drawn yet); a railway
+    // signal's plate, with its `ref`
+    if matches!(tag(tags, "railway"), Some("level_crossing" | "tram_level_crossing")) {
+        return Some(sign(Face::Triangle, "", RED, BLACK));
+    }
+    if tag(tags, "railway") == Some("signal") {
+        return Some(sign(Face::Plate, tag(tags, "ref").unwrap_or("SIG"), BLACK, WHITE));
+    }
+    if matches!(tag(tags, "railway"), Some("station" | "halt")) || tag(tags, "public_transport") == Some("station") {
+        let name: String = tag(tags, "name")
+            .unwrap_or("Station")
+            .chars()
+            .take(STATION_CHARS)
+            .collect();
+        return Some(sign(Face::Plate, &name, BLUE, WHITE));
+    }
+    None
+}
+
+const TRAM: [u8; 4] = [0, 122, 61, 255];
+/// a station's name board shows this much of its name
+const STATION_CHARS: usize = 24;
+
 /// The face of a sign node, or `None` when it isn't one
 pub fn face(tags: &Tags) -> Option<Sign> {
+    if let Some(stop) = stop(tags) {
+        return Some(stop);
+    }
     if tag(tags, "highway") == Some("speed_camera") {
         let speed = tag(tags, "maxspeed").and_then(number).unwrap_or("");
         let text = if speed.is_empty() {
@@ -211,6 +250,24 @@ mod tests {
 
     fn tags(pairs: &[(&str, &str)]) -> Tags {
         pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+    }
+
+    #[test]
+    fn stops_and_stations_have_their_signs() {
+        let bus = face(&tags(&[("highway", "bus_stop")])).unwrap();
+        assert_eq!((bus.face, bus.label.text.as_str()), (Face::Disc, "BUS"));
+        let platform = face(&tags(&[("public_transport", "platform"), ("tram", "yes")])).unwrap();
+        assert_eq!(platform.label.text, "T");
+        let station = face(&tags(&[("railway", "station"), ("name", "London Waterloo")])).unwrap();
+        assert_eq!(
+            (station.face, station.label.text.as_str()),
+            (Face::Plate, "London Waterloo")
+        );
+        assert!(face(&tags(&[("public_transport", "platform")])).is_none());
+        assert_eq!(
+            face(&tags(&[("railway", "level_crossing")])).unwrap().face,
+            Face::Triangle
+        );
     }
 
     #[test]

@@ -256,6 +256,7 @@ pub fn is_street_feature(tags: &Tags) -> bool {
         || (tag(tags, "man_made") == Some("gantry") && tag(tags, "area") != Some("yes"))
         || tag(tags, "highway").is_some_and(|h| PATH_WIDTHS.iter().any(|(k, _)| *k == h))
         || area_kind(tags).is_some()
+        || crate::features::is_feature(tags)
 }
 
 /// What a mapped road area is (wiki: Key:area:highway, a closed way beside the routable line): the road's
@@ -361,6 +362,10 @@ fn road_area(kind: AreaKind, points: Vec<(f64, f64)>, profile: Option<&Profile>)
 pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) -> Option<Marking> {
     if tag(tags, "road_marking").is_some() {
         return marking(tags, points, profile);
+    }
+    // rail, water and platforms (step 5g)
+    if crate::features::is_feature(tags) {
+        return crate::features::feature(tags, points);
     }
     let closed = points.len() > 3 && points.first() == points.last();
     if closed && let Some(kind) = area_kind(tags) {
