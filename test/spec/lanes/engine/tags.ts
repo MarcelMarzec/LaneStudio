@@ -171,7 +171,20 @@ describe('the engine reads tags as model/parse.ts does', () => {
 
     it('gives the UK profile\'s lane widths, the same as today\'s', () => {
         expect(JSON.parse(glue.profileLaneWidths('GB'))).toEqual(defaultLaneWidths);
-        expect(JSON.parse(glue.profileLaneWidths('DE'))).toBeNull();
+        expect(JSON.parse(glue.profileLaneWidths('ZZ'))).toBeNull();
+    });
+
+    it('gives each country\'s region rules with their sources, and the world default where none is written', () => {
+        const gb = JSON.parse(glue.regionRules('IM')) as { layers: string[]; countries: string[];
+            sections: Record<string, Record<string, string | number>> };
+        expect(gb).toMatchObject({ layers: ['world', 'gb'], countries: ['GB', 'IM', 'JE', 'GG'] });
+        expect(gb.sections.profile).toMatchObject({ country: 'GB', drive_side: 'left', extends: 'world' });
+        expect(gb.sections.paint.lane).toBe('0.1 1 5');
+        expect(gb.sections.source.paint).toContain('Traffic Signs Manual');
+        const world = JSON.parse(glue.regionRules('ZZ')) as { layers: string[]; sections: Record<string, Record<string, string>> };
+        expect(world.layers).toEqual(['world']);
+        expect(world.sections.profile.name).toBe('World default');
+        expect(world.sections.paint).toBeUndefined();
     });
 });
 

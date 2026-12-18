@@ -1,0 +1,13 @@
+# Region profile: the world default, read under every other profile (plan step 4c: world, then a family of countries
+# that mark alike, then the country). It holds only what is true everywhere, so a country with no profile of its own
+# is drawn plainly: thin white lines between lanes, with no dash patterns, arrows of a common size, and lane widths
+# guessed in the engine until a profile gives them. Read by engine/crates/lane_engine/src/tags/profile.rs.
+
+[profile]
+country = ""
+name = "World default"
+
+[source]
+drive_side = "Where the way is, from country-coder (and the way's driving_side tag), never from the profile"
+lane_width = "None: 3 m lanes until the country has a profile"
+paint = "None: plain thin lines, since the dash patterns differ by country"

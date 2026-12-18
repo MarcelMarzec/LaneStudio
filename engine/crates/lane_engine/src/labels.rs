@@ -158,12 +158,12 @@ mod tests {
     #[test]
     fn a_roads_number_is_a_shield_in_the_regions_colours() {
         let gb = Profile::for_country("GB");
-        let trunk = shield(&tags(&[("highway", "trunk"), ("ref", "A1;A6")]), gb.as_ref()).unwrap();
+        let trunk = shield(&tags(&[("highway", "trunk"), ("ref", "A1;A6")]), gb).unwrap();
         assert_eq!(trunk.text, "A1 / A6");
         assert_eq!(trunk.colour, [255, 210, 0, 255]);
-        let link = shield(&tags(&[("highway", "motorway_link"), ("ref", "M1")]), gb.as_ref()).unwrap();
+        let link = shield(&tags(&[("highway", "motorway_link"), ("ref", "M1")]), gb).unwrap();
         assert_eq!(link.background, [29, 92, 168, 255]);
-        assert!(shield(&tags(&[("highway", "primary")]), gb.as_ref()).is_none());
+        assert!(shield(&tags(&[("highway", "primary")]), gb).is_none());
         // no profile: black on white
         let plain = shield(&tags(&[("highway", "primary"), ("ref", "B1")]), None).unwrap();
         assert_eq!((plain.background, plain.colour), (WHITE, BLACK));

@@ -90,8 +90,13 @@ describe('the engine', () => {
 
     it('refuses a broken batch', () => {
         const engine = new glue.Engine();
-        expect(() => engine.apply(false, new Float64Array([1, 2]), '', new Float64Array(), '', new Float64Array(), new Float64Array(), new Float64Array()))
+        expect(() => engine.apply(false, new Float64Array([1, 2]), '', new Float64Array(), '', new Float64Array(), new Float64Array(), new Float64Array(), ''))
             .toThrow(/triples/);
+        // a country for each way, or none at all
+        const batch = encodeBatch(road(), [], false, () => ({ left: true, country: 'IE' }));
+        expect(batch.wayCountries).toBe('IE');
+        expect(() => engine.apply(false, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays,
+            batch.leftWays, 'IEGB')).toThrow(/countries/);
     });
 
     it('takes in an edit in well under 10 ms with a city centre loaded (phase 0\'s gate)', () => {

@@ -5,7 +5,7 @@
  * movement turns the way of one of its arrows. Only lanes arriving at a junction node within the check's radius count.
  */
 import { applyBatch, encodeBatch } from '../../modules/lanes/engine/encode';
-import { laneDriveSide } from '../../modules/lanes/core/drive_side';
+import { lanePlace } from '../../modules/lanes/core/drive_side';
 import { turnMatches } from './checks';
 import type { TruthResult } from './truth';
 import { graphOf, type Fixture } from './today';
@@ -28,7 +28,7 @@ const metres = (a: number[], b: number[]) => Math.hypot((b[0] - a[0]) * Math.cos
 function lanesOf(engine: Engine, fixture: Fixture, hideTurns: boolean) {
     const { graph, ids } = graphOf(fixture, { hideTurns });
     const entities = ids.map(id => graph.hasEntity(id)).filter(Boolean);
-    applyBatch(engine, encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left'));
+    applyBatch(engine, encodeBatch(entities, [], true, way => lanePlace(way, graph)));
     const out = new Map<string, { node: number; lane: MovementLane }>();
     for (const j of JSON.parse(engine.junctionMovements()) as MovementJunction[]) {
         for (const approach of j.approaches) {

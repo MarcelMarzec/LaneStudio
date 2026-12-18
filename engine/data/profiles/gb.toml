@@ -5,7 +5,18 @@
 [profile]
 country = "GB"
 name = "Great Britain"
+extends = "world"
+# Northern Ireland is GB to country-coder. The Isle of Man, Jersey and Guernsey are drawn as Great Britain until they
+# have profiles of their own (their markings follow the UK's closely, but not in every detail).
+countries = "GB IM JE GG"
 drive_side = "left"
+
+# Where each part's facts come from, shown in the Region rules pane
+[source]
+drive_side = "The Highway Code, rule 160: keep to the left"
+lane_width = "Design Manual for Roads and Bridges CD 127 (3.65 m lanes, 7.3 m single carriageway); Manual for Streets (2007)"
+paint = "Traffic Signs Manual, chapter 5: Road markings (DfT, 2018), and chapter 3 for stop and give way lines; diagram numbers from TSRGD 2016"
+shield = "OSM wiki: Roads in the United Kingdom"
 
 # Lane widths in metres for lanes with no width tagged, by highway=*. Sources: 3.65 m lanes on motorways and dual
 # carriageways and a 7.3 m single carriageway (Design Manual for Roads and Bridges, CD 127); local roads narrowing to

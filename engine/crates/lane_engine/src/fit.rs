@@ -21,7 +21,6 @@ use crate::reference::{Point, ReferenceLine, add, dot, len, scale, sub, unit};
 use crate::store::{Id, Store};
 use crate::tags::lanes::{Direction, LaneRef};
 use crate::tags::lists::split_list;
-use crate::tags::profile::Profile;
 
 /// The longest a lane edge takes to ease from one piece's place to the next's, in metres
 pub const TAPER_M: f64 = 30.0;
@@ -135,12 +134,12 @@ fn way_fractions(store: &Store, way: Id) -> Vec<f64> {
 }
 
 /// A road's sections with the fit's moves worked out
-pub fn sections(store: &Store, road: &Road, profile: Option<&Profile>) -> Vec<Section> {
+pub fn sections(store: &Store, road: &Road) -> Vec<Section> {
     let mut out = Vec::with_capacity(road.pieces.len());
     let mut at = 0;
     for piece in &road.pieces {
         let span = piece.to.abs_diff(piece.from);
-        let Some(layout) = way_layout(store, piece.way, profile, 0) else {
+        let Some(layout) = way_layout(store, piece.way, 0) else {
             at += span;
             continue;
         };

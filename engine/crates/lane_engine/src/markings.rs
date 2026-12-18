@@ -218,7 +218,7 @@ impl MarkingTiles {
     }
 
     /// Reads the ways a batch changed again; returns the tiles whose markings changed
-    pub fn update(&mut self, store: &Store, ways: &[Id], profile: Option<&Profile>) -> Vec<TileKey> {
+    pub fn update(&mut self, store: &Store, ways: &[Id]) -> Vec<TileKey> {
         let mut tiles = vec![];
         for id in ways {
             if let Some((tile, _)) = self.markings.remove(id) {
@@ -245,7 +245,7 @@ impl MarkingTiles {
             let Some(&(lon, lat)) = points.first() else {
                 continue;
             };
-            if let Some(m) = marking(&way.tags, points, profile) {
+            if let Some(m) = marking(&way.tags, points, store.profile(*id)) {
                 let tile = tile_of(lon, lat);
                 tiles.push(tile);
                 self.markings.insert(*id, (tile, m));
@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn a_marking_way_is_drawn_as_its_stroke_says() {
         let gb = Profile::for_country("GB");
-        let m = |t: &[(&str, &str)]| marking(&tags(t), LINE.to_vec(), gb.as_ref()).unwrap();
+        let m = |t: &[(&str, &str)]| marking(&tags(t), LINE.to_vec(), gb).unwrap();
         // a lane divider with no stroke is the region's lane line
         let divider = m(&[("road_marking", "lane_divider")]);
         assert_eq!(divider.lines.len(), 1);
@@ -321,36 +321,36 @@ mod tests {
         assert!((yellow.lines[0].0.dash.width - 0.3).abs() < 1e-9);
         assert_eq!(&yellow.colour[..3], &[255, 204, 0]);
         // unknown markings and nodes' values are left to others
-        assert!(marking(&tags(&[("road_marking", "text")]), LINE.to_vec(), gb.as_ref()).is_none());
+        assert!(marking(&tags(&[("road_marking", "text")]), LINE.to_vec(), gb).is_none());
     }
 
     #[test]
     fn a_restriction_area_is_outlined_and_hatched() {
         let gb = Profile::for_country("GB");
-        let area = marking(&tags(&[("road_marking", "restriction")]), SQUARE.to_vec(), gb.as_ref()).unwrap();
+        let area = marking(&tags(&[("road_marking", "restriction")]), SQUARE.to_vec(), gb).unwrap();
         assert!(area.area);
         assert_eq!(area.fill, Fill::Stripes);
         assert_eq!(area.lines[0].0.dash.gap, 0.0);
         let chevrons = marking(
             &tags(&[("road_marking", "restriction"), ("pattern", "chevron")]),
             SQUARE.to_vec(),
-            gb.as_ref(),
+            gb,
         )
         .unwrap();
         assert_eq!(chevrons.fill, Fill::Chevron);
         // an open way can't be an area
-        assert!(marking(&tags(&[("road_marking", "restriction")]), LINE.to_vec(), gb.as_ref()).is_none());
+        assert!(marking(&tags(&[("road_marking", "restriction")]), LINE.to_vec(), gb).is_none());
         let arrow = marking(
             &tags(&[("road_marking", "arrow"), ("arrow", "through;right")]),
             LINE.to_vec(),
-            gb.as_ref(),
+            gb,
         )
         .unwrap();
         assert_eq!(arrow.arrows, vec!["through", "right"]);
         // legacy values are read as today's
-        let gore = marking(&tags(&[("road_marking", "gore_chevron")]), SQUARE.to_vec(), gb.as_ref()).unwrap();
+        let gore = marking(&tags(&[("road_marking", "gore_chevron")]), SQUARE.to_vec(), gb).unwrap();
         assert_eq!(gore.fill, Fill::Chevron);
-        let left = marking(&tags(&[("road_marking", "left")]), LINE.to_vec(), gb.as_ref()).unwrap();
+        let left = marking(&tags(&[("road_marking", "left")]), LINE.to_vec(), gb).unwrap();
         assert_eq!(left.arrows, vec!["left"]);
     }
 
@@ -377,12 +377,12 @@ mod tests {
         );
         let mut tiles = MarkingTiles::new();
         let dirty = store.take_dirty();
-        let changed = tiles.update(&store, &dirty, None);
+        let changed = tiles.update(&store, &dirty);
         assert_eq!(changed, vec![tile_of(0.0, 0.0)]);
         assert_eq!(tiles.in_tile(changed[0]).len(), 1);
         store.delete_way(10);
         let dirty = store.take_dirty();
-        assert_eq!(tiles.update(&store, &dirty, None), changed);
+        assert_eq!(tiles.update(&store, &dirty), changed);
         assert!(tiles.tiles().is_empty());
     }
 }

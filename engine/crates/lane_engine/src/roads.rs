@@ -61,7 +61,6 @@ pub struct RoadShape {
 pub struct Roads {
     pub network: Network,
     shapes: HashMap<RoadId, RoadShape>,
-    profile: Option<Profile>,
 }
 
 impl Default for Roads {
@@ -71,18 +70,12 @@ impl Default for Roads {
 }
 
 impl Roads {
-    /// Roads with the UK's profile, the only one so far
+    /// No roads yet: each is drawn with its own way's region profile ([`Store::profile`])
     pub fn new() -> Self {
         Self {
             network: Network::new(),
             shapes: HashMap::new(),
-            profile: Profile::for_country("GB"),
         }
-    }
-
-    /// The region profile the roads are built with
-    pub fn profile(&self) -> Option<&Profile> {
-        self.profile.as_ref()
     }
 
     pub fn shape(&self, id: RoadId) -> Option<&RoadShape> {
@@ -101,10 +94,10 @@ impl Roads {
             self.shapes.remove(id);
         }
         // where each road stops at its junctions: a road is rebuilt when an edit nearby moves its junction's mouths
-        let mouths = junctions::mouths(store, &Regions::solve(store), self.profile.as_ref());
+        let mouths = junctions::mouths(store, &Regions::solve(store));
         let mut trims: HashMap<RoadId, (f64, f64)> = HashMap::new();
         for road in self.network.roads() {
-            let trim = trim(store, road, &mouths, self.profile.as_ref());
+            let trim = trim(store, road, &mouths);
             if self.shapes.get(&road.id).is_some_and(|s| s.trim != trim)
                 && !changes.added.contains(&road.id)
                 && !changes.reshaped.contains(&road.id)
@@ -117,7 +110,7 @@ impl Roads {
         for &id in changes.added.iter().chain(&changes.reshaped) {
             if let Some(road) = self.network.road(id) {
                 let trim = trims.get(&id).copied().unwrap_or((0.0, 0.0));
-                if let Some(shape) = shape(store, road, self.profile.as_ref(), &mut widths, trim) {
+                if let Some(shape) = shape(store, road, &mut widths, trim) {
                     self.shapes.insert(id, shape);
                 } else {
                     self.shapes.remove(&id);
@@ -298,7 +291,7 @@ pub fn way_width(tags: &Tags, profile: Option<&Profile>) -> f64 {
 /// A road's shape, or `None` when a node is missing
 /// How far a road's lanes stop short of its first and last node: the mouth of the junction there (or, at a junction
 /// node in no region, half the widest road meeting there)
-fn trim(store: &Store, road: &Road, mouths: &HashMap<(Id, Id, Id), f64>, profile: Option<&Profile>) -> (f64, f64) {
+fn trim(store: &Store, road: &Road, mouths: &HashMap<(Id, Id, Id), f64>) -> (f64, f64) {
     if road.is_loop() || road.nodes.len() < 2 || road.pieces.is_empty() {
         return (0.0, 0.0);
     }
@@ -307,7 +300,7 @@ fn trim(store: &Store, road: &Road, mouths: &HashMap<(Id, Id, Id), f64>, profile
         mouths
             .get(&(node, way, next))
             .copied()
-            .unwrap_or_else(|| half_widest(store, node, profile))
+            .unwrap_or_else(|| half_widest(store, node))
     };
     (
         at(road.nodes[0], road.pieces[0].way, road.nodes[1]),
@@ -320,7 +313,7 @@ fn trim(store: &Store, road: &Road, mouths: &HashMap<(Id, Id, Id), f64>, profile
 }
 
 /// Half the widest lane road meeting at a node where three or more road ends meet, else 0
-fn half_widest(store: &Store, node: Id, profile: Option<&Profile>) -> f64 {
+fn half_widest(store: &Store, node: Id) -> f64 {
     let mut ends = 0;
     let mut widest: f64 = 0.0;
     for &w in store.ways_of(node) {
@@ -335,18 +328,12 @@ fn half_widest(store: &Store, node: Id, profile: Option<&Profile>) -> f64 {
             .filter(|(_, n)| **n == node)
             .map(|(i, _)| if i == 0 || i == last { 1 } else { 2 })
             .sum::<u32>();
-        widest = widest.max(way_width(&way.tags, profile));
+        widest = widest.max(way_width(&way.tags, store.profile(w)));
     }
     if ends >= 3 { widest / 2.0 } else { 0.0 }
 }
 
-fn shape(
-    store: &Store,
-    road: &Road,
-    profile: Option<&Profile>,
-    widths: &mut HashMap<Id, f64>,
-    trim: (f64, f64),
-) -> Option<RoadShape> {
+fn shape(store: &Store, road: &Road, widths: &mut HashMap<Id, f64>, trim: (f64, f64)) -> Option<RoadShape> {
     let first = store.node(*road.nodes.first()?)?;
     let origin = (first.lon, first.lat);
     let metres_per_degree = EARTH_RADIUS_M.to_radians();
@@ -359,13 +346,15 @@ fn shape(
             Some([(node.lon - origin.0) * east, (node.lat - origin.1) * metres_per_degree])
         })
         .collect::<Option<Vec<Point>>>()?;
-    let sections = sections(store, road, profile);
+    let sections = sections(store, road);
     // each segment is as wide as twice the furthest its lanes reach from the way line, so offset lines never fold
     let mut segment_widths = Vec::with_capacity(points.len().saturating_sub(1));
     for piece in &road.pieces {
-        let width = *widths
-            .entry(piece.way)
-            .or_insert_with(|| store.way(piece.way).map_or(0.0, |w| way_width(&w.tags, profile)));
+        let width = *widths.entry(piece.way).or_insert_with(|| {
+            store
+                .way(piece.way)
+                .map_or(0.0, |w| way_width(&w.tags, store.profile(piece.way)))
+        });
         segment_widths.extend(std::iter::repeat_n(width, piece.to.abs_diff(piece.from)));
     }
     for section in &sections {
@@ -389,6 +378,7 @@ fn shape(
             let Some(way) = store.way(section.way) else {
                 return vec![];
             };
+            let profile = store.profile(section.way);
             let edge = paint::has_edge_line(&way.tags, profile);
             (0..=section.refs().len())
                 .map(|k| paint::strokes(paint::line_at(section, &way.tags, k, edge), &way.tags, profile))
@@ -399,6 +389,7 @@ fn shape(
         .iter()
         .map(|section| {
             let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
+            let profile = store.profile(section.way);
             (paint::arrow_length(&tags, profile), paint::arrow_colour(profile))
         })
         .collect();
@@ -436,8 +427,13 @@ fn shape(
         .collect();
     let shield = sections
         .get(sections.len() / 2)
-        .and_then(|s| store.way(s.way))
-        .and_then(|w| Some((labels::shield(&w.tags, profile)?, labels::shield_priority(&w.tags))));
+        .and_then(|s| Some((s.way, store.way(s.way)?)))
+        .and_then(|(id, w)| {
+            Some((
+                labels::shield(&w.tags, store.profile(id))?,
+                labels::shield_priority(&w.tags),
+            ))
+        });
     Some(RoadShape {
         origin,
         points,
@@ -467,22 +463,16 @@ mod tests {
     #[test]
     fn a_way_is_as_wide_as_its_width_tag_or_its_lanes() {
         let gb = Profile::for_country("GB");
-        assert_eq!(
-            way_width(&tags(&[("highway", "primary"), ("width", "7.3")]), gb.as_ref()),
-            7.3
-        );
-        let lanes = way_width(&tags(&[("highway", "primary"), ("lanes", "4")]), gb.as_ref());
-        let one = gb.as_ref().unwrap().lane_width("primary").unwrap();
+        assert_eq!(way_width(&tags(&[("highway", "primary"), ("width", "7.3")]), gb), 7.3);
+        let lanes = way_width(&tags(&[("highway", "primary"), ("lanes", "4")]), gb);
+        let one = gb.unwrap().lane_width("primary").unwrap();
         assert!((lanes - 4.0 * one).abs() < 1e-9);
         // untagged: two lanes for a two-way road
-        let untagged = way_width(&tags(&[("highway", "primary")]), gb.as_ref());
+        let untagged = way_width(&tags(&[("highway", "primary")]), gb);
         assert!((untagged - 2.0 * one).abs() < 1e-9);
         // a width that isn't one is left out
         assert_eq!(
-            way_width(
-                &tags(&[("highway", "primary"), ("width", "wide"), ("lanes", "1")]),
-                gb.as_ref()
-            ),
+            way_width(&tags(&[("highway", "primary"), ("width", "wide"), ("lanes", "1")]), gb),
             one
         );
     }

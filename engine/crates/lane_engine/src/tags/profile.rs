@@ -5,11 +5,19 @@
 //! So far a profile gives the side traffic keeps to, lane widths by `highway=*` and the paint of the lines between
 //! lanes (`[paint]`, step 4a); the rest of what the plan lists (tapers, kerb radii, signs, routing rules) arrives with
 //! the phases that use it.
+//!
+//! Profiles are layered from general to specific (plan step 4c): a file names the one it `extends` (`world`, the
+//! default, extends none), and the countries it covers (`countries = "GB IM"`). A country's profile is its file read
+//! over its family's over the world's, key by key, so a file holds only what differs from its family.
 
-use std::collections::HashMap;
+use crate::json::Json;
+use std::sync::OnceLock;
 
-/// The profiles built in, by country code
-const FILES: &[(&str, &str)] = &[("GB", include_str!("../../../../data/profiles/gb.toml"))];
+/// The profile files built in, by name
+const FILES: &[(&str, &str)] = &[
+    ("world", include_str!("../../../../data/profiles/world.toml")),
+    ("gb", include_str!("../../../../data/profiles/gb.toml")),
+];
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Profile {
@@ -23,6 +31,10 @@ pub struct Profile {
     pub paint: Option<Paint>,
     /// road number shields by `highway=*` (links as their road): background and text colour (`[shield]`)
     pub shields: Vec<(String, [u8; 4], [u8; 4])>,
+    /// the files read, from the world's to the country's (`world`, `gb`)
+    pub layers: Vec<String>,
+    /// where each part's facts come from, by section (`[source]`: `paint = "…"`), the most specific file's
+    pub sources: Vec<(String, String)>,
 }
 
 /// A painted line's look, in metres: its width, and its marks and gaps (a gap of 0: continuous)
@@ -118,9 +130,32 @@ enum Value {
     Text(String),
 }
 
+/// A file's sections in the order written, each with its keys in order (a list, not a map: there are few, and a
+/// map's code would add to the engine's download)
+#[derive(Clone, Debug, Default)]
+struct Sections(Vec<(String, Vec<(String, Value)>)>);
+
+impl Sections {
+    fn get(&self, name: &str) -> Option<&Vec<(String, Value)>> {
+        self.0.iter().find(|(n, _)| n == name).map(|(_, keys)| keys)
+    }
+
+    /// a section's keys, added empty where the file has none yet
+    fn section(&mut self, name: &str) -> &mut Vec<(String, Value)> {
+        let at = match self.0.iter().position(|(n, _)| n == name) {
+            Some(at) => at,
+            None => {
+                self.0.push((name.to_owned(), Vec::new()));
+                self.0.len() - 1
+            }
+        };
+        &mut self.0[at].1
+    }
+}
+
 /// Reads the TOML a profile is written in: sections of `key = value`
-fn read(text: &str) -> Result<HashMap<String, Vec<(String, Value)>>, String> {
-    let mut sections: HashMap<String, Vec<(String, Value)>> = HashMap::new();
+fn read(text: &str) -> Result<Sections, String> {
+    let mut sections = Sections::default();
     let mut section = String::new();
     for (n, line) in text.lines().enumerate() {
         let line = match line.find(" #").or_else(|| line.starts_with('#').then_some(0)) {
@@ -145,32 +180,197 @@ fn read(text: &str) -> Result<HashMap<String, Vec<(String, Value)>>, String> {
                     .map_err(|_| format!("line {}: `{value}` is not a number", n + 1))?,
             ),
         };
-        sections
-            .entry(section.clone())
-            .or_default()
-            .push((key.trim().to_owned(), value));
+        sections.section(&section).push((key.trim().to_owned(), value));
     }
     Ok(sections)
 }
 
+/// `over` read on top of `under`: each key of `over` replaces the same key of `under`, or is added
+fn layer(under: &mut Sections, over: &Sections) {
+    for (name, keys) in &over.0 {
+        let section = under.section(name);
+        for (key, value) in keys {
+            match section.iter_mut().find(|(k, _)| k == key) {
+                Some(slot) => slot.1 = value.clone(),
+                None => section.push((key.clone(), value.clone())),
+            }
+        }
+    }
+}
+
+fn text_of(sections: &Sections, section: &str, key: &str) -> Option<String> {
+    sections
+        .get(section)
+        .and_then(|s| s.iter().find(|(k, _)| k == key))
+        .and_then(|(_, v)| match v {
+            Value::Text(t) => Some(t.clone()),
+            Value::Number(_) => None,
+        })
+}
+
+/// Every built-in profile, layered: the world's first, then one per file, each for the countries it lists
+struct Registry {
+    profiles: Vec<Profile>,
+    /// each profile's sections as read over its family's, in the same order
+    sections: Vec<Sections>,
+    /// the index in `profiles` of each country code's profile
+    countries: Vec<(String, usize)>,
+}
+
+#[inline(never)]
+fn registry() -> &'static Registry {
+    static REGISTRY: OnceLock<Registry> = OnceLock::new();
+    REGISTRY.get_or_init(|| {
+        let files: Vec<(&str, Sections)> = FILES
+            .iter()
+            .map(|(name, text)| {
+                let sections = read(text).unwrap_or_else(|e| panic!("profile {name}: {e}"));
+                (*name, sections)
+            })
+            .collect();
+        let mut registry = Registry {
+            profiles: Vec::new(),
+            sections: Vec::new(),
+            countries: Vec::new(),
+        };
+        let file = |name: &str| &files.iter().find(|(n, _)| *n == name).expect("a built-in profile").1;
+        for (name, _) in FILES {
+            // the chain from this file up to the world's, then read from the world's down
+            let mut chain = vec![*name];
+            while let Some(parent) = text_of(file(chain[chain.len() - 1]), "profile", "extends") {
+                let parent = FILES
+                    .iter()
+                    .map(|(n, _)| *n)
+                    .find(|n| *n == parent)
+                    .unwrap_or_else(|| panic!("profile {name} extends `{parent}`, which is not built in"));
+                assert!(!chain.contains(&parent), "profile {name} extends itself");
+                chain.push(parent);
+            }
+            let mut sections = Sections::default();
+            for name in chain.iter().rev() {
+                layer(&mut sections, file(name));
+            }
+            let mut profile = Profile::from_sections(&sections).unwrap_or_else(|e| panic!("profile {name}: {e}"));
+            profile.layers = chain.iter().rev().map(|n| (*n).to_owned()).collect();
+            // a section's source is the most specific file's that has one
+            profile.sources = sections
+                .get("source")
+                .map(|s| {
+                    s.iter()
+                        .filter_map(|(k, v)| match v {
+                            Value::Text(t) => Some((k.clone(), t.clone())),
+                            Value::Number(_) => None,
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let index = registry.profiles.len();
+            for country in text_of(file(name), "profile", "countries")
+                .unwrap_or_default()
+                .split_whitespace()
+            {
+                registry.countries.push((country.to_ascii_uppercase(), index));
+            }
+            registry.profiles.push(profile);
+            registry.sections.push(sections);
+        }
+        registry
+    })
+}
+
 impl Profile {
-    /// The profile for a country code (`GB`), or `None` where there is none yet
-    pub fn for_country(country: &str) -> Option<Profile> {
-        let (_, text) = FILES.iter().find(|(c, _)| c.eq_ignore_ascii_case(country))?;
-        Some(Profile::from_toml(text).expect("a built-in profile reads"))
+    /// The profile for a country code (`GB`), or `None` where no file covers it yet
+    pub fn for_country(country: &str) -> Option<&'static Profile> {
+        Profile::built_in(country)
     }
 
-    pub fn from_toml(text: &str) -> Result<Profile, String> {
-        let sections = read(text)?;
-        let text = |section: &str, key: &str| {
-            sections
-                .get(section)
-                .and_then(|s| s.iter().find(|(k, _)| k == key))
-                .and_then(|(_, v)| match v {
-                    Value::Text(t) => Some(t.clone()),
-                    Value::Number(_) => None,
-                })
+    /// The built-in profile for a country code, or `None` where no file covers it yet
+    pub fn built_in(country: &str) -> Option<&'static Profile> {
+        let registry = registry();
+        registry
+            .countries
+            .iter()
+            .find(|(c, _)| c.eq_ignore_ascii_case(country))
+            .map(|&(_, i)| &registry.profiles[i])
+    }
+
+    /// The profile a country's roads are drawn with: its own, or the world default where no file covers it
+    pub fn of(country: &str) -> &'static Profile {
+        Profile::built_in(country).unwrap_or(&registry().profiles[0])
+    }
+
+    /// The world default, the profile every other is read over
+    pub fn world() -> &'static Profile {
+        &registry().profiles[0]
+    }
+
+    /// Every built-in profile: the world default first
+    pub fn all() -> &'static [Profile] {
+        &registry().profiles
+    }
+
+    /// The country codes a built-in profile covers, as its file lists them
+    pub fn countries_of(profile: &Profile) -> Vec<String> {
+        let registry = registry();
+        let Some(index) = registry.profiles.iter().position(|p| std::ptr::eq(p, profile)) else {
+            return Vec::new();
         };
+        registry
+            .countries
+            .iter()
+            .filter(|(_, i)| *i == index)
+            .map(|(c, _)| c.clone())
+            .collect()
+    }
+
+    /// A country's profile as JSON for the Region rules pane: `layers`, `countries`, and `sections` with every key
+    /// and value as read over its family's (the world default's where no file covers the country)
+    pub fn rules_json(country: &str) -> String {
+        let registry = registry();
+        let index = registry
+            .countries
+            .iter()
+            .find(|(c, _)| c.eq_ignore_ascii_case(country))
+            .map_or(0, |&(_, i)| i);
+        let profile = &registry.profiles[index];
+        let words = |w: Vec<String>| Json::Arr(w.into_iter().map(Json::Str).collect());
+        let sections = registry.sections[index]
+            .0
+            .iter()
+            .map(|(name, keys)| {
+                let keys = keys
+                    .iter()
+                    .map(|(k, v)| {
+                        let v = match v {
+                            Value::Number(n) => Json::Num(*n),
+                            Value::Text(t) => Json::Str(t.clone()),
+                        };
+                        (k.clone(), v)
+                    })
+                    .collect();
+                (name.clone(), Json::Obj(keys))
+            })
+            .collect();
+        Json::Obj(vec![
+            ("layers".to_owned(), words(profile.layers.clone())),
+            ("countries".to_owned(), words(Profile::countries_of(profile))),
+            ("sections".to_owned(), Json::Obj(sections)),
+        ])
+        .to_string()
+    }
+
+    /// The source a profile gives for one of its parts (`paint`, `lane_width`…)
+    pub fn source(&self, part: &str) -> Option<&str> {
+        self.sources.iter().find(|(k, _)| k == part).map(|(_, v)| v.as_str())
+    }
+
+    /// One profile file on its own, with no family under it
+    pub fn from_toml(text: &str) -> Result<Profile, String> {
+        Profile::from_sections(&read(text)?)
+    }
+
+    fn from_sections(sections: &Sections) -> Result<Profile, String> {
+        let text = |section: &str, key: &str| text_of(sections, section, key);
         let lane_widths = sections
             .get("lane_width")
             .map(|s| {
@@ -251,6 +451,8 @@ impl Profile {
                         .collect()
                 })
                 .unwrap_or_default(),
+            layers: Vec::new(),
+            sources: Vec::new(),
         })
     }
 
@@ -281,7 +483,28 @@ mod tests {
         assert_eq!(gb.lane_width("living_street"), Some(2.4));
         assert_eq!(gb.lane_width("footway"), None);
         assert_eq!(gb.lane_widths.len(), 18);
-        assert!(Profile::for_country("DE").is_none());
+        assert!(Profile::for_country("ZZ").is_none());
+        assert_eq!(gb.layers, ["world", "gb"]);
+        assert!(gb.source("paint").unwrap().contains("Traffic Signs Manual"));
+    }
+
+    #[test]
+    fn a_country_with_no_file_is_drawn_with_the_world_default() {
+        assert!(std::ptr::eq(Profile::of("ZZ"), Profile::world()));
+        assert!(std::ptr::eq(Profile::of("im"), Profile::built_in("GB").unwrap()));
+        assert_eq!(Profile::countries_of(Profile::of("GB")), ["GB", "IM", "JE", "GG"]);
+    }
+
+    #[test]
+    fn a_file_is_read_over_the_one_it_extends() {
+        let mut under = read("[paint]\nlane = \"0.1 1 5\"\ncentre = \"0.1 2 4\"").unwrap();
+        layer(
+            &mut under,
+            &read("[paint]\nlane = \"0.12 3 9\"\n[shield]\nmotorway = \"#0000ff\"").unwrap(),
+        );
+        assert_eq!(text_of(&under, "paint", "lane").as_deref(), Some("0.12 3 9"));
+        assert_eq!(text_of(&under, "paint", "centre").as_deref(), Some("0.1 2 4"));
+        assert_eq!(text_of(&under, "shield", "motorway").as_deref(), Some("#0000ff"));
     }
 
     #[test]

@@ -256,7 +256,12 @@ by the wiki's rules, once, for everything after it.
   opening-hours crates, with the public holidays the caller gives: the crates' database of every country's holidays
   is left out to keep the download small.
 - **Region profiles** (`profile.rs`, data in `engine/data/profiles/`): the UK's lane widths, the same as today's, and
-  its paint (step 4a): the lines between lanes from the Traffic Signs Manual, chapter 5, cited in `gb.toml`.
+  its paint (step 4a): the lines between lanes from the Traffic Signs Manual, chapter 5, cited in `gb.toml`. Files are
+  layered (step 4c): each names the file it `extends` and the `countries` it covers, and is read key by key over its
+  family's and the world default's (`world.toml`), so it holds only what differs. Each batch gives every way's country
+  (`wayCountries`, from country-coder through `lanePlace` in `core/drive_side.ts`), and the store keeps the way's
+  profile (`Store::profile`): roads, junctions, markings and labels each read their own way's. `regionRules` gives a
+  country's profile as read, with its `[source]` lines, for the Region rules pane.
 
 **Network and roads** (phase 2) come next, rebuilt after each batch for the roads it changed:
 

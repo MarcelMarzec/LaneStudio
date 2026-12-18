@@ -8,6 +8,8 @@
  *   `key U+0001 value U+0001 …`, empty for no tags.
  * - `deletedNodes`, `deletedWays`: ids.
  * - `leftWays`: the ids of the batch's ways in left-hand traffic (the rest keep right).
+ * - `wayCountries`: the country of each of the batch's ways, two letters each in the order of `ways` (two spaces where
+ *   none is known), which picks the region profile it is drawn with; empty when the caller gave no places.
  * - `relations`: `id, n, (kind, member id) × n` for each relation, kind 0 a node, 1 a way, 2 a relation;
  *   `relationTags` as for ways; `relationRoles` one part per relation, its members' roles joined by U+0001;
  *   `deletedRelations`: ids. The engine takes them in a call of their own (`applyBatch`).
@@ -16,6 +18,7 @@
  */
 import type { OsmEntity } from '../../osm';
 import type { osmWay } from '../../osm/way';
+import type { WayPlace } from '../core/drive_side';
 
 export interface EngineBatch {
     /** forget everything first (iD's history was reset or restored) */
@@ -27,6 +30,7 @@ export interface EngineBatch {
     deletedNodes: Float64Array;
     deletedWays: Float64Array;
     leftWays: Float64Array;
+    wayCountries: string;
     relations: Float64Array;
     relationTags: string;
     relationRoles: string;
@@ -36,13 +40,14 @@ export interface EngineBatch {
 /** what a batch is applied to: the engine (engine/pkg's `Engine`) */
 export interface BatchTarget {
     apply(reset: boolean, nodes: Float64Array, nodeTags: string, ways: Float64Array, wayTags: string,
-        deletedNodes: Float64Array, deletedWays: Float64Array, leftWays: Float64Array): void;
+        deletedNodes: Float64Array, deletedWays: Float64Array, leftWays: Float64Array, wayCountries: string): void;
     applyRelations(relations: Float64Array, relationTags: string, relationRoles: string, deletedRelations: Float64Array): void;
 }
 
 /** Applies a batch to the engine: nodes and ways, then relations */
 export function applyBatch(engine: BatchTarget, batch: EngineBatch) {
-    engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays);
+    engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays, batch.leftWays,
+        batch.wayCountries);
     engine.applyRelations(batch.relations, batch.relationTags, batch.relationRoles, batch.deletedRelations);
 }
 
@@ -60,16 +65,17 @@ export const encodeTags = (tags: Record<string, string>) =>
     Object.entries(tags).map(([key, value]) => `${clean(key)}${PAIR}${clean(value)}`).join(PAIR);
 
 /**
- * A batch of the given nodes and ways (others are left out) and the ids of deleted ones; `driveLeft` says which ways
- * are in left-hand traffic
+ * A batch of the given nodes and ways (others are left out) and the ids of deleted ones; `placeOf` says where each way
+ * is (its side of the road and country). Without it, every way keeps right and has the engine's own default profile.
  */
 export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<string> = [], reset = false,
-    driveLeft: (way: osmWay) => boolean = () => false): EngineBatch {
+    placeOf?: (way: osmWay) => WayPlace): EngineBatch {
     const nodes: number[] = [];
     const nodeTags: string[] = [];
     const ways: number[] = [];
     const wayTags: string[] = [];
     const leftWays: number[] = [];
+    let wayCountries = '';
     const relations: number[] = [];
     const relationTags: string[] = [];
     const relationRoles: string[] = [];
@@ -82,7 +88,11 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
             ways.push(engineId(entity.id), entity.nodes.length);
             for (const node of entity.nodes) ways.push(engineId(node));
             wayTags.push(encodeTags(entity.tags));
-            if (driveLeft(entity)) leftWays.push(engineId(entity.id));
+            if (placeOf) {
+                const place = placeOf(entity);
+                if (place.left) leftWays.push(engineId(entity.id));
+                wayCountries += /^[A-Z]{2}$/.test(place.country) ? place.country : '  ';
+            }
         } else if (entity.type === 'relation') {
             const members = entity.members.filter(m => m.type in MEMBER_KINDS);
             relations.push(engineId(entity.id), members.length);
@@ -108,6 +118,7 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
         deletedNodes: Float64Array.from(deletedNodes),
         deletedWays: Float64Array.from(deletedWays),
         leftWays: Float64Array.from(leftWays),
+        wayCountries,
         relations: Float64Array.from(relations),
         relationTags: relationTags.join(PART),
         relationRoles: relationRoles.join(PART),

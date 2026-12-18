@@ -42,7 +42,8 @@ describe('suggested placements', () => {
                 }
                 const { graph, ids } = graphOf({ ...fixture, ways });
                 const entities: any[] = ids.map(id => graph.hasEntity(id)).filter(Boolean);
-                applyBatch(engine, encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left'));
+                // Great Britain's lane widths everywhere, as today's layout has them, so the two compare
+                applyBatch(engine, encodeBatch(entities, [], true, way => ({ left: laneDriveSide(way, graph) === 'left', country: 'GB' })));
                 engine.updateRoads(engine.takeDirty());
                 const got = JSON.parse(engine.placementSuggestions()) as { way: number; key: string; value: string }[];
                 for (const [id, tag] of Object.entries(tagged)) {

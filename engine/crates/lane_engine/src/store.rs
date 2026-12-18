@@ -1,5 +1,6 @@
 //! The engine's copy of the map: nodes and ways by id, and which ways each node is in.
 
+use crate::tags::profile::Profile;
 use std::collections::{HashMap, HashSet};
 
 use crate::geo::distance_m;
@@ -64,6 +65,8 @@ pub struct Store {
     dirty: HashSet<Id>,
     /// the ways in left-hand traffic (the page says which, from where they are); the rest keep right
     left: HashSet<Id>,
+    /// the region profile of each way's country, as the page says where it is
+    profiles: HashMap<Id, &'static Profile>,
 }
 
 impl Store {
@@ -80,6 +83,7 @@ impl Store {
         self.relations.clear();
         self.node_ways.clear();
         self.left.clear();
+        self.profiles.clear();
     }
 
     pub fn node(&self, id: Id) -> Option<&Node> {
@@ -187,6 +191,7 @@ impl Store {
             self.unlink(id);
             self.ways.remove(&id);
             self.left.remove(&id);
+            self.profiles.remove(&id);
             self.dirty.insert(id);
         }
     }
@@ -209,6 +214,28 @@ impl Store {
         } else {
             DriveSide::Right
         }
+    }
+
+    /// Says which country a way is in (a two-letter code, or empty where none is known); a change marks it
+    pub fn set_country(&mut self, id: Id, country: &str) {
+        let profile = Profile::of(country);
+        if self
+            .profiles
+            .insert(id, profile)
+            .is_some_and(|p| std::ptr::eq(p, profile))
+        {
+            return;
+        }
+        if self.ways.contains_key(&id) {
+            self.dirty.insert(id);
+        }
+    }
+
+    /// The region profile a way is drawn with: its country's, the world default where its country has none, and
+    /// Great Britain's for a way the page gave no country (as in the engine's own tests)
+    #[inline(never)]
+    pub fn profile(&self, id: Id) -> Option<&'static Profile> {
+        Some(self.profiles.get(&id).copied().unwrap_or_else(|| Profile::of("GB")))
     }
 
     /// The ways changed since the last call, in id order, deleted ones included
@@ -314,6 +341,26 @@ mod tests {
         store.delete_relation(5);
         assert_eq!(store.take_dirty(), vec![10]);
         assert!(store.relation(5).is_none());
+    }
+
+    #[test]
+    fn a_ways_country_picks_its_profile_and_a_change_marks_it() {
+        let mut store = Store::new();
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: vec![],
+            },
+        );
+        store.take_dirty();
+        // none said: Great Britain's, as the engine's own tests expect
+        assert_eq!(store.profile(10).map(|p| p.country.as_str()), Some("GB"));
+        store.set_country(10, "ZZ");
+        assert_eq!(store.take_dirty(), vec![10]);
+        assert_eq!(store.profile(10).map(|p| p.name.as_str()), Some("World default"));
+        store.set_country(10, "ZZ");
+        assert!(store.take_dirty().is_empty());
     }
 
     #[test]

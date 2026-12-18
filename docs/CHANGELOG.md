@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r18
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws each road by the rules of the country it is in (rework, plan step 4c): Great Britain's widths and paint stay in Great Britain, Northern Ireland, the Isle of Man and the Channel Islands, and roads elsewhere get plain lines and 3 m lanes until their country's profile comes, rather than British paint everywhere
+
+#### Behind the scenes
+* Region profiles are layered (world default, then family, then country), each part with its source, and the engine gives a country's rules as read for the coming Region rules pane
+
 # 26.12.18r17
 ##### 2026-Dec-18
 

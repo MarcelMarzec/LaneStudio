@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs';
 
-import { laneDriveSide } from '../../modules/lanes/core/drive_side';
+import { lanePlace } from '../../modules/lanes/core/drive_side';
 import { applyBatch, encodeBatch } from '../../modules/lanes/engine/encode';
 import { parseTurn } from '../../modules/lanes/model/values';
 import {
@@ -51,7 +51,7 @@ const travelOf = (direction: string): Travel => (direction === 'forward' ? 'forw
 export function enginesDrawing(e: Engine, graph: any, ids: string[], centre: [number, number]) {
     const entities: any[] = ids.map(id => graph.hasEntity(id)).filter(Boolean);
     const start = performance.now();
-    const batch = encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left');
+    const batch = encodeBatch(entities, [], true, way => lanePlace(way, graph));
     applyBatch(e, batch);
     e.updateRoads(e.takeDirty());
     const sections: EngineSection[] = [];

@@ -49,7 +49,7 @@ impl Engine {
     }
 
     /// Applies a batch of changes, encoded as `lane_engine::batch` describes, with the ids of its ways that are in
-    /// left-hand traffic (the rest keep right)
+    /// left-hand traffic (the rest keep right) and each way's country (`wayCountries`), which picks its region profile
     #[allow(clippy::too_many_arguments)]
     pub fn apply(
         &mut self,
@@ -61,10 +61,21 @@ impl Engine {
         deleted_nodes: &[f64],
         deleted_ways: &[f64],
         left_ways: &[f64],
+        way_countries: &str,
     ) -> Result<(), JsError> {
         let batch = Batch::decode(reset, nodes, node_tags, ways, way_tags, deleted_nodes, deleted_ways)?;
         let ids: Vec<Id> = batch.ways.iter().map(|(id, _)| *id).collect();
         batch.apply(&mut self.store);
+        // each way's country, two letters in the order of its ways (two spaces where none is known): its profile
+        if !way_countries.is_empty() {
+            if way_countries.len() != ids.len() * 2 || !way_countries.is_ascii() {
+                return Err(JsError::new("a batch's countries don't match its ways"));
+            }
+            for (id, code) in ids.iter().zip(way_countries.as_bytes().chunks(2)) {
+                let code = std::str::from_utf8(code).unwrap_or("").trim();
+                self.store.set_country(*id, code);
+            }
+        }
         let left: std::collections::HashSet<Id> = left_ways.iter().map(|&id| id as Id).collect();
         for id in ids {
             let side = if left.contains(&id) {
@@ -208,7 +219,7 @@ impl Engine {
         let list = movements::solve(&self.store, &regions, &self.weights)
             .iter()
             .filter_map(|j| {
-                let g = junctions::geometry(&self.store, j, self.roads.profile())?;
+                let g = junctions::geometry(&self.store, j)?;
                 let arms = j
                     .arms
                     .iter()
@@ -531,7 +542,7 @@ impl Engine {
         let Some(j) = movements::solve_one(&self.store, nodes, &self.weights, None) else {
             return "null".to_owned();
         };
-        let Some(g) = junctions::geometry(&self.store, &j, self.roads.profile()) else {
+        let Some(g) = junctions::geometry(&self.store, &j) else {
             return "null".to_owned();
         };
         let num = |n: f64| Some(Json::Num(n));
@@ -653,9 +664,9 @@ impl Engine {
         let changes = self.roads.update(&self.store, &ways);
         let tiles = self.lane_tiles.update(&self.roads, &changes);
         self.changed_lane_tiles.extend(tiles);
-        let tiles = self.junction_tiles.update(&self.store, &self.roads, &self.weights);
+        let tiles = self.junction_tiles.update(&self.store, &self.weights);
         self.changed_lane_tiles.extend(tiles);
-        let tiles = self.marking_tiles.update(&self.store, &ways, self.roads.profile());
+        let tiles = self.marking_tiles.update(&self.store, &ways);
         self.changed_lane_tiles.extend(tiles);
         (changes.added.len() + changes.reshaped.len()) as u32
     }
@@ -804,8 +815,7 @@ impl Engine {
     /// the placement shift at each end, widths along it and the ends joined to the next road), or `null`
     #[wasm_bindgen(js_name = wayLayout)]
     pub fn way_layout_json(&self, id: f64) -> String {
-        way_layout(&self.store, id as Id, self.roads.profile(), 0)
-            .map_or_else(|| "null".to_owned(), |l| l.to_json().to_string())
+        way_layout(&self.store, id as Id, 0).map_or_else(|| "null".to_owned(), |l| l.to_json().to_string())
     }
 
     /// A way's length in metres, or NaN for a way the engine doesn't have
@@ -927,8 +937,15 @@ pub fn opening_hours_state_json(value: &str, at: &str, public_holidays: Vec<Stri
 pub fn profile_lane_widths_json(country: &str) -> String {
     match Profile::for_country(country) {
         None => "null".to_owned(),
-        Some(p) => Json::Obj(p.lane_widths.into_iter().map(|(h, w)| (h, Json::Num(w))).collect()).to_string(),
+        Some(p) => Json::Obj(p.lane_widths.iter().map(|(h, w)| (h.clone(), Json::Num(*w))).collect()).to_string(),
     }
+}
+
+/// The rules a country's region profile gives, for the Region rules pane (`RegionRules` in engine/protocol.ts): the
+/// files it is read from, the countries it covers, and every section's keys and values as read over its family's
+#[wasm_bindgen(js_name = regionRules)]
+pub fn region_rules_json(country: &str) -> String {
+    Profile::rules_json(country)
 }
 
 /// A connect or disconnect plan as the worker hands it on (`ConnectPlan` in engine/protocol.ts)

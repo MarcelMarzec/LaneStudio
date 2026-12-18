@@ -385,8 +385,7 @@ mod tests {
                 tags: way_tags.clone(),
             },
         );
-        let gb = Profile::for_country("GB");
-        let layout = way_layout(&s, 10, gb.as_ref(), 0).unwrap();
+        let layout = way_layout(&s, 10, 0).unwrap();
         (
             Section {
                 way: 10,
@@ -454,7 +453,7 @@ mod tests {
             vec![None, Warning, None]
         );
         let gb = Profile::for_country("GB");
-        let warning = strokes(Warning, &tags(&[("highway", "primary")]), gb.as_ref());
+        let warning = strokes(Warning, &tags(&[("highway", "primary")]), gb);
         assert_eq!((warning[0].dash.mark, warning[0].dash.gap), (4.0, 2.0));
     }
 
@@ -478,34 +477,26 @@ mod tests {
     #[test]
     fn the_uk_profile_paints_by_speed_and_class() {
         let gb = Profile::for_country("GB");
-        let paint = gb.as_ref().unwrap().paint.clone().unwrap();
-        let slow = strokes(
-            Line::Lane,
-            &tags(&[("highway", "primary"), ("maxspeed", "30 mph")]),
-            gb.as_ref(),
-        );
+        let paint = gb.unwrap().paint.clone().unwrap();
+        let slow = strokes(Line::Lane, &tags(&[("highway", "primary"), ("maxspeed", "30 mph")]), gb);
         assert_eq!(slow[0].dash, paint.lane);
-        let quick = strokes(
-            Line::Lane,
-            &tags(&[("highway", "primary"), ("maxspeed", "50 mph")]),
-            gb.as_ref(),
-        );
+        let quick = strokes(Line::Lane, &tags(&[("highway", "primary"), ("maxspeed", "50 mph")]), gb);
         assert_eq!(quick[0].dash, paint.lane_fast);
         // 40 mph is not over 40 mph
         let forty = strokes(
             Line::Centre,
             &tags(&[("highway", "primary"), ("maxspeed", "40 mph")]),
-            gb.as_ref(),
+            gb,
         );
         assert_eq!(forty[0].dash, paint.centre);
-        let motorway = strokes(Line::Lane, &tags(&[("highway", "motorway")]), gb.as_ref());
+        let motorway = strokes(Line::Lane, &tags(&[("highway", "motorway")]), gb);
         assert_eq!(motorway[0].dash, paint.lane_fast);
-        let double = strokes(Line::Double(true, false), &tags(&[("highway", "primary")]), gb.as_ref());
+        let double = strokes(Line::Double(true, false), &tags(&[("highway", "primary")]), gb);
         assert_eq!(double.len(), 2);
         assert_eq!(double[0].dash.gap, 0.0);
         assert!(double[1].dash.gap > 0.0 && double[0].offset < 0.0 && double[1].offset > 0.0);
-        assert!(has_edge_line(&tags(&[("highway", "motorway")]), gb.as_ref()));
-        assert!(!has_edge_line(&tags(&[("highway", "residential")]), gb.as_ref()));
+        assert!(has_edge_line(&tags(&[("highway", "motorway")]), gb));
+        assert!(!has_edge_line(&tags(&[("highway", "residential")]), gb));
         // no profile: a plain line, no rules guessed
         assert_eq!(strokes(Line::Lane, &tags(&[]), None)[0].dash, Dash::PLAIN);
     }
@@ -513,16 +504,16 @@ mod tests {
     #[test]
     fn stop_and_give_way_lines_are_painted_by_the_regions_rules() {
         let gb = Profile::for_country("GB");
-        let stop = control_strokes(Control::Signals, gb.as_ref());
+        let stop = control_strokes(Control::Signals, gb);
         assert_eq!(stop.len(), 1);
         assert!((stop[0].dash.width - 0.2).abs() < 1e-9 && stop[0].dash.gap == 0.0);
         // diagram 1003: two broken lines, 600 mm marks and 300 mm gaps, 300 mm apart
-        let give_way = control_strokes(Control::GiveWay, gb.as_ref());
+        let give_way = control_strokes(Control::GiveWay, gb);
         assert_eq!(give_way.len(), 2);
         assert!((give_way[1].offset - give_way[0].offset - 0.5).abs() < 1e-9);
         assert!((give_way[0].dash.mark - 0.6).abs() < 1e-9 && (give_way[0].dash.gap - 0.3).abs() < 1e-9);
         // nothing tagged: a guide, not paint
-        assert_eq!(control_strokes(Control::Unknown, gb.as_ref())[0].dash.width, 0.0);
+        assert_eq!(control_strokes(Control::Unknown, gb)[0].dash.width, 0.0);
         assert_eq!(control_strokes(Control::Stop, None)[0].dash, Dash::PLAIN);
     }
 

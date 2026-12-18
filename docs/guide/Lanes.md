@@ -160,7 +160,8 @@ measured on the ground. In Great Britain, from the Traffic Signs Manual:
 | Edge line (motorways only) | 200 mm, continuous | the same |
 | Turn arrows (`turn:lanes`, from zoom 18) | 4 m long, in the lane near its end | 6 m long |
 
-Arrows are drawn as plain symbols, one per value in the lane (`left;through` draws two); `none` draws none. Lanes the tags don't count (no `lanes`) get no lines between them unless `lane_markings=yes`. Other regions get plain
-lines until their profile comes.
+Arrows are drawn as plain symbols, one per value in the lane (`left;through` draws two); `none` draws none. Lanes the tags don't count (no `lanes`) get no lines between them unless `lane_markings=yes`. Each road is drawn by the rules
+of the country it is in (Great Britain's also cover Northern Ireland, the Isle of Man and the Channel Islands); a country
+with no profile yet gets plain thin lines and 3 m lanes.
 
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Proposal:Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).

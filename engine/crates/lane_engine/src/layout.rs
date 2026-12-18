@@ -330,7 +330,7 @@ impl WayLayout {
 }
 
 /// Where the road joining a way at one end has its kerbs there, as offsets from this way's line
-fn joined_kerbs(store: &Store, way_id: Id, at_start: bool, profile: Option<&Profile>) -> Option<(Vec<f64>, [f64; 2])> {
+fn joined_kerbs(store: &Store, way_id: Id, at_start: bool) -> Option<(Vec<f64>, [f64; 2])> {
     let way = store.way(way_id)?;
     let node = if at_start {
         *way.nodes.first()?
@@ -339,7 +339,7 @@ fn joined_kerbs(store: &Store, way_id: Id, at_start: bool, profile: Option<&Prof
     };
     let other_id = joined_road(store, way_id, node)?;
     let other = store.way(other_id)?;
-    let layout = way_layout(store, other_id, profile, 1)?;
+    let layout = way_layout(store, other_id, 1)?;
     let other_at_start = other.nodes.first() == Some(&node);
     let (widths, [left, right]) = layout.kerbs_at(other_at_start);
     // the other road runs on from this one, or against it
@@ -352,7 +352,7 @@ fn joined_kerbs(store: &Store, way_id: Id, at_start: bool, profile: Option<&Prof
 
 /// A way's lanes across the road, as `laneLayout` gives them (`depth` 1 for a road joining another, whose own joins
 /// are not followed)
-pub fn way_layout(store: &Store, way_id: Id, profile: Option<&Profile>, depth: u32) -> Option<WayLayout> {
+pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
     let way = store.way(way_id)?;
     let tags = &way.tags;
     let model = parse_lanes(tags, store.drive_side(way_id));
@@ -368,7 +368,7 @@ pub fn way_layout(store: &Store, way_id: Id, profile: Option<&Profile>, depth: u
         .iter()
         .map(|r| parse_width(value(r, "width:lanes").as_deref()))
         .collect();
-    let mut per_lane = default_lane_width(tags, profile);
+    let mut per_lane = default_lane_width(tags, store.profile(way_id));
     if let Some(kerbs) = kerb_to_kerb {
         let untagged = tagged.iter().filter(|w| w.is_none()).count();
         let left = kerbs - tagged.iter().flatten().sum::<f64>();
@@ -421,11 +421,11 @@ pub fn way_layout(store: &Store, way_id: Id, profile: Option<&Profile>, depth: u
         let others = [
             shift_start
                 .is_none()
-                .then(|| joined_kerbs(store, way_id, true, profile))
+                .then(|| joined_kerbs(store, way_id, true))
                 .flatten(),
             shift_end
                 .is_none()
-                .then(|| joined_kerbs(store, way_id, false, profile))
+                .then(|| joined_kerbs(store, way_id, false))
                 .flatten(),
         ];
         let kerbs = [

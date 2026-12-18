@@ -126,7 +126,8 @@ describe('the engine\'s lanes across the road', () => {
     });
 
     const load = (engine: Engine, graph: Graph, entities: iD.OsmEntity[]) => {
-        const batch = encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left');
+        // Great Britain's lane widths everywhere, as today's layout has them, so the two compare
+        const batch = encodeBatch(entities, [], true, way => ({ left: laneDriveSide(way, graph) === 'left', country: 'GB' }));
         applyBatch(engine, batch);
     };
     const engines = (engine: Engine, id: string) => {

@@ -15,7 +15,8 @@ describe('the engine\'s lane layer', () => {
         const data = JSON.parse(zlib.gunzipSync(fs.readFileSync('test/yardstick/data/uk.json.gz')).toString());
         const { graph, ids } = graphOf(data.junctions['audit-hyde-park-corner-london']);
         const entities: any[] = ids.map(id => graph.hasEntity(id)).filter(Boolean);
-        const batch = encodeBatch(entities, [], true, way => laneDriveSide(way, graph) === 'left');
+        // Great Britain's lane widths everywhere, as today's layout has them, so the two compare
+        const batch = encodeBatch(entities, [], true, way => ({ left: laneDriveSide(way, graph) === 'left', country: 'GB' }));
         applyBatch(engine, batch);
         engine.updateRoads(engine.takeDirty());
         // every tile drawn is among those changed (the engine is shared by the test files a worker runs, so tiles an

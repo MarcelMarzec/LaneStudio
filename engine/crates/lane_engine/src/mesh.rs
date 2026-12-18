@@ -25,7 +25,7 @@ use crate::regions::Regions;
 use crate::roads::{RoadShape, Roads};
 use crate::store::{Id, Store};
 use crate::tags::lanes::Direction;
-use crate::tags::profile::{Dash, Profile};
+use crate::tags::profile::Dash;
 use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
 use crate::why::lane_guessed;
 
@@ -169,7 +169,7 @@ impl LaneTiles {
         let (ox, oy) = tile_origin(key);
         let mut mesh = TileMesh::default();
         for g in junctions.in_tile(key) {
-            mesh_junction(g, roads.profile(), (ox, oy), zoom, &mut mesh);
+            mesh_junction(g, (ox, oy), zoom, &mut mesh);
         }
         for id in self.roads(key) {
             if let Some(shape) = roads.shape(id) {
@@ -196,11 +196,11 @@ impl JunctionTiles {
     }
 
     /// Works out every junction's geometry again and returns the tiles of those that changed, appeared or went
-    pub fn update(&mut self, store: &Store, roads: &Roads, weights: &Weights) -> Vec<TileKey> {
+    pub fn update(&mut self, store: &Store, weights: &Weights) -> Vec<TileKey> {
         let regions = Regions::solve(store);
         let mut next: HashMap<Id, (TileKey, Geometry)> = HashMap::new();
         for j in movements::solve(store, &regions, weights) {
-            let (Some(&first), Some(g)) = (j.nodes.first(), junctions::geometry(store, &j, roads.profile())) else {
+            let (Some(&first), Some(g)) = (j.nodes.first(), junctions::geometry(store, &j)) else {
                 continue;
             };
             let Some(node) = store.node(first) else { continue };
@@ -255,7 +255,7 @@ impl JunctionTiles {
 const JUNCTION_COLOUR: [u8; 4] = [96, 97, 104, 224];
 
 /// Adds a junction's surfaces, stop lines and connectors to a tile's mesh
-fn mesh_junction(g: &Geometry, profile: Option<&Profile>, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
+fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
     let Some(&(lon0, lat0)) = g.surface.first().and_then(|r| r.first()) else {
         return;
     };
@@ -292,7 +292,7 @@ fn mesh_junction(g: &Geometry, profile: Option<&Profile>, tile: (f64, f64), zoom
     for (arm, line) in &g.stop_lines {
         let metres: Vec<Point> = line.iter().map(to_m).collect();
         let control = g.controls.get(*arm).copied().unwrap_or(Control::Unknown);
-        for stroke in paint::control_strokes(control, profile) {
+        for stroke in paint::control_strokes(control, g.profile) {
             let line = if stroke.offset == 0.0 {
                 metres.clone()
             } else {
@@ -1203,18 +1203,12 @@ mod tests {
         let dirty = store.take_dirty();
         roads.update(&store, &dirty);
         let mut junctions = JunctionTiles::new();
-        let tiles = junctions.update(&store, &roads, &Weights::default());
+        let tiles = junctions.update(&store, &Weights::default());
         assert_eq!(tiles, vec![tile_of(0.1, 51.5)]);
         // nothing changed: no tile to redraw
-        assert!(junctions.update(&store, &roads, &Weights::default()).is_empty());
+        assert!(junctions.update(&store, &Weights::default()).is_empty());
         let mut mesh = TileMesh::default();
-        mesh_junction(
-            junctions.in_tile(tiles[0])[0],
-            None,
-            tile_origin(tiles[0]),
-            18,
-            &mut mesh,
-        );
+        mesh_junction(junctions.in_tile(tiles[0])[0], tile_origin(tiles[0]), 18, &mut mesh);
         assert!(mesh.fills.len() >= 3 * FILL_WORDS * 8, "{}", mesh.fills.len());
         // four stop lines and twelve connectors, each at least one segment
         assert!(mesh.lines.len() / PAINT_WORDS >= 16, "{}", mesh.lines.len());
