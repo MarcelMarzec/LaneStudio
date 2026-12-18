@@ -18,7 +18,7 @@ import { lanePlace } from '../core/drive_side';
 
 import { batchBuffers, encodeBatch } from './encode';
 import { prefs } from '../../core/preferences';
-import type { ConnectPlan, EngineReply, EngineRequest, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RoadEnd, WayEdges } from './protocol';
+import type { ConnectPlan, EngineReply, EngineRequest, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, WayEdges } from './protocol';
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -111,6 +111,19 @@ export function laneEngineWayEdges(way: string): Promise<WayEdges | null> {
     connection.send({ kind: 'edges', id, way: Number(way.slice(1)) });
     return new Promise(resolve => {
         askedEdges.set(id, resolve);
+    });
+}
+
+type RulesAnswer = (rules: RegionRules | null) => void;
+const askedRules = new Map<number, RulesAnswer>();
+
+/** A country's region profile as the engine reads it (null without the engine); a country with none gets the world's */
+export function laneEngineRegionRules(country: string): Promise<RegionRules | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'rules', id, country });
+    return new Promise(resolve => {
+        askedRules.set(id, resolve);
     });
 }
 
@@ -254,6 +267,9 @@ export function laneEngine(context: coreContext) {
             if (batch?.edit || prefs('validate-what') === 'all') askForChecks();
         } else if (reply.kind === 'tiles') {
             connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
+        } else if (reply.kind === 'rules') {
+            askedRules.get(reply.id)?.(reply.rules);
+            askedRules.delete(reply.id);
         } else if (reply.kind === 'why') {
             asked.get(reply.id)?.(reply.reasons);
             asked.delete(reply.id);

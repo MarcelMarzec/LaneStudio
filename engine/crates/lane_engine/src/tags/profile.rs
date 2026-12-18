@@ -597,6 +597,54 @@ mod tests {
     }
 
     #[test]
+    fn each_countrys_sign_table_loads() {
+        let registry = registry();
+        let mut tables = 0;
+        for (profile, sections) in registry.profiles.iter().zip(&registry.sections) {
+            let Some(signs) = sections.get("sign") else {
+                continue;
+            };
+            tables += 1;
+            for (code, value) in signs {
+                let Value::Text(text) = value else {
+                    panic!("{}: sign {code} is not text", profile.name);
+                };
+                let parts: Vec<&str> = text.split('|').map(str::trim).collect();
+                assert_eq!(
+                    parts.len(),
+                    3,
+                    "{}: sign {code} is not `name | tags | unit`",
+                    profile.name
+                );
+                assert!(!parts[0].is_empty(), "{}: sign {code} has no name", profile.name);
+                for tag in parts[1].split(" + ") {
+                    let (key, value) = tag
+                        .split_once('=')
+                        .unwrap_or_else(|| panic!("{}: {code}: `{tag}`", profile.name));
+                    assert!(
+                        !key.trim().is_empty() && !value.trim().is_empty(),
+                        "{}: {code}: `{tag}`",
+                        profile.name
+                    );
+                }
+                // a sign with a number on it gives its unit
+                if parts[1].contains("=N") {
+                    assert!(
+                        !parts[2].is_empty(),
+                        "{}: sign {code} has a number but no unit",
+                        profile.name
+                    );
+                }
+            }
+        }
+        assert!(tables >= 3);
+        // the UK's, from the plan's table: 622.1A writes the gross weight rating of goods vehicles
+        let gb = &registry.sections[registry.profiles.iter().position(|p| p.country == "GB").unwrap()];
+        let goods = gb.get("sign").unwrap().iter().find(|(k, _)| k == "622.1A").unwrap();
+        assert!(matches!(&goods.1, Value::Text(t) if t.contains("maxweightrating:hgv=N")));
+    }
+
+    #[test]
     fn a_profile_that_does_not_read_says_where() {
         assert_eq!(
             Profile::from_toml("[lane_width]\nmotorway = wide").unwrap_err(),

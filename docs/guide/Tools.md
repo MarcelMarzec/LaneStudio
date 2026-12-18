@@ -28,6 +28,10 @@ The Why pane (the **?** button) tries out the new engine:
 - **Draw the new engine's lanes**: its lane layer on the GPU, from zoom 16.
 - **Point at a lane**: where its count, direction, width, arrows and position came from, each with the tag it was read
   from (linked to its wiki page) or marked **guess** where no tag says.
+- **Region rules**: the rules the engine draws by where the map is: the country's side of the road, lane widths, each
+  painted line's width, marks and gaps, road number shields and the restriction signs it knows (Great Britain's from
+  the [UK sign table](https://wiki.openstreetmap.org/wiki/Road_signs_in_the_United_Kingdom)), each with its source. A
+  country with no profile yet says so and gets plain lines.
 - **Shade guesses**: lanes with a guessed count, width or position in amber.
 - **Compare with today's drawing**: a divider across the map, today's drawing on the left and the engine's on the
   right; drag it, or use the arrow keys on it.

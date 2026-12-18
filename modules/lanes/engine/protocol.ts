@@ -26,7 +26,9 @@ export type EngineRequest =
     | { kind: 'road'; id: number; way: number }
     | { kind: 'edges'; id: number; way: number }
     /** the junction a node is in, for the lane connector's nodes, rings and connections */
-    | { kind: 'junction'; id: number; node: number };
+    | { kind: 'junction'; id: number; node: number }
+    /** a country's region profile as read, for the Region rules section (plan step 4c) */
+    | { kind: 'rules'; id: number; country: string };
 
 /**
  * a road at a junction: its way, the junction node the way reaches and the way's next node out (which tells apart the
@@ -174,7 +176,19 @@ export type EngineReply =
     /** `reversed`: the way runs the other way from the one asked about */
     | { kind: 'road'; id: number; ways: { way: number; reversed: boolean }[] }
     | { kind: 'edges'; id: number; edges: WayEdges | null }
+    | { kind: 'rules'; id: number; rules: RegionRules }
     | { kind: 'error'; seq?: number; message: string };
+
+/**
+ * A country's region profile as the engine reads it (`regionRules`, engine/crates/lane_engine/src/tags/profile.rs): the
+ * files it is read from (`world`, then a family, then the country's), the countries the last covers, and every
+ * section's keys as read over its family's, `[source]` giving each part's source and `[sign]` its sign table
+ */
+export interface RegionRules {
+    layers: string[];
+    countries: string[];
+    sections: Record<string, Record<string, string | number>>;
+}
 
 /**
  * A way's lane edges half way along it as the lane layer draws them (Width on the model, plan step 3f): metres from the

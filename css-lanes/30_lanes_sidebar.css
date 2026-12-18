@@ -737,6 +737,10 @@
 .ideditor.lane-studio .lanes-why-topic { font-weight: bold; grid-row: span 3; }
 .ideditor.lane-studio .lanes-why-tag { font-family: monospace; font-size: 12px; word-break: break-all; }
 .ideditor.lane-studio .lanes-why-guess { justify-self: start; padding: 0 6px; border-radius: 3px; font-size: 11px; color: #000; background: rgb(245, 158, 31); }
+.ideditor.lane-studio .lanes-why-source { font-size: 12px; opacity: 0.75; }
+.ideditor.lane-studio .lanes-why-table { grid-column: 1 / -1; padding: 4px 0 0 12px; }
+.ideditor.lane-studio .lanes-why-table .lanes-why-item { grid-template-columns: 120px 1fr; }
+.ideditor.lane-studio .lanes-why-signs .lanes-why-source { font-family: monospace; word-break: break-all; }
 
 /* Compare: the divider between today's drawing and the new engine's, dragged across the map */
 .ideditor.lane-studio .lanes-compare-divider {

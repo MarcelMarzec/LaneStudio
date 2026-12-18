@@ -788,6 +788,40 @@ en:
     sections:
       engine: The new engine
       lane: The lane under the pointer
+      region: Region rules
+    region:
+      loading: Turn on the new engine's lanes to see the rules in force here.
+      title: "{name} ({country})"
+      world: "No profile for this country yet ({country}): roads are drawn with the world default's plain lines."
+      layers: "Read from: {layers}"
+      keep:
+        left: Traffic keeps left.
+        right: Traffic keeps right.
+      parts:
+        lane_width: Lane widths
+        paint: Lines
+        shield: Road number shields
+        sign: Signs
+      line: "{width} mm"
+      dashes: "{width} mm, {mark} m marks, {gap} m gaps"
+      faster: "Faster forms over {speed}, or on {roads} with no maxspeed"
+      lines:
+        lane: Lane line
+        lane_fast: Lane line, faster
+        centre: Centre line
+        centre_fast: Centre line, faster
+        warning: Warning line
+        warning_fast: Warning line, faster
+        solid: Continuous line
+        double: Double line
+        bus: Bus lane line
+        edge: Edge line
+        edge_motorway: Edge line, motorway
+        stop: Stop line
+        give_way: Give way line
+        hatch: Hatching
+      source: "Source: {source}"
+      signs: "Signs Lane Studio knows: {count}"
     options:
       lanes: Draw the new engine's lanes
       shade: Shade guesses

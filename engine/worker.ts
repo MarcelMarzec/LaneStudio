@@ -6,7 +6,7 @@
  * While the canvas shows a layer (the ways' lines, or the lane layer), the tiles each batch changed are sent back with
  * what they draw, and any tile the canvas asks for again.
  */
-import init, { Engine, engineVersion, tileOrigin } from './pkg/lane_engine.js';
+import init, { Engine, engineVersion, regionRules, tileOrigin } from './pkg/lane_engine.js';
 import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineTile, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
 
@@ -87,6 +87,10 @@ scope.onmessage = event => {
         }
         if (request.kind === 'tiles') {
             if (layer) sendTiles(engine, request.keys);
+            return;
+        }
+        if (request.kind === 'rules') {
+            scope.postMessage({ kind: 'rules', id: request.id, rules: JSON.parse(regionRules(request.country)) });
             return;
         }
         if (request.kind === 'why') {

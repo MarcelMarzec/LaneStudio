@@ -51,3 +51,7 @@ arrow_fast = 7.5
 stop = "0.5"
 give_way = "0.5 0.5 0.25"
 give_way_lines = 1
+
+# Restriction signs the OSM wiki tags (Key:maxweightrating): code = "name | tags | unit", as gb.toml writes them
+[sign]
+253,1052-35 = "No goods vehicles, with the plate for those over 7.5 t | maxweightrating:hgv=7.5 |"

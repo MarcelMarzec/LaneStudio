@@ -3,13 +3,15 @@ import { select as d3_select } from 'd3-selection';
 import { t } from '../../core/localizer';
 import { uiPane } from '../../ui/pane';
 import { uiSection } from '../../ui/section';
-import { laneEngineWhy } from '../engine/bridge';
+import * as countryCoder from '@rapideditor/country-coder';
+
+import { laneEngineRegionRules, laneEngineWhy } from '../engine/bridge';
 import {
     laneEngineCanvasStats, laneEngineCompare, laneEngineComparing, laneEngineLanes, laneEnginePick, laneEngineShade,
     laneEngineShading
 } from '../engine/canvas';
 import type { PickedLane } from '../engine/gpu';
-import type { LaneReason } from '../engine/protocol';
+import type { LaneReason, RegionRules } from '../engine/protocol';
 import { connectOnMapEnabled, enableConnectOnMap } from './connect_on_map';
 import { enablePlaceOnMap, placeOnMapEnabled } from './place_on_map';
 
@@ -158,15 +160,136 @@ function uiSectionWhyLane(context: iD.Context) {
     return section;
 }
 
+/** A painted line from a profile's `"width mark gap"` (metres) in words: `100 mm, 1 m marks, 5 m gaps` */
+export function lineInWords(value: string): string {
+    const [width, mark = 0, gap = 0] = value.split(/\s+/).map(Number);
+    const mm = Math.round(width * 1000);
+    return mark > 0 && gap > 0
+        ? t('_lanes.why.region.dashes', { width: mm, mark, gap })
+        : t('_lanes.why.region.line', { width: mm });
+}
+
+/** The lines of a profile's `[paint]` that the Region rules section lists, in its order */
+export const regionLines = ['lane', 'lane_fast', 'centre', 'centre_fast', 'warning', 'warning_fast', 'solid', 'double', 'bus',
+    'edge', 'edge_motorway', 'stop', 'give_way', 'hatch'];
+
+/** A sign table's entry (`[sign]`: `name | tags | unit`) as its code, name and tags */
+export function signEntry(code: string, value: string): { code: string; name: string; tags: string } {
+    const [name = '', tags = ''] = value.split('|').map(part => part.trim());
+    return { code, name, tags: tags.split(' + ').join(', ') };
+}
+
+/** "Region rules": the rules in force where the map is (traffic side, widths, paint, shields, signs), each with its
+ * source (plan step 4c), from the engine's profile of the country at the map's centre */
+function uiSectionWhyRegion(context: iD.Context) {
+    let country = '';
+    let rules: RegionRules | null = null;
+    let asked = 0;
+
+    const section = (uiSection('lanes-why-region', context) as any)
+        .label(() => t.append('_lanes.why.sections.region'))
+        .disclosureContent(render);
+
+    const look = () => {
+        const centre = context.map().center() as [number, number];
+        const code = countryCoder.iso1A2Code(centre) ?? '';
+        if (code === country && rules) return;
+        country = code;
+        const mine = ++asked;
+        laneEngineRegionRules(code).then(answer => {
+            if (mine !== asked) return;
+            rules = answer;
+            section.reRender();
+        }).catch(() => {});
+    };
+    let timer: number | undefined;
+    let listening = false;
+
+    function render(selection: Div) {
+        if (!listening) {
+            listening = true;
+            context.map().on('move.lanes-why-region', () => {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(look, 300);
+            });
+            look();
+        }
+        const message = rules ? null : t('_lanes.why.region.loading');
+        const hint = selection.selectAll<HTMLParagraphElement, string>('p.lanes-why-hint').data(message ? [message] : []);
+        hint.exit().remove();
+        hint.enter().append('p').attr('class', 'lanes-settings-note lanes-why-hint').merge(hint).text(m => m);
+
+        const body = selection.selectAll<HTMLDivElement, number>('div.lanes-why-region').data(rules ? [0] : []);
+        body.exit().remove();
+        const merged = body.merge(body.enter().append('div').attr('class', 'lanes-why-region'));
+        if (!rules) return;
+        merged.selectAll('*').remove();
+        const sections = rules.sections;
+        const profile = sections.profile ?? {};
+        const source = sections.source ?? {};
+        const own = rules.countries.length > 0;
+        merged.append('h4').attr('class', 'lanes-why-title').text(own
+            ? t('_lanes.why.region.title', { name: String(profile.name), country: String(profile.country) })
+            : t('_lanes.why.region.world', { country: country || '?' }));
+        merged.append('p').attr('class', 'lanes-settings-note').text(t('_lanes.why.region.layers', { layers: rules.layers.join(', ') }));
+
+        const list = merged.append('ul').attr('class', 'lanes-why-list');
+        const item = (topic: string, text: string, from?: string | number) => {
+            const li = list.append('li').attr('class', 'lanes-why-item');
+            li.append('span').attr('class', 'lanes-why-topic').text(topic);
+            li.append('span').attr('class', 'lanes-why-text').text(text);
+            if (from) li.append('span').attr('class', 'lanes-why-source').text(t('_lanes.why.region.source', { source: String(from) }));
+            return li;
+        };
+        // a table under an item, across its width: each row a name and what it is
+        const table = (li: d3.Selection<HTMLLIElement>, rows: [string, string, string?][], className = '') => {
+            const ul = li.append('ul').attr('class', `lanes-why-list lanes-why-table ${className}`);
+            for (const [name, text, more] of rows) {
+                const row = ul.append('li').attr('class', 'lanes-why-item');
+                row.append('span').attr('class', 'lanes-why-topic').text(name);
+                row.append('span').attr('class', 'lanes-why-text').text(text);
+                if (more) row.append('span').attr('class', 'lanes-why-source').text(more);
+            }
+        };
+        if (profile.drive_side === 'left' || profile.drive_side === 'right') {
+            item(t('_lanes.why.topics.direction'), t(`_lanes.why.region.keep.${profile.drive_side}`), source.drive_side);
+        }
+        const widths = Object.entries(sections.lane_width ?? {}).map(([highway, metres]) => `${highway} ${metres} m`);
+        item(t('_lanes.why.region.parts.lane_width'), widths.join(', ') || '3 m', source.lane_width);
+        const paint = sections.paint;
+        if (paint) {
+            const speed = typeof paint.fast_over_mph === 'number' ? `${paint.fast_over_mph} mph`
+                : typeof paint.fast_over_kmh === 'number' ? `${paint.fast_over_kmh} km/h` : null;
+            const roads = String(paint.fast_roads ?? '').split(/\s+/).filter(Boolean).join(', ');
+            const li = item(t('_lanes.why.region.parts.paint'), speed ? t('_lanes.why.region.faster', { speed, roads }) : '', source.paint);
+            table(li, regionLines.filter(name => typeof paint[name] === 'string')
+                .map(name => [t(`_lanes.why.region.lines.${name}`), lineInWords(String(paint[name]))]));
+        } else {
+            item(t('_lanes.why.region.parts.paint'), lineInWords('0.15'), source.paint);
+        }
+        const shields = sections.shield ?? {};
+        const roads = Object.keys(shields).filter(key => !key.endsWith('_text'));
+        if (roads.length) item(t('_lanes.why.region.parts.shield'), roads.join(', '), source.shield);
+        const signs = Object.entries(sections.sign ?? {}).map(([code, value]) => signEntry(code, String(value)));
+        if (signs.length) {
+            const li = item(t('_lanes.why.region.parts.sign'), t('_lanes.why.region.signs', { count: signs.length }));
+            table(li, signs.map(sign => [sign.code, sign.name, sign.tags]), 'lanes-why-signs');
+        }
+    }
+
+    return section;
+}
+
 /** The Why pane: the new engine's lane layer, its guesses shaded, a swipe to compare it, and why each lane is drawn */
 export function uiPaneWhy(context: iD.Context) {
     ensureWhyIcon();
     let lane: any = null;
     const engine = uiSectionWhyEngine(context, () => lane?.reRender());
     lane = uiSectionWhyLane(context);
+    const region = uiSectionWhyRegion(context);
     return (uiPane('lanes-why', context) as any)
         .label(t.append('_lanes.why.title'))
         .description(t.append('_lanes.why.description'))
         .iconName('lanes-icon-why')
-        .sections([engine, lane]);
+        .sections([engine, lane, region]);
 }

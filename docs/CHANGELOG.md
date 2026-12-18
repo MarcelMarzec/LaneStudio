@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r22
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Region rules in the Why pane (rework, plan step 4c): the rules the new engine draws by where the map is, as a list with each source: which side traffic keeps to, lane widths, every painted line's width, marks and gaps, road number shields, and the country's restriction signs with the tags each writes (Great Britain's 41 from the UK sign table, so far one each for Ireland and Germany)
+
 # 26.12.18r21
 ##### 2026-Dec-18
 

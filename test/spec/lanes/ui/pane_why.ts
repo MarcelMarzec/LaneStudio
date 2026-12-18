@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { load } from 'js-yaml';
 
-import { whyTopics, wikiPage } from '../../../../modules/lanes/ui/pane_why';
+import { regionLines, signEntry, whyTopics, wikiPage } from '../../../../modules/lanes/ui/pane_why';
 import { alongWay } from '../../../../modules/lanes/ui/place_on_map';
 
 /** Step 2e's tools: the Why pane and Lanes › Place on the map */
@@ -12,6 +12,15 @@ describe('the Why pane', () => {
         for (const topic of whyTopics) expect(strings.topics[topic], topic).toBeTruthy();
         for (const option of ['lanes', 'shade', 'compare', 'place']) expect(strings.options[option], option).toBeTruthy();
         for (const direction of ['forward', 'backward', 'both_ways']) expect(strings.directions[direction], direction).toBeTruthy();
+    });
+
+    it('names every line and part the Region rules section lists, and reads a sign table\'s entries', () => {
+        for (const line of regionLines) expect(strings.region.lines[line], line).toBeTruthy();
+        for (const part of ['lane_width', 'paint', 'shield', 'sign']) expect(strings.region.parts[part], part).toBeTruthy();
+        expect(signEntry('622.1A', 'No goods vehicles over the maximum gross weight shown | maxweightrating:hgv=N | t'))
+            .toEqual({ code: '622.1A', name: 'No goods vehicles over the maximum gross weight shown', tags: 'maxweightrating:hgv=N' });
+        expect(signEntry('612', 'No right turn | relation:type=restriction + relation:restriction=no_right_turn |').tags)
+            .toBe('relation:type=restriction, relation:restriction=no_right_turn');
     });
 
     it('links a tag to its key\'s page on the OSM wiki', () => {
