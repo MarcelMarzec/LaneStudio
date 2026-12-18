@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r21
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws Spain and Italy by their own rules (rework, plan step 4c): Spain's lines from its 2025 catalogue of road markings (400 mm stop and give-way lines, 300 mm bus lane lines) and Italy's from the Codice della Strada's regulation (stripes by speed band, 500 mm stop lines; give-way triangles drawn as blocks for now)
+
 # 26.12.18r20
 ##### 2026-Dec-18
 

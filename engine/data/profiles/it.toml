@@ -1,0 +1,43 @@
+# Region profile: Italy (IT), read over continental Europe's. Facts from the Codice della Strada's regulation
+# (Regolamento di esecuzione, DPR 495/1992), articles 138 (longitudinal stripes) and 144 (stop and give-way lines).
+
+[profile]
+country = "IT"
+name = "Italy"
+extends = "europe"
+countries = "IT"
+
+[source]
+lane_width = "None sourced yet: the world default's 3 m"
+paint = "Regolamento del Codice della Strada (DPR 495/1992), art. 138 and 144"
+
+# Lines over 50 km/h take their faster form; with no maxspeed, on motorways and trunk roads (autostrade and extraurbane
+# principali)
+[paint]
+fast_over_kmh = 50
+fast_roads = "motorway motorway_link trunk trunk_link"
+# art. 138: stripes 150 mm on autostrade and extraurbane principali, 120 mm on secondary and main urban roads; broken
+# stripes between lanes or directions 3 m marks and 3 m gaps up to 50 km/h (type c), 3 m and 4.5 m from 50 to
+# 110 km/h (type b), 4.5 m and 7.5 m over 110 km/h (type a, drawn for lanes on fast roads, mostly motorways)
+lane = "0.12 3 3"
+lane_fast = "0.15 4.5 7.5"
+centre = "0.12 3 3"
+centre_fast = "0.12 3 4.5"
+# warning before a continuous stripe (type d): 4.5 m marks, 1.5 m gaps
+warning = "0.12 4.5 1.5"
+warning_fast = "0.15 4.5 1.5"
+solid = "0.12"
+# the space between double stripes is not given: drawn as one stripe's width
+double = "0.12 3 3"
+double_spacing = 0.12
+# no bus lane stripe of its own in art. 138: drawn as a continuous stripe
+bus = "0.15"
+# edge stripes are left out of art. 138's widths: drawn as its lane stripes
+edge = "0.12"
+edge_motorway = "0.15"
+edge_roads = "motorway motorway_link trunk trunk_link"
+# art. 144: stop line continuous, at least 500 mm; the give-way line is a row of triangles (on type E roads 500 mm
+# base, 600 mm high, about half a base apart), drawn as blocks until markings draw teeth
+stop = "0.5"
+give_way = "0.6 0.5 0.25"
+give_way_lines = 1
