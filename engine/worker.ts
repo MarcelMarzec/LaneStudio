@@ -112,7 +112,10 @@ scope.onmessage = event => {
         if (request.kind === 'checks') {
             const start = performance.now();
             const graph = JSON.parse(engine.laneGraph()) as { checks: LaneGraphCheck[] };
-            scope.postMessage({ kind: 'checks', checks: graph.checks, ms: performance.now() - start });
+            // (and where the fit suggests a placement)
+            const placements = (JSON.parse(engine.placementSuggestions()) as { way: number; key: string; value: string }[])
+                .map(p => ({ code: 'placement_suggest', ...p }));
+            scope.postMessage({ kind: 'checks', checks: [...graph.checks, ...placements], ms: performance.now() - start });
             return;
         }
         const { seq, batch } = request;

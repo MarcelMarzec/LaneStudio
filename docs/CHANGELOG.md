@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r3
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* On the rework branch, Issues suggests a placement tag where a way's lanes line up with the roads either side only if the way runs off the middle of the road (Suggest placement); the tag is added only when you choose the fix
+
+#### Behind the scenes
+* A test hides the yardstick's placement tags and scores the suggestions against them
+
 # 26.12.18r2
 ##### 2026-Dec-18
 

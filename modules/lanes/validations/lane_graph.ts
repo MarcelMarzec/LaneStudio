@@ -1,5 +1,6 @@
 import { t } from '../../core/localizer';
-import { validationIssue } from '../../core/validation';
+import { actionChangeTags } from '../../actions/change_tags';
+import { validationIssue, validationIssueFix } from '../../core/validation';
 import type { CreateValidator, Validator } from '../../core/validation/models';
 import type { OsmEntity } from '../../osm';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
@@ -17,7 +18,7 @@ import { laneOneway } from '../model';
  */
 export const validationLaneGraph: CreateValidator = () => {
     const type = 'lane_graph';
-    const shown = new Set(['arrow_nowhere', 'lane_nowhere', 'lane_from_nowhere', 'connectivity_banned']);
+    const shown = new Set(['arrow_nowhere', 'lane_nowhere', 'lane_from_nowhere', 'connectivity_banned', 'placement_suggest']);
 
     const laneName = (entity: OsmEntity, check: LaneGraphCheck) => {
         const n = (check.index ?? 0) + 1;
@@ -29,7 +30,11 @@ export const validationLaneGraph: CreateValidator = () => {
         if (entity.type !== 'way' && entity.type !== 'relation') return [];
         return laneEngineChecks(entity.id).filter(check => shown.has(check.code)).map(check => {
             const node = check.node !== undefined ? graph.hasEntity(`n${check.node}`) : undefined;
-            const params = { lane: laneName(entity, check), arrow: check.arrow ?? '' };
+            const params = { lane: laneName(entity, check), arrow: check.arrow ?? '', tag: `${check.key}=${check.value}` };
+            // a suggested placement, written only when you choose it (and only while the way has none)
+            const suggested = check.code === 'placement_suggest' && check.key && check.value !== undefined
+                && !Object.keys(entity.tags).some(k => k === 'placement' || k.startsWith('placement:'));
+            if (check.code === 'placement_suggest' && !suggested) return null;
             return new validationIssue({
                 type,
                 subtype: check.code,
@@ -47,9 +52,19 @@ export const validationLaneGraph: CreateValidator = () => {
                 },
                 entityIds: node ? [entity.id, node.id] : [entity.id],
                 loc: node?.type === 'node' ? node.loc : undefined,
-                hash: [check.direction, check.index, check.node, check.arrow].join()
+                hash: [check.direction, check.index, check.node, check.arrow, check.key, check.value].join(),
+                dynamicFixes: () => !suggested ? [] : [new validationIssueFix({
+                    icon: 'iD-icon-apply',
+                    title: t.append('_lanes.lane_graph.fix_placement', params),
+                    onClick: (context) => {
+                        const current = context.hasEntity(entity.id);
+                        if (!current) return;
+                        context.perform(actionChangeTags(entity.id, { ...current.tags, [check.key!]: check.value! }),
+                            t('_lanes.lane_graph.fix_placement', params));
+                    }
+                })]
             });
-        });
+        }).filter((issue): issue is validationIssue => !!issue);
     };
 
     validation.type = type;

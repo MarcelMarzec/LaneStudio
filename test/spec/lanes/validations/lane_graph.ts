@@ -38,4 +38,18 @@ describe('lane_graph validation', () => {
         laneEngineReceiveChecks([{ code: 'lane_nowhere', way: 3, direction: 'forward', index: 0, node: 2 }]);
         expect(seen).toEqual([['w1'], ['w1', 'w3']]);
     });
+
+    it('suggests the placement the fit found, written only when the fix is chosen, and not where the way has one', () => {
+        laneEngineReceiveChecks([{ code: 'placement_suggest', way: 1, key: 'placement', value: 'left_of:1' }]);
+        const [issue] = validate();
+        expect(issue.subtype).toBe('placement_suggest');
+        expect(graph.entity('w1').tags.placement).toBeUndefined();
+        const local = iD.coreContext().assetPath('../dist/').init();
+        local.perform(iD.actionAddEntity(graph.entity('n1')), iD.actionAddEntity(graph.entity('n2')), iD.actionAddEntity(way), 'Add');
+        const fix = issue.dynamicFixes!(local)[0];
+        fix.onClick!.call(fix, local, () => {});
+        expect(local.entity('w1').tags.placement).toBe('left_of:1');
+        expect(validationLaneGraph(context)(local.entity('w1'), local.graph())).toEqual([]);
+    });
 });
+

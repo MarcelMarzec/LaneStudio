@@ -1104,7 +1104,7 @@ en:
       last_lane: "It is the only lane into that road: add a turn restriction instead."
   lane_graph:
     title: Lane graph
-    tip: Find lanes that can't be driven at junctions, arrows that point to no road and connectivity relations a junction can't follow
+    tip: Find lanes that can't be driven at junctions, arrows that point to no road, connectivity relations a junction can't follow and ways whose lanes line up only off the middle of the road
     lane_ref:
       oneway: "{n}"
       forward: "{n} (forward)"
@@ -1117,6 +1117,9 @@ en:
     lane_from_nowhere: "Nothing leads into lane {lane} of {feature} at the junction."
     lane_from_nowhere_reference: "Check the arrows of the lanes arriving at the junction, its one-way roads and its turn restrictions."
     connectivity_banned: "{feature} leads lanes into a turn that can't be made."
+    placement_suggest: "{feature}'s lanes line up with the roads either side only if the way runs off the middle of the road: {tag} would say where it runs."
+    placement_suggest_reference: "Check against the imagery where the way line is drawn on the road (the wiki's placement key), then add the tag, or leave it if the lanes differ."
+    fix_placement: "Add {tag}"
     connectivity_banned_reference: "A turn restriction bans the turn from its from way to its to way, or the to way is one-way towards the junction. Check the relation's members and the turn restrictions at its via."
 
   settings:

@@ -63,7 +63,8 @@ export interface JunctionHandles {
 /**
  * one thing the lane graph shows is wrong: an arrow pointing to no road (`arrow_nowhere`), a lane leading nowhere at a
  * junction (`lane_nowhere`) or that nothing leads into (`lane_from_nowhere`), or a connectivity relation the junction
- * can't follow (`connectivity_syntax`, `connectivity_from_lane`, `connectivity_to_lane`, `connectivity_banned`)
+ * can't follow (`connectivity_syntax`, `connectivity_from_lane`, `connectivity_to_lane`, `connectivity_banned`); and a way
+ * the fit moved off its carriageway's middle, where a placement tag would say so (`placement_suggest`)
  */
 export interface LaneGraphCheck {
     code: string;
@@ -75,6 +76,9 @@ export interface LaneGraphCheck {
     node?: number;
     arrow?: string;
     relation?: number;
+    /** `placement_suggest`: the placement tag that puts the way line where the fit moved it */
+    key?: string;
+    value?: string;
 }
 
 /** one reason a lane is drawn as it is (engine/crates/lane_engine/src/why.rs) */

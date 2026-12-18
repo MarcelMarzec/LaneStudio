@@ -168,6 +168,43 @@ pub fn placement_in_force(tags: &Tags, end: End, refs: &[LaneRef], edges: &[f64]
     })
 }
 
+/// How near a placement must put the way line to where the fit moved it, for the fit to suggest it, in metres
+pub const SUGGEST_M: f64 = 0.3;
+
+/// The placement tag (`key`, `value`) that puts the way line where the fit moved it (`shift`, as [`WayLayout`]'s),
+/// if one is within [`SUGGEST_M`] and off the carriageway's middle: `placement` on a one-way road, else
+/// `placement:forward` or `placement:backward`, counting that direction's lanes, as the wiki tags it
+pub fn suggest_placement(refs: &[LaneRef], edges: &[f64], shift: f64) -> Option<(String, String)> {
+    if shift.abs() < SUGGEST_M {
+        return None;
+    }
+    let one_way = !refs.iter().any(|r| r.direction == Direction::Backward)
+        || !refs.iter().any(|r| r.direction == Direction::Forward);
+    let scopes: &[(&str, Scope)] = if one_way {
+        &[("placement", Scope::Way)]
+    } else {
+        &[
+            ("placement:forward", Scope::Forward),
+            ("placement:backward", Scope::Backward),
+        ]
+    };
+    let mut best: Option<(f64, String, String)> = None;
+    for (key, scope) in scopes {
+        for n in 1..=refs.len() {
+            for side in ["left_of", "middle_of", "right_of"] {
+                let value = format!("{side}:{n}");
+                if let Some(at) = placement_shift(Some(&value), *scope, refs, edges) {
+                    let off = (at - shift).abs();
+                    if off <= SUGGEST_M && best.as_ref().is_none_or(|b| off < b.0 - 1e-9) {
+                        best = Some((off, (*key).to_owned(), value));
+                    }
+                }
+            }
+        }
+    }
+    best.map(|(_, key, value)| (key, value))
+}
+
 fn is_placement_key(key: &str) -> bool {
     key == "placement" || key.starts_with("placement:")
 }
@@ -503,5 +540,34 @@ mod tests {
         ])));
         assert_eq!(placement_value("middle_of:2"), Some(("middle_of", 2)));
         assert_eq!(placement_value("middle"), None);
+    }
+
+    #[test]
+    fn a_placement_is_suggested_only_where_one_puts_the_line_where_the_fit_did() {
+        let fwd = |index| LaneRef {
+            direction: Direction::Forward,
+            index,
+        };
+        let bwd = |index| LaneRef {
+            direction: Direction::Backward,
+            index,
+        };
+        // a one-way road of two 3 m lanes: its left kerb is 3 m left of the middle
+        let (refs, edges) = (vec![fwd(0), fwd(1)], vec![-3.0, 0.0, 3.0]);
+        let shift_for = |value: &str, scope| placement_shift(Some(value), scope, &refs, &edges).unwrap();
+        let left = shift_for("left_of:1", Scope::Way);
+        assert_eq!(
+            suggest_placement(&refs, &edges, left + 0.1),
+            Some(("placement".into(), "left_of:1".into()))
+        );
+        assert_eq!(suggest_placement(&refs, &edges, 0.05), None);
+        assert_eq!(suggest_placement(&refs, &edges, left / 2.0 + 0.7), None);
+        // a two-way road counts the forward lanes, as the wiki does
+        let (refs, edges) = (vec![bwd(0), fwd(0)], vec![-3.0, 0.0, 3.0]);
+        let mid = placement_shift(Some("middle_of:1"), Scope::Forward, &refs, &edges).unwrap();
+        assert_eq!(
+            suggest_placement(&refs, &edges, mid),
+            Some(("placement:forward".into(), "middle_of:1".into()))
+        );
     }
 }

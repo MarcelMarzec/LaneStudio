@@ -40,6 +40,7 @@ loads, when Issues is set to show everything).
 | A lane leads nowhere at a junction: no turn or lane change goes on from it | The same |
 | Nothing leads into a lane at a junction | The arrows of the lanes arriving there |
 | A `type=connectivity` relation leads lanes into a turn that can't be made | Its `to` way, and the restrictions and one-way roads at its via |
+| A way's lanes line up with the roads either side only if it runs off the middle of the road | The imagery: if the way line is drawn there, **Add** the suggested [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement) tag |
 
 Lanes used both ways, roads inside a junction, and lanes ending at a dead end or the edge of the loaded data are not
 checked.

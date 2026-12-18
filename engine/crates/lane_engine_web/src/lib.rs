@@ -3,10 +3,11 @@
 
 use lane_engine::batch::decode_tags;
 use lane_engine::connect::{self, LaneEnd, Plan};
+use lane_engine::fit;
 use lane_engine::graph::{self, Check};
 use lane_engine::json::Json;
 use lane_engine::junctions;
-use lane_engine::layout::way_layout;
+use lane_engine::layout::{self, way_layout};
 use lane_engine::mesh::{JunctionTiles, LaneTiles, TIER_ZOOMS, TileMesh};
 use lane_engine::movements::{self, Weights};
 use lane_engine::regions::Regions;
@@ -387,6 +388,36 @@ impl Engine {
             end(from_way, from_node, from_lane),
             end(to_way, to_node, to_lane),
         ))
+    }
+
+    /// Where the fit moved a way off its carriageway's middle to line its lanes up with the roads either side, and a
+    /// `placement` tag puts the way line there (plan step 3f, Suggest placement), as JSON: `[{way, key, value}]`, for
+    /// ways with no placement of their own; a suggestion to check against the imagery, never written by itself
+    #[wasm_bindgen(js_name = placementSuggestions)]
+    pub fn placement_suggestions(&self) -> String {
+        let mut out = vec![];
+        let mut seen = std::collections::HashSet::new();
+        for id in self.roads.ids() {
+            let Some(shape) = self.roads.shape(id) else { continue };
+            for section in &shape.sections {
+                let l = &section.layout;
+                let whole = matches!((section.along.first(), section.along.last()), (Some(&a), Some(&b))
+                    if a.min(b) < 1e-9 && a.max(b) > 1.0 - 1e-9);
+                if !fit::guessed(section) || l.placed.0 || l.placed.1 || l.joined.0 || l.joined.1 || !whole {
+                    continue;
+                }
+                if let Some((key, value)) = layout::suggest_placement(&l.refs, &l.edges, l.shift_start + section.fitted)
+                    && seen.insert(section.way)
+                {
+                    out.push(Json::obj([
+                        ("way", Some(Json::Num(section.way as f64))),
+                        ("key", Some(Json::Str(key))),
+                        ("value", Some(Json::Str(value))),
+                    ]));
+                }
+            }
+        }
+        Json::Arr(out).to_string()
     }
 
     /// The junction a node is in, for the lane connector (plan step 3e), as JSON, or `null`: `{nodes, arms: [{way,

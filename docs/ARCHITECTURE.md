@@ -248,7 +248,9 @@ by the wiki's rules, once, for everything after it.
   that carry on are matched by count, turn arrows or placement; a lane gained mostly opens on the side its arrow
   turns to). Where edges still differ at a join, the section that is free, shorter or gaining lanes eases into the
   other over up to 30 m, as an S. Lanes stop short of junction nodes at the junction's mouth (step 3c), keeping at
-  least half of the section.
+  least half of the section. **Suggest placement** (step 3f, `layout::suggest_placement`, `placementSuggestions`): a
+  whole way with no placement that the fit moved off the middle gets the `placement` tag (within 0.3 m) that puts its
+  line there, sent with the lane graph's checks and shown in Issues with a fix; never written by itself.
 
 `LaneStudio.engine.stats()` gives the counts and timings: an edit reaches the engine and comes back in under 1 ms
 (phase 0's gate: under 10 ms), and is on screen in a few milliseconds. The speed harness (`npm run speed`) times a
