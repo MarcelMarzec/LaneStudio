@@ -27,8 +27,8 @@
 | Tool | Does |
 | --- | --- |
 | Select | Click lanes to edit them |
-| Paint | Pick a lane type or a value, then click lanes to apply it (one undo step a click) |
-| Width | Drag lane lines and kerbs; writes `width:lanes` in metres |
+| Paint | Pick a lane type or a value, then click lanes to apply it (one undo step a click); with the new engine drawing lanes, the lane it draws under the pointer |
+| Width | Drag lane lines and kerbs; writes `width:lanes` in metres. With the new engine drawing lanes: handles across the selected road (zoom 18 and closer) on its lane edges as drawn; a kerb keeps the other kerb in place, snaps to a mapped kerb (`barrier=kerb`, `area:highway`) and writes `placement` where the way line then sits on another lane edge or middle |
 | Markings | Click a road to place a crossing, stop, give way, signals, traffic calming, mini-roundabout, emergency bay |
 | Signs | Pick a sign or camera, then click a lane to place it beside the road facing that lane's traffic |
 

@@ -18,7 +18,7 @@ import * as countryCoder from '@rapideditor/country-coder';
 
 import { batchBuffers, encodeBatch } from './encode';
 import { prefs } from '../../core/preferences';
-import type { ConnectPlan, EngineReply, EngineRequest, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason } from './protocol';
+import type { ConnectPlan, EngineReply, EngineRequest, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, WayEdges } from './protocol';
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -88,6 +88,19 @@ export function laneEngineRoadOf(way: string): Promise<{ way: string; reversed: 
     connection.send({ kind: 'road', id, way: Number(way.slice(1)) });
     return new Promise(resolve => {
         askedRoad.set(id, resolve);
+    });
+}
+
+type EdgesAnswer = (edges: WayEdges | null) => void;
+const askedEdges = new Map<number, EdgesAnswer>();
+
+/** A way's lane edges half way along it, as the lane layer draws them (null without the engine, or for no lanes) */
+export function laneEngineWayEdges(way: string): Promise<WayEdges | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'edges', id, way: Number(way.slice(1)) });
+    return new Promise(resolve => {
+        askedEdges.set(id, resolve);
     });
 }
 
@@ -240,6 +253,9 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'road') {
             askedRoad.get(reply.id)?.(reply.ways.map(w => ({ way: `w${w.way}`, reversed: w.reversed })));
             askedRoad.delete(reply.id);
+        } else if (reply.kind === 'edges') {
+            askedEdges.get(reply.id)?.(reply.edges);
+            askedEdges.delete(reply.id);
         } else if (reply.kind === 'junction') {
             askedJunction.get(reply.id)?.(reply.junction);
             askedJunction.delete(reply.id);

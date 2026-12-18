@@ -416,6 +416,44 @@ impl Engine {
         Json::Arr(out).to_string()
     }
 
+    /// A way's lane edges across the road half way along it, as the lane layer draws them (the fit's move included),
+    /// for Width on the model (plan step 3f), as JSON or `null`: `{edges, refs, fitted}`, edges in metres from the way
+    /// line, right positive looking along the way, left to right; refs as `forward:0`
+    #[wasm_bindgen(js_name = wayEdges)]
+    pub fn way_edges(&self, way: f64) -> String {
+        let way = way as Id;
+        let mut found: Option<&fit::Section> = None;
+        for id in self.roads.ids() {
+            let Some(shape) = self.roads.shape(id) else { continue };
+            for section in shape.sections.iter().filter(|s| s.way == way) {
+                let (a, b) = match (section.along.first(), section.along.last()) {
+                    (Some(&a), Some(&b)) => (a.min(b), a.max(b)),
+                    _ => continue,
+                };
+                // (the piece half way along the way, else the first)
+                if (a..=b).contains(&0.5) || found.is_none() {
+                    found = Some(section);
+                }
+            }
+        }
+        let Some(section) = found else { return "null".to_owned() };
+        let mut edges = section.edges_at(0.5);
+        if section.reversed {
+            edges = edges.iter().rev().map(|e| -e).collect();
+        }
+        let refs = section
+            .layout
+            .refs
+            .iter()
+            .map(|r| Json::Str(format!("{}:{}", r.direction.as_str(), r.index)));
+        Json::obj([
+            ("edges", Some(Json::Arr(edges.into_iter().map(Json::Num).collect()))),
+            ("refs", Some(Json::Arr(refs.collect()))),
+            ("fitted", Some(Json::Num(section.fitted))),
+        ])
+        .to_string()
+    }
+
     /// Where the fit moved a way off its carriageway's middle to line its lanes up with the roads either side, and a
     /// `placement` tag puts the way line there (plan step 3f, Suggest placement), as JSON: `[{way, key, value}]`, for
     /// ways with no placement of their own; a suggestion to check against the imagery, never written by itself

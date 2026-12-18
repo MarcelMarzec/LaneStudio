@@ -3,6 +3,7 @@ import { actionChangeTags } from '../../actions/change_tags';
 import type { osmWay } from '../../osm/way';
 import { laneLayout, placementKey, placementShiftOf } from '../geometry/layout';
 import { laneEngineCanvasStats } from '../engine/canvas';
+import { laneTools } from '../core/lane_tools';
 import { pickAt, placementPicks, withPlacement, type PlacementPick } from './placement';
 
 type Handle = 'way' | 'start' | 'end';
@@ -62,7 +63,8 @@ export function uiPlaceOnMap(context: iD.Context) {
 
     function draw() {
         const map = context.container().select<HTMLElement>('.main-map').node();
-        const road = enabled && laneEngineCanvasStats().layer === 'lanes' ? way() : null;
+        // (the Width tool's handles take the way's middle instead)
+        const road = enabled && laneEngineCanvasStats().layer === 'lanes' && laneTools(context).tool() !== 'width' ? way() : null;
         const layout = road ? laneLayout(road, context.graph()) : null;
         const picks = layout ? placementPicks(layout) : [];
         if (!map || !road || !layout || !picks.length || context.map().zoom() < 17) {
@@ -207,5 +209,6 @@ export function uiPlaceOnMap(context: iD.Context) {
     context.map().on(`drawn.${NAMESPACE}`, draw).on(`move.${NAMESPACE}`, draw);
     context.on(`enter.${NAMESPACE}`, draw);
     context.history().on(`change.${NAMESPACE}`, draw);
+    laneTools(context).on(`change.${NAMESPACE}`, draw);
     redraw = draw;
 }

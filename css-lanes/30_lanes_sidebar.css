@@ -756,6 +756,11 @@
 .ideditor.lane-studio .lanes-place-tick.current { fill: rgb(245, 158, 31); }
 .ideditor.lane-studio .lanes-place-knob { fill: rgb(245, 158, 31); stroke: #fff; stroke-width: 2; pointer-events: all; cursor: ew-resize; touch-action: none; }
 .ideditor.lane-studio .lanes-place-knob:focus-visible { outline: none; stroke: #000; stroke-width: 3; }
+.ideditor.lane-studio .lanes-width-knob { fill: #fff; stroke: rgb(245, 158, 31); stroke-width: 2; pointer-events: all; cursor: ew-resize; touch-action: none; }
+.ideditor.lane-studio .lanes-width-knob.kerb { fill: rgb(245, 158, 31); stroke: #fff; }
+.ideditor.lane-studio .lanes-width-knob:focus-visible { outline: none; stroke: #000; stroke-width: 3; }
+.ideditor.lane-studio .lanes-width-kerb { fill: #1f8f4e; stroke: #fff; stroke-width: 1; }
+.ideditor.lane-studio .lanes-width-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, 0.8); stroke-width: 3px; pointer-events: none; }
 .ideditor.lane-studio .lanes-place-letter { fill: #000; font-size: 10px; font-weight: bold; text-anchor: middle; pointer-events: none; }
 
 /* Connect on the map (rework, plan step 3e): nodes at approach lanes' stop lines, rings at exit lanes' starts */

@@ -181,7 +181,7 @@ en:
     paint_hint: Click lanes on the map to apply this value. Each click is one undo step.
     width: Width
     width_tip: Drag lane lines and kerbs of the selected road to set lane widths
-    width_hint: Drag a lane line or kerb of the selected road. Widths are written to width:lanes in metres.
+    width_hint: Drag a lane line or kerb of the selected road. Widths are written to width:lanes in metres. With the new engine drawing lanes, drag the handles across the road (or focus one and use the arrow keys); a kerb snaps to a mapped kerb and keeps the other kerb in place, writing placement where the way line then sits.
     marking: Markings
     marking_tip: Place crossings, stop and give way signs, signals and traffic calming by clicking a road
     sign: Signs
@@ -898,6 +898,11 @@ en:
     none: Neither way
     forward: Traffic going along the way (forward)
     backward: Traffic going against the way (backward)
+  width_map:
+    left_kerb: Left kerb
+    right_kerb: Right kerb
+    edge: "Line between lanes {a} and {b}"
+    widths: "Lane widths: {widths} metres"
   placement:
     title: Position of the way
     none: "In the middle of the road (no tag)"

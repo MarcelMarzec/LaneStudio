@@ -98,6 +98,21 @@ describe('the engine\'s roads', () => {
         engine.free();
     });
 
+    it('gives a way\'s lane edges half way along it as the layer draws them (Width on the model, step 3f)', () => {
+        const engine = new glue.Engine();
+        const node = (id: NodeId, lon: number, lat: number) => new iD.osmNode({ id, loc: [lon, lat] });
+        applyBatch(engine, encodeBatch([
+            node('n1', 0, 51), node('n2', 0.002, 51),
+            new iD.osmWay({ id: 'w1', nodes: ['n1', 'n2'], tags: { highway: 'primary', oneway: 'yes', lanes: '2', 'width:lanes': '3|4' } })
+        ]));
+        engine.updateRoads(engine.takeDirty());
+        const answer = JSON.parse(engine.wayEdges(1)) as { edges: number[]; refs: string[]; fitted: number };
+        expect(answer.refs).toEqual(['forward:0', 'forward:1']);
+        expect(answer.edges.map(e => Math.round(e * 100) / 100)).toEqual([-3.5, -0.5, 3.5]);
+        expect(engine.wayEdges(9)).toBe('null');
+        engine.free();
+    });
+
     it('gives every road in the yardstick a smooth reference line that keeps to the road', () => {
         const engine = new glue.Engine();
         const kinked: string[] = [];

@@ -22,6 +22,7 @@ export type EngineRequest =
     | { kind: 'disconnect'; id: number; from: LaneEnd; to: LaneEnd }
     /** the ways of the roads, junction to junction, that a way is on */
     | { kind: 'road'; id: number; way: number }
+    | { kind: 'edges'; id: number; way: number }
     /** the junction a node is in, for the lane connector's nodes, rings and connections */
     | { kind: 'junction'; id: number; node: number };
 
@@ -142,4 +143,16 @@ export type EngineReply =
     | { kind: 'junction'; id: number; junction: JunctionHandles | null }
     /** `reversed`: the way runs the other way from the one asked about */
     | { kind: 'road'; id: number; ways: { way: number; reversed: boolean }[] }
+    | { kind: 'edges'; id: number; edges: WayEdges | null }
     | { kind: 'error'; seq?: number; message: string };
+
+/**
+ * A way's lane edges half way along it as the lane layer draws them (Width on the model, plan step 3f): metres from the
+ * way line, right positive looking along the way, left to right; the lanes in that order (`forward:0`), and the fit's
+ * move across the road
+ */
+export interface WayEdges {
+    edges: number[];
+    refs: string[];
+    fitted: number;
+}

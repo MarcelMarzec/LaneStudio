@@ -209,6 +209,12 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   to junction, as `roads.rs` chains them) a way is on, each with whether it runs against it. **Along the road** selects
   them, or sets the selected way's lanes on them all as one undo (`actionLanesAlongRoad` in `actions/copy_lanes.ts`,
   the same lane tags **Copy lanes to the next road** copies).
+- **Paint and Width on the model** (step 3f, `ui/width_on_map.ts`): Paint listens for clicks on the map before iD's
+  SVG does and paints the lane the lane layer picks there (`actions/paint_lane.ts`, shared with the SVG lanes). Width
+  asks the engine's `wayEdges` (the way's lane edges half way along it as drawn, the fit's move included) and draws a
+  handle on each; the SVG lanes' own width drag stands down. A kerb keeps the other kerb in place and snaps to mapped
+  kerbs crossing the rail; `actionWidthOnModel` writes `width:lanes`, and `placement` (`placementAfterDrag`) only where
+  the way line then sits on another lane edge or middle, judged without the fit's move on a way with no placement.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

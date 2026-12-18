@@ -26,10 +26,12 @@ import { drawLaneSymbols, drawMarkingSymbols } from './lane_symbols';
 import { ukMarkings } from '../core/drive_side';
 import { t } from '../../core/localizer';
 import {
-    parseLanes, parseTurn, formatTurn, dividerAt, setDivider, nextDivider, setLaneValue, setLaneKind,
+    parseLanes, parseTurn, dividerAt, setDivider, nextDivider, setLaneValue,
     conditionalSlot, parseLaneConditional,
-    type LaneDirection, type LaneModel, type LaneRef
+    type LaneDirection, type LaneRef
 } from '../model';
+import { actionPaintLane } from '../actions/paint_lane';
+import { laneEngineCanvasStats } from '../engine/canvas';
 import { laneTools } from '../core/lane_tools';
 import { laneLayout } from '../geometry/layout';
 import { offsetFromWay } from '../geometry/way_offset';
@@ -1660,14 +1662,8 @@ export function svgLanes(projection: Projection, context: iD.Context) {
 
     /** Applies the Paint tool's value to one lane, as one undo step */
     function paintLane(d: LaneTarget) {
-        const paint = tools.paint();
-        const way = context.entity(d.wayID) as osmWay;
-        const key = paint.key === 'kind' ? null : paint.key;
-        if (key && parseLanes(way.tags).keys[key]?.readonly) return;
-        const change = (m: LaneModel) => key
-            ? setLaneValue(m, d.ref, key, key === 'turn:lanes' ? formatTurn(parseTurn(paint.value)) : paint.value)
-            : setLaneKind(m, [d.ref], paint.value);
-        context.perform(actionChangeLanes(d.wayID, change), t(`_lanes.annotation.${key === 'turn:lanes' ? 'turn' : key ? 'value' : 'kind'}`));
+        const paint = actionPaintLane(context.graph(), d.wayID, d.ref, tools.paint());
+        if (paint) context.perform(paint.action, paint.annotation);
     }
 
 
@@ -1697,7 +1693,8 @@ export function svgLanes(projection: Projection, context: iD.Context) {
      * a kerb widens or narrows its outer lane. All lane widths are then written to `width:lanes`.
      */
     function dragWidth(event: PointerEvent, d: DividerTarget) {
-        if (tools.tool() !== 'width') return;
+        // (while the new engine draws lanes, Width works on its lanes: ui/width_on_map.ts)
+        if (tools.tool() !== 'width' || laneEngineCanvasStats().layer === 'lanes') return;
         event.preventDefault();
         event.stopPropagation();   // keep iD from panning the map or changing the selection
         const node = event.currentTarget as SVGPathElement;

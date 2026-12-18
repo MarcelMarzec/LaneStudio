@@ -12,6 +12,7 @@ import { uiPaneMapKey } from '../ui/pane_key';
 import { uiPaneWhy } from '../ui/pane_why';
 import { uiConnectOnMap } from '../ui/connect_on_map';
 import { uiPlaceOnMap } from '../ui/place_on_map';
+import { uiWidthOnMap } from '../ui/width_on_map';
 import { uiIntroSetChapters } from '../../ui/intro/intro';
 import { uiPaneHelpAddDocs } from '../../ui/panes/help';
 import { lanesIntroChapters } from '../ui/intro';
@@ -201,6 +202,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     laneEngineOnChecks(ids => context.validator().revalidateRule?.('lane_graph', ids));
     laneEngineCanvas(context);
     uiPlaceOnMap(context);
+    uiWidthOnMap(context);
     uiConnectOnMap(context);
 
     // the lanes layer, drawn under iD's own data
