@@ -16,7 +16,7 @@ New to Lane Studio? Open **Help** (`H`) → **Start the walkthrough**: it shows 
 - **Top bar**: Selection (select and edit), [Routing](Routing.md), [Speed Limit](Tools.md), [Connectivity](Connectivity.md), then iD's Point, Line and Area.
 - **Sidebar**, for a selected road, top to bottom: iD's feature type and issues; the **Lanes** section
   ([Lanes](Lanes.md)); iD's **Fields** with Lane Studio's road fields among them ([Road fields](Road-Fields.md),
-  [Roadside](Roadside.md)); **Roundabout** or **Look ahead** ([Junctions](Junctions.md)); iD's tags.
+  [Roadside](Roadside.md)); **Roundabout**, **Along the road** or **Look ahead** ([Junctions](Junctions.md)); iD's tags.
 - **Panes** on the right: **Lane Studio** (`P`, settings and About, in place of iD's Preferences), **Map key** (`G`, what every colour and
   symbol means) and, on the rework branch, **Why** (the new engine's lanes: [Tools](Tools.md#why-the-new-engine-on-the-rework-branch)), then iD's.
 - **What's new**: after an update, a menu lists what changed since your last visit (turn it off under About).

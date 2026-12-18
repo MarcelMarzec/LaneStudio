@@ -75,6 +75,22 @@ export function laneEngineJunctionAt(node: string): Promise<JunctionHandles | nu
     });
 }
 
+type RoadAnswer = (ways: { way: string; reversed: boolean }[]) => void;
+const askedRoad = new Map<number, RoadAnswer>();
+
+/**
+ * The ways of the roads (junction to junction) that a way (`w123`) is on, as the engine chains them, each with whether
+ * it runs the other way from that way (none without the engine)
+ */
+export function laneEngineRoadOf(way: string): Promise<{ way: string; reversed: boolean }[]> {
+    if (!connection) return Promise.resolve([]);
+    const id = ++askedId;
+    connection.send({ kind: 'road', id, way: Number(way.slice(1)) });
+    return new Promise(resolve => {
+        askedRoad.set(id, resolve);
+    });
+}
+
 /** Why the engine draws a lane as it does (`ref` as `forward:0`), or null when it draws no such lane */
 export function laneEngineWhy(way: string, ref: string): Promise<LaneReason[] | null> {
     if (!connection) return Promise.resolve(null);
@@ -221,6 +237,9 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'connect') {
             askedConnect.get(reply.id)?.(reply.plan);
             askedConnect.delete(reply.id);
+        } else if (reply.kind === 'road') {
+            askedRoad.get(reply.id)?.(reply.ways.map(w => ({ way: `w${w.way}`, reversed: w.reversed })));
+            askedRoad.delete(reply.id);
         } else if (reply.kind === 'junction') {
             askedJunction.get(reply.id)?.(reply.junction);
             askedJunction.delete(reply.id);

@@ -172,6 +172,14 @@
 }
 .ideditor.lane-studio.lanes-tool-marking .lanes-layer .lane-target { cursor: crosshair; }
 
+/* along the road: the ways of the road from junction to junction */
+.ideditor.lane-studio .lanes-corridor {
+    padding: 8px 10px;
+}
+.ideditor.lane-studio .lanes-corridor .lane-buttons {
+    margin: 6px 0;
+}
+
 /* look ahead: the corridor, the exits and copying lanes on */
 .ideditor.lane-studio .lanes-roundabout {
     border-top: 1px solid var(--border-color);

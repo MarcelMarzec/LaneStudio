@@ -205,6 +205,10 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   drop asks `connectPlan` and a Delete asks `disconnectPlan` (`connect::unplan`: the turn's arrow off the lane, or the
   connectivity relation without that lane), both written by `actionConnectPlan`. The node's **Lane connections**
   section (`ui/section_junction.ts`) lists them and resets the junction's connectivity relations.
+- **Corridor editing** (step 3f, `ui/section_corridor.ts`): the engine's `roadOf` gives the ways of the roads (junction
+  to junction, as `roads.rs` chains them) a way is on, each with whether it runs against it. **Along the road** selects
+  them, or sets the selected way's lanes on them all as one undo (`actionLanesAlongRoad` in `actions/copy_lanes.ts`,
+  the same lane tags **Copy lanes to the next road** copies).
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.

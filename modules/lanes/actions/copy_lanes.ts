@@ -57,3 +57,36 @@ export function actionCopyLanes(fromID: WayId, toID: WayId, sameOrientation: boo
         return actionChangeTags(toID, copiedLaneTags(from.tags, to.tags, sameOrientation))(graph);
     };
 }
+
+/**
+ * Corridor editing (rework, plan step 3f): the lanes of `fromID` set along every other way of its road from junction
+ * to junction (`others`, each with whether it runs the same way), as one undo step. A way that is one-way where the
+ * other is two-way (or the other way about) is left as it is; turn and destination lanes stay with each way.
+ */
+export function actionLanesAlongRoad(fromID: WayId, others: { id: WayId; sameOrientation: boolean }[]): Action {
+    return graph => others.reduce((g, other) => {
+        const from = g.entity(fromID);
+        const to = g.hasEntity(other.id);
+        if (!to || to.id === fromID || !canCopyLanes(from.tags, to.tags)) return g;
+        return actionChangeTags(other.id, copiedLaneTags(from.tags, to.tags, other.sameOrientation))(g);
+    }, graph);
+}
+
+/** The ways of a road whose lanes would change if `fromID`'s were set along it, and those that can't take them */
+export function lanesAlongRoadChanges(graph: iD.Graph, fromID: WayId, others: { id: WayId; sameOrientation: boolean }[]) {
+    const from = graph.entity(fromID);
+    const changed: WayId[] = [];
+    const refused: WayId[] = [];
+    for (const other of others) {
+        const to = graph.hasEntity(other.id);
+        if (!to || to.id === fromID) continue;
+        if (!canCopyLanes(from.tags, to.tags)) {
+            refused.push(other.id);
+            continue;
+        }
+        const next = copiedLaneTags(from.tags, to.tags, other.sameOrientation);
+        const keys = new Set([...Object.keys(next), ...Object.keys(to.tags)]);
+        if ([...keys].some(k => next[k] !== to.tags[k])) changed.push(other.id);
+    }
+    return { changed, refused };
+}

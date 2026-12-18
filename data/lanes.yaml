@@ -1058,6 +1058,14 @@ en:
     construction_service_reference: "On highway=construction, construction=* is the road's highway=* value once built. A drive-through, parking aisle, driveway or alley is highway=service with service=*: construction=service + service=drive-through."
     fix_construction_service: "Tag it construction=service + service={service}"
     connectivity_lanes_reference: "Lanes are counted from 1 at the driver's left among the lanes travelling the relation's way, from the lanes tags of the road. A road without lanes tags has lane 1."
+  corridor:
+    title: Along the road
+    summary: "This road runs over {n} ways from junction to junction."
+    select: Select the whole road
+    same: "Same lanes along the road ({n} ways change)"
+    same_tip: "Sets these lanes on every way of the road, as one undo. Turn arrows and destinations stay with each way."
+    all_same: Every way of the road already has these lanes.
+    refused: "{n} ways are one-way where this one is two-way (or the other way about), so they are left as they are."
   junction_panel:
     title: Lane connections
     summary: "{roads} roads meet here, with {links} lane connections, as the new engine works them out."
@@ -1424,6 +1432,7 @@ en:
     roundabout: Changed a roundabout.
     section_roundabout: Sectioned a roundabout.
     reset_junction: Reset a junction's lane connections to the tags.
+    lanes_along_road: Set lanes along a road.
     add_lane: Added a lane.
     remove_lane: Removed a lane.
     move_lane: Changed a lane's direction.

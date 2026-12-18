@@ -104,6 +104,10 @@ scope.onmessage = event => {
             scope.postMessage({ kind: 'connect', id: request.id, plan });
             return;
         }
+        if (request.kind === 'road') {
+            scope.postMessage({ kind: 'road', id: request.id, ways: JSON.parse(engine.roadOf(request.way)) });
+            return;
+        }
         if (request.kind === 'junction') {
             const junction = JSON.parse(engine.junctionAt(request.node)) as JunctionHandles | null;
             scope.postMessage({ kind: 'junction', id: request.id, junction });

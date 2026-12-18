@@ -1,5 +1,5 @@
 import { laneCorridor, junctionExits, turnForAngle } from '../../../../modules/lanes/osm/corridor';
-import { copiedLaneTags, canCopyLanes } from '../../../../modules/lanes/actions/copy_lanes';
+import { actionLanesAlongRoad, copiedLaneTags, canCopyLanes, lanesAlongRoadChanges } from '../../../../modules/lanes/actions/copy_lanes';
 
 const m = 1 / 111320;
 const mx = m / Math.cos(52.52 * Math.PI / 180);
@@ -78,6 +78,34 @@ describe('copiedLaneTags', () => {
     });
 });
 
+
+describe('actionLanesAlongRoad', () => {
+    function road() {
+        return new iD.coreGraph([
+            new iD.osmNode({ id: 'n1', loc: at(0, 0) }), new iD.osmNode({ id: 'n2', loc: at(100, 0) }),
+            new iD.osmNode({ id: 'n3', loc: at(200, 0) }), new iD.osmNode({ id: 'n4', loc: at(300, 0) }),
+            new iD.osmNode({ id: 'n5', loc: at(400, 0) }),
+            new iD.osmWay({ id: 'w1', nodes: ['n1', 'n2'], tags: { highway: 'primary', lanes: '3', 'lanes:forward': '2', 'lanes:backward': '1' } }),
+            new iD.osmWay({ id: 'w2', nodes: ['n3', 'n2'], tags: { highway: 'primary', lanes: '2', 'turn:lanes:forward': 'left|through' } }),
+            new iD.osmWay({ id: 'w3', nodes: ['n3', 'n4'], tags: { highway: 'primary', lanes: '3', 'lanes:forward': '2', 'lanes:backward': '1' } }),
+            new iD.osmWay({ id: 'w4', nodes: ['n4', 'n5'], tags: { highway: 'primary', oneway: 'yes', lanes: '2' } })
+        ]);
+    }
+    const others = [{ id: 'w2' as const, sameOrientation: false }, { id: 'w3' as const, sameOrientation: true }, { id: 'w4' as const, sameOrientation: true }];
+
+    it('sets the lanes along every way of the road in one step, turned to each way, keeping turn lanes', () => {
+        const g = actionLanesAlongRoad('w1', others)(road());
+        expect(g.entity('w2').tags).toEqual({ highway: 'primary', lanes: '3', 'lanes:forward': '1', 'lanes:backward': '2', 'turn:lanes:forward': 'left|through' });
+        expect(g.entity('w3').tags).toEqual(road().entity('w3').tags);
+    });
+
+    it('leaves a one-way way on a two-way road as it is, and says which ways change', () => {
+        const g = actionLanesAlongRoad('w1', others)(road());
+        expect(g.entity('w4').tags).toEqual(road().entity('w4').tags);
+        expect(lanesAlongRoadChanges(road(), 'w1', others)).toEqual({ changed: ['w2'], refused: ['w4'] });
+        expect(lanesAlongRoadChanges(g, 'w1', others)).toEqual({ changed: [], refused: ['w4'] });
+    });
+});
 
 describe('roundabout exits', () => {
     it('lists the roads leaving a roundabout, numbered from the entry, with their turns', () => {

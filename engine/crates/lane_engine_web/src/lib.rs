@@ -390,6 +390,32 @@ impl Engine {
         ))
     }
 
+    /// The ways of the roads (junction to junction) a way is on, in order along each, for corridor editing (plan step
+    /// 3f), as JSON: `[{way, reversed}]`, `reversed` when the way runs against its road; a way through a junction is on
+    /// the road either side
+    #[wasm_bindgen(js_name = roadOf)]
+    pub fn road_of(&self, way: f64) -> String {
+        let way = way as Id;
+        let mut out = vec![];
+        let mut seen = std::collections::HashSet::new();
+        for id in self.roads.ids() {
+            let Some(shape) = self.roads.shape(id) else { continue };
+            let Some(own) = shape.sections.iter().find(|s| s.way == way) else {
+                continue;
+            };
+            for s in &shape.sections {
+                if seen.insert(s.way) {
+                    out.push(Json::obj([
+                        ("way", Some(Json::Num(s.way as f64))),
+                        // (as the way asked about runs)
+                        ("reversed", Some(Json::Bool(s.reversed != own.reversed))),
+                    ]));
+                }
+            }
+        }
+        Json::Arr(out).to_string()
+    }
+
     /// Where the fit moved a way off its carriageway's middle to line its lanes up with the roads either side, and a
     /// `placement` tag puts the way line there (plan step 3f, Suggest placement), as JSON: `[{way, key, value}]`, for
     /// ways with no placement of their own; a suggestion to check against the imagery, never written by itself

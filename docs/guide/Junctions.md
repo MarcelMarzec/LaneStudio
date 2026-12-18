@@ -87,6 +87,13 @@ its via; others get every section), then **Section it** does it all in one undo 
 - Mapped areas (`area:highway=turning_circle`, a junction area) replace the drawn head or box, with no kerb or
   pavement of the drawn head inside; the road leading in is drawn up to the area's edge.
 
+## Along the road
+
+Shown while the new engine draws lanes (`#engine=lanes`), on a road drawn as more than one way between junctions:
+**Select the whole road** selects every way from junction to junction, and **Same lanes along the road** sets the
+selected way's lanes on all of them as one undo (lane counts and lane tags, turned to each way's direction; turn
+arrows and destinations stay with each way). A one-way way on a two-way road, or the other way about, is left as it is.
+
 ## Look ahead
 
 The roads the selected road leads on to (1 to 10, highlighted on the map), each with its lanes and distance; the

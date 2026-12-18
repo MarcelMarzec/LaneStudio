@@ -20,6 +20,8 @@ export type EngineRequest =
     | { kind: 'connect'; id: number; from: LaneEnd; to: LaneEnd }
     /** what taking away the connection from one lane into another would write */
     | { kind: 'disconnect'; id: number; from: LaneEnd; to: LaneEnd }
+    /** the ways of the roads, junction to junction, that a way is on */
+    | { kind: 'road'; id: number; way: number }
     /** the junction a node is in, for the lane connector's nodes, rings and connections */
     | { kind: 'junction'; id: number; node: number };
 
@@ -138,4 +140,6 @@ export type EngineReply =
     | { kind: 'checks'; checks: LaneGraphCheck[]; ms: number }
     | { kind: 'connect'; id: number; plan: ConnectPlan }
     | { kind: 'junction'; id: number; junction: JunctionHandles | null }
+    /** `reversed`: the way runs the other way from the one asked about */
+    | { kind: 'road'; id: number; ways: { way: number; reversed: boolean }[] }
     | { kind: 'error'; seq?: number; message: string };

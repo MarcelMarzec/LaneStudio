@@ -30,6 +30,7 @@ import { validationLaneGraph } from '../validations/lane_graph';
 import { uiSectionLanes } from '../ui/section_lanes';
 import { laneStudioCrossingSignals, laneStudioPresetFields } from './preset_fields';
 import { laneStudioFieldFilter } from '../ui/field_filter';
+import { uiSectionCorridor } from '../ui/section_corridor';
 import { uiSectionJunction } from '../ui/section_junction';
 import { uiSectionLookAhead, uiSectionRoundabout } from '../ui/section_road';
 import { laneStudioRoadFields } from '../ui/road_fields';
@@ -100,6 +101,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiEntityEditorAddSection(uiSectionSign);
     uiEntityEditorAddSection(uiSectionStreetFeature);
     uiEntityEditorAddSection(uiSectionRoundabout, { afterFields: true });
+    uiEntityEditorAddSection(uiSectionCorridor, { afterFields: true });
     uiEntityEditorAddSection(uiSectionLookAhead, { afterFields: true });
     uiEntityEditorAddSection(uiSectionJunction, { afterFields: true });
     uiSectionPresetFieldsSetFilter(laneStudioFieldFilter);

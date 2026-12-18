@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r4
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Along the road (with the new engine drawing lanes): select a road from junction to junction in one click, or set the selected way's lanes on every way of it at once, as one undo; turn arrows and destinations stay with each way
+
 # 26.12.18r3
 ##### 2026-Dec-18
 

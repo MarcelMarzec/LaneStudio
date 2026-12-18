@@ -80,6 +80,24 @@ describe('the engine\'s roads', () => {
         engine.free();
     });
 
+    it('lists the ways of the roads a way is on, and which run against it (corridor editing, step 3f)', () => {
+        const engine = new glue.Engine();
+        const node = (id: NodeId, lon: number, lat: number) => new iD.osmNode({ id, loc: [lon, lat] });
+        const way = (id: WayId, nodes: NodeId[]) => new iD.osmWay({ id, nodes, tags: { highway: 'primary' } });
+        // w1 is drawn south from n2, w2 north from n2 through the junction at n3
+        applyBatch(engine, encodeBatch([
+            node('n1', 0, 51), node('n2', 0, 51.001), node('n3', 0, 51.002), node('n4', 0, 51.003), node('n5', 0.001, 51.002),
+            way('w1', ['n2', 'n1']), way('w2', ['n2', 'n3', 'n4']), way('w3', ['n3', 'n5'])
+        ]));
+        engine.updateRoads(engine.takeDirty());
+        const road = (id: number) => (JSON.parse(engine.roadOf(id)) as { way: number; reversed: boolean }[])
+            .map(r => [r.way, r.reversed]).sort();
+        expect(road(1)).toEqual([[1, false], [2, true]]);
+        expect(road(2)).toEqual([[1, true], [2, false]]);
+        expect(road(3)).toEqual([[3, false]]);
+        engine.free();
+    });
+
     it('gives every road in the yardstick a smooth reference line that keeps to the road', () => {
         const engine = new glue.Engine();
         const kinked: string[] = [];
