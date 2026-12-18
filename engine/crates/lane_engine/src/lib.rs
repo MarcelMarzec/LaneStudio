@@ -18,6 +18,7 @@ pub mod geo;
 pub mod graph;
 pub mod json;
 pub mod junctions;
+pub mod labels;
 pub mod layout;
 pub mod markings;
 pub mod mesh;

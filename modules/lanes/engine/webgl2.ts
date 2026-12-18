@@ -4,11 +4,12 @@
  * layer's mesh for each zoom tier (triangles, and its painted lines). Each draw's uniforms are written to one
  * uniform buffer just before it.
  */
-import { fills, lines, paint } from '../../../engine/pkg/shaders.js';
+import { fills, lines, paint, text } from '../../../engine/pkg/shaders.js';
 import {
     DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache, pickLane, placeTiles, tierAt, tileArea,
     tileBytes, writeDraw, zoomOf, type LineRenderer, type PickData, type TileArea
 } from './gpu';
+import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 
 interface GlBuffer {
     buffer: WebGLBuffer;
@@ -21,7 +22,7 @@ interface GlTile {
     /** the ways' lines (one instance per segment) */
     lines: GlBuffer | null;
     /** the lane layer: per tier, its triangles (vertices) and its painted lines (instances) */
-    tiers: { fills: GlBuffer | null; lines: GlBuffer | null }[];
+    tiers: { fills: GlBuffer | null; lines: GlBuffer | null; labels: Float32Array; text: string[] }[];
     pick: PickData | null;
 }
 
@@ -35,7 +36,7 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
     return shader;
 }
 
-function link(gl: WebGL2RenderingContext, shader: typeof lines | typeof paint): WebGLProgram | null {
+function link(gl: WebGL2RenderingContext, shader: typeof lines | typeof paint | typeof text): WebGLProgram | null {
     const program = gl.createProgram();
     gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, shader.glsl.vertex));
     gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, shader.glsl.fragment));
@@ -49,6 +50,9 @@ function link(gl: WebGL2RenderingContext, shader: typeof lines | typeof paint): 
         const index = gl.getUniformBlockIndex(program, name);
         if (index !== gl.INVALID_INDEX) gl.uniformBlockBinding(program, index, binding);
     }
+    // each texture a shader samples is on unit 0
+    gl.useProgram(program);
+    for (const name of shader.glsl.textures) gl.uniform1i(gl.getUniformLocation(program, name), 0);
     return program;
 }
 
@@ -58,7 +62,41 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
     const lineProgram = link(gl, lines);
     const fillProgram = link(gl, fills);
     const paintProgram = link(gl, paint);
-    if (!lineProgram || !fillProgram || !paintProgram) return null;
+    const textProgram = link(gl, text);
+    if (!lineProgram || !fillProgram || !paintProgram || !textProgram) return null;
+
+    // the labels: their glyphs' atlas, and one buffer of triangles made again each frame
+    const textLayer = new TextLayer();
+    const atlas = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, atlas);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const uploadAtlas = () => {
+        if (!textLayer.atlas.dirty) return;
+        gl.bindTexture(gl.TEXTURE_2D, atlas);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        const size = textLayer.atlas.size;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, size, size, 0, gl.RED, gl.UNSIGNED_BYTE, textLayer.atlas.data);
+        textLayer.atlas.dirty = false;
+    };
+    const textVao = gl.createVertexArray();
+    const textBuffer = gl.createBuffer();
+    gl.bindVertexArray(textVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, textBuffer);
+    {
+        const stride = TEXT_WORDS * 4;
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, stride, 8);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, stride, 16);
+        gl.enableVertexAttribArray(3);
+        gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, stride, 20);
+    }
+    gl.bindVertexArray(null);
 
     const uniforms = gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER, uniforms);
@@ -159,7 +197,9 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             tiles.set(tile.key, {
                 tile: tileArea(tile),
                 lines: segmentBuffer(tile.segments),
-                tiers: (tile.tiers ?? []).map(tier => ({ fills: fillBuffer(tier.fills), lines: paintBuffer(tier.lines) })),
+                tiers: (tile.tiers ?? []).map(tier => ({
+                    fills: fillBuffer(tier.fills), lines: paintBuffer(tier.lines), labels: tier.labels ?? new Float32Array(), text: tier.labelText ?? []
+                })),
                 pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
             recount();
@@ -201,6 +241,25 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                         segments += edges.count;
                     }
                 }
+                // the labels over everything, placed so none overlap
+                if (tier !== null) {
+                    const labelled: TileLabels[] = [];
+                    for (const place of placed) {
+                        const t = place.entry.tiers[tier];
+                        if (t?.labels.length) labelled.push({ origin: place.origin, labels: t.labels, text: t.text });
+                    }
+                    const vertices = labelled.length ? textLayer.frame(labelled, view, zoom) : new Float32Array();
+                    if (vertices.length) {
+                        uploadAtlas();
+                        gl.activeTexture(gl.TEXTURE0);
+                        gl.bindTexture(gl.TEXTURE_2D, atlas);
+                        gl.bindBuffer(gl.ARRAY_BUFFER, textBuffer);
+                        gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+                        writeDraw(draw, 0, [0, 0], view, { width: 0, color: OPAQUE });
+                        drawBuffer(textProgram, { buffer: textBuffer, vao: textVao, count: vertices.length / TEXT_WORDS }, false);
+                        triangles += vertices.length / TEXT_WORDS / 3;
+                    }
+                }
                 gl.bindVertexArray(null);
             }
             // keep what is in view and a screen around it; let the rest go once over budget
@@ -225,6 +284,10 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             gl.deleteProgram(lineProgram);
             gl.deleteProgram(fillProgram);
             gl.deleteProgram(paintProgram);
+            gl.deleteProgram(textProgram);
+            gl.deleteTexture(atlas);
+            gl.deleteBuffer(textBuffer);
+            gl.deleteVertexArray(textVao);
             gl.getExtension('WEBGL_lose_context')?.loseContext();
         }
     };

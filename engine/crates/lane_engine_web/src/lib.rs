@@ -739,6 +739,19 @@ impl Engine {
         std::mem::take(&mut self.mesh.picks)
     }
 
+    /// The last mesh's labels (`LABEL_WORDS` each: x, y, angle, kind, zoom, priority, text and background colours;
+    /// see `mesh.rs`)
+    #[wasm_bindgen(js_name = meshLabels)]
+    pub fn mesh_labels(&mut self) -> Vec<f32> {
+        std::mem::take(&mut self.mesh.labels)
+    }
+
+    /// The last mesh's labels' words, in the same order, joined by U+0001
+    #[wasm_bindgen(js_name = meshLabelText)]
+    pub fn mesh_label_text(&mut self) -> String {
+        std::mem::take(&mut self.mesh.label_text).join("\u{1}")
+    }
+
     /// How many roads the engine has: lane roads chained from junction node to junction node
     #[wasm_bindgen(js_name = roadCount)]
     pub fn road_count(&self) -> u32 {

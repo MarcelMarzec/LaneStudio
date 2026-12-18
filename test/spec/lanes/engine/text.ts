@@ -1,0 +1,93 @@
+import type { LineView } from '../../../../modules/lanes/engine/gpu';
+import {
+    ATLAS_SIZE, GlyphAtlas, LABEL_WORDS, TEXT_WORDS, labelVertices, placeLabels, signedDistance, type Raster, type TileLabels
+} from '../../../../modules/lanes/engine/text';
+
+/** The lane layer's labels: glyph fields, the atlas, placement without overlaps and the triangles drawn */
+describe('the lane layer\'s labels', () => {
+    const view: LineView = { k: 1000, x: 0, y: 0, width: 800, height: 600, pixelRatio: 1 };
+    // every character a 10 × 12 px square, 8 px apart at the glyphs' own size
+    const square = (): Raster => ({ alpha: new Uint8ClampedArray(18 * 20).fill(255), width: 18, height: 20, left: -4, top: 16, advance: 8 });
+    const width = (text: string, size: number) => text.length * 8 * size / 24;
+
+    /** a tile at the screen's corner with labels: x, y in CSS pixels (the tile's units are pixels / 1000) */
+    const tile = (labels: { x: number; y: number; angle?: number; zoom?: number; priority?: number; text: string; kind?: number }[]): TileLabels => {
+        const data = new Float32Array(labels.length * LABEL_WORDS);
+        const bits = new Uint32Array(data.buffer);
+        labels.forEach((l, i) => {
+            data.set([l.x / 1000, -l.y / 1000, l.angle ?? 0, l.kind ?? 0, l.zoom ?? 16, l.priority ?? 1], i * LABEL_WORDS);
+            bits[i * LABEL_WORDS + 6] = 0xffffffff;
+            bits[i * LABEL_WORDS + 7] = 0xff000000;
+        });
+        return { origin: [0, 0], labels: data, text: labels.map(l => l.text) };
+    };
+
+    it('makes a field 0.75 at a glyph\'s edge, more inside and less outside', () => {
+        // a 4 px wide bar in the middle of 20 px
+        const alpha = new Uint8Array(20 * 20);
+        for (let y = 0; y < 20; y++) for (let x = 8; x < 12; x++) alpha[y * 20 + x] = 255;
+        const field = signedDistance(alpha, 20, 20);
+        const at = (x: number) => field[10 * 20 + x];
+        expect(at(10)).toBeGreaterThan(191);
+        expect(at(2)).toBeLessThan(at(6));
+        expect(at(6)).toBeLessThan(191);
+        expect(at(0)).toBeGreaterThanOrEqual(0);
+    });
+
+    it('packs glyphs into the atlas once each, beside its solid corner', () => {
+        let drawn = 0;
+        const atlas = new GlyphAtlas(() => {
+            drawn++;
+            return square();
+        });
+        const a = atlas.glyph('A')!;
+        expect(atlas.glyph('A')).toBe(a);
+        expect(drawn).toBe(1);
+        const b = atlas.glyph('B')!;
+        expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
+        expect(atlas.data[0]).toBe(255);
+        expect(atlas.dirty).toBe(true);
+        // a glyph the browser can't draw is remembered as missing
+        expect(new GlyphAtlas(() => null).glyph('x')).toBeNull();
+        expect(ATLAS_SIZE).toBe(1024);
+    });
+
+    it('keeps the more important of two labels that would overlap, and both when apart', () => {
+        const placed = placeLabels([tile([
+            { x: 100, y: 100, text: 'Leeds', priority: 1 },
+            { x: 105, y: 102, text: 'A1', priority: 5 },
+            { x: 400, y: 300, text: 'York' }
+        ])], view, 19, width);
+        expect(placed.map(p => p.text)).toEqual(['A1', 'York']);
+    });
+
+    it('shows a road number again only well away from where it was shown', () => {
+        const shields = tile([
+            { x: 100, y: 100, text: 'A1', kind: 1 },
+            { x: 200, y: 100, text: 'A1', kind: 1 },
+            { x: 600, y: 100, text: 'A1', kind: 1 }
+        ]);
+        expect(placeLabels([shields], view, 19, width).map(p => Math.round(p.x))).toEqual([100, 600]);
+    });
+
+    it('shows a label from its zoom, and none off the canvas', () => {
+        const labels = tile([{ x: 100, y: 100, text: 'Leeds', zoom: 19 }, { x: -500, y: 100, text: 'Hull' }]);
+        expect(placeLabels([labels], view, 18, width)).toEqual([]);
+        expect(placeLabels([labels], view, 19, width).map(p => p.text)).toEqual(['Leeds']);
+    });
+
+    it('turns a label pointing left round, so its words read left to right', () => {
+        const [placed] = placeLabels([tile([{ x: 100, y: 100, text: 'Leeds', angle: Math.PI * 0.9 }])], view, 19, width);
+        expect(Math.abs(placed.angle)).toBeLessThanOrEqual(Math.PI / 2);
+    });
+
+    it('draws each label as its box and a quad per glyph', () => {
+        const atlas = new GlyphAtlas(square);
+        const placed = placeLabels([tile([{ x: 100, y: 100, text: 'A1' }])], view, 19, width);
+        const vertices = labelVertices(placed, atlas);
+        // a box and two glyphs, two triangles each
+        expect(vertices.length).toBe(3 * 6 * TEXT_WORDS);
+        // the box samples the solid corner
+        expect(vertices[2]).toBeCloseTo(atlas.solid[0]);
+    });
+});

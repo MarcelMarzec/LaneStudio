@@ -21,6 +21,8 @@ pub struct Profile {
     pub lane_widths: Vec<(String, f64)>,
     /// how the lines between lanes look, where the profile says
     pub paint: Option<Paint>,
+    /// road number shields by `highway=*` (links as their road): background and text colour (`[shield]`)
+    pub shields: Vec<(String, [u8; 4], [u8; 4])>,
 }
 
 /// A painted line's look, in metres: its width, and its marks and gaps (a gap of 0: continuous)
@@ -234,7 +236,31 @@ impl Profile {
             drive_side: text("profile", "drive_side").unwrap_or_default(),
             lane_widths,
             paint,
+            shields: sections
+                .get("shield")
+                .map(|s| {
+                    s.iter()
+                        .filter(|(k, _)| !k.ends_with("_text"))
+                        .filter_map(|(k, v)| {
+                            let Value::Text(background) = v else {
+                                return None;
+                            };
+                            let text = text("shield", &format!("{k}_text")).unwrap_or_else(|| "#000000".to_owned());
+                            Some((k.clone(), read_colour(background).ok()?, read_colour(&text).ok()?))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
         })
+    }
+
+    /// A road number shield's background and text colour for a road of this `highway=*` (a link as its road)
+    pub fn shield(&self, highway: &str) -> Option<([u8; 4], [u8; 4])> {
+        let class = highway.trim_end_matches("_link");
+        self.shields
+            .iter()
+            .find(|(h, _, _)| h == class)
+            .map(|(_, b, t)| (*b, *t))
     }
 
     /// The width of a lane with none tagged, on a road of this `highway=*`

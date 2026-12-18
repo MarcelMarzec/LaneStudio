@@ -12,6 +12,7 @@ use crate::fit::{Section, SectionLines, guessed, lay, placement_errors, sections
 use crate::geo::EARTH_RADIUS_M;
 use crate::json::Json;
 use crate::junctions;
+use crate::labels;
 use crate::network::{Changes, Network, Road, RoadId, is_lane_road};
 use crate::paint::{self, Stroke};
 use crate::reference::{Point, ReferenceLine, reference_line};
@@ -50,6 +51,9 @@ pub struct RoadShape {
     pub arrows: Vec<(f64, [u8; 4])>,
     /// for each section, each lane's look, left to right along the road (as `section.refs()`)
     pub looks: Vec<Vec<paint::Look>>,
+    /// for each section, each lane's label (as `looks`), and the road's number shield with its priority
+    pub labels: Vec<Vec<Option<labels::Label>>>,
+    pub shield: Option<(labels::Label, f32)>,
 }
 
 /// Every road with its shape, kept up to date batch by batch
@@ -412,6 +416,28 @@ fn shape(
                 .collect()
         })
         .collect();
+    let lane_labels = sections
+        .iter()
+        .map(|section| {
+            let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
+            let one_way = section.layout.model.oneway.is_some();
+            section
+                .refs()
+                .iter()
+                .map(|r| {
+                    labels::lane_label(
+                        &section.layout.model.lanes[r.direction.index()][r.index],
+                        &tags,
+                        one_way,
+                    )
+                })
+                .collect()
+        })
+        .collect();
+    let shield = sections
+        .get(sections.len() / 2)
+        .and_then(|s| store.way(s.way))
+        .and_then(|w| Some((labels::shield(&w.tags, profile)?, labels::shield_priority(&w.tags))));
     Some(RoadShape {
         origin,
         points,
@@ -424,6 +450,8 @@ fn shape(
         paint,
         arrows,
         looks,
+        labels: lane_labels,
+        shield,
     })
 }
 

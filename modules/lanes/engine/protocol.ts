@@ -123,6 +123,14 @@ export interface LaneTier {
     lines: Float32Array;
     /** for each lane: way, direction (0 forward, 1 backward, 2 both ways), index, box, first vertex, vertex count */
     picks: Float64Array;
+    /**
+     * labels, `LABEL_WORDS` each: x, y (the tile's radians), angle (radians anticlockwise from east), kind (0 a lane's
+     * label, 1 a road number shield), the zoom it shows from, priority, and the text and background colours' four
+     * bytes each
+     */
+    labels: Float32Array;
+    /** each label's words, in the same order */
+    labelText: string[];
 }
 
 /** A tile's lines, measured from its corner (engine/crates/lane_engine/src/tiles.rs) */

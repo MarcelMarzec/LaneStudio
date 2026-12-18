@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r17
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine labels the map on the GPU (rework): each lane's destinations along it from zoom 19 (Broadway, Belfast) and each road's number as a shield in Great Britain's sign colours from zoom 16, placed so no two overlap and kept upright, in the system's own font
+
 # 26.12.18r16
 ##### 2026-Dec-18
 

@@ -140,6 +140,12 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   zoom tier (16–17, 18–19, 20 on), simplified to a quarter of a pixel at the tier's lowest zoom, so zooming within a
   tier never meshes again; line widths and dashes, in metres, are scaled in the shader. Nothing is drawn below
   zoom 16, and only tiles in view are drawn.
+- **Labels** (step 4b, `labels.rs`, `text.ts`, `text.wgsl`): each tile's mesh carries its labels (a lane's
+  destinations from zoom 19, a road's number as a shield in the profile's `[shield]` colours from 16) as points with
+  an angle, a priority and their words. Each frame `text.ts` places them on screen by priority so none overlap (the
+  same number shown again only 300 px away), keeps them upright, and makes triangles for a box and each glyph.
+  Glyphs are signed-distance fields made on the main thread with a 2D canvas the first time a character is needed,
+  from the system's sans-serif font (none is downloaded), packed into one 1024² atlas.
 - **Picking** (`gpu.ts`): `LaneStudio.engine.pick(x, y)` finds the lane under a point from the finest tier's
   triangles, kept on the main thread with each tile.
 - **A tile cache with a budget** (`gpu.ts`, `TileCache`): tiles not drawn lately are let go once the cache passes its

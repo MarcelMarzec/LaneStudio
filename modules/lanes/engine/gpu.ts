@@ -80,7 +80,7 @@ export function tierAt(zoom: number): number | null {
 /** what the GPU and picking hold for a lane layer tile, in bytes */
 export function tileBytes(tile: EngineTile): number {
     let bytes = tile.segments.byteLength;
-    for (const tier of tile.tiers ?? []) bytes += tier.fills.byteLength + tier.lines.byteLength;
+    for (const tier of tile.tiers ?? []) bytes += tier.fills.byteLength + tier.lines.byteLength + (tier.labels?.byteLength ?? 0);
     // picking keeps the finest tier's triangles and the pick records on the main thread too
     const finest = tile.tiers?.[tile.tiers.length - 1];
     if (finest) bytes += finest.fills.byteLength + finest.picks.byteLength;

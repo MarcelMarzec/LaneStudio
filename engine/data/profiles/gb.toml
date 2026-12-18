@@ -79,3 +79,16 @@ give_way_spacing = 0.3
 hatch = "0.2"
 hatch_spacing = 3
 hatch_angle = 45
+
+# road number shields as the road's signs show them (the OSM wiki's Roads in the United Kingdom: primary A roads,
+# highway=trunk, "yellow on green"; non-primary A roads "black on white"; B roads are signed black on white too;
+# motorways white on blue). The colours are close to the signs', not their exact paint.
+[shield]
+motorway = "#1d5ca8"
+motorway_text = "#ffffff"
+trunk = "#00703c"
+trunk_text = "#ffd200"
+primary = "#ffffff"
+primary_text = "#000000"
+secondary = "#ffffff"
+secondary_text = "#000000"

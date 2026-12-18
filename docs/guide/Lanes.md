@@ -133,6 +133,11 @@ toll, cash and cards (`toll:lanes`, `payment:cash|cards:lanes`); values at times
 bus lanes counted from the kerb by `lanes:bus:conditional`); once per direction, the lorry limit ([`maxspeed:hgv`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:hgv)),
 advised speed, [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:conditional) and no lorry overtaking (`overtaking:hgv=no`).
 
+On the rework branch the new engine draws a lane's destinations (`destination:ref:lanes`, `destination:lanes`, in
+`destination:colour:lanes`) from zoom 19, along the lane behind its arrows, and each road's `ref` as a shield from zoom
+16 in Great Britain's sign colours (motorway white on blue, primary A road, `highway=trunk`, yellow on green, other A
+and B roads black on white). Labels never overlap: the more important is kept. The rest of today's label (speed limits, restrictions, symbols) comes later.
+
 ## Lines between lanes (Highway Code)
 
 - Same direction: dashed, or solid where `change:lanes` says no crossing; untagged lines are fainter. A UK bus lane

@@ -48,7 +48,9 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
             for (let tier = 0; tier < tierCount; tier++) {
                 engine.meshLaneTile(key, tier);
                 const fills = engine.meshFills();
-                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks() });
+                const labels = engine.meshLabels();
+                const text = engine.meshLabelText();
+                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [] });
                 grow(box, fills, 4);
             }
             const empty = !tiers[tierCount - 1]?.fills.length;
@@ -67,7 +69,7 @@ function sendTiles(engine: Engine, keys: ArrayLike<number>, seq?: number) {
     const buffers: Transferable[] = [];
     for (const tile of meshed) {
         buffers.push(tile.segments.buffer);
-        for (const tier of tile.tiers ?? []) buffers.push(tier.fills.buffer, tier.lines.buffer, tier.picks.buffer);
+        for (const tier of tile.tiers ?? []) buffers.push(tier.fills.buffer, tier.lines.buffer, tier.picks.buffer, tier.labels.buffer);
     }
     scope.postMessage({ kind: 'tiles', seq, tiles: meshed, meshMs: performance.now() - start }, buffers);
 }

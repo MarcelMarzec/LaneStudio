@@ -1,0 +1,358 @@
+/*
+ * The lane layer's labels on the GPU (plan step 4b): each tile's labels (engine/crates/lane_engine/src/labels.rs and
+ * mesh.rs) are placed on screen every frame, by priority, so none overlap (a label that would is left out), kept
+ * upright, and turned into triangles: a box in the label's colour, then its glyphs. Glyphs are signed-distance fields
+ * made the first time a character is needed, from the system's own sans-serif font (no font is downloaded), packed
+ * into one atlas that text.wgsl samples.
+ *
+ * Text is laid out a character at a time: no kerning, ligatures or right-to-left shaping yet.
+ */
+import type { LineView } from './gpu';
+
+/** What one label holds, in 32-bit words (mesh.rs, LABEL_WORDS) */
+export const LABEL_WORDS = 8;
+/** What one vertex of a label's triangles holds, in 32-bit words: x, y (CSS pixels), u, v, fill and halo colours */
+export const TEXT_WORDS = 6;
+
+/** The atlas's side in texels, and where its solid corner is (boxes sample it) */
+export const ATLAS_SIZE = 1024;
+const SOLID = 4;
+/** Glyphs are made at this size, with this much room round them, their field reaching this far */
+const GLYPH_PX = 24;
+const GLYPH_PAD = 4;
+const RADIUS = 8;
+/** where the edge falls in the field (text.wgsl's EDGE is 1 − this) */
+const CUTOFF = 0.25;
+const FONT = `600 ${GLYPH_PX}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
+
+/** each kind of label: its text size and the room round its words, in CSS pixels */
+const KINDS = [
+    { size: 11, padX: 3, padY: 2 },
+    { size: 11, padX: 4, padY: 2 }
+];
+
+export interface Glyph {
+    /** where it is in the atlas, in texels (with its padding) */
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    /** from the pen to the bitmap's left edge, and from the baseline up to its top, at GLYPH_PX */
+    left: number;
+    top: number;
+    advance: number;
+}
+
+/** A glyph's alpha as drawn by the browser: its bitmap with padding, and its metrics */
+export interface Raster {
+    alpha: Uint8ClampedArray;
+    width: number;
+    height: number;
+    left: number;
+    top: number;
+    advance: number;
+}
+
+const INF = 1e20;
+
+/** Felzenszwalb and Huttenlocher's squared distance transform of one row or column, in place */
+function edt1d(grid: Float64Array, offset: number, stride: number, length: number, f: Float64Array, v: Uint16Array, z: Float64Array) {
+    v[0] = 0;
+    z[0] = -INF;
+    z[1] = INF;
+    f[0] = grid[offset];
+    for (let q = 1, k = 0; q < length; q++) {
+        f[q] = grid[offset + q * stride];
+        const q2 = q * q;
+        let s: number;
+        do {
+            const r = v[k];
+            s = (f[q] - f[r] + q2 - r * r) / (q - r) / 2;
+        } while (s <= z[k] && --k > -1);
+        k++;
+        v[k] = q;
+        z[k] = s;
+        z[k + 1] = INF;
+    }
+    for (let q = 0, k = 0; q < length; q++) {
+        while (z[k + 1] < q) k++;
+        const r = v[k];
+        grid[offset + q * stride] = f[r] + (q - r) * (q - r);
+    }
+}
+
+function edt(grid: Float64Array, width: number, height: number) {
+    const n = Math.max(width, height);
+    const f = new Float64Array(n), z = new Float64Array(n + 1), v = new Uint16Array(n);
+    for (let x = 0; x < width; x++) edt1d(grid, x, width, height, f, v, z);
+    for (let y = 0; y < height; y++) edt1d(grid, y * width, 1, width, f, v, z);
+}
+
+/**
+ * A signed-distance field from a glyph's alpha: 255 deep inside, `255 × (1 − CUTOFF)` at its edge, falling to 0
+ * `RADIUS` texels outside. Partly covered pixels place the edge within the pixel, so small glyphs keep their shape.
+ */
+export function signedDistance(alpha: ArrayLike<number>, width: number, height: number): Uint8Array {
+    const outer = new Float64Array(width * height);
+    const inner = new Float64Array(width * height);
+    for (let i = 0; i < width * height; i++) {
+        const a = alpha[i] / 255;
+        if (a >= 1) {
+            outer[i] = 0;
+            inner[i] = INF;
+        } else if (a <= 0) {
+            outer[i] = INF;
+            inner[i] = 0;
+        } else {
+            const d = 0.5 - a;
+            outer[i] = d > 0 ? d * d : 0;
+            inner[i] = d < 0 ? d * d : 0;
+        }
+    }
+    edt(outer, width, height);
+    edt(inner, width, height);
+    const out = new Uint8Array(width * height);
+    for (let i = 0; i < width * height; i++) {
+        const d = Math.sqrt(outer[i]) - Math.sqrt(inner[i]);
+        out[i] = Math.max(0, Math.min(255, Math.round(255 - 255 * (d / RADIUS + CUTOFF))));
+    }
+    return out;
+}
+
+/** Draws a character with a 2D canvas: its alpha and metrics at GLYPH_PX, or null where there is no canvas */
+export function rasterise(char: string): Raster | null {
+    const canvas = typeof OffscreenCanvas !== 'undefined'
+        ? new OffscreenCanvas(1, 1)
+        : typeof document !== 'undefined' ? document.createElement('canvas') : null;
+    const context = canvas?.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null | undefined;
+    if (!canvas || !context) return null;
+    context.font = FONT;
+    const m = context.measureText(char);
+    const glyphWidth = Math.max(0, Math.ceil(m.actualBoundingBoxRight + m.actualBoundingBoxLeft));
+    const glyphHeight = Math.max(0, Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+    const width = glyphWidth + 2 * GLYPH_PAD;
+    const height = glyphHeight + 2 * GLYPH_PAD;
+    canvas.width = width;
+    canvas.height = height;
+    context.font = FONT;
+    context.textBaseline = 'alphabetic';
+    context.textAlign = 'left';
+    context.fillStyle = 'black';
+    context.clearRect(0, 0, width, height);
+    context.fillText(char, GLYPH_PAD + m.actualBoundingBoxLeft, GLYPH_PAD + m.actualBoundingBoxAscent);
+    const data = context.getImageData(0, 0, width, height).data;
+    const alpha = new Uint8ClampedArray(width * height);
+    for (let i = 0; i < alpha.length; i++) alpha[i] = data[4 * i + 3];
+    return { alpha, width, height, left: -m.actualBoundingBoxLeft - GLYPH_PAD, top: m.actualBoundingBoxAscent + GLYPH_PAD, advance: m.width };
+}
+
+/** The glyphs made so far, packed in rows into one single-channel texture */
+export class GlyphAtlas {
+    readonly size = ATLAS_SIZE;
+    data = new Uint8Array(ATLAS_SIZE * ATLAS_SIZE);
+    /** set when glyphs were added since the GPU last took the texture */
+    dirty = true;
+    private glyphs = new Map<string, Glyph | null>();
+    private x = SOLID + 1;
+    private y = 0;
+    private row = SOLID + 1;
+
+    constructor(private draw: (char: string) => Raster | null = rasterise) {
+        this.clear();
+    }
+
+    /** forgets every glyph (the atlas is full) */
+    clear() {
+        this.data.fill(0);
+        for (let y = 0; y < SOLID; y++) for (let x = 0; x < SOLID; x++) this.data[y * ATLAS_SIZE + x] = 255;
+        this.glyphs.clear();
+        this.x = SOLID + 1;
+        this.y = 0;
+        this.row = SOLID + 1;
+        this.dirty = true;
+    }
+
+    /** the texel in the middle of the solid corner, as a texture coordinate */
+    get solid(): [number, number] {
+        return [SOLID / 2 / ATLAS_SIZE, SOLID / 2 / ATLAS_SIZE];
+    }
+
+    /** a character's glyph, made the first time it is asked for; null for one that can't be drawn or doesn't fit */
+    glyph(char: string): Glyph | null {
+        const known = this.glyphs.get(char);
+        if (known !== undefined) return known;
+        const raster = this.draw(char);
+        let glyph: Glyph | null = null;
+        if (raster) {
+            if (this.x + raster.width > ATLAS_SIZE) {
+                this.x = 0;
+                this.y += this.row;
+                this.row = 0;
+            }
+            if (this.y + raster.height <= ATLAS_SIZE && raster.width <= ATLAS_SIZE) {
+                const field = raster.width && raster.height ? signedDistance(raster.alpha, raster.width, raster.height) : new Uint8Array();
+                for (let row = 0; row < raster.height; row++) {
+                    this.data.set(field.subarray(row * raster.width, (row + 1) * raster.width), (this.y + row) * ATLAS_SIZE + this.x);
+                }
+                glyph = { x: this.x, y: this.y, width: raster.width, height: raster.height, left: raster.left, top: raster.top, advance: raster.advance };
+                this.x += raster.width + 1;
+                this.row = Math.max(this.row, raster.height + 1);
+                this.dirty = true;
+            }
+        }
+        this.glyphs.set(char, glyph);
+        return glyph;
+    }
+}
+
+/** A tile's labels, where its corner is on screen */
+export interface TileLabels {
+    origin: [number, number];
+    labels: Float32Array;
+    text: string[];
+}
+
+/** A label placed on screen: its middle and angle (radians, clockwise on screen, kept upright), size and look */
+export interface PlacedLabel {
+    x: number;
+    y: number;
+    angle: number;
+    width: number;
+    height: number;
+    kind: number;
+    text: string;
+    colour: number;
+    background: number;
+}
+
+/** the width of a label's words at a text size, from the atlas's advances */
+export function textWidth(atlas: GlyphAtlas, text: string, size: number): number {
+    let width = 0;
+    for (const char of text) width += atlas.glyph(char)?.advance ?? 0;
+    return width * size / GLYPH_PX;
+}
+
+/**
+ * The labels to draw at a zoom: those shown at it, most important first, each kept only if its box (the box round it
+ * as turned) overlaps none kept before it and it lies on the canvas; a road number shown again only `REPEAT_PX` on
+ */
+export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: number, width: (text: string, size: number) => number): PlacedLabel[] {
+    const wanted: (PlacedLabel & { priority: number })[] = [];
+    for (const tile of tiles) {
+        const { labels, text } = tile;
+        for (let i = 0; (i + 1) * LABEL_WORDS <= labels.length; i++) {
+            const o = i * LABEL_WORDS;
+            if (labels[o + 4] > zoom + 1e-9) continue;
+            const kind = KINDS[labels[o + 3]] ?? KINDS[0];
+            const words = text[i] ?? '';
+            if (!words) continue;
+            // y grows northwards in Web Mercator and downwards on screen, so angles turn the other way
+            let angle = -labels[o + 2];
+            if (angle > Math.PI / 2) angle -= Math.PI;
+            if (angle < -Math.PI / 2) angle += Math.PI;
+            const bits = new Uint32Array(labels.buffer, labels.byteOffset + (o + 6) * 4, 2);
+            wanted.push({
+                x: tile.origin[0] + labels[o] * view.k,
+                y: tile.origin[1] - labels[o + 1] * view.k,
+                angle,
+                width: width(words, kind.size) + 2 * kind.padX,
+                height: kind.size + 2 * kind.padY,
+                kind: labels[o + 3],
+                text: words,
+                colour: bits[0],
+                background: bits[1],
+                priority: labels[o + 5]
+            });
+        }
+    }
+    wanted.sort((a, b) => b.priority - a.priority || a.y - b.y || a.x - b.x);
+    // boxes kept, in a grid of cells so each test looks at its neighbours only
+    const CELL = 64;
+    const grid = new Map<number, number[][]>();
+    const placed: PlacedLabel[] = [];
+    // the same road number again only this far from where it was last shown
+    const REPEAT_PX = 300;
+    const shown = new Map<string, [number, number][]>();
+    for (const label of wanted) {
+        const same = shown.get(label.text);
+        if (label.kind === 1 && same?.some(([x, y]) => Math.hypot(x - label.x, y - label.y) < REPEAT_PX)) continue;
+        const c = Math.abs(Math.cos(label.angle)), s = Math.abs(Math.sin(label.angle));
+        const halfW = (label.width * c + label.height * s) / 2;
+        const halfH = (label.width * s + label.height * c) / 2;
+        const box = [label.x - halfW, label.y - halfH, label.x + halfW, label.y + halfH];
+        if (box[2] < 0 || box[3] < 0 || box[0] > view.width || box[1] > view.height) continue;
+        const cells: number[] = [];
+        for (let cx = Math.floor(box[0] / CELL); cx <= Math.floor(box[2] / CELL); cx++) {
+            for (let cy = Math.floor(box[1] / CELL); cy <= Math.floor(box[3] / CELL); cy++) cells.push(cx * 100003 + cy);
+        }
+        const hit = cells.some(cell => grid.get(cell)?.some(b => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3]));
+        if (hit) continue;
+        for (const cell of cells) {
+            const list = grid.get(cell);
+            if (list) list.push(box);
+            else grid.set(cell, [box]);
+        }
+        if (label.kind === 1) shown.set(label.text, [...(same ?? []), [label.x, label.y]]);
+        placed.push({
+            x: label.x, y: label.y, angle: label.angle, width: label.width, height: label.height, kind: label.kind, text: label.text,
+            colour: label.colour, background: label.background
+        });
+    }
+    return placed;
+}
+
+/** The triangles of placed labels: each box, then its glyphs, `TEXT_WORDS` a vertex */
+export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32Array {
+    const out: number[] = [];
+    const bits = new Float32Array(1);
+    const asFloat = (colour: number) => {
+        new Uint32Array(bits.buffer)[0] = colour;
+        return bits[0];
+    };
+    const none = 0;
+    const quad = (corners: [number, number][], uv: [number, number, number, number], fill: number, halo: number) => {
+        const [u0, v0, u1, v1] = uv;
+        const uvs: [number, number][] = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        for (const i of [0, 1, 2, 0, 2, 3]) out.push(corners[i][0], corners[i][1], uvs[i][0], uvs[i][1], fill, halo);
+    };
+    const [su, sv] = atlas.solid;
+    for (const label of placed) {
+        const kind = KINDS[label.kind] ?? KINDS[0];
+        const cos = Math.cos(label.angle), sin = Math.sin(label.angle);
+        // a point in the label's own frame (x along it, y down, from its middle) on screen
+        const at = (x: number, y: number): [number, number] => [label.x + x * cos - y * sin, label.y + x * sin + y * cos];
+        const hw = label.width / 2, hh = label.height / 2;
+        quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], asFloat(label.background), none);
+        const scale = kind.size / GLYPH_PX;
+        let pen = -hw + kind.padX;
+        // the baseline, so capitals sit in the middle of the box
+        const baseline = kind.size * 0.36;
+        const fill = asFloat(label.colour);
+        for (const char of label.text) {
+            const g = atlas.glyph(char);
+            if (!g) continue;
+            if (g.width && g.height) {
+                const x0 = pen + g.left * scale, y0 = baseline - g.top * scale;
+                const x1 = x0 + g.width * scale, y1 = y0 + g.height * scale;
+                quad([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)],
+                    [g.x / ATLAS_SIZE, g.y / ATLAS_SIZE, (g.x + g.width) / ATLAS_SIZE, (g.y + g.height) / ATLAS_SIZE], fill, none);
+            }
+            pen += g.advance * scale;
+        }
+    }
+    return new Float32Array(out);
+}
+
+/** The labels of a frame: placed, then as triangles; the atlas grows as new characters come */
+export class TextLayer {
+    atlas: GlyphAtlas;
+
+    constructor(atlas = new GlyphAtlas()) {
+        this.atlas = atlas;
+    }
+
+    frame(tiles: Iterable<TileLabels>, view: LineView, zoom: number): Float32Array {
+        const placed = placeLabels(tiles, view, zoom, (text, size) => textWidth(this.atlas, text, size));
+        return labelVertices(placed, this.atlas);
+    }
+}

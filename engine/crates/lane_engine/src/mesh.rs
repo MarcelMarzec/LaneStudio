@@ -46,6 +46,15 @@ pub const FILL_WORDS: usize = 4;
 /// continuous line; a width of 0 a hairline, one pixel wide at every zoom.
 pub const PAINT_WORDS: usize = 9;
 
+/// What one label holds, in 32-bit words: x, y (the tile's units), its angle (radians anticlockwise from east, along
+/// the road), its kind (0 a lane's label, 1 a road number shield), the zoom it shows from, its priority, and its text
+/// and background colours as four bytes each. Its words are in [`TileMesh::label_text`], in the same order.
+pub const LABEL_WORDS: usize = 8;
+/// A lane's label sits this far back from the end it drives to, behind its arrows, in metres
+const LABEL_BACK_M: f64 = 14.0;
+/// Lane labels show from this zoom; shields from the first tier
+const LANE_LABEL_ZOOM: u32 = 19;
+
 /// A tile's mesh for one tier
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TileMesh {
@@ -55,6 +64,34 @@ pub struct TileMesh {
     pub lines: Vec<f32>,
     /// a record per lane ([`PICK_NUMBERS`] each)
     pub picks: Vec<f64>,
+    /// labels ([`LABEL_WORDS`] each), and each one's words
+    pub labels: Vec<f32>,
+    pub label_text: Vec<String>,
+}
+
+impl TileMesh {
+    /// Adds a label at a point of the tile
+    fn push_label(
+        &mut self,
+        at: [f64; 2],
+        angle: f64,
+        kind: f32,
+        zoom: u32,
+        priority: f32,
+        label: &crate::labels::Label,
+    ) {
+        self.labels.extend([
+            at[0] as f32,
+            at[1] as f32,
+            angle as f32,
+            kind,
+            zoom as f32,
+            priority,
+            f32::from_bits(u32::from_le_bytes(label.colour)),
+            f32::from_bits(u32::from_le_bytes(label.background)),
+        ]);
+        self.label_text.push(label.text.clone());
+    }
 }
 
 /// Which tile each road is in, and the roads in each tile
@@ -517,6 +554,35 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
             && let Some(&arrows) = shape.arrows.get(s)
         {
             mesh_arrows(section, &lines.edges, arrows, &to_tile, mesh);
+        }
+        if zoom >= ARROW_ZOOM {
+            for (k, label) in shape.labels.get(s).into_iter().flatten().enumerate() {
+                let (Some(label), Some(with), Some(left), Some(right)) =
+                    (label, section.with_road(k), lines.edges.get(k), lines.edges.get(k + 1))
+                else {
+                    continue;
+                };
+                let middle = |d: f64| {
+                    let (a, b) = (back_along(left, with, d)?, back_along(right, with, d)?);
+                    Some([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0])
+                };
+                // behind the arrows, or the lane's middle on a short lane
+                let length = left.windows(2).map(|w| len(sub(w[1], w[0]))).sum::<f64>();
+                let back = LABEL_BACK_M.min(length / 2.0);
+                let (Some(at), Some(ahead)) = (middle(back), middle((back - 1.0).max(0.0))) else {
+                    continue;
+                };
+                let (t, u) = (to_tile(&at), to_tile(&ahead));
+                let angle = (u[1] - t[1]).atan2(u[0] - t[0]);
+                mesh.push_label(t, angle, 0.0, LANE_LABEL_ZOOM, 10.0, label);
+            }
+        }
+    }
+    // the road's number, once, at its middle
+    if let Some((label, priority)) = &shape.shield {
+        let length: f64 = shape.points.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+        if let Some(p) = back_along(&shape.points, false, length / 2.0) {
+            mesh.push_label(to_tile(&p), 0.0, 1.0, TIER_ZOOMS[0], *priority, label);
         }
     }
 }
@@ -1285,5 +1351,60 @@ mod tests {
         // going north, right is east
         assert!(t.iter().all(|[_, tip, _]| tip[0] > 0.5));
         assert!(zigzag(&line).len() > 10);
+    }
+
+    #[test]
+    fn a_road_gets_its_shield_and_its_lanes_their_destinations() {
+        use crate::store::{Node, Way};
+        const M: f64 = 1.0 / 111_195.0;
+        let mut store = Store::new();
+        store.set_node(
+            1,
+            Node {
+                lon: 0.1,
+                lat: 51.5,
+                tags: vec![],
+            },
+        );
+        store.set_node(
+            2,
+            Node {
+                lon: 0.1,
+                lat: 51.5 + 200.0 * M,
+                tags: vec![],
+            },
+        );
+        let tags = [
+            ("highway", "trunk"),
+            ("ref", "A1"),
+            ("oneway", "yes"),
+            ("lanes", "2"),
+            ("destination:lanes", "Leeds|York"),
+        ];
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: tags.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect(),
+            },
+        );
+        let mut roads = Roads::new();
+        let dirty = store.take_dirty();
+        roads.update(&store, &dirty);
+        let shape = roads.shape(roads.ids()[0]).unwrap();
+        let tile = tile_origin(tile_of(0.1, 51.5));
+        let mesh = |zoom| {
+            let mut mesh = TileMesh::default();
+            mesh_road(shape, tile, zoom, &mut mesh);
+            mesh
+        };
+        let (low, high) = (mesh(16), mesh(18));
+        assert_eq!(low.label_text, vec!["A1"]);
+        assert_eq!(high.label_text, vec!["Leeds", "York", "A1"]);
+        assert_eq!(high.labels.len(), 3 * LABEL_WORDS);
+        // the lanes' labels point the way they go: north
+        let angle = high.labels[2];
+        assert!((f64::from(angle) - PI / 2.0).abs() < 0.01, "{angle}");
+        assert_eq!(high.labels[4], 19.0);
     }
 }
