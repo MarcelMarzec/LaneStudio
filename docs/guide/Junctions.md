@@ -78,6 +78,18 @@ as the wiki says to: at every arm, at exits only, or only where it is split alre
 relation first (a route keeps only the sections it travels, in order; a turn restriction moves to the section beside
 its via; others get every section), then **Section it** does it all in one undo and selects the first section.
 
+## Junction field
+
+**Junction** (in "Add field" on a road, in place of iD's) sets [`junction=*`](https://wiki.openstreetmap.org/wiki/Key:junction):
+the wiki's `roundabout`, `circular` and `jughandle` first, then values proposals put forward, marked **Proposed** with a
+link to the proposal; on a roundabout, its shape too. Each pick changes only its own tag.
+
+| Proposed | Values |
+| --- | --- |
+| [Junction=intersection](https://wiki.openstreetmap.org/wiki/Proposal:Junction=intersection) | `intersection`: a road inside an intersection; the new engine makes its ends one junction |
+| [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | `slip`, `ramp`, `onramp`, `offramp`, `traffic_circle`, `raindrop`, `braid`, `weave`, `racket`, `leaf` |
+| [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | `roundabout:shape=circle\|oval\|dogbone\|square` |
+
 ## Mini-roundabouts and turning heads
 
 - [`highway=mini_roundabout`](https://wiki.openstreetmap.org/wiki/Tag:highway=mini_roundabout): a circular carriageway ([`diameter=*`](https://wiki.openstreetmap.org/wiki/Key:diameter) or from the roads), the white disc, and a give way

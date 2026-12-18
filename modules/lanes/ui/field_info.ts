@@ -24,6 +24,7 @@ export const fieldInfoPages = {
     destination_symbol: 'Key:destination:symbol',
     direction: 'Key:lanes',
     island_surface: 'Tag:area:highway=traffic_island',
+    junction_shape: 'Key:junction',
     kerb: 'Key:kerb',
     kind: 'Key:access:lanes',
     lane_minspeed: 'Key:minspeed',

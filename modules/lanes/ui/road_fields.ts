@@ -239,6 +239,60 @@ function drawMotorroad(context: iD.Context, wrap: Div, road: osmWay) {
     });
 }
 
+/** `junction=*` on a road: the wiki's values, then those proposals put forward, marked Proposed (plan step 3f) */
+export const junctionValues: { value: string; proposal?: 'junction' | 'intersection' }[] = [
+    { value: 'roundabout' }, { value: 'circular' }, { value: 'jughandle' },
+    { value: 'intersection', proposal: 'intersection' },
+    ...['slip', 'ramp', 'onramp', 'offramp', 'traffic_circle', 'raindrop', 'braid', 'weave', 'racket', 'leaf']
+        .map(value => ({ value, proposal: 'junction' as const }))
+];
+/** `roundabout:shape=*` (proposed: Proposal:Roundabout details) */
+export const roundaboutShapes = ['circle', 'oval', 'dogbone', 'square'];
+const proposalPages = {
+    junction: 'https://wiki.openstreetmap.org/wiki/Proposal:Junction',
+    intersection: 'https://wiki.openstreetmap.org/wiki/Proposal:Junction=intersection',
+    roundabout: 'https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details'
+};
+
+/**
+ * The road's junction shape: `junction=*` (iD's Junction field, with the values proposals put forward after the
+ * wiki's, marked Proposed), and on a roundabout its `roundabout:shape` (proposed). Picking a value changes only its tag.
+ */
+function drawJunction(context: iD.Context, wrap: Div, road: osmWay) {
+    const tags = road.tags;
+    const proposed = t('_lanes.junction_shape.proposed');
+    compactChoice(context, wrap, {
+        id: 'junction',
+        choices: [{ value: 'none', label: t('_lanes.junction_shape.none'), terms: ['no'] },
+            ...junctionValues.map(({ value, proposal }) => ({ value, terms: [value.replace('_', ' ')],
+                label: proposal ? `${t(`_lanes.junction_shape.values.${value}`)} (${proposed})` : t(`_lanes.junction_shape.values.${value}`) }))],
+        current: !tags.junction ? 'none' : junctionValues.some(j => j.value === tags.junction) ? tags.junction : undefined,
+        placeholder: tags.junction && !junctionValues.some(j => j.value === tags.junction) ? tags.junction : undefined,
+        onPick: value => context.perform(actionChangeTags(road.id, withTag(tags, 'junction', value === 'none' ? '' : value)),
+            t('_lanes.annotation.junction'))
+    });
+    const proposal = junctionValues.find(j => j.value === tags.junction)?.proposal;
+    if (tags.junction === 'roundabout' || tags['roundabout:shape']) {
+        fieldNote(wrap, `${t('_lanes.junction_shape.shape')} (${proposed})`);
+        compactChoice(context, wrap, {
+            id: 'roundabout_shape',
+            choices: [{ value: 'none', label: t('_lanes.junction_shape.none'), terms: ['no'] },
+                ...roundaboutShapes.map(value => ({ value, label: t(`_lanes.junction_shape.shapes.${value}`), terms: [value] }))],
+            current: !tags['roundabout:shape'] ? 'none' : roundaboutShapes.includes(tags['roundabout:shape']) ? tags['roundabout:shape'] : undefined,
+            onPick: value => context.perform(actionChangeTags(road.id, withTag(tags, 'roundabout:shape', value === 'none' ? '' : value)),
+                t('_lanes.annotation.junction'))
+        });
+    }
+    const links = [proposal, tags.junction === 'roundabout' || tags['roundabout:shape'] ? 'roundabout' as const : undefined]
+        .filter((p): p is keyof typeof proposalPages => !!p);
+    for (const p of links) {
+        const note = wrap.append('p').attr('class', 'lanes-note');
+        note.append('span').text(`${t('_lanes.junction_shape.proposed_note')} `);
+        note.append('a').attr('href', proposalPages[p]).attr('target', '_blank').attr('rel', 'noopener')
+            .text(t(`_lanes.junction_shape.proposal.${p}`));
+    }
+}
+
 /**
  * Where the way is drawn on the road (`placement`): the middle (no tag), along a lane or one of its edges, or moving
  * from one road to the next (`transition`). Lane Studio draws the carriageway round the way line from it.
@@ -620,6 +674,8 @@ export const roadFieldDefs: RoadFieldDef[] = [
         info: 'priority', label: '_lanes.priority.title', draw: drawPriority, wrapClass: 'lane-field-body' },
     { id: 'lanes/motorroad', keys: ['motorroad'], owns: key => key === 'motorroad',
         info: 'motorroad', label: '_lanes.motorroad.title', draw: drawMotorroad, wrapClass: 'lane-field-body' },
+    { id: 'lanes/junction', keys: ['junction', 'roundabout:shape'], owns: key => key === 'junction' || key === 'roundabout:shape',
+        info: 'junction_shape', label: '_lanes.junction_shape.title', draw: drawJunction, wrapClass: 'lane-field-body' },
     { id: 'lanes/structure', keys: ['bridge', 'tunnel', 'embankment', 'cutting', 'ford', 'covered', 'layer'],
         owns: key => [...structureKeys, 'layer'].includes(key), info: 'structure', label: '_lanes.structure.title', draw: drawStructure,
         wrapClass: 'lane-field-body' },
@@ -702,6 +758,7 @@ function placeFor(id: string, highway: string): 'fields' | 'more' | null {
         case 'lanes/maxspeed_hgv':
         case 'lanes/maxspeed_conditional':
         case 'lanes/priority':
+        case 'lanes/junction':
         case 'lanes/placement': return 'more';
         case 'lanes/motorroad': return ['trunk', 'primary', 'secondary'].includes(highway) ? 'more' : null;
     }
@@ -711,7 +768,7 @@ function placeFor(id: string, highway: string): 'fields' | 'more' | null {
 /** iD's fields Lane Studio's replace on the roads it edits */
 const replacedFields = ['lanes', 'maxspeed', 'minspeed', 'sidewalk', 'cycleway', 'parking/side/parking', 'parking/side/orientation'];
 /** iD's fields replaced where they stand, by Lane Studio's field for the same tags */
-const replacedInPlace: Record<string, string> = { structure: 'lanes/structure', 'maxspeed/advisory': 'lanes/advisory', 'maxspeed/hgv': 'lanes/maxspeed_hgv' };
+const replacedInPlace: Record<string, string> = { junction_line: 'lanes/junction', structure: 'lanes/structure', 'maxspeed/advisory': 'lanes/advisory', 'maxspeed/hgv': 'lanes/maxspeed_hgv' };
 
 /**
  * Registers Lane Studio's road fields with iD (as field types and fields) and puts them in the presets of the roads

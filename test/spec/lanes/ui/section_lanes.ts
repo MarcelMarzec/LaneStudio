@@ -180,6 +180,23 @@ describe('Lane Studio sidebar', () => {
         expect(structureOf({ bridge: 'no' })).toBe('none');
     });
 
+    it('offers the junction shapes proposals put forward after the wiki\'s, marked Proposed, changing only their tag', () => {
+        renderField('lanes_junction');
+        choose('junction', 'intersection');
+        expect(context.entity('w1').tags.junction).toBe('intersection');
+        renderField('lanes_junction');
+        expect(selection.select('#lane-field-junction').property('value')).toContain('(Proposed)');
+        expect(selection.select('.lanes-note a').attr('href')).toBe('https://wiki.openstreetmap.org/wiki/Proposal:Junction=intersection');
+        choose('junction', 'Roundabout');
+        renderField('lanes_junction');
+        choose('roundabout_shape', 'oval');
+        const tags = context.entity('w1').tags;
+        expect(tags).toMatchObject({ junction: 'roundabout', 'roundabout:shape': 'oval' });
+        renderField('lanes_junction');
+        choose('junction', 'None');
+        expect(context.entity('w1').tags.junction).toBeUndefined();
+    });
+
     it('picks roadside features per side from dropdowns, as one edit each', () => {
         renderField('lanes_sidewalk');
         // the rows are named by the traffic beside them (driving on the left: forward is the way's left)
@@ -251,13 +268,14 @@ describe('Lane Studio sidebar', () => {
         expect(fields).toEqual(['name', 'oneway', 'lanes/counts', 'lanes/centre_line', 'lanes/maxspeed', 'surface', 'access',
             'lanes/sidewalk', 'lanes/parking']);
         expect(more).toEqual(['lit', 'width', 'lanes/minspeed', 'lanes/advisory', 'lanes/practical', 'lanes/maxspeed_hgv', 'lanes/maxspeed_conditional',
-            'lanes/priority', 'lanes/structure', 'lanes/shoulder', 'lanes/cycleway', 'lanes/placement']);
+            'lanes/priority', 'lanes/junction', 'lanes/structure', 'lanes/shoulder', 'lanes/cycleway', 'lanes/placement']);
         // iD's structure and advisory fields are replaced where they were
-        const bridge = ['name', 'structure', 'maxspeed/advisory'];
+        const bridge = ['name', 'structure', 'maxspeed/advisory', 'junction_line'];
         arrangeFields(bridge, [], 'primary');
         expect(bridge).toContain('lanes/structure');
         expect(bridge).toContain('lanes/advisory');
         expect(bridge).not.toContain('structure');
+        expect(bridge).toContain('lanes/junction');
         const motorway = ['name', 'ref_road_number', 'oneway_yes', 'maxspeed', 'lanes', 'surface'];
         arrangeFields(motorway, ['minspeed'], 'motorway');
         expect(motorway).toEqual(['name', 'ref_road_number', 'oneway_yes', 'lanes/counts', 'lanes/maxspeed', 'lanes/minspeed', 'surface',

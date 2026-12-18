@@ -9,6 +9,8 @@
 //! - it is the two-way cross road between the carriageways of a dual carriageway, up to [`DUAL_JOIN_M`];
 //! - it is the via way of a turn restriction, up to [`VIA_JOIN_M`];
 //! - both have traffic signals within [`SIGNAL_REACH_M`] and are up to [`SIGNALS_JOIN_M`] apart;
+//! - the road between them is tagged `junction=intersection` (proposed: Proposal:Junction=intersection), the mapper
+//!   saying it is inside the intersection;
 //!
 //! and every junction node on a roundabout's ring of up to [`RING_MAX_M`] round is one junction. Roads on bridges
 //! or in tunnels, and the ring's own ways, never join nodes by the rules above. A slip road (`*_link`) is no reason
@@ -311,7 +313,8 @@ impl Regions {
                 let joins = length <= (width_at[u] + width_at[v]) / 2.0 + WIDTH_SLACK_M
                     || (both(&on_carriageway) && !is_oneway(&w.tags) && length <= DUAL_JOIN_M)
                     || (vias.binary_search(&arm.way).is_ok() && length <= VIA_JOIN_M)
-                    || (both(&signalled) && length <= SIGNALS_JOIN_M);
+                    || (both(&signalled) && length <= SIGNALS_JOIN_M)
+                    || tag(&w.tags, "junction") == Some("intersection");
                 if joins {
                     sets.union(u, v);
                 }
@@ -492,6 +495,22 @@ mod tests {
                 tags: vec![("type".to_owned(), "restriction".to_owned())],
             },
         );
+        assert!(joined(&store));
+    }
+
+    #[test]
+    fn a_way_tagged_inside_an_intersection_joins_its_ends() {
+        let mut store = two_tees(60.0, &[("highway", "primary")], false);
+        assert!(!joined(&store));
+        // (Proposal:Junction=intersection: the stretch between the junctions, split off and tagged)
+        way(&mut store, 10, &[1, 2], &[("highway", "primary")]);
+        way(
+            &mut store,
+            13,
+            &[2, 3],
+            &[("highway", "primary"), ("junction", "intersection")],
+        );
+        way(&mut store, 14, &[3, 4], &[("highway", "primary")]);
         assert!(joined(&store));
     }
 

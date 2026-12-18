@@ -149,7 +149,7 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   map and writes through `ui/placement.ts`, as the Position of the way field does.
 - **Junction regions** (step 3a, `regions.rs`): which junction nodes make one junction, solved from the roads'
   structure by one set of rules for every junction: widths that overlap, a dual carriageway's cross road, a turn
-  restriction's via way, signals close together, or a small roundabout's ring (the module lists the distances). The
+  restriction's via way, signals close together, a road tagged `junction=intersection` (proposed), or a small roundabout's ring (the module lists the distances). The
   rules are tuned on the yardstick's 201 hand-checked labels at once, never per junction. Relations reach the engine
   with each batch (`applyBatch` in `encode.ts`), so restrictions' via ways are known. The worker solves them afresh
   when asked (`junctionRegions`); the junction surfaces of step 3c are built on them.

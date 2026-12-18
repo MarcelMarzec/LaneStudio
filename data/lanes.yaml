@@ -935,6 +935,36 @@ en:
       transition: "Moving between the roads either side (transition). Drag the handle to fix the way in place."
       split_ends: Different at each end
       same_ends: Same at both ends
+  junction_shape:
+    title: Junction
+    none: None
+    proposed: Proposed
+    shape: Shape of the roundabout
+    proposed_note: "Proposed values, from"
+    proposal:
+      junction: Proposal:Junction (draft)
+      intersection: Proposal:Junction=intersection
+      roundabout: Proposal:Roundabout details (draft)
+    values:
+      roundabout: Roundabout
+      circular: Circular (traffic circle, no priority to the ring)
+      jughandle: Jughandle
+      intersection: Inside an intersection
+      slip: Slip road
+      ramp: Ramp
+      onramp: On-ramp to a motorway
+      offramp: Off-ramp from a motorway
+      traffic_circle: Traffic circle
+      raindrop: Raindrop (part of a ring)
+      braid: Braid
+      weave: Weave
+      racket: Racket (slip road with a stop before crossing)
+      leaf: Leaf (cloverleaf loop)
+    shapes:
+      circle: Circle
+      oval: Oval
+      dogbone: Dogbone (raindrop)
+      square: Square
   motorroad:
     title: Motorroad
     "yes": "Yes: motor vehicles only"
@@ -1421,6 +1451,7 @@ en:
     structure: Changed the road's structure.
     priority: Changed which way has priority.
     motorroad: Changed whether the road is a motorroad.
+    junction: Changed the road's junction shape.
     placement: Changed where the way is on the road.
     lanes: Changed the number of lanes.
     overtaking: Changed where traffic may overtake.
@@ -1726,6 +1757,7 @@ en:
     maxspeed_conditional: "Speed limits at times or in conditions (maxspeed:conditional), as value @ (condition): 30 @ (Mo-Fr 07:00-17:00), 50 mph @ (wet). Several are separated by semicolons."
     priority: "On a stretch too narrow for traffic both ways, which way has priority (priority=forward or backward), as the signs at each end say: the other way gives way."
     placement: "Where the way is drawn on the road, where it is not down the middle: along a lane (middle_of:<n>) or one of its edges (left_of:<n>, right_of:<n>), lanes counted from 1 on the left looking along the way; on a two-way road placement:forward or placement:backward, counting that direction's lanes looking the way it goes. transition: the way moves across the road between the roads either side, and the road is drawn joining their edges in straight lines. placement:start and placement:end give each end. Also set by dragging the blue way line across Lanes along the road."
+    junction_shape: "What part of a junction the road is (junction=*): a roundabout's ring, a circular road with no priority to the ring, or a jughandle. Values put forward by proposals come after, marked Proposed: junction=intersection for a road inside an intersection (the new engine makes its ends one junction), and slip roads, ramps and loops from Proposal:Junction. A roundabout can also take roundabout:shape (proposed)."
     motorroad: "A road for motor vehicles only (motorroad=yes), with no cycles, walkers or slow vehicles, such as a road signed with the car symbol. Cycle routes keep off it."
     destination_street: "The street a lane leads to, as the signs name it (destination:street:lanes)."
     destination_int_ref: "The European road numbers on the signs for a lane (destination:int_ref:lanes), such as E15."

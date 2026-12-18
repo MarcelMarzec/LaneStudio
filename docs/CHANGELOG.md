@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r6
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Junction field on roads: junction=roundabout, circular and jughandle, then the values proposals put forward (junction=intersection, slip roads, ramps and loops from Proposal:Junction), marked Proposed with a link; on a roundabout, roundabout:shape (proposed)
+* The new engine makes the ends of a road tagged junction=intersection one junction
+
 # 26.12.18r5
 ##### 2026-Dec-18
 
