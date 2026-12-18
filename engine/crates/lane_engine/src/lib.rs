@@ -21,6 +21,7 @@ pub mod json;
 pub mod junctions;
 pub mod labels;
 pub mod layout;
+pub mod limits;
 pub mod markings;
 pub mod mesh;
 pub mod movements;

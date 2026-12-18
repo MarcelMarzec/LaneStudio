@@ -466,6 +466,19 @@ impl Engine {
     /// A way's lane edges across the road half way along it, as the lane layer draws them (the fit's move included),
     /// for Width on the model (plan step 3f), as JSON or `null`: `{edges, refs, fitted}`, edges in metres from the way
     /// line, right positive looking along the way, left to right; refs as `forward:0`
+    /// A way's vehicle limits (plan step 5d) for the traffic going `forward` along it, or backward: each one's measure
+    /// (`weight`, `rating`, `axle`, `unladen`, `height`, `width`, `length`), vehicle (`""` for all, `hgv`…), value in
+    /// metres or tonnes and value as tagged, as JSON; `[]` for a way that isn't loaded
+    #[wasm_bindgen(js_name = wayLimits)]
+    pub fn way_limits(&self, way: f64, forward: bool) -> String {
+        let list = self
+            .store
+            .way(way as Id)
+            .map(|w| lane_engine::limits::limits(&w.tags, forward))
+            .unwrap_or_default();
+        lane_engine::json::Json::Arr(list.iter().map(|l| l.to_json()).collect()).to_string()
+    }
+
     #[wasm_bindgen(js_name = wayEdges)]
     pub fn way_edges(&self, way: f64) -> String {
         let way = way as Id;

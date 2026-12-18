@@ -17,6 +17,7 @@
 //! A crossing is drawn square across the road at its node; a crossing way at an angle is not followed yet.
 
 use crate::fit::{Section, SectionLines};
+use crate::limits;
 use crate::paint::{Stroke, before_kerb};
 use crate::reference::{Point, add, dot, len, scale, sub};
 use crate::regions::tag;
@@ -170,20 +171,85 @@ fn cross(section: &Section, lines: &SectionLines, node: Point, keep_left: bool) 
 /// Where a sign on the road stands: beyond the kerb on the near side of the traffic it faces (`direction=forward|
 /// backward`, or the bearing it faces), or of the traffic along the road where that isn't tagged
 fn sign_place(c: &Cross, tags: &Tags) -> Point {
+    beside(c, sign_travel(c, tags).unwrap_or(true), 0.0)
+}
+
+/// Whether the traffic a sign faces travels along the road, from its `direction=*`
+fn sign_travel(c: &Cross, tags: &Tags) -> Option<bool> {
     let facing = tag(tags, "direction").or_else(|| tag(tags, "traffic_sign:direction"));
-    let along = c.along(facing).or_else(|| {
+    c.along(facing).or_else(|| {
         let bearing: f64 = facing?.trim().parse().ok()?;
         // the traffic reading it travels the other way from where it faces (x east, y north)
         let r = bearing.to_radians();
         Some(-(r.sin() * c.dir[0] + r.cos() * c.dir[1]) > 0.0)
-    });
-    let along = along.unwrap_or(true);
+    })
+}
+
+/// Beyond the kerb on the near side of the traffic along the road (`along`) or against it, `ahead` metres on
+fn beside(c: &Cross, along: bool, ahead: f64) -> Point {
     // keeping left, the traffic along the road is on its left
     let left = along == c.keep_left;
     if left {
-        c.p(0.0, c.kerbs[0] - 1.5)
+        c.p(ahead, c.kerbs[0] - 1.5)
     } else {
-        c.p(0.0, c.kerbs[1] + 1.5)
+        c.p(ahead, c.kerbs[1] + 1.5)
+    }
+}
+
+/// A sign where each stretch with limits starts (plan step 5d): at a section's start for the traffic along the road,
+/// at its end for the traffic against it, when the limits differ from the section before (or after); one sign per
+/// limit, a few metres apart, showing the value as tagged
+pub fn limit_signs(
+    store: &Store,
+    points: &[Point],
+    sections: &[Section],
+    lines: &[SectionLines],
+    signs: &mut Vec<(Point, Sign)>,
+) {
+    let way_tags = |k: usize| store.way(sections[k].way).map(|w| &w.tags);
+    // the limits on section k for traffic along the road (or against it), and whether that traffic exists
+    let on = |k: usize, along: bool| -> Vec<limits::Limit> {
+        let Some(tags) = way_tags(k) else { return vec![] };
+        let forward = along != sections[k].reversed;
+        let oneway = tag(tags, "oneway");
+        if (forward && oneway == Some("-1")) || (!forward && oneway == Some("yes")) {
+            return vec![];
+        }
+        if !limits::has_limits(tags) {
+            return vec![];
+        }
+        limits::limits(tags, forward)
+    };
+    for k in 0..sections.len() {
+        let section = &sections[k];
+        let keep_left = store.drive_side(section.way) == crate::tags::lanes::DriveSide::Left;
+        for along in [true, false] {
+            let here = on(k, along);
+            let before = if along {
+                k.checked_sub(1).map(|j| on(j, along))
+            } else {
+                (k + 1 < sections.len()).then(|| on(k + 1, along))
+            };
+            if here.is_empty() || before.as_ref() == Some(&here) {
+                continue;
+            }
+            let i = if along { section.from } else { section.to };
+            let Some(c) = points.get(i).and_then(|p| cross(section, &lines[k], *p, keep_left)) else {
+                continue;
+            };
+            for (n, limit) in here.iter().enumerate() {
+                let ahead = (n as f64 * 2.5 + 1.0) * if along { 1.0 } else { -1.0 };
+                let face = Sign {
+                    face: signs::Face::Ring,
+                    label: crate::labels::Label {
+                        text: limits::sign_text(limit),
+                        background: [200, 16, 46, 255],
+                        colour: [20, 20, 20, 255],
+                    },
+                };
+                signs.push((beside(&c, along, ahead), face));
+            }
+        }
     }
 }
 

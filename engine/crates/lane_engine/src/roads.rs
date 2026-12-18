@@ -395,6 +395,7 @@ fn shape(store: &Store, road: &Road, widths: &mut HashMap<Id, f64>, trim: (f64, 
         .collect();
     let mut signs = Vec::new();
     let marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes, &mut signs);
+    crossings::limit_signs(store, &points, &sections, &lanes, &mut signs);
     let roadside = sections
         .iter()
         .map(|section| {
@@ -550,6 +551,47 @@ mod tests {
         let dirty = store.take_dirty();
         let changes = roads.update(&store, &dirty);
         assert_eq!((changes.removed.len(), roads.count()), (1, 0));
+    }
+
+    #[test]
+    fn a_limit_sign_stands_where_the_limited_stretch_starts() {
+        let mut store = Store::new();
+        let node = |lon: f64| Node {
+            lon,
+            lat: 51.0,
+            tags: Tags::new(),
+        };
+        for (id, lon) in [(1, 0.0), (2, 0.001), (3, 0.002)] {
+            store.set_node(id, node(lon));
+        }
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: tags(&[("highway", "unclassified")]),
+            },
+        );
+        store.set_way(
+            11,
+            Way {
+                nodes: vec![2, 3],
+                tags: tags(&[("highway", "unclassified"), ("maxheight", "4.0")]),
+            },
+        );
+        let mut roads = Roads::new();
+        let dirty = store.take_dirty();
+        let changes = roads.update(&store, &dirty);
+        let shape = roads.shape(changes.added[0]).unwrap();
+        let texts: Vec<&str> = shape.signs.iter().map(|s| s.1.label.text.as_str()).collect();
+        // one for each direction of traffic entering the stretch: at its start, and at the road's end coming back
+        assert_eq!(texts, ["4.0m", "4.0m"]);
+        let x0 = shape.lanes[0].centre[0][0];
+        let mut along: Vec<f64> = shape.signs.iter().map(|s| (s.0[0] - x0).abs()).collect();
+        along.sort_by(f64::total_cmp);
+        assert!(
+            (along[0] - 71.0).abs() < 3.0 && (along[1] - 139.0).abs() < 3.0,
+            "{along:?}"
+        );
     }
 
     #[test]

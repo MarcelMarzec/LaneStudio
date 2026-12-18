@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r30
+##### 2026-Dec-18
+
+#### Roads and signs
+* The new engine draws a limit sign where each stretch with a weight, height, width or length limit starts, showing the limit as tagged (`maxheight=14'6"`, `maxweightrating:hgv=7.5`), and reads every limit in metres and tonnes per direction and vehicle for the Limits mode and the router (rework, plan step 5d)
+
 # 26.12.18r29
 ##### 2026-Dec-18
 
