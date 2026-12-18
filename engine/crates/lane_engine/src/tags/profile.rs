@@ -2,8 +2,9 @@
 //! `engine/data/profiles/` (one per country, `gb.toml` first), never as code. A file is a small part of TOML:
 //! `[sections]`, `key = number`, `key = "text"` and `#` comments.
 //!
-//! So far a profile gives the side traffic keeps to and lane widths by `highway=*`; the rest of what the plan lists
-//! (tapers, kerb radii, paint, signs, routing rules) arrives with the phases that use it.
+//! So far a profile gives the side traffic keeps to, lane widths by `highway=*` and the paint of the lines between
+//! lanes (`[paint]`, step 4a); the rest of what the plan lists (tapers, kerb radii, signs, routing rules) arrives with
+//! the phases that use it.
 
 use std::collections::HashMap;
 
@@ -18,6 +19,79 @@ pub struct Profile {
     pub drive_side: String,
     /// lane widths in metres by `highway=*`, for lanes with no width tagged
     pub lane_widths: Vec<(String, f64)>,
+    /// how the lines between lanes look, where the profile says
+    pub paint: Option<Paint>,
+}
+
+/// A painted line's look, in metres: its width, and its marks and gaps (a gap of 0: continuous)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Dash {
+    pub width: f64,
+    pub mark: f64,
+    pub gap: f64,
+}
+
+impl Dash {
+    /// a thin continuous line, for a region whose rules no profile gives yet
+    pub const PLAIN: Dash = Dash {
+        width: 0.15,
+        mark: 0.0,
+        gap: 0.0,
+    };
+
+    /// `"width mark gap"` in metres, or `"width"` for a continuous line
+    fn read(text: &str) -> Result<Dash, String> {
+        let numbers = text
+            .split_whitespace()
+            .map(|n| {
+                n.parse::<f64>()
+                    .map_err(|_| format!("`{text}` is not a width, mark and gap"))
+            })
+            .collect::<Result<Vec<f64>, String>>()?;
+        match numbers[..] {
+            [width] => Ok(Dash {
+                width,
+                mark: 0.0,
+                gap: 0.0,
+            }),
+            [width, mark, gap] => Ok(Dash { width, mark, gap }),
+            _ => Err(format!("`{text}` is not a width, mark and gap")),
+        }
+    }
+}
+
+/// The lines between lanes (`[paint]`): each a [`Dash`], the faster form over `fast_over_kmh`
+#[derive(Clone, Debug, PartialEq)]
+pub struct Paint {
+    /// red, green, blue and alpha
+    pub colour: [u8; 4],
+    /// lines take their faster form on roads whose `maxspeed` is over this; with none tagged, on `fast_roads`
+    pub fast_over_kmh: f64,
+    pub fast_roads: Vec<String>,
+    pub lane: Dash,
+    pub lane_fast: Dash,
+    pub centre: Dash,
+    pub centre_fast: Dash,
+    /// a lane line no lane may cross
+    pub solid: Dash,
+    /// each line of a double line (its broken form), and the space between the two
+    pub double: Dash,
+    pub double_spacing: f64,
+    pub bus: Dash,
+    pub edge: Dash,
+    pub edge_motorway: Dash,
+    /// the roads with an edge line at their kerbs
+    pub edge_roads: Vec<String>,
+}
+
+/// `#rrggbb` as four bytes, opaque
+fn read_colour(text: &str) -> Result<[u8; 4], String> {
+    let hex = text
+        .strip_prefix('#')
+        .filter(|h| h.len() == 6)
+        .ok_or(format!("`{text}` is not a colour"))?;
+    let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).map_err(|_| format!("`{text}` is not a colour"));
+    Ok([byte(0)?, byte(2)?, byte(4)?, 255])
 }
 
 /// A value in a profile file
@@ -91,11 +165,50 @@ impl Profile {
                     .collect()
             })
             .unwrap_or_default();
+        let number = |section: &str, key: &str| {
+            sections
+                .get(section)
+                .and_then(|s| s.iter().find(|(k, _)| k == key))
+                .and_then(|(_, v)| match v {
+                    Value::Number(n) => Some(*n),
+                    Value::Text(_) => None,
+                })
+        };
+        let paint = match sections.get("paint") {
+            None => None,
+            Some(_) => {
+                let dash = |key: &str| Dash::read(&text("paint", key).ok_or(format!("[paint] has no `{key}`"))?);
+                let words = |key: &str| {
+                    text("paint", key)
+                        .unwrap_or_default()
+                        .split_whitespace()
+                        .map(str::to_owned)
+                        .collect::<Vec<_>>()
+                };
+                Some(Paint {
+                    colour: read_colour(&text("paint", "colour").unwrap_or_else(|| "#ffffff".to_owned()))?,
+                    fast_over_kmh: number("paint", "fast_over_mph").map_or(f64::INFINITY, |mph| mph * 1.609_344),
+                    fast_roads: words("fast_roads"),
+                    lane: dash("lane")?,
+                    lane_fast: dash("lane_fast")?,
+                    centre: dash("centre")?,
+                    centre_fast: dash("centre_fast")?,
+                    solid: dash("solid")?,
+                    double: dash("double")?,
+                    double_spacing: number("paint", "double_spacing").unwrap_or(0.0),
+                    bus: dash("bus")?,
+                    edge: dash("edge")?,
+                    edge_motorway: dash("edge_motorway")?,
+                    edge_roads: words("edge_roads"),
+                })
+            }
+        };
         Ok(Profile {
             country: text("profile", "country").unwrap_or_default(),
             name: text("profile", "name").unwrap_or_default(),
             drive_side: text("profile", "drive_side").unwrap_or_default(),
             lane_widths,
+            paint,
         })
     }
 

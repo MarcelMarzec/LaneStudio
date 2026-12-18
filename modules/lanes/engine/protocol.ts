@@ -115,7 +115,11 @@ export interface LaneReason {
 export interface LaneTier {
     /** triangles: x, y, the colour's four bytes and 1 for a guessed lane (else 0), for each vertex */
     fills: Float32Array;
-    /** the lanes' edges: x1, y1, x2, y2 for each segment */
+    /**
+     * the painted lines (between lanes by the region's rules, stop lines, connectors), `PAINT_WORDS` a segment: x1,
+     * y1, x2, y2, width, mark, gap and how far along its line it starts (all in the tile's radians), and its colour's
+     * four bytes; a gap of 0 is continuous, a width of 0 a one-pixel hairline
+     */
     lines: Float32Array;
     /** for each lane: way, direction (0 forward, 1 backward, 2 both ways), index, box, first vertex, vertex count */
     picks: Float64Array;

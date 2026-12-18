@@ -58,10 +58,10 @@ export type TileArea = Pick<EngineTile, 'key' | 'origin' | 'bounds'>;
 
 /** The lowest zoom of each tier (engine/crates/lane_engine/src/mesh.rs, TIER_ZOOMS) */
 export const TIER_ZOOMS = [16, 18, 20];
-/** the lanes' edges are drawn from this zoom, this many metres wide and never under a pixel */
+/** the lane layer's painted lines are drawn from this zoom */
 export const LANE_LINES_ZOOM = 17;
-export const LANE_LINE_M = 0.15;
-const EARTH_RADIUS_M = 6_371_008.8;
+/** What one painted segment holds, in 32-bit words (engine/crates/lane_engine/src/mesh.rs, PAINT_WORDS) */
+export const PAINT_WORDS = 9;
 
 /** iD's zoom for a projection scale */
 export const zoomOf = (k: number) => Math.log2(k * 2 * Math.PI / 256);
@@ -73,13 +73,6 @@ export function tierAt(zoom: number): number | null {
         if (zoom >= lowest - 1e-9) tier = i;
     });
     return tier;
-}
-
-/** The lanes' edge width in CSS pixels for a tile: metres to pixels at its latitude, at least one pixel */
-export function laneLineWidth(view: LineView, originY: number): number {
-    // Web Mercator's y back to latitude: a radian of it is EARTH_RADIUS_M × cos(latitude) metres on the ground
-    const latitude = 2 * Math.atan(Math.exp(originY)) - Math.PI / 2;
-    return Math.max(1, LANE_LINE_M * view.k / (EARTH_RADIUS_M * Math.cos(latitude)));
 }
 
 /* ---------- the tile cache ---------- */

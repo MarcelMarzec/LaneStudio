@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r11
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine paints the lines between lanes by Great Britain's rules (rework): lane, centre, double white, bus lane and motorway edge lines at their real widths, with marks and gaps measured on the ground (longer over 40 mph), from `change:lanes`, `overtaking`, `bus:lanes` and `lane_markings`
+* Lanes whose count isn't tagged get no painted lines between them unless `lane_markings=yes`
+
 # 26.12.18r10
 ##### 2026-Dec-18
 

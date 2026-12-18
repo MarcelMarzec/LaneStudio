@@ -13,6 +13,7 @@ use crate::geo::EARTH_RADIUS_M;
 use crate::json::Json;
 use crate::junctions;
 use crate::network::{Changes, Network, Road, RoadId, is_lane_road};
+use crate::paint::{self, Stroke};
 use crate::reference::{Point, ReferenceLine, reference_line};
 use crate::regions::Regions;
 use crate::store::{Id, Store, Tags};
@@ -43,6 +44,8 @@ pub struct RoadShape {
     pub placement: Vec<Vec<f64>>,
     /// how far its lanes stop short of its first and last node, at the mouths of the junctions there
     pub trim: (f64, f64),
+    /// for each section, the lines painted along each of its lane edges, left kerb first (step 4a, [`crate::paint`])
+    pub paint: Vec<Vec<Vec<Stroke>>>,
 }
 
 /// Every road with its shape, kept up to date batch by batch
@@ -372,6 +375,18 @@ fn shape(
     let line = reference_line(&points, &segment_widths);
     let lanes = lay(&sections, &line, &points, trim);
     let placement = placement_errors(&sections, &lanes, &line, &points);
+    let paint = sections
+        .iter()
+        .map(|section| {
+            let Some(way) = store.way(section.way) else {
+                return vec![];
+            };
+            let edge = paint::has_edge_line(&way.tags, profile);
+            (0..=section.refs().len())
+                .map(|k| paint::strokes(paint::line_at(section, &way.tags, k, edge), &way.tags, profile))
+                .collect()
+        })
+        .collect();
     Some(RoadShape {
         origin,
         points,
@@ -381,6 +396,7 @@ fn shape(
         lanes,
         placement,
         trim,
+        paint,
     })
 }
 

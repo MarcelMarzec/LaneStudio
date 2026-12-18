@@ -1,12 +1,12 @@
 /*
  * The GPU canvas drawn with WebGL2, for browsers without WebGPU: the same shaders, translated to GLSL ES 3.00 by naga
  * when the engine is built. Each tile's buffers are its own: the ways' lines, one instance per segment, or the lane
- * layer's mesh for each zoom tier (triangles, and the lanes' edges as lines). Each draw's uniforms are written to one
+ * layer's mesh for each zoom tier (triangles, and its painted lines). Each draw's uniforms are written to one
  * uniform buffer just before it.
  */
-import { fills, lines } from '../../../engine/pkg/shaders.js';
+import { fills, lines, paint } from '../../../engine/pkg/shaders.js';
 import {
-    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, TileCache, laneLineWidth, pickLane, placeTiles, tierAt, tileArea,
+    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache, pickLane, placeTiles, tierAt, tileArea,
     tileBytes, writeDraw, zoomOf, type LineRenderer, type PickData, type TileArea
 } from './gpu';
 
@@ -20,13 +20,11 @@ interface GlTile {
     tile: TileArea;
     /** the ways' lines (one instance per segment) */
     lines: GlBuffer | null;
-    /** the lane layer: per tier, its triangles (vertices) and its edges (instances) */
+    /** the lane layer: per tier, its triangles (vertices) and its painted lines (instances) */
     tiers: { fills: GlBuffer | null; lines: GlBuffer | null }[];
     pick: PickData | null;
 }
 
-/** the lane layer's edges: white, a little see-through, premultiplied */
-const LANE_LINE_COLOUR: [number, number, number, number] = [0.85, 0.85, 0.85, 0.85];
 const OPAQUE: [number, number, number, number] = [1, 1, 1, 1];
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -37,7 +35,7 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
     return shader;
 }
 
-function link(gl: WebGL2RenderingContext, shader: typeof lines): WebGLProgram | null {
+function link(gl: WebGL2RenderingContext, shader: typeof lines | typeof paint): WebGLProgram | null {
     const program = gl.createProgram();
     gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, shader.glsl.vertex));
     gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, shader.glsl.fragment));
@@ -59,7 +57,8 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
     if (!gl) return null;
     const lineProgram = link(gl, lines);
     const fillProgram = link(gl, fills);
-    if (!lineProgram || !fillProgram) return null;
+    const paintProgram = link(gl, paint);
+    if (!lineProgram || !fillProgram || !paintProgram) return null;
 
     const uniforms = gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER, uniforms);
@@ -79,6 +78,27 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.vertexAttribDivisor(0, 1);
         gl.bindVertexArray(null);
         return { buffer, vao, count: data.length / 4 };
+    };
+    /** painted segments as instances: x1, y1, x2, y2; width, mark, gap, along; four colour bytes */
+    const paintBuffer = (data: Float32Array): GlBuffer | null => {
+        if (!data.length) return null;
+        const vao = gl.createVertexArray();
+        const buffer = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        const stride = PAINT_WORDS * 4;
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 4, gl.FLOAT, false, stride, 0);
+        gl.vertexAttribDivisor(0, 1);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 4, gl.FLOAT, false, stride, 16);
+        gl.vertexAttribDivisor(1, 1);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, stride, 32);
+        gl.vertexAttribDivisor(2, 1);
+        gl.bindVertexArray(null);
+        return { buffer, vao, count: data.length / PAINT_WORDS };
     };
     /** triangles: x, y, four colour bytes and the guess flag for each vertex */
     const fillBuffer = (data: Float32Array): GlBuffer | null => {
@@ -139,7 +159,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             tiles.set(tile.key, {
                 tile: tileArea(tile),
                 lines: segmentBuffer(tile.segments),
-                tiers: (tile.tiers ?? []).map(tier => ({ fills: fillBuffer(tier.fills), lines: segmentBuffer(tier.lines) })),
+                tiers: (tile.tiers ?? []).map(tier => ({ fills: fillBuffer(tier.fills), lines: paintBuffer(tier.lines) })),
                 pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
             recount();
@@ -176,8 +196,8 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                     }
                     const edges = tier === null || zoom < LANE_LINES_ZOOM ? null : tiers[tier]?.lines;
                     if (edges) {
-                        writeDraw(draw, 0, place.origin, view, { width: laneLineWidth(view, place.entry.tile.origin[1]), color: LANE_LINE_COLOUR });
-                        drawBuffer(lineProgram, edges, true);
+                        writeDraw(draw, 0, place.origin, view, { width: 0, color: OPAQUE });
+                        drawBuffer(paintProgram, edges, true);
                         segments += edges.count;
                     }
                 }
@@ -204,6 +224,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             gl.deleteBuffer(uniforms);
             gl.deleteProgram(lineProgram);
             gl.deleteProgram(fillProgram);
+            gl.deleteProgram(paintProgram);
             gl.getExtension('WEBGL_lose_context')?.loseContext();
         }
     };

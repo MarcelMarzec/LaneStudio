@@ -128,13 +128,17 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
 - **One set of shaders, two APIs.** WebGPU draws `engine/shaders/*.wgsl`; where WebGPU is missing, WebGL2 draws the
   same shaders, translated to GLSL by naga when the engine is built (`lane_shaders`). A line's segment is one instance,
   widened in the vertex shader and smoothed over a pixel (`lines.wgsl`); areas are triangles with a colour at each
-  corner (`fills.wgsl`), with 4× multisampling.
+  corner (`fills.wgsl`), with 4× multisampling. The lane layer's painted lines (`paint.wgsl`) carry their width, marks
+  and gaps in metres and their colour per segment: dashes are measured along the line so they stay put while you zoom,
+  a line thinner than a pixel is drawn a pixel wide and fainter, and dashes too fine to see become a faint whole line.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
-  as strips of triangles between their edges, the edges as lines, and a pick record per lane. Junctions (step 3c) are
+  as strips of triangles between their edges, the lines painted along the edges, and a pick record per lane. Which
+  line an edge gets (centre, lane, continuous, double, bus lane, edge line, or none) comes from the tags in
+  `paint.rs` (step 4a), and how it looks from the region profile's `[paint]`; a region without one gets plain lines. Junctions (step 3c) are
   filed under their first node's tile too: each node's surface as triangles, its stop lines and connectors as lines;
   after each batch every junction is worked out again and only the tiles of those that changed are meshed again. One mesh is made for each
   zoom tier (16–17, 18–19, 20 on), simplified to a quarter of a pixel at the tier's lowest zoom, so zooming within a
-  tier never meshes again; edge widths (0.15 m, never under a pixel) are scaled in the shader. Nothing is drawn below
+  tier never meshes again; line widths and dashes, in metres, are scaled in the shader. Nothing is drawn below
   zoom 16, and only tiles in view are drawn.
 - **Picking** (`gpu.ts`): `LaneStudio.engine.pick(x, y)` finds the lane under a point from the finest tier's
   triangles, kept on the main thread with each tile.
@@ -245,7 +249,8 @@ by the wiki's rules, once, for everything after it.
 - **Opening hours** (`hours.rs`): checked, with the first error's place, and evaluated (open now, next change) by the
   opening-hours crates, with the public holidays the caller gives: the crates' database of every country's holidays
   is left out to keep the download small.
-- **Region profiles** (`profile.rs`, data in `engine/data/profiles/`): the UK's lane widths, the same as today's.
+- **Region profiles** (`profile.rs`, data in `engine/data/profiles/`): the UK's lane widths, the same as today's, and
+  its paint (step 4a): the lines between lanes from the Traffic Signs Manual, chapter 5, cited in `gb.toml`.
 
 **Network and roads** (phase 2) come next, rebuilt after each batch for the roads it changed:
 

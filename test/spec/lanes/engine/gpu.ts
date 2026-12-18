@@ -1,5 +1,5 @@
 import {
-    DRAW_FLOATS, TileCache, laneLineWidth, pickLane, placeTiles, tierAt, writeDraw, type LineView, type TileArea
+    DRAW_FLOATS, TileCache, pickLane, placeTiles, tierAt, writeDraw, type LineView, type TileArea
 } from '../../../../modules/lanes/engine/gpu';
 import type { EngineTile } from '../../../../modules/lanes/engine/protocol';
 
@@ -35,13 +35,6 @@ describe('the GPU renderer', () => {
 
     it('draws the lane layer from zoom 16, one tier from each tier\'s lowest zoom', () => {
         expect([15.9, 16, 17.9, 18, 19.5, 20, 22].map(tierAt)).toEqual([null, 0, 0, 1, 1, 2, 2]);
-    });
-
-    it('draws lane edges 0.15 m wide on the ground, and never under a pixel', () => {
-        // on the equator (y 0) at zoom 22 a metre is about 26 pixels; at zoom 16 well under one
-        const at = (zoom: number): LineView => ({ ...view, k: 2 ** zoom * 256 / (2 * Math.PI) });
-        expect(laneLineWidth(at(22), 0)).toBeCloseTo(0.15 * at(22).k / 6_371_008.8, 6);
-        expect(laneLineWidth(at(16), 0)).toBe(1);
     });
 
     it('keeps its tiles within a budget, letting the least recently drawn go and asking for them back in view', () => {

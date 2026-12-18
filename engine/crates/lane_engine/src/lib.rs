@@ -22,6 +22,7 @@ pub mod layout;
 pub mod mesh;
 pub mod movements;
 pub mod network;
+pub mod paint;
 pub mod reference;
 pub mod regions;
 pub mod roads;

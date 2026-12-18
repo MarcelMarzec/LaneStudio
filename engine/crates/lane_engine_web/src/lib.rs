@@ -716,7 +716,8 @@ impl Engine {
         std::mem::take(&mut self.mesh.fills)
     }
 
-    /// The last mesh's lane edges: x1, y1, x2, y2 for each segment
+    /// The last mesh's painted lines, a segment at a time (`PAINT_WORDS` each: x1, y1, x2, y2, width, mark, gap,
+    /// along, colour; see `mesh.rs`)
     #[wasm_bindgen(js_name = meshLines)]
     pub fn mesh_lines(&mut self) -> Vec<f32> {
         std::mem::take(&mut self.mesh.lines)

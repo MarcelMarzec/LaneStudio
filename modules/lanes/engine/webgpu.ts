@@ -3,9 +3,9 @@
  * lane layer's mesh for each zoom tier), and each draw's uniforms sit at their own offset of one buffer, written once
  * a frame. Areas are drawn with 4× multisampling.
  */
-import { fills, lines } from '../../../engine/pkg/shaders.js';
+import { fills, lines, paint } from '../../../engine/pkg/shaders.js';
 import {
-    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, TileCache, laneLineWidth, pickLane, placeTiles, tierAt, tileArea,
+    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache, pickLane, placeTiles, tierAt, tileArea,
     tileBytes, writeDraw, zoomOf, type LineRenderer, type LineStyle, type PickData, type TileArea
 } from './gpu';
 
@@ -28,7 +28,6 @@ interface GpuTile {
     pick: PickData | null;
 }
 
-const LANE_LINE_COLOUR: [number, number, number, number] = [0.85, 0.85, 0.85, 0.85];
 const OPAQUE: [number, number, number, number] = [1, 1, 1, 1];
 
 export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_BYTES): Promise<LineRenderer | null> {
@@ -67,6 +66,26 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             buffers: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }]
         },
         fragment: { module: lineModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
+        primitive: { topology: 'triangle-list' },
+        multisample: { count: SAMPLES }
+    });
+    const paintModule = device.createShaderModule({ code: paint.wgsl });
+    const paintPipeline = device.createRenderPipeline({
+        layout: pipelineLayout,
+        vertex: {
+            module: paintModule,
+            entryPoint: 'vs',
+            buffers: [{
+                arrayStride: PAINT_WORDS * 4,
+                stepMode: 'instance',
+                attributes: [
+                    { shaderLocation: 0, offset: 0, format: 'float32x4' },
+                    { shaderLocation: 1, offset: 16, format: 'float32x4' },
+                    { shaderLocation: 2, offset: 32, format: 'unorm8x4' }
+                ]
+            }]
+        },
+        fragment: { module: paintModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
         primitive: { topology: 'triangle-list' },
         multisample: { count: SAMPLES }
     });
@@ -148,7 +167,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             tiles.set(tile.key, {
                 tile: tileArea(tile),
                 lines: upload(tile.segments, 4),
-                tiers: (tile.tiers ?? []).map(tier => ({ fills: upload(tier.fills, FILL_WORDS), lines: upload(tier.lines, 4) })),
+                tiers: (tile.tiers ?? []).map(tier => ({ fills: upload(tier.fills, FILL_WORDS), lines: upload(tier.lines, PAINT_WORDS) })),
                 pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
             recount();
@@ -170,10 +189,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 const { lines: wayLines, tiers } = place.entry;
                 if (wayLines) draws.push({ pipeline: linePipeline, buffer: wayLines, origin: place.origin, style, instances: true });
                 const edges = tier === null || zoom < LANE_LINES_ZOOM ? null : tiers[tier]?.lines;
-                if (edges) {
-                    const width = laneLineWidth(view, place.entry.tile.origin[1]);
-                    draws.push({ pipeline: linePipeline, buffer: edges, origin: place.origin, style: { width, color: LANE_LINE_COLOUR }, instances: true });
-                }
+                if (edges) draws.push({ pipeline: paintPipeline, buffer: edges, origin: place.origin, style: { width: 0, color: OPAQUE }, instances: true });
             }
 
             const encoder = device.createCommandEncoder();

@@ -18,11 +18,13 @@ use crate::geo::EARTH_RADIUS_M;
 use crate::junctions::{self, Geometry};
 use crate::movements::{self, Weights};
 use crate::network::{Changes, RoadId};
+use crate::paint::Stroke;
 use crate::reference::{Point, dot, len, sub};
 use crate::regions::Regions;
 use crate::roads::{RoadShape, Roads};
 use crate::store::{Id, Store};
 use crate::tags::lanes::Direction;
+use crate::tags::profile::Dash;
 use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
 use crate::why::lane_guessed;
 
@@ -38,12 +40,17 @@ pub const PICK_NUMBERS: usize = 9;
 /// when guess shading is on) or 0
 pub const FILL_WORDS: usize = 4;
 
+/// What one painted segment holds, in 32-bit words: x1, y1, x2, y2; its width, mark, gap and how far along its line
+/// it starts, all in the tile's units (radians of Web Mercator); and its colour as four bytes. A gap of 0 is a
+/// continuous line; a width of 0 a hairline, one pixel wide at every zoom.
+pub const PAINT_WORDS: usize = 9;
+
 /// A tile's mesh for one tier
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TileMesh {
     /// triangles, three vertices each: x, y, the colour's bits and the guess flag ([`FILL_WORDS`] a vertex)
     pub fills: Vec<f32>,
-    /// the lanes' edges: x1, y1, x2, y2 for each segment
+    /// the lines painted between lanes, stop lines and connectors, a segment at a time ([`PAINT_WORDS`] each)
     pub lines: Vec<f32>,
     /// a record per lane ([`PICK_NUMBERS`] each)
     pub picks: Vec<f64>,
@@ -230,19 +237,94 @@ fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh)
             }
         }
     }
+    let per_radian = EARTH_RADIUS_M * lat0.to_radians().cos();
+    // stop lines as plain lines (their regions' sizes come with the junction markings); connectors as hairlines, a
+    // guide through the junction rather than paint
     let lines = g
         .stop_lines
         .iter()
-        .map(|(_, l)| l.to_vec())
-        .chain(g.connectors.iter().map(|c| c.line.clone()));
-    for line in lines {
+        .map(|(_, l)| (l.to_vec(), STOP_LINE))
+        .chain(g.connectors.iter().map(|c| (c.line.clone(), CONNECTOR)));
+    for (line, stroke) in lines {
         let metres: Vec<Point> = line.iter().map(to_m).collect();
-        let points: Vec<[f64; 2]> = simplify(&metres, tolerance).iter().map(to_tile).collect();
-        for w in points.windows(2) {
-            mesh.lines
-                .extend([w[0][0] as f32, w[0][1] as f32, w[1][0] as f32, w[1][1] as f32]);
-        }
+        push_stroke(mesh, &simplify(&metres, tolerance), &to_tile, &stroke, per_radian);
     }
+}
+
+/// a stop line: plain, until the region's junction markings come
+const STOP_LINE: Stroke = Stroke {
+    offset: 0.0,
+    dash: Dash::PLAIN,
+    colour: [235, 235, 235, 235],
+};
+/// a connector through a junction: a hairline
+const CONNECTOR: Stroke = Stroke {
+    offset: 0.0,
+    dash: Dash {
+        width: 0.0,
+        mark: 0.0,
+        gap: 0.0,
+    },
+    colour: [220, 220, 220, 150],
+};
+
+/// Adds a line's segments to a mesh, painted as `stroke` (sizes in metres, `per_radian` metres to the tile's units)
+fn push_stroke(
+    mesh: &mut TileMesh,
+    metres: &[Point],
+    to_tile: &dyn Fn(&Point) -> [f64; 2],
+    stroke: &Stroke,
+    per_radian: f64,
+) {
+    let bits = f32::from_bits(u32::from_le_bytes(stroke.colour));
+    let size = |m: f64| (m / per_radian) as f32;
+    let mut along = 0.0;
+    let mut previous: Option<(Point, [f64; 2])> = None;
+    for p in metres {
+        let here = to_tile(p);
+        if let Some((m, t)) = previous {
+            mesh.lines.extend([
+                t[0] as f32,
+                t[1] as f32,
+                here[0] as f32,
+                here[1] as f32,
+                size(stroke.dash.width),
+                size(stroke.dash.mark),
+                size(stroke.dash.gap),
+                size(along),
+                bits,
+            ]);
+            along += len(sub(*p, m));
+        }
+        previous = Some((*p, here));
+    }
+}
+
+/// A line moved `d` metres to its right, each point along the mean of its segments' normals
+fn offset_line(line: &[Point], d: f64) -> Vec<Point> {
+    let normal = |a: Point, b: Point| {
+        let v = sub(b, a);
+        let l = len(v).max(1e-9);
+        [v[1] / l, -v[0] / l]
+    };
+    (0..line.len())
+        .map(|i| {
+            let before = (i > 0).then(|| normal(line[i - 1], line[i]));
+            let after = (i + 1 < line.len()).then(|| normal(line[i], line[i + 1]));
+            let n = match (before, after) {
+                (Some(a), Some(b)) => {
+                    let m = [a[0] + b[0], a[1] + b[1]];
+                    let l = len(m).max(1e-9);
+                    // (the mitre: as far out as the segments' own offsets meet, within reason)
+                    let scale = (1.0 / dot([m[0] / l, m[1] / l], a).max(0.5)).min(2.0);
+                    [m[0] / l * scale, m[1] / l * scale]
+                }
+                (Some(a), None) | (None, Some(a)) => a,
+                (None, None) => [0.0, 0.0],
+            };
+            [line[i][0] + n[0] * d, line[i][1] + n[1] * d]
+        })
+        .collect()
 }
 
 /// A lane's colour as four bytes (red, green, blue, alpha), by the way it carries traffic
@@ -276,16 +358,22 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
     let pixels_per_radian = 256.0 * f64::from(1u32 << zoom) / (2.0 * PI);
     let tolerance = SIMPLIFY_PX / pixels_per_radian * EARTH_RADIUS_M * shape.origin.1.to_radians().cos();
 
-    for (section, lines) in shape.sections.iter().zip(&shape.lanes) {
+    let per_radian = EARTH_RADIUS_M * shape.origin.1.to_radians().cos();
+    for (s, (section, lines)) in shape.sections.iter().zip(&shape.lanes).enumerate() {
         let edges: Vec<Vec<[f64; 2]>> = lines
             .edges
             .iter()
             .map(|edge| simplify(edge, tolerance).iter().map(to_tile).collect())
             .collect();
-        for edge in &edges {
-            for w in edge.windows(2) {
-                mesh.lines
-                    .extend([w[0][0] as f32, w[0][1] as f32, w[1][0] as f32, w[1][1] as f32]);
+        // each edge's paint, by the region's rules
+        for (k, edge) in lines.edges.iter().enumerate() {
+            for stroke in shape.paint.get(s).and_then(|p| p.get(k)).into_iter().flatten() {
+                let line = if stroke.offset == 0.0 {
+                    edge.clone()
+                } else {
+                    offset_line(edge, stroke.offset)
+                };
+                push_stroke(mesh, &simplify(&line, tolerance), &to_tile, stroke, per_radian);
             }
         }
         // lanes left to right along the road; the way numbers them its own way round
@@ -488,6 +576,7 @@ mod tests {
         mesh_junction(junctions.in_tile(tiles[0])[0], tile_origin(tiles[0]), 18, &mut mesh);
         assert!(mesh.fills.len() >= 3 * FILL_WORDS * 8, "{}", mesh.fills.len());
         // four stop lines and twelve connectors, each at least one segment
-        assert!(mesh.lines.len() / 4 >= 16, "{}", mesh.lines.len());
+        assert!(mesh.lines.len() / PAINT_WORDS >= 16, "{}", mesh.lines.len());
+        assert_eq!(mesh.lines.len() % PAINT_WORDS, 0);
     }
 }

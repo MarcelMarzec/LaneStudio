@@ -138,4 +138,18 @@ advised speed, [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:
   line on the map to ban or allow that side overtaking.
 - [`lane_markings=no`](https://wiki.openstreetmap.org/wiki/Tag:lane_markings=no): lanes without painted lines.
 
+On the rework branch the new engine paints these lines by the region's rules, at their real width with their dashes
+measured on the ground. In Great Britain, from the Traffic Signs Manual:
+
+| Line | Up to 40 mph | Over 40 mph (or a motorway or trunk road with no `maxspeed`) |
+| --- | --- | --- |
+| Lane line | 100 mm, 1 m marks, 5 m gaps | 2 m marks, 7 m gaps |
+| Centre line | 100 mm, 2 m marks, 4 m gaps | 3 m marks, 6 m gaps |
+| Double white lines | 150 mm each, 175 mm apart; the broken one 1 m marks, 5 m gaps | the same |
+| Bus lane line | 250 mm, continuous | the same |
+| Edge line (motorways only) | 200 mm, continuous | the same |
+
+Lanes the tags don't count (no `lanes`) get no lines between them unless `lane_markings=yes`. Other regions get plain
+lines until their profile comes.
+
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Proposal:Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).

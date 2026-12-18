@@ -1,0 +1,350 @@
+//! The lines painted between lanes, by the region's rules (plan step 4a, the plan's Paint and Lines between lanes).
+//!
+//! Which line a boundary gets comes from the tags, as the wiki documents them; how it looks (width, marks and gaps,
+//! colour) from the region profile's `[paint]`, which cites the country's regulations. Only what a tag says is
+//! painted: `lane_markings=no` paints nothing, and an edge line only where the profile's rules say a road of that
+//! class has one.
+//!
+//! - Between the two directions: the centre line; with overtaking banned one way (`overtaking=no`,
+//!   `overtaking:forward|backward=no`, `overtaking=forward|backward`), a double line, continuous beside the traffic
+//!   that may not cross it and broken beside the traffic that may.
+//! - Between lanes going one way: the lane line; where `change:lanes` bars crossing from both lanes, a continuous
+//!   line; from one only, a double line continuous on that lane's side.
+//! - Between a bus lane (`bus:lanes` or `psv:lanes` `designated`) and the lane beside it: the bus lane line.
+//! - At the kerbs: an edge line on the roads the profile names.
+//!
+//! Lanes whose count the tags don't give (the region's default) get no lines between them, unless `lane_markings=yes`
+//! says they are marked. A region without a profile gets plain thin lines: no rules are guessed.
+
+use crate::fit::Section;
+use crate::regions::tag;
+use crate::store::Tags;
+use crate::tags::lanes::{CountSource, Direction};
+use crate::tags::profile::{Dash, Paint, Profile};
+use crate::tags::units::parse_value;
+
+/// One line painted along a boundary: how far across from it (metres, right positive looking along the road), and
+/// its look
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stroke {
+    pub offset: f64,
+    pub dash: Dash,
+    /// red, green, blue and alpha
+    pub colour: [u8; 4],
+}
+
+/// What a boundary between lanes is painted as, by the rules above
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Line {
+    None,
+    Lane,
+    Centre,
+    /// continuous: neither side may cross
+    Solid,
+    /// a double line: continuous on the left side (looking along the road) when `true`, and on the right when its
+    /// second is `true`; broken on a side that may cross
+    Double(bool, bool),
+    Bus,
+    Edge,
+}
+
+/// Whether a lane may change lanes to its left (`to_left`) or right, by its `change:lanes` value (the wiki's `yes`,
+/// `no`, `not_left`, `not_right`, `only_left`, `only_right`)
+fn may_cross(value: Option<&str>, to_left: bool) -> bool {
+    match value {
+        Some("no") => false,
+        Some("not_left") | Some("only_right") => !to_left,
+        Some("not_right") | Some("only_left") => to_left,
+        _ => true,
+    }
+}
+
+/// Whether traffic going `direction` along the way may not overtake across the centre line, as the wiki's
+/// Key:overtaking has it
+pub fn overtaking_banned(tags: &Tags, direction: Direction) -> bool {
+    let overtaking = tag(tags, "overtaking");
+    match direction {
+        Direction::BothWays => overtaking == Some("no"),
+        d => {
+            if let Some(own) = tag(tags, &format!("overtaking:{}", d.as_str())) {
+                return own == "no";
+            }
+            let other = if d == Direction::Forward { "backward" } else { "forward" };
+            overtaking == Some("no") || overtaking == Some(other)
+        }
+    }
+}
+
+fn is_bus(section: &Section, k: usize) -> bool {
+    let r = section.refs()[k];
+    let lane = &section.layout.model.lanes[r.direction.index()][r.index];
+    ["bus:lanes", "psv:lanes"]
+        .iter()
+        .any(|key| lane.value(key) == Some("designated"))
+}
+
+fn change(section: &Section, k: usize) -> Option<String> {
+    let r = section.refs()[k];
+    section.layout.model.lanes[r.direction.index()][r.index]
+        .value("change:lanes")
+        .map(str::to_owned)
+}
+
+/// The line between lane `k - 1` and lane `k` of a section (looking along the road), or at its kerbs (`k` 0 or the
+/// lane count)
+pub fn line_at(section: &Section, tags: &Tags, k: usize, edge_line: bool) -> Line {
+    let n = section.refs().len();
+    if tag(tags, "lane_markings") == Some("no") || n == 0 {
+        return Line::None;
+    }
+    if k == 0 || k >= n {
+        return if edge_line { Line::Edge } else { Line::None };
+    }
+    // lanes the tags don't count (the region's default) have no lines said to be painted, unless lane_markings=yes
+    if section.layout.model.count_source == CountSource::Assumed && tag(tags, "lane_markings") != Some("yes") {
+        return Line::None;
+    }
+    let (left, right) = (section.with_road(k - 1), section.with_road(k));
+    if left != right {
+        // the two directions: each side's traffic, as the way sees it
+        let way_direction = |with: Option<bool>| match with {
+            None => Direction::BothWays,
+            Some(w) if w != section.reversed => Direction::Forward,
+            Some(_) => Direction::Backward,
+        };
+        let banned_left = overtaking_banned(tags, way_direction(left));
+        let banned_right = overtaking_banned(tags, way_direction(right));
+        return match (banned_left, banned_right) {
+            (false, false) => Line::Centre,
+            (l, r) => Line::Double(l, r),
+        };
+    }
+    if is_bus(section, k - 1) != is_bus(section, k) {
+        return Line::Bus;
+    }
+    // looking the way each lane goes: a lane against the road has its left on the road's right
+    let with = left.unwrap_or(true);
+    let left_crosses = may_cross(change(section, k - 1).as_deref(), !with);
+    let right_crosses = may_cross(change(section, k).as_deref(), with);
+    match (left_crosses, right_crosses) {
+        (true, true) => Line::Lane,
+        (false, false) => Line::Solid,
+        // the continuous line on the side of the lane that may not cross
+        (l, r) => Line::Double(!l, !r),
+    }
+}
+
+/// Whether a way's speed is over the profile's limit for its faster lines: `maxspeed`, else its `highway=*` class
+fn fast(tags: &Tags, paint: &Paint) -> bool {
+    match tag(tags, "maxspeed").and_then(|v| parse_value("maxspeed", v)?.number()) {
+        Some(kmh) => kmh > paint.fast_over_kmh + 0.5,
+        None => tag(tags, "highway").is_some_and(|h| paint.fast_roads.iter().any(|r| r == h)),
+    }
+}
+
+/// The strokes of a line, by the profile (plain thin lines with none)
+pub fn strokes(line: Line, tags: &Tags, profile: Option<&Profile>) -> Vec<Stroke> {
+    let Some(paint) = profile.and_then(|p| p.paint.as_ref()) else {
+        return match line {
+            Line::None => vec![],
+            _ => vec![Stroke {
+                offset: 0.0,
+                dash: Dash::PLAIN,
+                colour: [217, 217, 217, 217],
+            }],
+        };
+    };
+    let fast = fast(tags, paint);
+    let pick = |slow: Dash, quick: Dash| if fast { quick } else { slow };
+    let one = |dash: Dash| {
+        vec![Stroke {
+            offset: 0.0,
+            dash,
+            colour: paint.colour,
+        }]
+    };
+    match line {
+        Line::None => vec![],
+        Line::Lane => one(pick(paint.lane, paint.lane_fast)),
+        Line::Centre => one(pick(paint.centre, paint.centre_fast)),
+        Line::Solid => one(paint.solid),
+        Line::Bus => one(paint.bus),
+        Line::Edge => {
+            let motorway = tag(tags, "highway").is_some_and(|h| h.starts_with("motorway"));
+            one(if motorway { paint.edge_motorway } else { paint.edge })
+        }
+        Line::Double(left, right) => {
+            let apart = (paint.double.width + paint.double_spacing) / 2.0;
+            let side = |continuous: bool, offset: f64| Stroke {
+                offset,
+                dash: if continuous {
+                    Dash {
+                        gap: 0.0,
+                        ..paint.double
+                    }
+                } else {
+                    paint.double
+                },
+                colour: paint.colour,
+            };
+            vec![side(left, -apart), side(right, apart)]
+        }
+    }
+}
+
+/// Which roads get an edge line by the profile
+pub fn has_edge_line(tags: &Tags, profile: Option<&Profile>) -> bool {
+    let Some(paint) = profile.and_then(|p| p.paint.as_ref()) else {
+        return false;
+    };
+    tag(tags, "highway").is_some_and(|h| paint.edge_roads.iter().any(|r| r == h))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fit::Section;
+    use crate::layout::way_layout;
+    use crate::store::{Node, Store, Way};
+
+    fn tags(pairs: &[(&str, &str)]) -> Tags {
+        pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+    }
+
+    fn section(t: &[(&str, &str)]) -> (Section, Tags) {
+        let mut s = Store::new();
+        for (id, x) in [(1, 0.0), (2, 0.001)] {
+            s.set_node(
+                id,
+                Node {
+                    lon: x,
+                    lat: 51.5,
+                    tags: vec![],
+                },
+            );
+        }
+        let way_tags = tags(t);
+        s.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: way_tags.clone(),
+            },
+        );
+        let gb = Profile::for_country("GB");
+        let layout = way_layout(&s, 10, gb.as_ref(), 0).unwrap();
+        (
+            Section {
+                way: 10,
+                layout,
+                reversed: false,
+                from: 0,
+                to: 1,
+                along: vec![0.0, 1.0],
+                placed: false,
+                fitted: 0.0,
+            },
+            way_tags,
+        )
+    }
+
+    fn lines(t: &[(&str, &str)]) -> Vec<Line> {
+        let (s, tags) = section(t);
+        (0..=s.refs().len()).map(|k| line_at(&s, &tags, k, false)).collect()
+    }
+
+    #[test]
+    fn a_two_way_road_has_a_centre_line_and_a_one_way_road_lane_lines() {
+        use Line::*;
+        assert_eq!(
+            lines(&[("highway", "primary"), ("lanes", "2")]),
+            vec![None, Centre, None]
+        );
+        assert_eq!(
+            lines(&[("highway", "primary"), ("oneway", "yes"), ("lanes", "3")]),
+            vec![None, Lane, Lane, None]
+        );
+        assert_eq!(
+            lines(&[("highway", "primary"), ("lanes", "2"), ("lane_markings", "no")]),
+            vec![None, None, None]
+        );
+        // no lane count tagged: nothing said to be painted, unless lane_markings=yes
+        assert_eq!(lines(&[("highway", "residential")]), vec![None, None, None]);
+        assert_eq!(
+            lines(&[("highway", "residential"), ("lane_markings", "yes")]),
+            vec![None, Centre, None]
+        );
+    }
+
+    #[test]
+    fn overtaking_bans_make_double_lines_continuous_beside_the_traffic_that_may_not_cross() {
+        use Line::*;
+        assert_eq!(
+            lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking", "no")]),
+            vec![None, Double(true, true), None]
+        );
+        // the continuous line beside the forward lane, whichever side traffic keeps to here
+        let (s, _) = section(&[("highway", "primary"), ("lanes", "2")]);
+        let forward_left = s.with_road(0) == Some(true);
+        assert_eq!(
+            lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking:forward", "no")]),
+            vec![None, Double(forward_left, !forward_left), None]
+        );
+        assert_eq!(
+            lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking", "forward")]),
+            vec![None, Double(!forward_left, forward_left), None]
+        );
+    }
+
+    #[test]
+    fn change_lanes_and_bus_lanes_pick_their_lines() {
+        use Line::*;
+        let one_way = [("highway", "primary"), ("oneway", "yes"), ("lanes", "3")];
+        let with = |extra: (&str, &str)| lines(&[one_way[0], one_way[1], one_way[2], extra]);
+        // (the continuous line beside the lane that may not cross)
+        assert_eq!(
+            with(("change:lanes", "no|no|yes")),
+            vec![None, Solid, Double(true, false), None]
+        );
+        assert_eq!(
+            with(("change:lanes", "not_right|yes|yes")),
+            vec![None, Double(true, false), Lane, None]
+        );
+        assert_eq!(with(("bus:lanes", "designated|yes|yes")), vec![None, Bus, Lane, None]);
+    }
+
+    #[test]
+    fn the_uk_profile_paints_by_speed_and_class() {
+        let gb = Profile::for_country("GB");
+        let paint = gb.as_ref().unwrap().paint.clone().unwrap();
+        let slow = strokes(
+            Line::Lane,
+            &tags(&[("highway", "primary"), ("maxspeed", "30 mph")]),
+            gb.as_ref(),
+        );
+        assert_eq!(slow[0].dash, paint.lane);
+        let quick = strokes(
+            Line::Lane,
+            &tags(&[("highway", "primary"), ("maxspeed", "50 mph")]),
+            gb.as_ref(),
+        );
+        assert_eq!(quick[0].dash, paint.lane_fast);
+        // 40 mph is not over 40 mph
+        let forty = strokes(
+            Line::Centre,
+            &tags(&[("highway", "primary"), ("maxspeed", "40 mph")]),
+            gb.as_ref(),
+        );
+        assert_eq!(forty[0].dash, paint.centre);
+        let motorway = strokes(Line::Lane, &tags(&[("highway", "motorway")]), gb.as_ref());
+        assert_eq!(motorway[0].dash, paint.lane_fast);
+        let double = strokes(Line::Double(true, false), &tags(&[("highway", "primary")]), gb.as_ref());
+        assert_eq!(double.len(), 2);
+        assert_eq!(double[0].dash.gap, 0.0);
+        assert!(double[1].dash.gap > 0.0 && double[0].offset < 0.0 && double[1].offset > 0.0);
+        assert!(has_edge_line(&tags(&[("highway", "motorway")]), gb.as_ref()));
+        assert!(!has_edge_line(&tags(&[("highway", "residential")]), gb.as_ref()));
+        // no profile: a plain line, no rules guessed
+        assert_eq!(strokes(Line::Lane, &tags(&[]), None)[0].dash, Dash::PLAIN);
+    }
+}

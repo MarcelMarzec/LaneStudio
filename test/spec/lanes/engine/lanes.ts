@@ -3,7 +3,7 @@ import zlib from 'node:zlib';
 
 import { laneDriveSide } from '../../../../modules/lanes/core/drive_side';
 import { applyBatch, encodeBatch } from '../../../../modules/lanes/engine/encode';
-import { pickLane, type LineView } from '../../../../modules/lanes/engine/gpu';
+import { PAINT_WORDS, pickLane, type LineView } from '../../../../modules/lanes/engine/gpu';
 import { loadEngine } from '../../../yardstick/engine';
 import { graphOf } from '../../../yardstick/today';
 
@@ -50,7 +50,7 @@ describe('the engine\'s lane layer', () => {
                 const picks = engine.meshPicks();
                 vertices[tier] += fills.length / 4;
                 expect(fills.length % 12).toBe(0);
-                expect(lines.length % 4).toBe(0);
+                expect(lines.length % PAINT_WORDS).toBe(0);
                 if (tier < tiers.length - 1) continue;
                 records += picks.length / 9;
                 // a point inside each lane's middle triangle names that lane

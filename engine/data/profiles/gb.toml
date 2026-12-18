@@ -31,3 +31,31 @@ escape = 4.5
 residential = 2.75
 service = 2.75
 living_street = 2.4
+
+# The lines between lanes (plan step 4a), white, each "width mark gap" in metres or "width" for a continuous line.
+# Source: the Traffic Signs Manual, chapter 5, Road markings (Department for Transport, 2018): section 2.2 and
+# figure 2-1 (centre lines), section 2.3 and figure 2-3 (lane lines), section 2.5.6 and table 2-5 (edge lines), section
+# 3.2 and figure 3-1 (double white lines); the diagram numbers are TSRGD 2016's. Lines take their faster form on roads
+# over 40 mph; with no maxspeed tagged, on the roads in fast_roads (a guess, shown as one).
+[paint]
+colour = "#ffffff"
+fast_over_mph = 40
+fast_roads = "motorway motorway_link trunk trunk_link"
+# lane line, diagram 1005 (40 mph or less): 100 mm, 1 m marks, 5 m gaps (a 6 m module); 1005.1: 2 m marks, 7 m gaps
+lane = "0.1 1 5"
+lane_fast = "0.1 2 7"
+# centre line, diagram 1008: 100 mm, 2 m marks, 4 m gaps; 1008.1 (over 40 mph): 3 m marks, 6 m gaps
+centre = "0.1 2 4"
+centre_fast = "0.1 3 6"
+# a lane line no lane may cross (change:lanes=no): continuous, as wide as the lane line
+solid = "0.1"
+# double white lines, diagram 1013.1: each line 150 mm, 175 mm apart; the broken one 1 m marks, 5 m gaps
+double = "0.15 1 5"
+double_spacing = 0.175
+# bus lane line, diagram 1049 (TSRGD 2016 schedule 11; its working drawing): continuous, 250 mm (300 mm may be used)
+bus = "0.25"
+# edge of carriageway, diagram 1012.1: 100 mm on all-purpose roads, 200 mm on motorways (with no hard shoulder tagged
+# to tell, all-purpose roads get none: chapter 5 says it is used mainly on unlit roads and those without kerbs)
+edge = "0.1"
+edge_motorway = "0.2"
+edge_roads = "motorway motorway_link"
