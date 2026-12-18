@@ -580,6 +580,29 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
             }
         }
     }
+    // crossings and traffic calming, over the lanes
+    if zoom >= MARKING_DETAIL_ZOOM {
+        for m in &shape.marks {
+            if let Some(colour) = m.fill {
+                let bits = f32::from_bits(u32::from_le_bytes(colour));
+                for t in ear_clip(&m.points) {
+                    for p in t {
+                        let q = to_tile(&p);
+                        mesh.fills.extend([q[0] as f32, q[1] as f32, bits, 0.0]);
+                    }
+                }
+            }
+            if let Some(stroke) = &m.line {
+                let mut line = m.points.clone();
+                if m.closed
+                    && let Some(&first) = line.first()
+                {
+                    line.push(first);
+                }
+                push_stroke(mesh, &line, &to_tile, stroke, per_radian);
+            }
+        }
+    }
     // the road's number, once, at its middle
     if let Some((label, priority)) = &shape.shield {
         let length: f64 = shape.points.windows(2).map(|w| len(sub(w[1], w[0]))).sum();

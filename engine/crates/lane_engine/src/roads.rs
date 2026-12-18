@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 
+use crate::crossings;
 use crate::fit::{Section, SectionLines, guessed, lay, placement_errors, sections};
 use crate::geo::EARTH_RADIUS_M;
 use crate::json::Json;
@@ -50,6 +51,8 @@ pub struct RoadShape {
     /// for each section, the lines along its roadside on the road's left and right: the lanes' outer edge first, then
     /// each strip's outer line ([`paint::roadside_strokes`])
     pub roadside: Vec<[Vec<Vec<Stroke>>; 2]>,
+    /// the crossings and traffic calming on its nodes ([`crossings::road_marks`])
+    pub marks: Vec<crossings::Mark>,
     /// for each section, how long its lanes' turn arrows are, and their colour
     pub arrows: Vec<(f64, [u8; 4])>,
     /// for each section, each lane's look, left to right along the road (as `section.refs()`)
@@ -388,6 +391,7 @@ fn shape(store: &Store, road: &Road, widths: &mut HashMap<Id, f64>, trim: (f64, 
                 .collect()
         })
         .collect();
+    let marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes);
     let roadside = sections
         .iter()
         .map(|section| {
@@ -461,6 +465,7 @@ fn shape(store: &Store, road: &Road, widths: &mut HashMap<Id, f64>, trim: (f64, 
         trim,
         paint,
         roadside,
+        marks,
         arrows,
         looks,
         labels: lane_labels,

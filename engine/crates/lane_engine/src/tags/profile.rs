@@ -124,6 +124,10 @@ pub struct Paint {
     /// lines along the kerb where waiting or stopping is banned, as Great Britain's yellow and red lines; `None`
     /// where the country paints none (signs say it), and the restriction is drawn as a faint hint
     pub kerb: Option<KerbPaint>,
+    /// how a crossing with signals and no `crossing:markings` is marked (`lines`, or the UK's `dots`, its studs)
+    pub signal_crossing: String,
+    /// how many 2 m zigzag marks stand on each approach to a crossing's controlled area, where the region has one
+    pub crossing_zigzags: Option<u32>,
 }
 
 /// The lines along the kerb for a parking restriction (`[paint]` `kerb`, `kerb_spacing`, `kerb_inset`,
@@ -459,6 +463,8 @@ impl Profile {
                     hatch: text("paint", "hatch").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
                     hatch_spacing: number("paint", "hatch_spacing").unwrap_or(3.0),
                     hatch_angle: number("paint", "hatch_angle").unwrap_or(45.0),
+                    signal_crossing: text("paint", "signal_crossing").unwrap_or_else(|| "lines".to_owned()),
+                    crossing_zigzags: number("paint", "crossing_zigzags").map(|n| n.clamp(0.0, 20.0) as u32),
                     kerb: match text("paint", "kerb") {
                         None => None,
                         Some(t) => Some(KerbPaint {

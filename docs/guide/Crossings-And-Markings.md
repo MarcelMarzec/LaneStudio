@@ -109,6 +109,13 @@ arrows from zoom 18, with the region's sizes where the tags give none (a lane di
 lane line; Great Britain's hatching is 200 mm stripes 3 m apart at 45°). Not drawn by it yet: `pattern=zigzag` and
 `chessboard`, multipolygons, `dasharray`, crossed-out banned arrows, and text, symbol and sign nodes.
 
+From zoom 18 the new engine also paints crossing nodes on the road as today's renderer does: the band, its
+[`crossing:markings`](https://wiki.openstreetmap.org/wiki/Key:crossing:markings) (or `crossing`/`crossing_ref` when
+those are missing; a signal crossing takes the region's `signal_crossing`, studs in Great Britain), the island, tactile
+paving, and in Great Britain the zigzags (8 each side), the give-way line and Belisha beacons of a zebra. Every
+[`traffic_calming`](https://wiki.openstreetmap.org/wiki/Key:traffic_calming) value is drawn across the lanes it
+covers (`direction=*` keeps it to one side). Crossings are drawn square to the road, and signal heads are not drawn yet.
+
 Legacy values are read but never written: `solid_stop_line`, `dash` (dashed `lane_divider`), `solid_lane_divider`,
 `solid_road_edge`, `solid_crossing_edge`, `gore_chevron` (chevrons), `left|right|through` (arrows), `box_junction`.
 

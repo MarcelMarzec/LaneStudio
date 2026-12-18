@@ -13,6 +13,7 @@
 
 pub mod batch;
 pub mod connect;
+pub mod crossings;
 pub mod fit;
 pub mod geo;
 pub mod graph;

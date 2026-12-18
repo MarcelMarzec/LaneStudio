@@ -1,0 +1,830 @@
+//! Crossings and traffic calming on a road's nodes (plan step 5b), as `modules/lanes/geometry/street.ts` draws them,
+//! laid out across the road as the engine draws it:
+//!
+//! - **Crossings** (`highway=crossing`, `crossing=*`, or where a `footway|cycleway|path=crossing` way meets the road,
+//!   whose crossing tags count where the node has none, as the wiki puts them): a darker band across the road, its
+//!   marks by `crossing:markings` (zebra, double, paired, bicolour, lines, paired lines, ladder, skewed and paired
+//!   ladders, dashes, dots, surface, pictograms; several with `;`) or the older `crossing=*` values, a refuge island
+//!   (`crossing:island=yes`) and tactile paving at each kerb (`tactile_paving`, red at signals, buff elsewhere). With
+//!   nothing tagged, a crossing with signals has lines, or the region's mark ([`Paint::signal_crossing`], the UK's
+//!   studs). In a region with a controlled area ([`Paint::crossing_zigzags`]: the UK's), zigzags along the kerbs and
+//!   the centre line on each approach, a give way line before a zebra (a stop line before signals) unless one is
+//!   mapped near, and Belisha beacons at a zebra.
+//! - **Traffic calming** (`traffic_calming=*`, a `;` list, across the lanes `direction` says or all): humps, tables,
+//!   painted tables, bumps, mini bumps, rumble strips, cushions, dips, islands, chokers, chicanes, choked forms, ramps,
+//!   painted markings, flexible delineators, and a hatched band for anything else.
+//!
+//! A crossing is drawn square across the road at its node; a crossing way at an angle is not followed yet.
+
+use crate::fit::{Section, SectionLines};
+use crate::paint::{Stroke, before_kerb};
+use crate::reference::{Point, add, dot, len, scale, sub};
+use crate::regions::tag;
+use crate::store::{Id, Store, Tags};
+use crate::tags::profile::{Dash, Paint};
+
+/// One shape of a crossing or of traffic calming, in the road's metres: filled, outlined, or both
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mark {
+    pub points: Vec<Point>,
+    pub fill: Option<[u8; 4]>,
+    pub line: Option<Stroke>,
+    /// whether its outline closes on itself
+    pub closed: bool,
+}
+
+const WHITE: [u8; 4] = [255, 255, 255, 230];
+/// today's colours (css-lanes/25_street.css)
+const CROSSING_BAND: [u8; 4] = [30, 32, 36, 90];
+const ISLAND: [u8; 4] = [190, 190, 185, 242];
+const TACTILE_RED: [u8; 4] = [200, 70, 60, 217];
+const TACTILE_BUFF: [u8; 4] = [222, 196, 140, 242];
+const AMBER: [u8; 4] = [255, 170, 0, 255];
+
+/// The road across one of its nodes: where it is, which way the road runs and its right, the lane edges across it
+/// (left to right looking along the road), each lane's way of travel along the road, and the kerbs
+struct Cross {
+    at: Point,
+    dir: Point,
+    normal: Point,
+    edges: Vec<f64>,
+    /// `Some(true)` a lane carrying traffic along the road, `Some(false)` against it, `None` both ways
+    with: Vec<Option<bool>>,
+    kerbs: [f64; 2],
+    /// the way's direction along the road
+    way_forward: bool,
+    keep_left: bool,
+}
+
+impl Cross {
+    fn p(&self, along: f64, across: f64) -> Point {
+        add(self.at, add(scale(self.dir, along), scale(self.normal, across)))
+    }
+
+    fn left(&self) -> f64 {
+        self.edges[0]
+    }
+
+    fn right(&self) -> f64 {
+        self.edges[self.edges.len() - 1]
+    }
+
+    /// A rectangle along the road from `a` to `b` and across from `l` to `r`
+    fn band(&self, a: f64, b: f64, l: f64, r: f64) -> Vec<Point> {
+        vec![self.p(a, l), self.p(b, l), self.p(b, r), self.p(a, r)]
+    }
+
+    /// The lane edges of the lanes running one way along the road
+    fn range(&self, along: bool) -> Option<(f64, f64)> {
+        let lanes: Vec<usize> = (0..self.with.len()).filter(|&k| self.with[k] == Some(along)).collect();
+        Some((self.edges[*lanes.first()?], self.edges[*lanes.last()? + 1]))
+    }
+
+    /// Between the two directions, or the middle
+    fn centre(&self) -> f64 {
+        match (self.range(true), self.range(false)) {
+            (Some(f), Some(b)) => {
+                // keeping left, traffic along the road is on its left
+                if self.keep_left {
+                    (f.1 + b.0) / 2.0
+                } else {
+                    (b.1 + f.0) / 2.0
+                }
+            }
+            _ => (self.left() + self.right()) / 2.0,
+        }
+    }
+
+    /// `direction=forward|backward` on the way as a direction along the road
+    fn along(&self, value: Option<&str>) -> Option<bool> {
+        match value {
+            Some("forward") => Some(self.way_forward),
+            Some("backward") => Some(!self.way_forward),
+            _ => None,
+        }
+    }
+}
+
+/// The road across node `i` of its nodes, from the section holding it as laid out
+fn cross(section: &Section, lines: &SectionLines, node: Point, keep_left: bool) -> Option<Cross> {
+    let centre = &lines.centre;
+    let j = (0..centre.len()).min_by(|&a, &b| {
+        len(sub(centre[a], node))
+            .partial_cmp(&len(sub(centre[b], node)))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    })?;
+    let (a, b) = (centre[j.saturating_sub(1)], centre[(j + 1).min(centre.len() - 1)]);
+    let d = sub(b, a);
+    let l = len(d);
+    if l < 1e-9 {
+        return None;
+    }
+    let dir = [d[0] / l, d[1] / l];
+    let normal = [dir[1], -dir[0]];
+    let at = centre[j];
+    let off = |line: &[Point]| line.get(j).map(|p| dot(sub(*p, at), normal));
+    let edges: Vec<f64> = lines.edges.iter().filter_map(|e| off(e)).collect();
+    if edges.len() < 2 {
+        return None;
+    }
+    let strips = section.road_strips();
+    let kerb = |side: usize, edge: f64| {
+        let k = strips[side].iter().take_while(|s| before_kerb(s)).count();
+        if k == 0 {
+            edge
+        } else {
+            lines.sides[side].get(k - 1).and_then(|l| off(l)).unwrap_or(edge)
+        }
+    };
+    let kerbs = [kerb(0, edges[0]), kerb(1, edges[edges.len() - 1])];
+    Some(Cross {
+        at,
+        dir,
+        normal,
+        with: (0..edges.len() - 1).map(|k| section.with_road(k)).collect(),
+        edges,
+        kerbs,
+        way_forward: !section.reversed,
+        keep_left,
+    })
+}
+
+fn fill(points: Vec<Point>, colour: [u8; 4]) -> Mark {
+    Mark {
+        points,
+        fill: Some(colour),
+        line: None,
+        closed: true,
+    }
+}
+
+fn line(points: Vec<Point>, width: f64, mark: f64, gap: f64, colour: [u8; 4], closed: bool) -> Mark {
+    Mark {
+        points,
+        fill: None,
+        line: Some(Stroke {
+            offset: 0.0,
+            dash: Dash { width, mark, gap },
+            colour,
+        }),
+        closed,
+    }
+}
+
+fn outlined(points: Vec<Point>, colour: [u8; 4], edge: [u8; 4]) -> Mark {
+    Mark {
+        line: Some(Stroke {
+            offset: 0.0,
+            dash: Dash {
+                width: 0.1,
+                mark: 0.0,
+                gap: 0.0,
+            },
+            colour: edge,
+        }),
+        ..fill(points, colour)
+    }
+}
+
+/// A crossing's tags: the node's, else those of a crossing way through it (its crossing keys)
+fn crossing_tags(store: &Store, node: Id, own: &Tags) -> Option<Tags> {
+    let is_crossing = |t: &Tags| tag(t, "highway") == Some("crossing") || tag(t, "crossing").is_some_and(|c| c != "no");
+    let path = store.ways_of(node).iter().filter_map(|w| store.way(*w)).find(|w| {
+        ["footway", "cycleway", "path"]
+            .iter()
+            .any(|k| tag(&w.tags, k) == Some("crossing"))
+    });
+    if !is_crossing(own) && path.is_none() {
+        return None;
+    }
+    let mut tags = own.clone();
+    if let Some(p) = path {
+        for (k, v) in &p.tags {
+            let crossing_key = ["crossing", "crossing_ref", "tactile_paving", "segregated"]
+                .iter()
+                .any(|c| k == c || k.starts_with(&format!("{c}:")));
+            if crossing_key && tag(&tags, k).is_none() {
+                tags.push((k.clone(), v.clone()));
+            }
+        }
+    }
+    Some(tags)
+}
+
+/// Whether a crossing has signals
+fn has_signals(tags: &Tags) -> bool {
+    tag(tags, "crossing") == Some("traffic_signals")
+        || tag(tags, "crossing:signals") == Some("yes")
+        || matches!(
+            tag(tags, "crossing_ref"),
+            Some("pelican" | "puffin" | "toucan" | "pegasus" | "equestrian")
+        )
+}
+
+/// How a crossing is painted (today's `crossingMarkingList`), each mark named as `crossing:markings` names it
+fn marking_list(tags: &Tags, paint: Option<&Paint>) -> Vec<String> {
+    let tiger = tag(tags, "crossing_ref") == Some("tiger");
+    if let Some(m) = tag(tags, "crossing:markings") {
+        let mut list: Vec<String> = Vec::new();
+        for v in m.split(';').map(str::trim).filter(|v| !v.is_empty()) {
+            let v = if KNOWN.contains(&v) { v } else { "zebra" };
+            if v == "no" {
+                return vec![];
+            }
+            if !list.iter().any(|x| x == v) {
+                list.push(v.to_owned());
+            }
+        }
+        if tiger && list.first().is_some_and(|f| f == "zebra") {
+            list[0] = "tiger".to_owned();
+        }
+        return list;
+    }
+    let crossing = tag(tags, "crossing");
+    if tiger {
+        return vec!["tiger".to_owned()];
+    }
+    if matches!(crossing, Some("zebra" | "marked")) || tag(tags, "crossing_ref") == Some("zebra") {
+        return vec!["zebra".to_owned()];
+    }
+    if matches!(crossing, Some("unmarked" | "no" | "informal")) {
+        return vec![];
+    }
+    if has_signals(tags) {
+        return vec![paint.map_or("lines", |p| p.signal_crossing.as_str()).to_owned()];
+    }
+    if crossing == Some("uncontrolled") {
+        return vec!["zebra".to_owned()];
+    }
+    vec![]
+}
+
+const KNOWN: [&str; 15] = [
+    "no",
+    "zebra",
+    "zebra:double",
+    "zebra:paired",
+    "zebra:bicolour",
+    "lines",
+    "lines:paired",
+    "ladder",
+    "ladder:skewed",
+    "ladder:paired",
+    "dashes",
+    "dots",
+    "surface",
+    "pictograms",
+    "tiger",
+];
+
+/// A `colour=*`-style name as paint, for `crossing:markings:colour`
+fn painted_colour(value: Option<&str>) -> Option<[u8; 4]> {
+    Some(match value? {
+        "yellow" => [246, 199, 0, 235],
+        "red" => [214, 52, 44, 235],
+        "blue" => [47, 111, 214, 235],
+        "green" => [58, 154, 74, 235],
+        "orange" => [240, 138, 36, 235],
+        _ => return None,
+    })
+}
+
+/// A crossing's marks, in its own terms: `t` across the road from the left kerb (0 to `length`), `u` along the road
+/// (±`width`/2), as today's `crossingMarks`
+fn crossing_marks(markings: &str, length: f64, width: f64, out: &mut Vec<(Vec<[f64; 2]>, Kind)>) {
+    let h = width / 2.0;
+    let bar = |out: &mut Vec<_>, t: f64, w: f64, u0: f64, u1: f64, alt: bool| {
+        out.push((vec![[t, u0], [t + w, u0], [t + w, u1], [t, u1]], Kind::Bar(alt)));
+    };
+    let bars = |out: &mut Vec<_>, u0: f64, u1: f64, step: f64, w: f64, bicolour: bool| {
+        let (mut t, mut k) = (0.25, 0);
+        while t + w <= length {
+            bar(out, t, w, u0, u1, bicolour && k % 2 == 1);
+            t += step;
+            k += 1;
+        }
+    };
+    let line = |out: &mut Vec<_>, u: f64, style: Kind| out.push((vec![[0.0, u], [length, u]], style));
+    match markings {
+        "zebra" | "yes" => bars(out, -h, h, 1.0, 0.5, false),
+        "zebra:bicolour" => bars(out, -h, h, 1.0, 0.5, true),
+        "zebra:double" => {
+            bars(out, -h, -0.15, 1.0, 0.5, false);
+            bars(out, 0.15, h, 1.0, 0.5, false);
+        }
+        "zebra:paired" => {
+            let mut t = 0.25;
+            while t + 0.6 <= length {
+                out.push((vec![[t, -h], [t + 0.25, -h], [t + 0.25, h], [t, h]], Kind::Bar(false)));
+                out.push((
+                    vec![[t + 0.4, -h], [t + 0.65, -h], [t + 0.65, h], [t + 0.4, h]],
+                    Kind::Bar(false),
+                ));
+                t += 1.4;
+            }
+        }
+        "lines" => {
+            line(out, -h, Kind::Line);
+            line(out, h, Kind::Line);
+        }
+        "lines:paired" => {
+            for u in [-h, -h + 0.3, h - 0.3, h] {
+                line(out, u, Kind::Line);
+            }
+        }
+        "ladder" => {
+            line(out, -h, Kind::Line);
+            line(out, h, Kind::Line);
+            bars(out, -h, h, 1.0, 0.4, false);
+        }
+        "ladder:paired" => {
+            for u in [-h, -h + 0.3, h - 0.3, h] {
+                line(out, u, Kind::Line);
+            }
+            bars(out, -h + 0.3, h - 0.3, 1.0, 0.4, false);
+        }
+        "ladder:skewed" => {
+            line(out, -h, Kind::Line);
+            line(out, h, Kind::Line);
+            let mut t = 0.25;
+            while t + 0.9 <= length {
+                out.push((
+                    vec![[t, -h], [t + 0.4, -h], [t + 0.9, h], [t + 0.5, h]],
+                    Kind::Bar(false),
+                ));
+                t += 1.0;
+            }
+        }
+        "dashes" => {
+            line(out, -h, Kind::Dashes);
+            line(out, h, Kind::Dashes);
+        }
+        "dots" => {
+            line(out, -h, Kind::Dots);
+            line(out, h, Kind::Dots);
+        }
+        "tiger" => {
+            // a zebra for people walking, and beside it a cycle crossing edged with large squares
+            bars(out, -h, h * 0.15, 1.0, 0.5, false);
+            line(out, h, Kind::Squares);
+            line(out, h * 0.15 + 0.1, Kind::Squares);
+        }
+        "surface" => out.push((vec![[0.0, -h], [length, -h], [length, h], [0.0, h]], Kind::Surface)),
+        "pictograms" => {
+            let mut t = 1.0;
+            while t + 0.8 <= length {
+                out.push((
+                    vec![[t, 0.0], [t + 0.4, -0.4], [t + 0.8, 0.0], [t + 0.4, 0.4]],
+                    Kind::Bar(false),
+                ));
+                t += 3.0;
+            }
+        }
+        _ => {}
+    }
+}
+
+/// How a crossing's mark is drawn
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Kind {
+    /// a bar (the other colour on a bicolour zebra)
+    Bar(bool),
+    Line,
+    Dashes,
+    Dots,
+    Squares,
+    Surface,
+}
+
+/// The marks of a crossing on node `index` of the road
+fn crossing(c: &Cross, tags: &Tags, paint: Option<&Paint>, out: &mut Vec<Mark>) {
+    let list = marking_list(tags, paint);
+    let half = if list.first().is_some_and(|m| m == "tiger") {
+        2.5
+    } else {
+        1.5
+    };
+    let (left, right) = (c.left(), c.right());
+    let band = c.band(-half, half, left, right);
+    if list.is_empty() {
+        out.push(line(band, 0.1, 0.3, 0.3, [255, 255, 255, 140], true));
+    } else {
+        out.push(fill(band, CROSSING_BAND));
+    }
+    let colour = painted_colour(tag(tags, "crossing:markings:colour"));
+    let mut marks = Vec::new();
+    for m in &list {
+        crossing_marks(m, right - left, half * 2.0, &mut marks);
+    }
+    for (points, kind) in marks {
+        let at: Vec<Point> = points.iter().map(|[t, u]| c.p(*u, left + t)).collect();
+        out.push(match kind {
+            Kind::Bar(alt) => fill(
+                at,
+                if alt {
+                    colour.unwrap_or([214, 52, 44, 235])
+                } else if list.iter().any(|m| m == "zebra:bicolour") {
+                    WHITE
+                } else {
+                    colour.unwrap_or(WHITE)
+                },
+            ),
+            Kind::Line => line(at, 0.15, 0.0, 0.0, colour.unwrap_or(WHITE), false),
+            Kind::Dashes => line(at, 0.15, 0.6, 0.4, colour.unwrap_or(WHITE), false),
+            Kind::Dots => line(at, 0.15, 0.15, 0.35, colour.unwrap_or(WHITE), false),
+            Kind::Squares => line(at, 0.4, 0.4, 0.4, colour.unwrap_or(WHITE), false),
+            Kind::Surface => fill(at, colour.map_or([200, 70, 60, 153], |c| [c[0], c[1], c[2], 153])),
+        });
+    }
+    if tag(tags, "crossing:island") == Some("yes") {
+        let m = c.centre();
+        out.push(outlined(
+            c.band(-2.5, 2.5, m - 0.75, m + 0.75),
+            ISLAND,
+            [242, 242, 242, 230],
+        ));
+    }
+    // tactile paving at each kerb, on the pavement (one end where `partial` or `incorrect`)
+    if let Some(v) = tag(tags, "tactile_paving").filter(|v| *v != "no") {
+        let colour = if has_signals(tags) { TACTILE_RED } else { TACTILE_BUFF };
+        let ends: &[usize] = if matches!(v, "partial" | "incorrect") {
+            &[0]
+        } else {
+            &[0, 1]
+        };
+        for &side in ends {
+            let kerb = c.kerbs[side];
+            let outward = if side == 0 { -1.2 } else { 1.2 };
+            out.push(fill(
+                c.band(-half, half, kerb.min(kerb + outward), kerb.max(kerb + outward)),
+                colour,
+            ));
+        }
+    }
+}
+
+/// A UK-style controlled area round a crossing: zigzags along the kerbs and the centre line on each approach, the
+/// line traffic waits at unless one is mapped near, and Belisha beacons at a zebra. `room` is how far the road runs
+/// on from the node each way, and `mapped` whether a line is mapped within a distance each way
+fn controlled_area(c: &Cross, tags: &Tags, zigzags: u32, room: [f64; 2], mapped: [bool; 2], out: &mut Vec<Mark>) {
+    if matches!(tag(tags, "crossing"), Some("no" | "unmarked" | "informal")) {
+        return;
+    }
+    let signals = has_signals(tags);
+    let list = marking_list(tags, None);
+    let zebra = !signals && list.iter().any(|m| m == "zebra" || m == "tiger" || m == "zebra:double");
+    if !signals && !zebra {
+        return;
+    }
+    let half = if list.first().is_some_and(|m| m == "tiger") {
+        2.5
+    } else {
+        1.5
+    };
+    let start = half + if zebra { 1.1 } else { 1.7 };
+    let (left, right) = (c.left(), c.right());
+    let mut across = vec![left + 0.3, right - 0.3];
+    if c.range(true).is_some() && c.range(false).is_some() {
+        across.push(c.centre());
+    }
+    for (k, sign) in [(0usize, -1.0), (1, 1.0)] {
+        // `sign` 1: the approach further along the road, its traffic coming back towards the node
+        let end = (start + f64::from(zigzags) * 2.0).min(room[k] - 3.0);
+        let marks = ((end - start) / 2.0).floor();
+        if marks >= 2.0 {
+            for &u in &across {
+                let zig: Vec<Point> = (0..=marks as usize)
+                    .map(|n| {
+                        c.p(
+                            sign * (start + n as f64 * 2.0),
+                            u + if n % 2 == 1 { 0.15 } else { -0.15 },
+                        )
+                    })
+                    .collect();
+                out.push(line(zig, 0.1, 0.0, 0.0, WHITE, false));
+            }
+        }
+        let approach = c.range(sign < 0.0);
+        if let Some((a, b)) = approach
+            && !mapped[k]
+        {
+            let (w, m, g) = if zebra { (0.2, 0.6, 0.3) } else { (0.2, 0.0, 0.0) };
+            out.push(line(
+                vec![c.p(sign * start, a), c.p(sign * start, b)],
+                w,
+                m,
+                g,
+                WHITE,
+                false,
+            ));
+        }
+    }
+    if zebra {
+        for (side, x) in [(-1.0, left - 0.9), (1.0, right + 0.9)] {
+            let centre = c.p(side * (half + 0.4), x);
+            let ring: Vec<Point> = (0..12)
+                .map(|k| {
+                    let a = f64::from(k) * std::f64::consts::PI / 6.0;
+                    add(centre, [0.3 * a.cos(), 0.3 * a.sin()])
+                })
+                .collect();
+            out.push(Mark {
+                line: Some(Stroke {
+                    offset: 0.0,
+                    dash: Dash {
+                        width: 0.08,
+                        mark: 0.0,
+                        gap: 0.0,
+                    },
+                    colour: [20, 20, 20, 255],
+                }),
+                ..fill(ring, AMBER)
+            });
+        }
+    }
+}
+
+/// Traffic calming on a node, each value of its list, as today's `calmingShapes`
+fn calming(c: &Cross, tags: &Tags, out: &mut Vec<Mark>) {
+    let Some(list) = tag(tags, "traffic_calming").filter(|v| *v != "no") else {
+        return;
+    };
+    let (left, right) = (c.left(), c.right());
+    let direction = c.along(tag(tags, "direction"));
+    let (from, to) = direction.and_then(|d| c.range(d)).unwrap_or((left, right));
+    let hump = [70, 74, 82, 230];
+    let table = [170, 95, 70, 217];
+    let white_edge = [255, 255, 255, 153];
+    // a white triangle on each lane's approach ramp, pointing the way its traffic goes
+    let teeth = |out: &mut Vec<Mark>, a: f64, b: f64| {
+        for k in 0..c.with.len() {
+            let (l, r) = (c.edges[k], c.edges[k + 1]);
+            let Some(along) = c.with[k] else { continue };
+            if r <= from || l >= to {
+                continue;
+            }
+            let edge = if along { a } else { b };
+            let tip = edge + if along { 1.0 } else { -1.0 } * 0.9_f64.min((b - a) / 2.0);
+            let mid = (l + r) / 2.0;
+            out.push(fill(
+                vec![c.p(edge, mid - 0.5), c.p(tip, mid), c.p(edge, mid + 0.5)],
+                WHITE,
+            ));
+        }
+    };
+    let build_out = |out: &mut Vec<Mark>, along: f64, side: f64| {
+        let edge = if side < 0.0 { left } else { right };
+        let inward = -side;
+        out.push(outlined(
+            vec![
+                c.p(along - 3.0, edge),
+                c.p(along - 1.5, edge + inward * 1.5),
+                c.p(along + 1.5, edge + inward * 1.5),
+                c.p(along + 3.0, edge),
+            ],
+            [236, 205, 150, 242],
+            [221, 221, 221, 230],
+        ));
+    };
+    let island = |out: &mut Vec<Mark>, centre: f64, l: f64, w: f64, paint: bool| {
+        let points = vec![
+            c.p(-l, centre),
+            c.p(-l * 0.375, centre - w),
+            c.p(l * 0.375, centre - w),
+            c.p(l, centre),
+            c.p(l * 0.375, centre + w),
+            c.p(-l * 0.375, centre + w),
+        ];
+        out.push(if paint {
+            outlined(points, [255, 255, 255, 51], WHITE)
+        } else {
+            outlined(points, ISLAND, WHITE)
+        });
+    };
+    for value in list.split(';').map(str::trim) {
+        match value {
+            "hump" | "dynamic_bump" | "speed_hump" => {
+                out.push(outlined(c.band(-1.85, 1.85, from, to), hump, white_edge));
+                teeth(out, -1.85, 1.85);
+            }
+            "table" | "choked_table" => {
+                out.push(outlined(c.band(-3.0, 3.0, from, to), table, white_edge));
+                teeth(out, -3.0, 3.0);
+            }
+            "painted_table" => out.push(fill(c.band(-3.0, 3.0, from, to), [170, 70, 60, 153])),
+            "bump" | "speed_bump" => {
+                out.push(outlined(
+                    c.band(-0.45, 0.45, from, to),
+                    [40, 40, 40, 230],
+                    [242, 196, 0, 255],
+                ));
+            }
+            "mini_bumps" => {
+                let mut across = from + 0.6;
+                while across < to - 0.3 {
+                    let centre = c.p(0.0, across);
+                    let dome: Vec<Point> = (0..10)
+                        .map(|j| {
+                            let a = f64::from(j) * std::f64::consts::PI / 5.0;
+                            add(centre, [0.35 * a.cos(), 0.35 * a.sin()])
+                        })
+                        .collect();
+                    out.push(fill(dome, [240, 240, 240, 230]));
+                    across += 1.2;
+                }
+            }
+            "rumble_strip" => {
+                for k in 0..6 {
+                    let a = -2.0 + f64::from(k) * 0.8;
+                    out.push(fill(c.band(a, a + 0.15, from, to), [255, 255, 255, 217]));
+                }
+            }
+            "cushion" | "choked_cushion" => {
+                for k in 0..c.with.len() {
+                    let mid = (c.edges[k] + c.edges[k + 1]) / 2.0;
+                    if mid <= from || mid >= to || c.with[k].is_none() {
+                        continue;
+                    }
+                    out.push(outlined(
+                        c.band(-1.5, 1.5, mid - 0.9, mid + 0.9),
+                        table,
+                        [255, 255, 255, 179],
+                    ));
+                }
+                teeth(out, -1.5, 1.5);
+            }
+            "dip" | "double_dip" => {
+                out.push(line(c.band(-2.0, 2.0, from, to), 0.12, 0.4, 0.3, WHITE, true));
+                if value == "double_dip" {
+                    out.push(line(c.band(3.0, 7.0, from, to), 0.12, 0.4, 0.3, WHITE, true));
+                }
+            }
+            "island" => island(out, (from + to) / 2.0, 4.0, 0.8, false),
+            "choked_island" => island(out, (left + right) / 2.0, 4.0, 0.8, false),
+            "painted_island" => island(out, (from + to) / 2.0, 5.0, 0.9, true),
+            "choker" => {
+                if direction.is_none() || from <= left + 0.01 {
+                    build_out(out, 0.0, -1.0);
+                }
+                if direction.is_none() || to >= right - 0.01 {
+                    build_out(out, 0.0, 1.0);
+                }
+            }
+            "chicane" => {
+                build_out(out, -5.0, -1.0);
+                build_out(out, 5.0, 1.0);
+            }
+            "ramp" => {
+                out.push(outlined(c.band(-1.0, 1.0, from, to), table, white_edge));
+                teeth(out, -1.0, 1.0);
+            }
+            "markings" => {
+                for k in 0..3 {
+                    let a = -2.2 + f64::from(k) * 2.0;
+                    out.push(fill(c.band(a, a + 0.4, from, to), WHITE));
+                }
+            }
+            "flexible_delineator" => {
+                let centre = c.p(0.0, (left + right) / 2.0);
+                let post: Vec<Point> = (0..10)
+                    .map(|j| {
+                        let a = f64::from(j) * std::f64::consts::PI / 5.0;
+                        add(centre, [0.2 * a.cos(), 0.2 * a.sin()])
+                    })
+                    .collect();
+                out.push(outlined(post, [255, 216, 77, 255], [34, 34, 34, 255]));
+            }
+            _ => out.push(outlined(
+                c.band(-1.5, 1.5, from, to),
+                [255, 210, 60, 90],
+                [255, 210, 60, 204],
+            )),
+        }
+        if matches!(value, "choked_table" | "choked_island" | "choked_cushion") {
+            build_out(out, 0.0, -1.0);
+            build_out(out, 0.0, 1.0);
+        }
+    }
+}
+
+/// The crossings and traffic calming on a road's nodes: `nodes` are its node ids with their points in the road's
+/// metres, `sections` and `lines` as laid out
+pub fn road_marks(
+    store: &Store,
+    nodes: &[Id],
+    points: &[Point],
+    sections: &[Section],
+    lines: &[SectionLines],
+) -> Vec<Mark> {
+    let mut out = Vec::new();
+    // how far along the road each node is, and where lines are mapped on it
+    let mut s = vec![0.0];
+    for w in points.windows(2) {
+        s.push(s[s.len() - 1] + len(sub(w[1], w[0])));
+    }
+    let total = *s.last().unwrap_or(&0.0);
+    let line_node = |i: usize| {
+        store
+            .node(nodes[i])
+            .is_some_and(|n| matches!(tag(&n.tags, "highway"), Some("give_way" | "stop" | "traffic_signals")))
+    };
+    for (i, &id) in nodes.iter().enumerate() {
+        let Some(node) = store.node(id) else { continue };
+        let calmed = tag(&node.tags, "traffic_calming").is_some();
+        let crossed = crossing_tags(store, id, &node.tags);
+        if !calmed && crossed.is_none() {
+            continue;
+        }
+        // (a node shared by two sections is drawn with the first)
+        let Some((section, laid)) = sections.iter().zip(lines).find(|(sec, _)| sec.from <= i && i <= sec.to) else {
+            continue;
+        };
+        let profile = store.profile(section.way);
+        let keep_left = store.drive_side(section.way) == crate::tags::lanes::DriveSide::Left;
+        let Some(c) = cross(section, laid, points[i], keep_left) else {
+            continue;
+        };
+        let paint = profile.and_then(|p| p.paint.as_ref());
+        if let Some(tags) = &crossed {
+            crossing(&c, tags, paint, &mut out);
+            if let Some(z) = paint.and_then(|p| p.crossing_zigzags) {
+                let mapped = |sign: i64| {
+                    let mut k = i as i64 + sign;
+                    while k >= 0 && (k as usize) < nodes.len() {
+                        let ku = k as usize;
+                        if (s[ku] - s[i]).abs() > 1.5 + 1.7 + 6.0 {
+                            break;
+                        }
+                        if line_node(ku) {
+                            return true;
+                        }
+                        k += sign;
+                    }
+                    false
+                };
+                controlled_area(&c, tags, z, [s[i], total - s[i]], [mapped(-1), mapped(1)], &mut out);
+            }
+        }
+        if calmed {
+            calming(&c, &node.tags, &mut out);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tags(pairs: &[(&str, &str)]) -> Tags {
+        pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+    }
+
+    #[test]
+    fn a_crossing_is_painted_as_tagged() {
+        let list = |t: &[(&str, &str)]| marking_list(&tags(t), None);
+        assert_eq!(list(&[("crossing:markings", "zebra;dots")]), ["zebra", "dots"]);
+        assert_eq!(list(&[("crossing:markings", "yes")]), ["zebra"]);
+        assert!(list(&[("crossing:markings", "no")]).is_empty());
+        assert_eq!(list(&[("crossing", "uncontrolled")]), ["zebra"]);
+        assert_eq!(list(&[("crossing", "traffic_signals")]), ["lines"]);
+        assert_eq!(list(&[("crossing_ref", "tiger")]), ["tiger"]);
+        assert!(list(&[("crossing", "unmarked")]).is_empty());
+        let mut marks = Vec::new();
+        crossing_marks("zebra", 7.0, 3.0, &mut marks);
+        assert_eq!(marks.len(), 7);
+        assert!(marks.iter().all(|(_, k)| *k == Kind::Bar(false)));
+    }
+
+    fn two_way() -> Cross {
+        Cross {
+            at: [0.0, 0.0],
+            dir: [1.0, 0.0],
+            normal: [0.0, -1.0],
+            edges: vec![-3.0, 0.0, 3.0],
+            with: vec![Some(false), Some(true)],
+            kerbs: [-3.0, 3.0],
+            way_forward: true,
+            keep_left: true,
+        }
+    }
+
+    #[test]
+    fn traffic_calming_is_drawn_across_the_lanes_it_covers() {
+        let c = two_way();
+        let count = |t: &[(&str, &str)]| {
+            let mut out = Vec::new();
+            calming(&c, &tags(t), &mut out);
+            out.len()
+        };
+        assert_eq!(count(&[("traffic_calming", "no")]), 0);
+        assert_eq!(count(&[]), 0);
+        let table = count(&[("traffic_calming", "table")]);
+        assert!(table >= 3, "a table and a tooth per lane, got {table}");
+        // a cushion with direction=forward only covers the lane running along the way
+        let one = count(&[("traffic_calming", "hump"), ("direction", "forward")]);
+        let both = count(&[("traffic_calming", "hump")]);
+        assert!(one < both, "{one} < {both}");
+        assert!(count(&[("traffic_calming", "choker")]) >= 2);
+    }
+}
