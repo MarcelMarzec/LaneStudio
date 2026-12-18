@@ -90,6 +90,15 @@ link to the proposal; on a roundabout, its shape too. Each pick changes only its
 | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | `slip`, `ramp`, `onramp`, `offramp`, `traffic_circle`, `raindrop`, `braid`, `weave`, `racket`, `leaf` |
 | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | `roundabout:shape=circle\|oval\|dogbone\|square` |
 
+## Line per lane (proposed)
+
+On a selected stop, give way or signals node on one road, **Line per lane** (marked Proposed) says which lanes of the
+traffic it faces stop at its line: `stop:lanes=yes|no`, `give_way:lanes=yes|no` or
+`traffic_signals:lanes=signal|continuous_green`, lanes from the left, driving
+([draft proposal](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control)).
+On a two-way road the node needs `direction=forward|backward`. The new engine leaves the line off the lanes freed,
+reading the node or the junction node up to 30 m back, with or without `:forward`/`:backward`.
+
 ## Mini-roundabouts and turning heads
 
 - [`highway=mini_roundabout`](https://wiki.openstreetmap.org/wiki/Tag:highway=mini_roundabout): a circular carriageway ([`diameter=*`](https://wiki.openstreetmap.org/wiki/Key:diameter) or from the roads), the white disc, and a give way

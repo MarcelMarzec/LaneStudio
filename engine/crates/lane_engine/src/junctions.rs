@@ -280,15 +280,30 @@ pub fn geometry(store: &Store, junction: &Junction, profile: Option<&Profile>) -
         let offsets: Vec<f64> = (0..lanes).filter_map(|i| shapes[a].offset(Slot::Arriving(i))).collect();
         // (a road of one shared lane has no stop line of its own)
         if offsets.len() == lanes && lanes > 0 && !shapes[a].shared {
-            // driving in, the left end is the first lane's left edge
-            let first = offsets[0];
-            let last = offsets[lanes - 1];
+            // driving in, the left end is the first lane's left edge; lanes a per-lane tag frees of the line
+            // (`stop:lanes=…|no`, `traffic_signals:lanes=…|continuous_green`, proposed) break it
+            let lined = lane_controls(store, &junction.arms[a], lanes).unwrap_or_else(|| vec![true; lanes]);
             let edge = |o: f64, outward: f64| to_ll(add(p, mul(l, o + outward)));
-            let toward = if last > first { 1.0 } else { -1.0 };
-            stop_lines.push((
-                a,
-                [edge(first, -toward * lane_w / 2.0), edge(last, toward * lane_w / 2.0)],
-            ));
+            let toward = if offsets[lanes - 1] > offsets[0] { 1.0 } else { -1.0 };
+            let mut k = 0;
+            while k < lanes {
+                if !lined[k] {
+                    k += 1;
+                    continue;
+                }
+                let start = k;
+                while k + 1 < lanes && lined[k + 1] {
+                    k += 1;
+                }
+                stop_lines.push((
+                    a,
+                    [
+                        edge(offsets[start], -toward * lane_w / 2.0),
+                        edge(offsets[k], toward * lane_w / 2.0),
+                    ],
+                ));
+                k += 1;
+            }
         }
         // each lane into its exit lane; lanes merging into one end side by side across it, in their order, so they
         // never cross
@@ -636,6 +651,52 @@ fn guide(
     out
 }
 
+/// How far back along an approach a node's per-lane line tags are read, in metres
+const CONTROL_REACH_M: f64 = 30.0;
+
+/// Which of an approach's lanes (left to right, driving in) stop at its line, from per-lane tags on its stop, give way
+/// or signals node, or the junction node, up to [`CONTROL_REACH_M`] back (proposed: Proposal:Per-lane or
+/// vehicle-based priority and signal control): `stop:lanes`, `give_way:lanes` (`no` frees a lane) and
+/// `traffic_signals:lanes` (`continuous_green` frees it), each also with `:forward` or `:backward` for the traffic
+/// it counts, and a node's `direction` saying which way it faces. `None` where none is tagged, or counts other lanes.
+pub fn lane_controls(store: &Store, arm: &ArmEnd, lanes: usize) -> Option<Vec<bool>> {
+    // (arriving, traffic runs against the arm's way out)
+    let travel = if arm.forward { "backward" } else { "forward" };
+    let mut walked = 0.0;
+    let mut last: Option<(f64, f64)> = None;
+    for id in &arm.path {
+        let node = store.node(*id)?;
+        let at = (node.lon, node.lat);
+        if let Some(prev) = last {
+            walked += crate::geo::distance_m(prev, at);
+        }
+        if walked > CONTROL_REACH_M {
+            break;
+        }
+        last = Some(at);
+        let tag = |k: &str| node.tags.iter().find(|(key, _)| key == k).map(|(_, v)| v.as_str());
+        if matches!(tag("direction"), Some(d) if (d == "forward" || d == "backward") && d != travel) {
+            continue;
+        }
+        for key in ["stop:lanes", "give_way:lanes", "traffic_signals:lanes"] {
+            let Some(value) = tag(&format!("{key}:{travel}")).or_else(|| tag(key)) else {
+                continue;
+            };
+            let values: Vec<&str> = value.split('|').map(str::trim).collect();
+            if values.len() != lanes {
+                continue;
+            }
+            return Some(
+                values
+                    .iter()
+                    .map(|v| !matches!(*v, "no" | "continuous_green"))
+                    .collect(),
+            );
+        }
+    }
+    None
+}
+
 /// Connectors from one approach whose curves still cross, between different lanes (as a tight corner can make a
 /// curve swing out across its neighbour's), each redrawn as a plain curve: leaving along the approach and arriving
 /// along the exit, its handles a third of the distance between its ends, or straight across where that would fold
@@ -950,6 +1011,63 @@ mod tests {
 
     fn metres(p: (f64, f64)) -> P {
         [p.0 / M, p.1 / M]
+    }
+
+    #[test]
+    fn per_lane_tags_take_the_line_off_the_lanes_they_free() {
+        let line_of = |tags: Vec<(&str, &str)>| {
+            let mut store = crossroads();
+            store.set_node(
+                6,
+                Node {
+                    lon: -20.0 * M,
+                    lat: 0.0,
+                    tags: tags.into_iter().map(|(k, v)| (k.to_owned(), v.to_owned())).collect(),
+                },
+            );
+            store.set_way(
+                10,
+                Way {
+                    nodes: vec![2, 6, 1],
+                    tags: [
+                        ("highway", "primary"),
+                        ("lanes", "3"),
+                        ("lanes:forward", "2"),
+                        ("lanes:backward", "1"),
+                    ]
+                    .into_iter()
+                    .map(|(k, v)| (k.to_owned(), v.to_owned()))
+                    .collect(),
+                },
+            );
+            let regions = Regions::solve(&store);
+            let junction = solve(&store, &regions, &Weights::default()).remove(0);
+            let arm = junction.arms.iter().position(|a| a.way == 10).unwrap();
+            let g = geometry(&store, &junction, None).unwrap();
+            g.stop_lines
+                .iter()
+                .filter(|(a, _)| *a == arm)
+                .map(|(_, [a, b])| length(sub(metres(*b), metres(*a))))
+                .collect::<Vec<f64>>()
+        };
+        let whole = line_of(vec![("highway", "traffic_signals")]);
+        assert_eq!(whole.len(), 1);
+        // (Proposal:Per-lane or vehicle-based priority and signal control)
+        let tags = vec![
+            ("highway", "traffic_signals"),
+            ("direction", "forward"),
+            ("traffic_signals:lanes:forward", "signal|continuous_green"),
+        ];
+        let part = line_of(tags);
+        assert_eq!(part.len(), 1);
+        assert!((part[0] - whole[0] / 2.0).abs() < 0.01, "{part:?} {whole:?}");
+        // facing the other traffic, or counting other lanes, it changes nothing
+        assert_eq!(
+            line_of(vec![("direction", "backward"), ("stop:lanes", "yes|no")]),
+            whole
+        );
+        assert_eq!(line_of(vec![("stop:lanes", "yes|no|no")]), whole);
+        assert!(line_of(vec![("give_way:lanes", "no|no")]).is_empty());
     }
 
     #[test]

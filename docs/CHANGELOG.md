@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r8
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Line per lane (proposed): on a stop, give way or signals node, say which lanes stop at its line (stop:lanes, give_way:lanes, traffic_signals:lanes), marked Proposed with a link to the draft proposal; the new engine leaves the line off the lanes freed, such as a continuous green lane
+
 # 26.12.18r7
 ##### 2026-Dec-18
 

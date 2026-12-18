@@ -935,6 +935,22 @@ en:
       transition: "Moving between the roads either side (transition). Drag the handle to fix the way in place."
       split_ends: Different at each end
       same_ends: Same at both ends
+  lane_control:
+    title: Line per lane
+    lane: "Lane {n}"
+    road: "Put the node on one road to set its lanes."
+    direction: "Set the node's direction (direction=forward or backward) to say which traffic it is for."
+    writes: "Written as {key}, lanes from the left, driving; proposed in"
+    proposal: Proposal:Per-lane or vehicle-based priority and signal control (draft)
+    stop:
+      "on": Stops
+      "off": "No stop"
+    give_way:
+      "on": Gives way
+      "off": "No give way"
+    traffic_signals:
+      "on": Signals
+      "off": Continuous green
   junction_shape:
     title: Junction
     none: None
@@ -1452,6 +1468,7 @@ en:
     priority: Changed which way has priority.
     motorroad: Changed whether the road is a motorroad.
     junction: Changed the road's junction shape.
+    lane_control: Changed which lanes stop at the line.
     placement: Changed where the way is on the road.
     lanes: Changed the number of lanes.
     overtaking: Changed where traffic may overtake.
