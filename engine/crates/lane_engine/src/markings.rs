@@ -17,13 +17,14 @@
 //! paths, cycleways and bridleways at their width (a pavement mapped as its own way, `footway=sidewalk`, in the
 //! pavement's colour, as the road's side tagged `sidewalk:<side>=separate` leaves it to), parking spaces
 //! (`amenity=parking_space`) in the layers of [`crate::values`], and street parking areas (`amenity=parking` with
-//! `parking=street_side|lane|layby|on_kerb|half_on_kerb|shoulder`).
+//! `parking=street_side|lane|layby|on_kerb|half_on_kerb|shoulder`, with today's badge), and kerbs (`barrier=kerb`).
 
 use std::collections::HashMap;
 
 use crate::labels::Label;
 use crate::paint::Stroke;
 use crate::regions::tag;
+use crate::roadside;
 use crate::store::{Id, Store, Tags};
 use crate::tags::lists::split_list;
 use crate::tags::profile::{Dash, Profile};
@@ -236,6 +237,8 @@ const PATH_WIDTHS: [(&str, f64); 6] = [
     ("corridor", 2.0),
 ];
 const SHARED_PATH_M: f64 = 2.5;
+/// A parking badge's blue, as today's
+pub const BADGE: [u8; 4] = [29, 91, 191, 240];
 /// Pavement and cycle colours, as today's layer and the roadside's
 const PAVEMENT: [u8; 4] = [236, 205, 150, 178];
 const CYCLE: [u8; 4] = [45, 170, 95, 178];
@@ -245,6 +248,7 @@ const PATH: [u8; 4] = [200, 180, 150, 150];
 pub fn is_street_feature(tags: &Tags) -> bool {
     tag(tags, "road_marking").is_some()
         || matches!(tag(tags, "amenity"), Some("parking_space" | "parking"))
+        || tag(tags, "barrier") == Some("kerb")
         || tag(tags, "highway").is_some_and(|h| PATH_WIDTHS.iter().any(|(k, _)| *k == h))
 }
 
@@ -313,9 +317,35 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
                 ) =>
         {
             let outline = (plain(0.1, 0.5, [235, 235, 235, 200]), Pattern::Line);
-            return Some(area([90, 96, 106, 200], vec![outline], vec![]));
+            let get = |k: &str| tag(tags, k);
+            let words = roadside::badge(get, roadside::kept_for(get))
+                .map(|text| Label {
+                    text,
+                    background: BADGE,
+                    colour: [255, 255, 255, 255],
+                })
+                .into_iter()
+                .collect();
+            return Some(area([90, 96, 106, 200], vec![outline], words));
         }
         _ => {}
+    }
+    // a kerb mapped as its own way (`barrier=kerb`, wiki: Key:kerb): a grey line, dashed where lowered or flush
+    if tag(tags, "barrier") == Some("kerb") && points.len() >= 2 {
+        let low = matches!(tag(tags, "kerb"), Some("lowered" | "flush" | "no"));
+        let line = plain(0.15, if low { 0.5 } else { 0.0 }, [205, 205, 210, 230]);
+        return Some(Marking {
+            points,
+            area: false,
+            lines: vec![(line, Pattern::Line)],
+            fill: Fill::None,
+            hatch: (0.0, 0.0, 0.0),
+            colour: line.colour,
+            arrows: vec![],
+            words: vec![],
+            detail_only: true,
+            band: 0.0,
+        });
     }
     // a path at its width: a crossing is left to its road's crossing markings (step 5b), an area to iD
     let highway = tag(tags, "highway")?;
@@ -573,5 +603,18 @@ mod tests {
         assert_eq!(odd.words[0].text, "?");
         assert!(f(&[("amenity", "parking"), ("parking", "street_side")], &SQUARE).is_some());
         assert!(f(&[("amenity", "parking"), ("parking", "surface")], &SQUARE).is_none());
+        let paid = f(
+            &[
+                ("amenity", "parking"),
+                ("parking", "lane"),
+                ("fee", "yes"),
+                ("maxstay", "30 minutes"),
+            ],
+            &SQUARE,
+        )
+        .unwrap();
+        assert_eq!(paid.words[0].text, "P · Pay · 30m");
+        let kerb = f(&[("barrier", "kerb"), ("kerb", "lowered")], &LINE).unwrap();
+        assert!(kerb.lines[0].0.dash.gap > 0.0);
     }
 }

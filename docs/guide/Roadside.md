@@ -24,7 +24,10 @@ On the rework branch the new engine draws the roadside too, kerb outwards, at th
 shoulder, cycle lane buffer (striped) and cycle lane (solid line, or the warning line where `advisory`), parking, bus
 bay, cycle track, pavement. A side tagged `separate` draws no pavement on the road; an untagged side of a road that
 usually has one is drawn faintly. A tagged `width` is shared by the lanes once the cycle lanes and parking on the road
-have theirs. The kerb is a thin grey line where something lies beyond it.
+have theirs. The kerb is a thin grey line where something lies beyond it. What keeps a cycle lane apart from the lanes
+(`cycleway:<side>:separation`) is drawn on its line: bollards, flex posts and panels as dots, a kerb or bumps grey,
+planters green, a fence or guard rail a thin grey line. Kerbs mapped as their own ways (`barrier=kerb`) are a grey line,
+dashed where `kerb=lowered|flush|no`.
 
 ## Pavements
 

@@ -245,6 +245,14 @@ pub fn roadside_strokes(
             _ => {}
         }
     }
+    // what keeps a cycle lane or track apart from the lanes (`cycleway:<side>:separation`), on its inner line
+    for (i, strip) in strips.iter().enumerate() {
+        if let Some(sep) = strip.cycle.as_ref().and_then(|c| c.separation.as_deref()) {
+            let first = sep.split(';').next().unwrap_or("").trim();
+            lines[i].extend(separation_stroke(first));
+            break;
+        }
+    }
     // the kerb: after the last strip on the road side of it
     let at = strips.iter().take_while(|s| before_kerb(s)).count();
     if at < strips.len() {
@@ -262,6 +270,23 @@ pub fn roadside_strokes(
         lines[at].extend(kerb_strokes(mark, inward, profile));
     }
     lines
+}
+
+/// What keeps a cycle lane apart from the lanes, drawn on its line as today's layer draws it: posts as dots, a kerb
+/// or bumps as a grey line, planters as green blocks, a fence or guard rail as a thin grey line
+fn separation_stroke(value: &str) -> Option<Stroke> {
+    let (width, mark, gap, colour) = match value {
+        "bollard" | "flex_post" | "vertical_panel" => (0.25, 0.25, 2.0, [240, 240, 240, 235]),
+        "kerb" | "separation_kerb" | "bump" => (0.3, 0.0, 0.0, [200, 200, 196, 235]),
+        "planter" => (0.5, 1.0, 0.6, [90, 150, 70, 235]),
+        "fence" | "guard_rail" => (0.15, 0.0, 0.0, [185, 190, 198, 235]),
+        _ => return None,
+    };
+    Some(Stroke {
+        offset: 0.0,
+        dash: Dash { width, mark, gap },
+        colour,
+    })
 }
 
 /// The lines along a kerb for a parking restriction: the region's paint (two lines where it holds at any time, one at
@@ -653,5 +678,26 @@ mod tests {
         assert_eq!(control_strokes(Control::GiveWay, Profile::for_country("GB")).len(), 2);
         let edge = strokes(Line::Edge, &tags(&[("highway", "trunk")]), ie);
         assert_eq!(edge[0].colour, [0xff, 0xd2, 0x00, 255]);
+    }
+
+    #[test]
+    fn a_cycle_lanes_separation_is_drawn_on_its_line() {
+        let road: Tags = vec![
+            ("highway".to_owned(), "residential".to_owned()),
+            ("cycleway:left".to_owned(), "lane".to_owned()),
+            ("cycleway:left:separation".to_owned(), "bollard".to_owned()),
+            ("sidewalk".to_owned(), "left".to_owned()),
+        ];
+        let r = crate::roadside::roadside(
+            &road,
+            crate::tags::lanes::DriveSide::Left,
+            None,
+            crate::roadside::LaneKinds::default(),
+        );
+        let gb = Profile::for_country("GB");
+        let lines = roadside_strokes(&r.strips[0], None, 1.0, &road, gb);
+        // the cycle lane's line, its bollards as dots, and the kerb beyond the cycle lane
+        assert!(lines[0].iter().any(|s| s.dash.gap == 2.0));
+        assert!(lines[1].iter().any(|s| s.colour == [205, 205, 210, 230]));
     }
 }

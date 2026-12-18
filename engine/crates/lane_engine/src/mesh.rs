@@ -729,6 +729,29 @@ fn mesh_roadside(
                     mesh_bays(parking, inner, outer, side == 1, to_tile, per_radian, mesh);
                 }
             }
+            if zoom >= LANE_LABEL_ZOOM
+                && let Some(text) = strip.parking.as_ref().and_then(|p| p.badge.clone())
+            {
+                let half = |line: &[Point]| {
+                    let length: f64 = line.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+                    back_along(line, false, length / 2.0)
+                };
+                if let (Some(a), Some(b)) = (half(inner), half(outer)) {
+                    let badge = crate::labels::Label {
+                        text,
+                        background: crate::markings::BADGE,
+                        colour: [255, 255, 255, 255],
+                    };
+                    mesh.push_label(
+                        to_tile(&[(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]),
+                        0.0,
+                        0.0,
+                        LANE_LABEL_ZOOM,
+                        6.0,
+                        &badge,
+                    );
+                }
+            }
         }
         for (i, strokes) in shape
             .roadside

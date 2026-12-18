@@ -78,6 +78,7 @@ values draws, in any order (from zoom 18; words from 19):
 | Orange band | Who else is kept out | staff (also `access=private` + `private=employees`), police, veteran, women, men |
 | Dashed outline and ? | A value the wiki doesn't list | anything else |
 
-Street parking areas are drawn grey with a dashed outline.
+Street parking areas are drawn grey with a dashed outline. Parking strips and areas carry today's badge from zoom 19
+(P, then what it is kept for, Pay or Free, the time limit, the zone, Disc).
 
 On the OpenStreetMap wiki: [Street parking](https://wiki.openstreetmap.org/wiki/Street_parking), [Key:parking](https://wiki.openstreetmap.org/wiki/Key:parking).

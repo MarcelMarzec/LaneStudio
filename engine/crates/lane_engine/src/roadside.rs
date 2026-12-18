@@ -158,6 +158,8 @@ pub struct Parking {
     pub markings: bool,
     pub capacity: Option<u32>,
     pub kept_for: Option<Use>,
+    /// its badge on the map: P, then what it is kept for, what it costs, how long you may stay and its zone
+    pub badge: Option<String>,
 }
 
 /// A strip beside the lanes
@@ -452,9 +454,68 @@ fn parking_value<'a>(tags: &'a Tags, side: Side, key: &str) -> Option<&'a str> {
     sided(tags, "parking", side, key, false)
 }
 
+/// A duration as a sign gives it: `2 hours` → `2h`, `30 minutes` → `30m`, `1 day` → `1d`
+fn short_duration(value: &str) -> String {
+    let v = value.trim();
+    let digits = v.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(v.len());
+    let (n, unit) = (&v[..digits], v[digits..].trim().to_ascii_lowercase());
+    const UNITS: [&str; 13] = [
+        "minutes", "minute", "mins", "min", "hours", "hour", "hrs", "hr", "days", "day", "h", "m", "d",
+    ];
+    if n.is_empty() || !UNITS.contains(&unit.as_str()) {
+        return v.to_owned();
+    }
+    let short = match unit.as_bytes()[0] {
+        b'h' => "h",
+        b'd' => "d",
+        _ => "m",
+    };
+    format!("{n}{short}")
+}
+
+/// A parking badge's words (as today's `parkingBadgeText`), or `None` when it would say nothing but P; `get` reads a
+/// key for the side, or a parking area's own
+pub fn badge<'a>(get: impl Fn(&str) -> Option<&'a str>, kept_for: Option<Use>) -> Option<String> {
+    let mut words: Vec<String> = Vec::new();
+    if let Some(u) = kept_for {
+        words.push(
+            match u {
+                Use::Loading => "Loading",
+                Use::Charging => "EV",
+                Use::Disabled => "Disabled",
+                Use::Permit => "Permit",
+            }
+            .to_owned(),
+        );
+    }
+    match get("fee") {
+        Some("yes") => words.push("Pay".to_owned()),
+        Some("no") => words.push("Free".to_owned()),
+        _ => {}
+    }
+    if let Some(m) = get("maxstay").filter(|m| !m.is_empty()) {
+        words.push(short_duration(m));
+    }
+    if let Some(z) = get("zone").filter(|z| !z.is_empty()) {
+        words.push(format!("Zone {z}"));
+    }
+    if get("authentication:disc") == Some("yes") {
+        words.push("Disc".to_owned());
+    }
+    (!words.is_empty()).then(|| {
+        let mut all = vec!["P".to_owned()];
+        all.extend(words);
+        all.join(" · ")
+    })
+}
+
 /// What a side's parking is kept for: loading, charging, disabled drivers or permit holders
 fn parking_use(tags: &Tags, side: Side) -> Option<Use> {
-    let get = |key: &str| parking_value(tags, side, key);
+    kept_for(|key| parking_value(tags, side, key))
+}
+
+/// What parking is kept for, `get` reading its keys (a side's, or a parking area's own)
+pub fn kept_for<'a>(get: impl Fn(&str) -> Option<&'a str>) -> Option<Use> {
     match get("restriction") {
         Some("loading_only") => return Some(Use::Loading),
         Some("charging_only") => return Some(Use::Charging),
@@ -683,6 +744,7 @@ fn strips(tags: &Tags, side: Side, ctx: &Context) -> Vec<Strip> {
         markings: parking_value(tags, side, "markings") != Some("no"),
         capacity,
         kept_for: parking_use(tags, side),
+        badge: badge(|k| parking_value(tags, side, k), parking_use(tags, side)),
     };
     let position: Option<&'static str> = match parking {
         Some("lane") => Some("lane"),

@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r25
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws what keeps a cycle lane apart from the lanes (`cycleway:<side>:separation`: bollards, kerbs, planters, fences), kerbs mapped as their own ways (`barrier=kerb`), and parking badges (P, Pay, the time limit, the zone) on street parking (rework, plan step 5a)
+
 # 26.12.18r24
 ##### 2026-Dec-18
 
