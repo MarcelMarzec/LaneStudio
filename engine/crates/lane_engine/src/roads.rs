@@ -46,6 +46,8 @@ pub struct RoadShape {
     pub trim: (f64, f64),
     /// for each section, the lines painted along each of its lane edges, left kerb first (step 4a, [`crate::paint`])
     pub paint: Vec<Vec<Vec<Stroke>>>,
+    /// for each section, how long its lanes' turn arrows are, and their colour
+    pub arrows: Vec<(f64, [u8; 4])>,
 }
 
 /// Every road with its shape, kept up to date batch by batch
@@ -387,6 +389,13 @@ fn shape(
                 .collect()
         })
         .collect();
+    let arrows = sections
+        .iter()
+        .map(|section| {
+            let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
+            (paint::arrow_length(&tags, profile), paint::arrow_colour(profile))
+        })
+        .collect();
     Some(RoadShape {
         origin,
         points,
@@ -397,6 +406,7 @@ fn shape(
         placement,
         trim,
         paint,
+        arrows,
     })
 }
 

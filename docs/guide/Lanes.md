@@ -148,8 +148,9 @@ measured on the ground. In Great Britain, from the Traffic Signs Manual:
 | Double white lines | 150 mm each, 175 mm apart; the broken one 1 m marks, 5 m gaps | the same |
 | Bus lane line | 250 mm, continuous | the same |
 | Edge line (motorways only) | 200 mm, continuous | the same |
+| Turn arrows (`turn:lanes`, from zoom 18) | 4 m long, in the lane near its end | 6 m long |
 
-Lanes the tags don't count (no `lanes`) get no lines between them unless `lane_markings=yes`. Other regions get plain
+Arrows are drawn as plain symbols, one per value in the lane (`left;through` draws two); `none` draws none. Lanes the tags don't count (no `lanes`) get no lines between them unless `lane_markings=yes`. Other regions get plain
 lines until their profile comes.
 
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Proposal:Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).

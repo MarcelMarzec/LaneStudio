@@ -192,6 +192,22 @@ pub fn strokes(line: Line, tags: &Tags, profile: Option<&Profile>) -> Vec<Stroke
     }
 }
 
+/// How long a lane's turn arrows are on a way, by the profile (4 m with none, as a symbol)
+pub fn arrow_length(tags: &Tags, profile: Option<&Profile>) -> f64 {
+    match profile.and_then(|p| p.paint.as_ref()) {
+        Some(paint) if fast(tags, paint) => paint.arrow_fast,
+        Some(paint) => paint.arrow,
+        None => 4.0,
+    }
+}
+
+/// The arrow colour: the profile's paint, or a light grey with none
+pub fn arrow_colour(profile: Option<&Profile>) -> [u8; 4] {
+    profile
+        .and_then(|p| p.paint.as_ref())
+        .map_or([217, 217, 217, 230], |p| p.colour)
+}
+
 /// Which roads get an edge line by the profile
 pub fn has_edge_line(tags: &Tags, profile: Option<&Profile>) -> bool {
     let Some(paint) = profile.and_then(|p| p.paint.as_ref()) else {

@@ -82,6 +82,9 @@ pub struct Paint {
     pub edge_motorway: Dash,
     /// the roads with an edge line at their kerbs
     pub edge_roads: Vec<String>,
+    /// the length of a lane's turn arrow, and on faster roads, in metres
+    pub arrow: f64,
+    pub arrow_fast: f64,
 }
 
 /// `#rrggbb` as four bytes, opaque
@@ -200,6 +203,8 @@ impl Profile {
                     edge: dash("edge")?,
                     edge_motorway: dash("edge_motorway")?,
                     edge_roads: words("edge_roads"),
+                    arrow: number("paint", "arrow").unwrap_or(4.0),
+                    arrow_fast: number("paint", "arrow_fast").unwrap_or(6.0),
                 })
             }
         };

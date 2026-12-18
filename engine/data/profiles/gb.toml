@@ -59,3 +59,8 @@ bus = "0.25"
 edge = "0.1"
 edge_motorway = "0.2"
 edge_roads = "motorway motorway_link"
+# lane arrows, diagram 1038: 4 m beside diagram 1004 lines (40 mph or less), 6 m beside 1004.1 (chapter 5, section 5,
+# major/minor junctions; the 9 m arrows of 70 mph dual carriageway junctions are not told apart yet). Their shape is
+# drawn as a symbol, not to the diagram's drawing.
+arrow = 4
+arrow_fast = 6

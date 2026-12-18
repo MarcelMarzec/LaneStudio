@@ -413,6 +413,156 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
                 count as f64,
             ]);
         }
+        // arrows on top of the lanes they are painted in
+        if zoom >= ARROW_ZOOM
+            && let Some(&arrows) = shape.arrows.get(s)
+        {
+            mesh_arrows(section, &lines.edges, arrows, &to_tile, mesh);
+        }
+    }
+}
+
+/// How far before a lane's end its turn arrow's tip is, in metres
+const ARROW_TIP_BACK_M: f64 = 2.0;
+/// Turn arrows are drawn from this zoom (the plan: arrows from 18)
+const ARROW_ZOOM: u32 = 18;
+
+/// The triangles of a lane's arrow for one `turn:lanes` value (the wiki's `through`, `left`, `slight_left`,
+/// `sharp_left`, the same to the right, `reverse`, `merge_to_left|right`), `length` metres long, in the lane's frame:
+/// x to its right, y the way it goes, from the middle of the arrow's foot
+pub fn arrow_triangles(value: &str, length: f64) -> Vec<[Point; 3]> {
+    let l = length;
+    let shaft = 0.03 * l;
+    let head = 0.3 * l;
+    let half_head = 0.14 * l;
+    let mut out = vec![];
+    // a bar from a to b, `half` either side
+    let bar = |out: &mut Vec<[Point; 3]>, a: Point, b: Point| {
+        let d = sub(b, a);
+        let n = len(d).max(1e-9);
+        let side = [d[1] / n * shaft, -d[0] / n * shaft];
+        let (a1, a2) = ([a[0] + side[0], a[1] + side[1]], [a[0] - side[0], a[1] - side[1]]);
+        let (b1, b2) = ([b[0] + side[0], b[1] + side[1]], [b[0] - side[0], b[1] - side[1]]);
+        out.push([a1, b1, b2]);
+        out.push([a1, b2, a2]);
+    };
+    // a head whose base is at p, pointing along d
+    let point = |out: &mut Vec<[Point; 3]>, p: Point, d: Point| {
+        let n = len(d).max(1e-9);
+        let (u, side) = ([d[0] / n, d[1] / n], [d[1] / n * half_head, -d[0] / n * half_head]);
+        out.push([
+            [p[0] + side[0], p[1] + side[1]],
+            [p[0] + u[0] * head, p[1] + u[1] * head],
+            [p[0] - side[0], p[1] - side[1]],
+        ]);
+    };
+    let (sign, kind) = match value {
+        v if v.ends_with("left") => (-1.0, v.trim_end_matches("left")),
+        v if v.ends_with("right") => (1.0, v.trim_end_matches("right")),
+        v => (0.0, v),
+    };
+    match (kind, sign) {
+        ("through", _) => {
+            bar(&mut out, [0.0, 0.0], [0.0, l - head]);
+            point(&mut out, [0.0, l - head], [0.0, 1.0]);
+        }
+        ("reverse", _) => {
+            // up, across to the side traffic turns back on, and down (drawn to the left: the side varies by region)
+            let (up, across) = (0.6 * l, 0.25 * l);
+            bar(&mut out, [0.0, 0.0], [0.0, up]);
+            bar(&mut out, [0.0, up], [-across, up]);
+            point(&mut out, [-across, up], [0.0, -1.0]);
+        }
+        ("merge_to_", s) if s != 0.0 => {
+            let tip = [s * 0.3 * l, l - head];
+            bar(&mut out, [0.0, 0.0], tip);
+            point(&mut out, tip, tip);
+        }
+        ("" | "slight_" | "sharp_", s) if s != 0.0 => {
+            let angle: f64 = match kind {
+                "slight_" => 45.0,
+                "sharp_" => 135.0,
+                _ => 90.0,
+            };
+            let a = 0.45 * l;
+            let d = [s * angle.to_radians().sin(), angle.to_radians().cos()];
+            let bend = [d[0] * 0.2 * l, a + d[1] * 0.2 * l];
+            bar(&mut out, [0.0, 0.0], [0.0, a]);
+            bar(&mut out, [0.0, a], bend);
+            point(&mut out, bend, d);
+        }
+        _ => {}
+    }
+    out
+}
+
+/// A point `d` metres back along a line from its end (`from_end`) or from its start, and the way forward there
+fn back_along(line: &[Point], from_end: bool, d: f64) -> Option<Point> {
+    let points: Vec<Point> = if from_end {
+        line.iter().rev().copied().collect()
+    } else {
+        line.to_vec()
+    };
+    let mut left = d;
+    for w in points.windows(2) {
+        let step = len(sub(w[1], w[0]));
+        if step >= left && step > 0.0 {
+            let t = left / step;
+            return Some([w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t]);
+        }
+        left -= step;
+    }
+    None
+}
+
+/// Adds each lane's turn arrows (its `turn:lanes` values) near the end it drives to
+fn mesh_arrows(
+    section: &crate::fit::Section,
+    edges: &[Vec<Point>],
+    (length, colour): (f64, [u8; 4]),
+    to_tile: &dyn Fn(&Point) -> [f64; 2],
+    mesh: &mut TileMesh,
+) {
+    let bits = f32::from_bits(u32::from_le_bytes(colour));
+    let refs = section.refs();
+    for (k, r) in refs.iter().enumerate() {
+        let Some(with) = section.with_road(k) else {
+            continue;
+        };
+        let Some(value) = section.layout.model.lanes[r.direction.index()][r.index].value("turn:lanes") else {
+            continue;
+        };
+        let (Some(left), Some(right)) = (edges.get(k), edges.get(k + 1)) else {
+            continue;
+        };
+        let middle = |d: f64| {
+            let (a, b) = (back_along(left, with, d)?, back_along(right, with, d)?);
+            Some([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0])
+        };
+        let (Some(foot), Some(tip)) = (middle(ARROW_TIP_BACK_M + length), middle(ARROW_TIP_BACK_M)) else {
+            continue;
+        };
+        let along = sub(tip, foot);
+        let n = len(along);
+        if n < 1e-6 {
+            continue;
+        }
+        let forward = [along[0] / n, along[1] / n];
+        let right_hand = [forward[1], -forward[0]];
+        let place = |p: Point| -> Point {
+            [
+                foot[0] + right_hand[0] * p[0] + forward[0] * p[1],
+                foot[1] + right_hand[1] * p[0] + forward[1] * p[1],
+            ]
+        };
+        for v in crate::tags::lists::split_list(value) {
+            for triangle in arrow_triangles(v.trim(), length) {
+                for p in triangle {
+                    let t = to_tile(&place(p));
+                    mesh.fills.extend([t[0] as f32, t[1] as f32, bits, 0.0]);
+                }
+            }
+        }
     }
 }
 
@@ -578,5 +728,86 @@ mod tests {
         // four stop lines and twelve connectors, each at least one segment
         assert!(mesh.lines.len() / PAINT_WORDS >= 16, "{}", mesh.lines.len());
         assert_eq!(mesh.lines.len() % PAINT_WORDS, 0);
+    }
+
+    #[test]
+    fn an_arrow_points_the_way_its_value_turns() {
+        let tip = |value: &str| {
+            let triangles = arrow_triangles(value, 4.0);
+            // the head is the last triangle: its middle point is the tip
+            triangles.last().map(|t| t[1])
+        };
+        let through = tip("through").unwrap();
+        assert!(
+            through[0].abs() < 1e-9 && (through[1] - 4.0).abs() < 1e-9,
+            "{through:?}"
+        );
+        assert!(tip("left").unwrap()[0] < -1.0);
+        assert!(tip("right").unwrap()[0] > 1.0);
+        // slight turns lean forward, sharp ones back
+        assert!(tip("slight_right").unwrap()[1] > tip("right").unwrap()[1]);
+        assert!(tip("sharp_right").unwrap()[1] < tip("right").unwrap()[1]);
+        assert!(tip("merge_to_left").unwrap()[0] < 0.0);
+        assert!(tip("reverse").unwrap()[1] < 2.4);
+        // `none`, empty and unknown values draw nothing
+        for value in ["none", "", "left_or_right?"] {
+            assert!(arrow_triangles(value, 4.0).is_empty(), "{value}");
+        }
+    }
+
+    #[test]
+    fn turn_arrows_are_painted_in_their_lanes_from_zoom_18() {
+        use crate::store::{Node, Way};
+        const M: f64 = 1.0 / 111_195.0;
+        let mut store = Store::new();
+        store.set_node(
+            1,
+            Node {
+                lon: 0.1,
+                lat: 51.5,
+                tags: vec![],
+            },
+        );
+        store.set_node(
+            2,
+            Node {
+                lon: 0.1,
+                lat: 51.5 + 200.0 * M,
+                tags: vec![],
+            },
+        );
+        let tags = [
+            ("highway", "primary"),
+            ("oneway", "yes"),
+            ("lanes", "2"),
+            ("turn:lanes", "left|through;right"),
+        ];
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: tags.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect(),
+            },
+        );
+        let mut roads = Roads::new();
+        let dirty = store.take_dirty();
+        roads.update(&store, &dirty);
+        let id = roads.ids()[0];
+        let shape = roads.shape(id).unwrap();
+        let tile = tile_origin(tile_of(0.1, 51.5));
+        let fills = |zoom| {
+            let mut mesh = TileMesh::default();
+            mesh_road(shape, tile, zoom, &mut mesh);
+            mesh.fills
+        };
+        let (low, high) = (fills(16), fills(18));
+        // left (5 triangles), through (3) and right (5)
+        assert_eq!((high.len() - low.len()) / FILL_WORDS, 13 * 3);
+        // the arrows sit near the far end, north of the middle of the way
+        let (_, y_mid) = mercator(0.1, 51.5 + 100.0 * M);
+        let arrows = &high[low.len()..];
+        for v in arrows.chunks(FILL_WORDS) {
+            assert!(f64::from(v[1]) + tile.1 > y_mid, "{v:?}");
+        }
     }
 }
