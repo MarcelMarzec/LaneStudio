@@ -159,7 +159,7 @@ pub fn sections(store: &Store, road: &Road) -> Vec<Section> {
         let fractions = way_fractions(store, piece.way);
         let along: Vec<f64> = (0..=span)
             .map(|k| {
-                let i = if piece.reversed { piece.from - k } else { piece.from + k };
+                let i = if piece.reversed { piece.to - k } else { piece.from + k };
                 fractions.get(i).copied().unwrap_or(0.0)
             })
             .collect();
@@ -443,20 +443,15 @@ fn smoothstep(u: f64) -> f64 {
 ///
 /// `trim`: how far the lanes stop short of the road's first and last node, where it ends at a junction (until
 /// junctions are drawn, phase 3, so that roads meeting there don't overlap)
-pub fn lay(sections: &[Section], line: &ReferenceLine, nodes: &[Point], trim: (f64, f64)) -> Vec<SectionLines> {
+pub fn lay(
+    sections: &[Section],
+    line: &ReferenceLine,
+    nodes: &[Point],
+    trim: (f64, f64),
+    areas: &[Vec<Point>],
+) -> Vec<SectionLines> {
     let (s_line, s_node) = node_positions(&line.points, nodes);
     let total = *s_line.last().unwrap_or(&0.0);
-    // the edges either side of each join, and which section eases into the other's
-    struct Ease {
-        /// the sections easing: the one at the join, and those after it with as many lanes, up to the ease's length
-        sections: Vec<usize>,
-        /// where the join is along the line, and whether the ease runs on from it (towards the road's end)
-        s_join: f64,
-        onwards: bool,
-        /// how far each edge moves at the join to meet the other section's (an edge with no match its neighbour's)
-        delta: Vec<f64>,
-        length: f64,
-    }
     let mut eases: Vec<Ease> = Vec::new();
     for k in 0..sections.len().saturating_sub(1) {
         let (a, b) = (&sections[k], &sections[k + 1]);
@@ -537,6 +532,28 @@ pub fn lay(sections: &[Section], line: &ReferenceLine, nodes: &[Point], trim: (f
         });
     }
 
+    // the road's outline where mapped carriageway areas hold it, measured along the whole road so sections fitted
+    // to one area meet at their joins
+    let mut raw = vec![];
+    if !areas.is_empty() {
+        for (k, sec) in sections.iter().enumerate().filter(|(_, sec)| !sec.placed) {
+            let mine: Vec<&Ease> = eases.iter().filter(|e| e.sections.contains(&k)).collect();
+            let (s0, s1) = (s_node[sec.from], s_node[sec.to]);
+            // (on one grid along the whole road, so a join between sections is no different from anywhere else)
+            let mut s = (s0 / AREA_STEP_M).ceil() * AREA_STEP_M;
+            while s <= s1 {
+                let offs = offsets_at(sec, &mine, &s_node, s);
+                // (an edge further out than the line's tightest arc would fold round it)
+                let hit = area_hit(&offs, &line.points, &s_line, &line.cusps, s.clamp(0.0, total), areas)
+                    .filter(|&(left, right)| (-left).max(right) < 0.9 * line.tightest);
+                if let Some(hit) = hit {
+                    raw.push((s, hit.0, hit.1));
+                }
+                s += AREA_STEP_M;
+            }
+        }
+    }
+    let fits = smoothed(&raw);
     sections
         .iter()
         .enumerate()
@@ -550,37 +567,8 @@ pub fn lay(sections: &[Section], line: &ReferenceLine, nodes: &[Point], trim: (f
             } else {
                 s1
             };
-            // where each of its nodes is along the line, and how far along its way
-            let f_at = |s: f64| -> f64 {
-                for i in sec.from..sec.to {
-                    let (a, b) = (s_node[i], s_node[i + 1]);
-                    if s <= b + 1e-9 || i + 1 == sec.to {
-                        let (fa, fb) = (sec.along[i - sec.from], sec.along[i + 1 - sec.from]);
-                        return if b - a > 1e-9 {
-                            fa + (fb - fa) * ((s - a) / (b - a)).clamp(0.0, 1.0)
-                        } else {
-                            fb
-                        };
-                    }
-                }
-                *sec.along.last().unwrap_or(&0.0)
-            };
             let mine: Vec<&Ease> = eases.iter().filter(|e| e.sections.contains(&k)).collect();
-            let offsets = |s: f64| -> Vec<f64> {
-                let mut edges = sec.edges_at(f_at(s));
-                for e in &mine {
-                    let from_join = if e.onwards { s - e.s_join } else { e.s_join - s };
-                    let u = if e.length > 1e-9 { from_join / e.length } else { 1.0 };
-                    let keep = 1.0 - smoothstep(u);
-                    if keep <= 0.0 || e.delta.len() != edges.len() {
-                        continue;
-                    }
-                    for (edge, delta) in edges.iter_mut().zip(&e.delta) {
-                        *edge += keep * delta;
-                    }
-                }
-                edges
-            };
+            let offsets = |s: f64| offsets_at(sec, &mine, &s_node, s);
             // where to sample: the line's points within, the ends, and every 2 m where it eases
             let mut samples: Vec<f64> = vec![from, to];
             samples.extend(s_line.iter().copied().filter(|&s| s > from + 1e-6 && s < to - 1e-6));
@@ -591,9 +579,19 @@ pub fn lay(sections: &[Section], line: &ReferenceLine, nodes: &[Point], trim: (f
                     samples.push(if e.onwards { e.s_join + d } else { e.s_join - d });
                 }
             }
+            // and every few metres where a mapped carriageway area may give the road its outline
+            let fitting = !areas.is_empty() && !sec.placed;
+            if fitting {
+                let mut s = (from / AREA_STEP_M).ceil() * AREA_STEP_M;
+                while s < to {
+                    samples.push(s);
+                    s += AREA_STEP_M;
+                }
+            }
             samples.retain(|&s| s >= from - 1e-9 && s <= to + 1e-9);
             samples.sort_by(f64::total_cmp);
             samples.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+            let fitted = |s: f64, offs: Vec<f64>| if fitting { fit_into(&fits, s, offs) } else { offs };
             let count = sec.layout.refs.len() + 1;
             let mut edges: Vec<Vec<Point>> = vec![Vec::with_capacity(samples.len()); count];
             let mut centre = Vec::with_capacity(samples.len());
@@ -603,7 +601,7 @@ pub fn lay(sections: &[Section], line: &ReferenceLine, nodes: &[Point], trim: (f
                 vec![Vec::with_capacity(samples.len()); strips[1].len()],
             ];
             for s in samples {
-                let offs = offsets(s);
+                let offs = fitted(s, offsets(s));
                 for (p, normal) in frames(&line.points, &s_line, &line.cusps, s.clamp(0.0, total)) {
                     centre.push(p);
                     for (e, off) in offs.iter().enumerate() {
@@ -625,10 +623,188 @@ pub fn lay(sections: &[Section], line: &ReferenceLine, nodes: &[Point], trim: (f
             SectionLines {
                 edges,
                 centre,
-                ends: [offsets(s0), offsets(s1)],
+                // (fitted as at the drawn ends, where the junction's mouth meets them)
+                ends: [fitted(from, offsets(s0)), fitted(to, offsets(s1))],
                 sides,
             }
         })
+        .collect()
+}
+
+/// The edges either side of a join, and which section eases into the other's
+struct Ease {
+    /// the sections easing: the one at the join, and those after it with as many lanes, up to the ease's length
+    sections: Vec<usize>,
+    /// where the join is along the line, and whether the ease runs on from it (towards the road's end)
+    s_join: f64,
+    onwards: bool,
+    /// how far each edge moves at the join to meet the other section's (an edge with no match its neighbour's)
+    delta: Vec<f64>,
+    length: f64,
+}
+
+/// A section's lane edge offsets at `s` along the line: its layout's at that point of its way, eased into its
+/// neighbours' at the joins
+fn offsets_at(sec: &Section, mine: &[&Ease], s_node: &[f64], s: f64) -> Vec<f64> {
+    // where `s` is along its way
+    let f_at = |s: f64| -> f64 {
+        for i in sec.from..sec.to {
+            let (a, b) = (s_node[i], s_node[i + 1]);
+            if s <= b + 1e-9 || i + 1 == sec.to {
+                let (fa, fb) = (sec.along[i - sec.from], sec.along[i + 1 - sec.from]);
+                return if b - a > 1e-9 {
+                    fa + (fb - fa) * ((s - a) / (b - a)).clamp(0.0, 1.0)
+                } else {
+                    fb
+                };
+            }
+        }
+        *sec.along.last().unwrap_or(&0.0)
+    };
+    let mut edges = sec.edges_at(f_at(s));
+    for e in mine {
+        let from_join = if e.onwards { s - e.s_join } else { e.s_join - s };
+        let u = if e.length > 1e-9 { from_join / e.length } else { 1.0 };
+        let keep = 1.0 - smoothstep(u);
+        if keep <= 0.0 || e.delta.len() != edges.len() {
+            continue;
+        }
+        for (edge, delta) in edges.iter_mut().zip(&e.delta) {
+            *edge += keep * delta;
+        }
+    }
+    edges
+}
+
+/// Samples along a road where a carriageway area is sampled for its outline (step 5f)
+const AREA_STEP_M: f64 = 4.0;
+/// How far a fit to an area fades out beyond the last place it was measured, and the widest gap it bridges
+const AREA_FADE_M: f64 = 10.0;
+const AREA_GAP_M: f64 = 20.0;
+
+/// Whether a point is inside a ring (even-odd)
+pub fn inside(p: Point, ring: &[Point]) -> bool {
+    let mut odd = false;
+    for w in ring.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
+            odd = !odd;
+        }
+    }
+    odd
+}
+
+/// Where a mapped carriageway area (`area:highway=<road>`, wiki: Key:area:highway) holds the road at a point, its
+/// outline straight across: the nearest edge to the left and to the right, in the lanes' offsets. It counts only inside
+/// the area, where the area is between 0.6 and 2.5 times the lanes' width and its middle no further off than half of it
+/// (else it is a junction, a plaza or another road's area).
+fn area_hit(
+    offs: &[f64],
+    line: &[Point],
+    s_line: &[f64],
+    cusps: &[usize],
+    s: f64,
+    areas: &[Vec<Point>],
+) -> Option<(f64, f64)> {
+    let (&first, &last) = (offs.first()?, offs.last()?);
+    let band = last - first;
+    let &(p, normal) = frames(line, s_line, cusps, s).first()?;
+    let ring = areas.iter().find(|ring| inside(p, ring))?;
+    let (mut left, mut right) = (f64::NEG_INFINITY, f64::INFINITY);
+    for w in ring.windows(2) {
+        let (a, e) = (w[0], sub(w[1], w[0]));
+        let denom = normal[0] * e[1] - normal[1] * e[0];
+        if denom.abs() < 1e-9 {
+            continue;
+        }
+        let d = sub(a, p);
+        let t = (d[0] * e[1] - d[1] * e[0]) / denom;
+        let u = (d[0] * normal[1] - d[1] * normal[0]) / denom;
+        if !(0.0..=1.0).contains(&u) {
+            continue;
+        }
+        if t >= 0.0 {
+            right = right.min(t);
+        } else {
+            left = left.max(t);
+        }
+    }
+    let width = right - left;
+    if !width.is_finite() || band <= 0.0 || width < band * 0.6 || width > band * 2.5 {
+        return None;
+    }
+    if ((left + right) / 2.0 - (first + last) / 2.0).abs() > (band / 2.0).max(1.5) {
+        return None;
+    }
+    Some((left, right))
+}
+
+/// Measured outlines smoothed so the area's corners don't kink the lanes: a running median of five drops a corner's
+/// spike, then a running mean of five eases what is left (each over the measures next to it, a gap ending the run)
+fn smoothed(raw: &[(f64, f64, f64)]) -> Vec<(f64, f64, f64)> {
+    let window = |v: &[(f64, f64, f64)], i: usize| -> std::ops::Range<usize> {
+        let (mut a, mut b) = (i, i + 1);
+        while a > 0 && i - a < 2 && v[a].0 - v[a - 1].0 <= AREA_GAP_M {
+            a -= 1;
+        }
+        while b < v.len() && b - i < 3 && v[b].0 - v[b - 1].0 <= AREA_GAP_M {
+            b += 1;
+        }
+        a..b
+    };
+    let median = |mut v: Vec<f64>| -> f64 {
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    let mean = |v: Vec<f64>| -> f64 { v.iter().sum::<f64>() / v.len() as f64 };
+    let pass = |v: &[(f64, f64, f64)], f: &dyn Fn(Vec<f64>) -> f64| -> Vec<(f64, f64, f64)> {
+        (0..v.len())
+            .map(|i| {
+                let w = &v[window(v, i)];
+                (
+                    v[i].0,
+                    f(w.iter().map(|x| x.1).collect()),
+                    f(w.iter().map(|x| x.2).collect()),
+                )
+            })
+            .collect()
+    };
+    pass(&pass(raw, &median), &mean)
+}
+
+/// The lanes' offsets at `s` spread to the area's outline there: the outer edges on it, the lanes sharing its width
+/// as they share the tagged one; fading out beyond where the area was measured
+fn fit_into(fits: &[(f64, f64, f64)], s: f64, offs: Vec<f64>) -> Vec<f64> {
+    let (Some(&first), Some(&last)) = (offs.first(), offs.last()) else {
+        return offs;
+    };
+    if fits.is_empty() || last - first <= 0.0 {
+        return offs;
+    }
+    let after = fits.partition_point(|f| f.0 < s);
+    let (left, right, weight) = match (after.checked_sub(1).map(|i| fits[i]), fits.get(after).copied()) {
+        (Some(a), Some(b)) if b.0 - a.0 <= AREA_GAP_M => {
+            let t = if b.0 - a.0 > 1e-9 { (s - a.0) / (b.0 - a.0) } else { 0.0 };
+            (a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t, 1.0)
+        }
+        (a, b) => {
+            // the nearer measured end, fading out over a few metres
+            let near = [a, b]
+                .into_iter()
+                .flatten()
+                .min_by(|x, y| (x.0 - s).abs().total_cmp(&(y.0 - s).abs()));
+            let Some(n) = near else {
+                return offs;
+            };
+            (n.1, n.2, 1.0 - smoothstep((n.0 - s).abs() / AREA_FADE_M))
+        }
+    };
+    if weight <= 0.0 {
+        return offs;
+    }
+    let scale = (right - left) / (last - first);
+    offs.iter()
+        .map(|o| o + weight * (left + (o - first) * scale - o))
         .collect()
 }
 

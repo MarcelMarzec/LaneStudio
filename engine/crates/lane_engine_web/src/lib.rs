@@ -551,6 +551,25 @@ impl Engine {
         .to_string()
     }
 
+    /// A way's carriageway outline as the lane layer lays it (plan step 5f, Trace road area), as JSON: one ring of
+    /// `[lon, lat]` per stretch of the way between junctions, closed; `[]` for a way with no lanes drawn
+    #[wasm_bindgen(js_name = wayOutline)]
+    pub fn way_outline(&self, way: f64) -> String {
+        let way = way as Id;
+        let mut rings = vec![];
+        for id in self.roads.ids() {
+            let Some(shape) = self.roads.shape(id) else { continue };
+            for ring in shape.outline(way) {
+                rings.push(Json::Arr(
+                    ring.into_iter()
+                        .map(|(lon, lat)| Json::Arr(vec![Json::Num(lon), Json::Num(lat)]))
+                        .collect(),
+                ));
+            }
+        }
+        Json::Arr(rings).to_string()
+    }
+
     /// Where the fit moved a way off its carriageway's middle to line its lanes up with the roads either side, and a
     /// `placement` tag puts the way line there (plan step 3f, Suggest placement), as JSON: `[{way, key, value}]`, for
     /// ways with no placement of their own; a suggestion to check against the imagery, never written by itself

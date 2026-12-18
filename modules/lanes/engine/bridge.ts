@@ -115,6 +115,22 @@ export function laneEngineWayEdges(way: string): Promise<WayEdges | null> {
     });
 }
 
+type OutlineAnswer = (rings: [number, number][][]) => void;
+const askedOutline = new Map<number, OutlineAnswer>();
+
+/**
+ * A way's carriageway outline as the lane layer lays it (plan step 5f, Trace road area): a closed ring of `[lon, lat]`
+ * per stretch between junctions, round its outer lane edges (none without the engine, or for a way with no lanes)
+ */
+export function laneEngineWayOutline(way: string): Promise<[number, number][][]> {
+    if (!connection) return Promise.resolve([]);
+    const id = ++askedId;
+    connection.send({ kind: 'outline', id, way: Number(way.slice(1)) });
+    return new Promise(resolve => {
+        askedOutline.set(id, resolve);
+    });
+}
+
 type RulesAnswer = (rules: RegionRules | null) => void;
 const askedRules = new Map<number, RulesAnswer>();
 
@@ -299,6 +315,9 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'road') {
             askedRoad.get(reply.id)?.(reply.ways.map(w => ({ way: `w${w.way}`, reversed: w.reversed })));
             askedRoad.delete(reply.id);
+        } else if (reply.kind === 'outline') {
+            askedOutline.get(reply.id)?.(reply.rings);
+            askedOutline.delete(reply.id);
         } else if (reply.kind === 'edges') {
             askedEdges.get(reply.id)?.(reply.edges);
             askedEdges.delete(reply.id);

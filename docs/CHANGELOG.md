@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r32
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine fits a road's lanes to its mapped carriageway area (`area:highway=primary` and so on): the outer lanes run along the area's edge and the lanes between share its width (rework, plan step 5f)
+* It draws mapped road areas: carriageways, pavements, islands and verges under the roads; hatching, bus areas, hard shoulders and zebra crossings painted over them
+* It draws bridges with parapets, tunnels and covered roads shaded with dashed walls, cuttings and embankments with slope ticks on their tagged side, and fords as water
+* **Trace road area** in Along the road adds the road's carriageway as drawn as an `area:highway` area, to check against the imagery
+* Fixed: where a road ran against one of its ways, the new engine read that way's widths along it from the wrong end
+
 # 26.12.18r31
 ##### 2026-Dec-18
 

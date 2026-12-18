@@ -25,6 +25,7 @@ export type EngineRequest =
     /** the ways of the roads, junction to junction, that a way is on */
     | { kind: 'road'; id: number; way: number }
     | { kind: 'edges'; id: number; way: number }
+    | { kind: 'outline'; id: number; way: number }
     /** the junction a node is in, for the lane connector's nodes, rings and connections */
     | { kind: 'junction'; id: number; node: number }
     /** a country's region profile as read, for the Region rules section (plan step 4c) */
@@ -178,6 +179,7 @@ export type EngineReply =
     /** `reversed`: the way runs the other way from the one asked about */
     | { kind: 'road'; id: number; ways: { way: number; reversed: boolean }[] }
     | { kind: 'edges'; id: number; edges: WayEdges | null }
+    | { kind: 'outline'; id: number; rings: [number, number][][] }
     | { kind: 'rules'; id: number; rules: RegionRules }
     | { kind: 'error'; seq?: number; message: string };
 

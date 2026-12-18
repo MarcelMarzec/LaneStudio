@@ -3,7 +3,8 @@ import { modeSelect } from '../../modes/select';
 import type { WayId } from '../../osm';
 import type { osmWay } from '../../osm/way';
 import { actionLanesAlongRoad, lanesAlongRoadChanges } from '../actions/copy_lanes';
-import { laneEngineRoadOf } from '../engine/bridge';
+import { actionTraceRoadArea } from '../actions/trace_road_area';
+import { laneEngineRoadOf, laneEngineWayOutline } from '../engine/bridge';
 import { laneEngineCanvasStats } from '../engine/canvas';
 import { fieldNote } from './lane_fields';
 import { roadSection } from './road_sections';
@@ -11,7 +12,8 @@ import { roadSection } from './road_sections';
 /**
  * Along the road (rework, plan step 3f, corridor editing): the road the selected way is on, from junction to junction,
  * as the new engine chains it: select it in one click, or set the selected way's lanes along all its ways at once
- * (turn and destination lanes stay with each way). Shown while the engine draws lanes and the road has more than one way.
+ * (turn and destination lanes stay with each way); and Trace road area (step 5f): the way's carriageway as the engine
+ * lays it, added as an `area:highway` area to check against the imagery. Shown while the engine draws the way's lanes.
  */
 export function uiSectionCorridor(context: iD.Context) {
     let road: { way: string; reversed: boolean }[] = [];
@@ -48,16 +50,23 @@ export function uiSectionCorridor(context: iD.Context) {
     const section = roadSection(context, {
         id: 'lanes-corridor',
         label: () => t('_lanes.corridor.title'),
-        shows: way => running() && roadFor === way.id && road.length > 1,
+        shows: way => running() && roadFor === way.id && road.length > 0,
         always: way => {
             if (way?.id !== roadFor) fetch(way?.id);
         },
         render: (selection, way: osmWay) => {
             const box = selection.append('div').attr('class', 'lanes-editor lanes-corridor');
+            const buttons = box.append('div').attr('class', 'lane-buttons');
+            buttons.append('button')
+                .attr('type', 'button')
+                .attr('class', 'button-secondary')
+                .attr('title', t('_lanes.corridor.trace_tip'))
+                .text(t('_lanes.corridor.trace'))
+                .on('click', () => traceArea(way));
+            if (road.length < 2) return;
             const others = road.map(r => ({ id: r.way as WayId, sameOrientation: !r.reversed }));
             const { changed, refused } = lanesAlongRoadChanges(context.graph(), way.id, others);
             fieldNote(box, t('_lanes.corridor.summary', { n: road.length }));
-            const buttons = box.append('div').attr('class', 'lane-buttons');
             buttons.append('button')
                 .attr('type', 'button')
                 .attr('class', 'button-secondary')
@@ -74,6 +83,18 @@ export function uiSectionCorridor(context: iD.Context) {
             if (refused.length) fieldNote(box, t('_lanes.corridor.refused', { n: refused.length }), 'lanes-suggestion');
         }
     });
+    /** Adds the way's carriageway as an area:highway area and selects it, for the mapper to check */
+    function traceArea(way: osmWay) {
+        const highway = way.tags.highway;
+        if (!highway) return;
+        laneEngineWayOutline(way.id).then(rings => {
+            if (!rings.length || context.graph().hasEntity(way.id) !== way) return;
+            const { action, wayIDs } = actionTraceRoadArea(rings, highway);
+            context.perform(action, t('_lanes.annotation.trace_road_area'));
+            context.enter(modeSelect(context, wayIDs));
+        });
+    }
+
     context.history().on('change.lanes-corridor', () => fetch(roadFor ?? undefined));
     return section;
 }

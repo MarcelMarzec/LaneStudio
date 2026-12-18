@@ -124,10 +124,14 @@ reading the node or the junction node up to 30 m back, with or without `:forward
 
 ## Along the road
 
-Shown while the new engine draws lanes (`#engine=lanes`), on a road drawn as more than one way between junctions:
-**Select the whole road** selects every way from junction to junction, and **Same lanes along the road** sets the
-selected way's lanes on all of them as one undo (lane counts and lane tags, turned to each way's direction; turn
-arrows and destinations stay with each way). A one-way way on a two-way road, or the other way about, is left as it is.
+Shown while the new engine draws the selected road's lanes (`#engine=lanes`):
+
+- **Trace road area** adds the road's carriageway as drawn, round its outer lanes between the junctions, as an
+  [`area:highway`](https://wiki.openstreetmap.org/wiki/Key:area:highway) area with the road's own type, and selects it: check it against the imagery before saving.
+- On a road drawn as more than one way between junctions, **Select the whole road** selects every way from junction
+  to junction, and **Same lanes along the road** sets the selected way's lanes on all of them as one undo (lane
+  counts and lane tags, turned to each way's direction; turn arrows and destinations stay with each way). A one-way
+  way on a two-way road, or the other way about, is left as it is.
 
 ## Look ahead
 

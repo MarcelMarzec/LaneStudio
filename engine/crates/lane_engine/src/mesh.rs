@@ -14,6 +14,7 @@
 use std::collections::{HashMap, HashSet};
 use std::f64::consts::PI;
 
+use crate::fit::SectionLines;
 use crate::geo::EARTH_RADIUS_M;
 use crate::junctions::{self, Control, Geometry};
 use crate::markings::{Fill, Marking, MarkingTiles, Pattern};
@@ -171,6 +172,11 @@ impl LaneTiles {
         let zoom = TIER_ZOOMS[tier.min(TIER_ZOOMS.len() - 1)];
         let (ox, oy) = tile_origin(key);
         let mut mesh = TileMesh::default();
+        let filed = markings.in_tile(key);
+        // mapped road areas, pavements and islands under the roads
+        for m in filed.iter().filter(|m| m.under) {
+            mesh_marking(m, (ox, oy), zoom, &mut mesh);
+        }
         for g in junctions.in_tile(key) {
             mesh_junction(g, (ox, oy), zoom, &mut mesh);
         }
@@ -180,7 +186,7 @@ impl LaneTiles {
             }
         }
         // mapped markings on top of the lanes
-        for m in markings.in_tile(key) {
+        for m in filed.iter().filter(|m| !m.under) {
             mesh_marking(m, (ox, oy), zoom, &mut mesh);
         }
         // signs off the roads, where they stand
@@ -364,6 +370,115 @@ fn push_stroke(
             along += len(sub(*p, m));
         }
         previous = Some((*p, here));
+    }
+}
+
+/// A section's outer lines, left and right looking along the road: its roadside's outermost, else its lane edges
+fn outer_lines(lines: &SectionLines) -> Option<(&[Point], &[Point])> {
+    let left = lines.sides[0].last().or_else(|| lines.edges.first())?;
+    let right = lines.sides[1].last().or_else(|| lines.edges.last())?;
+    Some((left, right))
+}
+
+const PARAPET: [u8; 4] = [168, 168, 172, 240];
+const TUNNEL: [u8; 4] = [16, 18, 22, 150];
+const WALL: [u8; 4] = [150, 150, 155, 220];
+const SLOPE: [u8; 4] = [150, 128, 96, 210];
+const FORD: [u8; 4] = [70, 150, 230, 120];
+
+/// A structure along a section (plan step 5f): parapets outside a bridge's edges, a tunnel's shade and dashed walls,
+/// a slope's ticks on its sides, a ford's water across
+fn mesh_structure(
+    structure: crate::structures::Structure,
+    lines: &SectionLines,
+    tolerance: f64,
+    to_tile: &dyn Fn(&Point) -> [f64; 2],
+    per_radian: f64,
+    mesh: &mut TileMesh,
+) {
+    use crate::structures::Structure;
+    let Some((left, right)) = outer_lines(lines) else {
+        return;
+    };
+    let stroke = |width: f64, mark: f64, gap: f64, colour: [u8; 4]| Stroke {
+        offset: 0.0,
+        dash: Dash { width, mark, gap },
+        colour,
+    };
+    let fill = |mesh: &mut TileMesh, colour: [u8; 4]| {
+        let bits = f32::from_bits(u32::from_le_bytes(colour));
+        let l: Vec<[f64; 2]> = simplify(left, tolerance).iter().map(to_tile).collect();
+        let r: Vec<[f64; 2]> = simplify(right, tolerance).iter().map(to_tile).collect();
+        for triangle in strip_triangles(&l, &r) {
+            for p in triangle {
+                mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
+            }
+        }
+    };
+    // a line just outside each edge (left outward is to the line's left)
+    let outside = |mesh: &mut TileMesh, d: f64, s: &Stroke| {
+        push_stroke(
+            mesh,
+            &simplify(&offset_line(left, -d), tolerance),
+            to_tile,
+            s,
+            per_radian,
+        );
+        push_stroke(
+            mesh,
+            &simplify(&offset_line(right, d), tolerance),
+            to_tile,
+            s,
+            per_radian,
+        );
+    };
+    // ticks down a slope, every 2.5 m, outward from an edge: an embankment's fall from the road, long and short in
+    // turn; a cutting's rise away from it, starting a metre out
+    let ticks = |mesh: &mut TileMesh, line: &[Point], outward: f64, embankment: bool| {
+        let s = stroke(0.15, 0.0, 0.0, SLOPE);
+        let mut next = 0.0;
+        let mut along = 0.0;
+        let mut count = 0;
+        for w in line.windows(2) {
+            let d = sub(w[1], w[0]);
+            let l = len(d);
+            if l < 1e-9 {
+                continue;
+            }
+            let (u, n) = ([d[0] / l, d[1] / l], [d[1] / l * outward, -d[0] / l * outward]);
+            while next <= along + l {
+                let t = next - along;
+                let (from, to) = match (embankment, count % 2) {
+                    (true, 0) => (0.0, 2.0),
+                    (true, _) => (0.0, 1.0),
+                    _ => (1.0, 3.0),
+                };
+                count += 1;
+                let at = [w[0][0] + u[0] * t, w[0][1] + u[1] * t];
+                let p = [at[0] + n[0] * from, at[1] + n[1] * from];
+                let q = [at[0] + n[0] * to, at[1] + n[1] * to];
+                push_stroke(mesh, &[p, q], to_tile, &s, per_radian);
+                next += 2.5;
+            }
+            along += l;
+        }
+    };
+    match structure {
+        Structure::Bridge => outside(mesh, 0.25, &stroke(0.35, 0.0, 0.0, PARAPET)),
+        Structure::Tunnel | Structure::Covered => {
+            fill(mesh, TUNNEL);
+            outside(mesh, 0.15, &stroke(0.3, 1.0, 1.0, WALL));
+        }
+        Structure::Cutting { left: l, right: r } | Structure::Embankment { left: l, right: r } => {
+            let embankment = matches!(structure, Structure::Embankment { .. });
+            if l {
+                ticks(mesh, left, -1.0, embankment);
+            }
+            if r {
+                ticks(mesh, right, 1.0, embankment);
+            }
+        }
+        Structure::Ford => fill(mesh, FORD),
     }
 }
 
@@ -593,6 +708,14 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
                 let (t, u) = (to_tile(&at), to_tile(&ahead));
                 let angle = (u[1] - t[1]).atan2(u[0] - t[0]);
                 mesh.push_label(t, angle, 0.0, LANE_LABEL_ZOOM, 10.0, label);
+            }
+        }
+    }
+    // bridges, tunnels, slopes and fords, over the lanes
+    if zoom >= MARKING_DETAIL_ZOOM - 2 {
+        for (s, lines) in shape.lanes.iter().enumerate() {
+            for structure in shape.structures.get(s).into_iter().flatten() {
+                mesh_structure(*structure, lines, tolerance, &to_tile, per_radian, mesh);
             }
         }
     }
@@ -1344,7 +1467,7 @@ fn strip_triangles(left: &[[f64; 2]], right: &[[f64; 2]]) -> Vec<[[f64; 2]; 3]> 
 }
 
 /// A line with the points it can do without, keeping it within `tolerance` of where it was (Douglas and Peucker)
-fn simplify(line: &[Point], tolerance: f64) -> Vec<Point> {
+pub fn simplify(line: &[Point], tolerance: f64) -> Vec<Point> {
     if line.len() < 3 {
         return line.to_vec();
     }

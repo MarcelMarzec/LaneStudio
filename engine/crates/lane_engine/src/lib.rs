@@ -34,6 +34,7 @@ pub mod roads;
 pub mod roadside;
 pub mod signs;
 pub mod store;
+pub mod structures;
 pub mod tags;
 pub mod tiles;
 pub mod values;

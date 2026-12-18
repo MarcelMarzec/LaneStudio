@@ -57,7 +57,8 @@ describe('the engine\'s lane fit', () => {
         }
         const summary = `${JSON.stringify({ units, failed })}\n${examples.slice(0, 20).join('\n')}`;
         expect(units[1], summary).toBeGreaterThan(20000);
-        expect(failed[1], summary).toBeLessThanOrEqual(62);
+        // (62 until a reversed way's part of a road was read along it the right way, v26.12.18r32)
+        expect(failed[1], summary).toBeLessThanOrEqual(57);
         expect(failed[2], summary).toBeLessThanOrEqual(6);
         expect(failed[3], summary).toBeLessThanOrEqual(80);
         expect(units[11], summary).toBeGreaterThan(300);
@@ -69,8 +70,9 @@ describe('the engine\'s lane fit', () => {
         // the world default's 3 m lanes until their countries' profiles give their own; 2244 with Ireland's, r19)
         expect(failed[6], summary).toBeLessThanOrEqual(2244);
         // (657 since Germany's 3.75 m motorway lanes, v26.12.18r20; 671 since a `width` is shared with the cycle lanes
-        // and parking on the road, as today's layout shares it, v26.12.18r23)
-        expect(failed[7], summary).toBeLessThanOrEqual(671);
+        // and parking on the road, as today's layout shares it, v26.12.18r23; 673 since roads are fitted to their mapped
+        // carriageway areas, v26.12.18r32: two stop lines in Berlin reach past fitted lanes)
+        expect(failed[7], summary).toBeLessThanOrEqual(673);
         expect(failed[8], summary).toBeLessThanOrEqual(231);
         expect(failed[9], summary).toBeLessThanOrEqual(321);
         expect(failed[12], summary).toBe(0);

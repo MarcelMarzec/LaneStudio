@@ -129,6 +129,10 @@ scope.onmessage = event => {
             scope.postMessage({ kind: 'edges', id: request.id, edges: JSON.parse(engine.wayEdges(request.way)) });
             return;
         }
+        if (request.kind === 'outline') {
+            scope.postMessage({ kind: 'outline', id: request.id, rings: JSON.parse(engine.wayOutline(request.way)) });
+            return;
+        }
         if (request.kind === 'road') {
             scope.postMessage({ kind: 'road', id: request.id, ways: JSON.parse(engine.roadOf(request.way)) });
             return;

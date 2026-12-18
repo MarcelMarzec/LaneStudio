@@ -1204,6 +1204,8 @@ en:
     same_tip: "Sets these lanes on every way of the road, as one undo. Turn arrows and destinations stay with each way."
     all_same: Every way of the road already has these lanes.
     refused: "{n} ways are one-way where this one is two-way (or the other way about), so they are left as they are."
+    trace: Trace road area
+    trace_tip: "Adds the road's carriageway as drawn (area:highway) round its outer lanes, between the junctions. Check it against the imagery before saving."
   junction_panel:
     title: Lane connections
     summary: "{roads} roads meet here, with {links} lane connections, as the new engine works them out."
@@ -1608,6 +1610,7 @@ en:
     no_u_turns: Banned U-turns at a junction.
     remove_all_junction: Removed every lane connection and turn restriction at a junction.
     lanes_along_road: Set lanes along a road.
+    trace_road_area: Traced a road area.
     add_lane: Added a lane.
     remove_lane: Removed a lane.
     move_lane: Changed a lane's direction.

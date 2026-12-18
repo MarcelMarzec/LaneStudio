@@ -72,6 +72,8 @@ pub struct Marking {
     pub detail_only: bool,
     /// a path's width: filled in `colour` that wide along its way
     pub band: f64,
+    /// drawn under the roads (a road area, a pavement, an island), not painted over them
+    pub under: bool,
 }
 
 /// A colour from `colour=*`: a few names and `#rrggbb`; white is the region's paint
@@ -147,6 +149,7 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
                 words: vec![],
                 detail_only: false,
                 band: 0.0,
+                under: false,
             });
         }
         _ => return None,
@@ -223,6 +226,7 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         words: vec![],
         detail_only: false,
         band: 0.0,
+        under: false,
     })
 }
 
@@ -251,6 +255,105 @@ pub fn is_street_feature(tags: &Tags) -> bool {
         || tag(tags, "barrier") == Some("kerb")
         || (tag(tags, "man_made") == Some("gantry") && tag(tags, "area") != Some("yes"))
         || tag(tags, "highway").is_some_and(|h| PATH_WIDTHS.iter().any(|(k, _)| *k == h))
+        || area_kind(tags).is_some()
+}
+
+/// What a mapped road area is (wiki: Key:area:highway, a closed way beside the routable line): the road's
+/// carriageway (`area:highway=<the road's highway>`, a junction, a turning circle), a pavement or other path area, a
+/// cycleway, a traffic island, a verge, or painted over the road: hatching (`emergency`, `prohibited`; read, never
+/// written: the wiki says `road_marking=restriction`), a bus or taxi area, a hard shoulder, a crossing
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AreaKind {
+    Carriageway,
+    Pavement,
+    Cycleway,
+    Island,
+    Verge,
+    Hatched,
+    Bus,
+    Shoulder,
+    Crossing,
+    CycleCrossing,
+}
+
+pub fn area_kind(tags: &Tags) -> Option<AreaKind> {
+    let value = tag(tags, "area:highway");
+    let area = tag(tags, "area") == Some("yes");
+    if matches!(value, Some("traffic_island" | "island"))
+        || tag(tags, "highway") == Some("traffic_island")
+        || (tag(tags, "traffic_calming") == Some("island") && area)
+    {
+        return Some(AreaKind::Island);
+    }
+    if let Some(value) = value {
+        return Some(match value {
+            "footway" if tag(tags, "footway") == Some("crossing") => AreaKind::Crossing,
+            "cycleway" if tag(tags, "cycleway") == Some("crossing") => AreaKind::CycleCrossing,
+            "footway" | "pedestrian" | "path" | "steps" | "bridleway" | "corridor" => AreaKind::Pavement,
+            "cycleway" => AreaKind::Cycleway,
+            "emergency" | "prohibited" => AreaKind::Hatched,
+            "bus" | "bus_stop" | "taxi_stop" => AreaKind::Bus,
+            "shoulder" => AreaKind::Shoulder,
+            "verge" | "grass" => AreaKind::Verge,
+            _ => AreaKind::Carriageway,
+        });
+    }
+    let highway = tag(tags, "highway")?;
+    if !area {
+        return None;
+    }
+    if crate::network::LANE_ROAD_HIGHWAYS.contains(&highway) {
+        Some(AreaKind::Carriageway)
+    } else if matches!(highway, "pedestrian" | "footway" | "path") {
+        Some(AreaKind::Pavement)
+    } else {
+        None
+    }
+}
+
+/// A road area's drawing: filled under the roads, or painted over them
+fn road_area(kind: AreaKind, points: Vec<(f64, f64)>, profile: Option<&Profile>) -> Marking {
+    let white = profile
+        .and_then(|p| p.paint.as_ref())
+        .map_or([235, 235, 235, 235], |p| p.colour);
+    let hatch = profile
+        .and_then(|p| p.paint.as_ref())
+        .map_or((0.2, 3.0, 45.0), |p| (p.hatch.width, p.hatch_spacing, p.hatch_angle));
+    let (fill, colour, hatch, under) = match kind {
+        AreaKind::Carriageway => (Fill::Solid, ROAD_AREA, (0.0, 0.0, 0.0), true),
+        AreaKind::Pavement => (Fill::Solid, PAVEMENT, (0.0, 0.0, 0.0), true),
+        AreaKind::Cycleway => (Fill::Solid, CYCLE, (0.0, 0.0, 0.0), true),
+        AreaKind::Island => (Fill::Solid, ISLAND, (0.0, 0.0, 0.0), true),
+        AreaKind::Verge => (Fill::Solid, VERGE, (0.0, 0.0, 0.0), true),
+        AreaKind::Hatched => (Fill::Stripes, white, hatch, false),
+        AreaKind::Bus => (Fill::Solid, BUS_AREA, (0.0, 0.0, 0.0), false),
+        AreaKind::Shoulder => (Fill::Solid, SHOULDER, (0.0, 0.0, 0.0), false),
+        // zebra bars, half a metre wide and apart, across the way people walk (the area's long side)
+        AreaKind::Crossing => (Fill::Stripes, white, (0.5, 1.0, 90.0), false),
+        AreaKind::CycleCrossing => (Fill::Solid, CYCLE, (0.0, 0.0, 0.0), false),
+    };
+    let edge = Stroke {
+        offset: 0.0,
+        dash: Dash {
+            width: 0.1,
+            mark: 0.0,
+            gap: 0.0,
+        },
+        colour: [colour[0], colour[1], colour[2], 255],
+    };
+    Marking {
+        points,
+        area: true,
+        lines: if under { vec![(edge, Pattern::Line)] } else { vec![] },
+        fill,
+        hatch,
+        colour,
+        arrows: vec![],
+        words: vec![],
+        detail_only: kind != AreaKind::Carriageway,
+        band: 0.0,
+        under,
+    }
 }
 
 /// A way's drawing as a street feature: a road marking ([`marking`]), a path, a parking space or a street parking
@@ -260,6 +363,9 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         return marking(tags, points, profile);
     }
     let closed = points.len() > 3 && points.first() == points.last();
+    if closed && let Some(kind) = area_kind(tags) {
+        return Some(road_area(kind, points, profile));
+    }
     // a gantry over the road (step 5c): its beam, as wide as a gantry's walkway; its signs are nodes on it
     if tag(tags, "man_made") == Some("gantry") {
         return Some(Marking {
@@ -273,6 +379,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             words: vec![],
             detail_only: true,
             band: GANTRY_M,
+            under: false,
         });
     }
     let plain = |width: f64, gap: f64, colour: [u8; 4]| Stroke {
@@ -295,6 +402,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         words,
         detail_only: true,
         band: 0.0,
+        under: false,
     };
     match tag(tags, "amenity") {
         Some("parking_space") if closed => {
@@ -361,6 +469,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             words: vec![],
             detail_only: true,
             band: 0.0,
+            under: false,
         });
     }
     // a path at its width: a crossing is left to its road's crossing markings (step 5b), an area to iD
@@ -401,10 +510,17 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         words: vec![],
         detail_only: true,
         band: width,
+        under: false,
     })
 }
 
 const GANTRY: [u8; 4] = [120, 124, 132, 230];
+/// a road area's carriageway, as a junction's surface
+const ROAD_AREA: [u8; 4] = [96, 97, 104, 224];
+const ISLAND: [u8; 4] = [168, 166, 158, 230];
+const VERGE: [u8; 4] = [96, 140, 76, 190];
+const BUS_AREA: [u8; 4] = [190, 50, 45, 110];
+const SHOULDER: [u8; 4] = [120, 122, 128, 170];
 const GANTRY_M: f64 = 1.2;
 
 /// Every mapped marking, by its way, filed under the tile of its first node
@@ -586,6 +702,30 @@ mod tests {
         let dirty = store.take_dirty();
         assert_eq!(tiles.update(&store, &dirty), changed);
         assert!(tiles.tiles().is_empty());
+    }
+
+    #[test]
+    fn road_areas_are_drawn_under_the_road_or_painted_over_it() {
+        let ring = vec![(0.0, 0.0), (0.0001, 0.0), (0.0001, 0.0001), (0.0, 0.0001), (0.0, 0.0)];
+        let kind = |pairs: &[(&str, &str)]| area_kind(&tags(pairs));
+        assert_eq!(kind(&[("area:highway", "primary")]), Some(AreaKind::Carriageway));
+        assert_eq!(kind(&[("area:highway", "traffic_island")]), Some(AreaKind::Island));
+        assert_eq!(
+            kind(&[("area:highway", "footway"), ("footway", "crossing")]),
+            Some(AreaKind::Crossing)
+        );
+        assert_eq!(
+            kind(&[("highway", "service"), ("area", "yes")]),
+            Some(AreaKind::Carriageway)
+        );
+        assert_eq!(kind(&[("highway", "service")]), None);
+        let road = street_feature(&tags(&[("area:highway", "residential")]), ring.clone(), None).unwrap();
+        assert!(road.under && road.area && road.fill == Fill::Solid && !road.detail_only);
+        let hatched = street_feature(&tags(&[("area:highway", "prohibited")]), ring.clone(), None).unwrap();
+        assert!(!hatched.under && hatched.fill == Fill::Stripes);
+        // a pedestrian area is an area, not a path band along its outline
+        let plaza = street_feature(&tags(&[("highway", "pedestrian"), ("area", "yes")]), ring, None).unwrap();
+        assert!(plaza.under && plaza.band == 0.0);
     }
 
     #[test]
