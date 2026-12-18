@@ -72,6 +72,8 @@ pub struct Paint {
     pub lane_fast: Dash,
     pub centre: Dash,
     pub centre_fast: Dash,
+    pub warning: Dash,
+    pub warning_fast: Dash,
     /// a lane line no lane may cross
     pub solid: Dash,
     /// each line of a double line (its broken form), and the space between the two
@@ -206,6 +208,8 @@ impl Profile {
                     lane_fast: dash("lane_fast")?,
                     centre: dash("centre")?,
                     centre_fast: dash("centre_fast")?,
+                    warning: text("paint", "warning").map_or(dash("centre"), |t| Dash::read(&t))?,
+                    warning_fast: text("paint", "warning_fast").map_or(dash("centre_fast"), |t| Dash::read(&t))?,
                     solid: dash("solid")?,
                     double: dash("double")?,
                     double_spacing: number("paint", "double_spacing").unwrap_or(0.0),

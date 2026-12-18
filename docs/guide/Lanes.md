@@ -145,6 +145,7 @@ measured on the ground. In Great Britain, from the Traffic Signs Manual:
 | --- | --- | --- |
 | Lane line | 100 mm, 1 m marks, 5 m gaps | 2 m marks, 7 m gaps |
 | Centre line | 100 mm, 2 m marks, 4 m gaps | 3 m marks, 6 m gaps |
+| Hazard warning line ([`overtaking=caution`](https://wiki.openstreetmap.org/wiki/Key:overtaking)) | 100 mm, 4 m marks, 2 m gaps | 6 m marks, 3 m gaps |
 | Double white lines | 150 mm each, 175 mm apart; the broken one 1 m marks, 5 m gaps | the same |
 | Bus lane line | 250 mm, continuous | the same |
 | Edge line (motorways only) | 200 mm, continuous | the same |

@@ -40,6 +40,8 @@ pub enum Line {
     None,
     Lane,
     Centre,
+    /// a centre line warning of a hazard, where overtaking needs caution (`overtaking=caution`)
+    Warning,
     /// continuous: neither side may cross
     Solid,
     /// a double line: continuous on the left side (looking along the road) when `true`, and on the right when its
@@ -116,6 +118,7 @@ pub fn line_at(section: &Section, tags: &Tags, k: usize, edge_line: bool) -> Lin
         let banned_left = overtaking_banned(tags, way_direction(left));
         let banned_right = overtaking_banned(tags, way_direction(right));
         return match (banned_left, banned_right) {
+            (false, false) if tag(tags, "overtaking") == Some("caution") => Line::Warning,
             (false, false) => Line::Centre,
             (l, r) => Line::Double(l, r),
         };
@@ -168,6 +171,7 @@ pub fn strokes(line: Line, tags: &Tags, profile: Option<&Profile>) -> Vec<Stroke
         Line::None => vec![],
         Line::Lane => one(pick(paint.lane, paint.lane_fast)),
         Line::Centre => one(pick(paint.centre, paint.centre_fast)),
+        Line::Warning => one(pick(paint.warning, paint.warning_fast)),
         Line::Solid => one(paint.solid),
         Line::Bus => one(paint.bus),
         Line::Edge => {
@@ -353,6 +357,14 @@ mod tests {
             lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking", "forward")]),
             vec![None, Double(!forward_left, forward_left), None]
         );
+        // a warning line where overtaking needs caution
+        assert_eq!(
+            lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking", "caution")]),
+            vec![None, Warning, None]
+        );
+        let gb = Profile::for_country("GB");
+        let warning = strokes(Warning, &tags(&[("highway", "primary")]), gb.as_ref());
+        assert_eq!((warning[0].dash.mark, warning[0].dash.gap), (4.0, 2.0));
     }
 
     #[test]
