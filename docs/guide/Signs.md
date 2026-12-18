@@ -11,6 +11,19 @@ Select a sign or camera to edit it in Lane Studio's section (in place of iD's si
 
 The **Signs** tool places a sign beside the road facing the clicked lane's traffic.
 
+On the rework branch:
+
+- **More GB signs** offers every sign in the region's sign table by its diagram number (the table is in the region
+  profile, `engine/data/profiles/gb.toml`, checked against the wiki's
+  [Road signs in the United Kingdom](https://wiki.openstreetmap.org/wiki/Road_signs_in_the_United_Kingdom)).
+- **On the road** says what the sign means for the road within 30 m and writes it there with **Write on the road**:
+  tags on the road (`GB:619` writes `motor_vehicle=no`), a turn restriction relation from the road through the junction
+  ahead (`GB:612`, `613`, `614`), or a point of its own beside the sign (`GB:801` a lay-by, `GB:2713.1` an SOS phone).
+  `GB:616` (no entry) makes the road one-way the other way, reversing it so it runs the way traffic may go.
+- The number comes from the sign (`GB:670[30]`, or the node's own key such as `maxweightrating=3`), the national limit
+  from the road (`dual_carriageway=yes`, `highway=motorway`). It writes on the whole way: split it at the sign first
+  if the rule starts there.
+
 Drawn: UK signs as their pictures beside the road, other codes as a plate with the code; variable message signs on
 their gantry ([`man_made=gantry`](https://wiki.openstreetmap.org/wiki/Tag:man_made=gantry)); an average-speed camera system ([`type=enforcement`](https://wiki.openstreetmap.org/wiki/Tag:type=enforcement)) along the stretch it covers.
 

@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.18r27
+##### 2026-Dec-18
+
+#### Roads and signs
+* A traffic sign's **On the road** field writes what the sign means on the road beside it, from the region's sign table: `GB:619` writes `motor_vehicle=no`, `GB:612` a no right turn restriction, `GB:616` a one-way road (rework, plan step 5c)
+* **More GB signs** offers every UK restriction sign the wiki lists, by its diagram number; 14 added after checking the wiki again (`GB:951`, `953`, `956.1`, `675A`, `675B`, `676`, `652`, `965`, and the national limit on dual carriageways and motorways)
+
 # 26.12.18r26
 ##### 2026-Dec-18
 

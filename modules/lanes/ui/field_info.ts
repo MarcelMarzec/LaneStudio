@@ -77,6 +77,7 @@ export const fieldInfoPages = {
     sidewalk: 'Key:sidewalk',
     sign: 'Key:traffic_sign',
     sign_direction: 'Key:direction',
+    sign_road: 'Road_signs_in_the_United_Kingdom',
     sign_tool: 'Key:traffic_sign',
     sign_value: 'Key:traffic_sign',
     street_parking: 'Key:parking',

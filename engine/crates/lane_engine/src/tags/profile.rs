@@ -211,7 +211,10 @@ fn read(text: &str) -> Result<Sections, String> {
                     .map_err(|_| format!("line {}: `{value}` is not a number", n + 1))?,
             ),
         };
-        sections.section(&section).push((key.trim().to_owned(), value));
+        // a quoted key (`"671 dual"`) holds a space
+        let key = key.trim();
+        let key = key.strip_prefix('"').and_then(|k| k.strip_suffix('"')).unwrap_or(key);
+        sections.section(&section).push((key.to_owned(), value));
     }
     Ok(sections)
 }

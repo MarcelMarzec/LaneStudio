@@ -594,6 +594,21 @@ en:
     code: Sign code
     facing_label: Faces
     facing_placeholder: "A compass bearing: 270, W…"
+    more: "More {country} signs"
+    road:
+      label: On the road
+      none: No road within 30 m of the sign.
+      number: Type the number on the sign first.
+      facing: Set the way the sign faces first, so the traffic it is for is known.
+      junction: No junction at the end of the road for this turn ban.
+      way: "Writes on the road: {tags}."
+      relation: "Adds a turn restriction: {tags}."
+      node: "Adds a point beside the sign: {tags}."
+      reverse: The road is reversed first, so it runs the way its traffic may go.
+      this: the road
+      already: The road already says this.
+      write: "Write on {road}"
+      whole: "This writes on the whole way: split it where the sign stands first if the rule starts there."
     names:
       gb_670: Speed limit
       gb_671: National speed limit
@@ -1551,6 +1566,7 @@ en:
     speed: Changed the speed limit.
     minspeed: Changed the minimum speed.
     sign: Changed a traffic sign.
+    sign_road: Wrote a sign's rules on its road.
     street_feature: Changed a street feature.
     roadside: Changed the roadside.
     managed: Changed active traffic management.
@@ -1909,6 +1925,7 @@ en:
     sign: "Which sign this is (traffic_sign=*), such as GB:670[40] for a 40 mph limit. UK signs are drawn as their pictures; several on one post are separated by semicolons."
     sign_direction: "The compass bearing the sign faces (direction=*), towards the traffic that reads it."
     sign_tool: "Pick a sign, a message sign or a camera, then click a lane: it is placed beside the road, facing that lane's traffic."
+    sign_road: "What the sign means for the road it stands by, from the region's sign table (the wiki's Road signs in the United Kingdom for GB): the tags it writes on the road, a turn restriction relation or a point of its own."
     sign_value: "The number on the sign, written in its code's brackets or, for a speed limit, as the node's maxspeed."
     street_parking: "Parking mapped as an area of its own (amenity=parking with parking=street_side, lane, layby, on_kerb, half_on_kerb or shoulder), joined to the road beside it."
     section_roundabout: "The wiki says to split a roundabout's ring as needed for different tags or route relations. This splits it at each arm (or exit), copies the ring's tags to each section and keeps every relation through it right."
