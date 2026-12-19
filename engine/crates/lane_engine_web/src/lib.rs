@@ -41,6 +41,8 @@ pub struct Engine {
     mesh: TileMesh,
     /// the movement solver's weights (fitted defaults; the yardstick sets others to fit them)
     weights: Weights,
+    /// the junction regions and lane graph routes read, kept until the data, roads or time change
+    routing: std::cell::RefCell<Option<std::rc::Rc<(Regions, graph::LaneGraph)>>>,
 }
 
 #[wasm_bindgen]
@@ -65,6 +67,7 @@ impl Engine {
         left_ways: &[f64],
         way_countries: &str,
     ) -> Result<(), JsError> {
+        self.routing.take();
         let batch = Batch::decode(reset, nodes, node_tags, ways, way_tags, deleted_nodes, deleted_ways)?;
         let ids: Vec<Id> = batch.ways.iter().map(|(id, _)| *id).collect();
         batch.apply(&mut self.store);
@@ -99,6 +102,7 @@ impl Engine {
         relation_roles: &str,
         deleted_relations: &[f64],
     ) -> Result<(), JsError> {
+        self.routing.take();
         let mut batch = Batch::default();
         batch.decode_relations(relations, relation_tags, relation_roles, deleted_relations)?;
         batch.apply(&mut self.store);
@@ -126,6 +130,7 @@ impl Engine {
     /// Sets the movement solver's weights, to fit them (`lane_engine::movements::Weights`)
     #[wasm_bindgen(js_name = setMovementWeights)]
     pub fn set_movement_weights(&mut self, multi: f64, share: f64, skip: f64, skip_lane: f64, straight: f64) {
+        self.routing.take();
         self.weights = Weights {
             multi,
             share,
@@ -468,6 +473,7 @@ impl Engine {
     #[wasm_bindgen(js_name = setTime)]
     pub fn set_time(&mut self, at: &str) -> bool {
         let time = chrono::NaiveDateTime::parse_from_str(at.trim(), "%Y-%m-%dT%H:%M").ok();
+        self.routing.take();
         self.store.set_time(time);
         time.is_some() || at.trim().is_empty()
     }
@@ -553,11 +559,19 @@ impl Engine {
                 }
             }
         }
-        // lane by lane (step 6b), where the lane graph leads all the way
-        let regions = Regions::solve(&self.store);
-        let junctions = movements::solve(&self.store, &regions, &self.weights);
-        let lane_graph = graph::build(&self.store, &self.roads, &regions, &junctions);
-        let lane_route = lane_engine::lane_route::lanes_along(&self.store, &lane_graph, &regions, &g, &r, None);
+        // lane by lane (step 6b), where the lane graph leads all the way (the regions and lane graph kept for the next
+        // route until the data changes)
+        let kept = self.routing.borrow().clone();
+        let read = kept.unwrap_or_else(|| {
+            let regions = Regions::solve(&self.store);
+            let junctions = movements::solve(&self.store, &regions, &self.weights);
+            let lane_graph = graph::build(&self.store, &self.roads, &regions, &junctions);
+            let read = std::rc::Rc::new((regions, lane_graph));
+            *self.routing.borrow_mut() = Some(read.clone());
+            read
+        });
+        let (regions, lane_graph) = (&read.0, &read.1);
+        let lane_route = lane_engine::lane_route::lanes_along(&self.store, lane_graph, regions, &g, &r, None);
         let lanes = lane_route.as_ref().map(|lr| {
             Json::Arr(
                 lr.lanes
@@ -587,7 +601,7 @@ impl Engine {
             )
         });
         // guidance at each junction (step 6e)
-        let with_lanes = Some((&lane_graph, &regions, lane_route.as_ref()));
+        let with_lanes = Some((lane_graph, regions, lane_route.as_ref()));
         let steps = lane_engine::guidance::steps(&self.store, &g, &r, with_lanes)
             .iter()
             .map(|s| s.to_json())
@@ -858,6 +872,7 @@ impl Engine {
     /// lines of those that are new or edited; returns how many roads were rebuilt
     #[wasm_bindgen(js_name = updateRoads)]
     pub fn update_roads(&mut self, ways: &[f64]) -> u32 {
+        self.routing.take();
         let ways: Vec<Id> = ways.iter().map(|&id| id as Id).collect();
         let changes = self.roads.update(&self.store, &ways);
         let tiles = self.lane_tiles.update(&self.roads, &changes);

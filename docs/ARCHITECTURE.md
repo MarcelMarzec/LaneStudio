@@ -227,7 +227,8 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   where it leads (a `type=destination_sign` relation, else the exit's `destination`, else the lanes'
   `destination:lanes`), the approach's lanes with their arrows, which lead on and which to use, and every other way
   out the route couldn't take with the relation, barrier or tag that refuses it (`passable` names the tag). The page
-  asks with the worker's `route` request (`laneEngineRoute`); Route from A to B (`ui/route_ab.ts`) in the Routing
+  asks with the worker's `route` request (`laneEngineRoute`; the engine keeps the regions and lane graph it read
+  until the next batch, roads update or time); Route from A to B (`ui/route_ab.ts`) in the Routing
   panel draws the route over the map and lists the steps.
 - **Connecting lanes** (step 3e, `connect.rs`): what dropping one lane onto another at a junction writes, worked out
   on the model before anything is written (`connectPlan`, asked through `laneEngineConnectPlan` in `bridge.ts`). The

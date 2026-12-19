@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r14
+##### 2026-Dec-19
+
+#### Performance
+* The new engine keeps the junctions and lane graph it read for a route until the map's data or time changes, so the next route across a busy city view (Hyde Park Corner, 600 ways) takes under 4 ms instead of 11
+
 # 26.12.19r13
 ##### 2026-Dec-19
 
