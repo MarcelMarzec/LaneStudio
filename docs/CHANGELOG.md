@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r8
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine has a router of its own (step 6a of the rework): quickest routes over the roads for a car or bus, keeping to one-way roads, access and every turn restriction, `no_entry`, `no_exit`, `except` and `restriction:<vehicle>` included, with via ways followed along them. Travel times come from `maxspeed` (road and zone types such as `GB:nsl_single` read as their limits), else a guess by road class
+* The Why pane's Region rules list the speeds the router guesses by road class and the limits each of the country's road and zone types sets
+
+#### Lanes and junctions
+* In the new engine, a junction's lanes no longer lead into a turn that a restriction on a road inside the junction forbids, or into an exit closed to cars and buses; an arrow pointing there is flagged by the Lane graph check
+
+#### Behind the scenes
+* Yardstick check 16: every turn arrow that points to an exit has a route there through its junction (1,435 arrows, none without one)
+
 # 26.12.19r7
 ##### 2026-Dec-19
 

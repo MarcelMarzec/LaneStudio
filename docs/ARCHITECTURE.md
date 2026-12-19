@@ -168,7 +168,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   when asked (`junctionRegions`); the junction surfaces of step 3c are built on them.
 - **Movements** (step 3b, `movements.rs`): where each lane arriving at a junction goes. Each region's arms are the
   roads leaving it; an approach reaches the exits that the roads inside lead to (as their one-way tags allow), turning
-  less than 150° and not forbidden by a turn restriction. Its lanes are shared over those exits left to right (round a
+  less than 150° and not forbidden by a turn restriction, and that the router can drive to (step 6a: the router over
+  the junction's own roads, so a restriction from a road inside the junction, or an exit closed to cars and buses,
+  bans it there too, and drawing and routing agree). Its lanes are shared over those exits left to right (round a
   junction that is only a ring, in the order the ring reaches them, the first exit the outermost lane's), so no two
   cross: by `turn:lanes` where tagged, else the cheapest sharing by weights fitted on the yardstick's tagged UK
   junctions, marked as a guess. An arrow meant for a junction further on leads to the nearest exit on its side. A
@@ -198,6 +200,14 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   in an edit's own round trip), and Issues' **Lane graph** rule (`validations/lane_graph.ts`) shows them; iD's
   validator reruns the rule on the features whose checks changed (`revalidateRule`, added to iD's validator for it).
   Relations reach the worker with the nodes and ways, so it knows the restrictions and connectivity.
+- **Routes over roads** (step 6a, `route.rs`): an edge-based graph of arcs, each a stretch of a way between two of
+  its nodes the way a mode (`Mode::CAR`, `Mode::BUS`) may drive it, by `highway=*`, the access hierarchy
+  (`access.rs`) and one-way tags (`oneway:<mode>` up the mode's hierarchy, implied on motorways and roundabouts). A
+  route is found by A* from arc to arc, so each step is a turn that `type=restriction` relations can refuse
+  (`no_*`, `only_*`, `no_entry`, `no_exit`; `restriction:<mode>` and `except`; one via node or a chain of via ways,
+  followed along them). Travel time is a tagged limit at 0.8 of itself (a `CC:type` from the profile's
+  `[maxspeed_type]`) or the profile's `[speed]` guess by class, plus turn, signal and sign costs as OSRM's car profile
+  counts them. `route` gives the page a route between two points; `arrowRoutes` gives yardstick check 16.
 - **Connecting lanes** (step 3e, `connect.rs`): what dropping one lane onto another at a junction writes, worked out
   on the model before anything is written (`connectPlan`, asked through `laneEngineConnectPlan` in `bridge.ts`). The
   lane gains the turn's arrow when the arrows then lead it there (every lane given arrows where none had any, tried on

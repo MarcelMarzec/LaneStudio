@@ -5,7 +5,7 @@ import { encodeTags } from '../../../../modules/lanes/engine/encode';
 import { defaultLaneWidths, parseWidth } from '../../../../modules/lanes/geometry/layout';
 import { parseLanes, parseLaneTagKey } from '../../../../modules/lanes/model';
 import { parseLaneConditional } from '../../../../modules/lanes/model/conditional_lanes';
-import { parseSpeed } from '../../../../modules/lanes/model/speed_limits';
+import { parseSpeed, speedTypesFor, speedTypeValue } from '../../../../modules/lanes/model/speed_limits';
 import type { DriveSide } from '../../../../modules/lanes/model/types';
 
 /** a run over all 500 yardstick junctions: slower on CI than the default 5 s allows */
@@ -185,6 +185,15 @@ describe('the engine reads tags as model/parse.ts does', () => {
         expect(world.layers).toEqual(['world']);
         expect(world.sections.profile.name).toBe('World default');
         expect(world.sections.paint).toBeUndefined();
+    });
+
+    it('gives the router the same limits for road and zone types as the speed tools (step 6a)', () => {
+        const types = JSON.parse(glue.regionRules('ZZ')).sections.maxspeed_type as Record<string, string>;
+        const countries = ['GB', ...new Set(Object.keys(types).map(t => t.split(':')[0]))];
+        const listed = countries.flatMap(c => speedTypesFor(c));
+        expect(listed.length).toBeGreaterThan(100);
+        for (const type of listed) expect(String(types[type]), type).toBe(speedTypeValue(type));
+        expect(Object.keys(types).sort()).toEqual([...new Set(listed)].sort());
     });
 });
 

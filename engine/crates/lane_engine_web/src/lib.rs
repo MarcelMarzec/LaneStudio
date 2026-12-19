@@ -463,12 +463,6 @@ impl Engine {
         Json::Arr(out).to_string()
     }
 
-    /// A way's lane edges across the road half way along it, as the lane layer draws them (the fit's move included),
-    /// for Width on the model (plan step 3f), as JSON or `null`: `{edges, refs, fitted}`, edges in metres from the way
-    /// line, right positive looking along the way, left to right; refs as `forward:0`
-    /// A way's vehicle limits (plan step 5d) for the traffic going `forward` along it, or backward: each one's measure
-    /// (`weight`, `rating`, `axle`, `unladen`, `height`, `width`, `length`), vehicle (`""` for all, `hgv`…), value in
-    /// metres or tonnes and value as tagged, as JSON; `[]` for a way that isn't loaded
     /// Sets the time the map shows (`YYYY-MM-DDTHH:MM`, the page's local time; empty for none), for conditional
     /// values (plan step 5e): the ways it changes are marked for [`Engine::take_dirty`]. Returns whether it was read.
     #[wasm_bindgen(js_name = setTime)]
@@ -506,6 +500,9 @@ impl Engine {
         }
     }
 
+    /// A way's vehicle limits (plan step 5d) for the traffic going `forward` along it, or backward: each one's measure
+    /// (`weight`, `rating`, `axle`, `unladen`, `height`, `width`, `length`), vehicle (`""` for all, `hgv`…), value in
+    /// metres or tonnes and value as tagged, as JSON; `[]` for a way that isn't loaded
     #[wasm_bindgen(js_name = wayLimits)]
     pub fn way_limits(&self, way: f64, forward: bool) -> String {
         let list = self
@@ -516,6 +513,76 @@ impl Engine {
         lane_engine::json::Json::Arr(list.iter().map(|l| l.to_json()).collect()).to_string()
     }
 
+    /// The quickest route between two points (plan step 6a) for `mode` (`car` or `bus`), each point taken to the
+    /// nearest road it may use, at the map's time: as JSON `{ metres, seconds, ways, path }` (`path` the route's
+    /// points as longitude and latitude, from the first arc's start), or `null` where there is none
+    #[wasm_bindgen(js_name = route)]
+    pub fn route(&self, from_lon: f64, from_lat: f64, to_lon: f64, to_lat: f64, mode: &str) -> String {
+        use lane_engine::json::Json;
+        use lane_engine::route::{Graph, Mode};
+        let Some(mode) = Mode::named(mode) else {
+            return "null".to_owned();
+        };
+        let g = Graph::build(&self.store, mode);
+        let Some(r) = g.between((from_lon, from_lat), (to_lon, to_lat)) else {
+            return "null".to_owned();
+        };
+        let mut ways: Vec<Json> = vec![];
+        let mut last = None;
+        let mut path = vec![];
+        for (i, &a) in r.arcs.iter().enumerate() {
+            let arc = &g.arcs[a];
+            if last != Some(arc.way) {
+                ways.push(Json::Num(arc.way as f64));
+                last = Some(arc.way);
+            }
+            let ends = if i == 0 { vec![arc.from, arc.to] } else { vec![arc.to] };
+            for n in ends {
+                if let Some(n) = self.store.node(n) {
+                    path.push(Json::Arr(vec![Json::Num(n.lon), Json::Num(n.lat)]));
+                }
+            }
+        }
+        Json::obj([
+            ("metres", Some(Json::Num(r.metres))),
+            ("seconds", Some(Json::Num(r.seconds))),
+            ("ways", Some(Json::Arr(ways))),
+            ("path", Some(Json::Arr(path))),
+        ])
+        .to_string()
+    }
+
+    /// Every turn arrow's route through its junction (yardstick check 16): `[{ node, way, lane, arrow, exit, found,
+    /// refused }]`, `found` the mode a route was found for (`car`, `bus`) or `null`, `refused` the restriction relation
+    /// that refuses it or `null`
+    #[wasm_bindgen(js_name = arrowRoutes)]
+    pub fn arrow_routes(&self) -> String {
+        use lane_engine::json::Json;
+        let regions = Regions::solve(&self.store);
+        let junctions = movements::solve(&self.store, &regions, &self.weights);
+        let num = |n: Id| Json::Num(n as f64);
+        Json::Arr(
+            lane_engine::route::arrow_routes(&self.store, &junctions)
+                .into_iter()
+                .map(|r| {
+                    Json::obj([
+                        ("node", Some(num(r.node))),
+                        ("way", Some(num(r.way))),
+                        ("lane", Some(Json::Num(r.lane as f64))),
+                        ("arrow", Some(Json::Str(r.arrow))),
+                        ("exit", Some(num(r.exit_way))),
+                        ("found", Some(r.found.map_or(Json::Null, |f| Json::Str(f.to_owned())))),
+                        ("refused", Some(r.refused.map_or(Json::Null, num))),
+                    ])
+                })
+                .collect(),
+        )
+        .to_string()
+    }
+
+    /// A way's lane edges across the road half way along it, as the lane layer draws them (the fit's move included),
+    /// for Width on the model (plan step 3f), as JSON or `null`: `{edges, refs, fitted}`, edges in metres from the way
+    /// line, right positive looking along the way, left to right; refs as `forward:0`
     #[wasm_bindgen(js_name = wayEdges)]
     pub fn way_edges(&self, way: f64) -> String {
         let way = way as Id;

@@ -79,7 +79,7 @@ const DIR = 'test/yardstick';
 const OUT = `${DIR}/out`;
 const BASELINE = `${DIR}/baseline.json`;
 const REGIONS = `${DIR}/regions.json`;
-/** today's checks (14 and 15 are the engine's lane graph alone) */
+/** today's checks (14 to 16 are the engine's alone: its lane graph and router) */
 const CHECKS = Object.keys(checkNames).map(Number).filter(c => c <= 10);
 // eslint-disable-next-line no-process-env
 const env = (name: string) => process.env[`YARDSTICK_${name}`];
@@ -404,6 +404,28 @@ function laneGraphTable(results: Result[]) {
     ].join('\n');
 }
 
+/** the router's test on the engine's junctions (step 6a), by junction type: arrows with no route, per hundred */
+function routeTable(results: Result[]) {
+    const measured = results.filter(r => r.engine?.engine[16]);
+    if (!measured.length) return '';
+    const cell = (rs: Result[]) => {
+        const [failed, units] = rs.reduce((s, r) => [s[0] + r.engine!.engine[16][0], s[1] + r.engine!.engine[16][1]], [0, 0]);
+        return units ? `${Math.round(failed / units * 1000) / 10} (${failed} of ${units})` : '–';
+    };
+    const types = [...new Set(measured.map(r => r.type))].sort();
+    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${cell(rs)} |`;
+    return [
+        '## Routing (phase 6)', '',
+        'Failures per hundred checked: turn arrows near each junction that point to an exit, for which the engine\'s ' +
+        'router (engine/crates/lane_engine/src/route.rs) finds no route from the approach to that exit through the ' +
+        'junction, for a car or, where the lanes are a bus\'s, a bus. Turn restrictions apply, via ways included.', '',
+        `| type | Junctions | 16. ${checkNames[16]} |`,
+        '| --- | ---: | ---: |',
+        ...types.map(type => row(type, measured.filter(r => r.type === type))),
+        row('**all**', measured), ''
+    ].join('\n');
+}
+
 /** junction regions found exactly by today's drawing and by the engine's region solver, by junction type */
 function regionTable(results: Result[]) {
     const labelled = results.filter(r => r.region && r.engine?.region);
@@ -476,7 +498,9 @@ function report(results: Result[], all: Figures, baseline: { figures: Figures; v
         lines.push(`Your ground truth: ${t.right} of ${t.lanes} lanes at ${truthJunctions.length} junctions (${percent(t.right, t.lanes)}%).`, '');
     }
     lines.push(table(results, r => r.group, 'group'), table(results, r => r.type, 'type'));
-    if (results.some(r => r.engine)) lines.push(engineTable(results), junctionTable(results), laneGraphTable(results), regionTable(results));
+    if (results.some(r => r.engine)) {
+        lines.push(engineTable(results), junctionTable(results), laneGraphTable(results), routeTable(results), regionTable(results));
+    }
     const coverage = tagCoverage();
     lines.push('## Tag coverage', '', `Of the ${coverage.total.tags} keys and tags on the OpenStreetMap wiki (docs/TAGS.md), ` +
         `Lane Studio draws ${coverage.total.drawn}; ${coverage.total.could} more could be drawn. The groups it draws most of:`, '',

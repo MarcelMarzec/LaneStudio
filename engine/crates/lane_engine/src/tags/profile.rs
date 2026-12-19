@@ -43,6 +43,10 @@ pub struct Profile {
     pub layers: Vec<String>,
     /// where each part's facts come from, by section (`[source]`: `paint = "…"`), the most specific file's
     pub sources: Vec<(String, String)>,
+    /// how fast traffic goes in km/h by `highway=*` where no limit is tagged (`[speed]`, a routing guess)
+    pub speeds: Vec<(String, f64)>,
+    /// the limit each `CC:type` of road or zone sets, as `maxspeed` is tagged (`[maxspeed_type]`)
+    pub speed_types: Vec<(String, String)>,
 }
 
 /// A painted line's look, in metres: its width, and its marks and gaps (a gap of 0: continuous)
@@ -406,17 +410,20 @@ impl Profile {
 
     fn from_sections(sections: &Sections) -> Result<Profile, String> {
         let text = |section: &str, key: &str| text_of(sections, section, key);
-        let lane_widths = sections
-            .get("lane_width")
-            .map(|s| {
-                s.iter()
-                    .filter_map(|(k, v)| match v {
-                        Value::Number(n) => Some((k.clone(), *n)),
-                        Value::Text(_) => None,
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let numbers = |section: &str| -> Vec<(String, f64)> {
+            sections
+                .get(section)
+                .map(|s| {
+                    s.iter()
+                        .filter_map(|(k, v)| match v {
+                            Value::Number(n) => Some((k.clone(), *n)),
+                            Value::Text(_) => None,
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let lane_widths = numbers("lane_width");
         let number = |section: &str, key: &str| {
             sections
                 .get(section)
@@ -509,7 +516,35 @@ impl Profile {
                 .unwrap_or_default(),
             layers: Vec::new(),
             sources: Vec::new(),
+            speeds: numbers("speed"),
+            speed_types: sections
+                .get("maxspeed_type")
+                .map(|s| {
+                    s.iter()
+                        .map(|(k, v)| {
+                            let v = match v {
+                                Value::Text(t) => t.clone(),
+                                Value::Number(n) => n.to_string(),
+                            };
+                            (k.clone(), v)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
         })
+    }
+
+    /// How fast the router guesses traffic goes on a road of this `highway=*` with no limit tagged, in km/h
+    pub fn speed(&self, highway: &str) -> Option<f64> {
+        self.speeds.iter().find(|(h, _)| h == highway).map(|(_, s)| *s)
+    }
+
+    /// The limit a `CC:type` (`GB:nsl_single`, `DE:urban`) sets, as `maxspeed` is tagged (`60 mph`, `50`, `walk`)
+    pub fn speed_type(&self, kind: &str) -> Option<&str> {
+        self.speed_types
+            .iter()
+            .find(|(k, _)| k == kind)
+            .map(|(_, v)| v.as_str())
     }
 
     /// A road number shield's background and text colour for a road of this `highway=*` (a link as its road)

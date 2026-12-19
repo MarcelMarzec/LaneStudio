@@ -74,17 +74,22 @@ describe('the engine\'s lane fit', () => {
         // carriageway areas, v26.12.18r32: two stop lines in Berlin reach past fitted lanes)
         expect(failed[7], summary).toBeLessThanOrEqual(673);
         expect(failed[8], summary).toBeLessThanOrEqual(231);
-        expect(failed[9], summary).toBeLessThanOrEqual(321);
+        // (321 until arrows to exits the router refuses lost their movements, v26.12.19r8)
+        expect(failed[9], summary).toBeLessThanOrEqual(323);
         expect(failed[12], summary).toBe(0);
         expect(failed[13], summary).toBeLessThanOrEqual(36);
         // lanes from one approach that cross (174 before lanes kept their place round a ring, v26.12.18r2; 101 before
         // crossing connectors were redrawn as plain curves, v26.12.18r7)
         expect(failed[5], summary).toBeLessThanOrEqual(76);
-        // step 3d: every arrow has a successor, every drawn lane can be driven
+        // step 3d: every arrow has a successor, every drawn lane can be driven (64 and 279 until v26.12.19r8 banned the
+        // exits the router refuses: a restriction on a road inside the junction, a closed exit)
         expect(units[14], summary).toBeGreaterThan(1400);
-        expect(failed[14], summary).toBeLessThanOrEqual(64);
+        expect(failed[14], summary).toBeLessThanOrEqual(74);
         expect(units[15], summary).toBeGreaterThan(20000);
-        expect(failed[15], summary).toBeLessThanOrEqual(279);
+        expect(failed[15], summary).toBeLessThanOrEqual(306);
+        // step 6a: every arrow has a route through its junction
+        expect(units[16], summary).toBeGreaterThan(1400);
+        expect(failed[16], summary).toBeLessThanOrEqual(0);
         expect(lanes).toBeGreaterThan(20000);
         expect(unexplained.slice(0, 10)).toEqual([]);
     }, YARDSTICK_MS);

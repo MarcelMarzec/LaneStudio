@@ -270,6 +270,15 @@ function uiSectionWhyRegion(context: iD.Context) {
         const shields = sections.shield ?? {};
         const roads = Object.keys(shields).filter(key => !key.endsWith('_text'));
         if (roads.length) item(t('_lanes.why.region.parts.shield'), roads.join(', '), source.shield);
+        // the router's guesses by road class where no limit is tagged, and the limits this country's road types set
+        const speeds = Object.entries(sections.speed ?? {}).map(([highway, kmh]) => `${highway} ${kmh} km/h`);
+        if (speeds.length) item(t('_lanes.why.region.parts.speed'), speeds.join(', '), source.speed);
+        const prefix = own ? rules.countries.map(c => `${c}:`) : [`${country}:`];
+        const types = Object.entries(sections.maxspeed_type ?? {}).filter(([type]) => prefix.some(p => type.startsWith(p)));
+        if (types.length) {
+            const li = item(t('_lanes.why.region.parts.maxspeed_type'), '', source.maxspeed_type);
+            table(li, types.map(([type, value]) => [type, String(value)]));
+        }
         const signs = Object.entries(sections.sign ?? {}).map(([code, value]) => signEntry(code, String(value)));
         if (signs.length) {
             const li = item(t('_lanes.why.region.parts.sign'), t('_lanes.why.region.signs', { count: signs.length }));

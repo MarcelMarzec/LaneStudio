@@ -90,6 +90,7 @@ export function enginesDrawing(e: Engine, graph: any, ids: string[], centre: [nu
     }
     addJunctions(e, drawing, m);
     const laneGraph = JSON.parse(e.laneGraph()) as LaneGraph;
+    laneGraph.routes = JSON.parse(e.arrowRoutes()) as ArrowRoute[];
     return { drawing, ms, sections, laneGraph };
 }
 
@@ -102,12 +103,26 @@ export interface LaneGraph {
     /** by node: arrows arriving there, checked lanes ending there */
     units: [node: number, arrows: number, lanes: number][];
     checks: { code: string; way?: number; node?: number; direction?: string; index?: number; arrow?: string; relation?: number }[];
+    /** each arrow's route through its junction (step 6a), as `arrowRoutes` gives them */
+    routes?: ArrowRoute[];
+}
+
+/** A turn arrow's route from its approach to the exit it points to, kept to the junction (step 6a) */
+export interface ArrowRoute {
+    node: number;
+    way: number;
+    lane: number;
+    arrow: string;
+    exit: number;
+    found: 'car' | 'bus' | null;
+    refused: number | null;
 }
 
 /**
- * The lane graph's two tests near the centre: every arrow has a successor (check 14: arrows on lanes arriving at nodes
- * in reach, failed where the arrow points to no road), and every drawn lane can be driven (check 15: lanes ending at
- * nodes in reach, failed where a lane leads nowhere or nothing leads into it)
+ * The lane graph's tests near the centre: every arrow has a successor (check 14: arrows on lanes arriving at nodes
+ * in reach, failed where the arrow points to no road), every drawn lane can be driven (check 15: lanes ending at
+ * nodes in reach, failed where a lane leads nowhere or nothing leads into it), and every arrow has a route (check 16:
+ * the router's way from the approach to the exit the arrow points to, through the junction alone)
  */
 function laneGraphChecks(graph: LaneGraph, drawing: Drawing, radius: number): CheckResult[] {
     const near = (node?: number) => Math.hypot(...(drawing.nodes.get(`n${node}`) ?? [Infinity, 0])) <= radius;
@@ -116,9 +131,15 @@ function laneGraphChecks(graph: LaneGraph, drawing: Drawing, radius: number): Ch
         `w${c.way} ${c.direction}:${c.index} at n${c.node}: ${c.code}${c.arrow ? ` (${c.arrow})` : ''}`;
     const arrows = graph.checks.filter(c => c.code === 'arrow_nowhere' && near(c.node));
     const lanes = graph.checks.filter(c => (c.code === 'lane_nowhere' || c.code === 'lane_from_nowhere') && near(c.node));
+    // check 16: every arrow that points to an exit has a route there through the junction (step 6a)
+    const routes = (graph.routes ?? []).filter(r => near(r.node));
+    const unrouted = routes.filter(r => !r.found);
+    const why = (r: ArrowRoute) =>
+        `w${r.way} lane ${r.lane} at n${r.node} (${r.arrow}) to w${r.exit}: ${r.refused ? `refused by r${r.refused}` : 'no route'}`;
     return [
         { check: 14, units: units.reduce((s, u) => s + u[1], 0), failed: arrows.length, marks: [], examples: arrows.slice(0, 5).map(describe) },
-        { check: 15, units: units.reduce((s, u) => s + u[2], 0), failed: lanes.length, marks: [], examples: lanes.slice(0, 5).map(describe) }
+        { check: 15, units: units.reduce((s, u) => s + u[2], 0), failed: lanes.length, marks: [], examples: lanes.slice(0, 5).map(describe) },
+        { check: 16, units: routes.length, failed: unrouted.length, marks: [], examples: unrouted.slice(0, 5).map(why) }
     ];
 }
 

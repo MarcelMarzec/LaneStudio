@@ -664,7 +664,7 @@ pub enum Control {
 }
 
 /// A road class's rank for `stop=minor`: motorway highest, a link as its road
-fn highway_rank(highway: &str) -> usize {
+pub(crate) fn highway_rank(highway: &str) -> usize {
     const ORDER: &[&str] = &[
         "service",
         "living_street",

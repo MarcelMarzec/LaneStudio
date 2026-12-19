@@ -63,3 +63,14 @@ Arrows on the ring's own ways (`through|right|right`, or `left|through`) say whi
 which go on round, matched in order the same way.
 
 On the OpenStreetMap wiki: [Relation:restriction](https://wiki.openstreetmap.org/wiki/Relation:restriction), [Relation:connectivity](https://wiki.openstreetmap.org/wiki/Relation:connectivity), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Key:access](https://wiki.openstreetmap.org/wiki/Key:access).
+
+## In the new engine
+
+With the new engine on (`#engine=lanes`), a junction's lanes lead only into turns its router can drive:
+
+- A turn restriction on a road inside the junction (from the link between two signals, say) holds for the lanes
+  arriving before it, and an exit closed to cars and buses (`access=no`, `motor_vehicle=no`) gets no lanes. An arrow
+  into such a turn is flagged by the **Lane graph** check.
+- Travel times come from [`maxspeed`](https://wiki.openstreetmap.org/wiki/Key:maxspeed) (a road or zone type such as
+  `GB:nsl_single` read as its limit), else a guess by road class shown in the Why pane's Region rules.
+- The new engine's own Route tool, from A to B, comes in a later step of the rework.

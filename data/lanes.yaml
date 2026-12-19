@@ -818,6 +818,8 @@ en:
         paint: Lines
         shield: Road number shields
         sign: Signs
+        speed: Speeds guessed for routing
+        maxspeed_type: Limits by road type
       line: "{width} mm"
       dashes: "{width} mm, {mark} m marks, {gap} m gaps"
       faster: "Faster forms over {speed}, or on {roads} with no maxspeed"

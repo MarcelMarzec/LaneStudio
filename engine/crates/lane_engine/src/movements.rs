@@ -21,6 +21,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::geo::EARTH_RADIUS_M;
 use crate::regions::{Arm, Regions, Walk, junction_arms, tag, walk};
+use crate::route::{self, Graph, Mode};
 use crate::store::{Id, MemberKind, Store, Tags};
 use crate::tags::lanes::{Direction, DriveSide, parse_lanes};
 
@@ -423,12 +424,11 @@ fn heading(store: &Store, nodes: &[Id]) -> Option<f64> {
 /// Every junction's arms and movements
 pub fn solve(store: &Store, regions: &Regions, weights: &Weights) -> Vec<Junction> {
     let arms = junction_arms(store);
-    let restrictions = restrictions(store);
-    let connectivities = connectivities(store);
+    let relations = Relations::read(store);
     regions
         .all()
         .iter()
-        .filter_map(|nodes| junction(store, &arms, nodes, &restrictions, &connectivities, weights, None))
+        .filter_map(|nodes| junction(store, &arms, nodes, &relations, weights, None))
         .collect()
 }
 
@@ -439,11 +439,31 @@ pub fn solve_one(store: &Store, nodes: &[Id], weights: &Weights, arrows: Option<
         store,
         &junction_arms(store),
         nodes,
-        &restrictions(store),
-        &connectivities(store),
+        &Relations::read(store),
         weights,
         arrows,
     )
+}
+
+/// The relations a junction's movements follow: turn restrictions (as the solver and, for a car and a bus, the router
+/// read them) and connectivity relations
+struct Relations {
+    restrictions: Vec<Restriction>,
+    connectivities: Vec<Connectivity>,
+    rules: [Vec<route::Restriction>; 2],
+}
+
+impl Relations {
+    fn read(store: &Store) -> Relations {
+        Relations {
+            restrictions: restrictions(store),
+            connectivities: connectivities(store),
+            rules: [
+                route::restrictions(store, &Mode::CAR),
+                route::restrictions(store, &Mode::BUS),
+            ],
+        }
+    }
 }
 
 /// An approach's arrows to try: its way, its node and each lane's arrows
@@ -453,11 +473,11 @@ fn junction(
     store: &Store,
     arms: &HashMap<Id, Vec<Arm>>,
     nodes: &[Id],
-    restrictions: &[Restriction],
-    connectivities: &[Connectivity],
+    relations: &Relations,
     weights: &Weights,
     trial: Option<&Arrows>,
 ) -> Option<Junction> {
+    let (restrictions, connectivities, rules) = (&relations.restrictions, &relations.connectivities, &relations.rules);
     let inside: HashSet<Id> = nodes.iter().copied().collect();
     // the roads inside the junction, the ways they may be driven; and the arms leaving it
     let mut links: HashMap<Id, Vec<Id>> = HashMap::new();
@@ -579,6 +599,39 @@ fn junction(
         links: inner,
         problems: vec![],
     };
+    // the router over the junction's own roads, so an exit no car or bus can drive to (a restriction along a road
+    // inside, a closed exit) is banned as the router would refuse it (plan step 6a: drawing and routing agree)
+    let mut ways: Vec<Id> = junction
+        .arms
+        .iter()
+        .map(|a| a.way)
+        .chain(inner_ways.iter().copied())
+        .collect();
+    ways.sort_unstable();
+    ways.dedup();
+    let mut within: HashSet<Id> = inside.clone();
+    for link in &junction.links {
+        within.extend(link.nodes.iter().copied());
+    }
+    for arm in &junction.arms {
+        within.extend(arm.path.iter().take(2).copied());
+    }
+    let graphs = [Mode::CAR, Mode::BUS].map(|mode| {
+        let i = usize::from(mode == Mode::BUS);
+        let these = rules[i].iter().filter(|r| r.from_any(&ways)).cloned().collect();
+        Graph::build_from(store, mode, &ways, these)
+    });
+    let drivable = |a: &ArmEnd, e: &ArmEnd| -> bool {
+        if a.path.len() < 2 || e.path.len() < 2 {
+            return true;
+        }
+        route::through(
+            &graphs,
+            (a.way, a.path[1], a.path[0]),
+            (e.way, e.path[0], e.path[1]),
+            &within,
+        ) != Some(false)
+    };
     for a in 0..junction.arms.len() {
         let arm = &junction.arms[a];
         if arm.approach.is_empty() {
@@ -601,6 +654,7 @@ fn junction(
                     .iter()
                     .filter(|r| here(r))
                     .any(|r| if r.only { r.to != to } else { r.to == to })
+                    && drivable(&junction.arms[a], &junction.arms[*e])
             });
         // left to right: by the turn, or round a ring in the order it reaches them (the first exit the outermost
         // lane's: the left where traffic keeps left, else the right)

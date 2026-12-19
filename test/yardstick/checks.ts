@@ -33,7 +33,8 @@ export const checkNames: Record<number, string> = {
     9: 'Every arrow has a movement, and every movement follows a drawn connector or lane',
     10: 'The same data gives the same drawing, and an edit changes only what it touches',
     14: 'Every arrow has a successor in the lane graph',
-    15: 'Every drawn lane can be driven: something leads into it and it leads on'
+    15: 'Every drawn lane can be driven: something leads into it and it leads on',
+    16: 'Every arrow has a route: the router drives from the approach to the exit the arrow points to, through the junction'
 };
 
 const EXAMPLES = 5;
