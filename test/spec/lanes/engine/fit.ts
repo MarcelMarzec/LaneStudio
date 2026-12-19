@@ -79,8 +79,9 @@ describe('the engine\'s lane fit', () => {
         expect(failed[12], summary).toBe(0);
         expect(failed[13], summary).toBeLessThanOrEqual(36);
         // lanes from one approach that cross (174 before lanes kept their place round a ring, v26.12.18r2; 101 before
-        // crossing connectors were redrawn as plain curves, v26.12.18r7)
-        expect(failed[5], summary).toBeLessThanOrEqual(76);
+        // crossing connectors were redrawn as plain curves, v26.12.18r7; 73 before crossing connectors held their lanes'
+        // places along the roads inside a junction, v26.12.19r15)
+        expect(failed[5], summary).toBeLessThanOrEqual(61);
         // step 3d: every arrow has a successor, every drawn lane can be driven (64 and 279 until v26.12.19r8 banned the
         // exits the router refuses: a restriction on a road inside the junction, a closed exit)
         expect(units[14], summary).toBeGreaterThan(1400);

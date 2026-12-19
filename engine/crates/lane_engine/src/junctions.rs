@@ -311,6 +311,7 @@ pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
         // each lane into its exit lane; lanes merging into one end side by side across it, in their order, so they
         // never cross
         let mut drawn: Vec<(Connector, Vec<P>)> = vec![];
+        let mut held: Vec<(Vec<P>, bool)> = vec![];
         for p in &approach.pairs {
             let (i, e, j) = (p.lane, p.exit, p.to);
             let exit_w = 2.0 * shapes[e].half / shapes[e].slots.len().max(1) as f64;
@@ -338,13 +339,18 @@ pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
                     centre: shapes[e].middle(false),
                 },
             );
-            let guide = guide(&shapes[a], mouths[a], route, &shapes[e], mouths[e], ends_at);
-            let mut line = fillet(&simplify(&guide, SIMPLIFY_M));
-            // a curve that would still fold is flagged and drawn straight across, never as a loop or a hook
-            let flagged = folds(&line);
-            if flagged && let (Some(&first), Some(&last)) = (line.first(), line.last()) {
-                line = straight(first, last);
-            }
+            let draw = |held: bool| {
+                let guide = guide(&shapes[a], mouths[a], route, &shapes[e], mouths[e], ends_at, held);
+                let mut line = fillet(&simplify(&guide, SIMPLIFY_M));
+                // a curve that would still fold is flagged and drawn straight across, never as a loop or a hook
+                let flagged = folds(&line);
+                if flagged && let (Some(&first), Some(&last)) = (line.first(), line.last()) {
+                    line = straight(first, last);
+                }
+                (line, flagged)
+            };
+            let (line, flagged) = draw(false);
+            held.push(draw(true));
             drawn.push((
                 Connector {
                     from: (a, i),
@@ -356,6 +362,7 @@ pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
                 line,
             ));
         }
+        hold_apart(&mut drawn, &held);
         untangle(&mut drawn, mul(ends[a].3, -1.0), &ends);
         connectors.extend(drawn.into_iter().map(|(mut c, line)| {
             c.line = line.into_iter().map(to_ll).collect();
@@ -574,29 +581,35 @@ fn guide(
     exit: &Shape,
     mouth_e: f64,
     (from, to): (Lane, Lane),
+    held: bool,
 ) -> Vec<P> {
     // the base line, and whether each point is inside the junction on a one-way road
     let mut base: Vec<P> = out_to(approach, mouth_a);
     base.reverse();
     let mut one_way: Vec<bool> = vec![false; base.len()];
+    let mut within: Vec<bool> = vec![false; base.len()];
     let inner = route.len().saturating_sub(1);
     for (k, w) in route.windows(2).enumerate() {
         base.push(w[1].0);
         // (a point between two one-way pieces, or a one-way piece and the next node inside)
         one_way.push(k + 1 < inner && w[0].1 && route[k + 1].1);
+        within.push(k < inner);
     }
     let along_exit = out_to(exit, mouth_e);
     for p in along_exit.into_iter().skip(1) {
         base.push(p);
         one_way.push(false);
+        within.push(false);
     }
     // leave out pieces of no length
     let mut points: Vec<P> = vec![base[0]];
     let mut inside: Vec<bool> = vec![one_way[0]];
+    let mut on_inner: Vec<bool> = vec![within[0]];
     for (k, p) in base.iter().enumerate().skip(1) {
         if length(sub(*p, *points.last().unwrap())) > 1e-6 {
             points.push(*p);
             inside.push(one_way[k]);
+            on_inner.push(within[k]);
         }
     }
     if points.len() < 2 {
@@ -613,10 +626,15 @@ fn guide(
     let total = walked[n - 1].max(1e-9);
     // round a ring (or any one-way road inside the junction) each lane keeps its place, as lanes from one approach
     // must to never cross, and moves across to its exit lane only as it leaves
-    let hold = (0..n)
+    let ring = (0..n)
         .rev()
         .find(|&k| inside[k])
         .map_or(0.0, |k| (walked[k] - LEAVE_M).max(0.0));
+    let through = (0..n)
+        .rev()
+        .find(|&k| held && on_inner[k])
+        .map_or(0.0, |k| (walked[k] - LEAVE_M).max(0.0));
+    let hold = ring.max(through);
     let shift = |k: usize| {
         let t = ((walked[k] - hold) / (total - hold).max(1e-9)).clamp(0.0, 1.0);
         let offset = from.offset + (to.offset - from.offset) * t;
@@ -785,6 +803,36 @@ pub fn lane_controls(store: &Store, arm: &ArmEnd, lanes: usize) -> Option<Vec<bo
 /// Connectors from one approach whose curves still cross, between different lanes (as a tight corner can make a
 /// curve swing out across its neighbour's), each redrawn as a plain curve: leaving along the approach and arriving
 /// along the exit, its handles a third of the distance between its ends, or straight across where that would fold
+/// Connectors of one approach that cross, redrawn (one, the other or both) holding their lanes' places along the roads
+/// inside the junction until [`LEAVE_M`] before its exit, as lanes on a ring do
+fn hold_apart(drawn: &mut [(Connector, Vec<P>)], held: &[(Vec<P>, bool)]) {
+    for i in 0..drawn.len() {
+        for j in i + 1..drawn.len() {
+            if drawn[i].0.from.1 == drawn[j].0.from.1 || !lines_cross(&drawn[i].1, &drawn[j].1) {
+                continue;
+            }
+            let (hi, hj) = (&held[i], &held[j]);
+            let pick = if !lines_cross(&hi.0, &drawn[j].1) {
+                (true, false)
+            } else if !lines_cross(&drawn[i].1, &hj.0) {
+                (false, true)
+            } else if !lines_cross(&hi.0, &hj.0) {
+                (true, true)
+            } else {
+                continue;
+            };
+            if pick.0 {
+                drawn[i].1 = hi.0.clone();
+                drawn[i].0.flagged = hi.1;
+            }
+            if pick.1 {
+                drawn[j].1 = hj.0.clone();
+                drawn[j].0.flagged = hj.1;
+            }
+        }
+    }
+}
+
 fn untangle(drawn: &mut [(Connector, Vec<P>)], arriving: P, ends: &[Mouth]) {
     // the plain curve for a connector, or straight across where that would fold
     let plain = |connector: &Connector, line: &[P]| -> (Vec<P>, bool) {

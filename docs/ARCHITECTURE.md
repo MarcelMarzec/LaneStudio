@@ -187,7 +187,7 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   that goes gradually from the approach lane's to the exit lane's (round a ring or along a one-way road inside, each
   lane keeps its place until 10 m before it leaves, so lanes from one approach don't cross), jogs under 1 m straightened, and each corner
   rounded into the widest arc that fits it, so its heading turns one way at each corner. One that would still fold
-  (cross itself, or hook back within 15 m) is flagged and drawn straight across, never as a loop or a hook. Two from one approach that still cross (a tight corner can swing one across its neighbour) are parted by redrawing the fewest of them as plain curves, handles a third of the way between their ends (`untangle`). Lanes merging into one end side by side across it. Each road's lanes stop at
+  (cross itself, or hook back within 15 m) is flagged and drawn straight across, never as a loop or a hook. Two from one approach that cross on a two-way road inside the region are first redrawn holding their places along it too, until 10 m before the exit (`hold_apart`); two that still cross (a tight corner can swing one across its neighbour) are parted by redrawing the fewest of them as plain curves, handles a third of the way between their ends (`untangle`). Lanes merging into one end side by side across it. Each road's lanes stop at
   its junctions' mouths (`junctions::mouths`, worked out for every junction after each batch in `roads.rs`; a road is
   rebuilt when an edit nearby moves a mouth), so no lane line runs into a junction.
 - **Lane graph** (step 3d, `graph.rs`): every lane of every lane section is a node. Successors run along each road
