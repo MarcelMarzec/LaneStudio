@@ -118,6 +118,8 @@ export interface ArrowRoute {
     refused: number | null;
     /** with a route: whether it can be driven lane by lane (step 6b) */
     lanes: boolean | null;
+    /** and the approach's lanes guidance says to use for it, from the left (step 6e) */
+    guided?: number[] | null;
 }
 
 /**
@@ -139,13 +141,31 @@ function laneGraphChecks(graph: LaneGraph, drawing: Drawing, radius: number): Ch
     const unrouted = routes.filter(r => !r.found);
     // check 17: and each route can be driven lane by lane (step 6b)
     const laneless = routes.filter(r => r.found && r.lanes === false);
+    // check 18: of the lanes with arrows, guidance at the junction picks exactly those whose arrows point to the exit
+    // (the tags as ground truth; step 6e), each approach and exit once; a lane with no arrow may go either way
+    const arrowed = new Map<string, Set<number>>();
+    for (const r of routes) arrowed.set(`${r.way}|${r.node}`, (arrowed.get(`${r.way}|${r.node}`) ?? new Set()).add(r.lane));
+    const turns = new Map<string, { tagged: Set<number>; guided: number[] }>();
+    for (const r of routes) {
+        if (!r.found || !r.guided) continue;
+        const key = `${r.way}|${r.node}|${r.exit}`;
+        const withArrows = arrowed.get(`${r.way}|${r.node}`)!;
+        const turn = turns.get(key) ?? { tagged: new Set<number>(), guided: r.guided.filter(l => withArrows.has(l)).sort() };
+        turn.tagged.add(r.lane);
+        turns.set(key, turn);
+    }
+    const misguided = [...turns].filter(([, t]) => t.guided.length !== t.tagged.size || t.guided.some(l => !t.tagged.has(l)));
     const why = (r: ArrowRoute) =>
         `w${r.way} lane ${r.lane} at n${r.node} (${r.arrow}) to w${r.exit}: ${r.refused ? `refused by r${r.refused}` : 'no route'}`;
     return [
         { check: 14, units: units.reduce((s, u) => s + u[1], 0), failed: arrows.length, marks: [], examples: arrows.slice(0, 5).map(describe) },
         { check: 15, units: units.reduce((s, u) => s + u[2], 0), failed: lanes.length, marks: [], examples: lanes.slice(0, 5).map(describe) },
         { check: 16, units: routes.length, failed: unrouted.length, marks: [], examples: unrouted.slice(0, 5).map(why) },
-        { check: 17, units: routes.filter(r => r.found).length, failed: laneless.length, marks: [], examples: laneless.slice(0, 5).map(why) }
+        { check: 17, units: routes.filter(r => r.found).length, failed: laneless.length, marks: [], examples: laneless.slice(0, 5).map(why) },
+        {
+            check: 18, units: turns.size, failed: misguided.length, marks: [],
+            examples: misguided.slice(0, 5).map(([key, t]) => `w${key.split('|')[0]} at n${key.split('|')[1]} to w${key.split('|')[2]}: arrows on lanes ${[...t.tagged].sort().join(',')}, guided ${t.guided.join(',')}`)
+        }
     ];
 }
 

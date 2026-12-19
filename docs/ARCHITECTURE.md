@@ -222,6 +222,11 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   lane change (only where the graph links neighbours, so never across a solid line) a couple of seconds plus more the
   shorter the room before the next junction, and none in its last 10 m. The cheapest lanes at each piece are the
   lanes to use (`LaneRoute::to_use`); `route` hands the page the lanes driven.
+- **Guidance** (step 6e, `guidance.rs`): a step at each junction where the route turns, changes road, or not every
+  lane leads on (a junction region of several nodes is one step): the turn named by its angle, the road turned onto,
+  where it leads (a `type=destination_sign` relation, else the exit's `destination`, else the lanes'
+  `destination:lanes`), the approach's lanes with their arrows, which lead on and which to use, and every other way
+  out the route couldn't take with the relation, barrier or tag that refuses it (`passable` names the tag).
 - **Connecting lanes** (step 3e, `connect.rs`): what dropping one lane onto another at a junction writes, worked out
   on the model before anything is written (`connectPlan`, asked through `laneEngineConnectPlan` in `bridge.ts`). The
   lane gains the turn's arrow when the arrows then lead it there (every lane given arrows where none had any, tried on

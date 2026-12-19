@@ -89,4 +89,8 @@ With the new engine on (`#engine=lanes`), a junction's lanes lead only into turn
   `restriction:<vehicle>:conditional` on turn restrictions, and gates with `access:conditional` all apply as their
   [conditions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions) say. The old `day_on`/`hour_on` keys on
   restrictions are not read yet.
+- At each junction a route gives guidance: the turn, the road and where it leads (a
+  [`destination_sign`](https://wiki.openstreetmap.org/wiki/Relation:destination_sign) relation, else the exit's
+  [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination), else `destination:lanes`), the approach's lanes
+  with the ones to use highlighted, and each turn it couldn't take with the relation or tag that refuses it.
 - The new engine's own Route tool, from A to B, comes in a later step of the rework.

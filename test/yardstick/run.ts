@@ -413,15 +413,17 @@ function routeTable(results: Result[]) {
         return units ? `${Math.round(failed / units * 1000) / 10} (${failed} of ${units})` : '–';
     };
     const types = [...new Set(measured.map(r => r.type))].sort();
-    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${cell(rs, 16)} | ${cell(rs, 17)} |`;
+    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${cell(rs, 16)} | ${cell(rs, 17)} | ${cell(rs, 18)} |`;
     return [
         '## Routing (phase 6)', '',
         'Failures per hundred checked: turn arrows near each junction that point to an exit, for which the engine\'s ' +
         'router (engine/crates/lane_engine/src/route.rs) finds no route from the approach to that exit through the ' +
         'junction, for a car or, where the lanes are a bus\'s, a bus. Turn restrictions apply, via ways included. ' +
-        'Then the routes found that the lane graph doesn\'t lead along (engine/crates/lane_engine/src/lane_route.rs).', '',
-        `| type | Junctions | 16. ${checkNames[16]} | 17. ${checkNames[17]} |`,
-        '| --- | ---: | ---: | ---: |',
+        'Then the routes found that the lane graph doesn\'t lead along (engine/crates/lane_engine/src/lane_route.rs), ' +
+        'and the turns whose guidance (engine/crates/lane_engine/src/guidance.rs) highlights other lanes than those ' +
+        'whose turn:lanes arrows point there, the tags taken as ground truth.', '',
+        `| type | Junctions | 16. ${checkNames[16]} | 17. ${checkNames[17]} | 18. ${checkNames[18]} |`,
+        '| --- | ---: | ---: | ---: | ---: |',
         ...types.map(type => row(type, measured.filter(r => r.type === type))),
         row('**all**', measured), ''
     ].join('\n');

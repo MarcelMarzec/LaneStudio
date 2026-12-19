@@ -503,31 +503,59 @@ pub fn at_time<'t>(tags: &'t Tags, q: &Question) -> Cow<'t, Tags> {
 /// Access by the hierarchy, else the region's default for the road (`[access_default]`); `dismount` walks a bicycle;
 /// `hazmat` for a vehicle carrying dangerous goods; the vehicle's size against the limits; one-way roads (a cycle
 /// lane against the traffic lets a bicycle through; on foot only `oneway:foot` holds).
-/// The way's tags are taken as they are: pass them through [`at_time`] first for a moment.
-pub fn passable(tags: &Tags, mode: &Mode, forward: bool, at: Option<NaiveDateTime>, profile: &Profile) -> Option<f64> {
-    let highway = tag(tags, "highway")?;
-    if !mode.roads.contains(&highway) || tag(tags, "area") == Some("yes") {
-        return None;
+/// The way's tags are taken as they are: pass them through [`at_time`] first for a moment. `Err` names the tag that
+/// keeps the mode off (`motor_vehicle=no`, `maxheight=3.8`, `oneway=yes`, `highway=footway` for a road the mode
+/// doesn't use).
+pub fn passable(
+    tags: &Tags,
+    mode: &Mode,
+    forward: bool,
+    at: Option<NaiveDateTime>,
+    profile: &Profile,
+) -> Result<f64, String> {
+    let Some(highway) = tag(tags, "highway") else {
+        return Err(String::new());
+    };
+    if !mode.roads.contains(&highway) {
+        return Err(format!("highway={highway}"));
+    }
+    if tag(tags, "area") == Some("yes") {
+        return Err("area=yes".to_owned());
     }
     let q = Question {
         forward: Some(forward),
         ..question(mode, at)
     };
-    let tagged = access::access(tags, &q).map(|a| a.value);
-    let value = tagged.clone().or_else(|| {
-        // (motorroad=yes keeps off all but motor vehicles, wiki: Key:motorroad)
-        if tag(tags, "motorroad") == Some("yes") && !mode.keys().contains(&"motor_vehicle") {
-            return Some("no".to_owned());
+    // (motorroad=yes keeps off all but motor vehicles, wiki: Key:motorroad; else the region's default by road)
+    let value = access::access(tags, &q)
+        .map(|a| (a.value.clone(), format!("{}={}", a.key, a.value)))
+        .or_else(|| {
+            if tag(tags, "motorroad") == Some("yes") && !mode.keys().contains(&"motor_vehicle") {
+                return Some(("no".to_owned(), "motorroad=yes".to_owned()));
+            }
+            mode.keys()
+                .iter()
+                .find_map(|k| profile.access_default(highway, k))
+                .map(|v| (v.to_owned(), format!("highway={highway}")))
+        });
+    let factor = match value {
+        Some((v, _)) if v == "dismount" && mode.key == "bicycle" => 3.0,
+        Some((v, why))
+            if matches!(
+                v.as_str(),
+                "no" | "agricultural" | "forestry" | "use_sidepath" | "military"
+            ) =>
+        {
+            return Err(why);
         }
-        mode.keys()
-            .iter()
-            .find_map(|k| profile.access_default(highway, k))
-            .map(str::to_owned)
-    });
-    let factor = match value.as_deref() {
-        Some("dismount") if mode.key == "bicycle" => 3.0,
-        Some("no" | "agricultural" | "forestry" | "use_sidepath" | "military") => return None,
-        Some("private" | "destination" | "delivery" | "customers" | "permit" | "discouraged") => LIMITED_ACCESS_FACTOR,
+        Some((v, _))
+            if matches!(
+                v.as_str(),
+                "private" | "destination" | "delivery" | "customers" | "permit" | "discouraged"
+            ) =>
+        {
+            LIMITED_ACCESS_FACTOR
+        }
         _ => 1.0,
     };
     if mode.hazmat {
@@ -536,28 +564,32 @@ pub fn passable(tags: &Tags, mode: &Mode, forward: bool, at: Option<NaiveDateTim
             hazmat: true,
             ..q.clone()
         };
-        if access::access(tags, &q).is_some_and(|a| a.value == "no") {
-            return None;
+        if let Some(a) = access::access(tags, &q).filter(|a| a.value == "no") {
+            return Err(format!("{}=no", a.key));
         }
     }
     if mode.size.weight + mode.size.height + mode.size.width + mode.size.length > 0.0 {
         let limits = crate::limits::limits(tags, forward);
-        if !crate::limits::over(&limits, &mode.limits_vehicle()).is_empty() {
-            return None;
+        if let Some(l) = crate::limits::over(&limits, &mode.limits_vehicle()).first() {
+            return Err(format!("{}={}", l.key(), l.written));
         }
     }
     // the narrowest oneway:<mode> tagged, else oneway, else implied (on foot, only oneway:foot)
-    let own = mode.keys().iter().find_map(|k| tag(tags, &format!("oneway:{k}")));
+    let own = mode.keys().into_iter().find_map(|k| {
+        let key = format!("oneway:{k}");
+        tag(tags, &key).map(|v| (key, v))
+    });
     let oneway = if mode.vehicle {
-        own.or_else(|| tag(tags, "oneway"))
+        own.clone()
+            .or_else(|| tag(tags, "oneway").map(|v| ("oneway".to_owned(), v)))
     } else {
-        own
+        own.clone()
     };
-    let along = match oneway {
+    let along = match oneway.as_ref().map(|(_, v)| *v) {
         Some("yes" | "1" | "true") => Some(true),
         Some("-1" | "reverse") => Some(false),
         // (a reversible road with no direction for the moment, its `oneway:conditional` silent: either way, warily)
-        Some("reversible") if at.is_some() => return Some(factor.max(LIMITED_ACCESS_FACTOR)),
+        Some("reversible") if at.is_some() => return Ok(factor.max(LIMITED_ACCESS_FACTOR)),
         Some(_) => None,
         None if mode.vehicle
             && (highway == "motorway" || matches!(tag(tags, "junction"), Some("roundabout" | "circular"))) =>
@@ -574,9 +606,13 @@ pub fn passable(tags: &Tags, mode: &Mode, forward: bool, at: Option<NaiveDateTim
                     .any(|k| matches!(tag(tags, k), Some("-1" | "no"))))
     };
     match along {
-        Some(dir) if dir != forward && own.is_none() && contraflow() => Some(factor),
-        Some(dir) if dir != forward => None,
-        _ => Some(factor),
+        Some(dir) if dir != forward && own.is_none() && contraflow() => Ok(factor),
+        Some(dir) if dir != forward => Err(match oneway {
+            Some((k, v)) => format!("{k}={v}"),
+            None if highway == "motorway" => "highway=motorway".to_owned(),
+            None => format!("junction={}", tag(tags, "junction").unwrap_or("roundabout")),
+        }),
+        _ => Ok(factor),
     }
 }
 
@@ -785,7 +821,7 @@ impl<'s> Graph<'s> {
             let profile = store.profile(id).unwrap_or_else(Profile::world);
             let tags = at_time(&way.tags, &asked);
             for forward in [true, false] {
-                let Some(factor) = passable(&tags, &mode, forward, at, profile) else {
+                let Ok(factor) = passable(&tags, &mode, forward, at, profile) else {
                     continue;
                 };
                 let speed = mode.own_speed.unwrap_or_else(|| speed_kmh(&tags, forward, profile)) / 3.6;
@@ -1202,6 +1238,8 @@ pub struct ArrowRoute {
     pub refused: Option<Id>,
     /// with a route and a lane graph: whether the route can be driven lane by lane (step 6b)
     pub lanes: Option<bool>,
+    /// and the approach's lanes (from the left) guidance says to use for it (step 6e)
+    pub guided: Option<Vec<usize>>,
 }
 
 /// For every turn arrow at the junctions that points to an exit, on an approach a car or bus may drive, a route from
@@ -1246,6 +1284,7 @@ pub fn arrow_routes(
                     let mut refused = None;
                     let mut judged = false;
                     let mut lanes = None;
+                    let mut guided = None;
                     for (g, name) in graphs.iter().zip(["car", "bus"]) {
                         let (Some(start), Some(end)) = (
                             g.arc(arm.way, arm.path[1], arm.path[0]),
@@ -1265,9 +1304,20 @@ pub fn arrow_routes(
                         };
                         if let Some(route) = g.search(&search) {
                             found = Some(name);
-                            lanes = lane_graph.map(|(lg, regions)| {
-                                crate::lane_route::lanes_along(store, lg, regions, g, &route, None).is_some()
-                            });
+                            if let Some((lg, regions)) = lane_graph {
+                                let lr = crate::lane_route::lanes_along(store, lg, regions, g, &route, None);
+                                lanes = Some(lr.is_some());
+                                guided = lr.map(|lr| {
+                                    let mut use_: Vec<usize> = lr
+                                        .lanes_at(0)
+                                        .into_iter()
+                                        .filter(|(_, _, to_use)| *to_use)
+                                        .map(|(l, _, _)| lg.lanes[l].lane.index)
+                                        .collect();
+                                    use_.dedup();
+                                    use_
+                                });
+                            }
                             break;
                         }
                         if refused.is_none() {
@@ -1293,6 +1343,7 @@ pub fn arrow_routes(
                         found,
                         refused: if found.is_some() { None } else { refused },
                         lanes,
+                        guided,
                     });
                 }
             }

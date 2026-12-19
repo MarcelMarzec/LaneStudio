@@ -93,6 +93,10 @@ describe('the engine\'s lane fit', () => {
         // step 6b: and lane by lane
         expect(units[17], summary).toBeGreaterThan(1400);
         expect(failed[17], summary).toBeLessThanOrEqual(8);
+        // step 6e: and guidance picks the lanes the arrows say (misses: an exit reached two ways, left and right, where
+        // one route takes one of them; lanes the lane graph links to a turn their arrows don't name)
+        expect(units[18], summary).toBeGreaterThan(800);
+        expect(failed[18], summary).toBeLessThanOrEqual(10);
         expect(lanes).toBeGreaterThan(20000);
         expect(unexplained.slice(0, 10)).toEqual([]);
     }, YARDSTICK_MS);

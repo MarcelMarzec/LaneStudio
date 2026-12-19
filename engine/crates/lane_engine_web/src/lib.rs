@@ -514,9 +514,11 @@ impl Engine {
     }
 
     /// The quickest route between two points (plan step 6a) for `mode` (`car`, `motorcycle`, `van`, `lorry`, `hazmat`, `bus`, `bicycle` or `foot`), each point taken to the
-    /// nearest road it may use, leaving at `departure` (`YYYY-MM-DDTHH:MM`, step 6d; empty: the map's time): as JSON `{ metres, seconds, ways, path, lanes }` (`path` the route's
+    /// nearest road it may use, leaving at `departure` (`YYYY-MM-DDTHH:MM`, step 6d; empty: the map's time): as JSON `{ metres, seconds, ways, path, lanes, steps }` (`path` the route's
     /// points as longitude and latitude, from the first arc's start; `lanes` the lanes driven, each `{ way, ref, link }`
-    /// with the link taken into it, step 6b, or `null` where the lane graph doesn't lead all the way), or `null`
+    /// with the link taken into it, step 6b, or `null` where the lane graph doesn't lead all the way; `steps` the guidance at
+    /// each junction, step 6e: `{ node, at, metres, seconds, turn, fromWay, way, road, destination, lanes, refused }`,
+    /// lanes `{ index, arrows, destination, leadsOn, use }` and refused `{ way, why }`), or `null`
     #[wasm_bindgen(js_name = route)]
     pub fn route(&self, from_lon: f64, from_lat: f64, to_lon: f64, to_lat: f64, mode: &str, departure: &str) -> String {
         use lane_engine::json::Json;
@@ -555,7 +557,8 @@ impl Engine {
         let regions = Regions::solve(&self.store);
         let junctions = movements::solve(&self.store, &regions, &self.weights);
         let lane_graph = graph::build(&self.store, &self.roads, &regions, &junctions);
-        let lanes = lane_engine::lane_route::lanes_along(&self.store, &lane_graph, &regions, &g, &r, None).map(|lr| {
+        let lane_route = lane_engine::lane_route::lanes_along(&self.store, &lane_graph, &regions, &g, &r, None);
+        let lanes = lane_route.as_ref().map(|lr| {
             Json::Arr(
                 lr.lanes
                     .iter()
@@ -583,19 +586,27 @@ impl Engine {
                     .collect(),
             )
         });
+        // guidance at each junction (step 6e)
+        let with_lanes = lane_route.as_ref().map(|lr| (&lane_graph, &regions, lr));
+        let steps = lane_engine::guidance::steps(&self.store, &g, &r, with_lanes)
+            .iter()
+            .map(|s| s.to_json())
+            .collect();
         Json::obj([
             ("metres", Some(Json::Num(r.metres))),
             ("seconds", Some(Json::Num(r.seconds))),
             ("ways", Some(Json::Arr(ways))),
             ("path", Some(Json::Arr(path))),
             ("lanes", Some(lanes.unwrap_or(Json::Null))),
+            ("steps", Some(Json::Arr(steps))),
         ])
         .to_string()
     }
 
-    /// Every turn arrow's route through its junction (yardstick checks 16 and 17): `[{ node, way, lane, arrow, exit,
-    /// found, refused, lanes }]`, `found` the mode a route was found for (`car`, `bus`) or `null`, `refused` the
-    /// restriction relation that refuses it or `null`, `lanes` whether the route can be driven lane by lane
+    /// Every turn arrow's route through its junction (yardstick checks 16 to 18): `[{ node, way, lane, arrow, exit,
+    /// found, refused, lanes, guided }]`, `found` the mode a route was found for (`car`, `bus`) or `null`, `refused` the
+    /// restriction relation that refuses it or `null`, `lanes` whether the route can be driven lane by lane, `guided`
+    /// the approach's lanes guidance says to use for it
     #[wasm_bindgen(js_name = arrowRoutes)]
     pub fn arrow_routes(&self) -> String {
         use lane_engine::json::Json;
@@ -616,6 +627,12 @@ impl Engine {
                         ("found", Some(r.found.map_or(Json::Null, |f| Json::Str(f.to_owned())))),
                         ("refused", Some(r.refused.map_or(Json::Null, num))),
                         ("lanes", Some(r.lanes.map_or(Json::Null, Json::Bool))),
+                        (
+                            "guided",
+                            r.guided
+                                .as_ref()
+                                .map(|g| Json::Arr(g.iter().map(|&i| Json::Num(i as f64)).collect())),
+                        ),
                     ])
                 })
                 .collect(),

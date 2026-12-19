@@ -20,6 +20,7 @@ pub mod features;
 pub mod fit;
 pub mod geo;
 pub mod graph;
+pub mod guidance;
 pub mod json;
 pub mod junctions;
 pub mod labels;

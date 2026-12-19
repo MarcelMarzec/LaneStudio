@@ -35,7 +35,8 @@ export const checkNames: Record<number, string> = {
     14: 'Every arrow has a successor in the lane graph',
     15: 'Every drawn lane can be driven: something leads into it and it leads on',
     16: 'Every arrow has a route: the router drives from the approach to the exit the arrow points to, through the junction',
-    17: 'Every arrow\'s route can be driven lane by lane: the lane graph leads along it'
+    17: 'Every arrow\'s route can be driven lane by lane: the lane graph leads along it',
+    18: 'Guidance picks the lanes whose arrows point to the turn, no more and no fewer'
 };
 
 const EXAMPLES = 5;

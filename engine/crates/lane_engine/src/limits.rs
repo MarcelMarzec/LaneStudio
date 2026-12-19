@@ -158,6 +158,16 @@ pub fn sign_text(limit: &Limit) -> String {
 }
 
 impl Limit {
+    /// The key it is tagged with, short of its direction: `maxheight`, `maxweight:hgv`
+    pub fn key(&self) -> String {
+        let base = KEYS.iter().find(|(_, m)| *m == self.measure).map_or("", |(k, _)| *k);
+        if self.vehicle.is_empty() {
+            base.to_owned()
+        } else {
+            format!("{base}:{}", self.vehicle)
+        }
+    }
+
     pub fn to_json(&self) -> crate::json::Json {
         use crate::json::Json;
         let measure = match self.measure {

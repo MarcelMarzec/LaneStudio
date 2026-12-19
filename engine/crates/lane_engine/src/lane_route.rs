@@ -36,6 +36,8 @@ pub struct LaneRoute {
     pub links: Vec<Kind>,
     /// lanes on the route, each with the first arc of the road route it lies along and its cost to go (seconds)
     pub costs: HashMap<usize, (usize, f64)>,
+    /// every lane along the route the mode may use, with the first and last arcs (by place in the route) it lies along
+    pub reach: HashMap<usize, (usize, usize)>,
 }
 
 impl LaneRoute {
@@ -54,6 +56,24 @@ impl LaneRoute {
             .map(|(l, _)| l)
             .collect();
         out.sort_unstable();
+        out
+    }
+
+    /// The lanes along the route's `i`th arc, each with its cost to go where it leads on (`None`: it doesn't), and
+    /// whether it is a lane to use there
+    pub fn lanes_at(&self, i: usize) -> Vec<(usize, Option<f64>, bool)> {
+        let here: Vec<(usize, Option<f64>)> = self
+            .reach
+            .iter()
+            .filter(|(_, (a, b))| *a <= i && i <= *b)
+            .map(|(&l, _)| (l, self.costs.get(&l).map(|&(_, c)| c)))
+            .collect();
+        let best = here.iter().filter_map(|(_, c)| *c).fold(f64::INFINITY, f64::min);
+        let mut out: Vec<_> = here
+            .into_iter()
+            .map(|(l, c)| (l, c, c.is_some_and(|c| c <= best + TO_USE_S)))
+            .collect();
+        out.sort_unstable_by_key(|(l, _, _)| *l);
         out
     }
 }
@@ -106,9 +126,10 @@ pub fn lanes_along(
     }
     // the route's lanes: those along each arc, going its way, that the mode may use; each with its first arc
     let mut on_route: HashMap<usize, usize> = HashMap::new();
+    let mut reach: HashMap<usize, (usize, usize)> = HashMap::new();
     for (id, lane) in lanes.lanes.iter().enumerate() {
         let (low, high) = lanes.spans[id];
-        let Some(i) = arcs.iter().position(|arc| {
+        let covers = |arc: &&crate::route::Arc| {
             let (a, b) = if arc.forward {
                 (arc.at, arc.at + 1)
             } else {
@@ -122,9 +143,11 @@ pub fn lanes_along(
                     Direction::Backward => !arc.forward,
                     Direction::BothWays => true,
                 }
-        }) else {
+        };
+        let Some(i) = arcs.iter().position(covers) else {
             continue;
         };
+        let last = arcs.iter().rposition(covers).unwrap_or(i);
         let allowed = store.way(lane.way).is_none_or(|w| {
             let forward = match lane.lane.direction {
                 Direction::Forward => Some(true),
@@ -143,6 +166,7 @@ pub fn lanes_along(
         });
         if allowed {
             on_route.insert(id, i);
+            reach.insert(id, (i, last));
         }
     }
     // links between them, reversed, with their costs
@@ -216,6 +240,7 @@ pub fn lanes_along(
         lanes: path,
         links: kinds,
         costs,
+        reach,
     })
 }
 

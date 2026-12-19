@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r12
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine gives lane guidance along a route (step 6e of the rework): at each junction, the turn, the road and where it leads (from `destination_sign` relations, `destination` or `destination:lanes`), the approach's lanes with the ones to use, and every turn the route couldn't take, with the restriction, barrier or tag that refuses it
+
+#### Behind the scenes
+* Yardstick check 18: guidance picks the lanes whose `turn:lanes` arrows point to the turn (873 of 883 turns)
+
 # 26.12.19r11
 ##### 2026-Dec-19
 
