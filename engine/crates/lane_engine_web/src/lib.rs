@@ -587,7 +587,7 @@ impl Engine {
             )
         });
         // guidance at each junction (step 6e)
-        let with_lanes = lane_route.as_ref().map(|lr| (&lane_graph, &regions, lr));
+        let with_lanes = Some((&lane_graph, &regions, lane_route.as_ref()));
         let steps = lane_engine::guidance::steps(&self.store, &g, &r, with_lanes)
             .iter()
             .map(|s| s.to_json())

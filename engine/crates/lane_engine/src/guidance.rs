@@ -187,9 +187,15 @@ fn refused_at(store: &Store, g: &Graph, a: usize, taken: usize) -> Vec<Refused> 
     out
 }
 
-/// The guidance for a route over `g`: its steps in order, the last one arriving. With the lane graph, its junction
-/// regions and the route lane by lane, each step has its lanes, and a junction of several nodes is one step.
-pub fn steps(store: &Store, g: &Graph, route: &Route, lanes: Option<(&LaneGraph, &Regions, &LaneRoute)>) -> Vec<Step> {
+/// The guidance for a route over `g`: its steps in order, the last one arriving. With the lane graph and its junction
+/// regions, each step has its lanes (from the route lane by lane where given, else from the junction's own stretch of
+/// the route) and a junction of several nodes is one step.
+pub fn steps(
+    store: &Store,
+    g: &Graph,
+    route: &Route,
+    lanes: Option<(&LaneGraph, &Regions, Option<&LaneRoute>)>,
+) -> Vec<Step> {
     let arcs = &route.arcs;
     let mut out = vec![];
     if arcs.is_empty() {
@@ -231,11 +237,24 @@ pub fn steps(store: &Store, g: &Graph, route: &Route, lanes: Option<(&LaneGraph,
         let turn = turn_word(wrap(exit.heading - approach.heading));
         let exit_tags = store.way(exit.way).map(|w| &w.tags);
         let mut guide = vec![];
-        if let Some((lane_graph, _, lane_route)) = lanes {
+        if let Some((lane_graph, regions, whole)) = lanes {
             let tags = store
                 .way(approach.way)
                 .map(|w| parse_lanes(&w.tags, store.drive_side(approach.way)));
-            for (l, cost, to_use) in lane_route.lanes_at(i) {
+            let here = match whole {
+                Some(lr) => lr.lanes_at(i),
+                None => {
+                    let part = Route {
+                        arcs: arcs[i..=j].to_vec(),
+                        metres: 0.0,
+                        seconds: 0.0,
+                    };
+                    crate::lane_route::lanes_along(store, lane_graph, regions, g, &part, None)
+                        .map(|lr| lr.lanes_at(0))
+                        .unwrap_or_default()
+                }
+            };
+            for (l, cost, to_use) in here {
                 let id = lane_graph.lanes[l];
                 let value = |key: &str| {
                     tags.as_ref()
@@ -289,7 +308,9 @@ pub fn steps(store: &Store, g: &Graph, route: &Route, lanes: Option<(&LaneGraph,
                 .way(approach.way)
                 .map(|w| road_of(&w.tags))
                 .is_some_and(|r| !r.is_empty() && r == road);
-        let matters = turn != "through" || !same_road || guide.iter().any(|l| !l.leads_on) || !destination.is_empty();
+        // (bearing along the same road is no step, unless a lane there doesn't lead on)
+        let bend = matches!(turn, "through" | "slight_left" | "slight_right");
+        let matters = !bend || !same_road || guide.iter().any(|l| !l.leads_on);
         if matters {
             let at = store.node(node).map_or((0.0, 0.0), |n| (n.lon, n.lat));
             out.push(Step {
@@ -454,7 +475,7 @@ mod tests {
             })
             .unwrap();
         let lr = lanes_along(&s, &lanes, &regions, &g, &route, None).unwrap();
-        steps(&s, &g, &route, Some((&lanes, &regions, &lr)))
+        steps(&s, &g, &route, Some((&lanes, &regions, Some(&lr))))
     }
 
     #[test]

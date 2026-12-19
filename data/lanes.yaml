@@ -1730,6 +1730,49 @@ en:
     ends:
       dead_end: road ends
       blocked: no way on
+    ab:
+      title: Route from A to B (new engine)
+      modes:
+        car: Car
+        motorcycle: Motorcycle
+        van: Van
+        lorry: Lorry
+        hazmat: Lorry, dangerous goods
+        bus: Bus
+        bicycle: Bicycle
+        foot: On foot
+      pick_start: Set A
+      pick_end: Set B
+      move_start: Move A
+      move_end: Move B
+      clear: Clear
+      click_start: Click the map where the route starts.
+      click_end: Click the map where the route ends.
+      departure: "Leaving at (empty: now)"
+      finding: Finding the route…
+      none: No route between these points for this traveller.
+      no_lanes: "The lane graph doesn't lead the whole way, so lanes aren't shown at every junction."
+      summary: "{distance}, {time}"
+      km: "{n} km"
+      minutes: "{n} min"
+      seconds: "{n} s"
+      onto: "onto {road}"
+      toward: "toward {places}"
+      lanes_label: "Lanes: {n} to use"
+      lane_use: Lane to use
+      lane_change: Leads on after a lane change
+      lane_not: Doesn't lead on
+      refused: "{road}: {why}"
+      turns:
+        through: Straight on
+        slight_left: Bear left
+        left: Turn left
+        sharp_left: Turn sharp left
+        slight_right: Bear right
+        right: Turn right
+        sharp_right: Turn sharp right
+        reverse: Turn back
+        arrive: Arrive
   centre_line:
     title: Centre line
     oneway: "A one-way road has no centre line: its lanes all go the same way."

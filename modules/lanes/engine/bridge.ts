@@ -19,7 +19,7 @@ import { lanePlace } from '../core/drive_side';
 
 import { batchBuffers, encodeBatch } from './encode';
 import { prefs } from '../../core/preferences';
-import type { ConnectPlan, EngineReply, EngineRequest, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, WayEdges } from './protocol';
+import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, WayEdges } from './protocol';
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -129,6 +129,28 @@ export function laneEngineWayOutline(way: string): Promise<[number, number][][]>
     return new Promise(resolve => {
         askedOutline.set(id, resolve);
     });
+}
+
+type RouteAnswer = (route: EngineRoute | null) => void;
+const askedRoute = new Map<number, RouteAnswer>();
+
+/**
+ * The quickest route from one point to another (`[lon, lat]`) by the engine's router (plan phase 6) for `mode` (`car`,
+ * `motorcycle`, `van`, `lorry`, `bus`, `bicycle`, `foot`), leaving at `departure` (`YYYY-MM-DDTHH:MM`, empty for the
+ * map's time): null without the engine, or where there is no route
+ */
+export function laneEngineRoute(from: [number, number], to: [number, number], mode: string, departure = ''): Promise<EngineRoute | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'route', id, from, to, mode, departure });
+    return new Promise(resolve => {
+        askedRoute.set(id, resolve);
+    });
+}
+
+/** Whether the new engine is running (`#engine=lanes`) */
+export function laneEngineRunning(): boolean {
+    return !!connection;
 }
 
 type RulesAnswer = (rules: RegionRules | null) => void;
@@ -315,6 +337,9 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'road') {
             askedRoad.get(reply.id)?.(reply.ways.map(w => ({ way: `w${w.way}`, reversed: w.reversed })));
             askedRoad.delete(reply.id);
+        } else if (reply.kind === 'route') {
+            askedRoute.get(reply.id)?.(reply.route);
+            askedRoute.delete(reply.id);
         } else if (reply.kind === 'outline') {
             askedOutline.get(reply.id)?.(reply.rings);
             askedOutline.delete(reply.id);

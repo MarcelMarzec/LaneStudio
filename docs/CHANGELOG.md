@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r13
+##### 2026-Dec-19
+
+#### Routing tool
+* Route from A to B, with the new engine on: in the Routing panel, pick a car, motorcycle, van, lorry (also with dangerous goods), bus, bicycle or walking, set A and B on the map and a time to leave; the route is drawn on the map and each junction's step lists the turn, the road, where it leads, the lanes to use and the turns refused with their tags
+* A route's start and end may be on any road beside the point clicked, so a click between the carriageways of a dual road finds the right one
+
 # 26.12.19r12
 ##### 2026-Dec-19
 

@@ -30,6 +30,8 @@ export type EngineRequest =
     | { kind: 'junction'; id: number; node: number }
     /** a country's region profile as read, for the Region rules section (plan step 4c) */
     | { kind: 'rules'; id: number; country: string }
+    /** the quickest route between two points (`[lon, lat]`) for a mode, leaving at a time (empty: the map's), plan 6 */
+    | { kind: 'route'; id: number; from: [number, number]; to: [number, number]; mode: string; departure: string }
     /** the time the map shows, for conditional values (`YYYY-MM-DDTHH:MM`, local; empty for none; plan step 5e) */
     | { kind: 'time'; at: string };
 
@@ -181,7 +183,39 @@ export type EngineReply =
     | { kind: 'edges'; id: number; edges: WayEdges | null }
     | { kind: 'outline'; id: number; rings: [number, number][][] }
     | { kind: 'rules'; id: number; rules: RegionRules }
+    | { kind: 'route'; id: number; route: EngineRoute | null }
     | { kind: 'error'; seq?: number; message: string };
+
+/** A lane of a guidance step's approach, left to right driving in (engine/crates/lane_engine/src/guidance.rs) */
+export interface GuideLane { index: number; arrows: string; destination: string; leadsOn: boolean; use: boolean }
+
+/**
+ * Guidance at a junction on a route (plan step 6e): the turn (`turn:lanes` words, or `arrive`), the road turned onto
+ * and where it leads, the approach's lanes, and the ways out the route couldn't take with the tag or relation why
+ */
+export interface RouteStep {
+    node: number;
+    at: [number, number];
+    metres: number;
+    seconds: number;
+    turn: string;
+    fromWay: number;
+    way: number;
+    road: string;
+    destination: string;
+    lanes: GuideLane[];
+    refused: { way: number; why: string }[];
+}
+
+/** A route as the engine's router finds it (`route`, plan phase 6): `path` its points, `lanes` the lanes driven */
+export interface EngineRoute {
+    metres: number;
+    seconds: number;
+    ways: number[];
+    path: [number, number][];
+    lanes: { way: number; ref: string; link: string | null }[] | null;
+    steps: RouteStep[];
+}
 
 /**
  * A country's region profile as the engine reads it (`regionRules`, engine/crates/lane_engine/src/tags/profile.rs): the

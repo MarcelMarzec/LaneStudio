@@ -395,6 +395,8 @@ const GIVE_WAY_S: f64 = 1.0;
 const SPEED_REDUCTION: f64 = 0.8;
 /// roads open only to some (private, destination…) cost this many times their time, so a route uses them only at its
 /// ends
+/// a route's ends may be on any road this many metres further than the nearest
+const NEAR_M: f64 = 15.0;
 const LIMITED_ACCESS_FACTOR: f64 = 5.0;
 
 /// The roads a mode may use, as arcs, and the restrictions that apply to it
@@ -894,13 +896,15 @@ impl<'s> Graph<'s> {
 
     /// The nearest stretch of a road to a point: an arc of it (either way) and how far along that arc the point is,
     /// from 0 to 1, with the distance in metres
-    pub fn nearest(&self, at: (f64, f64)) -> Option<(usize, f64, f64)> {
-        let mut best: Option<(usize, f64, f64)> = None;
+    /// The arcs nearest a point: the nearest, and any others within a few metres more (the other carriageway of a
+    /// dual road, the other road at a corner), each with how far along it the point falls (0 to 1) and how far away
+    pub fn nearest_all(&self, at: (f64, f64)) -> Vec<(usize, f64, f64)> {
+        let mut found: Vec<(usize, f64, f64)> = vec![];
+        let k = at.1.to_radians().cos();
         for (i, arc) in self.arcs.iter().enumerate() {
             let (Some(p), Some(q)) = (self.store.node(arc.from), self.store.node(arc.to)) else {
                 continue;
             };
-            let k = at.1.to_radians().cos();
             let (dx, dy) = ((q.lon - p.lon) * k, q.lat - p.lat);
             let (px, py) = ((at.0 - p.lon) * k, at.1 - p.lat);
             let len = dx * dx + dy * dy;
@@ -910,12 +914,16 @@ impl<'s> Graph<'s> {
                 0.0
             };
             let foot = (p.lon + (q.lon - p.lon) * t, p.lat + (q.lat - p.lat) * t);
-            let d = distance_m(at, foot);
-            if best.is_none_or(|b| d < b.2) {
-                best = Some((i, t, d));
-            }
+            found.push((i, t, distance_m(at, foot)));
         }
-        best
+        let best = found.iter().map(|f| f.2).fold(f64::INFINITY, f64::min);
+        found.retain(|f| f.2 <= best + NEAR_M);
+        found
+    }
+
+    /// The arc nearest a point, how far along it the point falls (0 to 1) and how far away
+    pub fn nearest(&self, at: (f64, f64)) -> Option<(usize, f64, f64)> {
+        self.nearest_all(at).into_iter().min_by(|a, b| a.2.total_cmp(&b.2))
     }
 
     /// The arc driving the same stretch the other way, if the mode may
@@ -1173,18 +1181,19 @@ impl<'s> Graph<'s> {
         None
     }
 
-    /// The quickest route between two points, each taken to the nearest stretch of road
+    /// The quickest route between two points, each taken to the nearest stretch of road (or one a few metres further)
     pub fn between(&self, from: (f64, f64), to: (f64, f64)) -> Option<Route> {
-        let (a, ta, _) = self.nearest(from)?;
-        let (b, tb, _) = self.nearest(to)?;
-        let mut starts = vec![(a, (1.0 - ta) * self.arcs[a].seconds)];
-        if let Some(r) = self.reverse(a) {
-            starts.push((r, ta * self.arcs[r].seconds));
-        }
-        let mut goals = vec![(b, tb * self.arcs[b].seconds)];
-        if let Some(r) = self.reverse(b) {
-            goals.push((r, (1.0 - tb) * self.arcs[r].seconds));
-        }
+        // (each end on any arc near it, the part of the arc not driven costing nothing)
+        let starts = self
+            .nearest_all(from)
+            .into_iter()
+            .map(|(a, t, _)| (a, (1.0 - t) * self.arcs[a].seconds))
+            .collect();
+        let goals = self
+            .nearest_all(to)
+            .into_iter()
+            .map(|(b, t, _)| (b, t * self.arcs[b].seconds))
+            .collect();
         self.search(&Search {
             starts,
             goals,

@@ -93,4 +93,7 @@ With the new engine on (`#engine=lanes`), a junction's lanes lead only into turn
   [`destination_sign`](https://wiki.openstreetmap.org/wiki/Relation:destination_sign) relation, else the exit's
   [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination), else `destination:lanes`), the approach's lanes
   with the ones to use highlighted, and each turn it couldn't take with the relation or tag that refuses it.
-- The new engine's own Route tool, from A to B, comes in a later step of the rework.
+- **Route from A to B** (at the foot of the Routing panel, with the new engine on): pick a traveller, **Set A** and
+  click the map, then click where the route ends (**Move A**/**Move B** to change them), and optionally a time to leave
+  at. The route is drawn over the map; the panel lists each junction's step with its lanes (the ones to use filled)
+  and the turns it couldn't take, each with its tag or relation.

@@ -41,5 +41,6 @@ support is in [iD accessibility](develop/iD-Accessibility.md).
 | 🟩 | Walkthrough and help | iD's walkthrough and Help pane, with Lane Studio's chapters and pages: keyboard and screen readers as in iD; the first Lanes step asks for a click on the map |
 | 🟠 | Website statistics | The figures, latest changesets, lists and leaderboard are text, and the chart has a table view; the map pans and zooms from the keyboard, but its dots are opened with a pointer (the latest five are also buttons in the list beside it) |
 | ❌ | Routing tool | Routes are shown for the lane under the pointer; there is no keyboard way to pick a lane in it yet |
+| 🟠 | Route from A to B (new engine) | Vehicle, time and the steps work by keyboard and screen reader (lanes to use are named, not shown by colour alone); the start and end are picked by clicking the map only |
 | 🤷 | Touch | Not yet tested on touch screens; the Routing tool relies on hovering |
 | ❌ | Translation | Lane Studio's own strings are English only; the rest of the editor uses iD's translations |

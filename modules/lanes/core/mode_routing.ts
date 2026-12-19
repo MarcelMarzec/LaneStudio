@@ -7,6 +7,7 @@ import type { osmWay } from '../../osm/way';
 import { utilKeybinding } from '../../util';
 import { walkable } from '../geometry/routing';
 import type { LaneRef } from '../model';
+import { routeABFor } from '../ui/route_ab';
 import { routingPanel } from '../ui/routing_panel';
 import { isLaneRoad } from './roads';
 import { laneRouting, type RoutingFocus } from './lane_routing';
@@ -95,6 +96,13 @@ export function modeLaneRouting(context: iD.Context) {
                 .on('click.lanes-routing', (event: MouseEvent) => {
                     // a click ending a drag (panning the map) leaves the pinned routes alone
                     if (isDrag(down, [event.clientX, event.clientY])) return;
+                    // picking Route A to B's start or end (the new engine's router)
+                    const ab = routeABFor(context);
+                    const point = context.map().mouse(event) as [number, number] | null;
+                    if (ab.picking() && point) {
+                        ab.pick(context.projection.invert(point) as [number, number]);
+                        return;
+                    }
                     // what the routes shown are from, so the click keeps what is on screen
                     cancelAnimationFrame(frame);
                     const focus = routing.hovered() ?? focusAt(event);
