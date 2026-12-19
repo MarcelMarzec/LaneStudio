@@ -229,7 +229,9 @@ pub fn roadside_strokes(
         match strip.kind {
             StripKind::CycleLane | StripKind::SidewalkLane => {
                 let line = match strip.cycle.as_ref().and_then(|c| c.line) {
-                    Some(CycleLine::Advisory) => Line::Warning,
+                    Some(CycleLine::Advisory | CycleLine::ShareParking) => Line::Warning,
+                    // symbols only: no line is painted
+                    Some(CycleLine::Pictogram) => Line::None,
                     _ => Line::Solid,
                 };
                 // (unless a buffer's line is there already)

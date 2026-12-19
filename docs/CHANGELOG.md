@@ -8,6 +8,24 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r6
+##### 2026-Dec-19
+
+#### Roads and signs
+* The new engine writes what a road's tags say that its lanes don't on a board at its middle: living and cycle
+  streets, 4WD and ice roads, tolls for some vehicles, priority roads, passing places, track grades, potholes,
+  dividers, which vehicles may go against a one-way road, trolley wires and tram rails, unlit and rough roads
+* A road tagged `driving_side` has its lanes laid out for that side
+* Bus stops show a request stop, their pole, flag and lift; platforms and stop positions name the trains, subways,
+  light rail, trolleybuses or jeepneys that stop there
+* Paths: tactile guide strips, alleys, paths across islands, `cycling_width`, cycleways beside a road, `highway=platform`
+* Cycle lanes with only pictograms have no line, and lanes shared with parking a dashed one; street parking areas with
+  painted bays a solid outline
+
+#### Behind the scenes
+* Tag coverage: 1,372 drawn, 63 could be. Of the 825 could-be tags before step 5i, 661 are drawn (four in five) and
+  102 refiled as information or relations
+
 # 26.12.19r5
 ##### 2026-Dec-19
 

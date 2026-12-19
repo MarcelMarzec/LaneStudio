@@ -63,7 +63,7 @@ Each side's details fold under the Cycleway field:
 
 | Detail | Tag | Drawn |
 | --- | --- | --- |
-| Line beside it | `cycleway:<side>:lane=exclusive\|advisory` | Solid or dashed |
+| Line beside it | `cycleway:<side>:lane=exclusive\|advisory\|share_parking\|pictogram` | Solid, dashed (advisory, shared with parking), or none (pictograms only; new engine) |
 | Cycles go | `cycleway:<side>:oneway=yes\|-1\|no` | Cycle symbols pointing that way (both ways for `no`) |
 | Buffer | `cycleway:<side>:buffer=yes\|<width>` | A hatched strip |
 | Kept apart by | `cycleway:<side>:separation` | Bollards, posts, a kerb, planters, panels |

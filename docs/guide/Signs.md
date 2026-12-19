@@ -73,6 +73,10 @@ Traffic signals and crossings get a plate only when they say more than that they
 `tactile_paving:*`. `barrier:keypad`, `barrier:personnel`, `kerb:approach_aid`, `bench`, `bench:type` and `bin` are added
 to any plate they are on. Service areas and rest areas (`highway=services`, `rest_area`) mapped as points are plates.
 
+A bus stop with [`request_stop=yes`](https://wiki.openstreetmap.org/wiki/Key:request_stop), a [`pole`](https://wiki.openstreetmap.org/wiki/Key:pole), `flag=yes` or `elevator=yes` is a red plate saying so
+instead of the flag's disc; a platform or stop position for `train`, `subway`, `light_rail`, `trolleybus` or `jeepney`
+is a blue plate naming them. Traffic mirrors, turntables, aircraft crossings, ro-ro and seaplane ports are plates.
+
 A new point is a row in the table, with no code.
 
 ## Road numbers

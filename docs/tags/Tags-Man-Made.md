@@ -1,7 +1,7 @@
 # Tags: Man made
 
 The wiki's keys and tags in its group "man made", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-358 keys and tags: 12 rendered, 2 could be, 344 cannot be.
+358 keys and tags: 14 rendered, 0 could be, 344 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -30,8 +30,8 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`crane:type=tower_crane`](https://wiki.openstreetmap.org/wiki/Tag:crane:type=tower_crane) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`disused:amenity=fountain`](https://wiki.openstreetmap.org/wiki/Tag:disused:amenity=fountain) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`disused:watermill=*`](https://wiki.openstreetmap.org/wiki/Key:disused:watermill) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
-| [`embankment:side=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:side) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`embankment:type=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:type) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`embankment:side=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:side) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`embankment:type=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:type) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`entrance=*`](https://wiki.openstreetmap.org/wiki/Key:entrance) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`entrance=cellar`](https://wiki.openstreetmap.org/wiki/Tag:entrance=cellar) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`entrance=entrance`](https://wiki.openstreetmap.org/wiki/Tag:entrance=entrance) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

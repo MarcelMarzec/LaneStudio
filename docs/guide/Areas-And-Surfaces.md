@@ -93,6 +93,11 @@ mapped as its own outline (`man_made=bridge`, `man_made=tunnel`) a grey line, da
 | [`highway=steps`](https://wiki.openstreetmap.org/wiki/Tag:highway=steps) | Words at the middle from zoom 19: [`step_count`](https://wiki.openstreetmap.org/wiki/Key:step_count), [`handrail`](https://wiki.openstreetmap.org/wiki/Key:handrail) (and `:left`, `:right`, `:center`), [`ramp`](https://wiki.openstreetmap.org/wiki/Key:ramp) (and `:bicycle`, `:stroller`, `:wheelchair`, `:luggage`), `flat_steps` |
 | [`incline=*`](https://wiki.openstreetmap.org/wiki/Key:incline) on a path | `up ↑`, `down ↓` or the gradient, at the middle |
 | [`highway=raceway`](https://wiki.openstreetmap.org/wiki/Tag:highway=raceway) | A grey band 12 m wide |
+| [`footway=alley`](https://wiki.openstreetmap.org/wiki/Tag:footway=alley) | Narrow, at most 1.5 m |
+| [`footway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:footway=traffic_island) | In the island's grey |
+| [`cycling_width`](https://wiki.openstreetmap.org/wiki/Key:cycling_width) on a cycleway | Its width, where `width` isn't mapped |
+| [`tactile_indicator`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator), `tactile_paving=yes` on a path | A yellow guide strip down the middle; `tactile_indicator:pattern:design` and `:misplaced` written |
+| [`highway=platform`](https://wiki.openstreetmap.org/wiki/Tag:highway=platform) | A platform with yellow edges, at `width` or [`platform:width`](https://wiki.openstreetmap.org/wiki/Key:platform:width) |
 
 Gates, stiles, barrier arms, cycle barriers and tank traps are plates where they stand, with `gate:type`,
 `lift_gate:type`, `swing_gate:type`, `stile`, `cycle_barrier:installation` and `tank_trap` (see

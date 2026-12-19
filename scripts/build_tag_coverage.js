@@ -280,7 +280,7 @@ function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
                 // the rework's engine (Rust): `tag(tags, "key")`, `"value"` literals; tests left out
                 const text = fs.readFileSync(file, 'utf8').split('#[cfg(test)]')[0].replace(/\/\/[^\n]*/g, '');
                 const own = { keys: new Set(), values: new Set(), text: text.toLowerCase(), quote: '"' };
-                for (const m of text.matchAll(/\btag\(\s*&?[\w.]*,\s*"([a-z_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
+                for (const m of text.matchAll(/\btag\(\s*&?[\w.]*,\s*"([a-z0-9_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
                 for (const m of text.matchAll(/\bk == "([a-z_][a-z0-9_:]*)"/g)) own.keys.add(m[1]);
                 // a closure reading the node's tags (`tag("stop")`)
                 for (const m of text.matchAll(/\btag\(\s*"([a-z_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
@@ -441,7 +441,7 @@ const directional = ['maxspeed:forward', 'maxspeed:backward', 'maxspeed:hgv:forw
     'bus:lanes:forward', 'bus:lanes:backward', 'psv:lanes:forward', 'psv:lanes:backward'];
 // values the code names near their key for something else (a path's kind, a prefix it reads past): not drawn
 const notDrawn = {
-    highway: ['corridor', 'no', 'ladder', 'proposed', 'platform', 'priority', 'turntable', 'minor', 'stop_line'], junction: ['ramp'], construction: ['steps'], cycleway: ['proposed'],
+    highway: ['no', 'ladder', 'proposed', 'priority', 'minor', 'stop_line'], junction: ['ramp'], construction: ['steps'], cycleway: ['proposed'],
     footway: ['residential', 'service'], 'restriction:bicycle': ['stop'], 'lane_markings': []
 };
 // broad keys of which Lane Studio draws only these values (the rest of each key is iD's)
@@ -461,9 +461,10 @@ const onlyValues = {
 // keys every value of which is drawn: any water=* is water (geometry/water.ts); anything in a tunnel is drawn faded; any
 // traffic_sign=* is a sign face, its own sign or a plate with its code (engine signs.rs); a track's radio is written on it;
 // any bridge has parapets, and its structure, movement and supports are written on its board, any ford is water across the
-// road (engine structures.rs); a track is laid at any gauge in millimetres (features.rs `gauge`)
+// road (engine structures.rs); a track is laid at any gauge in millimetres (features.rs `gauge`); a road's sett style and a
+// stop's pole are written as tagged (facts.rs, signs.rs)
 const everyValue = new Set(['water', 'tunnel', 'traffic_sign', 'railway:radio', 'bridge', 'bridge:structure', 'bridge:movable',
-    'bridge:support', 'ford', 'gauge']);
+    'bridge:support', 'ford', 'gauge', 'sett:style', 'pole']);
 // key prefixes every key and value of which is read and drawn: a railway signal's plate shows each `railway:signal:*` key's
 // code and its sub keys' values (engine signs.rs `signal_words`)
 const everyPrefix = ['railway:signal:'];
@@ -516,6 +517,10 @@ function sorter(code, groupOf) {
         if (height.test(key)) return [CANNOT, reasons.height];
         if (dataKey.test(key)) return [CANNOT, reasons.info];
         if (networkKey.test(key)) return [CANNOT, reasons.relation];
+        // groupings of stops, fares and sites: relations, with no shape of their own
+        if ((key === 'public_transport' && ['stop_area', 'stop_area_group', 'fare_zone', 'pay_scale_area'].includes(value)) || key === 'site') {
+            return [CANNOT, reasons.relation];
+        }
         const things = streetThings[top];
         if ((things && (value === null ? false : things.includes(value))) || (!things && streetKeys.has(top))) return [COULD, street];
         if (infoKey.test(key)) return [CANNOT, reasons.info];

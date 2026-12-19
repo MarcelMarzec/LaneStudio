@@ -56,6 +56,7 @@ Painted just inside the kerb where nobody parks on the road:
 
 ## Parking mapped on its own
 
+- In the new engine a street parking area's outline is solid where its bays are painted ([`markings=yes`](https://wiki.openstreetmap.org/wiki/Key:markings)), else dashed.
 - Street parking areas ([`amenity=parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking) + [`parking=street_side|lane|layby|on_kerb|half_on_kerb|shoulder`](https://wiki.openstreetmap.org/wiki/Key:parking)): the same
   fields without the `parking:<side>:` prefix, the road it joins, and a layby joining it to the road. Each has a
   preset (Parking lane, Parking layby, Pavement parking, Half-on-pavement parking, Shoulder parking). Lanes keep off

@@ -225,6 +225,18 @@ impl Store {
 
     /// The side traffic keeps to on a way: the right unless the page said the left
     pub fn drive_side(&self, id: Id) -> DriveSide {
+        // a way that says which side traffic keeps to (wiki: Key:driving_side, where it differs from the country's)
+        let own = self.ways.get(&id).and_then(|w| {
+            w.tags
+                .iter()
+                .find(|(k, _)| k == "driving_side")
+                .map(|(_, v)| v.as_str())
+        });
+        match own {
+            Some("left") => return DriveSide::Left,
+            Some("right") => return DriveSide::Right,
+            _ => {}
+        }
         if self.left.contains(&id) {
             DriveSide::Left
         } else {

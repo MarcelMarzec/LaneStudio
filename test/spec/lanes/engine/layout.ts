@@ -40,6 +40,12 @@ interface Strip {
 }
 
 const round = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
+/** the cycle lane lines only the engine reads (`pictogram`, `share_parking`: step 5i), left out to compare with today's */
+const enginesOnly = new Set(['pictogram', 'share_parking']);
+const todaysStrip = (s: Strip): Strip => {
+    if (!s.cycle?.lane || !enginesOnly.has(s.cycle.lane)) return { ...s, width: round(s.width) };
+    return { ...s, width: round(s.width), cycle: { travel: s.cycle.travel } };
+};
 const rounded = (l: Layout): Layout => ({
     ...l,
     widths: l.widths.map(round),
@@ -49,8 +55,8 @@ const rounded = (l: Layout): Layout => ({
     shiftEnd: round(l.shiftEnd),
     ...(l.widthsAlong ? { widthsAlong: { start: l.widthsAlong.start.map(round), end: l.widthsAlong.end.map(round) } } : {}),
     roadside: {
-        left: l.roadside.left.map(s => ({ ...s, width: round(s.width) })),
-        right: l.roadside.right.map(s => ({ ...s, width: round(s.width) })),
+        left: l.roadside.left.map(todaysStrip),
+        right: l.roadside.right.map(todaysStrip),
         kerbs: l.roadside.kerbs
     }
 });

@@ -1,6 +1,6 @@
 # Tag coverage
 
-Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10068 in all, 1290 rendered, 146 could be, 8632 cannot be. One page per wiki group.
+Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10068 in all, 1372 rendered, 63 could be, 8633 cannot be. One page per wiki group.
 
 | Lane Studio | Means |
 | --- | --- |
@@ -10,11 +10,11 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 
 | Group | Keys and tags | ✅ | 🟡 | ❌ |
 | --- | --- | --- | --- | --- |
-| [Accessibility](tags/Tags-Accessibility.md) | 42 | 11 | 2 | 29 |
+| [Accessibility](tags/Tags-Accessibility.md) | 42 | 12 | 1 | 29 |
 | [Addresses](tags/Tags-Addresses.md) | 228 | 0 | 0 | 228 |
 | [Advertising](tags/Tags-Advertising.md) | 16 | 15 | 1 | 0 |
 | [Aerialways](tags/Tags-Aerialways.md) | 25 | 0 | 0 | 25 |
-| [Aeroways](tags/Tags-Aeroways.md) | 93 | 0 | 0 | 93 |
+| [Aeroways](tags/Tags-Aeroways.md) | 93 | 1 | 0 | 92 |
 | [Agriculture](tags/Tags-Agriculture.md) | 33 | 0 | 0 | 33 |
 | [Amenities](tags/Tags-Amenities.md) | 245 | 25 | 0 | 220 |
 | [Animals](tags/Tags-Animals.md) | 21 | 0 | 0 | 21 |
@@ -31,8 +31,8 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Clubs](tags/Tags-Clubs.md) | 50 | 0 | 0 | 50 |
 | [Communications](tags/Tags-Communications.md) | 49 | 0 | 0 | 49 |
 | [Crafts](tags/Tags-Crafts.md) | 114 | 0 | 0 | 114 |
-| [Crossings](tags/Tags-Crossings.md) | 30 | 26 | 4 | 0 |
-| [Cycleways](tags/Tags-Cycleways.md) | 65 | 47 | 9 | 9 |
+| [Crossings](tags/Tags-Crossings.md) | 30 | 28 | 2 | 0 |
+| [Cycleways](tags/Tags-Cycleways.md) | 65 | 55 | 1 | 9 |
 | [Diplomacy](tags/Tags-Diplomacy.md) | 30 | 0 | 0 | 30 |
 | [Education](tags/Tags-Education.md) | 79 | 0 | 0 | 79 |
 | [Emergencies](tags/Tags-Emergencies.md) | 110 | 11 | 0 | 99 |
@@ -42,17 +42,17 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [GPS](tags/Tags-GPS.md) | 8 | 0 | 0 | 8 |
 | [Hazards](tags/Tags-Hazards.md) | 73 | 0 | 0 | 73 |
 | [Health](tags/Tags-Health.md) | 141 | 0 | 0 | 141 |
-| [Highways](tags/Tags-Highways.md) | 307 | 213 | 58 | 36 |
+| [Highways](tags/Tags-Highways.md) | 307 | 239 | 32 | 36 |
 | [Hiking](tags/Tags-Hiking.md) | 7 | 0 | 0 | 7 |
 | [Historic](tags/Tags-Historic.md) | 251 | 8 | 0 | 243 |
 | [Import](tags/Tags-Import.md) | 20 | 0 | 0 | 20 |
 | [Industrial](tags/Tags-Industrial.md) | 59 | 0 | 0 | 59 |
 | [Infrastructure](tags/Tags-Infrastructure.md) | 28 | 2 | 0 | 26 |
 | [Landcover](tags/Tags-Landcover.md) | 1 | 0 | 0 | 1 |
-| [Landuse](tags/Tags-Landuse.md) | 121 | 3 | 0 | 118 |
+| [Landuse](tags/Tags-Landuse.md) | 121 | 5 | 0 | 116 |
 | [Leisure](tags/Tags-Leisure.md) | 135 | 2 | 0 | 133 |
 | [Lifecycle](tags/Tags-Lifecycle.md) | 57 | 7 | 0 | 50 |
-| [Man made](tags/Tags-Man-Made.md) | 358 | 12 | 2 | 344 |
+| [Man made](tags/Tags-Man-Made.md) | 358 | 14 | 0 | 344 |
 | [Marine](tags/Tags-Marine.md) | 14 | 0 | 0 | 14 |
 | [Marine navigation](tags/Tags-Marine-Navigation.md) | 410 | 0 | 0 | 410 |
 | [Maritime](tags/Tags-Maritime.md) | 52 | 0 | 0 | 52 |
@@ -63,18 +63,18 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [NaPTAN](tags/Tags-NaPTAN.md) | 24 | 0 | 0 | 24 |
 | [Natural](tags/Tags-Natural.md) | 203 | 8 | 0 | 195 |
 | [Offices](tags/Tags-Offices.md) | 140 | 0 | 0 | 140 |
-| [Parking](tags/Tags-Parking.md) | 64 | 52 | 5 | 7 |
+| [Parking](tags/Tags-Parking.md) | 64 | 53 | 3 | 8 |
 | [Pipelines](tags/Tags-Pipelines.md) | 23 | 0 | 0 | 23 |
 | [Places](tags/Tags-Places.md) | 55 | 0 | 0 | 55 |
 | [Police](tags/Tags-Police.md) | 15 | 0 | 0 | 15 |
-| [Power](tags/Tags-Power.md) | 224 | 20 | 0 | 204 |
+| [Power](tags/Tags-Power.md) | 224 | 21 | 0 | 203 |
 | [Products](tags/Tags-Products.md) | 8 | 0 | 0 | 8 |
-| [Properties](tags/Tags-Properties.md) | 1186 | 137 | 14 | 1035 |
-| [Public transport](tags/Tags-Public-Transport.md) | 75 | 15 | 20 | 40 |
+| [Properties](tags/Tags-Properties.md) | 1186 | 145 | 6 | 1035 |
+| [Public transport](tags/Tags-Public-Transport.md) | 75 | 30 | 1 | 44 |
 | [Railways](tags/Tags-Railways.md) | 271 | 258 | 3 | 10 |
 | [References](tags/Tags-References.md) | 490 | 1 | 0 | 489 |
 | [Religion](tags/Tags-Religion.md) | 58 | 0 | 0 | 58 |
-| [Restrictions](tags/Tags-Restrictions.md) | 428 | 153 | 15 | 260 |
+| [Restrictions](tags/Tags-Restrictions.md) | 428 | 163 | 5 | 260 |
 | [Riding](tags/Tags-Riding.md) | 1 | 0 | 0 | 1 |
 | [Routes](tags/Tags-Routes.md) | 152 | 2 | 0 | 150 |
 | [Shops](tags/Tags-Shops.md) | 362 | 0 | 0 | 362 |
@@ -83,17 +83,17 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Sports](tags/Tags-Sports.md) | 287 | 0 | 0 | 287 |
 | [Swimming and bathing](tags/Tags-Swimming-And-Bathing.md) | 11 | 0 | 0 | 11 |
 | [Tourism](tags/Tags-Tourism.md) | 213 | 4 | 0 | 209 |
-| [Transport](tags/Tags-Transport.md) | 8 | 0 | 2 | 6 |
+| [Transport](tags/Tags-Transport.md) | 8 | 2 | 0 | 6 |
 | [Vending machines](tags/Tags-Vending-Machines.md) | 65 | 1 | 0 | 64 |
 | [Waste processing](tags/Tags-Waste-Processing.md) | 37 | 2 | 0 | 35 |
 | [Water](tags/Tags-Water.md) | 27 | 19 | 0 | 8 |
 | [Water management](tags/Tags-Water-Management.md) | 60 | 4 | 0 | 56 |
 | [Waterways](tags/Tags-Waterways.md) | 83 | 24 | 0 | 59 |
-| [Other](tags/Tags-Other.md) | 456 | 33 | 4 | 419 |
+| [Other](tags/Tags-Other.md) | 456 | 36 | 1 | 419 |
 
 ## Proposed tags
 
-[Proposed tags](tags/Tags-Proposed.md): 3037 keys and tags proposed on the wiki and not documented yet, from 551 open proposals and `Key:` and `Tag:` pages with the status proposed: 78 rendered, 363 could be, 2596 cannot be.
+[Proposed tags](tags/Tags-Proposed.md): 3037 keys and tags proposed on the wiki and not documented yet, from 551 open proposals and `Key:` and `Tag:` pages with the status proposed: 82 rendered, 359 could be, 2596 cannot be.
 
 ## How it is made
 

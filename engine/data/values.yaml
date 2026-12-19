@@ -430,3 +430,20 @@ crossing:supervision:
   "*": "detail | SUPERVISION * |  | documented"
 level_crossing:
   "*": "detail | * |  | documented"
+highway:
+  turntable: "plate | TURNTABLE | #5a6270 | documented"
+aeroway:
+  aircraft_crossing: "plate | AIRCRAFT CROSSING | #c8102e | documented"
+port:
+  roro: "plate | RO-RO | #2f6fb5 | documented"
+  seaplane: "plate | SEAPLANE | #2f6fb5 | documented"
+embankment:side:
+  "*": "detail | * |  | documented"
+embankment:type:
+  "*": "detail | * |  | documented"
+crossing:aircraft:
+  "*": "detail | AIRCRAFT * |  | documented"
+highway:
+  traffic_mirror: "plate | MIRROR | #5a6270 | documented"
+traffic_mirror:
+  "*": "detail | * |  | documented"

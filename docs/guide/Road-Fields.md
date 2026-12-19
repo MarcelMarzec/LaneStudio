@@ -94,4 +94,23 @@ along its lanes and, from zoom 18, a badge naming its scheme.
 Motorways are drawn with a 2.5 m hard shoulder on the driving side unless that side is tagged ([`shoulder=*`](https://wiki.openstreetmap.org/wiki/Key:shoulder)) or a
 lane is the running hard shoulder.
 
+## Road facts (new engine)
+
+What a road's tags say that its lanes don't show is written on a board at the middle of each section from zoom 18
+(with a bridge's name, where it has one); a road whose tags add nothing gets none:
+
+| Tags | Written |
+| --- | --- |
+| [`living_street=yes`](https://wiki.openstreetmap.org/wiki/Key:living_street), [`bicycle_road=yes`](https://wiki.openstreetmap.org/wiki/Key:bicycle_road), `cyclestreet=yes` | living street, cycle street |
+| [`4wd_only`](https://wiki.openstreetmap.org/wiki/Key:4wd_only), `ice_road`, `winter_road` | 4WD only, ice road, winter road |
+| `toll:hgv`, `toll:hov`, `toll:designated`, [`priority_road`](https://wiki.openstreetmap.org/wiki/Key:priority_road) | tolls for those vehicles; priority road |
+| [`passing_places`](https://wiki.openstreetmap.org/wiki/Key:passing_places), `side_road`, `frontage_road`, `is_sidepath`, `verge`, `dual_carriageway=no` | as tagged |
+| [`tracktype`](https://wiki.openstreetmap.org/wiki/Key:tracktype) on a track, `potholes`, `smoothness` (bad or worse), `lit=no`, `lit:perceived` | grade, potholes, roughness, unlit |
+| [`divider`](https://wiki.openstreetmap.org/wiki/Key:divider), `central_island:traversable` | what runs down the middle |
+| `oneway:bicycle`, `:motorcycle`, `:moped`, `:mofa`, `:taxi`, `:foot`, `:boat` | which vehicles go both ways or the other way |
+| `trolley_wire`, [`embedded_rails`](https://wiki.openstreetmap.org/wiki/Key:embedded_rails), `surface:middle`, `sett:style`, `surface:colour=rainbow` | overhead wires, rails in the road, the surface |
+| [`driving_side`](https://wiki.openstreetmap.org/wiki/Key:driving_side) | the side, which also lays the road's lanes out for that side |
+
+Paths say the same of themselves at their middle from zoom 19.
+
 On the OpenStreetMap wiki: [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed), [Key:maxspeed:type](https://wiki.openstreetmap.org/wiki/Key:maxspeed:type), [Key:overtaking](https://wiki.openstreetmap.org/wiki/Key:overtaking).

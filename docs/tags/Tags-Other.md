@@ -1,7 +1,7 @@
 # Tags: Other
 
 The wiki's keys and tags in its group "other", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-456 keys and tags: 33 rendered, 4 could be, 419 cannot be.
+456 keys and tags: 36 rendered, 1 could be, 419 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -339,9 +339,9 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`survey_point:datum_aligned=*`](https://wiki.openstreetmap.org/wiki/Key:survey_point:datum_aligned) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`survey_point:purpose=*`](https://wiki.openstreetmap.org/wiki/Key:survey_point:purpose) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`survey_point:structure=*`](https://wiki.openstreetmap.org/wiki/Key:survey_point:structure) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tactile_indicator=guide`](https://wiki.openstreetmap.org/wiki/Tag:tactile_indicator=guide) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`tactile_indicator:misplaced=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:misplaced) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`tactile_indicator:pattern:design=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:pattern:design) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`tactile_indicator=guide`](https://wiki.openstreetmap.org/wiki/Tag:tactile_indicator=guide) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_indicator:misplaced=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:misplaced) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_indicator:pattern:design=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:pattern:design) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tank_cleaning_truck=*`](https://wiki.openstreetmap.org/wiki/Key:tank_cleaning_truck) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tattoo=*`](https://wiki.openstreetmap.org/wiki/Key:tattoo) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`telescope:construction=*`](https://wiki.openstreetmap.org/wiki/Key:telescope:construction) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

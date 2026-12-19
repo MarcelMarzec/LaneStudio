@@ -81,11 +81,51 @@ fn number(value: &str) -> Option<&str> {
 /// board (`railway=station|halt`, `public_transport=station`); and a level crossing's and a railway signal's
 fn stop(tags: &Tags) -> Option<Sign> {
     let platform = tag(tags, "public_transport") == Some("platform");
+    // what the stop's tags add (wiki: Public transport, Key:request_stop, Key:pole, Key:flag): a request stop, its
+    // pole and flag, a lift; then a plate instead of the flag's disc
+    let mut extra: Vec<String> = Vec::new();
+    if tag(tags, "request_stop") == Some("yes") {
+        extra.push("REQUEST".to_owned());
+    }
+    if let Some(p) = tag(tags, "pole").filter(|p| *p != "no") {
+        extra.push(format!("{} POLE", p.replace('_', " ").to_uppercase()));
+    }
+    if tag(tags, "flag") == Some("yes") {
+        extra.push("FLAG".to_owned());
+    }
+    if tag(tags, "elevator") == Some("yes") {
+        extra.push("LIFT".to_owned());
+    }
+    let with = |base: &str| -> String {
+        let mut words = vec![base.to_owned()];
+        words.extend(extra.iter().cloned());
+        words.join(" · ").chars().take(SIGNAL_CHARS).collect()
+    };
     if tag(tags, "highway") == Some("bus_stop") || (platform && tag(tags, "bus") == Some("yes")) {
+        if !extra.is_empty() {
+            return Some(sign(Face::Plate, &with("BUS"), RED, WHITE));
+        }
         return Some(sign(Face::Disc, "BUS", RED, WHITE));
     }
     if tag(tags, "railway") == Some("tram_stop") || (platform && tag(tags, "tram") == Some("yes")) {
         return Some(sign(Face::Disc, "T", TRAM, WHITE));
+    }
+    // a platform or stop position for other vehicles: a plate naming them
+    if platform || tag(tags, "public_transport") == Some("stop_position") {
+        let vehicles: Vec<&str> = [
+            (tag(tags, "train"), "TRAIN"),
+            (tag(tags, "subway"), "SUBWAY"),
+            (tag(tags, "light_rail"), "LIGHT RAIL"),
+            (tag(tags, "trolleybus"), "TROLLEYBUS"),
+            (tag(tags, "jeepney"), "JEEPNEY"),
+        ]
+        .into_iter()
+        .filter(|(v, _)| *v == Some("yes"))
+        .map(|(_, name)| name)
+        .collect();
+        if !vehicles.is_empty() {
+            return Some(sign(Face::Plate, &with(&vehicles.join(" ")), BLUE, WHITE));
+        }
     }
     // a level crossing's warning triangle beside the road (the barriers and lights are not drawn yet); a railway
     // signal's plate, with its `ref`
@@ -463,6 +503,24 @@ mod tests {
         assert!(faces.contains(&(Face::Plate, "BOLLARD".to_owned())));
         assert!(faces.contains(&(Face::Disc, "H".to_owned())));
         assert_eq!(faces.len(), 2);
+    }
+
+    #[test]
+    fn a_stop_says_what_its_tags_add() {
+        let plain = face(&tags(&[("highway", "bus_stop")])).unwrap();
+        assert_eq!(plain.face, Face::Disc);
+        let request = face(&tags(&[
+            ("highway", "bus_stop"),
+            ("request_stop", "yes"),
+            ("pole", "flag"),
+        ]))
+        .unwrap();
+        assert_eq!(
+            (request.face, request.label.text.as_str()),
+            (Face::Plate, "BUS · REQUEST · FLAG POLE")
+        );
+        let train = face(&tags(&[("public_transport", "platform"), ("train", "yes")])).unwrap();
+        assert_eq!(train.label.text, "TRAIN");
     }
 
     #[test]

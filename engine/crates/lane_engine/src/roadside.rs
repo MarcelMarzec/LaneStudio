@@ -76,6 +76,10 @@ impl StripKind {
 pub enum CycleLine {
     Exclusive,
     Advisory,
+    /// bicycle symbols in a lane shared with traffic, no line (`cycleway:<side>:lane=pictogram`)
+    Pictogram,
+    /// a cycle lane parked cars may use (`cycleway:<side>:lane=share_parking`)
+    ShareParking,
 }
 
 /// Which way cycles go along the way in a cycle lane or track
@@ -229,6 +233,8 @@ impl Strip {
                                 match l {
                                     CycleLine::Exclusive => "exclusive",
                                     CycleLine::Advisory => "advisory",
+                                    CycleLine::Pictogram => "pictogram",
+                                    CycleLine::ShareParking => "share_parking",
                                 }
                                 .into()
                             }),
@@ -661,6 +667,8 @@ fn cycle(tags: &Tags, side: Side, value: &str, ctx: &Context) -> Cycle {
         line: match get("lane") {
             Some("exclusive") => Some(CycleLine::Exclusive),
             Some("advisory") => Some(CycleLine::Advisory),
+            Some("pictogram") => Some(CycleLine::Pictogram),
+            Some("share_parking") => Some(CycleLine::ShareParking),
             _ => None,
         },
         travel: match get("oneway") {

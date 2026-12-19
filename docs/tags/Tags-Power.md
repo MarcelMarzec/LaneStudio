@@ -1,7 +1,7 @@
 # Tags: Power
 
 The wiki's keys and tags in its group "power", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-224 keys and tags: 20 rendered, 0 could be, 204 cannot be.
+224 keys and tags: 21 rendered, 0 could be, 203 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -146,7 +146,7 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`plant:type=lithium_ion`](https://wiki.openstreetmap.org/wiki/Tag:plant:type=lithium_ion) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:type=reciprocating_engine`](https://wiki.openstreetmap.org/wiki/Tag:plant:type=reciprocating_engine) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:type=steam_turbine`](https://wiki.openstreetmap.org/wiki/Tag:plant:type=steam_turbine) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`pole=switch`](https://wiki.openstreetmap.org/wiki/Tag:pole=switch) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`pole=switch`](https://wiki.openstreetmap.org/wiki/Tag:pole=switch) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=*`](https://wiki.openstreetmap.org/wiki/Key:power) | approved | ✅ Rendered | Only `power=catenary_mast`, `power=generator` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=cable`](https://wiki.openstreetmap.org/wiki/Tag:power=cable) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power=catenary_mast`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_mast) | approved | ✅ Rendered | [Railways](../guide/Railways.md) |

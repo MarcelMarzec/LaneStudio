@@ -314,6 +314,26 @@ fn path_words(tags: &Tags, highway: &str) -> Option<String> {
         Some("up/down") => words.push("up and down".to_owned()),
         Some(v) => words.push(format!("incline {v}")),
     }
+    // a cycleway beside a road (`cycleway=sidepath`)
+    if tag(tags, "cycleway") == Some("sidepath") {
+        words.push("beside the road".to_owned());
+    }
+    // its tactile guide's kind, pattern and whether it is misplaced
+    match tag(tags, "tactile_indicator") {
+        Some("guide") => words.push("tactile guide".to_owned()),
+        Some(v) if v != "no" && v != "yes" => words.push(format!("tactile {}", v.replace('_', " "))),
+        _ => {}
+    }
+    if let Some(p) = tag(tags, "tactile_indicator:pattern:design") {
+        words.push(format!("pattern {}", p.replace('_', " ")));
+    }
+    if tag(tags, "tactile_indicator:misplaced").is_some_and(|v| v != "no") {
+        words.push("tactile misplaced".to_owned());
+    }
+    // and what any road's tags say that its drawing doesn't (`is_sidepath`, `lit=no`…)
+    if let Some(facts) = crate::facts::road_words(tags) {
+        words.push(facts);
+    }
     if highway != "steps" && words.is_empty() {
         return None;
     }
@@ -506,7 +526,9 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
                     Some("street_side" | "lane" | "layby" | "on_kerb" | "half_on_kerb" | "shoulder")
                 ) =>
         {
-            let outline = (plain(0.1, 0.5, [235, 235, 235, 200]), Pattern::Line);
+            // painted bays (`markings=yes`) a solid outline, else dashed
+            let gap = if tag(tags, "markings") == Some("yes") { 0.0 } else { 0.5 };
+            let outline = (plain(0.1, gap, [235, 235, 235, 200]), Pattern::Line);
             let get = |k: &str| tag(tags, k);
             let words = roadside::badge(get, roadside::kept_for(get))
                 .map(|text| Label {
@@ -604,7 +626,21 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
     let kind = tag(tags, "footway")
         .or_else(|| tag(tags, "path"))
         .or_else(|| tag(tags, "cycleway").filter(|_| highway == "cycleway"));
-    let width = if kind == Some("link") { width.min(1.0) } else { width };
+    // (an alley between buildings is narrow too; a cycleway's `cycling_width` where no width is mapped)
+    let width = match kind {
+        Some("link") => width.min(1.0),
+        Some("alley") => width.min(1.5),
+        _ if bike && tag(tags, "width").is_none() => tag(tags, "cycling_width")
+            .and_then(|v| units::parse_value("width", v))
+            .and_then(|v| v.number())
+            .filter(|w| *w > 0.2 && *w <= 30.0)
+            .unwrap_or(width),
+        _ => width,
+    };
+    // a path across a traffic island (`footway=traffic_island`) in the island's colour
+    if kind == Some("traffic_island") {
+        colour = ISLAND;
+    }
     let mut lines = vec![];
     let edges = |stroke_width: f64, mark: f64, gap: f64, c: [u8; 4]| {
         [-1.0, 1.0].map(|side| {
@@ -637,6 +673,23 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
                 lines.extend(edges(0.15, 0.0, 0.0, [c[0], c[1], c[2], 220]));
             }
         }
+    }
+    // a tactile guide strip along it (wiki: Key:tactile_indicator, `tactile_paving=yes` on a path): a yellow line
+    // down its middle
+    let tactile = tag(tags, "tactile_indicator").or_else(|| tag(tags, "tactile_paving"));
+    if tactile.is_some_and(|v| v != "no" && v != "incorrect") {
+        lines.push((
+            Stroke {
+                offset: 0.0,
+                dash: Dash {
+                    width: 0.3,
+                    mark: 0.0,
+                    gap: 0.0,
+                },
+                colour: [236, 200, 60, 230],
+            },
+            Pattern::Line,
+        ));
     }
     let words: Vec<Label> = path_words(tags, highway)
         .map(|text| Label {

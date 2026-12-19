@@ -3,7 +3,7 @@
 Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them
 ([Tag coverage](../TAGS.md)): those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and
 `Tag:` pages with the status proposed. A proposal's tags can still change before it is approved.
-3037 keys and tags from 551 proposals: 78 rendered, 363 could be, 2596 cannot be.
+3037 keys and tags from 551 proposals: 82 rendered, 359 could be, 2596 cannot be.
 
 ## Could be rendered
 
@@ -148,7 +148,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `destination:tram=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:war_cemetery=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:wheelchair=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
-| `divider=area` | [Divider](https://wiki.openstreetmap.org/wiki/Proposal:Divider) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `divider:fill=*` | [Divider](https://wiki.openstreetmap.org/wiki/Proposal:Divider) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `divider:width=*` | [Divider](https://wiki.openstreetmap.org/wiki/Proposal:Divider) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `electrified:collection=*` | [Transit energy source details](https://wiki.openstreetmap.org/wiki/Proposal:Transit_energy_source_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -334,9 +333,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `toll:motor_vehicle:EU:N3=*` | [Vehicle class](https://wiki.openstreetmap.org/wiki/Proposal:Vehicle_class) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `toll:motor_vehicle:EU:N3:forward=*` | [Vehicle class](https://wiki.openstreetmap.org/wiki/Proposal:Vehicle_class) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `tracktype=grade1-5` | [Grade1-5](https://wiki.openstreetmap.org/wiki/Proposal:Grade1-5) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `traffic_mirror=bidirectional` | [More detailed tagging of traffic mirrors](https://wiki.openstreetmap.org/wiki/Proposal:More_detailed_tagging_of_traffic_mirrors) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `traffic_mirror=dead_angle` | [More detailed tagging of traffic mirrors](https://wiki.openstreetmap.org/wiki/Proposal:More_detailed_tagging_of_traffic_mirrors) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `traffic_mirror=dead-angle` | [More detailed tagging of traffic mirrors](https://wiki.openstreetmap.org/wiki/Proposal:More_detailed_tagging_of_traffic_mirrors) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `traffic_mode=parking` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `traffic_mode=psv` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `traffic_mode:both=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -401,6 +397,7 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `destination:highway=motorway_junction` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:highway=steps` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:to=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
+| `divider=area` | [Divider](https://wiki.openstreetmap.org/wiki/Proposal:Divider) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `foot:lanes=*` | [Footpath types and Sidewalk parts](https://wiki.openstreetmap.org/wiki/Proposal:Footpath_types_and_Sidewalk_parts) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `ford=boat` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:ford=boat) (proposed) | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | `give_way:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
@@ -451,6 +448,9 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `separation:right=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `stop:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `tactile_paving:colour=white` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `traffic_mirror=bidirectional` | [More detailed tagging of traffic mirrors](https://wiki.openstreetmap.org/wiki/Proposal:More_detailed_tagging_of_traffic_mirrors) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `traffic_mirror=dead_angle` | [More detailed tagging of traffic mirrors](https://wiki.openstreetmap.org/wiki/Proposal:More_detailed_tagging_of_traffic_mirrors) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `traffic_mirror=dead-angle` | [More detailed tagging of traffic mirrors](https://wiki.openstreetmap.org/wiki/Proposal:More_detailed_tagging_of_traffic_mirrors) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `traffic_signals:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | `vehicle:lanes=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `waterway=check_dam` | [Check dam](https://wiki.openstreetmap.org/wiki/Proposal:Check_dam) (proposed) | ✅ Rendered | [Water](../guide/Water.md) |

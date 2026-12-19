@@ -51,7 +51,9 @@ pub fn is_feature(tags: &Tags) -> bool {
 }
 
 fn is_platform(tags: &Tags) -> bool {
-    tag(tags, "railway") == Some("platform") || tag(tags, "public_transport") == Some("platform")
+    tag(tags, "railway") == Some("platform")
+        || tag(tags, "public_transport") == Some("platform")
+        || tag(tags, "highway") == Some("platform")
 }
 
 fn no(value: Option<&str>) -> bool {
@@ -245,7 +247,9 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
                 under: true,
             });
         }
-        let width = metres(tags, "width").unwrap_or(3.0);
+        let width = metres(tags, "width")
+            .or_else(|| metres(tags, "platform:width"))
+            .unwrap_or(3.0);
         let edges = vec![
             solid(-width / 2.0 + 0.15, 0.3, PLATFORM_EDGE),
             solid(width / 2.0 - 0.15, 0.3, PLATFORM_EDGE),

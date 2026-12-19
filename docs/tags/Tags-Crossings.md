@@ -1,11 +1,11 @@
 # Tags: Crossings
 
 The wiki's keys and tags in its group "crossings", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-30 keys and tags: 26 rendered, 4 could be, 0 cannot be.
+30 keys and tags: 28 rendered, 2 could be, 0 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| [`aeroway=aircraft_crossing`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=aircraft_crossing) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`aeroway=aircraft_crossing`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=aircraft_crossing) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`crossing=*`](https://wiki.openstreetmap.org/wiki/Key:crossing) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing=informal`](https://wiki.openstreetmap.org/wiki/Tag:crossing=informal) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing=no`](https://wiki.openstreetmap.org/wiki/Tag:crossing=no) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
@@ -14,7 +14,7 @@ The wiki's keys and tags in its group "crossings", and whether Lane Studio draws
 | [`crossing_ref=*`](https://wiki.openstreetmap.org/wiki/Key:crossing_ref) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing_ref=pelican`](https://wiki.openstreetmap.org/wiki/Tag:crossing_ref=pelican) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing_ref=zebra`](https://wiki.openstreetmap.org/wiki/Tag:crossing_ref=zebra) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`crossing:aircraft=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:aircraft) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`crossing:aircraft=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:aircraft) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing:bollard=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:bollard) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing:buffer_marking=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:buffer_marking) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing:continuous=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:continuous) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |

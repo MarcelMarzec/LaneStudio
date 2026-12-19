@@ -1,7 +1,7 @@
 # Tags: Parking
 
 The wiki's keys and tags in its group "parking", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-64 keys and tags: 52 rendered, 5 could be, 7 cannot be.
+64 keys and tags: 53 rendered, 3 could be, 8 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ The wiki's keys and tags in its group "parking", and whether Lane Studio draws t
 | [`capacity:standard=*`](https://wiki.openstreetmap.org/wiki/Key:capacity:standard) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`capacity:truck=*`](https://wiki.openstreetmap.org/wiki/Key:capacity:truck) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`kiss_ride=*`](https://wiki.openstreetmap.org/wiki/Key:kiss_ride) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`markings=*`](https://wiki.openstreetmap.org/wiki/Key:markings) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`markings=*`](https://wiki.openstreetmap.org/wiki/Key:markings) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`park_ride=*`](https://wiki.openstreetmap.org/wiki/Key:park_ride) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`parking=*`](https://wiki.openstreetmap.org/wiki/Key:parking) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=carports`](https://wiki.openstreetmap.org/wiki/Tag:parking=carports) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
@@ -68,4 +68,4 @@ The wiki's keys and tags in its group "parking", and whether Lane Studio draws t
 | [`parking:right:orientation=*`](https://wiki.openstreetmap.org/wiki/Key:parking:right:orientation) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking:right:restriction=*`](https://wiki.openstreetmap.org/wiki/Key:parking:right:restriction) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking:zone=*`](https://wiki.openstreetmap.org/wiki/Key:parking:zone) | in use | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
-| [`site=parking`](https://wiki.openstreetmap.org/wiki/Tag:site=parking) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`site=parking`](https://wiki.openstreetmap.org/wiki/Tag:site=parking) | approved | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |

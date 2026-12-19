@@ -553,14 +553,21 @@ fn shape(
     let mut signs = Vec::new();
     let marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes, &mut signs);
     crossings::limit_signs(store, &points, &sections, &lanes, &mut signs);
-    // a bridge's name and kind on a board at the middle of its section (step 5i)
+    // a bridge's name and kind, and what the road's tags say that its lanes don't, on a board at the middle of its
+    // section (step 5i)
     for section in &sections {
-        let Some(words) = store
-            .way(section.way)
-            .and_then(|w| crate::structures::bridge_words(&w.tags))
-        else {
+        let Some(way) = store.way(section.way) else { continue };
+        let board: Vec<String> = [
+            crate::structures::bridge_words(&way.tags),
+            crate::facts::road_words(&way.tags),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if board.is_empty() {
             continue;
-        };
+        }
+        let words = board.join(" · ");
         let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
         signs.push((
             at,

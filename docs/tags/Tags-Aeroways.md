@@ -1,7 +1,7 @@
 # Tags: Aeroways
 
 The wiki's keys and tags in its group "aeroways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-93 keys and tags: 0 rendered, 0 could be, 93 cannot be.
+93 keys and tags: 1 rendered, 0 could be, 92 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ The wiki's keys and tags in its group "aeroways", and whether Lane Studio draws 
 | [`aerodrome:type=private`](https://wiki.openstreetmap.org/wiki/Tag:aerodrome:type=private) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aerodrome:type=regional`](https://wiki.openstreetmap.org/wiki/Tag:aerodrome:type=regional) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aerospace:product=*`](https://wiki.openstreetmap.org/wiki/Key:aerospace:product) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
-| [`aeroway=*`](https://wiki.openstreetmap.org/wiki/Key:aeroway) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`aeroway=*`](https://wiki.openstreetmap.org/wiki/Key:aeroway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`aeroway=aerodrome`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=aerodrome) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aeroway=airstrip`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=airstrip) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aeroway=airtanker_base`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=airtanker_base) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
