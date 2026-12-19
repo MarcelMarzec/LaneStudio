@@ -7,20 +7,21 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Part | Where |
 | --- | --- |
 | Entry point and boot | `index.ts`, `core/boot.ts`, `lanes.html` |
-| Lane model: parse, edit and write `*:lanes` tags; lane types; markings; connectivity; street features and the centre line; street parking (`parking.ts`); access keys, their hierarchy and values (`access.ts`); active traffic management | `model/` |
-| Actions (lanes, markings, signs, copy, connect), each one undo step | `actions/` |
+| Proposed keys and values offered in the tag editor's suggestions, marked Proposed (`core/proposed.ts`), from the list Tag coverage writes (`core/proposed_tags.ts`, generated) | `core/` |
+| Lane model: parse, edit and write `*:lanes` tags; lane types; markings; connectivity; street features and the centre line; street parking (`parking.ts`); a region's sign table read as rules (`sign_rules.ts`); speed and vehicle limits' mistakes (`limits.ts`); destinations' and destination signs' mistakes (`destinations.ts`); access keys, their hierarchy and values (`access.ts`); active traffic management | `model/` |
+| Actions (lanes, markings, signs, copy, connect; on the rework, connect on the engine's model: `connect_on_model.ts`, and Section roundabout: `section_roundabout.ts`; the Paint tool's value on a lane: `paint_lane.ts`; what a sign means written on its road: `apply_sign.ts`; a road's drawn carriageway as an area:highway area: `trace_road_area.ts`), each one undo step | `actions/` |
 | State: selected lanes, tools, keyboard, settings, roadside detection, what's new, links; fields, a preset for every road marking (`markingPresets`) and for the other features iD has none for (`featurePresets`) added to iD's presets (`preset_fields.ts`) | `core/` |
 | Geometry in metres: lane layout, roads and junctions, street features (crossings, UK crossings, tactile paving, advanced stop lines, multipolygon areas), road markings, symbols along lanes, parking, parking spaces, railways, water, building work, signs, routing | `geometry/` |
 | Look-ahead corridor, roundabouts | `osm/` |
 | Map drawing and click targets | `svg/` |
-| Sidebar sections; road fields in iD's Fields (`road_fields.ts`); the way line on the lanes strip and the placement field's picks (`placement.ts`); shared field parts (`lane_fields.ts`); i button topics (`field_info.ts`); parking (`parking_fields.ts`) and cycle lane (`cycleway_fields.ts`) details; the + menu (`roadside_menu.ts`); iD's Allowed Access field as Lane Studio draws it (`access_field.ts`); the field filter (`field_filter.ts`); panes (settings, Map key `pane_key.ts`, Report `pane_report.ts`); welcome screen, what's new, walkthrough (`intro.ts`), help pages (`help.ts`), logo, speed roundels | `ui/` |
-| Lane tags rule | `validations/` |
-| The rework's engine as the page sees it: iD's nodes and ways sent to its worker with every edit (`bridge.ts`), in batches (`encode.ts`, `protocol.ts`); the GPU canvas (`canvas.ts`) with its WebGPU (`webgpu.ts`) and WebGL2 (`webgl2.ts`) renderers and what they share (`gpu.ts`) | `engine/` |
+| Sidebar sections; road fields in iD's Fields (`road_fields.ts`); the way line on the lanes strip and the placement field's picks (`placement.ts`); shared field parts (`lane_fields.ts`); i button topics (`field_info.ts`); parking (`parking_fields.ts`) and cycle lane (`cycleway_fields.ts`) details; the + menu (`roadside_menu.ts`); iD's Allowed Access field as Lane Studio draws it (`access_field.ts`); the field filter (`field_filter.ts`); panes (settings, Map key `pane_key.ts`, Report `pane_report.ts`, the rework's Why `pane_why.ts`); Lanes › Place on the map (`place_on_map.ts`); the rework's Connect on the map (`connect_on_map.ts`) and junction panel (`section_junction.ts`); the rework's Along the road section (`section_corridor.ts`) and Paint and Width on the model (`width_on_map.ts`); Line per lane on a stop, give way or signals node (`section_lane_control.ts`); welcome screen, what's new, walkthrough (`intro.ts`), help pages (`help.ts`), logo, speed roundels | `ui/` |
+| Lane tags rule; the Lane graph rule, showing the engine's lane graph checks (rework) | `validations/` |
+| The rework's engine as the page sees it: iD's nodes and ways sent to its worker with every edit (`bridge.ts`), in batches (`encode.ts`, `protocol.ts`); the GPU canvas (`canvas.ts`) with its WebGPU (`webgpu.ts`) and WebGL2 (`webgl2.ts`) renderers and what they share: zoom tiers, the tile cache and picking (`gpu.ts`); the labels' placement and glyph atlas (`text.ts`) | `engine/` |
 | Version | `version.ts` |
 
 | Feature | Files |
 | --- | --- |
-| Routing | `geometry/routing.ts`, `core/lane_routing.ts`, `core/mode_routing.ts`, `core/route_access.ts` (roads coloured by access), `ui/routing_panel.ts`, `svg/routing.ts` |
+| Routing | `geometry/routing.ts`, `core/lane_routing.ts`, `core/mode_routing.ts`, `core/route_access.ts` (roads coloured by access), `ui/routing_panel.ts`, `svg/routing.ts`; Route from A to B with the new engine, `ui/route_ab.ts` |
 | Speed Limit tool | `core/lane_speed.ts`, `core/mode_speed.ts`, `ui/speed_panel.ts`, `ui/speed_roundels.ts`, `model/speed_limits.ts` |
 | Connectivity tool | `geometry/connectivity.ts` (connections at a node, relations read and checked), `actions/connect_lanes.ts`, `core/lane_connectivity.ts`, `core/mode_connectivity.ts`, `ui/connectivity_panel.ts`, `svg/connectivity.ts`, `css-lanes/45_connectivity.css` |
 | Railways | `geometry/railway.ts`, `geometry/rail_features.ts`, `svg/railway.ts` |
@@ -36,7 +37,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 Elsewhere: styles `css-lanes/` (built into `dist/lanes.css`), strings `data/lanes.yaml` (read as `t('_lanes.…')`),
 the logo `docs/img/lane-studio-logo.svg`, site packaging `scripts/build_lanes_site.js`, the wiki
 `scripts/build_wiki.js`, the tag coverage pages `scripts/build_tag_coverage.js`, tests `test/spec/lanes/`, the rework's
-test junctions and their checks `test/yardstick/` and `scripts/yardstick_junctions.js` ([Yardstick](Yardstick.md)).
+test junctions and their checks `test/yardstick/` and `scripts/yardstick_junctions.js` ([Yardstick](Yardstick.md)); the engine's lanes as a drawing for the checks `test/yardstick/engine.ts`.
 
 The website is `LanesWebsite/`; its statistics' collector and page parts are in `LanesWebsite/includes/statistics/`,
 their country borders built by `scripts/build_statistics_countries.js` ([Statistics](Statistics.md)). Reports from the
@@ -49,15 +50,20 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | Part | Where |
 | --- | --- |
 | The street model: nodes, ways, the ways on each node, the ways an edit touched (`store.rs`); batches as the page sends them (`batch.rs`); distances (`geo.rs`); ways filed by tile, and each tile's lines (`tiles.rs`) | `crates/lane_engine/`, plain Rust tested with `cargo test` |
-| The engine as the browser sees it (`Engine`: `apply`, `takeDirty`, `updateTiles`, `tileLines`, `wayLength`, counts) | `crates/lane_engine_web/` (wasm-bindgen) |
+| Tags in: the key grammar (`keys.rs`), lists and lane slots (`lists.rs`), the lane model ported from `model/parse.ts` (`lanes.rs`), numbers read as JavaScript reads them (`numbers.rs`), units (`units.rs`), conditional values (`conditional.rs`), opening hours through the opening-hours crates (`hours.rs`), region profiles (`profile.rs`) | `crates/lane_engine/src/tags/` |
+| Network and roads: lane roads chained from junction node to junction node (`network.rs`), each road's reference line (`reference.rs`), its shape and widths, rebuilt for the roads a batch changed (`roads.rs`); each way's lanes and placement (`layout.rs`); its roadside strips and kerb paint (`roadside.rs`); the fit of a road's lane sections and their eased joins (`fit.rs`); the lane layer's meshes by tile and zoom tier, junctions included (`mesh.rs`); the line painted along each lane edge and the turn arrows' size by the region's rules (`paint.rs`); mapped road markings and street features (`markings.rs`); crossings and traffic calming on the road (`crossings.rs`); bridges, tunnels, cuttings, embankments and fords (`structures.rs`); what a road's tags say that its lanes don't, for its board (`facts.rs`); track, watercourses and platforms (`features.rs`); sign faces, beside the road or where they stand (`signs.rs`); vehicle limits in metres and tonnes, per direction and vehicle, and the tightest for a vehicle (`limits.rs`); who may use a road, direction or lane at a time, by the access hierarchy and the wiki's precedence (`access.rs`); the table of list values, points in the street and their layers (`values.rs`, data in `engine/data/values.yaml`); lane labels and road number shields (`labels.rs`); why each lane is drawn as it is (`why.rs`); junction regions (`regions.rs`); where each lane goes at a junction (`movements.rs`); junction mouths, surfaces, stop lines and connectors (`junctions.rs`); the lane graph and its checks (`graph.rs`); routes over the roads for each kind of traveller at a time, turn restrictions included (`route.rs`), and lane by lane (`lane_route.rs`); guidance at each junction on a route (`guidance.rs`); what a lane dropped onto another writes (`connect.rs`) | `crates/lane_engine/src/` |
+| Region profiles, one file per country or family of countries, each read over the one it `extends` (`world.toml`, the default under all; `gb.toml`, `ie.toml` and `us.toml` over it, `at.toml`, `de.toml`, `es.toml`, `fr.toml`, `it.toml` over the family `europe.toml`: drive side, lane widths, the paint of the lines between lanes, shields, sign tables (`[sign]`) and the source of each) | `data/profiles/` |
+| The wiki's examples of units, conditions and opening hours, checked against the fixtures the TypeScript tests read too | `crates/lane_engine/tests/wiki_examples.rs` |
+| JSON written for the page, without a JSON library (`json.rs`) | `crates/lane_engine/src/` |
+| The engine as the browser sees it (`Engine`: `apply`, `takeDirty`, `updateTiles`, `tileLines`, `wayLength`, `updateRoads`, `roadsSummary`, `roadShape`, counts; `parseLanes` and `parseLaneTagKey`, giving `model/parse.ts`'s and `keys.ts`'s answers as JSON; `parseUnits`, `parseConditional`, `checkOpeningHours`, `openingHoursState`, `profileLaneWidths`) | `crates/lane_engine_web/` (wasm-bindgen) |
 | The renderer's shaders, in WGSL; checked and translated to GLSL for WebGL2 by naga when the engine is built, into `pkg/shaders.js` | `shaders/`, `crates/lane_shaders/` |
 | The worker that runs it, built as `dist/lane_engine_worker.js`; kept out of `modules/`, which iD's file fetcher bundles whole into `lanes.js` | `worker.ts` |
 | Rust's version, the WebAssembly target, the crates' versions | `rust-toolchain.toml`, `Cargo.toml`, `Cargo.lock` |
-| Built and git-ignored: the glue and its types, and Rust's output (the `.wasm` is copied to `dist/lane_engine_bg.wasm`) | `pkg/`, `target/` |
+| Built and git-ignored: the glue and its types, and Rust's output (the `.wasm`, without its function names, is copied to `dist/lane_engine_bg.wasm`) | `pkg/`, `target/` |
 
-Its tests in the page's language are in `test/spec/lanes/engine/` (they load `engine/pkg/`); the setup for building it is
+Its tests in the page's language are in `test/spec/lanes/engine/` (they load `engine/pkg/`; `tags.ts` checks the engine reads tags as `model/parse.ts` does, on `test/spec/lanes/fixtures/tags/lanes.json`, which the Rust tests read too, as they do the wiki's examples in `units.json`, `conditional.json` and `hours.json`, osm2lanes' cases in `fixtures/osm2lanes/` and the yardstick's data; `roads.ts` checks every road in the yardstick's data gets a smooth reference line that keeps to the road); the setup for building it is
 in `.github/actions/setup-engine/`, used by the **Check the rework** and deploy workflows. The speed harness is
-`scripts/speed_harness.js` (`npm run speed`, its own tests in `test/spec/lanes/speed.ts`); it keeps the data it fetches
+`scripts/speed_harness.js` (`npm run speed`, and the long session `--memory`; its own tests in `test/spec/lanes/speed.ts`); it keeps the data it fetches
 and its results in `test/speed/` (git-ignored).
 
 ## iD hooks
@@ -80,7 +86,7 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `uiVersionSetProduct()`, the footer's version | `modules/ui/version.js` | iD's version |
 | `uiIntroSetChapters()`, the walkthrough's chapters; `uiIntro(context, { chapter })` starts at one | `modules/ui/intro/intro.js` | iD's chapters, from the first |
 | `uiPaneHelpAddDocs()`, help pages before iD's | `modules/ui/panes/help.js` | none |
-| `coreValidatorAddRule()`, extra validation rules | `modules/core/validator.js` | none |
+| `coreValidatorAddRule()`, extra validation rules; `validator.revalidateRule(type, ids)`, a rule rerun on some features when its answers arrive later (the engine's lane graph checks) | `modules/core/validator.js` | none |
 | `svgVerticesSetImportance()`, which vertices are drawn unselected | `modules/svg/vertices.js` | iD's choice |
 | A second esbuild entry, CSS bundle and strings file | `config/`, `scripts/` | iD unchanged |
 | `fas-tools` always in the icon sprite, for report pins | `scripts/build_data.js` | iD's icons |

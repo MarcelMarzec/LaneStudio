@@ -20,7 +20,7 @@ vitest with iD loaded, so it measures exactly what the editor draws today.
 
 | Group | Junctions | From |
 | --- | --- | --- |
-| `uk` | 300 | The rendering audit's places, and junctions sampled by type in 22 towns and cities and on 5 motorways |
+| `uk` | 301 | The rendering audit's places, Spilsby Road and Freiston Road in Boston (where connectors were drawn as hooks and loops), and junctions sampled by type in 22 towns and cities and on 5 motorways |
 | `eu` | 150 | The same in 17 cities of Ireland, France, Germany, the Netherlands, Belgium, Spain, Italy, Austria and Denmark (Meppel's turbo roundabout among them) |
 | `world` | 50 | Sampled in the United States, Canada, Australia and Japan |
 | Ground truth | Any | Junctions you have checked on the ground, from the Report pane |
@@ -40,7 +40,7 @@ npm run yardstick:junctions -- truth "<line>"     # adds Ground truth lines and 
 ```
 
 Fetching uses overpass.openstreetmap.fr, then maps.mail.ru (overpass-api.de refuses this project's address), a
-place's junctions in one query; all 500 take an hour or two. Measuring them all takes about two minutes.
+place's junctions in one query; all 501 take an hour or two. Measuring them all takes about two minutes.
 
 ## The ten checks
 
@@ -51,8 +51,8 @@ place's junctions in one query; all 500 take an hour or two. Measuring them all 
 | 3 | Lane edges run on smoothly across way joins: no kink over 2° beyond the ways' own bend |
 | 4 | Every lane arriving at a junction has a movement; every lane leaving is fed, or starts as an added lane |
 | 5 | Movements from one approach never cross |
-| 6 | Movements stay inside the surface, with turns a car can drive |
-| 7 | Stop and give-way lines are square to their approach within 5° and span only its lanes |
+| 6 | Movements stay inside the surface, with turns a car can drive: none crosses itself, turns back on its heading (over any 15 m, heading more than 100° from both that stretch's start and its end) or turns tighter than a 4 m radius |
+| 7 | Stop and give-way lines are square to their approach within 5° and span only its lanes, measured where the line crosses its road |
 | 8 | No lane line or arrow inside a junction |
 | 9 | Every arrow has a movement, and every movement follows a drawn connector or lane |
 | 10 | The same data gives the same drawing, and an edit changes only what it touches |
@@ -68,10 +68,15 @@ memory in use, goes to `test/yardstick/out/progress.txt` as it runs.
 
 | Figure | What |
 | --- | --- |
-| Movements with tags hidden | Each lane tagged `turn:lanes` or in a connectivity relation, scored with those tags taken away: right when the drawing's movements from it go the ways its tags say |
+| Movements with tags hidden | Each lane tagged `turn:lanes` or in a connectivity relation, scored with those tags taken away: right when the drawing's movements from it go the ways its tags say. With the engine built, the engine's movement solver is scored the same way on the lanes arriving at its junctions (`movements.ts`), the UK (its weights were fitted there) apart from Europe and the world (held back) |
 | Junction regions | The nodes the drawing makes one junction, against hand-checked labels (`regions.json`), as the share of nodes in both |
 | Speed | Time to draw each junction (in Node, so slower than a browser), and frame time from the speed harness ([Running locally](Running-Locally.md#speed)) |
 | Tag coverage | Keys and tags drawn per wiki group ([Tag coverage](../TAGS.md)); the rework may not draw fewer than main in any group |
+| Junction regions: the engine against today | With the engine built, the labelled junctions whose region the engine's solver (`regions.rs`) finds exactly beside today's drawing, and the mean overlap, by junction type: step 3a |
+| Junctions: the engine against today | With the engine built, checks 4–9 on the engine's junctions (`junctions.rs`: surfaces, stop lines, a movement and connector per lane movement) beside today's, per hundred, by junction type, and the movements that fold (cross themselves or turn back on their heading) in each, with how many the engine flagged (no curve fits without folding, so drawn straight): step 3c |
+| The lane graph | With the engine built, its lane graph's two tests near each junction (`graph.rs`), per hundred, by junction type: every arrow has a successor (check 14: arrows on lanes arriving there that point to no road the lane can take) and every drawn lane can be driven (check 15: lanes that lead nowhere at a junction or that nothing leads into). Today's drawing has no lane graph to compare: step 3d |
+| Routing | With the engine built, checks 16 and 17 near each junction, per hundred, by junction type: every turn arrow that points to an exit has a route there through the junction (`route.rs`, for a car, or a bus where only a bus may drive the approach; turn restrictions apply, via ways included). An approach no car or bus may drive is left out: step 6a. Check 17: each route found can be driven lane by lane, the lane graph leading along it (`lane_route.rs`): step 6b. Check 18: of an approach's lanes with arrows, guidance (`guidance.rs`) picks exactly those whose `turn:lanes` arrows point to the exit, the tags taken as ground truth: step 6e |
+| The new engine against today | With the engine built (`npm run build:engine`), checks 1–3 and placement for the engine's roads beside today's, per hundred, by junction type: the phase 2 gate. Both are measured alike: roads and their joins only (the engine draws no junctions until phase 3), check 3 at the join itself (`AT_THE_JOIN`), as the engine's lines curve round a bend there. `YARDSTICK_ENGINE=off` leaves it out |
 
 ### Region labels
 
@@ -82,6 +87,10 @@ them, or they are on one small roundabout; never over a bridge or through a tunn
 checked by hand in the region review, and a reviewed label is never proposed again. All 213 were reviewed on 16 December
 2026: 127 `right`, 74 `corrected` and 12 `wrong`. A `wrong` label (the junction is too tangled to label, or the nodes
 aren't one junction) is left out of the score; a reviewer's `note` says why.
+
+The proposals use the plan's first rules (`regions.ts`). The engine's solver (`engine/crates/lane_engine/src/regions.rs`)
+was then tuned on all the reviewed labels at once: signals join nodes up to 25 m apart with signals within 20 m, a via
+way up to 25 m, a ring up to 700 m round, and a slip road is no reason of its own.
 
 ## Ground truth
 

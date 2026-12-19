@@ -1,0 +1,180 @@
+# Region profile: Great Britain (GB), the first of the rework's profiles (plan: Regional differences become data).
+# Read by engine/crates/lane_engine/src/tags/profile.rs; a profile holds facts from the country's regulations and the
+# OSM wiki, each with its source. Only what the engine reads so far is here: more arrives with each phase.
+
+[profile]
+country = "GB"
+name = "Great Britain"
+extends = "world"
+# Northern Ireland is GB to country-coder. The Isle of Man, Jersey and Guernsey are drawn as Great Britain until they
+# have profiles of their own (their markings follow the UK's closely, but not in every detail).
+countries = "GB IM JE GG"
+drive_side = "left"
+
+# Where each part's facts come from, shown in the Region rules pane
+[source]
+drive_side = "The Highway Code, rule 160: keep to the left"
+lane_width = "Design Manual for Roads and Bridges CD 127 (3.65 m lanes, 7.3 m single carriageway); Manual for Streets (2007)"
+paint = "Traffic Signs Manual, chapter 5: Road markings (DfT, 2018), and chapter 3 for stop and give way lines; diagram numbers from TSRGD 2016"
+shield = "OSM wiki: Roads in the United Kingdom"
+
+# Lane widths in metres for lanes with no width tagged, by highway=*. Sources: 3.65 m lanes on motorways and dual
+# carriageways and a 7.3 m single carriageway (Design Manual for Roads and Bridges, CD 127); local roads narrowing to
+# a 5.5 m residential street and a 4.8 m living street (Manual for Streets, 2007). The same as
+# modules/lanes/geometry/layout.ts's defaultLaneWidths, which test/spec/lanes/engine/tags.ts checks.
+[lane_width]
+motorway = 3.65
+motorway_link = 3.65
+trunk = 3.65
+trunk_link = 3.65
+primary = 3.65
+primary_link = 3.5
+secondary = 3.5
+secondary_link = 3.5
+tertiary = 3.25
+tertiary_link = 3.25
+unclassified = 3.25
+road = 3.25
+busway = 3.25
+bus_guideway = 3.25
+# an escape lane (highway=escape) is one wide lane for a runaway lorry
+escape = 4.5
+residential = 2.75
+service = 2.75
+living_street = 2.4
+
+# The lines between lanes (plan step 4a), white, each "width mark gap" in metres or "width" for a continuous line.
+# Source: the Traffic Signs Manual, chapter 5, Road markings (Department for Transport, 2018): section 2.2 and
+# figure 2-1 (centre lines), section 2.3 and figure 2-3 (lane lines), section 2.5.6 and table 2-5 (edge lines), section
+# 3.2 and figure 3-1 (double white lines); the diagram numbers are TSRGD 2016's. Lines take their faster form on roads
+# over 40 mph; with no maxspeed tagged, on the roads in fast_roads (a guess, shown as one).
+[paint]
+colour = "#ffffff"
+fast_over_mph = 40
+fast_roads = "motorway motorway_link trunk trunk_link"
+# lane line, diagram 1005 (40 mph or less): 100 mm, 1 m marks, 5 m gaps (a 6 m module); 1005.1: 2 m marks, 7 m gaps
+lane = "0.1 1 5"
+lane_fast = "0.1 2 7"
+# centre line, diagram 1008: 100 mm, 2 m marks, 4 m gaps; 1008.1 (over 40 mph): 3 m marks, 6 m gaps
+centre = "0.1 2 4"
+centre_fast = "0.1 3 6"
+# hazard warning line in place of the centre line (overtaking=caution), diagram 1004: 100 mm, 4 m marks, 2 m gaps (a
+# 6 m module); 1004.1 over 40 mph: a 9 m module, 6 m marks, 3 m gaps (chapter 5, 2.4.3 and figure 2-4)
+warning = "0.1 4 2"
+warning_fast = "0.1 6 3"
+# a lane line no lane may cross (change:lanes=no): continuous, as wide as the lane line
+solid = "0.1"
+# double white lines, diagram 1013.1: each line 150 mm, 175 mm apart; the broken one 1 m marks, 5 m gaps
+double = "0.15 1 5"
+double_spacing = 0.175
+# bus lane line, diagram 1049 (TSRGD 2016 schedule 11; its working drawing): continuous, 250 mm (300 mm may be used)
+bus = "0.25"
+# edge of carriageway, diagram 1012.1: 100 mm on all-purpose roads, 200 mm on motorways (with no hard shoulder tagged
+# to tell, all-purpose roads get none: chapter 5 says it is used mainly on unlit roads and those without kerbs)
+edge = "0.1"
+edge_motorway = "0.2"
+edge_roads = "motorway motorway_link"
+# lane arrows, diagram 1038: 4 m beside diagram 1004 lines (40 mph or less), 6 m beside 1004.1 (chapter 5, section 5,
+# major/minor junctions; the 9 m arrows of 70 mph dual carriageway junctions are not told apart yet). Their shape is
+# drawn as a symbol, not to the diagram's drawing.
+arrow = 4
+arrow_fast = 6
+# stop line at signals, diagram 1001: continuous, 200 mm; the stop sign's line (diagram 1002.1) is drawn the same
+# until its own size is sourced. Give way, diagram 1003: two broken lines each 200 mm wide, 600 mm marks, 300 mm gaps,
+# 300 mm apart (chapter 3, figure 3-5 gives the 600 and 300; widths from a UK highway designer's marking legend)
+stop = "0.2"
+give_way = "0.2 0.6 0.3"
+give_way_spacing = 0.3
+# hatching inside a mapped restriction area (diagram 1040's stripes, from the same legend): continuous, 200 mm, 3 m
+# apart, at 45 degrees to its long side
+hatch = "0.2"
+hatch_spacing = 3
+hatch_angle = 45
+# waiting restrictions along the kerb (TSRGD 2016 schedule 7 part 4): diagram 1018.1, two yellow lines, no waiting at
+# any time; 1017, one, at times only; 1018.2 and 1017.1 the same in red for no stopping (red routes). Lines 50 mm, as
+# Southwark's design standard DS-002 gives for new streets (older lines are wider); the space between the two and the
+# inset from the kerb are not sourced yet (the working drawings were not read): 0.1 m and 0.2 m, as drawn
+kerb = "0.05"
+kerb_spacing = 0.1
+kerb_inset = 0.2
+no_waiting_colour = "#f2c500"
+no_stopping_colour = "#c8102e"
+# crossings: a signal-controlled crossing (pelican, puffin, toucan, pegasus) with no crossing:markings is marked by two
+# rows of studs; a zebra or signal crossing has a controlled area (Highway Code rule 191, TSRGD diagram 1001.3) of
+# white zigzags along both kerbs and the centre line, up to eight 2 m marks on each approach
+signal_crossing = "dots"
+crossing_zigzags = 8
+
+# road number shields as the road's signs show them (the OSM wiki's Roads in the United Kingdom: primary A roads,
+# highway=trunk, "yellow on green"; non-primary A roads "black on white"; B roads are signed black on white too;
+# motorways white on blue). The colours are close to the signs', not their exact paint.
+[shield]
+motorway = "#1d5ca8"
+motorway_text = "#ffffff"
+trunk = "#00703c"
+trunk_text = "#ffd200"
+primary = "#ffffff"
+primary_text = "#000000"
+secondary = "#ffffff"
+secondary_text = "#000000"
+
+# Restriction signs (plan: UK restriction signs, from the OSM wiki's Road signs in the United Kingdom): diagram number =
+# "name | tags | unit". Tags are joined by " + "; "relation:" marks a type=restriction relation's tags, N the number
+# on the sign, and the unit is the one the sign shows. "node:" marks tags for a feature of its own at the sign (the
+# lay-by, the phone). A oneway value is for the traffic the sign faces (616 forbids it: -1). A quoted "<code> <variant>"
+# is the same sign on another kind of road: "dual" (dual carriageway), "motorway", or "light" (the number 3.5 or less).
+# Checked against the wiki page again on 18 December 2026; end signs (622.2, 673, 882, 885) and plates write no tags.
+[sign]
+612 = "No right turn | relation:type=restriction + relation:restriction=no_right_turn |"
+613 = "No left turn | relation:type=restriction + relation:restriction=no_left_turn |"
+614 = "No U-turn | relation:type=restriction + relation:restriction=no_u_turn |"
+615 = "Give way to oncoming vehicles | priority=backward |"
+811A = "Priority over oncoming vehicles | priority=forward |"
+616 = "No entry | oneway=-1 |"
+617 = "All vehicles prohibited except non-motorised pushed bicycles | vehicle=no + bicycle=dismount |"
+619 = "No motor vehicles | motor_vehicle=no |"
+619.1 = "No motor vehicles except solo motorcycles | motor_vehicle=no + motorcycle=yes |"
+619.2 = "No motorcycles | motorcycle=no |"
+622.1A = "No goods vehicles over the maximum gross weight shown | maxweightrating:hgv=N | t"
+"622.1A light" = "No goods vehicles over the maximum gross weight shown (3.5 t or less) | maxweightrating:goods=N | t"
+622.4 = "No articulated vehicles | hgv_articulated=no |"
+622.5 = "No horse-drawn vehicles | carriage=no |"
+622.6 = "No ridden or accompanied horses | horse=no |"
+622.7 = "No towed caravans | caravan=no |"
+622.8 = "No vehicles carrying explosives | hazmat:explosive=no |"
+625.1 = "No pedestrians | foot=no |"
+626 = "Weight limit (1965 to 1981) | maxweight=N lt | lt"
+626.1 = "Weight limit (1981 to 1994) | maxweight=N | t"
+626.2A = "Weak bridge: no vehicles over the maximum gross weight shown | maxweightrating=N | t"
+628.1 = "Axle weight limit | maxaxleload=N | t"
+629 = "Width limit (imperial) | maxwidth=N | ft"
+629A = "Width limit | maxwidth=N | m"
+629.1 = "Length limit | maxlength=N | m"
+629.2 = "Height limit (imperial) | maxheight=N | ft"
+629.2A = "Height limit (metric and imperial) | maxheight=N | m"
+632 = "No overtaking | overtaking=no |"
+642 = "No stopping (clearway) | parking:both=no + parking:both:restriction=no_stopping |"
+670 = "Maximum speed | maxspeed=N mph | mph"
+671 = "National speed limit | maxspeed=60 mph + maxspeed:type=GB:nsl_single |"
+"671 dual" = "National speed limit (dual carriageway) | maxspeed=70 mph + maxspeed:type=GB:nsl_dual |"
+"671 motorway" = "National speed limit (motorway) | maxspeed=70 mph + maxspeed:type=GB:motorway |"
+672 = "Minimum speed | minspeed=N mph | mph"
+674 = "20 mph zone | maxspeed=20 mph + maxspeed:type=GB:zone20 |"
+675A = "End of 20 mph zone, the speed limit shown | maxspeed=N mph + maxspeed:type=sign | mph"
+675B = "End of 20 mph zone, national speed limit | maxspeed=60 mph + maxspeed:type=GB:nsl_single |"
+"675B dual" = "End of 20 mph zone, national speed limit (dual carriageway) | maxspeed=70 mph + maxspeed:type=GB:nsl_dual |"
+676 = "40 mph zone | maxspeed=40 mph + maxspeed:type=GB:zone40 |"
+801 = "Lay-by parking | node:amenity=parking + node:parking=layby + node:fee=no |"
+652 = "One-way traffic | oneway=yes |"
+816 = "No through road | noexit=yes |"
+817.2 = "Escape lane | highway=escape |"
+820 = "Unsuitable for heavy goods vehicles | hgv=discouraged |"
+881 = "Home zone | highway=living_street |"
+884 = "Quiet lane | designation=quiet_lane |"
+951 = "No pedal cycles | bicycle=no |"
+952 = "No buses | bus=no |"
+953 = "Route for buses, pedal cycles and taxis only | vehicle=no + bus=yes + bicycle=yes + taxi=yes |"
+956.1 = "Route for pedal cycles, horses and pedestrians only | vehicle=no + bicycle=yes + horse=yes + foot=yes |"
+965 = "End of cycle lane, track or route | bicycle=dismount |"
+966 = "Cyclists dismount | bicycle=dismount |"
+2713.1 = "SOS emergency telephone | node:emergency=phone |"

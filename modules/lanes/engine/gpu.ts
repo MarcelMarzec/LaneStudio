@@ -1,7 +1,8 @@
 /*
- * The GPU renderer's common ground: what is drawn (tiles of lines from the engine) and from where (iD's projection).
- * WebGPU (webgpu.ts) and WebGL2 (webgl2.ts) draw the same shader, engine/shaders/lines.wgsl, translated for WebGL2
- * when the engine is built; canvas.ts picks one.
+ * The GPU renderer's common ground: what is drawn (tiles from the engine: the ways' lines, or the lane layer's meshes
+ * by zoom tier) and from where (iD's projection), which tiers and tiles a view needs, the tile cache with its memory
+ * budget, and picking. WebGPU (webgpu.ts) and WebGL2 (webgl2.ts) draw the same shaders, engine/shaders/*.wgsl,
+ * translated for WebGL2 when the engine is built; canvas.ts picks one.
  */
 import type { EngineTile } from './protocol';
 
@@ -22,22 +23,199 @@ export interface LineStyle {
     width: number;
     /** red, green, blue and alpha from 0 to 1, premultiplied by alpha */
     color: [number, number, number, number];
+    /** the lane layer: shade guessed lanes */
+    shade?: boolean;
 }
 
 export type GpuBackend = 'webgpu' | 'webgl2';
 
+/** what one frame drew, and the tiles it wanted that the cache had let go */
+export interface Drawn {
+    tiles: number;
+    segments: number;
+    triangles: number;
+    wanted: number[];
+}
+
 export interface LineRenderer {
     readonly backend: GpuBackend;
-    /** adds, replaces or (with no segments) removes a tile */
+    /** adds, replaces or (with nothing in it) removes a tile */
     setTile(tile: EngineTile): void;
-    /** draws the tiles in view, clearing the canvas first */
-    draw(view: LineView, style: LineStyle): { tiles: number; segments: number };
+    /** draws the tiles in view, clearing the canvas first: the ways' lines in `style`, or the lane layer */
+    draw(view: LineView, style: LineStyle): Drawn;
+    /** the lane under a point on the map, in CSS pixels, as the last frame drew it */
+    pick(view: LineView, x: number, y: number): PickedLane | null;
+    /** the tiles held and the bytes they take, on the GPU and for picking */
+    held(): { tiles: number; bytes: number; segments: number; triangles: number };
     /** frees the GPU's memory; the canvas is the caller's to remove */
     destroy(): void;
 }
 
 /** where a tile is, without its lines: what the renderers keep once the lines are on the GPU */
 export type TileArea = Pick<EngineTile, 'key' | 'origin' | 'bounds'>;
+
+/* ---------- the lane layer's zoom tiers ---------- */
+
+/** The lowest zoom of each tier (engine/crates/lane_engine/src/mesh.rs, TIER_ZOOMS) */
+export const TIER_ZOOMS = [16, 18, 20];
+/** the lane layer's painted lines are drawn from this zoom */
+export const LANE_LINES_ZOOM = 17;
+/** What one painted segment holds, in 32-bit words (engine/crates/lane_engine/src/mesh.rs, PAINT_WORDS) */
+export const PAINT_WORDS = 9;
+
+/** iD's zoom for a projection scale */
+export const zoomOf = (k: number) => Math.log2(k * 2 * Math.PI / 256);
+
+/** The tier to draw at a zoom, or null below the first (iD loads no data there) */
+export function tierAt(zoom: number): number | null {
+    let tier: number | null = null;
+    TIER_ZOOMS.forEach((lowest, i) => {
+        if (zoom >= lowest - 1e-9) tier = i;
+    });
+    return tier;
+}
+
+/* ---------- the tile cache ---------- */
+
+/** what the GPU and picking hold for a lane layer tile, in bytes */
+export function tileBytes(tile: EngineTile): number {
+    let bytes = tile.segments.byteLength;
+    for (const tier of tile.tiers ?? []) bytes += tier.fills.byteLength + tier.lines.byteLength + (tier.labels?.byteLength ?? 0);
+    // picking keeps the finest tier's triangles and the pick records on the main thread too
+    const finest = tile.tiers?.[tile.tiers.length - 1];
+    if (finest) bytes += finest.fills.byteLength + finest.picks.byteLength;
+    return bytes;
+}
+
+/** The GPU's memory budget to start with: the plan's 300 MB for buffers, less on a phone */
+export const DEFAULT_BUDGET_BYTES = 300 * 1024 * 1024;
+
+/**
+ * Tiles held for drawing, up to a budget of bytes. Each frame touches the tiles it drew; once the cache is over its
+ * budget, the least recently drawn tiles not in view are let go (their GPU buffers freed) and remembered by area, so
+ * a frame that needs one again can ask the engine for it.
+ */
+export class TileCache<T extends { tile: TileArea }> {
+    private entries = new Map<number, { entry: T; bytes: number; used: number }>();
+    private gone = new Map<number, TileArea>();
+    private total = 0;
+
+    constructor(private budget: number, private free: (entry: T) => void) {}
+
+    get bytes() {
+        return this.total;
+    }
+
+    get size() {
+        return this.entries.size;
+    }
+
+    /** the tiles let go and not asked for again yet */
+    get letGo() {
+        return this.gone.size;
+    }
+
+    values(): T[] {
+        return Array.from(this.entries.values(), held => held.entry);
+    }
+
+    get(key: number): T | undefined {
+        return this.entries.get(key)?.entry;
+    }
+
+    /** adds or replaces a tile (counted as just drawn, so a tile asked for is not let go at once) */
+    set(key: number, entry: T, bytes: number, frame: number) {
+        this.delete(key);
+        this.entries.set(key, { entry, bytes, used: frame });
+        this.total += bytes;
+    }
+
+    /** removes a tile for good: the engine has nothing there now */
+    delete(key: number) {
+        this.gone.delete(key);
+        const held = this.entries.get(key);
+        if (!held) return;
+        this.free(held.entry);
+        this.total -= held.bytes;
+        this.entries.delete(key);
+    }
+
+    touch(key: number, frame: number) {
+        const held = this.entries.get(key);
+        if (held) held.used = frame;
+    }
+
+    /** lets go of the least recently drawn tiles, none of those in `keep`, until the cache is within its budget */
+    trim(keep: Set<number>) {
+        if (this.total <= this.budget) return;
+        const oldest = [...this.entries].filter(([key]) => !keep.has(key)).sort((a, b) => a[1].used - b[1].used);
+        for (const [key, held] of oldest) {
+            if (this.total <= this.budget) break;
+            this.free(held.entry);
+            this.total -= held.bytes;
+            this.entries.delete(key);
+            this.gone.set(key, held.entry.tile);
+        }
+    }
+
+    /** the tiles let go that a view needs again: forgotten as let go, so each is asked for once */
+    wanted(view: LineView, margin: number): number[] {
+        const keys = placeTiles(Array.from(this.gone.values(), tile => ({ tile })), view, margin).map(placed => placed.entry.tile.key);
+        for (const key of keys) this.gone.delete(key);
+        return keys;
+    }
+
+    clear() {
+        for (const key of [...this.entries.keys()]) this.delete(key);
+        this.gone.clear();
+    }
+}
+
+/* ---------- picking ---------- */
+
+/** a lane as the way's tags number it: `forward:0` is the first forward lane from the left */
+export interface PickedLane {
+    way: string;
+    ref: string;
+}
+
+/** what picking keeps of a tile: its corner, the finest tier's triangles and the pick records */
+export interface PickData {
+    origin: [number, number];
+    fills: Float32Array;
+    picks: Float64Array;
+}
+
+/** numbers in each pick record and words in each fill vertex (mesh.rs's PICK_NUMBERS and FILL_WORDS) */
+const PICK_NUMBERS = 9;
+export const FILL_WORDS = 4;
+const DIRECTIONS = ['forward', 'backward', 'both_ways'];
+
+/** The lane under a point on screen, from the tiles' pick data: exact to the triangles drawn at the finest tier */
+export function pickLane(tiles: Iterable<PickData>, view: LineView, x: number, y: number): PickedLane | null {
+    for (const { origin, fills, picks } of tiles) {
+        // the point in the tile's own coordinates, y northwards
+        const px = (x - view.x) / view.k - origin[0];
+        const py = (view.y - y) / view.k - origin[1];
+        for (let r = 0; r < picks.length; r += PICK_NUMBERS) {
+            if (px < picks[r + 3] || py < picks[r + 4] || px > picks[r + 5] || py > picks[r + 6]) continue;
+            const [first, count] = [picks[r + 7], picks[r + 8]];
+            for (let v = first; v < first + count; v += 3) {
+                const at = (i: number) => [fills[(v + i) * FILL_WORDS], fills[(v + i) * FILL_WORDS + 1]];
+                if (inTriangle(px, py, at(0), at(1), at(2))) {
+                    return { way: `w${picks[r]}`, ref: `${DIRECTIONS[picks[r + 1]] ?? 'forward'}:${picks[r + 2]}` };
+                }
+            }
+        }
+    }
+    return null;
+}
+
+function inTriangle(x: number, y: number, a: number[], b: number[], c: number[]) {
+    const side = (p: number[], q: number[]) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
+    const [d1, d2, d3] = [side(a, b), side(b, c), side(c, a)];
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
 
 /** a tile's area, with its lines left behind */
 export const tileArea = ({ key, origin, bounds }: TileArea): TileArea => ({ key, origin, bounds });
@@ -71,5 +249,5 @@ export function placeTiles<T extends { tile: TileArea }>(tiles: Iterable<T>, vie
 
 /** writes one draw's uniforms at `offset` (in floats) */
 export function writeDraw(out: Float32Array, offset: number, origin: [number, number], view: LineView, style: LineStyle) {
-    out.set([origin[0], origin[1], view.k, style.width, view.width, view.height, view.pixelRatio, 0, ...style.color], offset);
+    out.set([origin[0], origin[1], view.k, style.width, view.width, view.height, view.pixelRatio, style.shade ? 1 : 0, ...style.color], offset);
 }

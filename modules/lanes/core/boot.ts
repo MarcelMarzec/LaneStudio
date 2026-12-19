@@ -9,6 +9,10 @@ import { uiSectionPresetFieldsSetFilter } from '../../ui/sections/preset_fields'
 import { uiInitAddPane, uiInitHidePane, uiInitSetSidebarHeader } from '../../ui/init';
 import { locatorOverlayCredit, locatorOverlayUrl } from '../../../config/id.js';
 import { uiPaneMapKey } from '../ui/pane_key';
+import { uiPaneWhy } from '../ui/pane_why';
+import { uiConnectOnMap } from '../ui/connect_on_map';
+import { uiPlaceOnMap } from '../ui/place_on_map';
+import { uiWidthOnMap } from '../ui/width_on_map';
 import { uiIntroSetChapters } from '../../ui/intro/intro';
 import { uiPaneHelpAddDocs } from '../../ui/panes/help';
 import { lanesIntroChapters } from '../ui/intro';
@@ -16,6 +20,7 @@ import { laneStudioHelpDocs } from '../ui/help';
 import { uiTopToolbarAddTool } from '../../ui/top_toolbar';
 import { uiVersionSetProduct } from '../../ui/version';
 import { svgVerticesSetImportance } from '../../svg/vertices';
+import { offerProposedTags } from './proposed';
 import { services } from '../../services';
 import { utilStringQs } from '../../util';
 import { laneKeys } from './lane_keys';
@@ -23,9 +28,13 @@ import { laneStudioLaneHash } from './lane_hash';
 import { svgLanes } from '../svg/lanes';
 import { vertexImportance } from '../svg/vertices';
 import { validationLaneTags } from '../validations/lane_tags';
+import { validationLaneGraph } from '../validations/lane_graph';
 import { uiSectionLanes } from '../ui/section_lanes';
 import { laneStudioCrossingSignals, laneStudioPresetFields } from './preset_fields';
 import { laneStudioFieldFilter } from '../ui/field_filter';
+import { uiSectionCorridor } from '../ui/section_corridor';
+import { uiSectionJunction } from '../ui/section_junction';
+import { uiSectionLaneControl } from '../ui/section_lane_control';
 import { uiSectionLookAhead, uiSectionRoundabout } from '../ui/section_road';
 import { laneStudioRoadFields } from '../ui/road_fields';
 import { uiSectionSign } from '../ui/section_sign';
@@ -41,7 +50,7 @@ import { uiLaneStudioLogo } from '../ui/logo';
 import { laneStudioWhatsNew } from '../ui/whats_new';
 import { laneSettings, laneSettingsKeys } from './lane_settings';
 import { laneStudioZoomedOutMap } from './zoomed_out_map';
-import { laneEngine } from '../engine/bridge';
+import { laneEngine, laneEngineOnChecks } from '../engine/bridge';
 import { laneEngineCanvas } from '../engine/canvas';
 import { laneStudioRepository, laneStudioVersion } from '../version';
 
@@ -79,6 +88,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // the lane tags rule runs with iD's own validation rules
     coreValidatorAddRule(validationLaneTags);
+    // and the engine's lane graph checks (step 3d of the rework), which arrive from its worker after an edit
+    coreValidatorAddRule(validationLaneGraph);
 
     const context = coreContext.call({})
         .assetPath(options.assetPath ?? 'dist/')
@@ -93,7 +104,10 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiEntityEditorAddSection(uiSectionSign);
     uiEntityEditorAddSection(uiSectionStreetFeature);
     uiEntityEditorAddSection(uiSectionRoundabout, { afterFields: true });
+    uiEntityEditorAddSection(uiSectionCorridor, { afterFields: true });
     uiEntityEditorAddSection(uiSectionLookAhead, { afterFields: true });
+    uiEntityEditorAddSection(uiSectionJunction, { afterFields: true });
+    uiEntityEditorAddSection(uiSectionLaneControl, { afterFields: true });
     uiSectionPresetFieldsSetFilter(laneStudioFieldFilter);
     laneStudioRoadFields();
 
@@ -107,6 +121,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiInitHidePane('preferences');
     // the Map key, after it
     uiInitAddPane(uiPaneMapKey);
+    // the rework's Why pane: the new engine's lanes, its guesses, Compare, and why each lane is drawn as it is
+    uiInitAddPane(uiPaneWhy);
     // the Report pane, at the top of the map controls in a group of its own
     uiInitAddPane(uiPaneReport, { top: true });
     setReportEndpoint(options.reportUrl);
@@ -138,13 +154,18 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     laneStudioReportIntro(context, usedBefore);
     // the fields of crossings, traffic calming and passing places that Lane Studio's drawing reads
     laneStudioPresetFields();
+    // the tag editor's suggestions end with the proposed keys and values, marked Proposed
+    offerProposedTags(services.taginfo as unknown as Parameters<typeof offerProposedTags>[0]);
     laneStudioCrossingSignals(context);
 
     // iD's Issues pane looks up rule names under `issues.<rule>` in its general strings
     // (merged as soon as strings load, before iD's UI first renders)
     localizer.ensureLoaded().then(() => {
         localizer.mergeStrings('general', 'en', {
-            issues: { lane_tags: { title: t('_lanes.validation.title'), tip: t('_lanes.validation.tip') } }
+            issues: {
+                lane_tags: { title: t('_lanes.validation.title'), tip: t('_lanes.validation.tip') },
+                lane_graph: { title: t('_lanes.lane_graph.title'), tip: t('_lanes.lane_graph.tip') }
+            }
         });
     }).catch(() => { /* without strings the rule still runs, unnamed */ });
 
@@ -180,10 +201,14 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // zoomed out too far to edit, the OpenStreetMap map fades in over the imagery
     laneStudioZoomedOutMap(context);
 
-    // the new engine (the rework): a copy of the map's nodes and ways in a worker, updated with every edit, and a GPU
-    // canvas that can draw it (`#engine=lines`)
+    // the new engine (the rework): a copy of the map's nodes and ways in a worker, updated with every edit, a GPU
+    // canvas that can draw it (`#engine=lines` or `lanes`), and Lanes › Place's handle over its lanes
     laneEngine(context);
+    laneEngineOnChecks(ids => context.validator().revalidateRule?.('lane_graph', ids));
     laneEngineCanvas(context);
+    uiPlaceOnMap(context);
+    uiWidthOnMap(context);
+    uiConnectOnMap(context);
 
     // the lanes layer, drawn under iD's own data
     context.layers().add([{ id: 'lanes', layer: svgLanes(context.projection, context) }]);

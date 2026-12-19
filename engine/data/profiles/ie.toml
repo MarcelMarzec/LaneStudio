@@ -1,0 +1,92 @@
+# Region profile: Ireland (IE), read over the world default (plan step 4c). Each fact is cited from Ireland's Traffic
+# Signs Manual, chapter 7, Road Markings (Department of Transport, version 3, October 2025; section numbers below) and
+# TII's Cross Sections and Headroom (DN-GEO-03036, May 2019). RRM numbers are the Manual's.
+
+[profile]
+country = "IE"
+name = "Ireland"
+extends = "world"
+countries = "IE"
+drive_side = "left"
+
+[source]
+drive_side = "Rules of the Road (Road Safety Authority): keep left"
+lane_width = "TII DN-GEO-03036 (2019), table 4.1 and 4.2: 3.5 m lanes on motorways, dual carriageways and Type 2 single carriageways; other roads the world default's 3 m, as a Type 3 single carriageway"
+paint = "Traffic Signs Manual, chapter 7: Road Markings (Ireland, version 3, October 2025), sections 7.2, 7.3 and 7.5"
+shield = "Road signs in Ireland: motorways white on blue, national roads white on green with the route number in yellow, regional and local roads black on white"
+
+# Lanes with no width tagged. Irish OSM tags national primary roads highway=trunk and national secondary roads
+# highway=primary; both are built as dual carriageways or Type 1 or 2 single carriageways (3.65 m and 3.5 m lanes),
+# drawn here at 3.5 m.
+[lane_width]
+motorway = 3.5
+motorway_link = 3.5
+trunk = 3.5
+trunk_link = 3.5
+primary = 3.5
+primary_link = 3.5
+
+# The lines, white unless the Manual says otherwise (7.1.17), each "width mark gap" in metres. The faster form is for
+# roads over 80 km/h (7.3.13 and table 7.1).
+[paint]
+colour = "#ffffff"
+fast_over_kmh = 80
+fast_roads = "motorway motorway_link trunk trunk_link"
+# lane lines, RRM 003A: a 12 m module (7.3.45), 100 mm on dual carriageways and motorways (7.3.46). The Manual's text
+# gives only the module; its split is drawn as RRM 002A's, 3 m marks and 9 m gaps. RRM 003B's 4 m module (2 m marks,
+# 2 m gaps, from a Dublin City Council marking schedule) is for approaches to junctions, which tags don't tell.
+lane = "0.1 3 9"
+lane_fast = "0.1 3 9"
+# broken centre line, RRM 002B (80 km/h or less): 3 m marks, 3 m gaps, 100 mm; RRM 002A (over 80 km/h): 3 m marks,
+# 9 m gaps, 150 mm (table 7.1, 7.3.13)
+centre = "0.1 3 3"
+centre_fast = "0.15 3 9"
+# warning centre line (overtaking=caution), RRM 002D urban: 3 m marks, 1 m gaps; RRM 002C rural: 4 m marks, 2 m gaps
+# (table 7.2)
+warning = "0.1 3 1"
+warning_fast = "0.15 4 2"
+# continuous line, RRM 001: 100 mm (7.3.22)
+solid = "0.1"
+# double line system: the gap between the two lines generally as wide as a line, at least 100 mm (7.3.28 to 7.3.30);
+# its broken line drawn as the urban centre line
+double = "0.1 3 3"
+double_spacing = 0.1
+# bus lane line, RRM 024: continuous, 250 mm (7.7.11)
+bus = "0.25"
+# edge lines: the broken yellow edge line, RRM 025, 2 m marks, 2 m gaps, 150 mm on motorways, dual carriageways and
+# national roads (7.3.53, 7.3.56); on motorways the shoulder's continuous yellow line, RRM 026. (The offside white
+# line of dual carriageways, RRM 027, is not told apart from the nearside yet.)
+edge = "0.15 2 2"
+edge_motorway = "0.15"
+edge_roads = "motorway motorway_link trunk trunk_link primary primary_link"
+edge_colour = "#ffd200"
+# lane indication arrows: 5 m on faster roads (7.5.16); the 3.6 m arrows of 7.5.30 below, since figure 7.24's urban
+# arrows are not sized in the text
+arrow = 3.6
+arrow_fast = 5
+# stop line, RRM 017: continuous, 200 mm (7.2.2). Yield line, RRM 018: one broken line, 200 mm, 1 m marks, 1 m gaps
+# (7.2.15)
+stop = "0.2"
+give_way = "0.2 1 1"
+give_way_lines = 1
+# hatching, RRM 021 (table 7.5, roads up to 60 km/h): diagonals 150 mm, 3 m apart
+hatch = "0.15"
+hatch_spacing = 3
+hatch_angle = 45
+
+# road number shields: motorways white on blue, national roads (highway=trunk and primary) yellow on green, regional
+# roads (highway=secondary) black on white. The colours are close to the signs', not their exact paint.
+[shield]
+motorway = "#1d5ca8"
+motorway_text = "#ffffff"
+trunk = "#00703c"
+trunk_text = "#ffd200"
+primary = "#00703c"
+primary_text = "#ffd200"
+secondary = "#ffffff"
+secondary_text = "#000000"
+
+# Restriction signs the OSM wiki tags (Key:maxweightrating): code = "name | tags | unit", as gb.toml writes them
+[sign]
+RUS-053 = "Weight limit | maxweight=N | t"
+RUS-015 = "No heavy goods vehicles over 3.5 t | hgv=no + maxweightrating:goods=3.5 |"

@@ -63,3 +63,37 @@ Arrows on the ring's own ways (`through|right|right`, or `left|through`) say whi
 which go on round, matched in order the same way.
 
 On the OpenStreetMap wiki: [Relation:restriction](https://wiki.openstreetmap.org/wiki/Relation:restriction), [Relation:connectivity](https://wiki.openstreetmap.org/wiki/Relation:connectivity), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Key:access](https://wiki.openstreetmap.org/wiki/Key:access).
+
+## In the new engine
+
+With the new engine on (`#engine=lanes`), a junction's lanes lead only into turns its router can drive:
+
+- A turn restriction on a road inside the junction (from the link between two signals, say) holds for the lanes
+  arriving before it, and an exit closed to cars and buses (`access=no`, `motor_vehicle=no`) gets no lanes. An arrow
+  into such a turn is flagged by the **Lane graph** check.
+- Travel times come from [`maxspeed`](https://wiki.openstreetmap.org/wiki/Key:maxspeed) (a road or zone type such as
+  `GB:nsl_single` read as its limit), else a guess by road class shown in the Why pane's Region rules.
+- Its routes keep to lanes: a lane change is made early, never across a solid line
+  ([`change:lanes`](https://wiki.openstreetmap.org/wiki/Key:change)) or in the last metres before a junction, and
+  never into a lane the vehicle may not use (`bus:lanes`, `motor_vehicle:lanes`…).
+- It routes a car, motorcycle, van, lorry (with or without dangerous goods), bus, bicycle or walker. A lorry or van
+  keeps within every limit ([`maxheight`](https://wiki.openstreetmap.org/wiki/Key:maxheight), `maxweight`,
+  `maxweightrating`, `maxaxleload`, `maxunladenweight`, `maxwidth`, `maxlength`, each also `:hgv`, `:forward`…),
+  [`hazmat=no`](https://wiki.openstreetmap.org/wiki/Key:hazmat) and barriers it can't pass (a bollard stops a car but
+  not a bicycle; `locked=yes` stops all). Where a road has no access tags, the worldwide defaults of
+  [OSM tags for routing](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions) apply (no
+  bicycles on motorways, bicycles walked on footways). `hgv=discouraged` and the like only make a road slower.
+- Routes are for a moment, the departure time (else the time set for the map): conditional access
+  (`motor_vehicle:conditional=no @ (Mo-Fr 07:00-09:30)`), `oneway:conditional` (a reversible road's direction),
+  `maxspeed:conditional`, conditional weight and size limits, `restriction:conditional` and
+  `restriction:<vehicle>:conditional` on turn restrictions, and gates with `access:conditional` all apply as their
+  [conditions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions) say. The old `day_on`/`hour_on` keys on
+  restrictions are not read yet.
+- At each junction a route gives guidance: the turn, the road and where it leads (a
+  [`destination_sign`](https://wiki.openstreetmap.org/wiki/Relation:destination_sign) relation, else the exit's
+  [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination), else `destination:lanes`), the approach's lanes
+  with the ones to use highlighted, and each turn it couldn't take with the relation or tag that refuses it.
+- **Route from A to B** (at the foot of the Routing panel, with the new engine on): pick a traveller, **Set A** and
+  click the map, then click where the route ends (**Move A**/**Move B** to change them), and optionally a time to leave
+  at. The route is drawn over the map; the panel lists each junction's step with its lanes (the ones to use filled)
+  and the turns it couldn't take, each with its tag or relation.

@@ -1,6 +1,9 @@
 # Water
 
 Water is drawn under the roads, faded with the Lane surface opacity setting (and hidden in wireframe, `W`).
+The new engine (`#engine=lanes`) draws watercourses at the same widths (culverts and pipes faded with dashed walls,
+water that dries up paler with dashed banks) and weirs, dams, lock gates, sluice gates and waterfalls mapped as lines;
+water areas are left to iD there.
 
 ## Watercourses
 

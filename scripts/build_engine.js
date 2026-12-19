@@ -50,7 +50,8 @@ if (args.check) {
   }
 
   run('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'lane_engine_web']);
-  run('wasm-bindgen', ['--target', 'web', '--out-dir', 'pkg', '--out-name', 'lane_engine',
+  // (without the function names, a quarter of the file: a panic's message still names its place in the source)
+  run('wasm-bindgen', ['--target', 'web', '--remove-name-section', '--out-dir', 'pkg', '--out-name', 'lane_engine',
     'target/wasm32-unknown-unknown/release/lane_engine_web.wasm']);
   // the renderer's shaders, checked and translated for WebGL2: engine/pkg/shaders.js
   run('cargo', ['run', '--quiet', '-p', 'lane_shaders', '--', 'shaders', 'pkg']);

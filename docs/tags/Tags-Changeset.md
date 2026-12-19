@@ -1,7 +1,7 @@
 # Tags: Changeset
 
 The wiki's keys and tags in its group "changeset", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-6 keys and tags: 0 rendered, 0 could be, 6 cannot be.
+7 keys and tags: 0 rendered, 0 could be, 7 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -11,3 +11,4 @@ The wiki's keys and tags in its group "changeset", and whether Lane Studio draws
 | [`locale=*`](https://wiki.openstreetmap.org/wiki/Key:locale) | in use | ❌ Cannot be rendered | Data about the edit (changeset, import, source) |
 | [`merge_conflict_resolved=*`](https://wiki.openstreetmap.org/wiki/Key:merge_conflict_resolved) | in use | ❌ Cannot be rendered | Data about the edit (changeset, import, source) |
 | [`revert:id=*`](https://wiki.openstreetmap.org/wiki/Key:revert:id) | in use | ❌ Cannot be rendered | Data about the edit (changeset, import, source) |
+| [`source_url=*`](https://wiki.openstreetmap.org/wiki/Key:source_url) | — | ❌ Cannot be rendered | Data about the edit (changeset, import, source) |

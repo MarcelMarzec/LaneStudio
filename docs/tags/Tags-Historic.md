@@ -1,7 +1,7 @@
 # Tags: Historic
 
 The wiki's keys and tags in its group "historic", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-252 keys and tags: 0 rendered, 5 could be, 247 cannot be.
+251 keys and tags: 8 rendered, 0 could be, 243 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -69,14 +69,14 @@ The wiki's keys and tags in its group "historic", and whether Lane Studio draws 
 | [`heritage:operator=*`](https://wiki.openstreetmap.org/wiki/Key:heritage:operator) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heritage:operator=rce`](https://wiki.openstreetmap.org/wiki/Tag:heritage:operator=rce) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heritage:website=*`](https://wiki.openstreetmap.org/wiki/Key:heritage:website) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`historic=*`](https://wiki.openstreetmap.org/wiki/Key:historic) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`historic=*`](https://wiki.openstreetmap.org/wiki/Key:historic) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`historic=aircraft`](https://wiki.openstreetmap.org/wiki/Tag:historic=aircraft) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=anchor`](https://wiki.openstreetmap.org/wiki/Tag:historic=anchor) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=aqueduct`](https://wiki.openstreetmap.org/wiki/Tag:historic=aqueduct) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=archaeological_site`](https://wiki.openstreetmap.org/wiki/Tag:historic=archaeological_site) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=battlefield`](https://wiki.openstreetmap.org/wiki/Tag:historic=battlefield) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=bomb_crater`](https://wiki.openstreetmap.org/wiki/Tag:historic=bomb_crater) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`historic=boundary_stone`](https://wiki.openstreetmap.org/wiki/Tag:historic=boundary_stone) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`historic=boundary_stone`](https://wiki.openstreetmap.org/wiki/Tag:historic=boundary_stone) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`historic=building`](https://wiki.openstreetmap.org/wiki/Tag:historic=building) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=bullaun_stone`](https://wiki.openstreetmap.org/wiki/Tag:historic=bullaun_stone) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=cannon`](https://wiki.openstreetmap.org/wiki/Tag:historic=cannon) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -114,8 +114,8 @@ The wiki's keys and tags in its group "historic", and whether Lane Studio draws 
 | [`historic=market_cross`](https://wiki.openstreetmap.org/wiki/Tag:historic=market_cross) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=martello_tower`](https://wiki.openstreetmap.org/wiki/Tag:historic=martello_tower) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=mass_path`](https://wiki.openstreetmap.org/wiki/Tag:historic=mass_path) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`historic=memorial`](https://wiki.openstreetmap.org/wiki/Tag:historic=memorial) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`historic=milestone`](https://wiki.openstreetmap.org/wiki/Tag:historic=milestone) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`historic=memorial`](https://wiki.openstreetmap.org/wiki/Tag:historic=memorial) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`historic=milestone`](https://wiki.openstreetmap.org/wiki/Tag:historic=milestone) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`historic=millstone`](https://wiki.openstreetmap.org/wiki/Tag:historic=millstone) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=mine`](https://wiki.openstreetmap.org/wiki/Tag:historic=mine) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=mine_adit`](https://wiki.openstreetmap.org/wiki/Tag:historic=mine_adit) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -125,7 +125,7 @@ The wiki's keys and tags in its group "historic", and whether Lane Studio draws 
 | [`historic=monastery`](https://wiki.openstreetmap.org/wiki/Tag:historic=monastery) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=monument`](https://wiki.openstreetmap.org/wiki/Tag:historic=monument) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=mosque`](https://wiki.openstreetmap.org/wiki/Tag:historic=mosque) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`historic=no`](https://wiki.openstreetmap.org/wiki/Tag:historic=no) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`historic=no`](https://wiki.openstreetmap.org/wiki/Tag:historic=no) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`historic=ogham_stone`](https://wiki.openstreetmap.org/wiki/Tag:historic=ogham_stone) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=optical_telegraph`](https://wiki.openstreetmap.org/wiki/Tag:historic=optical_telegraph) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=pillory`](https://wiki.openstreetmap.org/wiki/Tag:historic=pillory) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -155,12 +155,12 @@ The wiki's keys and tags in its group "historic", and whether Lane Studio draws 
 | [`historic=vehicle`](https://wiki.openstreetmap.org/wiki/Tag:historic=vehicle) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=warehouse`](https://wiki.openstreetmap.org/wiki/Tag:historic=warehouse) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=watermill`](https://wiki.openstreetmap.org/wiki/Tag:historic=watermill) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`historic=wayside_cross`](https://wiki.openstreetmap.org/wiki/Tag:historic=wayside_cross) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`historic=wayside_shrine`](https://wiki.openstreetmap.org/wiki/Tag:historic=wayside_shrine) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`historic=wayside_cross`](https://wiki.openstreetmap.org/wiki/Tag:historic=wayside_cross) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`historic=wayside_shrine`](https://wiki.openstreetmap.org/wiki/Tag:historic=wayside_shrine) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`historic=windmill`](https://wiki.openstreetmap.org/wiki/Tag:historic=windmill) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=wine_press`](https://wiki.openstreetmap.org/wiki/Tag:historic=wine_press) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`historic=wreck`](https://wiki.openstreetmap.org/wiki/Tag:historic=wreck) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`historic=yes`](https://wiki.openstreetmap.org/wiki/Tag:historic=yes) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`historic=yes`](https://wiki.openstreetmap.org/wiki/Tag:historic=yes) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`historic:civilization=*`](https://wiki.openstreetmap.org/wiki/Key:historic:civilization) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`megalith_type=*`](https://wiki.openstreetmap.org/wiki/Key:megalith_type) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`megalith_type=alignment`](https://wiki.openstreetmap.org/wiki/Tag:megalith_type=alignment) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -202,7 +202,6 @@ The wiki's keys and tags in its group "historic", and whether Lane Studio draws 
 | [`memorial=vehicle`](https://wiki.openstreetmap.org/wiki/Tag:memorial=vehicle) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`memorial=war_memorial`](https://wiki.openstreetmap.org/wiki/Tag:memorial=war_memorial) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`memorial:conflict=*`](https://wiki.openstreetmap.org/wiki/Key:memorial:conflict) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`memorial:subject=*`](https://wiki.openstreetmap.org/wiki/Key:memorial:subject) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`memorial:subject:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:memorial:subject:wikidata) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`milestone_type=*`](https://wiki.openstreetmap.org/wiki/Key:milestone_type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`monument=statue`](https://wiki.openstreetmap.org/wiki/Tag:monument=statue) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

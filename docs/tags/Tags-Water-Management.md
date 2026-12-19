@@ -1,11 +1,11 @@
 # Tags: Water management
 
 The wiki's keys and tags in its group "water management", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-60 keys and tags: 3 rendered, 1 could be, 56 cannot be.
+60 keys and tags: 4 rendered, 0 could be, 56 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| [`amenity=fountain`](https://wiki.openstreetmap.org/wiki/Tag:amenity=fountain) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`amenity=fountain`](https://wiki.openstreetmap.org/wiki/Tag:amenity=fountain) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`basin=*`](https://wiki.openstreetmap.org/wiki/Key:basin) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`basin=aeration`](https://wiki.openstreetmap.org/wiki/Tag:basin=aeration) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`basin=detention`](https://wiki.openstreetmap.org/wiki/Tag:basin=detention) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |

@@ -1,16 +1,16 @@
 # Tags: Parking
 
 The wiki's keys and tags in its group "parking", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-64 keys and tags: 41 rendered, 16 could be, 7 cannot be.
+64 keys and tags: 53 rendered, 3 could be, 8 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| [`amenity=kick-scooter_parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=kick-scooter_parking) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`amenity=motorcycle_parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=motorcycle_parking) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`amenity=kick-scooter_parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=kick-scooter_parking) | in use | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| [`amenity=motorcycle_parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=motorcycle_parking) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`amenity=parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
-| [`amenity=parking_entrance`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking_entrance) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`amenity=parking_entrance`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking_entrance) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`amenity=parking_space`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking_space) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
-| [`amenity=small_electric_vehicle_parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=small_electric_vehicle_parking) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`amenity=small_electric_vehicle_parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=small_electric_vehicle_parking) | in use | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`capacity:area=*`](https://wiki.openstreetmap.org/wiki/Key:capacity:area) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`capacity:charging=*`](https://wiki.openstreetmap.org/wiki/Key:capacity:charging) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`capacity:disabled=*`](https://wiki.openstreetmap.org/wiki/Key:capacity:disabled) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
@@ -18,19 +18,19 @@ The wiki's keys and tags in its group "parking", and whether Lane Studio draws t
 | [`capacity:motorcycle=*`](https://wiki.openstreetmap.org/wiki/Key:capacity:motorcycle) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`capacity:standard=*`](https://wiki.openstreetmap.org/wiki/Key:capacity:standard) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`capacity:truck=*`](https://wiki.openstreetmap.org/wiki/Key:capacity:truck) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`kiss_ride=*`](https://wiki.openstreetmap.org/wiki/Key:kiss_ride) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`markings=*`](https://wiki.openstreetmap.org/wiki/Key:markings) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`park_ride=*`](https://wiki.openstreetmap.org/wiki/Key:park_ride) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`kiss_ride=*`](https://wiki.openstreetmap.org/wiki/Key:kiss_ride) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`markings=*`](https://wiki.openstreetmap.org/wiki/Key:markings) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`park_ride=*`](https://wiki.openstreetmap.org/wiki/Key:park_ride) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`parking=*`](https://wiki.openstreetmap.org/wiki/Key:parking) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
-| [`parking=carports`](https://wiki.openstreetmap.org/wiki/Tag:parking=carports) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`parking=garage_boxes`](https://wiki.openstreetmap.org/wiki/Tag:parking=garage_boxes) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`parking=carports`](https://wiki.openstreetmap.org/wiki/Tag:parking=carports) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| [`parking=garage_boxes`](https://wiki.openstreetmap.org/wiki/Tag:parking=garage_boxes) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=half_on_kerb`](https://wiki.openstreetmap.org/wiki/Tag:parking=half_on_kerb) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=lane`](https://wiki.openstreetmap.org/wiki/Tag:parking=lane) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=layby`](https://wiki.openstreetmap.org/wiki/Tag:parking=layby) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
-| [`parking=multi-storey`](https://wiki.openstreetmap.org/wiki/Tag:parking=multi-storey) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`parking=multi-storey`](https://wiki.openstreetmap.org/wiki/Tag:parking=multi-storey) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=on_kerb`](https://wiki.openstreetmap.org/wiki/Tag:parking=on_kerb) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
-| [`parking=rooftop`](https://wiki.openstreetmap.org/wiki/Tag:parking=rooftop) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`parking=sheds`](https://wiki.openstreetmap.org/wiki/Tag:parking=sheds) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`parking=rooftop`](https://wiki.openstreetmap.org/wiki/Tag:parking=rooftop) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| [`parking=sheds`](https://wiki.openstreetmap.org/wiki/Tag:parking=sheds) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=shoulder`](https://wiki.openstreetmap.org/wiki/Tag:parking=shoulder) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=street_side`](https://wiki.openstreetmap.org/wiki/Tag:parking=street_side) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=surface`](https://wiki.openstreetmap.org/wiki/Tag:parking=surface) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
@@ -68,4 +68,4 @@ The wiki's keys and tags in its group "parking", and whether Lane Studio draws t
 | [`parking:right:orientation=*`](https://wiki.openstreetmap.org/wiki/Key:parking:right:orientation) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking:right:restriction=*`](https://wiki.openstreetmap.org/wiki/Key:parking:right:restriction) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking:zone=*`](https://wiki.openstreetmap.org/wiki/Key:parking:zone) | in use | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
-| [`site=parking`](https://wiki.openstreetmap.org/wiki/Tag:site=parking) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`site=parking`](https://wiki.openstreetmap.org/wiki/Tag:site=parking) | approved | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |

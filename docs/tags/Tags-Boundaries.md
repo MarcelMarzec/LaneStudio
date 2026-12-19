@@ -60,7 +60,7 @@ The wiki's keys and tags in its group "boundaries", and whether Lane Studio draw
 | [`boundary=zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=zone) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`boundary_type=*`](https://wiki.openstreetmap.org/wiki/Key:boundary_type) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`controlled_by=*`](https://wiki.openstreetmap.org/wiki/Key:controlled_by) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`designation=civil_parish`](https://wiki.openstreetmap.org/wiki/Tag:designation=civil_parish) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`designation=civil_parish`](https://wiki.openstreetmap.org/wiki/Tag:designation=civil_parish) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`diocese=*`](https://wiki.openstreetmap.org/wiki/Key:diocese) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`disputed_by=*`](https://wiki.openstreetmap.org/wiki/Key:disputed_by) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`entidad_te=*`](https://wiki.openstreetmap.org/wiki/Key:entidad_te) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |

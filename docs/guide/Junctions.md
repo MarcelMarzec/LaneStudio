@@ -73,6 +73,46 @@ Selecting a ring segment shows the whole ring, a **turbo** toggle for that segme
 `change:lanes=no|no`), the segments still untagged, and the turn restrictions against the six a standard turbo
 roundabout needs. Routes leave a roundabout only by the exits the entry lane's arrows point to.
 
+On the rework branch, **Section roundabout** in the same section splits the ring so each part can carry its own lanes,
+as the wiki says to: at every arm, at exits only, or only where it is split already. It lists what happens to each
+relation first (a route keeps only the sections it travels, in order; a turn restriction moves to the section beside
+its via; others get every section), then **Section it** does it all in one undo and selects the first section.
+On a sectioned ring, **Ring sections** says which section this is in travel order, with **Previous section**,
+**Next section**, **Same as previous** (that section's lanes and `turn:lanes` copied on) and **Join sections**, which
+merges neighbouring sections whose tags and relations all match back into one way.
+
+## Junction field
+
+**Junction** (in "Add field" on a road, in place of iD's) sets [`junction=*`](https://wiki.openstreetmap.org/wiki/Key:junction):
+the wiki's `roundabout`, `circular` and `jughandle` first, then values proposals put forward, marked **Proposed** with a
+link to the proposal; on a roundabout, its shape too. Each pick changes only its own tag.
+
+| Proposed | Values |
+| --- | --- |
+| [Junction=intersection](https://wiki.openstreetmap.org/wiki/Proposal:Junction=intersection) | `intersection`: a road inside an intersection; the new engine makes its ends one junction |
+| [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | `slip`, `ramp`, `onramp`, `offramp`, `traffic_circle`, `raindrop`, `braid`, `weave`, `racket`, `leaf` |
+| [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | `roundabout:shape=circle\|oval\|dogbone\|square` |
+
+## Stop and give way lines
+
+The new engine paints the line across each approach by what its traffic stops for, as tagged, and the region's rules:
+
+| Tagged | Line (Great Britain) |
+| --- | --- |
+| [`highway=traffic_signals`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_signals) or [`highway=stop`](https://wiki.openstreetmap.org/wiki/Tag:highway=stop) up to 30 m back, facing the traffic (`traffic_signals:direction`, `direction`), or on the junction node | Stop line: continuous, 200 mm |
+| [`highway=give_way`](https://wiki.openstreetmap.org/wiki/Tag:highway=give_way) the same way, a mini-roundabout, or entering a roundabout's ring | Give way: two broken lines, 600 mm marks, 300 mm gaps |
+| `highway=stop` with [`stop=minor`](https://wiki.openstreetmap.org/wiki/Key:stop) on the junction node | Stop lines on the lesser roads only |
+| Nothing | A thin guide where the lanes end, not paint |
+
+## Line per lane (proposed)
+
+On a selected stop, give way or signals node on one road, **Line per lane** (marked Proposed) says which lanes of the
+traffic it faces stop at its line: `stop:lanes=yes|no`, `give_way:lanes=yes|no` or
+`traffic_signals:lanes=signal|continuous_green`, lanes from the left, driving
+([draft proposal](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control)).
+On a two-way road the node needs `direction=forward|backward`. The new engine leaves the line off the lanes freed,
+reading the node or the junction node up to 30 m back, with or without `:forward`/`:backward`.
+
 ## Mini-roundabouts and turning heads
 
 - [`highway=mini_roundabout`](https://wiki.openstreetmap.org/wiki/Tag:highway=mini_roundabout): a circular carriageway ([`diameter=*`](https://wiki.openstreetmap.org/wiki/Key:diameter) or from the roads), the white disc, and a give way
@@ -81,6 +121,17 @@ roundabout needs. Routes leave a roundabout only by the exits the entry lane's a
   sized by `diameter=*` or twice the road's width), kerb and pavement carried round.
 - Mapped areas (`area:highway=turning_circle`, a junction area) replace the drawn head or box, with no kerb or
   pavement of the drawn head inside; the road leading in is drawn up to the area's edge.
+
+## Along the road
+
+Shown while the new engine draws the selected road's lanes (`#engine=lanes`):
+
+- **Trace road area** adds the road's carriageway as drawn, round its outer lanes between the junctions, as an
+  [`area:highway`](https://wiki.openstreetmap.org/wiki/Key:area:highway) area with the road's own type, and selects it: check it against the imagery before saving.
+- On a road drawn as more than one way between junctions, **Select the whole road** selects every way from junction
+  to junction, and **Same lanes along the road** sets the selected way's lanes on all of them as one undo (lane
+  counts and lane tags, turned to each way's direction; turn arrows and destinations stay with each way). A one-way
+  way on a two-way road, or the other way about, is left as it is.
 
 ## Look ahead
 

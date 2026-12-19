@@ -172,6 +172,14 @@
 }
 .ideditor.lane-studio.lanes-tool-marking .lanes-layer .lane-target { cursor: crosshair; }
 
+/* along the road: the ways of the road from junction to junction */
+.ideditor.lane-studio .lanes-corridor {
+    padding: 8px 10px;
+}
+.ideditor.lane-studio .lanes-corridor .lane-buttons {
+    margin: 6px 0;
+}
+
 /* look ahead: the corridor, the exits and copying lanes on */
 .ideditor.lane-studio .lanes-roundabout {
     border-top: 1px solid var(--border-color);
@@ -721,6 +729,83 @@
 .ideditor.lane-studio .lanes-key-swatch .lanes-key-ground { fill: rgb(48, 52, 60); }
 .ideditor.lane-studio .lanes-key-swatch .lanes-key-chevrons { fill: none; stroke: rgba(255, 255, 255, 0.9); stroke-width: 2.4; stroke-linejoin: miter; }
 .ideditor.lane-studio .lanes-key-label { color: var(--text-color, inherit); }
+
+/* The Why pane: each reason a lane is drawn as it is, a guess marked */
+.ideditor.lane-studio .lanes-why-title { margin: 4px 0 8px; }
+.ideditor.lane-studio .lanes-why-list { list-style: none; margin: 0; padding: 0 0 8px; }
+.ideditor.lane-studio .lanes-why-item { display: grid; grid-template-columns: 80px 1fr; gap: 2px 8px; padding: 4px 0; border-top: 1px solid var(--border-color, #ccc); }
+.ideditor.lane-studio .lanes-why-topic { font-weight: bold; grid-row: span 3; }
+.ideditor.lane-studio .lanes-why-tag { font-family: monospace; font-size: 12px; word-break: break-all; }
+.ideditor.lane-studio .lanes-why-guess { justify-self: start; padding: 0 6px; border-radius: 3px; font-size: 11px; color: #000; background: rgb(245, 158, 31); }
+.ideditor.lane-studio .lanes-why-source { font-size: 12px; opacity: 0.75; }
+.ideditor.lane-studio .lanes-why-table { grid-column: 1 / -1; padding: 4px 0 0 12px; }
+.ideditor.lane-studio .lanes-why-table .lanes-why-item { grid-template-columns: 120px 1fr; }
+.ideditor.lane-studio .lanes-why-signs .lanes-why-source { font-family: monospace; word-break: break-all; }
+
+/* Compare: the divider between today's drawing and the new engine's, dragged across the map */
+.ideditor.lane-studio .lanes-compare-divider {
+    position: absolute; top: 0; bottom: 0; z-index: 10; width: 4px; margin-left: -2px;
+    background: #fff; box-shadow: 0 0 3px rgba(0, 0, 0, 0.6); cursor: ew-resize; touch-action: none;
+}
+.ideditor.lane-studio .lanes-compare-divider::after {
+    content: ''; position: absolute; top: 50%; left: -10px; width: 24px; height: 24px; margin-top: -12px;
+    border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+}
+.ideditor.lane-studio .lanes-compare-divider:focus-visible { outline: 2px solid rgb(245, 158, 31); }
+
+/* Lanes › Place on the map: a rail across the selected road, a tick at each place the way line can be, the handle */
+.ideditor.lane-studio .lanes-place-overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+.ideditor.lane-studio .lanes-place-rail { stroke: #fff; stroke-width: 2; stroke-dasharray: 4 3; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-place-tick { fill: rgba(255, 255, 255, 0.85); stroke: rgba(0, 0, 0, 0.6); pointer-events: all; cursor: pointer; }
+.ideditor.lane-studio .lanes-place-tick.current { fill: rgb(245, 158, 31); }
+.ideditor.lane-studio .lanes-place-knob { fill: rgb(245, 158, 31); stroke: #fff; stroke-width: 2; pointer-events: all; cursor: ew-resize; touch-action: none; }
+.ideditor.lane-studio .lanes-place-knob:focus-visible { outline: none; stroke: #000; stroke-width: 3; }
+.ideditor.lane-studio .lanes-width-knob { fill: #fff; stroke: rgb(245, 158, 31); stroke-width: 2; pointer-events: all; cursor: ew-resize; touch-action: none; }
+.ideditor.lane-studio .lanes-width-knob.kerb { fill: rgb(245, 158, 31); stroke: #fff; }
+.ideditor.lane-studio .lanes-width-knob:focus-visible { outline: none; stroke: #000; stroke-width: 3; }
+.ideditor.lane-studio .lanes-width-kerb { fill: #1f8f4e; stroke: #fff; stroke-width: 1; }
+.ideditor.lane-studio .lanes-width-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, 0.8); stroke-width: 3px; pointer-events: none; }
+.ideditor.lane-studio .lanes-place-letter { fill: #000; font-size: 10px; font-weight: bold; text-anchor: middle; pointer-events: none; }
+
+/* Connect on the map (rework, plan step 3e): nodes at approach lanes' stop lines, rings at exit lanes' starts */
+.ideditor.lane-studio .lanes-connect-overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+.ideditor.lane-studio .lanes-connect-link-line { fill: none; stroke: rgb(245, 158, 31); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-connect-link.guessed .lanes-connect-link-line { stroke-dasharray: 6 4; }
+.ideditor.lane-studio .lanes-connect-link.flagged .lanes-connect-link-line { stroke: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-connect-link.faded { opacity: 0.2; }
+.ideditor.lane-studio .lanes-connect-link.picked .lanes-connect-link-line { stroke: #fff; stroke-width: 5; }
+.ideditor.lane-studio .lanes-connect-link-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.ideditor.lane-studio .lanes-connect-link-hit:focus-visible { outline: none; stroke: rgba(255, 255, 255, 0.5); }
+.ideditor.lane-studio .lanes-connect-hit { fill: transparent; pointer-events: all; }
+.ideditor.lane-studio .lanes-connect-node { cursor: grab; touch-action: none; }
+.ideditor.lane-studio .lanes-connect-node .lanes-connect-mark { fill: rgb(245, 158, 31); stroke: #fff; stroke-width: 2; }
+.ideditor.lane-studio .lanes-connect-node.only .lanes-connect-mark { fill: #fff; stroke: rgb(245, 158, 31); stroke-width: 3; }
+.ideditor.lane-studio .lanes-connect-node:focus-visible { outline: none; }
+.ideditor.lane-studio .lanes-connect-node:focus-visible .lanes-connect-mark { stroke: #000; stroke-width: 3; }
+.ideditor.lane-studio .lanes-connect-ring .lanes-connect-hit { pointer-events: none; }
+.ideditor.lane-studio .lanes-connect-ring .lanes-connect-mark { fill: rgba(0, 0, 0, 0.35); stroke: #fff; stroke-width: 2.5; }
+.ideditor.lane-studio .lanes-connect-ring.reachable .lanes-connect-mark { stroke: rgb(245, 158, 31); }
+.ideditor.lane-studio .lanes-connect-ring.refused { opacity: 0.35; }
+.ideditor.lane-studio .lanes-connect-ring.refused .lanes-connect-hit { pointer-events: all; cursor: not-allowed; }
+.ideditor.lane-studio .lanes-connect-ring.snapped .lanes-connect-mark { fill: rgb(245, 158, 31); r: 8; }
+.ideditor.lane-studio .lanes-connect-drag { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 5 4; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-connect-turn-line { fill: none; stroke: #2f9e44; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-connect-turn.banned .lanes-connect-turn-line { stroke: rgb(224, 49, 49); stroke-dasharray: 6 4; }
+.ideditor.lane-studio .lanes-connect-turn.u-turn .lanes-connect-turn-line { stroke: #adb5bd; stroke-dasharray: 2 4; }
+.ideditor.lane-studio .lanes-connect-turn-ban { fill: none; stroke: rgb(224, 49, 49); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 1px #fff); }
+.ideditor.lane-studio .lanes-connect-tip { position: absolute; z-index: 6; max-width: 320px; padding: 4px 8px; border-radius: 4px; background: var(--bg-color, #fff); color: var(--text-color, #333); border: 1px solid var(--border-color, #ccc); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); font-size: 12px; pointer-events: none; overflow-wrap: anywhere; }
+
+.ideditor.lane-studio .lanes-junction-panel h4 { margin: 10px 0 4px; }
+.ideditor.lane-studio .lanes-junction-links li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; }
+.ideditor.lane-studio .lanes-junction-links li.flagged span { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-junction-links li.banned span { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-junction-toggle { flex: 0 0 auto; height: 24px; padding: 0 8px; }
+.ideditor.lane-studio .lanes-connect-tools { margin-bottom: 6px; }
+.ideditor.lane-studio .lanes-junction-remove { flex: 0 0 auto; width: 28px; height: 24px; padding: 0; background: none; color: var(--text-color, #333); }
+.ideditor.lane-studio .lanes-junction-remove .icon { fill: currentColor; }
+.ideditor.lane-studio .lanes-junction-remove:hover { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-section-plan { padding: 6px 10px 10px; }
+.ideditor.lane-studio .lanes-section-relations { margin: 4px 0 8px 18px; list-style: disc; }
 
 /* Lane Studio's pages in the Help pane: lists read like iD's paragraphs */
 .ideditor.lane-studio .help-pane .left-content ul {

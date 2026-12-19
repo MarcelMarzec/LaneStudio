@@ -19,11 +19,15 @@
 import fs from 'node:fs';
 import { readData } from '../../scripts/yardstick_junctions.js';
 import { laneStudioVersion } from '../../modules/lanes/version';
-import { checkNames, runChecks, steadyDrawing, type CheckResult } from './checks';
+import {
+    AT_THE_JOIN, checkNames, foldedMovements, noGaps, runChecks, simpleLanes, smoothJoins, steadyDrawing, type CheckResult
+} from './checks';
 import { tagCoverage } from './coverage';
 import { dist, len } from './drawing';
 import { picture } from './picture';
 import { graphOf, todaysDrawing, type Fixture } from './today';
+import { engineChecks, enginesDrawing, loadEngine } from './engine';
+import { engineMovementsAgainstTags } from './movements';
 import { drawnRegion, overlap, proposeRegion, roadNetwork } from './regions';
 import { movementsAgainstTags, type TruthResult } from './truth';
 
@@ -59,13 +63,24 @@ interface Result extends Junction {
     truth?: TruthResult;
     /** against its region label: the drawn region most like it, and whether it is the same */
     region?: { label: string[]; drawn: string[]; overlap: number };
+    /** checks 1 to 3 on the new engine's drawing and on today's measured alike (joins only, no junctions), and the
+     * placement check (11) on the engine's: each as failed and checked */
+    engine?: {
+        today: Record<number, [number, number]>;
+        engine: Record<number, [number, number]>;
+        /** against its region label: the engine's region most like it (plan step 3a) */
+        region?: { drawn: string[]; overlap: number };
+        /** lanes tagged with arrows, and how many the engine's movement solver guesses right with the tags hidden (3b) */
+        truth?: TruthResult;
+    };
 }
 
 const DIR = 'test/yardstick';
 const OUT = `${DIR}/out`;
 const BASELINE = `${DIR}/baseline.json`;
 const REGIONS = `${DIR}/regions.json`;
-const CHECKS = Object.keys(checkNames).map(Number);
+/** today's checks (14 to 16 are the engine's alone: its lane graph and router) */
+const CHECKS = Object.keys(checkNames).map(Number).filter(c => c <= 10);
 // eslint-disable-next-line no-process-env
 const env = (name: string) => process.env[`YARDSTICK_${name}`];
 
@@ -82,7 +97,39 @@ const HANGS: Record<string, string> = {
 const checkRadius = (j: Junction) => (j.source === 'sample' ? Math.max(30, j.radius - 70) : j.radius - 50);
 
 /** one junction measured: its drawing twice, then with the road nearest its centre made 1 m wider */
-function measure(j: Junction, fixture: Fixture, pictures: boolean, label?: RegionLabel): Result {
+type LoadedEngine = NonNullable<Awaited<ReturnType<typeof loadEngine>>>;
+
+/** checks 1 to 3 as the engine's phase 2 drawing can be measured, on today's drawing and the engine's alike */
+function measureEngine(engine: LoadedEngine, j: Junction, fixture: Fixture, today: ReturnType<typeof todaysDrawing>['drawing'],
+    todays: CheckResult[], label?: RegionLabel) {
+    const radius = checkRadius(j);
+    const { graph, ids } = graphOf(fixture);
+    const { drawing, sections, laneGraph } = enginesDrawing(engine, graph, ids, j.at);
+    const pair = (c: CheckResult): [number, number] => [c.failed, c.units];
+    let region: NonNullable<Result['engine']>['region'];
+    if (label && label.review !== 'wrong' && label.nodes.length) {
+        const net = roadNetwork(graph, ids);
+        const regionOf = new Map<string, string[]>();
+        for (const nodes of JSON.parse(engine.junctionRegions()) as number[][]) {
+            const named = nodes.map(n => `n${n}`);
+            for (const n of named) regionOf.set(n, named);
+        }
+        region = label.nodes.map(n => (regionOf.get(n) ?? [n]).filter(net.junction).sort())
+            .map(found => ({ drawn: found, overlap: Math.round(overlap(label.nodes, found) * 1000) / 1000 }))
+            .sort((a, b) => b.overlap - a.overlap)[0];
+    }
+    return {
+        today: Object.fromEntries([
+            simpleLanes(today, radius), noGaps(today, radius, false), smoothJoins(today, radius, AT_THE_JOIN),
+            ...todays.filter(c => c.check >= 4 && c.check <= 9), foldedMovements(today, radius)
+        ].map(c => [c.check, pair(c)])),
+        engine: Object.fromEntries(engineChecks(drawing, sections, radius, laneGraph).map(c => [c.check, pair(c)])),
+        region,
+        truth: engineMovementsAgainstTags(engine, fixture, j.at, radius)
+    };
+}
+
+function measure(j: Junction, fixture: Fixture, pictures: boolean, label?: RegionLabel, engine?: LoadedEngine | null): Result {
     const checked = checkRadius(j);
     const base = { ...j, checked, ms: 0, checks: [] as Result['checks'] };
     if (HANGS[j.id]) return { ...base, error: HANGS[j.id] };
@@ -119,6 +166,7 @@ function measure(j: Junction, fixture: Fixture, pictures: boolean, label?: Regio
         }
         return {
             ...base, ms: Math.min(first.ms, again.ms), truth, region,
+            engine: engine ? measureEngine(engine, j, fixture, first.drawing, results, label) : undefined,
             checks: results.map(r => ({ check: r.check, units: r.units, failed: r.failed, examples: r.examples }))
         };
     } catch (error) {
@@ -276,6 +324,136 @@ function table(results: Result[], by: (r: Result) => string, title: string) {
     ].join('\n');
 }
 
+/** the new engine against today's drawing, by junction type: each check's failures per hundred checked */
+function engineTable(results: Result[]) {
+    const measured = results.filter(r => r.engine);
+    const sum = (rs: Result[], side: 'today' | 'engine', check: number) => rs.reduce(
+        (s, r) => [s[0] + (r.engine![side][check]?.[0] ?? 0), s[1] + (r.engine![side][check]?.[1] ?? 0)], [0, 0]);
+    const rate = ([failed, units]: number[]) => (units ? Math.round(failed / units * 1000) / 10 : null);
+    const cell = (rs: Result[], check: number) => {
+        const [today, engine] = [rate(sum(rs, 'today', check)), rate(sum(rs, 'engine', check))];
+        const mark = today === null || engine === null ? '' : engine < today ? ' ✓' : engine > today ? ' ✗' : ' =';
+        return `${today ?? '–'} → ${engine ?? '–'}${mark}`;
+    };
+    const types = [...new Set(measured.map(r => r.type))].sort();
+    const row = (name: string, rs: Result[]) => {
+        const placement = sum(rs, 'engine', 11);
+        return `| ${name} | ${rs.length} | ${[1, 2, 3].map(c => cell(rs, c)).join(' | ')} | ${placement[1] ? `${placement[1] - placement[0]} of ${placement[1]}` : '–'} |`;
+    };
+    return [
+        '## The new engine against today (phase 2)', '',
+        'Failures per hundred checked, today → the engine (✓ fewer, ✗ more). Both are measured alike: roads and their joins, ' +
+        'as the engine draws no junctions until phase 3 (check 2 leaves out the gap between a road and its junction), ' +
+        'and check 3 taken at the join itself, as the engine\'s lines curve round a bend there. ' +
+        'The last column is the placement check: placed ends within 0.1 m.', '',
+        `| type | Junctions | ${[1, 2, 3].map(c => `${c}. ${checkNames[c]}`).join(' | ')} | Placement |`,
+        '| --- | ---: | ---: | ---: | ---: | ---: |',
+        ...types.map(type => row(type, measured.filter(r => r.type === type))),
+        row('**all**', measured), ''
+    ].join('\n');
+}
+
+/** the engine's junctions against today's, by junction type: checks 4 to 9 and folded movements, failures per hundred */
+function junctionTable(results: Result[]) {
+    const measured = results.filter(r => r.engine);
+    const sum = (rs: Result[], side: 'today' | 'engine', check: number) => rs.reduce(
+        (s, r) => [s[0] + (r.engine![side][check]?.[0] ?? 0), s[1] + (r.engine![side][check]?.[1] ?? 0)], [0, 0]);
+    const rate = ([failed, units]: number[]) => (units ? Math.round(failed / units * 1000) / 10 : null);
+    const checks = [4, 5, 6, 7, 8, 9, 12];
+    const cell = (rs: Result[], check: number) => {
+        const [today, engine] = [rate(sum(rs, 'today', check)), rate(sum(rs, 'engine', check))];
+        const mark = today === null || engine === null ? '' : engine < today ? ' ✓' : engine > today ? ' ✗' : ' =';
+        return `${today ?? '–'} → ${engine ?? '–'}${mark}`;
+    };
+    const folds = (rs: Result[], side: 'today' | 'engine') => sum(rs, side, 12)[0];
+    const types = [...new Set(measured.map(r => r.type))].sort();
+    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${checks.map(c => cell(rs, c)).join(' | ')} |`;
+    return [
+        '## Junctions: the new engine against today (phase 3)', '',
+        'Failures per hundred checked, today → the engine (✓ fewer, ✗ more), on each one\'s own junctions and movements. ' +
+        `Folded movements cross themselves or turn back on their heading: today ${folds(measured, 'today')}, ` +
+        `the engine ${folds(measured, 'engine')}; the engine flags ${sum(measured, 'engine', 13)[0]} where no curve fits ` +
+        'without folding, and draws them straight across.', '',
+        `| type | Junctions | ${checks.map(c => (c === 12 ? 'Folded' : `${c}. ${checkNames[c]}`)).join(' | ')} |`,
+        `| --- | ---: | ${checks.map(() => '---:').join(' | ')} |`,
+        ...types.map(type => row(type, measured.filter(r => r.type === type))),
+        row('**all**', measured), ''
+    ].join('\n');
+}
+
+/** the lane graph's two tests on the engine's junctions (step 3d), by junction type: failures per hundred */
+function laneGraphTable(results: Result[]) {
+    const measured = results.filter(r => r.engine?.engine[14]);
+    if (!measured.length) return '';
+    const sum = (rs: Result[], check: number) => rs.reduce((s, r) => [s[0] + r.engine!.engine[check][0], s[1] + r.engine!.engine[check][1]], [0, 0]);
+    const cell = (rs: Result[], check: number) => {
+        const [failed, units] = sum(rs, check);
+        return units ? `${Math.round(failed / units * 1000) / 10} (${failed} of ${units})` : '–';
+    };
+    const types = [...new Set(measured.map(r => r.type))].sort();
+    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${cell(rs, 14)} | ${cell(rs, 15)} |`;
+    return [
+        '## The lane graph (phase 3)', '',
+        'Failures per hundred checked in the engine\'s lane graph (engine/crates/lane_engine/src/graph.rs), near each ' +
+        'junction: arrows that point to no road the lane can take, and lanes that lead nowhere at a junction or that nothing ' +
+        'leads into. Today\'s drawing has no lane graph to compare.', '',
+        `| type | Junctions | 14. ${checkNames[14]} | 15. ${checkNames[15]} |`,
+        '| --- | ---: | ---: | ---: |',
+        ...types.map(type => row(type, measured.filter(r => r.type === type))),
+        row('**all**', measured), ''
+    ].join('\n');
+}
+
+/** the router's test on the engine's junctions (step 6a), by junction type: arrows with no route, per hundred */
+function routeTable(results: Result[]) {
+    const measured = results.filter(r => r.engine?.engine[16]);
+    if (!measured.length) return '';
+    const cell = (rs: Result[], check: number) => {
+        const [failed, units] = rs.reduce((s, r) => [s[0] + (r.engine!.engine[check]?.[0] ?? 0), s[1] + (r.engine!.engine[check]?.[1] ?? 0)], [0, 0]);
+        return units ? `${Math.round(failed / units * 1000) / 10} (${failed} of ${units})` : '–';
+    };
+    const types = [...new Set(measured.map(r => r.type))].sort();
+    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${cell(rs, 16)} | ${cell(rs, 17)} | ${cell(rs, 18)} |`;
+    return [
+        '## Routing (phase 6)', '',
+        'Failures per hundred checked: turn arrows near each junction that point to an exit, for which the engine\'s ' +
+        'router (engine/crates/lane_engine/src/route.rs) finds no route from the approach to that exit through the ' +
+        'junction, for a car or, where the lanes are a bus\'s, a bus. Turn restrictions apply, via ways included. ' +
+        'Then the routes found that the lane graph doesn\'t lead along (engine/crates/lane_engine/src/lane_route.rs), ' +
+        'and the turns whose guidance (engine/crates/lane_engine/src/guidance.rs) highlights other lanes than those ' +
+        'whose turn:lanes arrows point there, the tags taken as ground truth.', '',
+        `| type | Junctions | 16. ${checkNames[16]} | 17. ${checkNames[17]} | 18. ${checkNames[18]} |`,
+        '| --- | ---: | ---: | ---: | ---: |',
+        ...types.map(type => row(type, measured.filter(r => r.type === type))),
+        row('**all**', measured), ''
+    ].join('\n');
+}
+
+/** junction regions found exactly by today's drawing and by the engine's region solver, by junction type */
+function regionTable(results: Result[]) {
+    const labelled = results.filter(r => r.region && r.engine?.region);
+    if (!labelled.length) return '';
+    const found = (rs: Result[], side: 'today' | 'engine') =>
+        rs.filter(r => (side === 'today' ? r.region!.overlap : r.engine!.region!.overlap) === 1).length;
+    const mean = (rs: Result[], side: 'today' | 'engine') =>
+        Math.round(rs.reduce((s, r) => s + (side === 'today' ? r.region!.overlap : r.engine!.region!.overlap), 0) / rs.length * 100);
+    const row = (name: string, rs: Result[]) => {
+        const [today, engine] = [found(rs, 'today'), found(rs, 'engine')];
+        const mark = engine > today ? ' ✓' : engine < today ? ' ✗' : ' =';
+        return `| ${name} | ${rs.length} | ${today} → ${engine}${mark} | ${mean(rs, 'today')}% → ${mean(rs, 'engine')}% |`;
+    };
+    const types = [...new Set(labelled.map(r => r.type))].sort();
+    return [
+        '## Junction regions: the engine against today (phase 3)', '',
+        'Labelled junctions whose region is found exactly, today\'s drawing → the engine\'s region solver ' +
+        '(engine/crates/lane_engine/src/regions.rs; ✓ more, ✗ fewer), and the regions\' mean share of nodes with their labels.', '',
+        '| type | Labelled | Found exactly | Mean overlap |',
+        '| --- | ---: | ---: | ---: |',
+        ...types.map(type => row(type, labelled.filter(r => r.type === type))),
+        row('**all**', labelled), ''
+    ].join('\n');
+}
+
 function report(results: Result[], all: Figures, baseline: { figures: Figures; version: string } | null) {
     const change = (now: number | null, before: number | null) =>
         now === null || before === null || now === before ? '' : ` (${now > before ? '+' : ''}${Math.round((now - before) * 10) / 10})`;
@@ -303,6 +481,15 @@ function report(results: Result[], all: Figures, baseline: { figures: Figures; v
     lines.push('', '## Movements with the turn tags hidden', '',
         `Of ${all.truth.lanes} lanes tagged with arrows (turn:lanes), today's engine guesses ${guessed ?? '–'}%` +
         `${change(guessed, guessedBefore)} right when the turn tags and connectivity relations are hidden.`, '');
+    const engineTruth = (group?: string) => results.filter(r => r.engine?.truth && (!group || r.group === group))
+        .reduce((s, r) => ({ lanes: s.lanes + r.engine!.truth!.lanes, right: s.right + r.engine!.truth!.right }), { lanes: 0, right: 0 });
+    const all3b = engineTruth();
+    if (all3b.lanes) {
+        const part = (group: string) => { const t = engineTruth(group); return `${t.right} of ${t.lanes} (${percent(t.right, t.lanes)}%)`; };
+        lines.push(`The engine's movement solver (phase 3) guesses ${all3b.right} of the ${all3b.lanes} tagged lanes arriving at its ` +
+            `junctions right (${percent(all3b.right, all3b.lanes)}%): ${part('uk')} in the UK, whose junctions its weights were ` +
+            `fitted on, and ${part('eu')} in Europe and ${part('world')} elsewhere, held back.`, '');
+    }
     if (all.regions.labelled) {
         lines.push('## Junction regions', '', `Of ${all.regions.labelled} junctions with a region label, today's drawing finds ` +
             `${all.regions.found} (${percent(all.regions.found, all.regions.labelled)}%) exactly; its regions share ` +
@@ -314,6 +501,9 @@ function report(results: Result[], all: Figures, baseline: { figures: Figures; v
         lines.push(`Your ground truth: ${t.right} of ${t.lanes} lanes at ${truthJunctions.length} junctions (${percent(t.right, t.lanes)}%).`, '');
     }
     lines.push(table(results, r => r.group, 'group'), table(results, r => r.type, 'type'));
+    if (results.some(r => r.engine)) {
+        lines.push(engineTable(results), junctionTable(results), laneGraphTable(results), routeTable(results), regionTable(results));
+    }
     const coverage = tagCoverage();
     lines.push('## Tag coverage', '', `Of the ${coverage.total.tags} keys and tags on the OpenStreetMap wiki (docs/TAGS.md), ` +
         `Lane Studio draws ${coverage.total.drawn}; ${coverage.total.could} more could be drawn. The groups it draws most of:`, '',
@@ -364,8 +554,10 @@ describe('yardstick', () => {
         expect(fs.existsSync(REGIONS)).toBe(true);
     });
 
-    it.skipIf(proposing)('measures today\'s drawing of the test junctions', () => {
+    it.skipIf(proposing)('measures today\'s drawing of the test junctions', async () => {
         const { chosen, data, missing } = load();
+        // the new engine as well, where it is built (npm run build:engine)
+        const engine = env('ENGINE') === 'off' ? null : await loadEngine();
         const pictures = !!env('PICTURES');
 
         const labels: Record<string, RegionLabel> = fs.existsSync(REGIONS) ? JSON.parse(fs.readFileSync(REGIONS, 'utf8')).junctions : {};
@@ -373,7 +565,7 @@ describe('yardstick', () => {
         const results: Result[] = [];
         const start = performance.now();
         for (const j of chosen) {
-            results.push(measure(j, data[j.group][j.id], pictures, labels[j.id]));
+            results.push(measure(j, data[j.group][j.id], pictures, labels[j.id], engine));
             if (results.length % 25 === 0) {
                 // (to out/progress.txt as well: vitest holds back a test's console until it ends)
                 const line = `${results.length}/${chosen.length} junctions, ${Math.round((performance.now() - start) / 1000)} s, ` +

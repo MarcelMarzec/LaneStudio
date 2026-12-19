@@ -639,6 +639,19 @@
    "radius": 300
   },
   {
+   "id": "audit-spilsby-road-and-freiston-road-boston",
+   "name": "Spilsby Road and Freiston Road, Boston",
+   "group": "uk",
+   "country": "GB",
+   "type": "complex",
+   "source": "audit",
+   "at": [
+    -0.0174,
+    52.98214
+   ],
+   "radius": 150
+  },
+  {
    "id": "uk-crossroads-n248185865",
    "name": "Leicester, crossroads",
    "group": "uk",

@@ -8,6 +8,509 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r15
+##### 2026-Dec-19
+
+#### Lanes and junctions
+* Lanes from one approach no longer cross on a two-way road inside a big junction: each keeps its place until 10 m before its exit, as round a ring (crossing approaches in the test junctions: 73 → 61)
+
+# 26.12.19r14
+##### 2026-Dec-19
+
+#### Performance
+* The new engine keeps the junctions and lane graph it read for a route until the map's data or time changes, so the next route across a busy city view (Hyde Park Corner, 600 ways) takes under 4 ms instead of 11
+
+# 26.12.19r13
+##### 2026-Dec-19
+
+#### Routing tool
+* Route from A to B, with the new engine on: in the Routing panel, pick a car, motorcycle, van, lorry (also with dangerous goods), bus, bicycle or walking, set A and B on the map and a time to leave; the route is drawn on the map and each junction's step lists the turn, the road, where it leads, the lanes to use and the turns refused with their tags
+* A route's start and end may be on any road beside the point clicked, so a click between the carriageways of a dual road finds the right one
+
+# 26.12.19r12
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine gives lane guidance along a route (step 6e of the rework): at each junction, the turn, the road and where it leads (from `destination_sign` relations, `destination` or `destination:lanes`), the approach's lanes with the ones to use, and every turn the route couldn't take, with the restriction, barrier or tag that refuses it
+
+#### Behind the scenes
+* Yardstick check 18: guidance picks the lanes whose `turn:lanes` arrows point to the turn (873 of 883 turns)
+
+# 26.12.19r11
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine's routes follow the clock (step 6d of the rework): leaving at a given time, a route keeps to conditional access (a bus gate in the morning peak, a lorry ban at night), `oneway:conditional` (which way a reversible road runs), `maxspeed:conditional`, conditional weight and size limits, `restriction:conditional` on turn restrictions and gates open only at their times
+
+# 26.12.19r10
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine routes a car, motorcycle, van, lorry (also carrying dangerous goods), bus, bicycle or walker (step 6c of the rework): lorries and vans keep within every height, weight, axle, width and length limit and `hazmat=no`; barriers stop those they should (a bollard stops a car, not a bicycle; a locked gate stops all); bicycles ride contraflow cycle lanes and are walked on footways; walkers ignore one-way roads and turn restrictions; roads without access tags follow the wiki's worldwide defaults; `hgv=discouraged` only makes a road slower
+
+# 26.12.19r9
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine's routes go lane by lane (step 6b of the rework): each lane on the route knows what carrying on from it costs, so a lane change is made early, with room to spare, never across a solid line (`change:lanes`) or in the last metres before a junction, and never into a lane the vehicle may not use (`bus:lanes`, `motor_vehicle:lanes`)
+
+#### Behind the scenes
+* Yardstick check 17: every arrow's route can be driven lane by lane (1,419 of 1,427)
+
+# 26.12.19r8
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine has a router of its own (step 6a of the rework): quickest routes over the roads for a car or bus, keeping to one-way roads, access and every turn restriction, `no_entry`, `no_exit`, `except` and `restriction:<vehicle>` included, with via ways followed along them. Travel times come from `maxspeed` (road and zone types such as `GB:nsl_single` read as their limits), else a guess by road class
+* The Why pane's Region rules list the speeds the router guesses by road class and the limits each of the country's road and zone types sets
+
+#### Lanes and junctions
+* In the new engine, a junction's lanes no longer lead into a turn that a restriction on a road inside the junction forbids, or into an exit closed to cars and buses; an arrow pointing there is flagged by the Lane graph check
+
+#### Behind the scenes
+* Yardstick check 16: every turn arrow that points to an exit has a route there through its junction (1,435 arrows, none without one)
+
+# 26.12.19r7
+##### 2026-Dec-19
+
+#### Editing
+* The Tags list's key and value suggestions end with the keys and values proposed on the wiki for things on or beside
+  the street (`access_aisle=disabled`), marked Proposed with the proposal's status, after the documented ones; the
+  tooltip names the proposal and links to it
+
+#### Behind the scenes
+* Tag coverage writes the proposed list the editor offers (`modules/lanes/core/proposed_tags.ts`)
+
+# 26.12.19r6
+##### 2026-Dec-19
+
+#### Roads and signs
+* The new engine writes what a road's tags say that its lanes don't on a board at its middle: living and cycle
+  streets, 4WD and ice roads, tolls for some vehicles, priority roads, passing places, track grades, potholes,
+  dividers, which vehicles may go against a one-way road, trolley wires and tram rails, unlit and rough roads
+* A road tagged `driving_side` has its lanes laid out for that side
+* Bus stops show a request stop, their pole, flag and lift; platforms and stop positions name the trains, subways,
+  light rail, trolleybuses or jeepneys that stop there
+* Paths: tactile guide strips, alleys, paths across islands, `cycling_width`, cycleways beside a road, `highway=platform`
+* Cycle lanes with only pictograms have no line, and lanes shared with parking a dashed one; street parking areas with
+  painted bays a solid outline
+
+#### Behind the scenes
+* Tag coverage: 1,372 drawn, 63 could be. Of the 825 could-be tags before step 5i, 661 are drawn (four in five) and
+  102 refiled as information or relations
+
+# 26.12.19r5
+##### 2026-Dec-19
+
+#### Roads and signs
+* The new engine puts a plate at a traffic signal or crossing that says more than that it is there: sounds,
+  vibration, countdowns, bollards, lighting, kerb extensions, tactile paving and more
+* Steps say how many there are, their handrails and ramps; paths say their incline, show their surface along their
+  edges, and links, desire lines, trails and access aisles look like what they are
+* Race tracks, service and rest areas, platform edges, bridge and tunnel outlines are drawn
+* A level crossing with bells, a chicane or supervision says so on a red plate
+
+#### Behind the scenes
+* Tag coverage: 1,290 keys and tags drawn, 146 could be. Of the 825 the wiki gave as could-be before step 5i, 583 are
+  drawn and 97 are refiled as information (timetable ids, ticketing, authority codes, ratings, a shop's bicycle services,
+  winter maintenance) or as routes
+
+# 26.12.19r4
+##### 2026-Dec-19
+
+#### Roads and signs
+* The new engine draws walls, fences, hedges, guard rails, tree rows and other barrier lines at their width, a wall in
+  its material's colour (`wall=brick`, `dry_stone`, `flood_wall`…)
+* Gates, stiles, barrier arms, cycle barriers and tank traps are drawn where they stand, with their type
+* Every kind of bridge has parapets, and a bridge's name, structure and how it moves are on a board at its middle;
+  a low-water crossing is drawn as a ford
+
+#### Behind the scenes
+* Tag coverage: 1,187 keys and tags drawn, 343 could be
+
+# 26.12.19r3
+##### 2026-Dec-19
+
+#### Railways
+* The new engine's railway signals show their kinds and codes, with their states, shapes and captions
+  (`railway:signal:*`), and dwarf signals as a disc
+* A track's facts are written along it from zoom 19: track number, use, train protection (ETCS, PZB, AWS, TPWS…),
+  voltage and contact line, speeds, running direction and radio; slab track is drawn without sleepers
+* Station boards say when a station is a subway, light rail, monorail or funicular station
+* Buffer stops, derailers, loading ramps, workshops, yards and roundhouses are drawn where they stand
+
+#### Behind the scenes
+* Tag coverage rebuilt from the wiki (19 December): 1,111 keys and tags drawn, 417 could be (was 672 and 825)
+
+# 26.12.19r2
+##### 2026-Dec-19
+
+#### Roads and signs
+* The new engine draws points in the street where they are mapped, from zoom 18: fire hydrants, defibrillators,
+  benches, bins, post boxes, bollards (with their kind), bicycle parking (with its kind), trees, street cabinets,
+  CCTV, poles, advertising, railway signal boxes, points and milestones, and many more, as a plate or disc with a word
+
+#### Behind the scenes
+* Tag coverage reads the new engine's code and its table of values too, and counts every `traffic_sign` value as drawn
+
+# 26.12.19
+##### 2026-Dec-19
+
+#### Roads and signs
+* Issues checks destinations as the wiki writes them: any destination key without :forward or :backward on a two-way road, a key whose parts are out of order (`destination:lanes:ref` → `destination:ref:lanes`, with the fix), and `osmc:symbol` on a way (rework, plan step 5h)
+* It checks destination sign relations: exactly one `to`, an `intersection` or a `from`, no empty roles, members that meet the intersection, and distance, time and ref lists as long as the destinations
+* The new engine draws a destination sign relation's refs and destinations on a plate in its colours at each sign node
+
+# 26.12.18r33
+##### 2026-Dec-18
+
+#### Railways
+* The new engine draws railway track at its gauge with ballast, sleepers, rails and conductor rails, tram rails in the road, abandoned and proposed lines as a dashed bed, and platforms with their yellow edge line (rework, plan step 5g)
+* It shows stations as a name board, railway signals as a plate with their number, and level crossings as a warning triangle beside the road
+
+#### Roads and signs
+* It shows bus stops as a red flag and tram stops as a green one beside the road
+* It draws rivers, streams, canals, drains and ditches at their width (culverts faded, water that dries up paler), and weirs, dams, lock gates and waterfalls across them
+
+# 26.12.18r32
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine fits a road's lanes to its mapped carriageway area (`area:highway=primary` and so on): the outer lanes run along the area's edge and the lanes between share its width (rework, plan step 5f)
+* It draws mapped road areas: carriageways, pavements, islands and verges under the roads; hatching, bus areas, hard shoulders and zebra crossings painted over them
+* It draws bridges with parapets, tunnels and covered roads shaded with dashed walls, cuttings and embankments with slope ticks on their tagged side, and fords as water
+* **Trace road area** in Along the road adds the road's carriageway as drawn as an `area:highway` area, to check against the imagery
+* Fixed: where a road ran against one of its ways, the new engine read that way's widths along it from the wrong end
+
+# 26.12.18r31
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine shows lanes as they are now: a lane that is a bus lane only at times (`bus:lanes:conditional`) is drawn as one when its hours hold; `engine_time` in the address shows another time (rework, plan step 5e)
+* It answers who may use a road, a direction or a lane at a time by the access hierarchy and the wiki's order: narrower modes, directions, conditionals, lanes and conditional lanes each beat the one before
+
+# 26.12.18r30
+##### 2026-Dec-18
+
+#### Roads and signs
+* The new engine draws a limit sign where each stretch with a weight, height, width or length limit starts, showing the limit as tagged (`maxheight=14'6"`, `maxweightrating:hgv=7.5`), and reads every limit in metres and tonnes per direction and vehicle for the Limits mode and the router (rework, plan step 5d)
+
+# 26.12.18r29
+##### 2026-Dec-18
+
+#### Roads and signs
+* Issues checks speed and vehicle limits for the mistakes the wiki lists, with the documented form as a fix: `maxspeed=signals`, `50mph`, `maxheight=3.8m`, `14' 6"`, `maxweight=none`, and `maxweight` where the UK's 622.1A sign means `maxweightrating:hgv` (rework, plan step 5d)
+* Weight and size signs for Germany (`DE:262` to `266`), France (`FR:B13` writes `maxweightrating`), Ireland (`IE:RUS-053`) and the United States (`US:R12-1` in short tons) write the wiki's keys from a sign's **On the road** field
+
+# 26.12.18r28
+##### 2026-Dec-18
+
+#### Roads and signs
+* The new engine draws signs: speed limits, zones and weight, width and height limits with their value, the national speed limit, no entry, stop, give way, plates for other codes, message signs, cameras, gantries and toll gantries; a sign on the road stands by the traffic it faces (rework, plan step 5c)
+
+#### Lanes and junctions
+* Crossings and traffic calming on a long straight road are drawn where their node is, not at the nearest bend
+
+# 26.12.18r27
+##### 2026-Dec-18
+
+#### Roads and signs
+* A traffic sign's **On the road** field writes what the sign means on the road beside it, from the region's sign table: `GB:619` writes `motor_vehicle=no`, `GB:612` a no right turn restriction, `GB:616` a one-way road (rework, plan step 5c)
+* **More GB signs** offers every UK restriction sign the wiki lists, by its diagram number; 14 added after checking the wiki again (`GB:951`, `953`, `956.1`, `675A`, `675B`, `676`, `652`, `965`, and the national limit on dual carriageways and motorways)
+
+# 26.12.18r26
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine paints crossings (zebras, signal crossings, ladders, tiger crossings, islands, tactile paving, and in Great Britain a zebra's zigzags and Belisha beacons) and every kind of `traffic_calming` across the lanes (rework, plan step 5b)
+
+# 26.12.18r25
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws what keeps a cycle lane apart from the lanes (`cycleway:<side>:separation`: bollards, kerbs, planters, fences), kerbs mapped as their own ways (`barrier=kerb`), and parking badges (P, Pay, the time limit, the zone) on street parking (rework, plan step 5a)
+
+# 26.12.18r24
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws paths and pavements mapped as their own ways at their width (rework, plan step 5a), a `footway=sidewalk` way in the pavement's colour, so a road side tagged `sidewalk:<side>=separate` still shows its pavement
+* Parking spaces in layers from one table of values: the fill says what a space is for, a word the vehicle or person (♿, HGV, PARENT…), an orange band who else is kept out (STAFF, POLICE…), and a ? marks a value the wiki doesn't list; `parking_space=staff;disabled` and `disabled;staff` look the same. Street parking areas are drawn too
+
+# 26.12.18r23
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws the roadside (rework, plan step 5a): hard shoulders, cycle lanes with their buffers and lines, cycle tracks, street parking with its bays, bus bays and pavements beside the lanes, as wide as today's; `sidewalk:<side>=separate` draws no pavement on the road, and a tagged `width` is shared once cycle lanes and parking on the road have theirs
+* No-waiting lines by country: double and single yellow, and red for no stopping, in Great Britain (TSRGD diagrams 1018.1, 1017, 1018.2, 1017.1); a faint dotted line where a country paints none
+
+# 26.12.18r22
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Region rules in the Why pane (rework, plan step 4c): the rules the new engine draws by where the map is, as a list with each source: which side traffic keeps to, lane widths, every painted line's width, marks and gaps, road number shields, and the country's restriction signs with the tags each writes (Great Britain's 41 from the UK sign table, so far one each for Ireland and Germany)
+
+# 26.12.18r21
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws Spain and Italy by their own rules (rework, plan step 4c): Spain's lines from its 2025 catalogue of road markings (400 mm stop and give-way lines, 300 mm bus lane lines) and Italy's from the Codice della Strada's regulation (stripes by speed band, 500 mm stop lines; give-way triangles drawn as blocks for now)
+
+# 26.12.18r20
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws Austria, Germany and France by their own rules (rework, plan step 4c): their lane, centre, warning and edge lines, 500 mm stop lines and single give-way lines from the Bodenmarkierungsverordnung, the RMS and the IISR, and Germany's 3.75 m Autobahn lanes (Hamburg's signal crossroads); road numbers in countries without sign colours yet are black on white
+
+# 26.12.18r19
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws Ireland's roads by Ireland's rules (rework, plan step 4c): lane, centre and warning lines from its Traffic Signs Manual (faster forms over 80 km/h), yellow edge lines on motorways and national roads, a single broken yield line, 3.5 m lanes on motorways and national roads, and road number shields in Irish sign colours (Red Cow interchange, Dublin)
+
+# 26.12.18r18
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws each road by the rules of the country it is in (rework, plan step 4c): Great Britain's widths and paint stay in Great Britain, Northern Ireland, the Isle of Man and the Channel Islands, and roads elsewhere get plain lines and 3 m lanes until their country's profile comes, rather than British paint everywhere
+
+#### Behind the scenes
+* Region profiles are layered (world default, then family, then country), each part with its source, and the engine gives a country's rules as read for the coming Region rules pane
+
+# 26.12.18r17
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine labels the map on the GPU (rework): each lane's destinations along it from zoom 19 (Broadway, Belfast) and each road's number as a shield in Great Britain's sign colours from zoom 16, placed so no two overlap and kept upright, in the system's own font
+
+# 26.12.18r16
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine colours each lane by its type, as today's lanes layer does (rework): bus lanes red, taxi and PSV lanes amber, cycle lanes green, pedestrian lanes sand, coloured surfaces (`surface:colour`) in their colour, with stripes over lanes with no access or variable access and diamonds along HOV lanes from zoom 18
+
+# 26.12.18r15
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine paints a hazard warning line in place of the centre line where `overtaking=caution` (rework): long marks and short gaps, longer still over 40 mph, as Great Britain's rules give
+
+# 26.12.18r14
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine draws mapped road markings (rework): `road_marking=lane_divider`, `edge_line`, `stop_line` and `crossing_edge` lines by `stroke` (double, sharks' teeth and zigzag too), `width` and `colour`; hatched, cross-hatched, chevron, X and solid `restriction` and `crossing` areas; and painted `arrow` ways, as at Ernst-Reuter-Platz in Berlin
+* Legacy marking values (`gore_chevron`, `solid_stop_line`, `dash`, `box_junction`…) are read as today's
+
+# 26.12.18r13
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine paints stop and give way lines by what each approach stops for (rework): a 200 mm stop line at `highway=traffic_signals` or `highway=stop`, two broken give way lines at `highway=give_way`, mini-roundabouts and roundabout entries (Swindon's Magic Roundabout), and `stop=minor` stops only the lesser roads
+* An approach with nothing tagged gets a thin guide where its lanes end instead of a painted line
+
+# 26.12.18r12
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine paints turn arrows in each lane from `turn:lanes` at zoom 18 and closer (rework): near the end the lane drives to, 4 m long, or 6 m on roads over 40 mph in Great Britain, as Old Street's approaches show
+
+# 26.12.18r11
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* The new engine paints the lines between lanes by Great Britain's rules (rework): lane, centre, double white, bus lane and motorway edge lines at their real widths, with marks and gaps measured on the ground (longer over 40 mph), from `change:lanes`, `overtaking`, `bus:lanes` and `lane_markings`
+* Lanes whose count isn't tagged get no painted lines between them unless `lane_markings=yes`
+
+# 26.12.18r10
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Ring sections on a sectioned roundabout (rework): which section this is in travel order, Previous and Next section, Same as previous (its lanes and turn:lanes copied on) and Join sections, which merges neighbouring sections whose tags and relations match back into one way
+
+# 26.12.18r9
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Connect's sub tools in a junction's Lane connections section (rework): Turn restrictions shows each road's turns on the map, and a click bans one with a `type=restriction` (`no_left_turn`, `no_right_turn`, `no_straight_on`, `no_u_turn`) or allows it again; Via ways does the same across a junction of several nodes; No U-turns and Remove all
+* Dragging a lane on a road that runs on through a junction (Conduit Street at Andover Street) connects the half it is on, not whichever comes first
+
+# 26.12.18r8
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Line per lane (proposed): on a stop, give way or signals node, say which lanes stop at its line (stop:lanes, give_way:lanes, traffic_signals:lanes), marked Proposed with a link to the draft proposal; the new engine leaves the line off the lanes freed, such as a continuous green lane
+
+# 26.12.18r7
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* New engine: where a tight corner made a junction's lane connections from one road cross (seen at T-junctions, slip roads and roundabouts), they are redrawn apart: crossings down from 101 to 76 across the test junctions
+
+# 26.12.18r6
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Junction field on roads: junction=roundabout, circular and jughandle, then the values proposals put forward (junction=intersection, slip roads, ramps and loops from Proposal:Junction), marked Proposed with a link; on a roundabout, roundabout:shape (proposed)
+* The new engine makes the ends of a road tagged junction=intersection one junction
+
+# 26.12.18r5
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Paint and Width on the new engine's lanes: Paint paints the lane drawn under the pointer, and Width gives handles on each lane edge across the selected road, a kerb snapping to mapped kerbs and keeping the other in place; it writes width:lanes, and placement where the way line then sits on another lane edge or middle
+
+# 26.12.18r4
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* Along the road (with the new engine drawing lanes): select a road from junction to junction in one click, or set the selected way's lanes on every way of it at once, as one undo; turn arrows and destinations stay with each way
+
+# 26.12.18r3
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* On the rework branch, Issues suggests a placement tag where a way's lanes line up with the roads either side only if the way runs off the middle of the road (Suggest placement); the tag is added only when you choose the fix
+
+#### Behind the scenes
+* A test hides the yardstick's placement tags and scores the suggestions against them
+
+# 26.12.18r2
+##### 2026-Dec-18
+
+#### Behind the scenes
+* The rework's engine keeps each lane in its place round a roundabout until it leaves, and gives guessed lanes the exits in the order the ring reaches them, so lanes from one approach cross far less (174 crossings in the yardstick down to 101; today's drawing has about 40). A few guessed lanes no longer match the yardstick's labels, which read arrows by the angle between the roads (UK 444 to 437)
+
+# 26.12.18
+##### 2026-Dec-18
+
+#### Lanes and junctions
+* On the rework branch, Connect lanes on the map (in the Why pane): select a junction node and drag a lane's node to the lane it should lead into. Rings it can't reach are dimmed and say why, the tooltip says what the drop writes (the lane's turn:lanes arrow, or a connectivity relation), and one undo takes it back. Click a connection and press Delete to take it away; the keyboard works too (Tab, Enter, the arrow keys)
+* On the rework branch, the junction node's Lane connections section lists every connection in words, each with a bin, and Reset to the tags deletes the connectivity relations through it
+* On the rework branch, Section roundabout in the Roundabout section splits a ring at every arm, at exits only, or where it is already split, shows what happens to each relation first, and does it in one undo
+
+#### Behind the scenes
+* The lane graph's checks run after an edit, or after new data loads only when Issues shows everything, so the worker isn't busy while the map draws
+* The lane layer test no longer depends on which test file ran before it in the same worker
+
+# 26.12.17r19
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's Section roundabout (plan step 3e, second part) splits a ring at its arms or exits in one undo: routes get the sections travelled, from/via/to restrictions move to the sections at the via, other relations get every section
+
+# 26.12.17r18
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine works out what connecting one lane to another at a junction writes (plan step 3e, first part): the turn's arrow on `turn:lanes` when the arrows then lead the lane there, else a `type=connectivity` relation as the wiki writes it (or a change to the one there is), and a U-turn or banned turn refused. It is written as one edit, so one undo takes it back, and the engine reads the result back as the connection made
+
+# 26.12.17r17
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's lane checks in Issues (plan step 3d done, on the rework branch only): a new **Lane graph** rule shows lanes whose arrow points to no road at a junction, lanes that lead nowhere there or that nothing leads into, and connectivity relations into a turn that can't be made, worked out by the new engine a moment after you stop editing. Relations now reach the engine with the map's nodes and ways
+
+# 26.12.17r16
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine links every lane to the next (plan step 3d, first part): along each road across way joins, between neighbours where `change:lanes` allows, and across each junction as its movements pair the lanes. `type=connectivity` relations are read as the wiki writes them, and the yardstick checks that every arrow has a successor (4.3 per 100 fail) and every drawn lane can be driven (1.3 per 100 fail). Unmarked lanes now reach every exit, and roads of one lane shared both ways (`lanes=1` on a two-way road) count as exits
+
+# 26.12.17r15
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's junction connectors no longer loop or hook anywhere in the yardstick (plan step 3c done): each lane moves across gradually from its approach to its exit, and the 15 of 12,226 connectors where no curve fits are flagged and drawn straight (today's drawing has 323 that fold)
+
+# 26.12.17r14
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's lane layer draws junctions: each junction's surface, stop lines and connectors, with roads meeting the surface without a gap (plan step 3c, fourth part); lane lines inside junctions over the yardstick now 231 (today's drawing: 329)
+
+# 26.12.17r13
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's roads stop at their junctions' mouths, so no lane line runs on into a junction (plan step 3c, third part): over the yardstick, lane lines inside a junction fall from 5,986 to 709
+
+# 26.12.17r12
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's junction connectors follow the roads through a junction of several nodes (round a roundabout's ring, along links between islands) with a surface at each node, and the yardstick gains Spilsby Road and Freiston Road, Boston, where connectors were drawn as hooks and loops (plan step 3c, second part)
+
+# 26.12.17r11
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine works out each junction's shape: where each road stops, the junction's surface, stop lines and a connector for every lane movement, drawn as arcs that never loop or hook (plan step 3c, first part); the yardstick measures them against today
+
+# 26.12.17r10
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine works out where each lane goes at a junction (plan step 3b, on the rework branch only): from `turn:lanes` where tagged, else guessed so no two lanes cross, with turn restrictions kept. With the arrows hidden it guesses 852 of 1,330 tagged lanes right (64%; today's drawing 541 of 1,591, 34%), its weights fitted on the UK junctions (62% right there) and checked on the European and world junctions held back (62% and 83%)
+
+# 26.12.17r9
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine finds junction regions (plan step 3a, on the rework branch only): which junction nodes make one junction, by one set of rules tuned on the 201 hand-checked junctions. It finds 156 of them exactly where today's drawing finds 111, and no fewer at any junction type; roundabouts go from 0 of 37 to 30. Relations now reach the engine, for turn restrictions' via ways
+
+# 26.12.17r8
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The yardstick reports the rework's new engine against today's drawing by junction type (the phase 2 gate): fewer failures on checks 1 to 3 overall, and on check 3 (smooth joins) at every type, with lane edges measured at the join itself
+* The Why pane says "1 lane", not "1 lanes", and Compare starts its divider in the middle of the map the open pane leaves uncovered
+
+# 26.12.17r7
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's Why pane (plan step 2e, on the rework branch only): draws the new engine's lanes; point at a lane to see where its count, direction, width, arrows and position came from, with the tag each was read from or marked as a guess; shade guesses in amber; compare the engine's drawing with today's by dragging a divider across the map; and place the way across a selected road on the map (Lanes › Place), writing the same `placement` tags as Position of the way. Every lane of the yardstick's 500 junctions says where it came from
+
+# 26.12.17r6
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's lane layer on the GPU (plan step 2d): `#engine=lanes` draws each road's lanes as the engine lays them, from zoom 16, in three zoom tiers, only the tiles in view; `LaneStudio.engine.pick(x, y)` names the lane under a point. Its tile cache keeps to a memory budget (`engine_budget`), letting far tiles go and fetching them again on the way back. A lane frame takes 0.1 to 0.3 ms at the yardstick's busiest junctions
+* `npm run speed` times the lane layer, and `npm run speed -- --memory` runs a long session over the yardstick's junctions with no network: over 40 junctions in nine countries the cache stayed within 8 MB and the last frame was as quick as the first
+
+# 26.12.17r5
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine lays each road's lanes along its reference line (plan step 2c): lanes and placement read as main reads them, sections fixed by `placement` kept where it puts them, the rest fitted to their neighbours, and lanes eased into each other where they change. Over the yardstick's 500 junctions, 51 of 25,201 lanes cross themselves or overlap (today's drawing: 69 of 21,081), 4 of 3,265 joins leave a gap (today: 584 of 17,994 with junctions) and 347 of 350 placed ends are within 0.1 m of their placement
+* The engine's yardstick-wide tests get time enough to run on the checks workflow
+
+# 26.12.17r4
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine builds roads (plan step 2b, done): lane roads are chained from junction node to junction node, and each gets a smooth reference line, rounded to half the road's width and turning at most 2° at a point, that never strays from the way by more than the road is wide; where a way's corners are closer than the road is wide the arcs are made tighter, and where a road turns back on itself (carriageways joined at a tip) the corner is kept. All 28,932 roads of the yardstick's 500 junctions pass
+
+# 26.12.17r3
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine no longer carries a database of every country's public and school holidays: opening hours are evaluated with the public holidays they are given, so the engine's download drops to about 560 KB (200 KB compressed, from 250 KB)
+
+# 26.12.17r2
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine reads units, conditions and opening hours (plan step 2a, done): every key the wiki gives units for (`14'6"`, `10 st`, `30 mph`, `2 hours`), `*:conditional` values split into rules and conditions with the wiki's mistakes reported and written back as the wiki writes them, never reordered, and `opening_hours` checked and evaluated with each country's holidays, all tested on the wiki's own examples; the UK's lane widths move into a region profile
+* The engine's download is about 620 KB (250 KB compressed), most of it the opening hours parser, now that its function names are left out
+
+# 26.12.17
+##### 2026-Dec-17
+
+#### Behind the scenes
+* The rework's engine reads tags (plan step 2a): keys by one grammar (base key, side, direction, vehicle, `lanes`, suffixes), lists split at `|` and `;` but never inside a condition's brackets, with `;;` kept as a semicolon, and the lane model ported from today's code, giving the same lanes as it on every road in the yardstick and on osm2lanes' test cases
+
 # 26.12.16
 ##### 2026-Dec-16
 

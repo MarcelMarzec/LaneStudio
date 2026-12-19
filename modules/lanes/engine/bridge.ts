@@ -5,15 +5,21 @@
  *
  * Phase 0 of the rework: the engine only keeps the copy and reports what changed. `LaneStudio.engine.stats()` shows
  * its counts and how long an edit takes to reach the engine and come back. The canvas (canvas.ts) can draw the
- * engine's lines, which come back from the worker tile by tile through `laneEngineConnection()`.
+ * engine's lines, which come back from the worker tile by tile through `laneEngineConnection()`. Relations go too, for
+ * junctions' turn restrictions and connectivity. Once changes stop for a moment, the lane graph's checks are asked
+ * for (step 3d), for the Lane graph rule in Issues (validations/lane_graph.ts).
  */
+import { utilStringQs } from '../../util';
 import type { coreContext } from '../../core/context';
 import type { coreDifference } from '../../core/difference';
 import type { coreGraph } from '../../core/graph';
 import type { OsmEntity } from '../../osm';
 import { laneStudioVersion } from '../version';
+import { lanePlace } from '../core/drive_side';
+
 import { batchBuffers, encodeBatch } from './encode';
-import type { EngineReply, EngineRequest } from './protocol';
+import { prefs } from '../../core/preferences';
+import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, WayEdges } from './protocol';
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -30,6 +36,190 @@ let connection: LaneEngineConnection | null = null;
 /** The engine's worker, once Lane Studio has started it (null if the browser couldn't) */
 export const laneEngineConnection = () => connection;
 
+// questions asked of the worker, answered in turn
+type WhyAnswer = (reasons: LaneReason[] | null) => void;
+const asked = new Map<number, WhyAnswer>();
+type ConnectAnswer = (plan: ConnectPlan | null) => void;
+const askedConnect = new Map<number, ConnectAnswer>();
+let askedId = 0;
+
+/** What dropping lane `from` onto lane `to` at a junction would write, as the engine works it out (null without it) */
+export function laneEngineConnectPlan(from: LaneEnd, to: LaneEnd): Promise<ConnectPlan | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'connect', id, from, to });
+    return new Promise(resolve => {
+        askedConnect.set(id, resolve);
+    });
+}
+
+/** What taking away the connection from lane `from` into lane `to` would write, as the engine works it out */
+export function laneEngineDisconnectPlan(from: LaneEnd, to: LaneEnd): Promise<ConnectPlan | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'disconnect', id, from, to });
+    return new Promise(resolve => {
+        askedConnect.set(id, resolve);
+    });
+}
+
+/** What banning the turn from road `from` into road `to` would write, or allowing it again (Turn restrictions) */
+export function laneEngineRestrictPlan(from: RoadEnd, to: RoadEnd): Promise<ConnectPlan | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'restrict', id, from, to });
+    return new Promise(resolve => {
+        askedConnect.set(id, resolve);
+    });
+}
+
+type JunctionAnswer = (junction: JunctionHandles | null) => void;
+const askedJunction = new Map<number, JunctionAnswer>();
+
+/** The junction a node (`n123`) is in, as the lane connector draws it, or null when it is in none */
+export function laneEngineJunctionAt(node: string): Promise<JunctionHandles | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'junction', id, node: Number(node.slice(1)) });
+    return new Promise(resolve => {
+        askedJunction.set(id, resolve);
+    });
+}
+
+type RoadAnswer = (ways: { way: string; reversed: boolean }[]) => void;
+const askedRoad = new Map<number, RoadAnswer>();
+
+/**
+ * The ways of the roads (junction to junction) that a way (`w123`) is on, as the engine chains them, each with whether
+ * it runs the other way from that way (none without the engine)
+ */
+export function laneEngineRoadOf(way: string): Promise<{ way: string; reversed: boolean }[]> {
+    if (!connection) return Promise.resolve([]);
+    const id = ++askedId;
+    connection.send({ kind: 'road', id, way: Number(way.slice(1)) });
+    return new Promise(resolve => {
+        askedRoad.set(id, resolve);
+    });
+}
+
+type EdgesAnswer = (edges: WayEdges | null) => void;
+const askedEdges = new Map<number, EdgesAnswer>();
+
+/** A way's lane edges half way along it, as the lane layer draws them (null without the engine, or for no lanes) */
+export function laneEngineWayEdges(way: string): Promise<WayEdges | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'edges', id, way: Number(way.slice(1)) });
+    return new Promise(resolve => {
+        askedEdges.set(id, resolve);
+    });
+}
+
+type OutlineAnswer = (rings: [number, number][][]) => void;
+const askedOutline = new Map<number, OutlineAnswer>();
+
+/**
+ * A way's carriageway outline as the lane layer lays it (plan step 5f, Trace road area): a closed ring of `[lon, lat]`
+ * per stretch between junctions, round its outer lane edges (none without the engine, or for a way with no lanes)
+ */
+export function laneEngineWayOutline(way: string): Promise<[number, number][][]> {
+    if (!connection) return Promise.resolve([]);
+    const id = ++askedId;
+    connection.send({ kind: 'outline', id, way: Number(way.slice(1)) });
+    return new Promise(resolve => {
+        askedOutline.set(id, resolve);
+    });
+}
+
+type RouteAnswer = (route: EngineRoute | null) => void;
+const askedRoute = new Map<number, RouteAnswer>();
+
+/**
+ * The quickest route from one point to another (`[lon, lat]`) by the engine's router (plan phase 6) for `mode` (`car`,
+ * `motorcycle`, `van`, `lorry`, `bus`, `bicycle`, `foot`), leaving at `departure` (`YYYY-MM-DDTHH:MM`, empty for the
+ * map's time): null without the engine, or where there is no route
+ */
+export function laneEngineRoute(from: [number, number], to: [number, number], mode: string, departure = ''): Promise<EngineRoute | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'route', id, from, to, mode, departure });
+    return new Promise(resolve => {
+        askedRoute.set(id, resolve);
+    });
+}
+
+/** Whether the new engine is running (`#engine=lanes`) */
+export function laneEngineRunning(): boolean {
+    return !!connection;
+}
+
+type RulesAnswer = (rules: RegionRules | null) => void;
+const askedRules = new Map<number, RulesAnswer>();
+
+/** A time as the engine reads it: `YYYY-MM-DDTHH:MM`, in the page's local time */
+export function localTime(date: Date): string {
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** `engine_time=YYYY-MM-DDTHH:MM` in the address, for showing the map at another time */
+function engineTimeFromAddress(): string | undefined {
+    const at = utilStringQs(window.location.hash).engine_time;
+    return typeof at === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at) ? at : undefined;
+}
+
+/** Shows the map's conditional values (bus lanes by the hour…) as at a time; empty for their base tags (plan step 5e) */
+export function laneEngineSetTime(at: string) {
+    connection?.send({ kind: 'time', at });
+}
+
+/** A country's region profile as the engine reads it (null without the engine); a country with none gets the world's */
+export function laneEngineRegionRules(country: string): Promise<RegionRules | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'rules', id, country });
+    return new Promise(resolve => {
+        askedRules.set(id, resolve);
+    });
+}
+
+/** Why the engine draws a lane as it does (`ref` as `forward:0`), or null when it draws no such lane */
+export function laneEngineWhy(way: string, ref: string): Promise<LaneReason[] | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'why', id, way: Number(way.slice(1)), ref });
+    return new Promise(resolve => {
+        asked.set(id, resolve);
+    });
+}
+
+/** How long after the last change the lane graph's checks are asked for, so editing never waits on them */
+const CHECKS_DELAY_MS = 1000;
+
+// the lane graph's checks (step 3d), by the feature each is on: a way (`w1`) or a relation (`r1`)
+let checksById = new Map<string, LaneGraphCheck[]>();
+let checksListener: ((ids: string[]) => void) | null = null;
+
+/** The lane graph's checks on a feature, as the engine last found them */
+export const laneEngineChecks = (id: string): LaneGraphCheck[] => checksById.get(id) ?? [];
+
+/** Keeps the lane graph's checks the worker found, and tells the listener which features' checks may have changed */
+export function laneEngineReceiveChecks(checks: LaneGraphCheck[]) {
+    const next = new Map<string, LaneGraphCheck[]>();
+    for (const check of checks) {
+        const id = check.relation !== undefined ? `r${check.relation}` : `w${check.way}`;
+        next.set(id, [...(next.get(id) ?? []), check]);
+    }
+    const ids = [...new Set([...checksById.keys(), ...next.keys()])];
+    checksById = next;
+    checksListener?.(ids);
+}
+
+/** Calls `listener` with the features whose checks may have changed (before and after) each time new ones arrive */
+export function laneEngineOnChecks(listener: ((ids: string[]) => void) | null) {
+    checksListener = listener;
+}
+
 export interface LaneEngineStats {
     /** the engine has loaded */
     ready: boolean;
@@ -38,6 +228,8 @@ export interface LaneEngineStats {
     /** the nodes and ways the engine has */
     nodes: number;
     ways: number;
+    /** the roads the engine has built: lane roads chained from junction node to junction node */
+    roads: number;
     /** batches the engine has applied */
     batches: number;
     /** milliseconds from an edit in iD to the engine's answer: the last edit's, and the slowest (both include the
@@ -46,6 +238,9 @@ export interface LaneEngineStats {
     slowestEditMs: number | null;
     /** milliseconds the engine itself took over the last batch, in its worker */
     lastEngineMs: number | null;
+    /** milliseconds the lane graph's checks last took, and how many they found */
+    checksMs: number | null;
+    checks: number;
     /** the ways the last batch changed, with their lengths in metres as the engine measured them */
     lastLengths: Record<string, number>;
     /** why the engine isn't running, if it isn't */
@@ -57,11 +252,11 @@ let current: LaneEngineStats | null = null;
 /** The engine's counts and timings, or null before Lane Studio starts it */
 export const laneEngineStats = (): LaneEngineStats | null => (current ? { ...current, lastLengths: { ...current.lastLengths } } : null);
 
-/** the ids of every node and way in iD's graph, base and edits alike */
+/** the ids of every node, way and relation in iD's graph, base and edits alike */
 function allIds(graph: coreGraph): string[] {
     const ids: string[] = [];
     for (const id in graph.entities) {
-        if ((id[0] === 'n' || id[0] === 'w') && graph.entities[id as keyof typeof graph.entities]) ids.push(id);
+        if ((id[0] === 'n' || id[0] === 'w' || id[0] === 'r') && graph.entities[id as keyof typeof graph.entities]) ids.push(id);
     }
     return ids;
 }
@@ -69,8 +264,8 @@ function allIds(graph: coreGraph): string[] {
 /** Starts the engine's worker and keeps it in step with iD's history */
 export function laneEngine(context: coreContext) {
     const stats: LaneEngineStats = {
-        ready: false, version: null, nodes: 0, ways: 0, batches: 0, lastEditMs: null, slowestEditMs: null,
-        lastEngineMs: null, lastLengths: {}, error: null
+        ready: false, version: null, nodes: 0, ways: 0, roads: 0, batches: 0, lastEditMs: null, slowestEditMs: null,
+        lastEngineMs: null, checksMs: null, checks: 0, lastLengths: {}, error: null
     };
     current = stats;
 
@@ -96,6 +291,21 @@ export function laneEngine(context: coreContext) {
     const sent = new Map<number, { time: number; edit: boolean }>();
     let lastEdit = { seq: 0, time: 0 };
     connection = { send: request => worker.postMessage(request), onTiles: null };
+    // the map shows conditional values as they are now (or at `engine_time` in the address), in the page's local time
+    laneEngineSetTime(engineTimeFromAddress() ?? localTime(new Date()));
+    // the lane graph's checks, asked for once changes have stopped coming for a moment
+    let checksTimer: ReturnType<typeof setTimeout> | null = null;
+    const askForChecks = () => {
+        if (checksTimer) clearTimeout(checksTimer);
+        checksTimer = setTimeout(() => {
+            checksTimer = null;
+            worker.postMessage({ kind: 'checks' } satisfies EngineRequest);
+        }, CHECKS_DELAY_MS);
+    };
+    // (Issues switched to everything's issues: check what is loaded)
+    prefs.onChange('validate-what', () => {
+        if (prefs('validate-what') === 'all') askForChecks();
+    });
     worker.onmessage = (event: MessageEvent<EngineReply>) => {
         const reply = event.data;
         if (reply.kind === 'ready') {
@@ -104,14 +314,44 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'applied') {
             const batch = sent.get(reply.seq);
             sent.delete(reply.seq);
-            Object.assign(stats, { nodes: reply.nodes, ways: reply.ways, batches: stats.batches + 1, lastEngineMs: reply.engineMs });
+            Object.assign(stats, { nodes: reply.nodes, ways: reply.ways, roads: reply.roads, batches: stats.batches + 1, lastEngineMs: reply.engineMs });
             stats.lastLengths = Object.fromEntries(reply.lengths.map(([id, metres]) => [`w${id}`, Math.round(metres * 100) / 100]));
             if (batch?.edit) {
                 stats.lastEditMs = performance.now() - batch.time;
                 stats.slowestEditMs = Math.max(stats.slowestEditMs ?? 0, stats.lastEditMs);
             }
+            // (after an edit, or after new data when Issues shows everything's issues: iD checks only edits by
+            // default, and checking every load keeps the worker busy while the map is drawn)
+            if (batch?.edit || prefs('validate-what') === 'all') askForChecks();
         } else if (reply.kind === 'tiles') {
             connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
+        } else if (reply.kind === 'rules') {
+            askedRules.get(reply.id)?.(reply.rules);
+            askedRules.delete(reply.id);
+        } else if (reply.kind === 'why') {
+            asked.get(reply.id)?.(reply.reasons);
+            asked.delete(reply.id);
+        } else if (reply.kind === 'connect') {
+            askedConnect.get(reply.id)?.(reply.plan);
+            askedConnect.delete(reply.id);
+        } else if (reply.kind === 'road') {
+            askedRoad.get(reply.id)?.(reply.ways.map(w => ({ way: `w${w.way}`, reversed: w.reversed })));
+            askedRoad.delete(reply.id);
+        } else if (reply.kind === 'route') {
+            askedRoute.get(reply.id)?.(reply.route);
+            askedRoute.delete(reply.id);
+        } else if (reply.kind === 'outline') {
+            askedOutline.get(reply.id)?.(reply.rings);
+            askedOutline.delete(reply.id);
+        } else if (reply.kind === 'edges') {
+            askedEdges.get(reply.id)?.(reply.edges);
+            askedEdges.delete(reply.id);
+        } else if (reply.kind === 'junction') {
+            askedJunction.get(reply.id)?.(reply.junction);
+            askedJunction.delete(reply.id);
+        } else if (reply.kind === 'checks') {
+            Object.assign(stats, { checksMs: reply.ms, checks: reply.checks.length });
+            laneEngineReceiveChecks(reply.checks);
         } else {
             fail(reply.message);
         }
@@ -135,7 +375,8 @@ export function laneEngine(context: coreContext) {
             if (entity) present.push(entity);
             else gone.push(id);
         }
-        const batch = encodeBatch(present, gone, reset);
+        // where each way is (its side of the road and its country, which picks its region profile)
+        const batch = encodeBatch(present, gone, reset, way => lanePlace(way, graph));
         const request: EngineRequest = { kind: 'batch', seq: ++seq, batch };
         const time = performance.now();
         sent.set(seq, { time, edit });
@@ -148,7 +389,7 @@ export function laneEngine(context: coreContext) {
 
     const queue = (ids: Iterable<string>, isEdit: boolean) => {
         for (const id of ids) {
-            if (id[0] === 'n' || id[0] === 'w') pending.add(id);
+            if (id[0] === 'n' || id[0] === 'w' || id[0] === 'r') pending.add(id);
         }
         edit ||= isEdit;
         if (!scheduled) {

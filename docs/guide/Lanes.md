@@ -27,8 +27,8 @@
 | Tool | Does |
 | --- | --- |
 | Select | Click lanes to edit them |
-| Paint | Pick a lane type or a value, then click lanes to apply it (one undo step a click) |
-| Width | Drag lane lines and kerbs; writes `width:lanes` in metres |
+| Paint | Pick a lane type or a value, then click lanes to apply it (one undo step a click); with the new engine drawing lanes, the lane it draws under the pointer |
+| Width | Drag lane lines and kerbs; writes `width:lanes` in metres. With the new engine drawing lanes: handles across the selected road (zoom 18 and closer) on its lane edges as drawn; a kerb keeps the other kerb in place, snaps to a mapped kerb (`barrier=kerb`, `area:highway`) and writes `placement` where the way line then sits on another lane edge or middle |
 | Markings | Click a road to place a crossing, stop, give way, signals, traffic calming, mini-roundabout, emergency bay |
 | Signs | Pick a sign or camera, then click a lane to place it beside the road facing that lane's traffic |
 
@@ -69,6 +69,10 @@ past the cycle lanes, and kept as tagged.
 | No access (hatched) | Closed to general traffic and open to none of the above |
 | Bus lane | Every lane of a busway or guided busway ([`highway=busway`](https://wiki.openstreetmap.org/wiki/Tag:highway=busway), `bus_guideway`) |
 | Bus or PSV lane | A lane against a one-way road with no type, where only buses (`oneway:bus=no`) or PSVs (`oneway:psv=no`) may go that way ([below](#contraflow-lanes-on-one-way-roads)) |
+
+On the rework branch the new engine colours them the same way: bus red, taxi and PSV amber, cycle green, pedestrian
+sand, a coloured surface (`surface:colour:lanes`, or the road's `surface:colour`) in its colour, and from zoom 18 white
+stripes over a lane with no access, amber stripes over a variable lane and diamonds along an HOV lane.
 
 Making such a lane general traffic again opens its access too.
 
@@ -129,6 +133,11 @@ toll, cash and cards (`toll:lanes`, `payment:cash|cards:lanes`); values at times
 bus lanes counted from the kerb by `lanes:bus:conditional`); once per direction, the lorry limit ([`maxspeed:hgv`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:hgv)),
 advised speed, [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:conditional) and no lorry overtaking (`overtaking:hgv=no`).
 
+On the rework branch the new engine draws a lane's destinations (`destination:ref:lanes`, `destination:lanes`, in
+`destination:colour:lanes`) from zoom 19, along the lane behind its arrows, and each road's `ref` as a shield from zoom
+16 in Great Britain's sign colours (motorway white on blue, primary A road, `highway=trunk`, yellow on green, other A
+and B roads black on white). Labels never overlap: the more important is kept. The rest of today's label (speed limits, restrictions, symbols) comes later.
+
 ## Lines between lanes (Highway Code)
 
 - Same direction: dashed, or solid where `change:lanes` says no crossing; untagged lines are fainter. A UK bus lane
@@ -137,5 +146,40 @@ advised speed, [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:
   `overtaking:forward|backward=no` a double line solid on the side that may not overtake. Click a side of the centre
   line on the map to ban or allow that side overtaking.
 - [`lane_markings=no`](https://wiki.openstreetmap.org/wiki/Tag:lane_markings=no): lanes without painted lines.
+
+On the rework branch the new engine paints these lines by the region's rules, at their real width with their dashes
+measured on the ground. In Great Britain, from the Traffic Signs Manual:
+
+| Line | Up to 40 mph | Over 40 mph (or a motorway or trunk road with no `maxspeed`) |
+| --- | --- | --- |
+| Lane line | 100 mm, 1 m marks, 5 m gaps | 2 m marks, 7 m gaps |
+| Centre line | 100 mm, 2 m marks, 4 m gaps | 3 m marks, 6 m gaps |
+| Hazard warning line ([`overtaking=caution`](https://wiki.openstreetmap.org/wiki/Key:overtaking)) | 100 mm, 4 m marks, 2 m gaps | 6 m marks, 3 m gaps |
+| Double white lines | 150 mm each, 175 mm apart; the broken one 1 m marks, 5 m gaps | the same |
+| Bus lane line | 250 mm, continuous | the same |
+| Edge line (motorways only) | 200 mm, continuous | the same |
+| Turn arrows (`turn:lanes`, from zoom 18) | 4 m long, in the lane near its end | 6 m long |
+
+Arrows are drawn as plain symbols, one per value in the lane (`left;through` draws two); `none` draws none. Lanes the tags don't count (no `lanes`) get no lines between them unless `lane_markings=yes`. Each road is drawn by the rules
+of the country it is in (Great Britain's also cover Northern Ireland, the Isle of Man and the Channel Islands); a country
+with no profile yet gets plain thin lines and 3 m lanes. In Ireland, from its Traffic Signs Manual, chapter 7:
+
+| Line | Up to 80 km/h | Over 80 km/h (or a motorway or national primary road with no `maxspeed`) |
+| --- | --- | --- |
+| Lane line (RRM 003A) | 100 mm, 3 m marks, 9 m gaps | the same |
+| Centre line | 100 mm, 3 m marks, 3 m gaps | 150 mm, 3 m marks, 9 m gaps |
+| Warning line ([`overtaking=caution`](https://wiki.openstreetmap.org/wiki/Key:overtaking)) | 100 mm, 3 m marks, 1 m gaps | 150 mm, 4 m marks, 2 m gaps |
+| Edge line (motorways and national roads) | yellow, 150 mm, 2 m marks, 2 m gaps; continuous on motorways | the same |
+| Yield line | one broken line, 200 mm, 1 m marks, 1 m gaps | the same |
+| Turn arrows | 3.6 m | 5 m |
+
+Austria (from its Bodenmarkierungsverordnung), Germany (the RMS), France (the IISR, 7th part), Spain (its 2025 catalogue
+of road markings) and Italy (the Codice della Strada's regulation, articles 138 and 144) are drawn by their own rules
+too: in Germany lane lines are 120 mm, 3 m marks and 6 m gaps, on the Autobahn 150 mm, 6 m and 12 m, with 500 mm
+stop lines and a single broken Wartelinie; in France lane lines are 3 m marks and 10 m gaps with a single broken
+cédez-le-passage line; in Austria 3 m and 3 m in towns and 6 m and 12 m on motorways; in Spain 2 m and 5.5 m in towns and 5 m and 12 m on
+autopistas, with 400 mm stop and give-way lines; in Italy 3 m and 3 m up to 50 km/h and 4.5 m and 7.5 m on motorways,
+its give-way triangles drawn as blocks for now. Road numbers outside Great Britain
+and Ireland are black on white until their countries' sign colours are added.
 
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Proposal:Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).

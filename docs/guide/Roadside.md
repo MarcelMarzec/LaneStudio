@@ -20,6 +20,15 @@ section). Pick a side and what to add, fill in its tags, and **Add** writes it a
 
 What a side already has is ticked; picking it changes it.
 
+On the rework branch the new engine draws the roadside too, kerb outwards, at the same widths as today: hard
+shoulder, cycle lane buffer (striped) and cycle lane (solid line, or the warning line where `advisory`), parking, bus
+bay, cycle track, pavement. A side tagged `separate` draws no pavement on the road; an untagged side of a road that
+usually has one is drawn faintly. A tagged `width` is shared by the lanes once the cycle lanes and parking on the road
+have theirs. The kerb is a thin grey line where something lies beyond it. What keeps a cycle lane apart from the lanes
+(`cycleway:<side>:separation`) is drawn on its line: bollards, flex posts and panels as dots, a kerb or bumps grey,
+planters green, a fence or guard rail a thin grey line. Kerbs mapped as their own ways (`barrier=kerb`) are a grey line,
+dashed where `kerb=lowered|flush|no`.
+
 ## Pavements
 
 | Tag | Drawn |
@@ -31,7 +40,10 @@ What a side already has is ticked; picking it changes it.
 | `sidewalk:<side>:surface` | Its surface |
 | `sidewalk:<side>:kerb` | Its kerb: lowered, flush or rolled |
 
-A pavement mapped separately beside the road offers **Set to mapped separately** (or warns of double mapping).
+A pavement mapped separately beside the road offers **Set to mapped separately** (or warns of double mapping). On the
+rework branch the new engine draws footways, paths, cycleways and bridleways at their `width` from zoom 18 (2 m, a
+path 1.5 m, a bridleway 2.5 m, a path for walking and cycling alike 2.5 m when untagged), a pavement mapped as its own
+way (`footway=sidewalk`) in the pavement's colour, so a side tagged `separate` still shows its pavement.
 
 ## Cycle lanes and tracks
 
@@ -51,7 +63,7 @@ Each side's details fold under the Cycleway field:
 
 | Detail | Tag | Drawn |
 | --- | --- | --- |
-| Line beside it | `cycleway:<side>:lane=exclusive\|advisory` | Solid or dashed |
+| Line beside it | `cycleway:<side>:lane=exclusive\|advisory\|share_parking\|pictogram` | Solid, dashed (advisory, shared with parking), or none (pictograms only; new engine) |
 | Cycles go | `cycleway:<side>:oneway=yes\|-1\|no` | Cycle symbols pointing that way (both ways for `no`) |
 | Buffer | `cycleway:<side>:buffer=yes\|<width>` | A hatched strip |
 | Kept apart by | `cycleway:<side>:separation` | Bollards, posts, a kerb, planters, panels |

@@ -1,0 +1,897 @@
+{
+ "source": "OSM wiki: Conditional restrictions, Key:maxweight, read 17 December 2026; the last seven are common mistakes",
+ "note": "kinds: each rule's conditions by kind; formatted: as the wiki writes it, in the order written",
+ "cases": [
+  {
+   "key": "access:conditional",
+   "value": "yes @ Dec 25",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes @ (Dec 25)"
+  },
+  {
+   "key": "maxspeed:conditional",
+   "value": "60 @ 23:00-05:00",
+   "values": [
+    "60"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "60 @ (23:00-05:00)"
+  },
+  {
+   "key": "maxspeed:conditional",
+   "value": "130 @ 19:00-06:00",
+   "values": [
+    "130"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "130 @ (19:00-06:00)"
+  },
+  {
+   "key": "maxspeed:conditional",
+   "value": "120 @ 06:00-20:00; 100 @ 22:00-06:00",
+   "values": [
+    "120",
+    "100"
+   ],
+   "kinds": [
+    [
+     "time"
+    ],
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "120 @ (06:00-20:00); 100 @ (22:00-06:00)"
+  },
+  {
+   "key": "maxspeed:conditional",
+   "value": "none @ 20:00-22:00; 100 @ 22:00-06:00",
+   "values": [
+    "none",
+    "100"
+   ],
+   "kinds": [
+    [
+     "time"
+    ],
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "none @ (20:00-22:00); 100 @ (22:00-06:00)"
+  },
+  {
+   "key": "maxspeed:hgv:conditional",
+   "value": "60 @ weight>7.5",
+   "values": [
+    "60"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "60 @ (weight>7.5)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "delivery @ (Mo-Fr 06:00-11:00,17:00-19:00; Sa 03:30-19:00)",
+   "values": [
+    "delivery"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "delivery @ (Mo-Fr 06:00-11:00,17:00-19:00; Sa 03:30-19:00)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ (2018 May 22-2018 Oct 07)",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (2018 May 22-2018 Oct 07)"
+  },
+  {
+   "key": "motorcycle:conditional",
+   "value": "no @ (Sa,Su,PH)",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (Sa,Su,PH)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "yes @ 18:30-07:30",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes @ (18:30-07:30)"
+  },
+  {
+   "key": "motorcycle:conditional",
+   "value": "yes @ Jun 01-Oct 01",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes @ (Jun 01-Oct 01)"
+  },
+  {
+   "key": "bicycle:conditional",
+   "value": "yes @ (20:00-09:00)",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes @ (20:00-09:00)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ (Mo-Fr 08:20-08:45; Mo-Fr 15:20-15:45; We 12:15-12:45; PH off; SH off)",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (Mo-Fr 08:20-08:45; Mo-Fr 15:20-15:45; We 12:15-12:45; PH off; SH off)"
+  },
+  {
+   "key": "motor_vehicle:backward:conditional",
+   "value": "no @ (Mo-Sa 08:00-19:00); yes @ taxi; yes @ permit",
+   "values": [
+    "no",
+    "yes",
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ],
+    [
+     "user"
+    ],
+    [
+     "purpose"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (Mo-Sa 08:00-19:00); yes @ (taxi); yes @ (permit)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ Mo-Fr 07:30-09:30; yes @ permit",
+   "values": [
+    "no",
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ],
+    [
+     "purpose"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (Mo-Fr 07:30-09:30); yes @ (permit)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ Mo-Fr 08:15-09:30; no @ Mo-Fr 14:30-15:45; yes @ permit",
+   "values": [
+    "no",
+    "no",
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ],
+    [
+     "time"
+    ],
+    [
+     "purpose"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (Mo-Fr 08:15-09:30); no @ (Mo-Fr 14:30-15:45); yes @ (permit)"
+  },
+  {
+   "key": "access:conditional",
+   "value": "destination @ weight>5.5",
+   "values": [
+    "destination"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "destination @ (weight>5.5)"
+  },
+  {
+   "key": "maxweight:conditional",
+   "value": "none @ destination",
+   "values": [
+    "none"
+   ],
+   "kinds": [
+    [
+     "purpose"
+    ]
+   ],
+   "problems": [],
+   "formatted": "none @ (destination)"
+  },
+  {
+   "key": "maxweightrating:hgv:conditional",
+   "value": "none @ delivery",
+   "values": [
+    "none"
+   ],
+   "kinds": [
+    [
+     "purpose"
+    ]
+   ],
+   "problems": [],
+   "formatted": "none @ (delivery)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ 10:00-18:00 AND length>5",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time",
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (10:00-18:00 AND length>5)"
+  },
+  {
+   "key": "maxlength:conditional",
+   "value": "5 @ 10:00-18:00",
+   "values": [
+    "5"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "5 @ (10:00-18:00)"
+  },
+  {
+   "key": "hgv:conditional",
+   "value": "no @ 06:00-22:00 AND weightrating>7.5",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time",
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (06:00-22:00 AND weightrating>7.5)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "yes @ length>14",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes @ (length>14)"
+  },
+  {
+   "key": "oneway:conditional",
+   "value": "yes @ Su",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes @ (Su)"
+  },
+  {
+   "key": "oneway:conditional",
+   "value": "-1 @ Mo-Fr 07:00-10:00",
+   "values": [
+    "-1"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "-1 @ (Mo-Fr 07:00-10:00)"
+  },
+  {
+   "key": "oneway:conditional",
+   "value": "yes @ (Sa-Su;PH)",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes @ (Sa-Su;PH)"
+  },
+  {
+   "key": "oneway:conditional",
+   "value": "yes @ (Mo-Fr;PH off)",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes @ (Mo-Fr;PH off)"
+  },
+  {
+   "key": "oneway:conditional",
+   "value": "-1 @ 17:00-20:00; yes @ 06:00-08:00",
+   "values": [
+    "-1",
+    "yes"
+   ],
+   "kinds": [
+    [
+     "time"
+    ],
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "-1 @ (17:00-20:00); yes @ (06:00-08:00)"
+  },
+  {
+   "key": "oneway:conditional",
+   "value": "no @ (Mo-Fr 14:00-21:00; Sa-Su,PH 07:00-10:00)",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (Mo-Fr 14:00-21:00; Sa-Su,PH 07:00-10:00)"
+  },
+  {
+   "key": "oneway:conditional",
+   "value": "no @ destination",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "purpose"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (destination)"
+  },
+  {
+   "key": "overtaking:hgv:conditional",
+   "value": "no @ Mo-Fr 06:00-19:00",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (Mo-Fr 06:00-19:00)"
+  },
+  {
+   "key": "fee:conditional",
+   "value": "yes @ stay > 2 hours",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes @ (stay > 2 hours)"
+  },
+  {
+   "key": "fee:conditional",
+   "value": "no @ (stay < 2 hours)",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (stay < 2 hours)"
+  },
+  {
+   "key": "fee:conditional",
+   "value": "no @ Mo",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (Mo)"
+  },
+  {
+   "key": "maxstay:conditional",
+   "value": "1 hour @ 10:00-20:00",
+   "values": [
+    "1 hour"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "1 hour @ (10:00-20:00)"
+  },
+  {
+   "key": "access:conditional",
+   "value": "no @ (Su,PH)",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (Su,PH)"
+  },
+  {
+   "key": "female:conditional",
+   "value": "yes @ (7 Feb, 25 Mar)",
+   "values": [
+    "yes"
+   ],
+   "kinds": [
+    [
+     "unknown"
+    ]
+   ],
+   "problems": [
+    "bad_time"
+   ],
+   "formatted": "yes @ (7 Feb, 25 Mar)"
+  },
+  {
+   "key": "restriction:conditional",
+   "value": "no_left_turn @ Mo-Fr 07:00-09:00,16:00-18:00",
+   "values": [
+    "no_left_turn"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no_left_turn @ (Mo-Fr 07:00-09:00,16:00-18:00)"
+  },
+  {
+   "key": "restriction:conditional",
+   "value": "no_left_turn @ length > 6",
+   "values": [
+    "no_left_turn"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no_left_turn @ (length > 6)"
+  },
+  {
+   "key": "restriction:conditional",
+   "value": "no_right_turn @ (Mo-Fr;PH off)",
+   "values": [
+    "no_right_turn"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no_right_turn @ (Mo-Fr;PH off)"
+  },
+  {
+   "key": "destination:access:goods:conditional",
+   "value": "(designated;designated;;) @ (weightrating > 5.5); (;;designated;designated) @ (length > 10)",
+   "values": [
+    "(designated;designated;;)",
+    "(;;designated;designated)"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ],
+    [
+     "compare"
+    ]
+   ],
+   "problems": [
+    "bracketed_value",
+    "bracketed_value"
+   ],
+   "formatted": "(designated;designated;;) @ (weightrating > 5.5); (;;designated;designated) @ (length > 10)"
+  },
+  {
+   "key": "destination:access:goods:conditional",
+   "value": "designated @ (weightrating > 7.5)",
+   "values": [
+    "designated"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "designated @ (weightrating > 7.5)"
+  },
+  {
+   "key": "access:conditional",
+   "value": "no @ 09:00-17:00; destination @ 09:00-17:00 AND disabled",
+   "values": [
+    "no",
+    "destination"
+   ],
+   "kinds": [
+    [
+     "time"
+    ],
+    [
+     "time",
+     "user"
+    ]
+   ],
+   "problems": [],
+   "formatted": "no @ (09:00-17:00); destination @ (09:00-17:00 AND disabled)"
+  },
+  {
+   "key": "maxspeed:conditional",
+   "value": "120 @ 06:00-20:00; 80 @ wet",
+   "values": [
+    "120",
+    "80"
+   ],
+   "kinds": [
+    [
+     "time"
+    ],
+    [
+     "road_condition"
+    ]
+   ],
+   "problems": [],
+   "formatted": "120 @ (06:00-20:00); 80 @ (wet)"
+  },
+  {
+   "key": "access:conditional",
+   "value": "delivery @ 07:00-11:00; customers @ 07:00-17:00",
+   "values": [
+    "delivery",
+    "customers"
+   ],
+   "kinds": [
+    [
+     "time"
+    ],
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "delivery @ (07:00-11:00); customers @ (07:00-17:00)"
+  },
+  {
+   "key": "bus:lanes:conditional",
+   "value": "yes|designated @ Mo-Fr 07:00-09:00",
+   "values": [
+    "yes|designated"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [],
+   "formatted": "yes|designated @ (Mo-Fr 07:00-09:00)"
+  },
+  {
+   "key": "access:conditional",
+   "value": "destination @ (hazmat:A AND weight>7.5)",
+   "values": [
+    "destination"
+   ],
+   "kinds": [
+    [
+     "hazmat",
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "destination @ (hazmat:A AND weight>7.5)"
+  },
+  {
+   "key": "maxweight:hgv:conditional",
+   "value": "16 st @ (trailer)",
+   "values": [
+    "16 st"
+   ],
+   "kinds": [
+    [
+     "user"
+    ]
+   ],
+   "problems": [],
+   "formatted": "16 st @ (trailer)"
+  },
+  {
+   "key": "maxweight:hgv:conditional",
+   "value": "12 st @ (axles=2); 15 st @ (axles=4)",
+   "values": [
+    "12 st",
+    "15 st"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ],
+    [
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "12 st @ (axles=2); 15 st @ (axles=4)"
+  },
+  {
+   "key": "maxweight:conditional",
+   "value": "9.2 @ (axles=2); 13.8 @ (axles=3)",
+   "values": [
+    "9.2",
+    "13.8"
+   ],
+   "kinds": [
+    [
+     "compare"
+    ],
+    [
+     "compare"
+    ]
+   ],
+   "problems": [],
+   "formatted": "9.2 @ (axles=2); 13.8 @ (axles=3)"
+  },
+  {
+   "key": "maxspeed:lanes:conditional",
+   "value": "100|60 @ (wet)",
+   "values": [
+    "100|60"
+   ],
+   "kinds": [
+    [
+     "road_condition"
+    ]
+   ],
+   "problems": [],
+   "formatted": "100|60 @ (wet)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ Mo-Fr 08:00-09:00; Sa 10:00-12:00",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time"
+    ]
+   ],
+   "problems": [
+    "unbracketed_semicolon"
+   ],
+   "formatted": "no @ (Mo-Fr 08:00-09:00; Sa 10:00-12:00)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ 10:00-18:00 and length>5",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "time",
+     "compare"
+    ]
+   ],
+   "problems": [
+    "lower_case_and"
+   ],
+   "formatted": "no @ (10:00-18:00 AND length>5)"
+  },
+  {
+   "key": "maxspeed:conditional",
+   "value": "(60) @ wet",
+   "values": [
+    "(60)"
+   ],
+   "kinds": [
+    [
+     "road_condition"
+    ]
+   ],
+   "problems": [
+    "bracketed_value"
+   ],
+   "formatted": "(60) @ (wet)"
+  },
+  {
+   "key": "maxspeed:conditional",
+   "value": "60",
+   "values": [
+    "60"
+   ],
+   "kinds": [
+    []
+   ],
+   "problems": [
+    "no_condition"
+   ],
+   "formatted": "60"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ (Mo-Fr 0800-1700)",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "unknown"
+    ]
+   ],
+   "problems": [
+    "bad_time"
+   ],
+   "formatted": "no @ (Mo-Fr 0800-1700)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ (fortnightly)",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "unknown"
+    ]
+   ],
+   "problems": [
+    "unknown_condition"
+   ],
+   "formatted": "no @ (fortnightly)"
+  },
+  {
+   "key": "motor_vehicle:conditional",
+   "value": "no @ (Mo-Fr 08:00-09:00",
+   "values": [
+    "no"
+   ],
+   "kinds": [
+    [
+     "unknown"
+    ]
+   ],
+   "problems": [
+    "unbalanced_brackets",
+    "bad_time"
+   ],
+   "formatted": "no @ (Mo-Fr 08:00-09:00"
+  }
+ ]
+}

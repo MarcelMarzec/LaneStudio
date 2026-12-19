@@ -12,6 +12,29 @@ export function laneDriveSide(way: osmWay, graph: coreGraph): DriveSide {
     return countryCoder.driveSide(node.loc) === 'left' ? 'left' : 'right';
 }
 
+/** Where a way is, as the engine's batches carry it: the side traffic keeps to and the country (plan step 4c) */
+export interface WayPlace {
+    left: boolean;
+    /** country-coder's two letters, empty where it knows none (at sea) */
+    country: string;
+}
+
+// places looked up for the engine, by location rounded to about a kilometre
+const places = new Map<string, WayPlace>();
+
+/** Where a way is, from its middle node, as the lanes layer reads it; looked up once per place about a kilometre across */
+export function lanePlace(way: osmWay, graph: coreGraph): WayPlace {
+    const node = graph.hasEntity(way.nodes[Math.floor(way.nodes.length / 2)]);
+    if (!node || node.type !== 'node' || !node.loc) return { left: false, country: '' };
+    const key = `${node.loc[0].toFixed(2)},${node.loc[1].toFixed(2)}`;
+    let place = places.get(key);
+    if (!place) {
+        place = { left: countryCoder.driveSide(node.loc) === 'left', country: countryCoder.iso1A2Code(node.loc) ?? '' };
+        if (places.size > 5000) places.clear();
+        places.set(key, place);
+    }
+    return place;
+}
 
 // a few hundred places at most are looked up while drawing; their answers are kept by rounded location
 const ukCache = new Map<string, boolean>();

@@ -62,6 +62,8 @@ export interface DrawnMovement {
     from: LaneEnd;
     to: LaneEnd;
     line: Vec[];
+    /** the new engine found no curve that fits without folding, so drew it straight and flagged it */
+    flagged?: boolean;
 }
 
 export interface DrawnStopLine {

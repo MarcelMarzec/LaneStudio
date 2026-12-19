@@ -43,7 +43,7 @@ en:
       connectivity: "Connectivity draws lane connections through junctions: blue where Lane Studio works them out, orange where a relation declares them. Click a lane, then the lanes it leads into."
       key: "The Map key (G) explains every colour, line and symbol on the map."
       settings: "The Lane Studio pane (P) holds the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes."
-      checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends and more."
+      checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends, lanes that lead nowhere at junctions and more."
     report:
       title: Reporting
       button: "Something drawn or routed wrongly? The Report pane (K), the flag at the top, sends it to Lane Studio's developer."
@@ -69,6 +69,7 @@ en:
         - The **Lanes** section in the sidebar, and road fields among iD's (number of lanes, centre line, speed limits, pavements, cycleways, hard shoulders, parking).
         - **Tools** in the top bar: Routing, Speed Limit and Connectivity.
         - The **Lane Studio** pane (`P`) for settings, the **Map key** pane (`G`), and the **Report** pane (`K`) to report drawing problems.
+        - On the rework branch, the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing, place the way on the map and connect lanes by dragging at a junction.
         - **Zoomed out** too far to edit (below zoom 16), the OpenStreetMap map fades in over the imagery.
         - **Checks** of lane tags in the Issues pane.
 
@@ -99,6 +100,7 @@ en:
         - **Connectivity**: every lane connection through junctions, blue where Lane Studio works it out, orange where a `type=connectivity` relation declares it, dashed where a lane change is needed. Click a lane, then click the lanes it leads into to connect or disconnect them; shift-click for a lane change. The panel lists the lane's connections and checks the relations in view.
         - **Map key** (`G`): what every colour, line and symbol means.
         - **Report** (`K`): send a drawing problem to Lane Studio's developer, and see what is already reported.
+        - **Proposed tags**: the Tags list suggests keys and values proposed on the wiki after the documented ones, marked Proposed.
         - Esc leaves a tool.
     report:
       title: Reporting a problem
@@ -180,7 +182,7 @@ en:
     paint_hint: Click lanes on the map to apply this value. Each click is one undo step.
     width: Width
     width_tip: Drag lane lines and kerbs of the selected road to set lane widths
-    width_hint: Drag a lane line or kerb of the selected road. Widths are written to width:lanes in metres.
+    width_hint: Drag a lane line or kerb of the selected road. Widths are written to width:lanes in metres. With the new engine drawing lanes, drag the handles across the road (or focus one and use the arrow keys); a kerb snaps to a mapped kerb and keeps the other kerb in place, writing placement where the way line then sits.
     marking: Markings
     marking_tip: Place crossings, stop and give way signs, signals and traffic calming by clicking a road
     sign: Signs
@@ -593,6 +595,21 @@ en:
     code: Sign code
     facing_label: Faces
     facing_placeholder: "A compass bearing: 270, W…"
+    more: "More {country} signs"
+    road:
+      label: On the road
+      none: No road within 30 m of the sign.
+      number: Type the number on the sign first.
+      facing: Set the way the sign faces first, so the traffic it is for is known.
+      junction: No junction at the end of the road for this turn ban.
+      way: "Writes on the road: {tags}."
+      relation: "Adds a turn restriction: {tags}."
+      node: "Adds a point beside the sign: {tags}."
+      reverse: The road is reversed first, so it runs the way its traffic may go.
+      this: the road
+      already: The road already says this.
+      write: "Write on {road}"
+      whole: "This writes on the whole way: split it where the sign stands first if the rule starts there."
     names:
       gb_670: Speed limit
       gb_671: National speed limit
@@ -675,6 +692,34 @@ en:
     select_next: Select the next one
     restrictions: "{n} turn restrictions found; a standard turbo roundabout needs {needed}. Add missing ones with the Turn Restrictions field on the junction nodes."
     spiral: Spiral roundabouts have no tagging scheme of their own; use turn lanes, change:lanes=no and lane connections.
+    section_label: Section roundabout
+    section_info: "Splits the ring into sections so each can carry its own lanes. Every section keeps the ring's tags, and every relation through the ring is kept right. One undo puts it all back."
+    section_at:
+      arms: At every arm
+      exits: Exits only
+      lanes: Where the lanes change
+    section_summary: "{sections} sections, split where {at}; now {now}."
+    section_where:
+      arms: each road joins
+      exits: each road leaves
+      lanes: the ring is already split
+    section_none: Nothing to split here.
+    section_relation: "{name}: {change}"
+    section_change:
+      travelled: "sections {sections}, in travel order"
+      flagged: "all sections, order unknown: check it in Issues"
+      from_via_to: "section {sections}, beside the via"
+      added: "every section added"
+    section_it: Section it
+    sections_label: Ring sections
+    section_of: "Section {n} of {total}, in travel order."
+    previous_section: Previous section
+    next_section: Next section
+    same_as_previous: Same as previous
+    same_as_previous_tip: Copies the lanes of the section before this one, turn:lanes too.
+    join: "Join sections ({n})"
+    join_tip: Merges neighbouring sections whose tags all match into one way, keeping every relation they are in.
+    join_left: "{n} run of sections kept apart: joining them would break a turn restriction."
   lookahead:
     exit_number: "Exit {n}:"
     title: Look ahead
@@ -753,6 +798,72 @@ en:
         green: Green
         red: Red
         blue: Blue
+  why:
+    title: Why
+    description: The new engine's lanes, and where each one came from
+    sections:
+      engine: The new engine
+      lane: The lane under the pointer
+      region: Region rules
+    region:
+      loading: Turn on the new engine's lanes to see the rules in force here.
+      title: "{name} ({country})"
+      world: "No profile for this country yet ({country}): roads are drawn with the world default's plain lines."
+      layers: "Read from: {layers}"
+      keep:
+        left: Traffic keeps left.
+        right: Traffic keeps right.
+      parts:
+        lane_width: Lane widths
+        paint: Lines
+        shield: Road number shields
+        sign: Signs
+        speed: Speeds guessed for routing
+        maxspeed_type: Limits by road type
+        access_default: Access where a road has no access tags
+      line: "{width} mm"
+      dashes: "{width} mm, {mark} m marks, {gap} m gaps"
+      faster: "Faster forms over {speed}, or on {roads} with no maxspeed"
+      lines:
+        lane: Lane line
+        lane_fast: Lane line, faster
+        centre: Centre line
+        centre_fast: Centre line, faster
+        warning: Warning line
+        warning_fast: Warning line, faster
+        solid: Continuous line
+        double: Double line
+        bus: Bus lane line
+        edge: Edge line
+        edge_motorway: Edge line, motorway
+        stop: Stop line
+        give_way: Give way line
+        hatch: Hatching
+        kerb: No waiting line at the kerb
+      source: "Source: {source}"
+      signs: "Signs Lane Studio knows: {count}"
+    options:
+      lanes: Draw the new engine's lanes
+      shade: Shade guesses
+      compare: Compare with today's drawing
+      place: Place the way on the map (with a road selected)
+      connect: Connect lanes on the map (with a junction node selected)
+    compare_divider: Today's drawing on the left, the new engine's on the right
+    off: Turn on the new engine's lanes to see where each one came from.
+    point: Point at a lane on the map to see where it came from.
+    lane: "{way}: {direction} lane {number}"
+    directions:
+      forward: forward
+      backward: backward
+      both_ways: centre
+    topics:
+      lanes: Lanes
+      direction: Direction
+      width: Width
+      turns: Arrows
+      position: Position
+      tag: Tag
+    guess: guess
   key:
     title: Map key
     description: What the colours, lines and symbols on the map mean
@@ -850,6 +961,11 @@ en:
     none: Neither way
     forward: Traffic going along the way (forward)
     backward: Traffic going against the way (backward)
+  width_map:
+    left_kerb: Left kerb
+    right_kerb: Right kerb
+    edge: "Line between lanes {a} and {b}"
+    widths: "Lane widths: {widths} metres"
   placement:
     title: Position of the way
     none: "In the middle of the road (no tag)"
@@ -882,6 +998,55 @@ en:
       transition: "Moving between the roads either side (transition). Drag the handle to fix the way in place."
       split_ends: Different at each end
       same_ends: Same at both ends
+  lane_control:
+    title: Line per lane
+    lane: "Lane {n}"
+    road: "Put the node on one road to set its lanes."
+    direction: "Set the node's direction (direction=forward or backward) to say which traffic it is for."
+    writes: "Written as {key}, lanes from the left, driving; proposed in"
+    proposal: Proposal:Per-lane or vehicle-based priority and signal control (draft)
+    stop:
+      "on": Stops
+      "off": "No stop"
+    give_way:
+      "on": Gives way
+      "off": "No give way"
+    traffic_signals:
+      "on": Signals
+      "off": Continuous green
+  proposed:
+    label: "Proposed ({status})"
+    title: "Proposed in {proposal} ({status}): {link}"
+  junction_shape:
+    title: Junction
+    none: None
+    proposed: Proposed
+    shape: Shape of the roundabout
+    proposed_note: "Proposed values, from"
+    proposal:
+      junction: Proposal:Junction (draft)
+      intersection: Proposal:Junction=intersection
+      roundabout: Proposal:Roundabout details (draft)
+    values:
+      roundabout: Roundabout
+      circular: Circular (traffic circle, no priority to the ring)
+      jughandle: Jughandle
+      intersection: Inside an intersection
+      slip: Slip road
+      ramp: Ramp
+      onramp: On-ramp to a motorway
+      offramp: Off-ramp from a motorway
+      traffic_circle: Traffic circle
+      raindrop: Raindrop (part of a ring)
+      braid: Braid
+      weave: Weave
+      racket: Racket (slip road with a stop before crossing)
+      leaf: Leaf (cloverleaf loop)
+    shapes:
+      circle: Circle
+      oval: Oval
+      dogbone: Dogbone (raindrop)
+      square: Square
   motorroad:
     title: Motorroad
     "yes": "Yes: motor vehicles only"
@@ -969,10 +1134,53 @@ en:
     fix_unknown_turn: "Change \"{value}\" to \"{replacement}\""
     deprecated_change: "{feature} uses the deprecated lane change value \"{value}\"."
     fix_deprecated_change: "Change \"{value}\" to \"{replacement}\""
+    limit_format: "{feature} has {key}={value}, which isn't written as the wiki says."
+    limit_format_reference: "A dot for the decimal point, a space before a unit (3.8 m, 25 lt, 10 st), and feet and inches as 14'6\" with no spaces. Metres and tonnes need no unit."
+    fix_limit_format: "Change it to {fixed}"
+    limit_lookalike: "{feature} has maxweight on a road with the UK sign 622.1A, which limits goods vehicles' gross weight."
+    limit_lookalike_reference: "Sign 622.1A is maxweightrating:hgv (wiki: Key:maxweight). Check the sign: only it tells."
+    fix_limit_lookalike: Use maxweightrating:hgv
+    limit_none: "{feature} has {key}=none, which reads as no limit."
+    limit_none_reference: "Where no weight limit is signed, the wiki's form is maxweight:signed=no."
+    fix_limit_none: "Use {key}:signed=no"
+    limit_direction_only: "{feature} has {key} with no limit for both directions."
+    limit_direction_only_reference: "Key:maxheight suggests the plain value too, for the direction the forward or backward one doesn't cover."
+    limit_conditional_base: "{feature} has {key} with no limit outside its conditions."
+    limit_conditional_base_reference: "A conditional limit applies only when its condition holds: tag the limit at other times too."
+    speed_variable: "{feature} has {key}={value}, which the wiki lists as a mistake."
+    speed_variable_reference: "Limits shown on signals or message signs are maxspeed:variable=* (wiki: Key:maxspeed)."
+    fix_speed_variable: Use maxspeed:variable=yes
+    speed_default: "{feature} has {key}=default, which the wiki lists as a mistake."
+    fix_speed_default: Change it to implicit
+    speed_unknown: "{feature} has {key}={value}, which the wiki lists as a mistake."
+    speed_unknown_reference: Where the limit isn't known, leave maxspeed out.
+    fix_speed_unknown: "Remove {key}"
+    speed_national: "{feature} has {key}=national, which the wiki lists as a mistake."
+    speed_national_reference: "Tag the limit's number and its type: maxspeed=60 mph with maxspeed:type=GB:nsl_single, for example."
+    speed_list: "{feature} has several speed limits in {key}."
+    speed_list_reference: "One value per key: a limit per lane is maxspeed:lanes, per direction maxspeed:forward and maxspeed:backward."
+    speed_format: "{feature} has {key}={value}, which isn't written as the wiki says."
+    speed_format_reference: "A space before the unit, in lower case: 50 mph, 10 knots. km/h needs no unit."
+    fix_speed_format: "Change it to {fixed}"
     hov_lane: "{feature} has hov=lane, which is deprecated."
     hov_lane_reference: Mark the HOV lanes with hov:lanes=designated|… instead, using the Lanes section.
-    destination_twoway: "{feature} has destination on a two-way road."
-    destination_twoway_reference: Use destination:forward or destination:backward on two-way roads.
+    destination_twoway: "{feature} has {key} on a two-way road."
+    destination_twoway_reference: "Use :forward or :backward on two-way roads (destination:forward, destination:ref:backward), for the traffic that sees the sign."
+    destination_order: "{feature} has {key}, whose parts aren't in the wiki's order."
+    destination_order_reference: "The order is destination, then a mode (hgv), a subkey (ref, street, symbol…), :to, a language, :lanes, :forward or :backward, :conditional: destination:ref:lanes, not destination:lanes:ref."
+    fix_destination_order: "Change it to {fixed}"
+    osmc_on_way: "{feature} has osmc:symbol, which belongs on the route relation."
+    osmc_on_way_reference: "osmc:symbol describes a hiking route's waymarks: tag it on the route relation (type=route), not on its ways."
+    destination_sign_to: "{feature} needs exactly one member with the role to."
+    destination_sign_to_reference: "A destination sign relation points to one way or node, the first after the junction (wiki: Relation:destination_sign)."
+    destination_sign_from: "{feature} has neither an intersection nor a from member."
+    destination_sign_from_reference: "Add the junction node as intersection, or the ways the sign is seen from as from."
+    destination_sign_role: "{feature} has a member with no role."
+    destination_sign_role_reference: "Every member needs a role: to, from, intersection or sign."
+    destination_sign_apart: "{feature} has a to or from member that doesn't meet the intersection."
+    destination_sign_apart_reference: "The to and from ways reach the intersection node (or, with no intersection, meet each other)."
+    destination_sign_lists: "{feature} has a {key} list with a different number of entries from destination."
+    destination_sign_lists_reference: "A list of distances, times or refs has one entry per destination, in the same order; or use one relation per destination."
     placement_value: "{feature} has {key}={value}, which is not a placement value."
     placement_value_reference: "placement says where the way is drawn on the road: transition, or left_of:<n>, middle_of:<n> or right_of:<n> for the lane it runs beside or along (lanes counted from 1 on the left, looking along the way)."
     placement_lane: "{feature} has {key}={value}, naming a lane the road does not have."
@@ -1010,6 +1218,109 @@ en:
     construction_service_reference: "On highway=construction, construction=* is the road's highway=* value once built. A drive-through, parking aisle, driveway or alley is highway=service with service=*: construction=service + service=drive-through."
     fix_construction_service: "Tag it construction=service + service={service}"
     connectivity_lanes_reference: "Lanes are counted from 1 at the driver's left among the lanes travelling the relation's way, from the lanes tags of the road. A road without lanes tags has lane 1."
+  corridor:
+    title: Along the road
+    summary: "This road runs over {n} ways from junction to junction."
+    select: Select the whole road
+    same: "Same lanes along the road ({n} ways change)"
+    same_tip: "Sets these lanes on every way of the road, as one undo. Turn arrows and destinations stay with each way."
+    all_same: Every way of the road already has these lanes.
+    refused: "{n} ways are one-way where this one is two-way (or the other way about), so they are left as they are."
+    trace: Trace road area
+    trace_tip: "Adds the road's carriageway as drawn (area:highway) round its outer lanes, between the junctions. Check it against the imagery before saving."
+  junction_panel:
+    title: Lane connections
+    summary: "{roads} roads meet here, with {links} lane connections, as the new engine works them out."
+    from: "From {road} ({side})"
+    link: "Lane {from} → lane {to} of {road} ({side})"
+    side:
+      north: north
+      north_east: north-east
+      east: east
+      south_east: south-east
+      south_west: south-west
+      south: south
+      west: west
+      north_west: north-west
+    guessed: (guessed)
+    remove: Take this connection away
+    reset: "Reset to the tags ({n} connectivity relations)"
+    reset_tip: Deletes the connectivity relations through this junction, so its lanes follow their arrows and the roads again.
+    hint: Drag a lane's node on the map to the lane it should lead into to add a connection.
+    turns_summary: "{turns} turns here, {banned} of them banned by turn restrictions."
+    turn_into: "Into {road} ({side})"
+    turn_allowed: allowed
+    turn_u_turn: "U-turn, not drawn"
+    turn_banned: "banned ({tag})"
+    turn_only: "an only_* restriction"
+    ban: Ban
+    allow: Allow
+    turns_hint: "Pick a road's node on the map to see its turns: click a turn to ban it with a turn restriction, or a banned one to allow it again."
+    tool:
+      lanes: Lane connections
+      lanes_tip: Drag a lane's node on the map to the lane it should lead into.
+      turns: Turn restrictions
+      turns_tip: Ban or allow each turn from a road (type=restriction).
+      via: Via ways
+      via_tip: Ban or allow the turns across this junction from one of its nodes to another, through the ways inside it.
+    no_u_turns: "No U-turns ({n})"
+    no_u_turns_tip: Bans the U-turns no restriction bans yet with restriction=no_u_turn, and takes the reverse arrows off the lanes into the junction. Only where the signs say so.
+    remove_all: Remove all
+    remove_all_tip: "Takes away every connection tagged here, so the new engine guesses them all again: the connectivity relations, the turn restrictions, and the turn arrows (turn:lanes) on the lanes into the junction."
+  connect_map:
+    annotation: Connected a lane.
+    annotation_remove: Took away a lane connection.
+    unnamed: unnamed road
+    node_label: "Lane {n} into the junction from {road}"
+    ring_label: "Lane {n} out of the junction onto {road}"
+    node_hint: "Drag it to a lane out of the junction, or press Enter, the arrow keys and Enter. Click to see only its connections."
+    link_label: "Lane {from} of {fromRoad} into lane {to} of {toRoad}"
+    link_hint: "Click it and press Delete to take it away."
+    drag_hint: Drop on a ring to connect the lane.
+    nowhere: This lane can't be connected to any road here.
+    no_engine: The new engine isn't running.
+    already: The lane already leads there.
+    writes: "Writes {tag}"
+    adds_relation: "Adds a connectivity relation: {tag}"
+    changes_relation: "Changes the connectivity relation to {tag}"
+    deletes_relation: Deletes the connectivity relation.
+    adds_restriction: "Adds a turn restriction: {tag}"
+    deletes_restriction: Deletes the turn restriction, so the turn is allowed again.
+    annotation_ban: Banned a turn.
+    annotation_allow: Allowed a turn again.
+    road_label: "Turns from {road}: press Enter to show them"
+    turn_allowed: "From {from} into {to}: allowed"
+    turn_banned: "From {from} into {to}: banned {tag}"
+    turn_u_turn: "U-turn on {from}: not drawn, no restriction bans it"
+    turn_ban_hint: Click or press Enter to ban it with a turn restriction.
+    turn_allow_hint: Click or press Enter to allow it again.
+    refused:
+      u_turn: A U-turn here is not allowed.
+      banned: A turn restriction bans this turn.
+      unreachable: No road from this lane leads there.
+      no_lane: There is no such lane here.
+      not_connected: The lane doesn't lead there.
+      only_turn: "It is the lane's only turn: give it another first."
+      last_lane: "It is the only lane into that road: add a turn restriction instead."
+  lane_graph:
+    title: Lane graph
+    tip: Find lanes that can't be driven at junctions, arrows that point to no road, connectivity relations a junction can't follow and ways whose lanes line up only off the middle of the road
+    lane_ref:
+      oneway: "{n}"
+      forward: "{n} (forward)"
+      backward: "{n} (backward)"
+      both_ways: "{n} (both ways)"
+    arrow_nowhere: "Lane {lane} of {feature} has a {arrow} arrow, but no road it can take leaves the junction that way."
+    arrow_nowhere_reference: "Check the lane's turn:lanes arrows against the roads at the junction, its one-way roads and its turn restrictions."
+    lane_nowhere: "Lane {lane} of {feature} leads nowhere at the junction: no turn or lane change goes on from it."
+    lane_nowhere_reference: "Give the lane an arrow to a road it can take, or check the junction's one-way roads and turn restrictions."
+    lane_from_nowhere: "Nothing leads into lane {lane} of {feature} at the junction."
+    lane_from_nowhere_reference: "Check the arrows of the lanes arriving at the junction, its one-way roads and its turn restrictions."
+    connectivity_banned: "{feature} leads lanes into a turn that can't be made."
+    placement_suggest: "{feature}'s lanes line up with the roads either side only if the way runs off the middle of the road: {tag} would say where it runs."
+    placement_suggest_reference: "Check against the imagery where the way line is drawn on the road (the wiki's placement key), then add the tag, or leave it if the lanes differ."
+    fix_placement: "Add {tag}"
+    connectivity_banned_reference: "A turn restriction bans the turn from its from way to its to way, or the to way is one-way towards the junction. Check the relation's members and the turn restrictions at its via."
 
   settings:
     title: Lane Studio
@@ -1297,6 +1608,8 @@ en:
     structure: Changed the road's structure.
     priority: Changed which way has priority.
     motorroad: Changed whether the road is a motorroad.
+    junction: Changed the road's junction shape.
+    lane_control: Changed which lanes stop at the line.
     placement: Changed where the way is on the road.
     lanes: Changed the number of lanes.
     overtaking: Changed where traffic may overtake.
@@ -1305,12 +1618,21 @@ en:
     speed: Changed the speed limit.
     minspeed: Changed the minimum speed.
     sign: Changed a traffic sign.
+    sign_road: Wrote a sign's rules on its road.
     street_feature: Changed a street feature.
     roadside: Changed the roadside.
     managed: Changed active traffic management.
     copy: Copied lanes to the next road.
     connect: Changed lane connections.
     roundabout: Changed a roundabout.
+    section_roundabout: Sectioned a roundabout.
+    same_as_previous: Copied the lanes of the previous ring section.
+    join_sections: Joined a roundabout's sections.
+    reset_junction: Reset a junction's lane connections to the tags.
+    no_u_turns: Banned U-turns at a junction.
+    remove_all_junction: Removed every lane connection and turn restriction at a junction.
+    lanes_along_road: Set lanes along a road.
+    trace_road_area: Traced a road area.
     add_lane: Added a lane.
     remove_lane: Removed a lane.
     move_lane: Changed a lane's direction.
@@ -1408,6 +1730,49 @@ en:
     ends:
       dead_end: road ends
       blocked: no way on
+    ab:
+      title: Route from A to B (new engine)
+      modes:
+        car: Car
+        motorcycle: Motorcycle
+        van: Van
+        lorry: Lorry
+        hazmat: Lorry, dangerous goods
+        bus: Bus
+        bicycle: Bicycle
+        foot: On foot
+      pick_start: Set A
+      pick_end: Set B
+      move_start: Move A
+      move_end: Move B
+      clear: Clear
+      click_start: Click the map where the route starts.
+      click_end: Click the map where the route ends.
+      departure: "Leaving at (empty: now)"
+      finding: Finding the route…
+      none: No route between these points for this traveller.
+      no_lanes: "The lane graph doesn't lead the whole way, so lanes aren't shown at every junction."
+      summary: "{distance}, {time}"
+      km: "{n} km"
+      minutes: "{n} min"
+      seconds: "{n} s"
+      onto: "onto {road}"
+      toward: "toward {places}"
+      lanes_label: "Lanes: {n} to use"
+      lane_use: Lane to use
+      lane_change: Leads on after a lane change
+      lane_not: Doesn't lead on
+      refused: "{road}: {why}"
+      turns:
+        through: Straight on
+        slight_left: Bear left
+        left: Turn left
+        sharp_left: Turn sharp left
+        slight_right: Bear right
+        right: Turn right
+        sharp_right: Turn sharp right
+        reverse: Turn back
+        arrive: Arrive
   centre_line:
     title: Centre line
     oneway: "A one-way road has no centre line: its lanes all go the same way."
@@ -1599,6 +1964,7 @@ en:
     maxspeed_conditional: "Speed limits at times or in conditions (maxspeed:conditional), as value @ (condition): 30 @ (Mo-Fr 07:00-17:00), 50 mph @ (wet). Several are separated by semicolons."
     priority: "On a stretch too narrow for traffic both ways, which way has priority (priority=forward or backward), as the signs at each end say: the other way gives way."
     placement: "Where the way is drawn on the road, where it is not down the middle: along a lane (middle_of:<n>) or one of its edges (left_of:<n>, right_of:<n>), lanes counted from 1 on the left looking along the way; on a two-way road placement:forward or placement:backward, counting that direction's lanes looking the way it goes. transition: the way moves across the road between the roads either side, and the road is drawn joining their edges in straight lines. placement:start and placement:end give each end. Also set by dragging the blue way line across Lanes along the road."
+    junction_shape: "What part of a junction the road is (junction=*): a roundabout's ring, a circular road with no priority to the ring, or a jughandle. Values put forward by proposals come after, marked Proposed: junction=intersection for a road inside an intersection (the new engine makes its ends one junction), and slip roads, ramps and loops from Proposal:Junction. A roundabout can also take roundabout:shape (proposed)."
     motorroad: "A road for motor vehicles only (motorroad=yes), with no cycles, walkers or slow vehicles, such as a road signed with the car symbol. Cycle routes keep off it."
     destination_street: "The street a lane leads to, as the signs name it (destination:street:lanes)."
     destination_int_ref: "The European road numbers on the signs for a lane (destination:int_ref:lanes), such as E15."
@@ -1655,8 +2021,10 @@ en:
     sign: "Which sign this is (traffic_sign=*), such as GB:670[40] for a 40 mph limit. UK signs are drawn as their pictures; several on one post are separated by semicolons."
     sign_direction: "The compass bearing the sign faces (direction=*), towards the traffic that reads it."
     sign_tool: "Pick a sign, a message sign or a camera, then click a lane: it is placed beside the road, facing that lane's traffic."
+    sign_road: "What the sign means for the road it stands by, from the region's sign table (the wiki's Road signs in the United Kingdom for GB): the tags it writes on the road, a turn restriction relation or a point of its own."
     sign_value: "The number on the sign, written in its code's brackets or, for a speed limit, as the node's maxspeed."
     street_parking: "Parking mapped as an area of its own (amenity=parking with parking=street_side, lane, layby, on_kerb, half_on_kerb or shoulder), joined to the road beside it."
+    section_roundabout: "The wiki says to split a roundabout's ring as needed for different tags or route relations. This splits it at each arm (or exit), copies the ring's tags to each section and keeps every relation through it right."
     surface: "The lane's own surface (surface:lanes), where it differs from the road's."
     tools: "Select edits lanes; Paint applies one value to many lanes; Width drags lane widths; Markings and Signs place features on the road. Lane connections have their own tool in the top bar, Connectivity."
     turbo: "A turbo roundabout (roundabout=turbo with change:lanes=no) keeps traffic in its lane round the ring. Tag every ring segment."

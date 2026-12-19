@@ -1,0 +1,532 @@
+{
+ "source": "OSM wiki: Key:opening_hours, examples and common mistakes, read 17 December 2026",
+ "note": "valid: what the opening-hours crate reads; wikiValid: what the wiki says; where they differ, crateRejects says why",
+ "cases": [
+  {
+   "value": "Mo-Fr 08:00-17:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-12:00,13:00-17:30",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo,We 08:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-12:00,13:00-17:30; Sa 08:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-12:00,13:00-17:30; Sa 08:00-12:00; PH off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-12:00,13:00-17:30; Sa 08:00-12:00; PH off; SH off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-12:00,13:00-17:30; Sa 08:00-12:00; PH 09:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-12:00,13:00-17:30; Sa 08:00-12:00; SH Mo-Sa 09:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 20:00-26:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 20:00-02:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 20:00-24:00, Tu 00:00-02:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 20:00-26:00; Tu 20:00-24:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 08:00-16:00; Mo[2] 08:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 08:00-16:00; Mo[-2] 08:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 08:00-16:00; Dec off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-16:00; Dec 12 off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 08:00-16:00; Dec Mo 08:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 08:00-16:00; Jan-Mar Mo 08:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "24/7",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Sa-Su 00:00-24:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:30-20:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 10:00-12:00,12:30-15:00; Tu-Fr 08:00-12:00,12:30-15:00; Sa 08:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Su 08:00-18:00; Apr 10-15 off; Jun 08:00-14:00; Aug off; Dec 25 off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Sa 10:00-20:00; Tu off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Sa 10:00-20:00; Tu 10:00-14:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Tu-Fr 10:00-16:00,Mo 08:00-18:00 open \"limited service\",Tu-Fr 08:00-10:00 open \"limited service\",Tu-Fr 16:00-18:00 open \"limited service\"",
+   "wikiValid": true,
+   "valid": false,
+   "crateRejects": "a rule after a comma with no space"
+  },
+  {
+   "value": "Mo-Fr 08:00-18:00 open \"limited service\",Tu-Fr 10:00-16:00",
+   "wikiValid": true,
+   "valid": false,
+   "crateRejects": "a rule after a comma with no space"
+  },
+  {
+   "value": "Tu-Fr 10:00-16:00 || Mo-Fr 08:00-18:00 open \"limited service\"",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Tu-Fr 10:00-16:00 open \"all services\" || Mo-Fr 08:00-18:00 open \"limited service\"",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "sunrise-sunset",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "(sunrise+02:00)-(sunset-02:00)",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "dawn-dusk",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "dawn-sunrise, sunset-dusk",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Su 10:00+",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Apr-Oct: Fr-Su 10:00-18:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "May Mo[-1] -2 days-Sep Mo[1]: Sa-Su 10:00-18:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "week 01-14 Mo-Su 10:00-17:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "week 01-53/2 Fr 09:00-12:00; week 02-52/2 We 09:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "10:30-19:00; Jan 01-31/2,Feb 01-29/2,Mar 01-31/2,Apr 01-30/2,May 01-31/2,Jun 01-30/2,Jul 01-31/2,Aug 01-31/2,Sep 01-30/2,Oct 01-31/2,Nov 01-30/2,Dec 01-31/2 07:30-13:30; Su 10:00-13:00; Sa off",
+   "wikiValid": true,
+   "valid": false,
+   "crateRejects": "a day range with a step (01-31/2)"
+  },
+  {
+   "value": "Mo-Sa 08:00-13:00,14:00-17:00 || \"by appointment\"",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Su-Tu 11:00-01:00, We-Th 11:00-03:00, Fr 11:00-06:00, Sa 11:00-07:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 11:00-14:00; Tu-Fr 11:00-14:00, 18:00-22:00; Sa 18:00-22:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 11:00-14:00, Tu-Sa 18:00-22:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Th 18:00-01:00, Fr-Sa 18:00-03:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo 18:00-24:00; Tu-Fr 00:00-01:00, 18:00-24:00; Sa 00:00-03:00, 18:00-24:00; Su 00:00-03:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-12:00, We 14:00-18:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-12:00; We 08:00-12:00,14:00-18:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Su,PH 15:00-03:00; easter -2 days off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "easter-7days - Nov 01: Tu-Sa 10:00-12:00,13:30-17:00; easter-7days - Nov 01: Su,PH 11:00-17:00",
+   "wikiValid": true,
+   "valid": false,
+   "crateRejects": "an offset with no spaces (easter-7days)"
+  },
+  {
+   "value": "Dec 11-Dec 17: Su 10:00-17:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 09:00-12:30,13:30-17:00; PH -1 day 09:00-12:30; Sa-Su,PH off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Tu-Sa 09:00-17:00; PH-2days Sa off; PH-1day Sa off; PH off",
+   "wikiValid": true,
+   "valid": false,
+   "crateRejects": "an offset with no spaces (PH-2days)"
+  },
+  {
+   "value": "Jan 20, Feb 20, Mar 20, Apr 20, May 20, Jun 20, Jul 20, Aug 20, Sep 20, Oct 20, Nov 20, Dec 20 09:00-10:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 12:00-14:00 \"winter\"",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Sa open, Mo-Fr 17:00+ closed, Sa 12:00+ closed; Su,PH off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "2026 Dec 01-2026 Dec 23",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "closed; 2026 Dec 01-2026 Dec 31: Mo-Fr 09:00-17:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Fr 08:30-20:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "08:30-20:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 08:00-09:00,14:00-15:00; SH off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Fr 09:00-17:00; PH 10:00-12:00; PH Su off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Dec 25: 08:30-20:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Jun-Aug: Su 10:30-16:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "week 25: Mo 08:30-20:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "week 25 Mo 08:30-20:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo[1,3] 08:00-09:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Su[1]",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Su[-1]",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Dec 25",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo,We,Fr",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "08:30-14:00,16:30-20:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Sa 13:30-15:00,17:00-20:00, Tu-Sa 08:00-12:00; Th 11:00-16:00,17:00-19:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Tu off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Tu-Th off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Aug off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Aug-Sep off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Dec 24-26 off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Dec 25-Jan 06 off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Su[3] 09:00-12:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Aug Th[-1]",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-Su 08:00-23:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "06:00-18:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "07:00-14:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "08:00-16:00 open, 16:00-03:00 open \"public room\"",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "09:00-21:00 \"call us\"",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "10:00-13:30,17:00-20:30",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Apr-Sep:  Mo-Fr 09:00-13:00,14:00-18:00;  Apr-Sep: Sa 10:00-13:00",
+   "wikiValid": true,
+   "valid": false,
+   "crateRejects": "two spaces after the colon"
+  },
+  {
+   "value": "06:00-23:00 open \"Dining in\" || 00:00-24:00 open \"Drive-through\"",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo,We,Th,Fr 12:00-18:00; Sa-Su 12:00-17:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Tu-Th 20:00-03:00 open \"Club and bar\";  Fr-Sa 20:00-04:00 open \"Club and bar\" || Su-Mo 18:00-02:00 open \"bar\" || Tu-Th 18:00-03:00 open \"bar\" || Fr-Sa 18:00-04:00 open \"bar\"",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Su-Th 11:00-03:00, Fr-Sa 11:00-05:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "closed; 2020 Jan 01 - 2025 May 15 Mo-Su,PH 08:00-20:00",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "Mo-We 17:00-01:00, Th,Fr 15:00-01:00; PH 01:00-01:00 off",
+   "wikiValid": true,
+   "valid": true
+  },
+  {
+   "value": "7/8-23",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "0600-1800",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "07;00-2;00pm",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "08.00-16.00, public room till 03.00 a.m",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "09:00-21:00 TEL/072(360)3200",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "10:00 - 13:30 / 17:00 - 20:30",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "April-September;  Mo-Fr 09:00-13:00,  14:00-18:00, Sa 10:00-13:00",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "Dining in: 6am to 11pm;  Drive-through: 24/7",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "MWThF: 1200-1800; SaSu: 1200-1700",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "BAR:  Su-Mo 18:00-02:00;  Tu-Th 18:00-03:00;  Fr-Sa 18:00-04:00;  CLUB:  Tu-Th 20:00-03:00;  Fr-Sa 20:00-04:00",
+   "wikiValid": false,
+   "valid": false
+  },
+  {
+   "value": "Mo-Su,PH 08:00-20:00; 2025 May 15 - closed",
+   "wikiValid": false,
+   "valid": false
+  }
+ ]
+}

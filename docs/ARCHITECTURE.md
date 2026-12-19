@@ -73,6 +73,9 @@ and view are the same, layouts cached per way version (`cachedLayout`), and attr
   field for a tag Lane Studio edits. Lane Studio's own sections build fields with `fieldShell` and `laneField`, which
   make iD's markup. Every field's i button (`fieldReference`) shows `_lanes.info.<topic>` and a wiki link
   (`fieldInfoPages`); a test checks each has both.
+- **Proposed tags**: `offerProposedTags` (`core/proposed.ts`, from boot) wraps iD's taginfo service so the tag editor's
+  key and value suggestions end with the proposed ones in `core/proposed_tags.ts` (written by the Tag coverage script),
+  each drawn as `value · Proposed (status)` with its proposal in the tooltip; taginfo unreachable, they come alone.
 
 ## Tools
 
@@ -119,18 +122,207 @@ WebAssembly and run in a web worker, so the page stays free while it works. Phas
   string. They move to the worker without being copied.
 - **The engine says what an edit touched**: the ways whose nodes or tags changed, so later phases redraw only those.
 
-**The GPU canvas** (`canvas.ts`) sits in iD's map under its SVG and above the imagery. Phase 0 draws the engine's copy
-of every way as a thin line, to check the plumbing (`#engine=lines`):
+**The GPU canvas** (`canvas.ts`) sits in iD's map under its SVG and above the imagery. It shows one layer: phase 0's
+copy of every way as a thin line, to check the plumbing (`#engine=lines`), or the lane layer (step 2d, `#engine=lanes`):
 
 - **Tiles.** The engine files each way under the zoom 14 tile of its first node and sends a tile's lines measured from
   the tile's corner, so 32-bit floats on the GPU stay exact at every zoom. After an edit only the tiles it touched are
   sent again; they move to the page without being copied.
-- **One shader, two APIs.** WebGPU draws `engine/shaders/lines.wgsl`; where WebGPU is missing, WebGL2 draws the same
-  shader, translated to GLSL by naga when the engine is built (`lane_shaders`). Each segment is one instance, widened
-  in the vertex shader and smoothed over a pixel.
+- **One set of shaders, two APIs.** WebGPU draws `engine/shaders/*.wgsl`; where WebGPU is missing, WebGL2 draws the
+  same shaders, translated to GLSL by naga when the engine is built (`lane_shaders`). A line's segment is one instance,
+  widened in the vertex shader and smoothed over a pixel (`lines.wgsl`); areas are triangles with a colour at each
+  corner (`fills.wgsl`), with 4× multisampling. The lane layer's painted lines (`paint.wgsl`) carry their width, marks
+  and gaps in metres and their colour per segment: dashes are measured along the line so they stay put while you zoom,
+  a line thinner than a pixel is drawn a pixel wide and fainter, and dashes too fine to see become a faint whole line.
+- **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
+  as strips of triangles between their edges (coloured by each lane's type, `paint::lane_kind`, with a pattern over restricted, variable and HOV lanes), the lines painted along the edges, and a pick record per lane. Which
+  line an edge gets (centre, lane, continuous, double, bus lane, edge line, or none) comes from the tags in
+  `paint.rs` (step 4a), and how it looks from the region profile's `[paint]`; a region without one gets plain lines. From the 18–19 tier each lane's `turn:lanes` values are added as arrow triangles (`arrow_triangles`), 2 m back from the end it drives to, on top of the lane fills, as long as the profile's `arrow` or `arrow_fast`. The roadside (step 5a, `roadside.rs`: shoulders, cycle lanes and tracks, parking, pavements, kerb paint for parking restrictions, read as today's `roadsideStrips`) is laid out kerb outwards from each section's outer lane edges (`SectionLines.sides`), filled by kind, with its lines from `paint::roadside_strokes` and parking bays from zoom 18. Crossing and `traffic_calming` nodes on a road (step 5b, `crossings.rs`) are drawn across its lanes as laid out, with the profile's `signal_crossing` and `crossing_zigzags`. Signs (step 5c, `signs.rs`) are labels of their own kinds (rings, discs, the national limit's band, no entry's bar, triangles, plates) that `text.ts` draws as shapes: a sign on a road's way beyond the kerb of the traffic it faces, one off the road where it stands (`SignTiles`, from the store's changed nodes); gantries (`man_made=gantry`) are bands in `markings.rs`. Vehicle limits (step 5d, `limits.rs`) are read in metres and tonnes per direction and vehicle (`wayLimits` hands them to the page for the Limits mode and the router), and `crossings::limit_signs` puts a sign where each limited stretch starts. Access (step 5e, `access.rs`) follows Key:access's hierarchy and the wiki's precedence, evaluating conditions at the store's time (`setTime`, now by default); `paint::lane_at` gives each lane its conditional lane values at that time before its look is worked out, and `wayAccess` answers the page. Track, watercourses and platforms (step 5g, `features.rs`, a port of today's `railway.ts` and `water.ts`) are street features drawn as bands with offset strokes (sleepers are a dashed stroke as wide as a sleeper is long); stops, stations, level crossings and railway signals are sign faces (`signs::stop`), and so is a destination_sign relation at its `sign` nodes (step 5h, `signs::destination_face`; a relation's change marks its member nodes, so `SignTiles` reads them again). Points in the street (step 5i: benches, hydrants, bollards, trees, poles, advertising) are sign faces too (`signs::point_face`), from the point rows of `values.rs`'s table with their detail rows' words, drawn where they stand even on a road's way. Walls, fences, hedges and other line features are strokes from the table's line rows (`values::line`, drawn as street features in `markings.rs`); a bridge's name and kind, and what a road's tags say that its lanes don't (`facts.rs`), are a board at its section's middle (`structures::bridge_words`, `facts::road_words`); a railway signal's plate is composed from its `railway:signal:*` keys (`signs::signal_words`), and a track's facts are words at its middle (`features::rail_words`). Bridges, tunnels, covered roads, cuttings, embankments and fords (step 5f, `structures.rs`) are drawn along each section's outer lines (`mesh_structure`). Mapped road areas (step 5f, `markings::area_kind`) are filled under the roads (carriageways, pavements, islands, verges) or painted over them (hatching, bus areas, shoulders, crossings); a road inside a mapped carriageway area is fitted to its outline (`fit::area_hit`, `smoothed`, `fit_into`: the outer lanes on it, measured every 4 m along the whole road so its sections meet), and `RoadShape::outline` gives it back for Trace road area (`wayOutline`). Mapped `road_marking=*` ways and areas (`markings.rs`), and street features mapped as their own ways (paths at their width, parking spaces in the layers of `values.rs`'s table `engine/data/values.yaml`, street parking areas) are filed under their first node's tile and meshed on top of the lanes: their strokes, hatching, chevrons and arrows. Junctions (step 3c) are
+  filed under their first node's tile too: each node's surface as triangles, its stop lines (painted by what each approach stops for, `junctions::control` and `paint::control_strokes`) and connectors as lines;
+  after each batch every junction is worked out again and only the tiles of those that changed are meshed again. One mesh is made for each
+  zoom tier (16–17, 18–19, 20 on), simplified to a quarter of a pixel at the tier's lowest zoom, so zooming within a
+  tier never meshes again; line widths and dashes, in metres, are scaled in the shader. Nothing is drawn below
+  zoom 16, and only tiles in view are drawn.
+- **Labels** (step 4b, `labels.rs`, `text.ts`, `text.wgsl`): each tile's mesh carries its labels (a lane's
+  destinations from zoom 19, a road's number as a shield in the profile's `[shield]` colours from 16) as points with
+  an angle, a priority and their words. Each frame `text.ts` places them on screen by priority so none overlap (the
+  same number shown again only 300 px away), keeps them upright, and makes triangles for a box and each glyph.
+  Glyphs are signed-distance fields made on the main thread with a 2D canvas the first time a character is needed,
+  from the system's sans-serif font (none is downloaded), packed into one 1024² atlas.
+- **Picking** (`gpu.ts`): `LaneStudio.engine.pick(x, y)` finds the lane under a point from the finest tier's
+  triangles, kept on the main thread with each tile.
+- **A tile cache with a budget** (`gpu.ts`, `TileCache`): tiles not drawn lately are let go once the cache passes its
+  budget (300 MB, or `engine_budget` in the address), never those in view or a screen around it, and asked of the
+  engine again when they come back into view. `npm run speed -- --memory` checks it over a long session.
+- **Why** (step 2e, `why.rs`): for any lane, where its count, direction, width, arrows and position came from (the tag
+  read, the region's default, the road joining it, or the fit's guess) and its other lane tags. The worker answers the
+  Why pane (`ui/pane_why.ts`) for the lane under the pointer. Each mesh vertex carries its lane's guess flag, and guess
+  shading tints those lanes amber in the shader. Compare clips iD's SVG left of a divider and the canvas right of it
+  (`canvas.ts`). Lanes › Place (`ui/place_on_map.ts`) draws main's placement handle across the selected road on the
+  map and writes through `ui/placement.ts`, as the Position of the way field does.
+- **Junction regions** (step 3a, `regions.rs`): which junction nodes make one junction, solved from the roads'
+  structure by one set of rules for every junction: widths that overlap, a dual carriageway's cross road, a turn
+  restriction's via way, signals close together, a road tagged `junction=intersection` (proposed), or a small roundabout's ring (the module lists the distances). The
+  rules are tuned on the yardstick's 201 hand-checked labels at once, never per junction. Relations reach the engine
+  with each batch (`applyBatch` in `encode.ts`), so restrictions' via ways are known. The worker solves them afresh
+  when asked (`junctionRegions`); the junction surfaces of step 3c are built on them.
+- **Movements** (step 3b, `movements.rs`): where each lane arriving at a junction goes. Each region's arms are the
+  roads leaving it; an approach reaches the exits that the roads inside lead to (as their one-way tags allow), turning
+  less than 150° and not forbidden by a turn restriction, and that the router can drive to (step 6a: the router over
+  the junction's own roads, so a restriction from a road inside the junction, or an exit closed to cars and buses,
+  bans it there too, and drawing and routing agree). Its lanes are shared over those exits left to right (round a
+  junction that is only a ring, in the order the ring reaches them, the first exit the outermost lane's), so no two
+  cross: by `turn:lanes` where tagged, else the cheapest sharing by weights fitted on the yardstick's tagged UK
+  junctions, marked as a guess. An arrow meant for a junction further on leads to the nearest exit on its side. A
+  `type=connectivity` relation through the junction fixes which lanes reach its to way and into which of its lanes
+  (lane 1 the leftmost, a lane in brackets reached by changing lane), and one it can't follow is a check. Each lane's
+  exit lane is solved here too, once, for drawing and the lane graph alike; where no lane is marked, an exit the guess
+  left out is still reached from the lane nearest it, and a road of one shared lane is an approach and exit of its own
+  (`junctionMovements`).
+- **Junction geometry** (step 3c, `junctions.rs`): for each region, where each road stops (its mouth, past where the
+  other roads' kerbs cross its own and a 4 m corner), a surface round each of the region's nodes joining the mouths
+  of the roads meeting there with rounded corners, a stop line square across each approach's own lanes (broken where per-lane tags free a lane: `junctions::lane_controls`, proposed `stop:lanes`, `give_way:lanes`, `traffic_signals:lanes`; set in the node's Line per lane section, `ui/section_lane_control.ts`), and one
+  connector per lane movement (`junctionGeometry`). A connector follows the roads inside the region (the shortest way
+  they may be driven: round a roundabout's ring, along a link between islands), moved sideways to its lane by a shift
+  that goes gradually from the approach lane's to the exit lane's (round a ring or along a one-way road inside, each
+  lane keeps its place until 10 m before it leaves, so lanes from one approach don't cross), jogs under 1 m straightened, and each corner
+  rounded into the widest arc that fits it, so its heading turns one way at each corner. One that would still fold
+  (cross itself, or hook back within 15 m) is flagged and drawn straight across, never as a loop or a hook. Two from one approach that cross on a two-way road inside the region are first redrawn holding their places along it too, until 10 m before the exit (`hold_apart`); two that still cross (a tight corner can swing one across its neighbour) are parted by redrawing the fewest of them as plain curves, handles a third of the way between their ends (`untangle`). Lanes merging into one end side by side across it. Each road's lanes stop at
+  its junctions' mouths (`junctions::mouths`, worked out for every junction after each batch in `roads.rs`; a road is
+  rebuilt when an edit nearby moves a mouth), so no lane line runs into a junction.
+- **Lane graph** (step 3d, `graph.rs`): every lane of every lane section is a node. Successors run along each road
+  across its way joins (a lane gained forks from its neighbour, a lane lost merges into one, a lane used both ways
+  joins either way), lane changes link neighbours going the same way where `change:lanes` allows, and connectors cross
+  each junction from an approach lane to an exit lane as the movements pair them. Its checks: an arrow that points to
+  no road the lane can take, a lane that leads nowhere at a junction or that nothing leads into, and a connectivity
+  relation the junction can't follow; lanes used both ways, roads inside a junction and ends at a dead end or the edge
+  of the data are left out (`laneGraph`). The worker works them out once edits stop for a second (`checks`, never
+  in an edit's own round trip), and Issues' **Lane graph** rule (`validations/lane_graph.ts`) shows them; iD's
+  validator reruns the rule on the features whose checks changed (`revalidateRule`, added to iD's validator for it).
+  Relations reach the worker with the nodes and ways, so it knows the restrictions and connectivity.
+- **Routes over roads** (step 6a, `route.rs`): an edge-based graph of arcs, each a stretch of a way between two of
+  its nodes the way a mode (`Mode::CAR`, `Mode::BUS`) may drive it, by `highway=*`, the access hierarchy
+  (`access.rs`) and one-way tags (`oneway:<mode>` up the mode's hierarchy, implied on motorways and roundabouts). A
+  route is found by A* from arc to arc, so each step is a turn that `type=restriction` relations can refuse
+  (`no_*`, `only_*`, `no_entry`, `no_exit`; `restriction:<mode>` and `except`; one via node or a chain of via ways,
+  followed along them). Travel time is a tagged limit at 0.8 of itself (a `CC:type` from the profile's
+  `[maxspeed_type]`) or the profile's `[speed]` guess by class, plus turn, signal and sign costs as OSRM's car profile
+  counts them. `route` gives the page a route between two points; `arrowRoutes` gives yardstick checks 16 and 17.
+  Profiles (step 6c): car, motorcycle, van, lorry, lorry with dangerous goods, bus, bicycle and foot, each with a
+  size checked against every limit (`limits.rs`), the profile's `[access_default]` where a road has no access tag,
+  barriers at nodes (`barrier_passes`), `hazmat`, `motorroad`, walking a bicycle on `dismount`, contraflow cycle lanes,
+  and on foot no one-way roads or turn restrictions; advice (`hgv=discouraged`) only slows a road. Time (step 6d):
+  a graph is built for one moment (`Graph::build_at`, the departure; the junction checks and banned exits use none, so
+  no condition with a time holds there). Access conditionals come from `access.rs`; `at_time` gives `oneway`,
+  `maxspeed` and the size limits their `:conditional` values then, and `restrictions` reads
+  `restriction(:<mode>):conditional`.
+- **Lanes along a route** (step 6b, `lane_route.rs`): the road route's lanes in the lane graph (each lane's piece of
+  its way is in `LaneGraph::spans`), less those the mode may not use by `:lanes` access. Working back from the
+  destination, each gets its cost of carrying on: along and through connectors free, a lane that ends a second, and a
+  lane change (only where the graph links neighbours, so never across a solid line) a couple of seconds plus more the
+  shorter the room before the next junction, and none in its last 10 m. The cheapest lanes at each piece are the
+  lanes to use (`LaneRoute::to_use`); `route` hands the page the lanes driven.
+- **Guidance** (step 6e, `guidance.rs`): a step at each junction where the route turns, changes road, or not every
+  lane leads on (a junction region of several nodes is one step): the turn named by its angle, the road turned onto,
+  where it leads (a `type=destination_sign` relation, else the exit's `destination`, else the lanes'
+  `destination:lanes`), the approach's lanes with their arrows, which lead on and which to use, and every other way
+  out the route couldn't take with the relation, barrier or tag that refuses it (`passable` names the tag). The page
+  asks with the worker's `route` request (`laneEngineRoute`; the engine keeps the regions and lane graph it read
+  until the next batch, roads update or time); Route from A to B (`ui/route_ab.ts`) in the Routing
+  panel draws the route over the map and lists the steps.
+- **Connecting lanes** (step 3e, `connect.rs`): what dropping one lane onto another at a junction writes, worked out
+  on the model before anything is written (`connectPlan`, asked through `laneEngineConnectPlan` in `bridge.ts`). The
+  lane gains the turn's arrow when the arrows then lead it there (every lane given arrows where none had any, tried on
+  the model first); otherwise a `type=connectivity` relation from the approach's way, through the junction's node or
+  the ways inside it, to the exit's way, listing every lane into that exit, or the change to the relation there is. A
+  U-turn, a banned turn or an exit the roads don't lead to is refused, with why. `actions/connect_on_model.ts` writes
+  the answer as one iD action, splitting a way that runs on through the junction, so one undo takes it back.
+- **Section roundabout** (step 3e, `actions/section_roundabout.ts`): splits a roundabout's ring (one closed way or
+  several) where its arms join, or at its exits only, in one iD action. Each section keeps the ring's tags. Relations
+  through it are kept right: a route gets the sections it travels, in travel order, found from its members either
+  side of the ring (every section, flagged, when that can't be told); a `from`, `via` or `to` on the ring (turn
+  restrictions, connectivity, destination signs) becomes the section at the via, or the sections between; other
+  relations get every section. `sectionRoundaboutPlan` works it all out first, without changing anything, to show.
+  The Roundabout section shows it (`renderSectioning` in `ui/section_road.ts`). On a sectioned ring `renderSections`
+  steps through the sections, copies the previous one's lanes (`actionSameAsPreviousSection`) and joins runs whose
+  tags and relations match (`joinableSections`, `actionJoinSections` with iD's `actionJoin`).
+- **Connect on the map** (step 3e, `ui/connect_on_map.ts`): the engine's `junctionAt` gives the selected node's
+  junction: each lane's end at the region's edge (`Geometry::lane_ends` in `junctions.rs`), its connectors, and the
+  exits each approach can't reach with why (`connect::refusal`). An SVG overlay draws nodes, rings and connectors; a
+  drop asks `connectPlan` and a Delete asks `disconnectPlan` (`connect::unplan`: the turn's arrow off the lane, or the
+  connectivity relation without that lane), both written by `actionConnectPlan`. The node's **Lane connections**
+  section (`ui/section_junction.ts`) lists them and resets the junction's connectivity relations. Its sub tools:
+  Turn restrictions and Via ways draw each road's turns (`junctionTurns`, from `junctionAt`'s `refused` and
+  `restrictions`) and ask `restrictPlan` (`connect::restrict`: delete the `no_*` or `only_*` restriction there is,
+  else a new `no_*` one named by `connect::ban_for`, via the node or the ways inside), written by `actionConnectPlan`
+  too; No U-turns and Remove all are built from those. Roads are named by way, junction node and next node out, so the
+  two halves of a way running on through the junction are told apart.
+- **Corridor editing** (step 3f, `ui/section_corridor.ts`): the engine's `roadOf` gives the ways of the roads (junction
+  to junction, as `roads.rs` chains them) a way is on, each with whether it runs against it. **Along the road** selects
+  them, or sets the selected way's lanes on them all as one undo (`actionLanesAlongRoad` in `actions/copy_lanes.ts`,
+  the same lane tags **Copy lanes to the next road** copies).
+- **Paint and Width on the model** (step 3f, `ui/width_on_map.ts`): Paint listens for clicks on the map before iD's
+  SVG does and paints the lane the lane layer picks there (`actions/paint_lane.ts`, shared with the SVG lanes). Width
+  asks the engine's `wayEdges` (the way's lane edges half way along it as drawn, the fit's move included) and draws a
+  handle on each; the SVG lanes' own width drag stands down. A kerb keeps the other kerb in place and snaps to mapped
+  kerbs crossing the rail; `actionWidthOnModel` writes `width:lanes`, and `placement` (`placementAfterDrag`) only where
+  the way line then sits on another lane edge or middle, judged without the fit's move on a way with no placement.
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.
+
+**Tags in** (phase 2, `engine/crates/lane_engine/src/tags/`) is the first of the engine's stages: it reads a way's tags
+by the wiki's rules, once, for everything after it.
+
+- **Keys by a grammar** (`keys.rs`): a key splits at its colons into the base key, side, direction, transport mode
+  (Key:access's list), `lanes` and suffixes (`conditional`, `start`, `end`, `reason`); parts it doesn't know are kept.
+- **Values by the wiki's rules** (`lists.rs`): `|` splits lanes, then `;` a list, never inside brackets; `;;` is a
+  semicolon in a value. Lists keep the mapper's order, which is never changed.
+- **The lane model** (`lanes.rs`) is `model/parse.ts` in Rust, giving the same answers: the tests compare the two on
+  hand-made cases, osm2lanes' test cases and every road in the yardstick's data
+  ([Code map](develop/Code-Map.md#the-engine-engine-the-rework)).
+- **Units** (`units.rs`): every key the wiki gives units for reads as a number in its default unit (metres, km/h,
+  tonnes, minutes…), from `14'6"`, `10 st` or `30 mph`; words such as `below_default` stay words. Spellings the wiki
+  doesn't list (`4,4`, `30mph`, `kph`) are read and reported, and the formatter writes them as the wiki does.
+- **Conditions** (`conditional.rs`): `*:conditional` values split into rules and conditions by kind (time, vehicle
+  property, purpose, user, weather), the wiki's mistakes reported, and written back with brackets round every
+  condition and `AND` in capitals, never reordered.
+- **Opening hours** (`hours.rs`): checked, with the first error's place, and evaluated (open now, next change) by the
+  opening-hours crates, with the public holidays the caller gives: the crates' database of every country's holidays
+  is left out to keep the download small.
+- **Region profiles** (`profile.rs`, data in `engine/data/profiles/`): the UK's lane widths, the same as today's, and
+  its paint (step 4a): the lines between lanes from the Traffic Signs Manual, chapter 5, cited in `gb.toml`. Files are
+  layered (step 4c): each names the file it `extends` and the `countries` it covers, and is read key by key over its
+  family's and the world default's (`world.toml`), so it holds only what differs. Each batch gives every way's country
+  (`wayCountries`, from country-coder through `lanePlace` in `core/drive_side.ts`), and the store keeps the way's
+  profile (`Store::profile`): roads, junctions, markings and labels each read their own way's. `regionRules` gives a
+  country's profile as read, with its `[source]` lines and `[sign]` table (`code = "name | tags | unit"`), for the
+  Why pane's Region rules section (`uiSectionWhyRegion`, asked of the worker as `rules` for the country at the map's
+  centre). Profiles so far: `gb.toml` and `ie.toml` (Ireland's
+  Traffic Signs Manual, chapter 7; a one-line yield line, `give_way_lines = 1`, and yellow edge lines, `edge_colour`),
+  and `at.toml`, `de.toml`, `es.toml`, `fr.toml` and `it.toml` over the `europe.toml` family (keeps right; covers no country itself).
+
+**Network and roads** (phase 2) come next, rebuilt after each batch for the roads it changed:
+
+- **Roads from junction node to junction node** (`network.rs`): lane roads (`core/roads.ts`'s list) are chained
+  through every node where only two road ends meet, whatever their tags, so a change of lanes along a road is a lane
+  section of one road (step 2c), not a join. A road keeps its id while its ways are unchanged.
+- **A reference line per road** (`reference.rs`, `roads.rs`): the road's nodes in metres, each corner rounded by an
+  arc of half the road's width (its `width` tag, or its lanes times the profile's lane width), drawn as chords turning
+  at most 2°. Corners too close for their arcs are merged, as long as the line stays within half the road's width of
+  every node; where it wouldn't, their arcs are made tighter instead. Where a road turns back on itself (over 120°,
+  as carriageways joined at a tip do) the corner is kept.
+- **Each way's lanes** (`layout.rs`): main's lane layout (lanes, widths, `placement` and its shift), read by the same
+  rules as `laneLayout`; a test holds the two the same on every yardstick road. Which side a way drives on comes with
+  each batch (the bridge asks the country coder at the way's middle node).
+- **The fit** (`fit.rs`): a road's ways are its lane sections. A section whose `placement` fixes it stays put; the
+  rest move across the road by a least-squares fit of their lane edges to their neighbours' at each join (lanes
+  that carry on are matched by count, turn arrows or placement; a lane gained mostly opens on the side its arrow
+  turns to). Where edges still differ at a join, the section that is free, shorter or gaining lanes eases into the
+  other over up to 30 m, as an S. Lanes stop short of junction nodes at the junction's mouth (step 3c), keeping at
+  least half of the section. **Suggest placement** (step 3f, `layout::suggest_placement`, `placementSuggestions`): a
+  whole way with no placement that the fit moved off the middle gets the `placement` tag (within 0.3 m) that puts its
+  line there, sent with the lane graph's checks and shown in Issues with a fix; never written by itself.
 
 `LaneStudio.engine.stats()` gives the counts and timings: an edit reaches the engine and comes back in under 1 ms
 (phase 0's gate: under 10 ms), and is on screen in a few milliseconds. The speed harness (`npm run speed`) times a
@@ -143,6 +335,8 @@ Files: [Code map](develop/Code-Map.md#the-engine-engine-the-rework).
 engine built). The engine's Rust has its own tests (`npm run test:engine`). Geometry and routing tests build small
 graphs in code or load fixtures from real data (`test/spec/lanes/fixtures/`). The rework's yardstick
 (`npm run yardstick`) scores the drawing of about 500 real junctions by ten checks: [Yardstick](develop/Yardstick.md).
+`test/yardstick/engine.ts` turns the engine's lanes into the yardstick's drawing, so `engine/fit.ts` holds checks 1
+and 2 and the placement check (lanes within 0.1 m of where `placement` puts them) on the engine as well.
 
 ## Developer pages
 

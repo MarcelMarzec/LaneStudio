@@ -1,7 +1,7 @@
 # Tags: Restrictions
 
 The wiki's keys and tags in its group "restrictions", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-428 keys and tags: 118 rendered, 41 could be, 269 cannot be.
+428 keys and tags: 163 rendered, 5 could be, 260 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`autonomy=mixed`](https://wiki.openstreetmap.org/wiki/Tag:autonomy=mixed) | — | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`axle_load=*`](https://wiki.openstreetmap.org/wiki/Key:axle_load) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`baby=no`](https://wiki.openstreetmap.org/wiki/Tag:baby=no) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`barrier:personnel=*`](https://wiki.openstreetmap.org/wiki/Key:barrier:personnel) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier:personnel=*`](https://wiki.openstreetmap.org/wiki/Key:barrier:personnel) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`bdouble=*`](https://wiki.openstreetmap.org/wiki/Key:bdouble) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`bicycle=*`](https://wiki.openstreetmap.org/wiki/Key:bicycle) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bicycle=customers`](https://wiki.openstreetmap.org/wiki/Tag:bicycle=customers) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
@@ -67,8 +67,8 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`bus=school`](https://wiki.openstreetmap.org/wiki/Tag:bus=school) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`bus=yes`](https://wiki.openstreetmap.org/wiki/Tag:bus=yes) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bus:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:bus:lanes) | de facto | ✅ Rendered | [Lanes](../guide/Lanes.md) |
-| [`bus:lanes:backward=*`](https://wiki.openstreetmap.org/wiki/Key:bus:lanes:backward) | in use | 🟡 Could be rendered | Read per lane in the Lanes section, not drawn |
-| [`bus:lanes:forward=*`](https://wiki.openstreetmap.org/wiki/Key:bus:lanes:forward) | in use | 🟡 Could be rendered | Read per lane in the Lanes section, not drawn |
+| [`bus:lanes:backward=*`](https://wiki.openstreetmap.org/wiki/Key:bus:lanes:backward) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| [`bus:lanes:forward=*`](https://wiki.openstreetmap.org/wiki/Key:bus:lanes:forward) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | [`camping=*`](https://wiki.openstreetmap.org/wiki/Key:camping) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`canoe=*`](https://wiki.openstreetmap.org/wiki/Key:canoe) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`canoe=designated`](https://wiki.openstreetmap.org/wiki/Tag:canoe=designated) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
@@ -85,14 +85,14 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`carpool=*`](https://wiki.openstreetmap.org/wiki/Key:carpool) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`carriage=*`](https://wiki.openstreetmap.org/wiki/Key:carriage) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`CEMT=*`](https://wiki.openstreetmap.org/wiki/Key:CEMT) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`change=*`](https://wiki.openstreetmap.org/wiki/Key:change) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`change=*`](https://wiki.openstreetmap.org/wiki/Key:change) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | [`coach=*`](https://wiki.openstreetmap.org/wiki/Key:coach) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`corners=*`](https://wiki.openstreetmap.org/wiki/Key:corners) | approved | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`cruising=*`](https://wiki.openstreetmap.org/wiki/Key:cruising) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`customers=*`](https://wiki.openstreetmap.org/wiki/Key:customers) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`cycle_rickshaw=*`](https://wiki.openstreetmap.org/wiki/Key:cycle_rickshaw) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`deflection=*`](https://wiki.openstreetmap.org/wiki/Key:deflection) | approved | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`designation=shared_path`](https://wiki.openstreetmap.org/wiki/Tag:designation=shared_path) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`designation=shared_path`](https://wiki.openstreetmap.org/wiki/Tag:designation=shared_path) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`disabled=*`](https://wiki.openstreetmap.org/wiki/Key:disabled) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`dog=*`](https://wiki.openstreetmap.org/wiki/Key:dog) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`dog=designated`](https://wiki.openstreetmap.org/wiki/Tag:dog=designated) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -176,14 +176,14 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`maxdraft=*`](https://wiki.openstreetmap.org/wiki/Key:maxdraft) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxdraught=*`](https://wiki.openstreetmap.org/wiki/Key:maxdraught) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxheight=*`](https://wiki.openstreetmap.org/wiki/Key:maxheight) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Routing](../guide/Routing.md) |
-| [`maxheight=default`](https://wiki.openstreetmap.org/wiki/Tag:maxheight=default) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`maxheight=default`](https://wiki.openstreetmap.org/wiki/Tag:maxheight=default) | in use | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Routing](../guide/Routing.md) |
 | [`maxheight:legal=*`](https://wiki.openstreetmap.org/wiki/Key:maxheight:legal) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxheight:physical=*`](https://wiki.openstreetmap.org/wiki/Key:maxheight:physical) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`maxheight:signed=*`](https://wiki.openstreetmap.org/wiki/Key:maxheight:signed) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maximum_height_requirement=*`](https://wiki.openstreetmap.org/wiki/Key:maximum_height_requirement) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxlength=*`](https://wiki.openstreetmap.org/wiki/Key:maxlength) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxspeed=*`](https://wiki.openstreetmap.org/wiki/Key:maxspeed) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
-| [`maxspeed=implicit`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed=implicit) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`maxspeed=implicit`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed=implicit) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`maxspeed=none`](https://wiki.openstreetmap.org/wiki/Tag:maxspeed=none) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`maxspeed:advisory=*`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:advisory) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`maxspeed:backward=*`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:backward) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
@@ -230,7 +230,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`maxweight:signed=*`](https://wiki.openstreetmap.org/wiki/Key:maxweight:signed) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxweight:signed=no`](https://wiki.openstreetmap.org/wiki/Tag:maxweight:signed=no) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxweightrating=*`](https://wiki.openstreetmap.org/wiki/Key:maxweightrating) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`maxweightrating:hgv=*`](https://wiki.openstreetmap.org/wiki/Key:maxweightrating:hgv) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`maxweightrating:hgv=*`](https://wiki.openstreetmap.org/wiki/Key:maxweightrating:hgv) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`maxwidth=*`](https://wiki.openstreetmap.org/wiki/Key:maxwidth) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxwidth:physical=*`](https://wiki.openstreetmap.org/wiki/Key:maxwidth:physical) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`microcar=*`](https://wiki.openstreetmap.org/wiki/Key:microcar) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
@@ -276,7 +276,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`nudism:conditional=*`](https://wiki.openstreetmap.org/wiki/Key:nudism:conditional) | — | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`ohv=*`](https://wiki.openstreetmap.org/wiki/Key:ohv) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`oneway=*`](https://wiki.openstreetmap.org/wiki/Key:oneway) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
-| [`oneway=-1`](https://wiki.openstreetmap.org/wiki/Tag:oneway=-1) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`oneway=-1`](https://wiki.openstreetmap.org/wiki/Tag:oneway=-1) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway=alternating`](https://wiki.openstreetmap.org/wiki/Tag:oneway=alternating) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway=false`](https://wiki.openstreetmap.org/wiki/Tag:oneway=false) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`oneway=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway=no) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
@@ -284,20 +284,20 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`oneway=true`](https://wiki.openstreetmap.org/wiki/Tag:oneway=true) | — | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway=yes`](https://wiki.openstreetmap.org/wiki/Tag:oneway=yes) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway:bicycle=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:bicycle) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
-| [`oneway:bicycle=-1`](https://wiki.openstreetmap.org/wiki/Tag:oneway:bicycle=-1) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`oneway:bicycle=-1`](https://wiki.openstreetmap.org/wiki/Tag:oneway:bicycle=-1) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway:bicycle=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway:bicycle=no) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway:bicycle=yes`](https://wiki.openstreetmap.org/wiki/Tag:oneway:bicycle=yes) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
-| [`oneway:boat=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:boat) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`oneway:boat=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:boat) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway:bus=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:bus) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway:bus=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway:bus=no) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
-| [`oneway:foot=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:foot) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`oneway:mofa=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:mofa) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`oneway:moped=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway:moped=no) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`oneway:motorcycle=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:motorcycle) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`oneway:motorcycle=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway:motorcycle=no) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`oneway:foot=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:foot) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`oneway:mofa=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:mofa) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`oneway:moped=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway:moped=no) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`oneway:motorcycle=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:motorcycle) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`oneway:motorcycle=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway:motorcycle=no) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway:psv=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:psv) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway:psv=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway:psv=no) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
-| [`oneway:taxi=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:taxi) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`oneway:taxi=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:taxi) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`open=*`](https://wiki.openstreetmap.org/wiki/Key:open) | approved | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`opening=*`](https://wiki.openstreetmap.org/wiki/Key:opening) | approved | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`orv=*`](https://wiki.openstreetmap.org/wiki/Key:orv) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
@@ -314,21 +314,21 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`portage=unknown`](https://wiki.openstreetmap.org/wiki/Tag:portage=unknown) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`portage=yes`](https://wiki.openstreetmap.org/wiki/Tag:portage=yes) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`practicability=*`](https://wiki.openstreetmap.org/wiki/Key:practicability) | — | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`private=*`](https://wiki.openstreetmap.org/wiki/Key:private) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`private=employees`](https://wiki.openstreetmap.org/wiki/Tag:private=employees) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`private=*`](https://wiki.openstreetmap.org/wiki/Key:private) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`private=employees`](https://wiki.openstreetmap.org/wiki/Tag:private=employees) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`private=exceptional_permit`](https://wiki.openstreetmap.org/wiki/Tag:private=exceptional_permit) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`private=government`](https://wiki.openstreetmap.org/wiki/Tag:private=government) | — | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`private=members`](https://wiki.openstreetmap.org/wiki/Tag:private=members) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`private=military`](https://wiki.openstreetmap.org/wiki/Tag:private=military) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`private=residents`](https://wiki.openstreetmap.org/wiki/Tag:private=residents) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`private=students`](https://wiki.openstreetmap.org/wiki/Tag:private=students) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`private=military`](https://wiki.openstreetmap.org/wiki/Tag:private=military) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`private=residents`](https://wiki.openstreetmap.org/wiki/Tag:private=residents) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`private=students`](https://wiki.openstreetmap.org/wiki/Tag:private=students) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`psv=*`](https://wiki.openstreetmap.org/wiki/Key:psv) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`psv=designated`](https://wiki.openstreetmap.org/wiki/Tag:psv=designated) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`psv=no`](https://wiki.openstreetmap.org/wiki/Tag:psv=no) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`psv=yes`](https://wiki.openstreetmap.org/wiki/Tag:psv=yes) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`psv:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:psv:lanes) | de facto | ✅ Rendered | [Lanes](../guide/Lanes.md) |
-| [`psv:lanes:backward=*`](https://wiki.openstreetmap.org/wiki/Key:psv:lanes:backward) | in use | 🟡 Could be rendered | Read per lane in the Lanes section, not drawn |
-| [`psv:lanes:forward=*`](https://wiki.openstreetmap.org/wiki/Key:psv:lanes:forward) | in use | 🟡 Could be rendered | Read per lane in the Lanes section, not drawn |
+| [`psv:lanes:backward=*`](https://wiki.openstreetmap.org/wiki/Key:psv:lanes:backward) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| [`psv:lanes:forward=*`](https://wiki.openstreetmap.org/wiki/Key:psv:lanes:forward) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | [`pyörä_väistää_aina_autoa=*`](https://wiki.openstreetmap.org/wiki/Key:py%C3%B6r%C3%A4_v%C3%A4ist%C3%A4%C3%A4_aina_autoa) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`red_turn:left:bicycle=*`](https://wiki.openstreetmap.org/wiki/Key:red_turn:left:bicycle) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`red_turn:right=*`](https://wiki.openstreetmap.org/wiki/Key:red_turn:right) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
@@ -354,7 +354,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`scooter=*`](https://wiki.openstreetmap.org/wiki/Key:scooter) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`scuba_diving=*`](https://wiki.openstreetmap.org/wiki/Key:scuba_diving) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`sea_kayak=*`](https://wiki.openstreetmap.org/wiki/Key:sea_kayak) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`service=emergency_access`](https://wiki.openstreetmap.org/wiki/Tag:service=emergency_access) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`service=emergency_access`](https://wiki.openstreetmap.org/wiki/Tag:service=emergency_access) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`ship=*`](https://wiki.openstreetmap.org/wiki/Key:ship) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`signalisation=*`](https://wiki.openstreetmap.org/wiki/Key:signalisation) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`ski=*`](https://wiki.openstreetmap.org/wiki/Key:ski) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
@@ -371,28 +371,28 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`swimming=*`](https://wiki.openstreetmap.org/wiki/Key:swimming) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`tank=*`](https://wiki.openstreetmap.org/wiki/Key:tank) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`taxi=*`](https://wiki.openstreetmap.org/wiki/Key:taxi) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
-| [`toll:designated=yes`](https://wiki.openstreetmap.org/wiki/Tag:toll:designated=yes) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`toll:hov=*`](https://wiki.openstreetmap.org/wiki/Key:toll:hov) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`toll:designated=yes`](https://wiki.openstreetmap.org/wiki/Tag:toll:designated=yes) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`toll:hov=*`](https://wiki.openstreetmap.org/wiki/Key:toll:hov) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`tourist_bus=*`](https://wiki.openstreetmap.org/wiki/Key:tourist_bus) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`traffic_sign=AT:52.1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=AT:52.1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=AT:52.17a-a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=AT:52.17a-a) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=AT:FKV_1.9`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=AT:FKV_1.9) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=city_limit`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=city_limit) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=FR:C115`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=FR:C115) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=NL:A01-30-ZB`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:A01-30-ZB) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=NL:A1-30-ZB`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:A1-30-ZB) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=NL:C15`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:C15) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=NL:G11`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:G11) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=NL:G12a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:G12a) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=NL:G13`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:G13) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=NL:G7`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:G7) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=NL:L51`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:L51) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=PL:A-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=PL:A-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=PL:A-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=PL:A-2) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=PL:D-42`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=PL:D-42) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=PL:D-43`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=PL:D-43) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=speedometer_test`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=speedometer_test) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:MD:M1-5`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:MD:M1-5) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`traffic_sign=AT:52.1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=AT:52.1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=AT:52.17a-a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=AT:52.17a-a) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=AT:FKV_1.9`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=AT:FKV_1.9) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=city_limit`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=city_limit) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=FR:C115`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=FR:C115) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=NL:A01-30-ZB`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:A01-30-ZB) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=NL:A1-30-ZB`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:A1-30-ZB) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=NL:C15`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:C15) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=NL:G11`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:G11) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=NL:G12a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:G12a) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=NL:G13`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:G13) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=NL:G7`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:G7) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=NL:L51`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=NL:L51) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=PL:A-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=PL:A-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=PL:A-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=PL:A-2) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=PL:D-42`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=PL:D-42) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=PL:D-43`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=PL:D-43) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=speedometer_test`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=speedometer_test) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:MD:M1-5`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:MD:M1-5) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_sign=variable_message`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=variable_message) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`trailer=*`](https://wiki.openstreetmap.org/wiki/Key:trailer) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`trailer:rental=*`](https://wiki.openstreetmap.org/wiki/Key:trailer:rental) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |

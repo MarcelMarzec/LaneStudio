@@ -2,27 +2,39 @@
  * The engine's canvas: one canvas under iD's SVG drawing and above the imagery, drawn by the GPU (WebGPU, or WebGL2
  * where WebGPU is missing) from iD's projection whenever the map moves.
  *
- * Phase 0 of the rework draws the engine's copy of every way as a thin line, to check the plumbing: turn it on with
- * `engine=lines` in the address (`engine_gpu=webgl2` or `webgpu` to pick one) or `LaneStudio.engine.lines(true)`,
- * and compare it with iD's wireframe (W), whose lines should run down the middle of the engine's.
+ * It shows one layer at a time:
+ * - `lines` (phase 0): the engine's copy of every way as a thin line, to check the plumbing; compare it with iD's
+ *   wireframe (W), whose lines should run down the middle of the engine's.
+ * - `lanes` (step 2d): the lane layer, each road's lanes as the engine lays them, by zoom tier, from zoom 16.
+ * Turn one on with `engine=lines` or `engine=lanes` in the address (`engine_gpu=webgl2` or `webgpu` to pick a GPU),
+ * or `LaneStudio.engine.lines(true)` / `LaneStudio.engine.lanes(true)`. `LaneStudio.engine.pick(x, y)` names the lane
+ * under a point of the map.
  */
 import type { coreContext } from '../../core/context';
+import { t } from '../../core/localizer';
 import { utilStringQs } from '../../util';
 import { laneEngineConnection, type EngineTilesReply } from './bridge';
-import type { GpuBackend, LineRenderer, LineStyle } from './gpu';
+import { DEFAULT_BUDGET_BYTES, type GpuBackend, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
+import type { EngineLayer } from './protocol';
 import { webGl2Lines } from './webgl2';
 import { webGpuLines } from './webgpu';
 
 export interface LaneEngineCanvasStats {
-    /** the canvas is shown */
+    /** the canvas is shown, and the layer it shows */
     on: boolean;
+    layer: EngineLayer | null;
     backend: GpuBackend | null;
-    /** the tiles and segments the GPU holds */
+    /** the tiles, segments and triangles the GPU holds, and the bytes they take (the cache's budget limits them) */
     tiles: number;
     segments: number;
-    /** the tiles and segments in view in the last frame */
+    triangles: number;
+    bytes: number;
+    /** tiles the cache let go and asked the engine for again, as they came back into view */
+    refetched: number;
+    /** the tiles, segments and triangles in view in the last frame */
     drawnTiles: number;
     drawnSegments: number;
+    drawnTriangles: number;
     frames: number;
     /** milliseconds the main thread spent on the last and slowest frames */
     lastFrameMs: number | null;
@@ -40,8 +52,9 @@ const STYLE: LineStyle = { width: 3, color: [0.85, 0.1, 0.8, 1] };
 const NAMESPACE = 'lane-engine-canvas';
 
 const fresh = (): LaneEngineCanvasStats => ({
-    on: false, backend: null, tiles: 0, segments: 0, drawnTiles: 0, drawnSegments: 0, frames: 0, lastFrameMs: null,
-    slowestFrameMs: null, meshMs: null, lastEditToFrameMs: null, error: null
+    on: false, layer: null, backend: null, tiles: 0, segments: 0, triangles: 0, bytes: 0, refetched: 0, drawnTiles: 0,
+    drawnSegments: 0, drawnTriangles: 0, frames: 0, lastFrameMs: null, slowestFrameMs: null, meshMs: null,
+    lastEditToFrameMs: null, error: null
 });
 
 let stats = fresh();
@@ -50,9 +63,12 @@ let canvas: HTMLCanvasElement | null = null;
 let renderer: LineRenderer | null = null;
 // each turn on or off is a new generation, so a renderer that finishes starting after being turned off is dropped
 let generation = 0;
-// segments per tile the GPU holds
-const held = new Map<number, number>();
 let scheduled = false;
+// guess shading: guessed lanes drawn in amber
+let shade = false;
+// Compare: where the divider is, as a share of the map's width (today's drawing left of it, the engine's right)
+let compareAt: number | null = null;
+let divider: HTMLDivElement | null = null;
 let editSentAt: number | undefined;
 
 /** The canvas's counts and timings */
@@ -64,6 +80,13 @@ function stretch(element: HTMLElement): [number, number, number] {
     const translate = /translate(?:3d)?\(\s*([-+\d.e]+)px,\s*([-+\d.e]+)px/.exec(style);
     const scale = /scale\(\s*([-+\d.e]+)/.exec(style);
     return [translate ? Number(translate[1]) : 0, translate ? Number(translate[2]) : 0, scale ? Number(scale[1]) : 1];
+}
+
+/** what the map shows now: iD's projection and the map's size */
+function viewOf(context: coreContext) {
+    const t = context.projection.transform();
+    const [width, height] = context.map().dimensions();
+    return { k: t.k, x: t.x, y: t.y, width, height, pixelRatio: window.devicePixelRatio || 1 };
 }
 
 function frame() {
@@ -89,13 +112,18 @@ function frame() {
     const [x, y, scale] = stretch(surface);
     canvas.style.transform = x || y || scale !== 1 ? `translate3d(${-x / scale}px, ${-y / scale}px, 0) scale(${1 / scale})` : '';
 
-    const t = context.projection.transform();
+    applyCompare(context, width);
     const start = performance.now();
-    const drawn = renderer.draw({ k: t.k, x: t.x, y: t.y, width, height, pixelRatio }, STYLE);
+    const drawn = renderer.draw(viewOf(context), { ...STYLE, shade });
     const ms = performance.now() - start;
-    Object.assign(stats, {
-        drawnTiles: drawn.tiles, drawnSegments: drawn.segments, frames: stats.frames + 1, lastFrameMs: ms,
-        slowestFrameMs: Math.max(stats.slowestFrameMs ?? 0, ms)
+    // tiles the cache let go and the view needs again
+    if (drawn.wanted.length) {
+        laneEngineConnection()?.send({ kind: 'tiles', keys: drawn.wanted });
+        stats.refetched += drawn.wanted.length;
+    }
+    Object.assign(stats, renderer.held(), {
+        drawnTiles: drawn.tiles, drawnSegments: drawn.segments, drawnTriangles: drawn.triangles, frames: stats.frames + 1,
+        lastFrameMs: ms, slowestFrameMs: Math.max(stats.slowestFrameMs ?? 0, ms)
     });
     if (editSentAt !== undefined) {
         stats.lastEditToFrameMs = performance.now() - editSentAt;
@@ -115,14 +143,8 @@ function schedule() {
 
 function receive(reply: EngineTilesReply, sentAt: number | undefined) {
     if (!renderer) return;
-    for (const tile of reply.tiles) {
-        renderer.setTile(tile);
-        if (tile.segments.length) held.set(tile.key, tile.segments.length / 4);
-        else held.delete(tile.key);
-    }
-    let segments = 0;
-    for (const count of held.values()) segments += count;
-    Object.assign(stats, { tiles: held.size, segments, meshMs: reply.meshMs });
+    for (const tile of reply.tiles) renderer.setTile(tile);
+    Object.assign(stats, renderer.held(), { meshMs: reply.meshMs });
     if (sentAt !== undefined) editSentAt = sentAt;
     schedule();
 }
@@ -130,23 +152,29 @@ function receive(reply: EngineTilesReply, sentAt: number | undefined) {
 function stop() {
     const link = laneEngineConnection();
     if (stats.on && link) {
-        link.send({ kind: 'lines', on: false });
+        link.send({ kind: 'layer', layer: null });
         link.onTiles = null;
     }
     contextRef?.map().on(`move.${NAMESPACE}`, null).on(`drawn.${NAMESPACE}`, null);
+    if (compareAt !== null && contextRef) {
+        compareAt = null;
+        divider?.remove();
+        divider = null;
+        applyCompare(contextRef, 0);
+    }
     renderer?.destroy();
     canvas?.remove();
     renderer = null;
     canvas = null;
-    held.clear();
     stats = fresh();
 }
 
 /**
- * Shows or hides the engine's lines. `prefer` picks WebGPU or WebGL2 rather than the best the browser has. Resolves
- * with the canvas's stats once it is drawing (or has failed to start).
+ * Shows a layer on the canvas, or (with null) hides it. `prefer` picks WebGPU or WebGL2 rather than the best the
+ * browser has. Resolves with the canvas's stats once it is drawing (or has failed to start).
  */
-export async function laneEngineLines(on: boolean, prefer?: GpuBackend): Promise<LaneEngineCanvasStats> {
+export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBackend): Promise<LaneEngineCanvasStats> {
+    const on = layer !== null;
     const mine = ++generation;
     stop();
     const context = contextRef;
@@ -162,8 +190,9 @@ export async function laneEngineLines(on: boolean, prefer?: GpuBackend): Promise
     Object.assign(element.style, { position: 'absolute', left: '0', top: '0', zIndex: '3', pointerEvents: 'none', transformOrigin: '0 0' });
     let made: LineRenderer | null = null;
     try {
-        if (prefer !== 'webgl2') made = await webGpuLines(element).catch(() => null);
-        if (!made && prefer !== 'webgpu') made = webGl2Lines(element);
+        const budget = budgetBytes();
+        if (prefer !== 'webgl2') made = await webGpuLines(element, budget).catch(() => null);
+        if (!made && prefer !== 'webgpu') made = webGl2Lines(element, budget);
     } catch (error) {
         stats.error = `the GPU did not start: ${error}`;
     }
@@ -179,20 +208,125 @@ export async function laneEngineLines(on: boolean, prefer?: GpuBackend): Promise
 
     canvas = element;
     renderer = made;
-    Object.assign(stats, { on: true, backend: made.backend });
+    Object.assign(stats, { on: true, layer, backend: made.backend });
     link.onTiles = receive;
-    link.send({ kind: 'lines', on: true });
+    link.send({ kind: 'layer', layer });
     context.map().on(`move.${NAMESPACE}`, schedule).on(`drawn.${NAMESPACE}`, schedule);
     schedule();
     return laneEngineCanvasStats();
 }
 
-/** Sets the canvas up for this context, and shows the engine's lines when the address asks for them */
+/** The tile cache's budget: `engine_budget` in the address, in MB, or the plan's 300 MB */
+function budgetBytes(): number {
+    const mb = Number(utilStringQs(window.location.hash).engine_budget);
+    return Number.isFinite(mb) && mb > 0 ? mb * 1024 * 1024 : DEFAULT_BUDGET_BYTES;
+}
+
+/** Shows or hides the engine's copy of the ways */
+export const laneEngineLines = (on: boolean, prefer?: GpuBackend) => laneEngineLayer(on ? 'lines' : null, prefer);
+
+/** Shows or hides the lane layer */
+export const laneEngineLanes = (on: boolean, prefer?: GpuBackend) => laneEngineLayer(on ? 'lanes' : null, prefer);
+
+/** Shades guessed lanes in amber, or stops */
+export function laneEngineShade(on: boolean) {
+    shade = on;
+    schedule();
+}
+
+export const laneEngineShading = () => shade;
+
+/** Clips today's drawing (iD's SVG, Lane Studio's lanes in it) to the left of the divider and the canvas to its right */
+function applyCompare(context: coreContext, width: number) {
+    const svg = context.surface()?.node() as SVGSVGElement | null;
+    if (compareAt === null) {
+        if (svg) svg.style.clipPath = '';
+        if (canvas) canvas.style.clipPath = '';
+        return;
+    }
+    const x = Math.round(compareAt * width);
+    if (svg) svg.style.clipPath = `inset(0 ${width - x}px 0 0)`;
+    if (canvas) canvas.style.clipPath = `inset(0 0 0 ${x}px)`;
+    if (divider) divider.style.left = `${x}px`;
+}
+
+/**
+ * Compare: a divider across the map, today's drawing on its left and the engine's lane layer on its right; drag it
+ * (or use the arrow keys on it) to swipe between them. Turns the lane layer on if it isn't.
+ */
+export async function laneEngineCompare(on: boolean): Promise<void> {
+    const context = contextRef;
+    if (!context) return;
+    divider?.remove();
+    divider = null;
+    compareAt = null;
+    if (on) {
+        if (stats.layer !== 'lanes') await laneEngineLanes(true);
+        const map = context.container().select<HTMLElement>('.main-map').node();
+        if (!map) return;
+        compareAt = 0.5;
+        const handle = document.createElement('div');
+        handle.className = 'lanes-compare-divider';
+        handle.tabIndex = 0;
+        handle.setAttribute('role', 'separator');
+        handle.setAttribute('aria-orientation', 'vertical');
+        handle.setAttribute('aria-label', t('_lanes.why.compare_divider'));
+        const move = (fraction: number) => {
+            compareAt = Math.min(1, Math.max(0, fraction));
+            handle.setAttribute('aria-valuenow', String(Math.round(compareAt * 100)));
+            schedule();
+        };
+        handle.addEventListener('pointerdown', down => {
+            down.preventDefault();
+            down.stopPropagation();
+            handle.setPointerCapture(down.pointerId);
+            const box = map.getBoundingClientRect();
+            const drag = (event: PointerEvent) => move((event.clientX - box.left) / box.width);
+            const up = () => {
+                handle.removeEventListener('pointermove', drag);
+                handle.removeEventListener('pointerup', up);
+            };
+            handle.addEventListener('pointermove', drag);
+            handle.addEventListener('pointerup', up);
+        });
+        handle.addEventListener('keydown', event => {
+            const step = event.shiftKey ? 0.1 : 0.02;
+            if (event.key === 'ArrowLeft') move((compareAt ?? 0.5) - step);
+            else if (event.key === 'ArrowRight') move((compareAt ?? 0.5) + step);
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        map.appendChild(handle);
+        divider = handle;
+        move(visibleMiddle(context, map));
+    }
+    schedule();
+    if (!on) applyCompare(context, context.map().dimensions()[0]);
+}
+
+export const laneEngineComparing = () => compareAt !== null;
+
+/** the middle of the map left uncovered by an open pane (the Why pane, say), as a share of the map's width */
+function visibleMiddle(context: coreContext, map: HTMLElement): number {
+    const box = map.getBoundingClientRect();
+    if (!box.width) return 0.5;
+    const pane = context.container().select<HTMLElement>('.map-pane.shown').node()?.getBoundingClientRect();
+    const right = pane && pane.width && pane.left > box.left ? Math.min(box.right, pane.left) : box.right;
+    return (right - box.left) / 2 / box.width;
+}
+
+/** The lane under a point of the map (CSS pixels from its top left), as the lane layer last drew it */
+export function laneEnginePick(x: number, y: number): PickedLane | null {
+    return renderer && contextRef ? renderer.pick(viewOf(contextRef), x, y) : null;
+}
+
+/** Sets the canvas up for this context, and shows a layer when the address asks for one */
 export function laneEngineCanvas(context: coreContext) {
     contextRef = context;
     const q = utilStringQs(window.location.hash);
-    if (q.engine === 'lines') {
+    if (q.engine === 'lines' || q.engine === 'lanes') {
         const prefer = q.engine_gpu === 'webgl2' || q.engine_gpu === 'webgpu' ? q.engine_gpu : undefined;
-        laneEngineLines(true, prefer).catch(error => console.warn(`Lane Studio's engine: ${error}`));
+        laneEngineLayer(q.engine, prefer).catch(error => console.warn(`Lane Studio's engine: ${error}`));
     }
 }

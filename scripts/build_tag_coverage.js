@@ -11,7 +11,8 @@ import path from 'node:path';
  *    one Map features links to; each page's status and group from the wiki's status and group categories. Pages with
  *    the status deprecated, obsolete, discardable or imaginary are left out; proposed and voting ones are listed apart.
  *    Also reads the open proposals (draft, proposed, voting, inactive) for the keys and tags they propose.
- * 2. Reads Lane Studio's code (`modules/lanes/`) for the keys it reads and the values it names.
+ * 2. Reads Lane Studio's code (`modules/lanes/`, and on the rework the engine's Rust in `engine/crates/lane_engine/src/`)
+ *    for the keys it reads and the values it names.
  * 3. Sorts every key and tag (proposed ones on a page of their own): rendered (Lane Studio draws it, or the Routing tool uses it), could be rendered (on or
  *    beside the street, where Lane Studio's layer could draw it), or cannot be rendered (with the reason).
  *
@@ -267,7 +268,7 @@ async function resolvePages(proposals) {
 
 /* ---------- what Lane Studio reads ---------- */
 
-function readCode(root = 'modules/lanes') {
+function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
     const keys = new Set();
     // the values each file names, and the keys it reads: a value counts for a key where one file has both
     const files = [];
@@ -275,9 +276,23 @@ function readCode(root = 'modules/lanes') {
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
             const file = path.join(dir, entry.name);
             if (entry.isDirectory()) walk(file);
-            else if (entry.name.endsWith('.ts')) {
+            else if (entry.name.endsWith('.rs')) {
+                // the rework's engine (Rust): `tag(tags, "key")`, `"value"` literals; tests left out
+                const text = fs.readFileSync(file, 'utf8').split('#[cfg(test)]')[0].replace(/\/\/[^\n]*/g, '');
+                const own = { keys: new Set(), values: new Set(), text: text.toLowerCase(), quote: '"' };
+                for (const m of text.matchAll(/\btag\(\s*&?[\w.]*,\s*"([a-z0-9_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
+                for (const m of text.matchAll(/\bk == "([a-z_][a-z0-9_:]*)"/g)) own.keys.add(m[1]);
+                // a closure reading the node's tags (`tag("stop")`)
+                for (const m of text.matchAll(/\btag\(\s*"([a-z_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
+                for (const m of text.matchAll(/"([a-z0-9_\-][a-z0-9_:;./\-]*)"/g)) {
+                    own.values.add(m[1]);
+                    if (/^[a-z_]+(:[a-z_0-9-]+)+$/.test(m[1])) own.keys.add(m[1]);
+                }
+                own.keys.forEach(k => keys.add(k));
+                files.push(own);
+            } else if (entry.name.endsWith('.ts')) {
                 const text = fs.readFileSync(file, 'utf8').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
-                const own = { keys: new Set(), values: new Set(), text: text.toLowerCase() };
+                const own = { keys: new Set(), values: new Set(), text: text.toLowerCase(), quote: '\'' };
                 for (const m of text.matchAll(/tags\??\.([a-z_][a-z0-9_]*)/g)) own.keys.add(m[1]);
                 for (const m of text.matchAll(/(?:tags|values|next)\??\[\s*['"]([a-z_:0-9]+)['"]\s*\]/g)) own.keys.add(m[1]);
                 // a key matched by name (`key === 'placement'`)
@@ -292,14 +307,32 @@ function readCode(root = 'modules/lanes') {
             }
         }
     };
-    walk(root);
+    roots.filter(root => fs.existsSync(root)).forEach(walk);
+    // the engine's table of values (`engine/data/values.yaml`: a key on its own line, its values indented): every value it
+    // lists is drawn, and a "*" row draws every value of its key
+    const table = new Set();
+    const valuesFile = 'engine/data/values.yaml';
+    if (fs.existsSync(valuesFile)) {
+        let key = null;
+        for (const line of fs.readFileSync(valuesFile, 'utf8').split('\n')) {
+            if (!line.trim() || line.trim().startsWith('#')) continue;
+            if (!line.startsWith(' ')) {
+                key = line.trim().replace(/:$/, '');
+                keys.add(key);
+            } else if (key) {
+                table.add(`${key}=${line.trim().split(': ')[0].replace(/"/g, '')}`);
+            }
+        }
+    }
+    const inTable = (key, value) => table.has(`${key}=${value}`) || table.has(`${key}=*`);
+    const tableKeys = new Set([...table].map(pair => pair.split('=')[0]));
     // a value counts for a key where the code names it near the key: in a check (`tags.highway === 'stop'`) or a list named
     // for it (`laneRoadHighways`, `barrierWidths`), within a few lines after the key's name
     const near = (f, key, value) => {
         // the key's last part, or its last word (`traffic_calming`: a `calming` function)
         const last = key.split(':').pop().toLowerCase();
         const words = [last, ...(last.includes('_') && last.split('_').pop().length >= 5 ? [last.split('_').pop()] : [])];
-        const literal = `'${value}'`;
+        const literal = `${f.quote}${value}${f.quote}`;
         for (let at = f.text.indexOf(literal); at >= 0; at = f.text.indexOf(literal, at + 1)) {
             // within 60 lines after it (a function that reads the key and checks each value)
             const from = f.text.slice(0, at).split('\n').length;
@@ -310,7 +343,7 @@ function readCode(root = 'modules/lanes') {
         }
         return false;
     };
-    return { keys, named: (key, value) => files.some(f => f.values.has(value) && near(f, key, value)) };
+    return { keys, inTable, tableKeys, named: (key, value) => inTable(key, value) || files.some(f => f.values.has(value) && near(f, key, value)) };
 }
 
 
@@ -380,6 +413,12 @@ const streetKeys = new Set(['advertising', 'traffic_sign', 'kerb', 'tactile_pavi
 
 // information about a feature rather than its shape
 const infoKey = /^(name|alt_name|old_name|official_name|short_name|loc_name|nat_name|int_name|reg_name|addr|contact|website|url|phone|fax|email|opening_hours|service_times|collection_times|operator|owner|brand|network|wikidata|wikipedia|wikimedia_commons|image|mapillary|panoramax|description|note|fixme|FIXME|check_date|survey|start_date|end_date|opening_date|payment|currency|cuisine|diet|internet_access|stars|level|ele|population|is_in|gnis|tiger|ref|old_ref|official_ref|int_ref|nat_ref|reg_ref|loc_ref|source|attribution|license|ISO|iata|icao|wheelchair|capacity|fee|charge|maxstay|access_hours|sport|religion|denomination|healthcare|office|craft|shop|was|heritage|architect|artist|material|colour|wifi|toilets|changing_table|smoking|self_service|takeaway|delivery|drive_through|outdoor_seating|reservation|dog|indoor|min_age|max_age|mtb)(:|$)/;
+// data about a street feature rather than its shape, though filed under a street group (checked 19 December 2026): timetable
+// and stop ids, ticketing and announcements, authority and classification codes, ratings, winter maintenance, a shop's
+// bicycle services, notes and descriptions, portable ramps kept indoors
+const dataKey = /^(gtfs|route_ref|sl_stop_id|public_transport:version|announcement|departures_board|passenger_information_display|tickets|by_night|on_demand|highway_authority_ref|highway:class:pl|highway:CN|IBGE|NHS|HFCS|paved:date|winter_service|traffic:hourly|scenic|expressway|designation|evacuation_route|class:bicycle|cyclability|service:bicycle|bicycle:rental|bicycle:repair|bicycle:type|old_railway_operator|workrules|uic_ref|surface:note|tactile_paving:description|highway:category|ramp:portable|pole:maxload|elevator:width|elevator:door)(:|$)/;
+// routes and networks a way belongs to: on the route relation, not the street
+const networkKey = /^(route|route_master|cycle_network|cycle_highway|bike_ride)(:|$)/;
 // what a route or service carries, and how often: on the route relation, not the street
 const routeKey = /^(ferry|cargo|interval|passenger|duration)(:|$)/;
 const offRoad = /^(piste|ski|golf)(:|$)/;
@@ -397,23 +436,38 @@ const families = ['cycleway:', 'sidewalk:', 'parking:', 'shoulder:', 'busway:', 
     'width:', 'placement:', 'road_marking', 'area:highway', 'restriction:', 'lanes:'];
 // keys read for each direction (`maxspeed:forward`), built in the code from their parts
 const directional = ['maxspeed:forward', 'maxspeed:backward', 'maxspeed:hgv:forward', 'maxspeed:hgv:backward', 'traffic_sign:forward',
-    'traffic_sign:backward', 'oneway:bicycle', 'oneway:bus', 'oneway:psv'];
+    'traffic_sign:backward', 'oneway:bicycle', 'oneway:bus', 'oneway:psv',
+    // a lane's type read from each direction's lanes (engine tags/lanes.rs `KeyStyle::Directional`, paint.rs `lane_kind`)
+    'bus:lanes:forward', 'bus:lanes:backward', 'psv:lanes:forward', 'psv:lanes:backward'];
 // values the code names near their key for something else (a path's kind, a prefix it reads past): not drawn
 const notDrawn = {
-    highway: ['corridor', 'no', 'ladder', 'proposed', 'platform', 'priority', 'turntable', 'minor', 'stop_line'], junction: ['ramp'], construction: ['steps'], cycleway: ['proposed'],
-    footway: ['residential', 'service'], path: ['sidewalk'], 'restriction:bicycle': ['stop'], 'lane_markings': []
+    highway: ['no', 'ladder', 'proposed', 'priority', 'minor', 'stop_line'], junction: ['ramp'], construction: ['steps'], cycleway: ['proposed'],
+    footway: ['residential', 'service'], 'restriction:bicycle': ['stop'], 'lane_markings': []
 };
 // broad keys of which Lane Studio draws only these values (the rest of each key is iD's)
 const onlyValues = {
     amenity: ['parking', 'parking_space'], building: ['construction'], natural: ['grassland', 'water'], landuse: ['grass', 'construction', 'reservoir', 'basin'], landcover: ['grass'], power: ['catenary_mast', 'generator'],
     emergency: ['phone'], man_made: ['gantry'], type: ['multipolygon', 'restriction', 'connectivity', 'enforcement'], shelter: ['yes'],
-    'generator:source': ['solar'], 'generator:method': ['photovoltaic', 'thermal'], public_transport: ['platform'], service: [], usage: ['tourism'],
+    'generator:source': ['solar'], 'generator:method': ['photovoltaic', 'thermal'], public_transport: ['platform', 'station'],
+    // a track's service and use, written at its middle (engine features.rs `rail_words`)
+    // and a service road's kinds drawn as one lane (engine tags/lanes.rs `SINGLE_LANE_SERVICES`)
+    service: ['siding', 'spur', 'yard', 'crossover', 'driveway', 'alley', 'drive-through', 'fuel', 'emergency_access',
+        // (and parking aisles and driveways never form a junction region: engine regions.rs)
+        'parking_aisle'], usage: ['tourism', 'main', 'branch', 'industrial', 'military', 'test'],
     // watercourses and what stands in them, from the lists in geometry/water.ts (`channelWidths`, `featureKinds`)
     waterway: ['river', 'stream', 'tidal_channel', 'canal', 'drain', 'ditch', 'pressurised', 'fish_pass', 'canoe_pass', 'weir', 'dam',
         'lock_gate', 'waterfall', 'rapids', 'sluice_gate', 'floodgate', 'security_lock', 'check_dam', 'debris_screen', 'dock', 'riverbank']
 };
-// keys every value of which is drawn: any water=* is water (geometry/water.ts); anything in a tunnel is drawn faded
-const everyValue = new Set(['water', 'tunnel']);
+// keys every value of which is drawn: any water=* is water (geometry/water.ts); anything in a tunnel is drawn faded; any
+// traffic_sign=* is a sign face, its own sign or a plate with its code (engine signs.rs); a track's radio is written on it;
+// any bridge has parapets, and its structure, movement and supports are written on its board, any ford is water across the
+// road (engine structures.rs); a track is laid at any gauge in millimetres (features.rs `gauge`); a road's sett style and a
+// stop's pole are written as tagged (facts.rs, signs.rs)
+const everyValue = new Set(['water', 'tunnel', 'traffic_sign', 'railway:radio', 'bridge', 'bridge:structure', 'bridge:movable',
+    'bridge:support', 'ford', 'gauge', 'sett:style', 'pole']);
+// key prefixes every key and value of which is read and drawn: a railway signal's plate shows each `railway:signal:*` key's
+// code and its sub keys' values (engine signs.rs `signal_words`)
+const everyPrefix = ['railway:signal:'];
 // values read as a pattern, not named in the code: placement=left_of:<n>, middle_of:<n>, right_of:<n> (geometry/layout.ts)
 const placementValues = /^(transition|(left|middle|right)_of:\d+)$/;
 const patternValues = Object.fromEntries(['placement', 'placement:forward', 'placement:backward', 'placement:start', 'placement:end',
@@ -433,19 +487,20 @@ const split = title => {
 const perLane = key => /(^|:)lanes(:|$)/.test(key) && !/^(source|note|fixme)/.test(key);
 
 function sorter(code, groupOf) {
-    const reads = key => code.keys.has(key) || routingKeys.has(key) || directional.includes(key) || families.some(f => key.startsWith(f));
+    const reads = key => code.keys.has(key) || everyPrefix.some(p => key.startsWith(p)) || routingKeys.has(key) || directional.includes(key) || families.some(f => key.startsWith(f));
     return title => {
         const [key, value] = split(title);
         const top = key.split(':')[0];
         const only = onlyValues[key];
-        const drawn = value === null || value === '*' || everyValue.has(key) ? true : patternValues[key] ? patternValues[key].test(value) :
-            only ? only.includes(value) :
+        const drawn = value === null || value === '*' || everyValue.has(key) || everyPrefix.some(p => key.startsWith(p)) ? true : patternValues[key] ? patternValues[key].test(value) :
+            only ? only.includes(value) || code.inTable(key, value) :
             !notDrawn[key]?.includes(value) && (code.named(key, value) || perLane(key));
         if (reads(key) && drawn) {
             if (routingKeys.has(key)) return [RENDERED, 'Routing tool: which vehicles may use the road or lane'];
             if ((top === 'name' || top === 'ref') && (value === null || value === '*')) return [RENDERED, 'Road shields and the panels; iD draws the names'];
             if (only && (value === null || value === '*')) {
-                return [RENDERED, only.length ? `Only ${only.map(v => `\`${key}=${v}\``).join(', ')}; iD draws the rest` : 'Read, not drawn'];
+                const points = code.tableKeys.has(key) ? ' and the street points in `engine/data/values.yaml`' : '';
+                return [RENDERED, only.length ? `Only ${only.map(v => `\`${key}=${v}\``).join(', ')}${points}; iD draws the rest` : 'Read, not drawn'];
             }
             return [RENDERED, ''];
         }
@@ -460,6 +515,12 @@ function sorter(code, groupOf) {
         if (offRoad.test(key)) return [CANNOT, reasons.away];
         if (hidden.test(key) || (value && hidden.test(`${key}=${value}`))) return [CANNOT, reasons.hidden];
         if (height.test(key)) return [CANNOT, reasons.height];
+        if (dataKey.test(key)) return [CANNOT, reasons.info];
+        if (networkKey.test(key)) return [CANNOT, reasons.relation];
+        // groupings of stops, fares and sites: relations, with no shape of their own
+        if ((key === 'public_transport' && ['stop_area', 'stop_area_group', 'fare_zone', 'pay_scale_area'].includes(value)) || key === 'site') {
+            return [CANNOT, reasons.relation];
+        }
         const things = streetThings[top];
         if ((things && (value === null ? false : things.includes(value))) || (!things && streetKeys.has(top))) return [COULD, street];
         if (infoKey.test(key)) return [CANNOT, reasons.info];
@@ -643,7 +704,8 @@ function writePages(rows, proposed, date, depth) {
         '  proposed or voting. Keys and tags already documented, on their own page or one theirs redirects to, are left out;',
         '  a proposal to deprecate tags does not list them.',
         '- Grouped by the wiki\'s groups (a tag without one takes its key\'s); "Other" has none.',
-        '- Lane Studio\'s answer comes from its code (`modules/lanes/`): a key it reads, with the value named in the code, is',
+        '- Lane Studio\'s answer comes from its code (`modules/lanes/`, and on the rework the engine\'s `engine/crates/lane_engine/src/`',
+        '  and its table `engine/data/values.yaml`): a key it reads, with the value named in the code or the table, is',
         '  rendered; the rest is sorted by what it is (on the street, information, a place, land, a rule…). The sort is',
         '  automatic: report a wrong answer as an issue.',
         '- Made by `node scripts/build_tag_coverage.js` (needs network access): run it again when Lane Studio draws a new',
@@ -651,6 +713,32 @@ function writePages(rows, proposed, date, depth) {
     ];
     fs.writeFileSync('docs/TAGS.md', lines.join('\n') + '\n');
     console.log(`${total} keys and tags in ${groups.length} groups; ${proposed.length} proposed`);
+}
+
+/**
+ * The proposed keys and tags on or beside the street (rendered or could be), for the editor to offer after the documented
+ * ones, marked Proposed (plan: How proposed tags are tagged Proposed): `modules/lanes/core/proposed_tags.ts`, each row its
+ * key, value ('' for any), the page that proposes it and that page's status
+ */
+function writeProposedTable(rows) {
+    const quote = text => `'${String(text).replace(/\\/g, '\\\\').replace(/'/g, '\\\'')}'`;
+    const lines = [
+        '/*',
+        ' * Proposed keys and tags on or beside the street, offered after the documented ones and marked Proposed. Written by',
+        ' * `node scripts/build_tag_coverage.js` from the OpenStreetMap wiki: do not edit by hand.',
+        ' */',
+        '',
+        '/** key, value (\'\' for any value), the wiki page that proposes it, and that page\'s status */',
+        'export type ProposedTag = [string, string, string, string];',
+        '',
+        'export const proposedTags: ProposedTag[] = [',
+        ...rows.map(r => {
+            const s = r.sources[0];
+            return `    [${quote(r.key)}, ${quote(r.value ?? '')}, ${quote(s.page)}, ${quote(s.status)}],`;
+        }),
+        '];'
+    ];
+    fs.writeFileSync('modules/lanes/core/proposed_tags.ts', lines.join('\n') + '\n');
 }
 
 /** The proposed keys and tags' page, the ones that could be rendered first; returns how many proposals they come from */
@@ -699,6 +787,7 @@ function writeProposed(rows) {
         lines.push(`- [${range}](${name}.md): ${part.length} keys and tags`);
     }
     fs.writeFileSync('docs/tags/Tags-Proposed.md', lines.join('\n') + '\n');
+    writeProposedTable(rows.filter(r => r.ls !== CANNOT).sort(order));
     return proposals.size;
 }
 

@@ -1,7 +1,7 @@
 # Tags: Natural
 
 The wiki's keys and tags in its group "natural", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-203 keys and tags: 5 rendered, 3 could be, 195 cannot be.
+203 keys and tags: 8 rendered, 0 could be, 195 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ The wiki's keys and tags in its group "natural", and whether Lane Studio draws t
 | [`leaf_type=needleleaved`](https://wiki.openstreetmap.org/wiki/Tag:leaf_type=needleleaved) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`leaf_type=palm`](https://wiki.openstreetmap.org/wiki/Tag:leaf_type=palm) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`managed=*`](https://wiki.openstreetmap.org/wiki/Key:managed) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=*`](https://wiki.openstreetmap.org/wiki/Key:natural) | de facto | ✅ Rendered | Only `natural=grassland`, `natural=water`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`natural=*`](https://wiki.openstreetmap.org/wiki/Key:natural) | de facto | ✅ Rendered | Only `natural=grassland`, `natural=water` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`natural=anthill`](https://wiki.openstreetmap.org/wiki/Tag:natural=anthill) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=arch`](https://wiki.openstreetmap.org/wiki/Tag:natural=arch) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=arete`](https://wiki.openstreetmap.org/wiki/Tag:natural=arete) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
@@ -133,16 +133,16 @@ The wiki's keys and tags in its group "natural", and whether Lane Studio draws t
 | [`natural=scrub`](https://wiki.openstreetmap.org/wiki/Tag:natural=scrub) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=shingle`](https://wiki.openstreetmap.org/wiki/Tag:natural=shingle) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=shoal`](https://wiki.openstreetmap.org/wiki/Tag:natural=shoal) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=shrub`](https://wiki.openstreetmap.org/wiki/Tag:natural=shrub) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`natural=shrub`](https://wiki.openstreetmap.org/wiki/Tag:natural=shrub) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`natural=shrubbery`](https://wiki.openstreetmap.org/wiki/Tag:natural=shrubbery) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=sinkhole`](https://wiki.openstreetmap.org/wiki/Tag:natural=sinkhole) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=spring`](https://wiki.openstreetmap.org/wiki/Tag:natural=spring) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=stone`](https://wiki.openstreetmap.org/wiki/Tag:natural=stone) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=strait`](https://wiki.openstreetmap.org/wiki/Tag:natural=strait) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=termite_mound`](https://wiki.openstreetmap.org/wiki/Tag:natural=termite_mound) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=tree`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`natural=tree`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`natural=tree_group`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_group) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=tree_row`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_row) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`natural=tree_row`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_row) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`natural=tree_stump`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_stump) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=tree/List_of_Genus,_Leaf_cycle,_Leaf_type`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree/List_of_Genus,_Leaf_cycle,_Leaf_type) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=tree/List_of_Species`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree/List_of_Species) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |

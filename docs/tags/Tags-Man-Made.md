@@ -1,7 +1,7 @@
 # Tags: Man made
 
 The wiki's keys and tags in its group "man made", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-357 keys and tags: 2 rendered, 12 could be, 343 cannot be.
+358 keys and tags: 14 rendered, 0 could be, 344 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -30,8 +30,8 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`crane:type=tower_crane`](https://wiki.openstreetmap.org/wiki/Tag:crane:type=tower_crane) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`disused:amenity=fountain`](https://wiki.openstreetmap.org/wiki/Tag:disused:amenity=fountain) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`disused:watermill=*`](https://wiki.openstreetmap.org/wiki/Key:disused:watermill) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
-| [`embankment:side=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:side) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`embankment:type=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:type) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`embankment:side=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:side) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`embankment:type=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:type) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`entrance=*`](https://wiki.openstreetmap.org/wiki/Key:entrance) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`entrance=cellar`](https://wiki.openstreetmap.org/wiki/Tag:entrance=cellar) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`entrance=entrance`](https://wiki.openstreetmap.org/wiki/Tag:entrance=entrance) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -67,7 +67,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`landmark=mast`](https://wiki.openstreetmap.org/wiki/Tag:landmark=mast) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`light_source=*`](https://wiki.openstreetmap.org/wiki/Key:light_source) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`light:method=*`](https://wiki.openstreetmap.org/wiki/Key:light:method) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`man_made=*`](https://wiki.openstreetmap.org/wiki/Key:man_made) | de facto | ✅ Rendered | Only `man_made=gantry`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`man_made=*`](https://wiki.openstreetmap.org/wiki/Key:man_made) | de facto | ✅ Rendered | Only `man_made=gantry` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=adit`](https://wiki.openstreetmap.org/wiki/Tag:man_made=adit) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=advertising`](https://wiki.openstreetmap.org/wiki/Tag:man_made=advertising) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=aircraft`](https://wiki.openstreetmap.org/wiki/Tag:man_made=aircraft) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -87,7 +87,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=birdhouse`](https://wiki.openstreetmap.org/wiki/Tag:man_made=birdhouse) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=borehole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=borehole) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=breakwater`](https://wiki.openstreetmap.org/wiki/Tag:man_made=breakwater) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`man_made=bridge`](https://wiki.openstreetmap.org/wiki/Tag:man_made=bridge) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`man_made=bridge`](https://wiki.openstreetmap.org/wiki/Tag:man_made=bridge) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=bunker`](https://wiki.openstreetmap.org/wiki/Tag:man_made=bunker) | — | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=bunker_silo`](https://wiki.openstreetmap.org/wiki/Tag:man_made=bunker_silo) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=buoy`](https://wiki.openstreetmap.org/wiki/Tag:man_made=buoy) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -123,12 +123,12 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=drinking_fountain`](https://wiki.openstreetmap.org/wiki/Tag:man_made=drinking_fountain) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=duck_decoy`](https://wiki.openstreetmap.org/wiki/Tag:man_made=duck_decoy) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=dyke`](https://wiki.openstreetmap.org/wiki/Tag:man_made=dyke) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`man_made=embankment`](https://wiki.openstreetmap.org/wiki/Tag:man_made=embankment) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`man_made=embankment`](https://wiki.openstreetmap.org/wiki/Tag:man_made=embankment) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=eruv_lechi`](https://wiki.openstreetmap.org/wiki/Tag:man_made=eruv_lechi) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=eruv_string`](https://wiki.openstreetmap.org/wiki/Tag:man_made=eruv_string) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=excavation`](https://wiki.openstreetmap.org/wiki/Tag:man_made=excavation) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=ferry_cable`](https://wiki.openstreetmap.org/wiki/Tag:man_made=ferry_cable) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`man_made=flagpole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=flagpole) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`man_made=flagpole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=flagpole) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=flare`](https://wiki.openstreetmap.org/wiki/Tag:man_made=flare) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=floating_storage`](https://wiki.openstreetmap.org/wiki/Tag:man_made=floating_storage) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=flowerbed`](https://wiki.openstreetmap.org/wiki/Tag:man_made=flowerbed) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -154,13 +154,13 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=kiln`](https://wiki.openstreetmap.org/wiki/Tag:man_made=kiln) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=lamp`](https://wiki.openstreetmap.org/wiki/Tag:man_made=lamp) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=lighthouse`](https://wiki.openstreetmap.org/wiki/Tag:man_made=lighthouse) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`man_made=manhole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=manhole) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`man_made=mast`](https://wiki.openstreetmap.org/wiki/Tag:man_made=mast) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`man_made=manhole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=manhole) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`man_made=mast`](https://wiki.openstreetmap.org/wiki/Tag:man_made=mast) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=maypole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=maypole) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=meridian_marker`](https://wiki.openstreetmap.org/wiki/Tag:man_made=meridian_marker) | — | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=milk_churn_stand`](https://wiki.openstreetmap.org/wiki/Tag:man_made=milk_churn_stand) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=mineshaft`](https://wiki.openstreetmap.org/wiki/Tag:man_made=mineshaft) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`man_made=monitoring_station`](https://wiki.openstreetmap.org/wiki/Tag:man_made=monitoring_station) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`man_made=monitoring_station`](https://wiki.openstreetmap.org/wiki/Tag:man_made=monitoring_station) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=mountaineers_mailbox`](https://wiki.openstreetmap.org/wiki/Tag:man_made=mountaineers_mailbox) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=nesting_site`](https://wiki.openstreetmap.org/wiki/Tag:man_made=nesting_site) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=obelisk`](https://wiki.openstreetmap.org/wiki/Tag:man_made=obelisk) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -171,7 +171,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=pavement_light`](https://wiki.openstreetmap.org/wiki/Tag:man_made=pavement_light) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=petroleum_well`](https://wiki.openstreetmap.org/wiki/Tag:man_made=petroleum_well) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=pier`](https://wiki.openstreetmap.org/wiki/Tag:man_made=pier) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`man_made=planter`](https://wiki.openstreetmap.org/wiki/Tag:man_made=planter) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`man_made=planter`](https://wiki.openstreetmap.org/wiki/Tag:man_made=planter) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=platform`](https://wiki.openstreetmap.org/wiki/Tag:man_made=platform) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=process_tank`](https://wiki.openstreetmap.org/wiki/Tag:man_made=process_tank) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=pump`](https://wiki.openstreetmap.org/wiki/Tag:man_made=pump) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -191,7 +191,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=slurry_basin`](https://wiki.openstreetmap.org/wiki/Tag:man_made=slurry_basin) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=slurry_tank`](https://wiki.openstreetmap.org/wiki/Tag:man_made=slurry_tank) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=snow_cannon`](https://wiki.openstreetmap.org/wiki/Tag:man_made=snow_cannon) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`man_made=snow_fence`](https://wiki.openstreetmap.org/wiki/Tag:man_made=snow_fence) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`man_made=snow_fence`](https://wiki.openstreetmap.org/wiki/Tag:man_made=snow_fence) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=snow_net`](https://wiki.openstreetmap.org/wiki/Tag:man_made=snow_net) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=spoil_heap`](https://wiki.openstreetmap.org/wiki/Tag:man_made=spoil_heap) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=spring_box`](https://wiki.openstreetmap.org/wiki/Tag:man_made=spring_box) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -200,7 +200,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=storage_tank`](https://wiki.openstreetmap.org/wiki/Tag:man_made=storage_tank) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=stupa`](https://wiki.openstreetmap.org/wiki/Tag:man_made=stupa) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=summit_board`](https://wiki.openstreetmap.org/wiki/Tag:man_made=summit_board) | imported | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`man_made=surveillance`](https://wiki.openstreetmap.org/wiki/Tag:man_made=surveillance) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`man_made=surveillance`](https://wiki.openstreetmap.org/wiki/Tag:man_made=surveillance) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=survey_point`](https://wiki.openstreetmap.org/wiki/Tag:man_made=survey_point) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=tailings_dam`](https://wiki.openstreetmap.org/wiki/Tag:man_made=tailings_dam) | — | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=tailings_pond`](https://wiki.openstreetmap.org/wiki/Tag:man_made=tailings_pond) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -212,7 +212,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=totem_pole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=totem_pole) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=tower`](https://wiki.openstreetmap.org/wiki/Tag:man_made=tower) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=traffic_information_display`](https://wiki.openstreetmap.org/wiki/Tag:man_made=traffic_information_display) | — | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`man_made=tunnel`](https://wiki.openstreetmap.org/wiki/Tag:man_made=tunnel) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`man_made=tunnel`](https://wiki.openstreetmap.org/wiki/Tag:man_made=tunnel) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=urine_deflector`](https://wiki.openstreetmap.org/wiki/Tag:man_made=urine_deflector) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=ventilation_shaft`](https://wiki.openstreetmap.org/wiki/Tag:man_made=ventilation_shaft) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=video_wall`](https://wiki.openstreetmap.org/wiki/Tag:man_made=video_wall) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -224,6 +224,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=water_works`](https://wiki.openstreetmap.org/wiki/Tag:man_made=water_works) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=watermill`](https://wiki.openstreetmap.org/wiki/Tag:man_made=watermill) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=wildlife_crossing`](https://wiki.openstreetmap.org/wiki/Tag:man_made=wildlife_crossing) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`man_made=wind_vane`](https://wiki.openstreetmap.org/wiki/Tag:man_made=wind_vane) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=windmill`](https://wiki.openstreetmap.org/wiki/Tag:man_made=windmill) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=windpump`](https://wiki.openstreetmap.org/wiki/Tag:man_made=windpump) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`man_made=works`](https://wiki.openstreetmap.org/wiki/Tag:man_made=works) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |

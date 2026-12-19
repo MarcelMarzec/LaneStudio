@@ -13,7 +13,10 @@ is certain.
 | An unknown turn value | The right value, for clear misspellings |
 | Deprecated `change:lanes` values (`only_left`, `only_right`) | `not_right`, `not_left` |
 | `hov=lane` | — (use `hov:lanes`) |
-| [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination) on a two-way road | — (use `destination:forward\|backward`) |
+| [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination) (or `destination:ref`, `destination:lanes`…) on a two-way road | — (use `:forward\|backward`) |
+| A destination key's parts out of the wiki's order (`destination:lanes:ref`) | Rename it (`destination:ref:lanes`) |
+| [`osmc:symbol`](https://wiki.openstreetmap.org/wiki/Key:osmc:symbol) on a way | — (it belongs on the route relation) |
+| A [destination sign](https://wiki.openstreetmap.org/wiki/Relation:destination_sign) relation without exactly one `to`, with neither `intersection` nor `from`, with an empty role, whose `to` or `from` misses the intersection, or whose `distance`, `time` or `destination:ref` list differs in count from `destination` | — |
 | [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement) with a value the wiki does not have, or a lane the road does not have | — |
 | A plain `placement=left_of\|middle_of\|right_of:*` on a two-way road | The same place as `placement:forward` or `placement:backward` |
 | [`width`](https://wiki.openstreetmap.org/wiki/Key:width) narrower than the lanes' `width:lanes` | — |
@@ -26,7 +29,37 @@ is certain.
 | A `connectivity` value against the wiki's syntax | One statement per from lane, for `1,2:1` (to `1:1\|2:1`) or a from lane listed twice |
 | A `connectivity` lane the from or to road does not have | — |
 
+On the rework branch it also checks speed and vehicle limits, as [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed),
+[Key:maxweight](https://wiki.openstreetmap.org/wiki/Key:maxweight) and [Key:maxheight](https://wiki.openstreetmap.org/wiki/Key:maxheight) list their mistakes:
+
+| Check | Fix |
+| --- | --- |
+| A limit written against the wiki's form (`4,4`, `3.8m`, `14' 6"`, `7 ft`) or with a unit it doesn't list | The wiki's form (`4.4`, `3.8 m`, `14'6"`, `7'0"`), where it is sure |
+| `maxweight=none` | `maxweight:signed=no` |
+| A limit for one direction only (`maxheight:forward`), or a `:conditional` limit with none at other times | — |
+| `maxweight` on a UK road with a 622.1A sign on it (goods vehicles over a gross weight) | `maxweightrating:hgv`, after checking the sign |
+| `maxspeed=signals` or `variable`; `default`; `unposted` or `unknown` | `maxspeed:variable=yes`; `implicit`; remove it |
+| `maxspeed=national`, or several limits in one value | — |
+| `50mph`, `50 MPH` | `50 mph` |
+
 The dead end and merge checks need the roads around, so they run only where the map data at the road's ends is loaded.
+
+## Lane graph (the new engine, on the rework branch)
+
+The **Lane graph** rule shows what the new engine's lane graph finds: every lane linked to the next along its road,
+into its neighbours, and across each junction. It is worked out a moment after you stop editing (and after new data
+loads, when Issues is set to show everything).
+
+| Check | What to look at |
+| --- | --- |
+| A lane's arrow points to no road it can take at the junction | Its [`turn:lanes`](https://wiki.openstreetmap.org/wiki/Key:turn) arrows, the junction's one-way roads and [turn restrictions](https://wiki.openstreetmap.org/wiki/Relation:restriction) |
+| A lane leads nowhere at a junction: no turn or lane change goes on from it | The same |
+| Nothing leads into a lane at a junction | The arrows of the lanes arriving there |
+| A `type=connectivity` relation leads lanes into a turn that can't be made | Its `to` way, and the restrictions and one-way roads at its via |
+| A way's lanes line up with the roads either side only if it runs off the middle of the road | The imagery: if the way line is drawn there, **Add** the suggested [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement) tag |
+
+Lanes used both ways, roads inside a junction, and lanes ending at a dead end or the edge of the loaded data are not
+checked.
 
 More on lane connections: [Connectivity](Connectivity.md).
 

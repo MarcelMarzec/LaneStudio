@@ -1,8 +1,10 @@
 //! The engine's copy of the map: nodes and ways by id, and which ways each node is in.
 
+use crate::tags::profile::Profile;
 use std::collections::{HashMap, HashSet};
 
 use crate::geo::distance_m;
+use crate::tags::lanes::DriveSide;
 
 /// An OSM id as iD numbers it: positive for saved entities, negative for new ones. Nodes and ways are counted
 /// apart, so a node and a way may share a number.
@@ -20,6 +22,29 @@ pub struct Node {
     pub tags: Tags,
 }
 
+/// What a relation member is
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MemberKind {
+    Node,
+    Way,
+    Relation,
+}
+
+/// A relation member: its kind, id and role
+#[derive(Clone, Debug, PartialEq)]
+pub struct Member {
+    pub kind: MemberKind,
+    pub id: Id,
+    pub role: String,
+}
+
+/// A relation: its members in order, and its tags
+#[derive(Clone, Debug, PartialEq)]
+pub struct Relation {
+    pub members: Vec<Member>,
+    pub tags: Tags,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Way {
     /// the ids of its nodes, in order; a closed way starts and ends with the same node
@@ -33,10 +58,19 @@ pub struct Way {
 pub struct Store {
     nodes: HashMap<Id, Node>,
     ways: HashMap<Id, Way>,
+    relations: HashMap<Id, Relation>,
     /// the ways each node is in, whether or not the node itself is loaded
     node_ways: HashMap<Id, Vec<Id>>,
     /// ways changed (added, reshaped, retagged or deleted) since the last [`Store::take_dirty`]
     dirty: HashSet<Id>,
+    /// nodes changed (added, moved, retagged or deleted) since the last [`Store::take_dirty_nodes`]
+    dirty_nodes: HashSet<Id>,
+    /// the ways in left-hand traffic (the page says which, from where they are); the rest keep right
+    left: HashSet<Id>,
+    /// the region profile of each way's country, as the page says where it is
+    profiles: HashMap<Id, &'static Profile>,
+    /// the time the map shows, for conditional values (plan step 5e); `None` shows every way as its base tags say
+    time: Option<chrono::NaiveDateTime>,
 }
 
 impl Store {
@@ -48,17 +82,77 @@ impl Store {
     pub fn clear(&mut self) {
         let ways: Vec<Id> = self.ways.keys().copied().collect();
         self.dirty.extend(ways);
+        let nodes: Vec<Id> = self.nodes.keys().copied().collect();
+        self.dirty_nodes.extend(nodes);
         self.nodes.clear();
         self.ways.clear();
+        self.relations.clear();
         self.node_ways.clear();
+        self.left.clear();
+        self.profiles.clear();
     }
 
     pub fn node(&self, id: Id) -> Option<&Node> {
         self.nodes.get(&id)
     }
 
+    /// Every node, in no particular order
+    pub fn nodes(&self) -> impl Iterator<Item = (Id, &Node)> {
+        self.nodes.iter().map(|(id, node)| (*id, node))
+    }
+
+    /// Every way, in no particular order
+    pub fn ways(&self) -> impl Iterator<Item = (Id, &Way)> {
+        self.ways.iter().map(|(id, way)| (*id, way))
+    }
+
     pub fn way(&self, id: Id) -> Option<&Way> {
         self.ways.get(&id)
+    }
+
+    /// Every relation, in no particular order
+    pub fn relations(&self) -> impl Iterator<Item = (Id, &Relation)> {
+        self.relations.iter().map(|(id, relation)| (*id, relation))
+    }
+
+    pub fn relation(&self, id: Id) -> Option<&Relation> {
+        self.relations.get(&id)
+    }
+
+    /// Adds or replaces a relation; the ways and nodes it had or has as members are marked
+    pub fn set_relation(&mut self, id: Id, relation: Relation) {
+        if self.relations.get(&id) == Some(&relation) {
+            return;
+        }
+        self.mark_members(id);
+        self.relations.insert(id, relation);
+        self.mark_members(id);
+    }
+
+    /// Removes a relation; the ways it had as members are marked
+    pub fn delete_relation(&mut self, id: Id) {
+        self.mark_members(id);
+        self.relations.remove(&id);
+    }
+
+    fn mark_members(&mut self, id: Id) {
+        if let Some(relation) = self.relations.get(&id) {
+            let ways = relation
+                .members
+                .iter()
+                .filter(|m| m.kind == MemberKind::Way)
+                .map(|m| m.id);
+            self.dirty
+                .extend(ways.filter(|w| self.ways.contains_key(w)).collect::<Vec<_>>());
+            // and its nodes (a destination sign's sign nodes are drawn from it)
+            let nodes = relation
+                .members
+                .iter()
+                .filter(|m| m.kind == MemberKind::Node)
+                .map(|m| m.id);
+            self.dirty_nodes
+                .extend(nodes.filter(|n| self.nodes.contains_key(n)).collect::<Vec<_>>());
+        }
     }
 
     pub fn node_count(&self) -> usize {
@@ -80,6 +174,7 @@ impl Store {
             return;
         }
         self.nodes.insert(id, node);
+        self.dirty_nodes.insert(id);
         self.mark_ways_of(id);
     }
 
@@ -101,6 +196,7 @@ impl Store {
     /// Removes a node; the ways it was in are marked
     pub fn delete_node(&mut self, id: Id) {
         if self.nodes.remove(&id).is_some() {
+            self.dirty_nodes.insert(id);
             self.mark_ways_of(id);
         }
     }
@@ -110,13 +206,100 @@ impl Store {
         if self.ways.contains_key(&id) {
             self.unlink(id);
             self.ways.remove(&id);
+            self.left.remove(&id);
+            self.profiles.remove(&id);
             self.dirty.insert(id);
         }
+    }
+
+    /// Says which side traffic keeps to on a way; a change marks it
+    pub fn set_drive_side(&mut self, id: Id, side: DriveSide) {
+        let changed = match side {
+            DriveSide::Left => self.left.insert(id),
+            DriveSide::Right => self.left.remove(&id),
+        };
+        if changed && self.ways.contains_key(&id) {
+            self.dirty.insert(id);
+        }
+    }
+
+    /// The side traffic keeps to on a way: the right unless the page said the left
+    pub fn drive_side(&self, id: Id) -> DriveSide {
+        // a way that says which side traffic keeps to (wiki: Key:driving_side, where it differs from the country's)
+        let own = self.ways.get(&id).and_then(|w| {
+            w.tags
+                .iter()
+                .find(|(k, _)| k == "driving_side")
+                .map(|(_, v)| v.as_str())
+        });
+        match own {
+            Some("left") => return DriveSide::Left,
+            Some("right") => return DriveSide::Right,
+            _ => {}
+        }
+        if self.left.contains(&id) {
+            DriveSide::Left
+        } else {
+            DriveSide::Right
+        }
+    }
+
+    /// Says which country a way is in (a two-letter code, or empty where none is known); a change marks it
+    pub fn set_country(&mut self, id: Id, country: &str) {
+        let profile = Profile::of(country);
+        if self
+            .profiles
+            .insert(id, profile)
+            .is_some_and(|p| std::ptr::eq(p, profile))
+        {
+            return;
+        }
+        if self.ways.contains_key(&id) {
+            self.dirty.insert(id);
+        }
+    }
+
+    /// The region profile a way is drawn with: its country's, the world default where its country has none, and
+    /// Great Britain's for a way the page gave no country (as in the engine's own tests)
+    #[inline(never)]
+    pub fn profile(&self, id: Id) -> Option<&'static Profile> {
+        Some(self.profiles.get(&id).copied().unwrap_or_else(|| Profile::of("GB")))
+    }
+
+    /// Sets the time the map shows; the ways with a conditional lane key are marked, as they may look different
+    pub fn set_time(&mut self, time: Option<chrono::NaiveDateTime>) {
+        if self.time == time {
+            return;
+        }
+        self.time = time;
+        let timed: Vec<Id> = self
+            .ways
+            .iter()
+            .filter(|(_, w)| {
+                w.tags
+                    .iter()
+                    .any(|(k, _)| k.contains(":lanes") && k.ends_with(":conditional"))
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        self.dirty.extend(timed);
+    }
+
+    /// The time the map shows
+    pub fn time(&self) -> Option<chrono::NaiveDateTime> {
+        self.time
     }
 
     /// The ways changed since the last call, in id order, deleted ones included
     pub fn take_dirty(&mut self) -> Vec<Id> {
         let mut ids: Vec<Id> = self.dirty.drain().collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// The nodes changed since the last call, in id order, deleted ones included
+    pub fn take_dirty_nodes(&mut self) -> Vec<Id> {
+        let mut ids: Vec<Id> = self.dirty_nodes.drain().collect();
         ids.sort_unstable();
         ids
     }
@@ -187,6 +370,56 @@ mod tests {
         store.set_way(10, way(&[1, 2, 3], "primary"));
         store.take_dirty();
         store
+    }
+
+    #[test]
+    fn a_relation_marks_its_member_ways() {
+        let mut store = road();
+        store.take_dirty();
+        let member = |id| Member {
+            kind: MemberKind::Way,
+            id,
+            role: "via".to_owned(),
+        };
+        store.set_relation(
+            5,
+            Relation {
+                members: vec![member(10)],
+                tags: vec![],
+            },
+        );
+        assert_eq!(store.take_dirty(), vec![10]);
+        store.set_relation(
+            5,
+            Relation {
+                members: vec![member(10)],
+                tags: vec![],
+            },
+        );
+        assert!(store.take_dirty().is_empty());
+        store.delete_relation(5);
+        assert_eq!(store.take_dirty(), vec![10]);
+        assert!(store.relation(5).is_none());
+    }
+
+    #[test]
+    fn a_ways_country_picks_its_profile_and_a_change_marks_it() {
+        let mut store = Store::new();
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: vec![],
+            },
+        );
+        store.take_dirty();
+        // none said: Great Britain's, as the engine's own tests expect
+        assert_eq!(store.profile(10).map(|p| p.country.as_str()), Some("GB"));
+        store.set_country(10, "ZZ");
+        assert_eq!(store.take_dirty(), vec![10]);
+        assert_eq!(store.profile(10).map(|p| p.name.as_str()), Some("World default"));
+        store.set_country(10, "ZZ");
+        assert!(store.take_dirty().is_empty());
     }
 
     #[test]

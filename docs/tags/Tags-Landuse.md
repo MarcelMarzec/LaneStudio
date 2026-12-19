@@ -1,7 +1,7 @@
 # Tags: Landuse
 
 The wiki's keys and tags in its group "landuse", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-121 keys and tags: 3 rendered, 0 could be, 118 cannot be.
+121 keys and tags: 5 rendered, 0 could be, 116 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -87,8 +87,8 @@ The wiki's keys and tags in its group "landuse", and whether Lane Studio draws t
 | [`orchard=meadow_orchard`](https://wiki.openstreetmap.org/wiki/Tag:orchard=meadow_orchard) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`orchard=plantation`](https://wiki.openstreetmap.org/wiki/Tag:orchard=plantation) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`plant=*`](https://wiki.openstreetmap.org/wiki/Key:plant) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`port=*`](https://wiki.openstreetmap.org/wiki/Key:port) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`port=cargo`](https://wiki.openstreetmap.org/wiki/Tag:port=cargo) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`port=*`](https://wiki.openstreetmap.org/wiki/Key:port) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`port=cargo`](https://wiki.openstreetmap.org/wiki/Tag:port=cargo) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`port=fishing`](https://wiki.openstreetmap.org/wiki/Tag:port=fishing) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`raba:id=*`](https://wiki.openstreetmap.org/wiki/Key:raba:id) | imported | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`raba:id=1100`](https://wiki.openstreetmap.org/wiki/Tag:raba:id=1100) | imported | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |

@@ -1,0 +1,1958 @@
+{
+ "note": "Tag sets read by both model/parse.ts and the engine's tags::lanes; `model` is parse.ts's answer, written by LANES_WRITE_FIXTURES=1 npx vitest run test/spec/lanes/engine/tags.ts, and both must give it",
+ "cases": [
+  {
+   "name": "UK motorway approach to a junction",
+   "driveSide": "left",
+   "tags": {
+    "highway": "motorway",
+    "lanes": "4",
+    "maxspeed": "70 mph",
+    "turn:lanes": "none|none|slight_left|slight_left",
+    "destination:lanes": "London|London|Reading|Reading",
+    "destination:ref:lanes": "M4|M4|A33|A33"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "turn:lanes": "none",
+        "destination:lanes": "London",
+        "destination:ref:lanes": "M4"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "none",
+        "destination:lanes": "London",
+        "destination:ref:lanes": "M4"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "slight_left",
+        "destination:lanes": "Reading",
+        "destination:ref:lanes": "A33"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "slight_left",
+        "destination:lanes": "Reading",
+        "destination:ref:lanes": "A33"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "turn:lanes"
+      }
+     },
+     "destination:lanes": {
+      "id": "destination:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "destination:lanes"
+      }
+     },
+     "destination:ref:lanes": {
+      "id": "destination:ref:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "destination:ref:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "two-way road with a centre turn lane (US)",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "lanes": "5",
+    "lanes:forward": "2",
+    "lanes:backward": "2",
+    "lanes:both_ways": "1",
+    "turn:lanes:forward": "none|right",
+    "turn:lanes:backward": "none|none",
+    "turn:lanes:both_ways": "left"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "turn:lanes": "none"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "right"
+       }
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "turn:lanes": "none"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "none"
+       }
+      }
+     ],
+     "both_ways": [
+      {
+       "values": {
+        "turn:lanes": "left"
+       }
+      }
+     ]
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "directional",
+      "readonly": false,
+      "tagKeys": {
+       "forward": "turn:lanes:forward",
+       "backward": "turn:lanes:backward",
+       "both_ways": "turn:lanes:both_ways"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "bus lane on a one-way road",
+   "driveSide": "left",
+   "tags": {
+    "highway": "secondary",
+    "oneway": "yes",
+    "lanes": "3",
+    "bus:lanes": "||designated",
+    "psv:lanes": "||designated",
+    "access:lanes": "||no"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "bus:lanes": "",
+        "psv:lanes": "",
+        "access:lanes": ""
+       }
+      },
+      {
+       "values": {
+        "bus:lanes": "",
+        "psv:lanes": "",
+        "access:lanes": ""
+       }
+      },
+      {
+       "values": {
+        "bus:lanes": "designated",
+        "psv:lanes": "designated",
+        "access:lanes": "no"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "bus:lanes": {
+      "id": "bus:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "bus:lanes"
+      }
+     },
+     "psv:lanes": {
+      "id": "psv:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "psv:lanes"
+      }
+     },
+     "access:lanes": {
+      "id": "access:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "access:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "oneway=-1 with turn lanes",
+   "driveSide": "left",
+   "tags": {
+    "highway": "tertiary",
+    "oneway": "-1",
+    "lanes": "2",
+    "turn:lanes": "left|through;right"
+   },
+   "model": {
+    "oneway": "backward",
+    "driveSide": "left",
+    "lanes": {
+     "forward": [],
+     "backward": [
+      {
+       "values": {
+        "turn:lanes": "left"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "through;right"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "turn:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "combined access:lanes on a two-way road, traffic on the left",
+   "driveSide": "left",
+   "tags": {
+    "highway": "residential",
+    "lanes": "3",
+    "lanes:forward": "2",
+    "lanes:backward": "1",
+    "access:lanes": "yes|yes|no"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "access:lanes": "yes"
+       }
+      },
+      {
+       "values": {
+        "access:lanes": "yes"
+       }
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "access:lanes": "no"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "access:lanes": {
+      "id": "access:lanes",
+      "style": "combined",
+      "readonly": false,
+      "tagKeys": {
+       "all": "access:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "combined access:lanes on a two-way road, traffic on the right",
+   "driveSide": "right",
+   "tags": {
+    "highway": "residential",
+    "lanes": "3",
+    "lanes:forward": "2",
+    "lanes:backward": "1",
+    "access:lanes": "yes|yes|no"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "access:lanes": "yes"
+       }
+      },
+      {
+       "values": {
+        "access:lanes": "no"
+       }
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "access:lanes": "yes"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "access:lanes": {
+      "id": "access:lanes",
+      "style": "combined",
+      "readonly": false,
+      "tagKeys": {
+       "all": "access:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "conditional and unknown keys",
+   "driveSide": "right",
+   "tags": {
+    "highway": "trunk",
+    "oneway": "yes",
+    "lanes": "2",
+    "maxspeed:lanes": "100|80",
+    "maxspeed:lanes:conditional": "100|60 @ (wet)",
+    "fancy_new_key:lanes": "a|b"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "maxspeed:lanes": "100",
+        "fancy_new_key:lanes": "a"
+       }
+      },
+      {
+       "values": {
+        "maxspeed:lanes": "80",
+        "fancy_new_key:lanes": "b"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "maxspeed:lanes": {
+      "id": "maxspeed:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "maxspeed:lanes"
+      }
+     },
+     "maxspeed:lanes:conditional": {
+      "id": "maxspeed:lanes:conditional",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "maxspeed:lanes:conditional"
+      }
+     },
+     "fancy_new_key:lanes": {
+      "id": "fancy_new_key:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "fancy_new_key:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "mismatched turn:lanes is kept",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "oneway": "yes",
+    "lanes": "3",
+    "turn:lanes": "left|through"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "turn:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [
+     {
+      "code": "count_mismatch",
+      "key": "turn:lanes",
+      "direction": "forward",
+      "expected": 3,
+      "actual": 2
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "width per lane with start and end",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "oneway": "yes",
+    "lanes": "2",
+    "width:lanes": "3.5|3",
+    "width:lanes:start": "3.5|0",
+    "width:lanes:end": "3.5|3"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "width:lanes": "3.5",
+        "width:lanes:start": "3.5",
+        "width:lanes:end": "3.5"
+       }
+      },
+      {
+       "values": {
+        "width:lanes": "3",
+        "width:lanes:start": "0",
+        "width:lanes:end": "3"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "width:lanes": {
+      "id": "width:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "width:lanes"
+      }
+     },
+     "width:lanes:start": {
+      "id": "width:lanes:start",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "width:lanes:start"
+      }
+     },
+     "width:lanes:end": {
+      "id": "width:lanes:end",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "width:lanes:end"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "turbo roundabout segment",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "junction": "roundabout",
+    "roundabout": "turbo",
+    "lanes": "2",
+    "change:lanes": "no|no"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "change:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "change:lanes": "no"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "change:lanes": {
+      "id": "change:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "change:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "no lane tags at all",
+   "driveSide": "left",
+   "tags": {
+    "highway": "residential",
+    "name": "High Street"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "assumed",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "empty slots",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "oneway": "yes",
+    "lanes": "3",
+    "maxspeed": "100",
+    "maxspeed:lanes": "||80"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "maxspeed:lanes": ""
+       }
+      },
+      {
+       "values": {
+        "maxspeed:lanes": ""
+       }
+      },
+      {
+       "values": {
+        "maxspeed:lanes": "80"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "maxspeed:lanes": {
+      "id": "maxspeed:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "maxspeed:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "contraflow bus lane on a one-way road (wiki: Bus lanes)",
+   "driveSide": "right",
+   "tags": {
+    "highway": "tertiary",
+    "oneway": "yes",
+    "oneway:bus": "no",
+    "lanes": "2",
+    "lanes:forward": "1",
+    "lanes:backward": "1",
+    "bus:lanes:backward": "designated",
+    "cycleway:left": "share_busway",
+    "cycleway:left:oneway": "-1"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "bus:lanes": "designated"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "bus:lanes": {
+      "id": "bus:lanes",
+      "style": "directional",
+      "readonly": false,
+      "tagKeys": {
+       "backward": "bus:lanes:backward"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "contraflow counted by lanes:psv:backward (Mytnaya Street, Moscow)",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "oneway": "yes",
+    "lanes": "4",
+    "lanes:forward": "3",
+    "lanes:psv:backward": "1"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "hov lanes",
+   "driveSide": "right",
+   "tags": {
+    "highway": "motorway",
+    "lanes": "3",
+    "hov:lanes": "designated|no|no",
+    "hov:minimum": "2"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "hov:lanes": "designated"
+       }
+      },
+      {
+       "values": {
+        "hov:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "hov:lanes": "no"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "hov:lanes": {
+      "id": "hov:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "hov:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "lanes=0 is not a count",
+   "driveSide": "right",
+   "tags": {
+    "highway": "residential",
+    "lanes": "0"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "assumed",
+    "issues": [
+     {
+      "code": "invalid_lane_count",
+      "key": "lanes"
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "lanes is not a whole number",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "lanes": "2.5",
+    "lanes:forward": "x"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "assumed",
+    "issues": [
+     {
+      "code": "invalid_lane_count",
+      "key": "lanes"
+     },
+     {
+      "code": "invalid_lane_count",
+      "key": "lanes:forward"
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "one direction tagged, the other gets the rest",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "lanes": "4",
+    "lanes:forward": "3"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "direction counts that don't add up",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "lanes": "4",
+    "lanes:forward": "1",
+    "lanes:backward": "1"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "tagged",
+    "issues": [
+     {
+      "code": "direction_counts_mismatch",
+      "key": "lanes",
+      "expected": 4,
+      "actual": 2
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "directional keys give the counts",
+   "driveSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "turn:lanes:forward": "left|through",
+    "turn:lanes:backward": "through"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "turn:lanes": "left"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "through"
+       }
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "turn:lanes": "through"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "directional",
+      "readonly": false,
+      "tagKeys": {
+       "forward": "turn:lanes:forward",
+       "backward": "turn:lanes:backward"
+      }
+     }
+    },
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a plain key gives the count",
+   "driveSide": "left",
+   "tags": {
+    "highway": "secondary",
+    "turn:lanes": "left|through|right|none"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "turn:lanes": "left"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "through"
+       }
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "turn:lanes": "none"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "right"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "combined",
+      "readonly": false,
+      "tagKeys": {
+       "all": "turn:lanes"
+      }
+     }
+    },
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "count from a directional key within lanes",
+   "driveSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "lanes": "3",
+    "turn:lanes:backward": "left|through"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "turn:lanes": "left"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "through"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "directional",
+      "readonly": false,
+      "tagKeys": {
+       "backward": "turn:lanes:backward"
+      }
+     }
+    },
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a single lane both ways",
+   "driveSide": "left",
+   "tags": {
+    "highway": "unclassified",
+    "lanes": "1"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "left",
+    "lanes": {
+     "forward": [],
+     "backward": [],
+     "both_ways": [
+      {
+       "values": {}
+      }
+     ]
+    },
+    "keys": {},
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "mixed plain and directional keys on a two-way road",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "turn:lanes": "left|right",
+    "turn:lanes:forward": "left"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "directional",
+      "readonly": true,
+      "tagKeys": {
+       "all": "turn:lanes",
+       "forward": "turn:lanes:forward"
+      }
+     }
+    },
+    "countSource": "inferred",
+    "issues": [
+     {
+      "code": "mixed_key_styles",
+      "key": "turn:lanes"
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "mixed keys on a one-way road",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "oneway": "yes",
+    "lanes": "2",
+    "turn:lanes": "left|right",
+    "turn:lanes:forward": "left|right"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "turn:lanes",
+       "forward": "turn:lanes:forward"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [
+     {
+      "code": "mixed_key_styles",
+      "key": "turn:lanes"
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a one-way road with a backward key",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "oneway": "yes",
+    "lanes": "2",
+    "turn:lanes": "left|right",
+    "turn:lanes:backward": "left"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "turn:lanes",
+       "backward": "turn:lanes:backward"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [
+     {
+      "code": "mixed_key_styles",
+      "key": "turn:lanes"
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a combined key that doesn't fit",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "access:lanes": "yes|yes|no"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "access:lanes": {
+      "id": "access:lanes",
+      "style": "combined",
+      "readonly": true,
+      "tagKeys": {
+       "all": "access:lanes"
+      }
+     }
+    },
+    "countSource": "inferred",
+    "issues": [
+     {
+      "code": "count_mismatch",
+      "key": "access:lanes",
+      "expected": 2,
+      "actual": 3
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "directional key that doesn't fit",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "lanes": "4",
+    "lanes:forward": "2",
+    "lanes:backward": "2",
+    "turn:lanes:forward": "left|through|right"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "directional",
+      "readonly": true,
+      "tagKeys": {
+       "forward": "turn:lanes:forward"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [
+     {
+      "code": "count_mismatch",
+      "key": "turn:lanes",
+      "direction": "forward",
+      "expected": 2,
+      "actual": 3
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "cycle lanes counted in turn:lanes (Altenhöferallee, Frankfurt)",
+   "driveSide": "right",
+   "tags": {
+    "highway": "secondary",
+    "lanes": "6",
+    "lanes:forward": "2",
+    "lanes:backward": "4",
+    "turn:lanes:backward": "left|through|through|right|right|none",
+    "cycleway:lanes:backward": "no|no|lane|no|no|lane"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "turn:lanes": "left",
+        "cycleway:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "through",
+        "cycleway:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "right",
+        "cycleway:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "right",
+        "cycleway:lanes": "no"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "directional",
+      "readonly": true,
+      "tagKeys": {
+       "backward": "turn:lanes:backward"
+      }
+     },
+     "cycleway:lanes": {
+      "id": "cycleway:lanes",
+      "style": "directional",
+      "readonly": true,
+      "tagKeys": {
+       "backward": "cycleway:lanes:backward"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "cycle lane counted on a one-way road",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "oneway": "yes",
+    "lanes": "2",
+    "turn:lanes": "left|none|right",
+    "cycleway:lanes": "no|lane|no"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "turn:lanes": "left",
+        "cycleway:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "right",
+        "cycleway:lanes": "no"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "turn:lanes"
+      }
+     },
+     "cycleway:lanes": {
+      "id": "cycleway:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "cycleway:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a driveway shares one lane",
+   "driveSide": "right",
+   "tags": {
+    "highway": "service",
+    "service": "driveway"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [],
+     "backward": [],
+     "both_ways": [
+      {
+       "values": {}
+      }
+     ]
+    },
+    "keys": {},
+    "countSource": "assumed",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a narrow service road shares one lane",
+   "driveSide": "right",
+   "tags": {
+    "highway": "service",
+    "width": "4 m"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [],
+     "backward": [],
+     "both_ways": [
+      {
+       "values": {}
+      }
+     ]
+    },
+    "keys": {},
+    "countSource": "assumed",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a wide service road has a lane each way",
+   "driveSide": "right",
+   "tags": {
+    "highway": "service",
+    "width": "6"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "assumed",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a track",
+   "driveSide": "left",
+   "tags": {
+    "highway": "track",
+    "tracktype": "grade2"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "left",
+    "lanes": {
+     "forward": [],
+     "backward": [],
+     "both_ways": [
+      {
+       "values": {}
+      }
+     ]
+    },
+    "keys": {},
+    "countSource": "assumed",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a motorway being built",
+   "driveSide": "left",
+   "tags": {
+    "highway": "construction",
+    "construction": "motorway",
+    "lanes": "3"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "construction:highway prefix",
+   "driveSide": "left",
+   "tags": {
+    "construction:highway": "primary",
+    "lanes": "2"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "a roundabout is one-way",
+   "driveSide": "left",
+   "tags": {
+    "highway": "primary",
+    "junction": "roundabout"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "assumed",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "oneway=reversible",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "oneway": "reversible",
+    "lanes": "2"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "oneway=no on a motorway",
+   "driveSide": "right",
+   "tags": {
+    "highway": "motorway",
+    "oneway": "no",
+    "lanes": "4"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "free-text lane keys are not lane lists",
+   "driveSide": "left",
+   "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "source:lanes": "survey",
+    "note:lanes": "a|b|c",
+    "turn:lanes:both_ways": "left"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "directional",
+      "readonly": true,
+      "tagKeys": {
+       "both_ways": "turn:lanes:both_ways"
+      }
+     }
+    },
+    "countSource": "inferred",
+    "issues": [
+     {
+      "code": "count_mismatch",
+      "key": "turn:lanes",
+      "direction": "both_ways",
+      "expected": 0,
+      "actual": 1
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "conditional directional key",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "maxspeed:lanes:forward:conditional": "60 @ (wet)"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "maxspeed:lanes:conditional": {
+      "id": "maxspeed:lanes:conditional",
+      "style": "directional",
+      "readonly": true,
+      "tagKeys": {
+       "forward": "maxspeed:lanes:forward:conditional"
+      }
+     }
+    },
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "destination lists with semicolons",
+   "driveSide": "left",
+   "tags": {
+    "highway": "trunk",
+    "oneway": "yes",
+    "lanes": "2",
+    "destination:lanes": "Boston;Lincoln|Skegness",
+    "destination:ref:lanes": "A16;A158|A52"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "left",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "destination:lanes": "Boston;Lincoln",
+        "destination:ref:lanes": "A16;A158"
+       }
+      },
+      {
+       "values": {
+        "destination:lanes": "Skegness",
+        "destination:ref:lanes": "A52"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "destination:lanes": {
+      "id": "destination:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "destination:lanes"
+      }
+     },
+     "destination:ref:lanes": {
+      "id": "destination:ref:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "destination:ref:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "name": "both_ways count with lanes",
+   "driveSide": "right",
+   "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lanes:both_ways": "1"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": [
+      {
+       "values": {}
+      }
+     ]
+    },
+    "keys": {},
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  }
+ ]
+}

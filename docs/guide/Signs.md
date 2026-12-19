@@ -11,6 +11,32 @@ Select a sign or camera to edit it in Lane Studio's section (in place of iD's si
 
 The **Signs** tool places a sign beside the road facing the clicked lane's traffic.
 
+On the rework branch:
+
+- **More GB signs** offers every sign in the region's sign table by its diagram number (the table is in the region
+  profile, `engine/data/profiles/gb.toml`, checked against the wiki's
+  [Road signs in the United Kingdom](https://wiki.openstreetmap.org/wiki/Road_signs_in_the_United_Kingdom)).
+- **On the road** says what the sign means for the road within 30 m and writes it there with **Write on the road**:
+  tags on the road (`GB:619` writes `motor_vehicle=no`), a turn restriction relation from the road through the junction
+  ahead (`GB:612`, `613`, `614`), or a point of its own beside the sign (`GB:801` a lay-by, `GB:2713.1` an SOS phone).
+  `GB:616` (no entry) makes the road one-way the other way, reversing it so it runs the way traffic may go.
+- The new engine draws signs from zoom 18 as faces of a fixed size: speed limits and zones, weight, width and height
+  limits as a red ring with their value, the national speed limit, minimum speed, no entry, stop and give way; other
+  codes as a plate with the code; message signs, cameras (with their speed), gantries (`man_made=gantry`) and toll
+  gantries across the road; a bus stop's red flag (`highway=bus_stop`, or a platform with `bus=yes`) and a tram stop's
+  green one (`railway=tram_stop`, or `tram=yes`); a [destination sign](https://wiki.openstreetmap.org/wiki/Relation:destination_sign)'s `destination:ref` and
+  destinations on a plate in its `colour:back` at each `sign` member. A sign on the road's way stands beyond the kerb of the traffic it faces. The faces are
+  shapes, not the signs' full pictures yet.
+- Where a stretch with a weight, height, width or length limit starts (`maxweight`, `maxweightrating`, `maxaxleload`,
+  `maxheight`, `maxwidth`, `maxlength`, and their `:forward`, `:backward` and vehicle forms), the engine draws a red
+  ring with the limit as tagged, for each direction of traffic entering it.
+- Other countries' tables: Germany's weight and size signs (`DE:262` to `266`, and `DE:253,1052-35`), France's
+  (`FR:B10a` to `B13a`; its weight sign is `maxweightrating`), Ireland's `IE:RUS-053`, and the United States'
+  (`US:R12-1` to `R12-3` in short tons and pounds, `US:W12-2` heights), as [Key:maxweight](https://wiki.openstreetmap.org/wiki/Key:maxweight) gives them.
+- The number comes from the sign (`GB:670[30]`, or the node's own key such as `maxweightrating=3`), the national limit
+  from the road (`dual_carriageway=yes`, `highway=motorway`). It writes on the whole way: split it at the sign first
+  if the rule starts there.
+
 Drawn: UK signs as their pictures beside the road, other codes as a plate with the code; variable message signs on
 their gantry ([`man_made=gantry`](https://wiki.openstreetmap.org/wiki/Tag:man_made=gantry)); an average-speed camera system ([`type=enforcement`](https://wiki.openstreetmap.org/wiki/Tag:type=enforcement)) along the stretch it covers.
 
@@ -25,6 +51,33 @@ their gantry ([`man_made=gantry`](https://wiki.openstreetmap.org/wiki/Tag:man_ma
 Drawn upright where they stand: street lamps ([`highway=street_lamp`](https://wiki.openstreetmap.org/wiki/Tag:highway=street_lamp)) with their pool of light, bus stop flags
 ([`highway=bus_stop`](https://wiki.openstreetmap.org/wiki/Tag:highway=bus_stop)) and their shelter (`shelter=yes`), traffic mirrors ([`highway=traffic_mirror`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_mirror)) and milestones
 ([`highway=milestone`](https://wiki.openstreetmap.org/wiki/Tag:highway=milestone), with [`distance`](https://wiki.openstreetmap.org/wiki/Key:distance) or [`inscription`](https://wiki.openstreetmap.org/wiki/Key:inscription)).
+
+The new engine draws points in the street from zoom 18 where they are mapped, even on a road's way, as a plate or disc
+with a word, from the table in `engine/data/values.yaml`:
+
+| Group | Points |
+| --- | --- |
+| Emergency | [`emergency=*`](https://wiki.openstreetmap.org/wiki/Key:emergency): fire hydrants (red H), defibrillators, access and assembly points, alarm boxes, life rings, sirens, suction points |
+| Amenities | benches, bins, post and letter boxes, phones, ATMs, fuel, charging stations, drinking water, fountains, clocks, shelters, taxi ranks, vending machines, recycling, grit bins, loading docks, ticket validators |
+| Bicycles and parking | bicycle and scooter parking and hire, repair and wash stations, motorcycle parking, parking entrances; with [`bicycle_parking=*`](https://wiki.openstreetmap.org/wiki/Key:bicycle_parking), `bicycle_rental=*`, `parking=*`, [`park_ride`](https://wiki.openstreetmap.org/wiki/Key:park_ride) and `kiss_ride` added to the word |
+| Barriers | [`barrier=bollard`](https://wiki.openstreetmap.org/wiki/Tag:barrier=bollard) (with its [`bollard=*`](https://wiki.openstreetmap.org/wiki/Key:bollard)), bus traps, planters, jumps; `cycle_barrier=*` added |
+| Poles and cabinets | `man_made` street cabinets, CCTV, flagpoles, masts, manholes, utility poles; `power` poles, transformers, switches, portals, terminals, insulators |
+| Trees and more | trees and shrubs (green discs), picnic tables, artwork, information boards, `historic` milestones, boundary stones, memorials, wayside crosses and shrines |
+| Advertising | every [`advertising=*`](https://wiki.openstreetmap.org/wiki/Key:advertising) value, with `animated` and `luminous=yes` |
+| Public transport and rail | entrances, stop positions and poles, platform section signs; railway signal boxes (with `railway:signal_box`), points (`railway:switch`, `railway:turnout_side`), milestones (with `railway:position`), crossing boxes, phones, vents, water cranes and towers, borders, owner changes |
+
+Traffic signals and crossings get a plate only when they say more than that they are there: a signal's
+`traffic_signals:sound`, `:vibration`, `:floor_vibration`, `:arrow`, `:minimap`, `:haptic`, `:countdown`, `:turn`,
+`:override_indicator`, `:operating_times`, `button_operated` and `flashing_lights`; a crossing's `crossing:bollard`,
+`:lit`, `:signed`, `:flags`, `:buffer_marking`, `:kerb_extension`, `:continuous`, `:markings:condition` and
+`tactile_paving:*`. `barrier:keypad`, `barrier:personnel`, `kerb:approach_aid`, `bench`, `bench:type` and `bin` are added
+to any plate they are on. Service areas and rest areas (`highway=services`, `rest_area`) mapped as points are plates.
+
+A bus stop with [`request_stop=yes`](https://wiki.openstreetmap.org/wiki/Key:request_stop), a [`pole`](https://wiki.openstreetmap.org/wiki/Key:pole), `flag=yes` or `elevator=yes` is a red plate saying so
+instead of the flag's disc; a platform or stop position for `train`, `subway`, `light_rail`, `trolleybus` or `jeepney`
+is a blue plate naming them. Traffic mirrors, turntables, aircraft crossings, ro-ro and seaplane ports are plates.
+
+A new point is a row in the table, with no code.
 
 ## Road numbers
 

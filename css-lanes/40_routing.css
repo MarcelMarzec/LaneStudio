@@ -367,3 +367,113 @@
     font-size: 12px;
     white-space: nowrap;
 }
+
+/* Route from A to B with the new engine (plan step 6e): the section in the panel and the route over the map */
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab .lane-choice-buttons {
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-pins {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-pins button {
+    flex: 1 1 0;
+    height: 30px;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-departure {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-departure input {
+    flex: 1 1 auto;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-summary {
+    font-weight: bold;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .routing-list li.route-ab-step-item {
+    display: block;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-step-item .routing-length {
+    display: block;
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-lanes {
+    display: flex;
+    gap: 2px;
+    margin: 4px 0;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-lane {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    opacity: 0.45;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-lane.leads-on {
+    opacity: 0.7;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-lane.use {
+    opacity: 1;
+    border-color: var(--link-color);
+    background: var(--link-color);
+    color: var(--bg-color);
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-refused {
+    margin: 2px 0 0 1em;
+    list-style: disc;
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .lanes-route-ab-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 5;
+    pointer-events: none;
+    overflow: visible;
+}
+.ideditor.lane-studio .lanes-route-ab-overlay .route-ab-casing {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 9;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    opacity: 0.8;
+}
+.ideditor.lane-studio .lanes-route-ab-overlay .route-ab-line {
+    fill: none;
+    stroke: #1a73e8;
+    stroke-width: 5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.ideditor.lane-studio .lanes-route-ab-overlay .route-ab-step {
+    fill: #fff;
+    stroke: #1a73e8;
+    stroke-width: 2;
+}
+.ideditor.lane-studio .lanes-route-ab-overlay .route-ab-pin {
+    fill: #1a73e8;
+    stroke: #fff;
+    stroke-width: 2;
+}
+.ideditor.lane-studio .lanes-route-ab-overlay .route-ab-pin-B {
+    fill: #d93025;
+}
+.ideditor.lane-studio .lanes-route-ab-overlay .route-ab-pin-label {
+    fill: #fff;
+    font: bold 11px sans-serif;
+    text-anchor: middle;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .routing-list li.route-ab-step-item li {
+    display: list-item;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+}

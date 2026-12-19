@@ -158,6 +158,24 @@ export function coreValidator(context) {
     dispatch.call('validated');
   };
 
+  // `revalidateRule()`
+  // Lane Studio: reruns one rule on the given entities, for a rule whose answers arrive later than the edit
+  // (the engine's lane graph checks, modules/lanes/validations/lane_graph.ts)
+  //
+  validator.revalidateRule = (type, entityIDs) => {
+    const rule = _rules[type];
+    if (typeof rule !== 'function') return;
+    [_headCache, _baseCache].forEach(cache => {
+      if (!cache.graph) return;
+      cache.uncacheIssuesOfType(type);
+      entityIDs.forEach(entityID => {
+        const entity = cache.graph.hasEntity(entityID);
+        if (entity) cache.cacheIssues(rule(entity, cache.graph));
+      });
+    });
+    dispatch.call('validated');
+  };
+
   function revalidateUnsquare(cache) {
     const checkUnsquareWay = _rules.unsquare_way;
     if (!cache.graph || typeof checkUnsquareWay !== 'function') return;

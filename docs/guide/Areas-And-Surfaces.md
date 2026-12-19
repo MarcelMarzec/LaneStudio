@@ -48,6 +48,13 @@ street, Steps and Prohibited road areas. `emergency` is read but not offered: th
 Places mapped as areas ([`place=island`](https://wiki.openstreetmap.org/wiki/Tag:place=island), `islet`, `suburb`…) name a place and are no surface: iD's fill is left out (an
 island only partly loaded, such as Great Britain, would otherwise wash over the map), and their outline kept.
 
+With the new engine (`#engine=lanes`) a road's lanes share its mapped carriageway area's width: the outer lanes run
+along its outline and the lanes between keep their tagged shares, measured every 4 m and smoothed over the area's
+corners. It fits only inside the area, where the area is 0.6 to 2.5 times the lanes' width and no further off than
+half of it (else it is a junction or a plaza), and never on a way with `placement`. The engine reads areas mapped as
+closed ways; multipolygons are not read yet. **Trace road area** ([Junctions](Junctions.md#along-the-road)) maps one
+from the drawing.
+
 A road mapped as a routable area ([`area=yes`](https://wiki.openstreetmap.org/wiki/Tag:area=yes) + [`highway=*`](https://wiki.openstreetmap.org/wiki/Key:highway)) is a plaza or service area: ways inside it draw only
 their lines, arrows and special lanes. Roads are fitted into way and multipolygon areas alike (a multipolygon by its
 largest outer ring).
@@ -56,10 +63,45 @@ largest outer ring).
 
 | Tag | Drawn |
 | --- | --- |
-| [`bridge=*`](https://wiki.openstreetmap.org/wiki/Key:bridge) | Parapets along the outer edges |
+| [`bridge=*`](https://wiki.openstreetmap.org/wiki/Key:bridge) | Parapets along the outer edges, any kind of bridge (`viaduct`, `trestle`, `movable`, `boardwalk`…); `bridge=low_water_crossing` as a ford. The new engine puts a board at its middle with [`bridge:name`](https://wiki.openstreetmap.org/wiki/Key:bridge:name) (or its other names), its kind, [`bridge:structure`](https://wiki.openstreetmap.org/wiki/Key:bridge:structure), [`bridge:movable`](https://wiki.openstreetmap.org/wiki/Key:bridge:movable) and [`bridge:support`](https://wiki.openstreetmap.org/wiki/Key:bridge:support) |
 | [`tunnel=*`](https://wiki.openstreetmap.org/wiki/Key:tunnel), [`covered=yes`](https://wiki.openstreetmap.org/wiki/Tag:covered=yes) | Faded, with dashed walls |
 | [`cutting=*`](https://wiki.openstreetmap.org/wiki/Key:cutting), [`embankment=*`](https://wiki.openstreetmap.org/wiki/Key:embankment) (`yes`, `both`, `left`, `right`) | Slopes on that side (iD's triangles are hidden) |
 | [`ford=*`](https://wiki.openstreetmap.org/wiki/Key:ford) | Water |
+
+## Walls, fences and hedges
+
+The new engine draws these lines from zoom 18 at their width, from the table in `engine/data/values.yaml`:
+
+| Tag | Drawn |
+| --- | --- |
+| [`barrier=wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=wall), `retaining_wall`, `city_wall`, `fenced_wall` | A stone-grey line; [`wall=*`](https://wiki.openstreetmap.org/wiki/Key:wall) gives its colour and width (brick, stone, dry stone, concrete, flood wall, sea wall, noise barrier, gabion…) and its name at the middle from zoom 19 |
+| [`barrier=fence`](https://wiki.openstreetmap.org/wiki/Tag:barrier=fence), `guard_rail`, `cable_barrier`, `handrail`, `jersey_barrier` | A thin grey line (cable barriers dashed); [`fence_type=*`](https://wiki.openstreetmap.org/wiki/Key:fence_type) and `railing=*` written at the middle |
+| [`barrier=hedge`](https://wiki.openstreetmap.org/wiki/Tag:barrier=hedge), [`natural=tree_row`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_row) | A green band; a tree row in blocks; `hedge=*` written at the middle |
+| `barrier=avalanche_protection`, `floating_boom`, `vehicle_arresting`; `man_made=snow_fence`, `embankment` | Their own lines |
+
+Platform edges (`railway=platform_edge`, `public_transport=platform_edge`) are a yellow line; a bridge or tunnel
+mapped as its own outline (`man_made=bridge`, `man_made=tunnel`) a grey line, dashed for a tunnel.
+
+## Paths in the new engine
+
+| Tag | Drawn |
+| --- | --- |
+| [`surface=*`](https://wiki.openstreetmap.org/wiki/Key:surface) on a path | Its edges in the material's colour (asphalt, concrete, paving stones, sett, gravel, grass, wood, sandstone, acrylic, laterite, snow…) |
+| [`footway=link`](https://wiki.openstreetmap.org/wiki/Tag:footway=link), `path=link`, `cycleway=link` | Narrow, at most 1 m |
+| [`path=desire`](https://wiki.openstreetmap.org/wiki/Tag:path=desire), `path=trail` | Fainter, with dashed edges |
+| [`footway=access_aisle`](https://wiki.openstreetmap.org/wiki/Tag:footway=access_aisle) | White dashed edges |
+| [`highway=steps`](https://wiki.openstreetmap.org/wiki/Tag:highway=steps) | Words at the middle from zoom 19: [`step_count`](https://wiki.openstreetmap.org/wiki/Key:step_count), [`handrail`](https://wiki.openstreetmap.org/wiki/Key:handrail) (and `:left`, `:right`, `:center`), [`ramp`](https://wiki.openstreetmap.org/wiki/Key:ramp) (and `:bicycle`, `:stroller`, `:wheelchair`, `:luggage`), `flat_steps` |
+| [`incline=*`](https://wiki.openstreetmap.org/wiki/Key:incline) on a path | `up ↑`, `down ↓` or the gradient, at the middle |
+| [`highway=raceway`](https://wiki.openstreetmap.org/wiki/Tag:highway=raceway) | A grey band 12 m wide |
+| [`footway=alley`](https://wiki.openstreetmap.org/wiki/Tag:footway=alley) | Narrow, at most 1.5 m |
+| [`footway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:footway=traffic_island) | In the island's grey |
+| [`cycling_width`](https://wiki.openstreetmap.org/wiki/Key:cycling_width) on a cycleway | Its width, where `width` isn't mapped |
+| [`tactile_indicator`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator), `tactile_paving=yes` on a path | A yellow guide strip down the middle; `tactile_indicator:pattern:design` and `:misplaced` written |
+| [`highway=platform`](https://wiki.openstreetmap.org/wiki/Tag:highway=platform) | A platform with yellow edges, at `width` or [`platform:width`](https://wiki.openstreetmap.org/wiki/Key:platform:width) |
+
+Gates, stiles, barrier arms, cycle barriers and tank traps are plates where they stand, with `gate:type`,
+`lift_gate:type`, `swing_gate:type`, `stile`, `cycle_barrier:installation` and `tank_trap` (see
+[Signs](Signs.md#street-furniture)).
 
 ## Building work
 

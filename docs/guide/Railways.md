@@ -12,6 +12,26 @@ Edited like any feature in iD; Lane Studio draws them (wiki: [Key:railway](https
 - Tunnels faded; disused track rusty; track being built striped; abandoned, razed and proposed lines a dashed bed;
   monorails their beam.
 - Railways pass under roads, except at crossings.
+- The new engine (`#engine=lanes`) draws track the same way (ballast, sleepers, rails and conductor rails at the
+  gauge; trams in the road as rails only, over it; abandoned and proposed lines as a dashed bed; tunnels faded), and
+  platforms with their yellow edge line. It draws level crossings as a warning triangle beside the road and stations as
+  a name board (`name`, else `uic_name`, with its `station=subway|light_rail|…` kind); not yet heritage, rusty or
+  striped track, barriers, lights or catenary masts.
+- Signals ([`railway=signal`](https://wiki.openstreetmap.org/wiki/Tag:railway=signal), tagged as
+  [OpenRailwayMap/Tagging/Signal](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging/Signal) says): a plate
+  with the `ref` and each `railway:signal:<kind>` as its kind and code, with its sub keys' values (`:states`,
+  `:shape`, `:caption`…); a disc for a dwarf or low signal (`:height=dwarf|low`).
+- A track's facts are written at its middle from zoom 19: `railway:track_ref`, `railway:ref`, `usage`, `service`
+  (siding, spur, yard, crossover), `highspeed`, train protection (`railway:etcs`, `railway:pzb`, `railway:lzb`,
+  `railway:aws`, `railway:tpws` and the other systems), power (`voltage`, `frequency`, `electrified:contact_line`,
+  `railway:maximum_current`), `maxspeed` and `maxspeed:freight`, `railway:bidirectional`,
+  `railway:preferred_direction`, `railway:traffic_mode`, `railway:radio`, `railway:track_class`, `loading_gauge`
+  and more. Slab track (`railway:ballastless=yes`) has no sleepers.
+- Signal boxes, points (`railway:switch`, `railway:turnout_side`), buffer stops, milestones and other railway points
+  are plates where they stand (see [Signs](Signs.md#street-furniture)).
+- A level crossing with `crossing:bell`, `crossing:chicane`, `crossing:on_demand`, `crossing:supervision` or
+  `level_crossing=*` is a red plate saying so instead of the triangle. Electrification points
+  (`railway:electricity=power_supply|joint`, with `railway:electricity:jumpering`) are plates.
 
 ## Level crossings (`railway=level_crossing`)
 

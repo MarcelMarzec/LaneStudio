@@ -1,7 +1,7 @@
 # Tags: Aeroways
 
 The wiki's keys and tags in its group "aeroways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-92 keys and tags: 0 rendered, 0 could be, 92 cannot be.
+93 keys and tags: 1 rendered, 0 could be, 92 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ The wiki's keys and tags in its group "aeroways", and whether Lane Studio draws 
 | [`aerodrome:type=private`](https://wiki.openstreetmap.org/wiki/Tag:aerodrome:type=private) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aerodrome:type=regional`](https://wiki.openstreetmap.org/wiki/Tag:aerodrome:type=regional) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aerospace:product=*`](https://wiki.openstreetmap.org/wiki/Key:aerospace:product) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
-| [`aeroway=*`](https://wiki.openstreetmap.org/wiki/Key:aeroway) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`aeroway=*`](https://wiki.openstreetmap.org/wiki/Key:aeroway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`aeroway=aerodrome`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=aerodrome) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aeroway=airstrip`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=airstrip) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aeroway=airtanker_base`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=airtanker_base) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
@@ -38,6 +38,7 @@ The wiki's keys and tags in its group "aeroways", and whether Lane Studio draws 
 | [`aeroway=navigationaid`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=navigationaid) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aeroway=parking_position`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=parking_position) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aeroway=runway`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=runway) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
+| [`aeroway=seaplane_base`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=seaplane_base) | approved | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aeroway=spaceport`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=spaceport) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aeroway=stopway`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=stopway) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`aeroway=taxilane`](https://wiki.openstreetmap.org/wiki/Tag:aeroway=taxilane) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |

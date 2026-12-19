@@ -15,6 +15,12 @@ Follows the wiki's Street parking scheme, in the **Parking** field (one dropdown
 | `separate` | Mapped as its own area |
 | `no` | Nobody parks (see no-waiting lines) |
 
+On the rework branch the new engine draws parking strips in grey (loading yellow, charging green, disabled blue,
+permit purple), with a bay line every 6 m along the kerb or every 2.4 m across it (leaning for diagonal parking) from
+zoom 18, unless `markings=no`. No-waiting lines follow the country: in Great Britain double yellow (diagram 1018.1) or,
+for times only, single yellow (1017), and red for no stopping (1018.2, 1017.1), 50 mm wide inside the kerb; in a
+country that paints none, a faint dotted line shows the restriction.
+
 ## Each side's details
 
 Folded under a title that sums them up ("Backward side parking: lane on the road, diagonal, pay, 2h, zone A").
@@ -50,6 +56,7 @@ Painted just inside the kerb where nobody parks on the road:
 
 ## Parking mapped on its own
 
+- In the new engine a street parking area's outline is solid where its bays are painted ([`markings=yes`](https://wiki.openstreetmap.org/wiki/Key:markings)), else dashed.
 - Street parking areas ([`amenity=parking`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking) + [`parking=street_side|lane|layby|on_kerb|half_on_kerb|shoulder`](https://wiki.openstreetmap.org/wiki/Key:parking)): the same
   fields without the `parking:<side>:` prefix, the road it joins, and a layby joining it to the road. Each has a
   preset (Parking lane, Parking layby, Pavement parking, Half-on-pavement parking, Shoulder parking). Lanes keep off
@@ -60,5 +67,19 @@ Painted just inside the kerb where nobody parks on the road:
   spaces.
 - Car parks (`amenity=parking`, no [`parking=*`](https://wiki.openstreetmap.org/wiki/Key:parking) or [`parking=surface`](https://wiki.openstreetmap.org/wiki/Tag:parking=surface), multipolygons too): asphalt. Car parks, spaces
   and highway areas can be clicked anywhere on their surface.
+
+On the rework branch the new engine draws parking spaces in layers, from one table of values
+(`engine/data/values.yaml`), so any list of [`parking_space=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space)
+values draws, in any order (from zoom 18; words from 19):
+
+| Layer | Shows | Values |
+| --- | --- | --- |
+| Fill | What the space is for | normal, delivery, charging, pickup, emergency, vacuum_cleaner |
+| Word | The vehicle or person it is for: two, then +n | disabled (♿), parent, hgv, bus, motorcycle, caravan, motorhome, trailer, taxi, car_sharing, compact |
+| Orange band | Who else is kept out | staff (also `access=private` + `private=employees`), police, veteran, women, men |
+| Dashed outline and ? | A value the wiki doesn't list | anything else |
+
+Street parking areas are drawn grey with a dashed outline. Parking strips and areas carry today's badge from zoom 19
+(P, then what it is kept for, Pay or Free, the time limit, the zone, Disc).
 
 On the OpenStreetMap wiki: [Street parking](https://wiki.openstreetmap.org/wiki/Street_parking), [Key:parking](https://wiki.openstreetmap.org/wiki/Key:parking).

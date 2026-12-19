@@ -1,0 +1,449 @@
+# Values read through one table (plan: Semicolons and colons): for each key, each value's layer, the word or symbol
+# drawn for it, its colour and its status on the OSM wiki. Read by engine/crates/lane_engine/src/values.rs, which keeps
+# to this simple shape: a key on a line of its own, then its values indented, each "layer | word | colour | status".
+#
+# Layers: fill (what the space is for: its colour), symbol (the vehicle or person it is for: its word, up to two drawn,
+# then +n), band (who else is kept out: an orange band with its word). A value not listed here is drawn with a dashed
+# outline and a ?, and named in Why. A new value needs a row here, and no code.
+
+# Key:parking_space, its values table (22 values, read 18 December 2026)
+parking_space:
+  normal: "fill |  | #6a6e78 | documented"
+  delivery: "fill | DELIVERY | #c8a032 | documented"
+  charging: "fill | ⚡ | #1e9650 | documented"
+  pickup: "fill | PICK UP | #2a9a9a | documented"
+  emergency: "fill | EMERGENCY | #c83232 | documented"
+  vacuum_cleaner: "fill | VACUUM | #5a8cc8 | documented"
+  disabled: "symbol | ♿ |  | documented"
+  parent: "symbol | PARENT |  | documented"
+  hgv: "symbol | HGV |  | documented"
+  bus: "symbol | BUS |  | documented"
+  motorcycle: "symbol | MC |  | documented"
+  caravan: "symbol | CARAVAN |  | documented"
+  motorhome: "symbol | MOTORHOME |  | documented"
+  trailer: "symbol | TRAILER |  | documented"
+  taxi: "symbol | TAXI |  | documented"
+  car_sharing: "symbol | CAR SHARE |  | documented"
+  compact: "symbol | COMPACT |  | documented"
+  staff: "band | STAFF | #f08c1e | documented"
+  police: "band | POLICE | #f08c1e | documented"
+  veteran: "band | VETERAN | #f08c1e | documented"
+  women: "band | WOMEN | #f08c1e | documented"
+  men: "band | MEN | #f08c1e | documented"
+
+# Points in the street (step 5i): a node with one of these tags is drawn where it stands, as a plate (`plate`) or a
+# disc (`disc`) in the row's colour with its word, from zoom 18. `detail` rows add their word to the plate of the
+# point they describe (`bicycle_parking=stands` on a bicycle parking); in a detail row for "*", the word's * is the value
+# itself (left out for yes, and no adds nothing).
+# The first point row a node matches, in this order, is the one drawn. Values from each key's wiki page and its
+# group's tag list (Map features), read 19 December 2026.
+emergency:
+  fire_hydrant: "disc | H | #c8102e | documented"
+  defibrillator: "plate | AED | #1e8c4a | documented"
+  access_point: "plate | ACCESS | #c8102e | documented"
+  assembly_point: "plate | ASSEMBLY | #1e8c4a | documented"
+  fire_alarm_box: "plate | ALARM | #c8102e | documented"
+  life_ring: "plate | LIFE RING | #c8102e | documented"
+  siren: "plate | SIREN | #c8102e | documented"
+  suction_point: "plate | SUCTION | #c8102e | documented"
+highway:
+  emergency_access_point: "plate | ACCESS | #1e8c4a | documented"
+  elevator: "plate | LIFT | #2f6fb5 | documented"
+  hitchhiking: "plate | HITCH | #5a6270 | documented"
+  red_light_camera: "plate | CAM | #2c2f36 | documented"
+  speed_display: "plate | SPEED | #2c2f36 | documented"
+  trailhead: "plate | TRAIL | #8a5a2b | documented"
+  cyclist_waiting_aid: "plate | BIKE REST | #1e8c4a | documented"
+amenity:
+  atm: "plate | ATM | #2f6fb5 | documented"
+  bench: "plate | BENCH | #5a6270 | documented"
+  bicycle_library: "plate | BIKE LIBRARY | #1e8c4a | documented"
+  bicycle_parking: "plate | BIKE P | #1e8c4a | documented"
+  bicycle_rental: "plate | BIKE HIRE | #1e8c4a | documented"
+  bicycle_repair_station: "plate | BIKE REPAIR | #1e8c4a | documented"
+  bicycle_wash: "plate | BIKE WASH | #1e8c4a | documented"
+  bus_station: "plate | BUS STATION | #c8102e | documented"
+  car_wash: "plate | CAR WASH | #2f6fb5 | documented"
+  charging_station: "plate | EV | #1e8c4a | documented"
+  clock: "plate | CLOCK | #5a6270 | documented"
+  compressed_air: "plate | AIR | #2f6fb5 | documented"
+  drinking_water: "plate | WATER | #2f6fb5 | documented"
+  fountain: "plate | FOUNTAIN | #2f6fb5 | documented"
+  fuel: "plate | FUEL | #2f6fb5 | documented"
+  grit_bin: "plate | GRIT | #c8a032 | documented"
+  kick-scooter_parking: "plate | SCOOTER P | #2f6fb5 | documented"
+  kick-scooter_rental: "plate | SCOOTER HIRE | #2f6fb5 | documented"
+  letter_box: "plate | LETTERS | #5a6270 | documented"
+  loading_dock: "plate | DOCK | #5a6270 | documented"
+  mobility_hub: "plate | HUB | #2f6fb5 | documented"
+  motorcycle_parking: "plate | MC P | #2f6fb5 | documented"
+  parking: "plate | P | #2f6fb5 | documented"
+  parking_entrance: "plate | P ENTRANCE | #2f6fb5 | documented"
+  post_box: "plate | POST | #c8102e | documented"
+  recycling: "plate | RECYCLING | #1e8c4a | documented"
+  shelter: "plate | SHELTER | #5a6270 | documented"
+  small_electric_vehicle_parking: "plate | E-SCOOTER P | #2f6fb5 | documented"
+  taxi: "plate | TAXI | #c8a032 | documented"
+  telephone: "plate | PHONE | #5a6270 | documented"
+  ticket_validator: "plate | TICKET | #5a6270 | documented"
+  vending_machine: "plate | VENDING | #5a6270 | documented"
+  waste_basket: "plate | BIN | #5a6270 | documented"
+  water_point: "plate | WATER | #2f6fb5 | documented"
+barrier:
+  bollard: "plate | BOLLARD | #b85c00 | documented"
+  gate: "plate | GATE | #b85c00 | documented"
+  lift_gate: "plate | BARRIER ARM | #b85c00 | documented"
+  swing_gate: "plate | SWING GATE | #b85c00 | documented"
+  kissing_gate: "plate | KISSING GATE | #b85c00 | documented"
+  stile: "plate | STILE | #b85c00 | documented"
+  cycle_barrier: "plate | CYCLE BARRIER | #b85c00 | documented"
+  tank_trap: "plate | TANK TRAP | #b85c00 | documented"
+  bus_trap: "plate | BUS TRAP | #b85c00 | documented"
+  horse_jump: "plate | JUMP | #b85c00 | documented"
+  planter: "plate | PLANTER | #3d8a3d | documented"
+  steeplechase_jump: "plate | JUMP | #b85c00 | documented"
+man_made:
+  flagpole: "plate | FLAG | #5a6270 | documented"
+  manhole: "disc | MH | #5a6270 | documented"
+  mast: "plate | MAST | #5a6270 | documented"
+  monitoring_station: "plate | MONITOR | #5a6270 | documented"
+  planter: "plate | PLANTER | #3d8a3d | documented"
+  street_cabinet: "plate | CABINET | #5a6270 | documented"
+  surveillance: "plate | CCTV | #2c2f36 | documented"
+  utility_pole: "disc |  | #5a6270 | documented"
+power:
+  insulator: "plate | INSULATOR | #8a6d00 | documented"
+  pole: "disc |  | #8a6d00 | documented"
+  portal: "plate | PORTAL | #8a6d00 | documented"
+  switch: "plate | SWITCH | #8a6d00 | documented"
+  terminal: "plate | TERMINAL | #8a6d00 | documented"
+  transformer: "plate | TRANSFORMER | #8a6d00 | documented"
+natural:
+  tree: "disc |  | #3d8a3d | documented"
+  shrub: "disc |  | #5f9e4f | documented"
+leisure:
+  picnic_table: "plate | PICNIC | #3d8a3d | documented"
+tourism:
+  artwork: "plate | ART | #7a3e9d | documented"
+  information: "disc | i | #2f6fb5 | documented"
+historic:
+  boundary_stone: "plate | BOUNDARY | #8a5a2b | documented"
+  memorial: "plate | MEMORIAL | #8a5a2b | documented"
+  milestone: "plate | MILESTONE | #8a5a2b | documented"
+  wayside_cross: "plate | CROSS | #8a5a2b | documented"
+  wayside_shrine: "plate | SHRINE | #8a5a2b | documented"
+advertising:
+  billboard: "plate | BILLBOARD | #7a3e9d | documented"
+  board: "plate | AD BOARD | #7a3e9d | documented"
+  column: "plate | AD COLUMN | #7a3e9d | documented"
+  flag: "plate | AD FLAG | #7a3e9d | documented"
+  poster_box: "plate | POSTERS | #7a3e9d | documented"
+  screen: "plate | AD SCREEN | #7a3e9d | documented"
+  sculpture: "plate | AD SCULPTURE | #7a3e9d | documented"
+  sign: "plate | AD SIGN | #7a3e9d | documented"
+  tarp: "plate | AD TARP | #7a3e9d | documented"
+  totem: "plate | TOTEM | #7a3e9d | documented"
+  wall_painting: "plate | MURAL | #7a3e9d | documented"
+public_transport:
+  entrance: "plate | ENTRANCE | #2f6fb5 | documented"
+  stop_position: "plate | STOP | #2f6fb5 | documented"
+  pole: "plate | STOP | #2f6fb5 | documented"
+  platform_section_sign: "plate | SECTION | #2f6fb5 | documented"
+railway:
+  buffer_stop: "plate | BUFFER STOP | #2c2f36 | documented"
+  derail: "plate | DERAIL | #2c2f36 | documented"
+  loading_ramp: "plate | LOADING RAMP | #2c2f36 | documented"
+  rail_ramp: "plate | RAIL RAMP | #2c2f36 | documented"
+  roundhouse: "plate | ROUNDHOUSE | #2c2f36 | documented"
+  workshop: "plate | WORKSHOP | #2c2f36 | documented"
+  yard: "plate | YARD | #2c2f36 | documented"
+  border: "plate | BORDER | #2c2f36 | documented"
+  crossing_box: "plate | CROSSING BOX | #2c2f36 | documented"
+  crossing_controller: "plate | CROSSING CONTROL | #2c2f36 | documented"
+  hirail_access: "plate | HI-RAIL | #2c2f36 | documented"
+  interlocking: "plate | INTERLOCKING | #2c2f36 | documented"
+  milestone: "plate | MILESTONE | #2c2f36 | documented"
+  owner_change: "plate | OWNER CHANGE | #2c2f36 | documented"
+  phone: "plate | PHONE | #2c2f36 | documented"
+  rail_brake: "plate | BRAKE | #2c2f36 | documented"
+  railway_crossing: "plate | RAIL CROSSING | #2c2f36 | documented"
+  service_station: "plate | SERVICE | #2c2f36 | documented"
+  signal_box: "plate | SIGNAL BOX | #2c2f36 | documented"
+  spur_junction: "plate | SPUR | #2c2f36 | documented"
+  subway_entrance: "plate | SUBWAY | #2f6fb5 | documented"
+  switch: "plate | POINTS | #2c2f36 | documented"
+  train_station_entrance: "plate | ENTRANCE | #2f6fb5 | documented"
+  tram_crossing: "plate | TRAM CROSSING | #2c2f36 | documented"
+  ventilation_shaft: "plate | VENT | #2c2f36 | documented"
+  wash: "plate | WASH | #2c2f36 | documented"
+  water_crane: "plate | WATER CRANE | #2c2f36 | documented"
+  water_tower: "plate | WATER TOWER | #2c2f36 | documented"
+bicycle_parking:
+  bollard: "detail | BOLLARD |  | documented"
+  building: "detail | BUILDING |  | documented"
+  floor: "detail | FLOOR |  | documented"
+  lockers: "detail | LOCKERS |  | documented"
+  rack: "detail | RACK |  | documented"
+  safe_loops: "detail | SAFE LOOPS |  | documented"
+  shed: "detail | SHED |  | documented"
+  stands: "detail | STANDS |  | documented"
+  two-tier: "detail | TWO-TIER |  | documented"
+  wall_loops: "detail | WALL LOOPS |  | documented"
+  wide_stands: "detail | WIDE STANDS |  | documented"
+bicycle_rental:
+  docking_station: "detail | DOCK |  | documented"
+  dropoff_point: "detail | DROP-OFF |  | documented"
+parking:
+  carports: "detail | CARPORTS |  | documented"
+  garage_boxes: "detail | GARAGES |  | documented"
+  multi-storey: "detail | MULTI-STOREY |  | documented"
+  rooftop: "detail | ROOFTOP |  | documented"
+  sheds: "detail | SHEDS |  | documented"
+park_ride:
+  "*": "detail | P+R * |  | documented"
+kiss_ride:
+  "*": "detail | K+R * |  | documented"
+shelter_type:
+  public_transport: "detail | STOP |  | documented"
+animated:
+  trivision_blades: "detail | TRIVISION |  | documented"
+  winding_posters: "detail | SCROLLING |  | documented"
+luminous:
+  "yes": "detail | LIT |  | documented"
+bollard:
+  "*": "detail | * |  | documented"
+cycle_barrier:
+  "*": "detail | * |  | documented"
+railway:switch:
+  abt: "detail | ABT |  | documented"
+  default: "detail | DEFAULT |  | documented"
+  double_slip: "detail | DOUBLE SLIP |  | documented"
+  single_slip: "detail | SINGLE SLIP |  | documented"
+  three_way: "detail | THREE-WAY |  | documented"
+  wye: "detail | WYE |  | documented"
+railway:turnout_side:
+  left: "detail | LEFT |  | documented"
+  right: "detail | RIGHT |  | documented"
+railway:signal_box:
+  electric: "detail | ELECTRIC |  | documented"
+  electronic: "detail | ELECTRONIC |  | documented"
+  mechanical: "detail | MECHANICAL |  | documented"
+  track_diagram: "detail | TRACK DIAGRAM |  | documented"
+railway:position:
+  "*": "detail | * |  | documented"
+railway:position:exact:
+  "*": "detail | * |  | documented"
+railway:milestone:catenary_mast:
+  "yes": "detail | MAST |  | documented"
+railway:switch:electric:
+  "yes": "detail | ELECTRIC |  | documented"
+railway:switch:lock:
+  "*": "detail | LOCK * |  | documented"
+buffer_stop:
+  "*": "detail | * |  | documented"
+
+# Lines (step 5i): a way with one of these tags is drawn as a stroke, `line:<width>[:<mark>:<gap>]` in metres, in the
+# row's colour, from zoom 18. A later row that also matches gives its look (`wall=brick` on a wall); words are drawn at
+# the way's middle from zoom 19 only when such a row or a detail row adds to the first row's word.
+barrier:
+  wall: "line:0.4 | WALL | #9a8f80 | documented"
+  retaining_wall: "line:0.4 | RETAINING WALL | #8f8778 | documented"
+  city_wall: "line:1.5 | CITY WALL | #8a7a60 | documented"
+  fenced_wall: "line:0.4 | FENCED WALL | #8f8a82 | documented"
+  fence: "line:0.1 | FENCE | #8a8f98 | documented"
+  hedge: "line:0.9 | HEDGE | #4f8a3c | documented"
+  guard_rail: "line:0.15 | GUARD RAIL | #c0c4ca | documented"
+  jersey_barrier: "line:0.6 | JERSEY BARRIER | #c8c8c0 | documented"
+  cable_barrier: "line:0.1:1:1 | CABLE BARRIER | #b0b4ba | documented"
+  handrail: "line:0.08 | HANDRAIL | #9098a0 | documented"
+  avalanche_protection: "line:0.4:1:0.5 | AVALANCHE PROTECTION | #8a8f98 | documented"
+  floating_boom: "line:0.5:2:1 | BOOM | #e0a020 | documented"
+  vehicle_arresting: "line:2 | ARRESTER BED | #b85c00 | documented"
+natural:
+  tree_row: "line:2.5:2:3 | TREE ROW | #3d8a3d | documented"
+man_made:
+  snow_fence: "line:0.1:1:0.5 | SNOW FENCE | #8a8f98 | documented"
+  embankment: "line:0.8 | EMBANKMENT | #a89a7a | documented"
+wall:
+  brick: "line:0.3 | BRICK | #a0522d | documented"
+  concrete: "line:0.3 | CONCRETE | #b8b8b0 | documented"
+  concrete_block: "line:0.3 | CONCRETE BLOCK | #b8b8b0 | documented"
+  dry_stone: "line:0.5 | DRY STONE | #9c9488 | documented"
+  stone: "line:0.5 | STONE | #9c9488 | documented"
+  stone_wall: "line:0.5 | STONE | #9c9488 | documented"
+  castle_wall: "line:1.5 | CASTLE WALL | #8a7a60 | documented"
+  flood_wall: "line:0.5 | FLOOD WALL | #7a8c9c | documented"
+  seawall: "line:1 | SEA WALL | #7a8c9c | documented"
+  training_wall: "line:1 | TRAINING WALL | #7a8c9c | documented"
+  noise_barrier: "line:0.3 | NOISE BARRIER | #7a8a7a | documented"
+  gabion: "line:0.8 | GABION | #9c9488 | documented"
+  pise: "line:0.5 | RAMMED EARTH | #b0946a | documented"
+  tire_barrier: "line:0.8 | TYRES | #3a3a3a | documented"
+fence_type:
+  "*": "detail | * |  | documented"
+hedge:
+  "*": "detail | * |  | documented"
+railing:
+  "*": "detail | * |  | documented"
+gate:type:
+  "*": "detail | * |  | documented"
+lift_gate:type:
+  "*": "detail | * |  | documented"
+swing_gate:type:
+  "*": "detail | * |  | documented"
+cycle_barrier:installation:
+  "*": "detail | * |  | documented"
+stile:
+  "*": "detail | * |  | documented"
+tank_trap:
+  "*": "detail | * |  | documented"
+
+# Badges (step 5i): a plate at the node only when detail rows below add words to it, so a plain traffic signal or
+# crossing gets none.
+highway:
+  traffic_signals: "badge | SIGNALS | #2c2f36 | documented"
+  crossing: "badge | CROSSING | #2c2f36 | documented"
+traffic_signals:sound:
+  "*": "detail | SOUND * |  | documented"
+traffic_signals:vibration:
+  "*": "detail | VIBRATION * |  | documented"
+traffic_signals:floor_vibration:
+  "*": "detail | FLOOR VIBRATION * |  | documented"
+traffic_signals:arrow:
+  "*": "detail | ARROW * |  | documented"
+traffic_signals:minimap:
+  "*": "detail | MINIMAP * |  | documented"
+traffic_signals:haptic:
+  "*": "detail | HAPTIC * |  | documented"
+traffic_signals:countdown:
+  "*": "detail | COUNTDOWN * |  | documented"
+traffic_signals:turn:
+  "*": "detail | TURN * |  | documented"
+traffic_signals:override_indicator:
+  "*": "detail | OVERRIDE * |  | documented"
+traffic_signals:operating_times:
+  "*": "detail | TIMES * |  | documented"
+button_operated:
+  "*": "detail | BUTTON * |  | documented"
+flashing_lights:
+  "*": "detail | FLASHING * |  | documented"
+crossing:bollard:
+  "*": "detail | BOLLARDS * |  | documented"
+crossing:lit:
+  "*": "detail | LIT * |  | documented"
+crossing:signed:
+  "*": "detail | SIGNED * |  | documented"
+crossing:flags:
+  "*": "detail | FLAGS * |  | documented"
+crossing:buffer_marking:
+  "*": "detail | BUFFER * |  | documented"
+crossing:kerb_extension:
+  "*": "detail | KERB EXTENSION * |  | documented"
+crossing:continuous:
+  "*": "detail | CONTINUOUS * |  | documented"
+crossing:markings:condition:
+  "*": "detail | MARKINGS * |  | documented"
+tactile_paving:colour:
+  "*": "detail | TACTILE * |  | documented"
+tactile_paving:pattern:
+  "*": "detail | TACTILE * |  | documented"
+tactile_paving:type:
+  "*": "detail | TACTILE * |  | documented"
+tactile_paving:surface:
+  "*": "detail | TACTILE * |  | documented"
+tactile_paving:condition:
+  "*": "detail | TACTILE * |  | documented"
+barrier:keypad:
+  "*": "detail | KEYPAD * |  | documented"
+barrier:personnel:
+  "*": "detail | STAFFED * |  | documented"
+kerb:approach_aid:
+  "*": "detail | APPROACH AID * |  | documented"
+
+# Surfaces (step 5i): a path's edges in its surface's colour, for the materials listed (Key:surface, read 19 December
+# 2026); a path with another surface keeps plain edges.
+surface:
+  asphalt: "fill |  | #5a5e66 | documented"
+  concrete: "fill |  | #b8b8b0 | documented"
+  paving_stones: "fill |  | #c0a890 | documented"
+  sett: "fill |  | #8a7f70 | documented"
+  cobblestone: "fill |  | #8a7f70 | documented"
+  gravel: "fill |  | #a89c88 | documented"
+  fine_gravel: "fill |  | #c2b49a | documented"
+  compacted: "fill |  | #b0a07e | documented"
+  dirt: "fill |  | #8a6a48 | documented"
+  ground: "fill |  | #8a6a48 | documented"
+  grass: "fill |  | #6a9a4a | documented"
+  sand: "fill |  | #d8c890 | documented"
+  wood: "fill |  | #9a6a3a | documented"
+  metal: "fill |  | #8a9098 | documented"
+  acrylic: "fill |  | #3a7ab0 | documented"
+  bitmac: "fill |  | #4a4e56 | documented"
+  carpet: "fill |  | #8a4a4a | documented"
+  decoturf: "fill |  | #3a7ab0 | documented"
+  fibre_reinforced_polymer_grate: "fill |  | #6a7078 | documented"
+  glass: "fill |  | #a8d0e0 | documented"
+  hard: "fill |  | #9a9a92 | documented"
+  hard_court: "fill |  | #9a9a92 | documented"
+  laterite: "fill |  | #a8502a | documented"
+  linoleum: "fill |  | #9a8a6a | documented"
+  plastic: "fill |  | #6a8aa0 | documented"
+  roman_paving: "fill |  | #b0a088 | documented"
+  sandstone: "fill |  | #c8a878 | documented"
+  snow: "fill |  | #f0f4f8 | documented"
+  stepping_stones: "fill |  | #8a8a82 | documented"
+
+# More (step 5i part 4)
+highway:
+  rest_area: "plate | REST AREA | #2f6fb5 | documented"
+  services: "plate | SERVICES | #2f6fb5 | documented"
+railway:
+  museum: "plate | RAILWAY MUSEUM | #8a5a2b | documented"
+  platform_edge: "line:0.3 | PLATFORM EDGE | #ecc83c | documented"
+public_transport:
+  platform_edge: "line:0.3 | PLATFORM EDGE | #ecc83c | documented"
+man_made:
+  bridge: "line:0.3 | BRIDGE | #6a6e78 | documented"
+  tunnel: "line:0.3:1.5:1 | TUNNEL | #6a6e78 | documented"
+railway:electricity:
+  power_supply: "plate | POWER SUPPLY | #8a6d00 | documented"
+  joint: "plate | SECTION JOINT | #8a6d00 | documented"
+railway:electricity:jumpering:
+  "*": "detail | JUMPERING * |  | documented"
+railway:platform:section:
+  "*": "detail | * |  | documented"
+motorcycle_parking:
+  "*": "detail | * |  | documented"
+bench:
+  "*": "detail | BENCH * |  | documented"
+bench:type:
+  "*": "detail | * |  | documented"
+bin:
+  "*": "detail | BIN * |  | documented"
+crossing:bell:
+  "*": "detail | BELL * |  | documented"
+crossing:chicane:
+  "*": "detail | CHICANE * |  | documented"
+crossing:on_demand:
+  "*": "detail | ON DEMAND * |  | documented"
+crossing:supervision:
+  "*": "detail | SUPERVISION * |  | documented"
+level_crossing:
+  "*": "detail | * |  | documented"
+highway:
+  turntable: "plate | TURNTABLE | #5a6270 | documented"
+aeroway:
+  aircraft_crossing: "plate | AIRCRAFT CROSSING | #c8102e | documented"
+port:
+  roro: "plate | RO-RO | #2f6fb5 | documented"
+  seaplane: "plate | SEAPLANE | #2f6fb5 | documented"
+embankment:side:
+  "*": "detail | * |  | documented"
+embankment:type:
+  "*": "detail | * |  | documented"
+crossing:aircraft:
+  "*": "detail | AIRCRAFT * |  | documented"
+highway:
+  traffic_mirror: "plate | MIRROR | #5a6270 | documented"
+traffic_mirror:
+  "*": "detail | * |  | documented"

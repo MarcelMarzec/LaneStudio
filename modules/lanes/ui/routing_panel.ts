@@ -8,6 +8,7 @@ import { accessClasses, accessClassValues, laneAccess } from '../core/route_acce
 import type { AccessClass } from '../model/access';
 import { describeMove, routingProfiles, type Route, type RoutingProfile } from '../geometry/routing';
 import { parseTurn } from '../model';
+import { routeABFor } from './route_ab';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -39,6 +40,7 @@ function laneArrows(way: osmWay, direction: string, index: number): string {
  */
 export function routingPanel(context: iD.Context) {
     const routing = laneRouting(context);
+    const ab = routeABFor(context);
     let _body: Div | null = null;
 
     /** The sidebar component: iD's header with a close button, and a body re-rendered as the routes change */
@@ -75,6 +77,7 @@ export function routingPanel(context: iD.Context) {
         }
 
         accessKey(body);
+        ab.render(body);
 
         const found = routesFor(graph, routing.focus(), routing.profile());
         if (!found) {
@@ -174,6 +177,7 @@ export function routingPanel(context: iD.Context) {
             sidebar.show(panel);
             sidebar.expand?.();
             routing.on('change.routing-panel', render);
+            ab.listen(render);
             context.history().on('change.routing-panel', render);
             context.map().on('move.routing-panel', later);
         },
@@ -181,6 +185,7 @@ export function routingPanel(context: iD.Context) {
         hide() {
             cancelAnimationFrame(_frame);
             routing.on('change.routing-panel', null);
+            ab.listen(null);
             context.history().on('change.routing-panel', null);
             context.map().on('move.routing-panel', null);
             (context.ui() as any).sidebar.hide();

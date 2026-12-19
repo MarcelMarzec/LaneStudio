@@ -1,0 +1,924 @@
+{
+ "source": "OSM wiki: Map features/Units, Key:maxweight, Key:maxheight, Key:maxspeed, read 17 December 2026; the last twelve are common mistakes",
+ "note": "read: one per lane or list item; number in the key's default unit (metres, km/h, tonnes, minutes…), rounded to a millionth; formatted: as the wiki writes it",
+ "cases": [
+  {
+   "key": "maxweight",
+   "value": "2.5",
+   "read": [
+    {
+     "kind": "number",
+     "number": 2.5,
+     "problems": [],
+     "formatted": "2.5"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "5.5",
+   "read": [
+    {
+     "kind": "number",
+     "number": 5.5,
+     "problems": [],
+     "formatted": "5.5"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "10",
+   "read": [
+    {
+     "kind": "number",
+     "number": 10,
+     "problems": [],
+     "formatted": "10"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "10 st",
+   "read": [
+    {
+     "kind": "number",
+     "number": 9.071847,
+     "problems": [],
+     "formatted": "10 st"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "3 st",
+   "read": [
+    {
+     "kind": "number",
+     "number": 2.721554,
+     "problems": [],
+     "formatted": "3 st"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "58420 lbs",
+   "read": [
+    {
+     "kind": "number",
+     "number": 26.498866,
+     "problems": [],
+     "formatted": "58420 lbs"
+    }
+   ]
+  },
+  {
+   "key": "maxweight:hgv_articulated",
+   "value": "12 st",
+   "read": [
+    {
+     "kind": "number",
+     "number": 10.886217,
+     "problems": [],
+     "formatted": "12 st"
+    }
+   ]
+  },
+  {
+   "key": "maxweight:hgv",
+   "value": "10 st",
+   "read": [
+    {
+     "kind": "number",
+     "number": 9.071847,
+     "problems": [],
+     "formatted": "10 st"
+    }
+   ]
+  },
+  {
+   "key": "maxaxleload",
+   "value": "4.6",
+   "read": [
+    {
+     "kind": "number",
+     "number": 4.6,
+     "problems": [],
+     "formatted": "4.6"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "none",
+   "read": [
+    {
+     "kind": "word",
+     "word": "none",
+     "problems": [],
+     "formatted": "none"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "unsigned",
+   "read": [
+    {
+     "kind": "word",
+     "word": "unsigned",
+     "problems": [],
+     "formatted": "unsigned"
+    }
+   ]
+  },
+  {
+   "key": "maxweightrating:hgv",
+   "value": "7.5",
+   "read": [
+    {
+     "kind": "number",
+     "number": 7.5,
+     "problems": [],
+     "formatted": "7.5"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "25 lt",
+   "read": [
+    {
+     "kind": "number",
+     "number": 25.401173,
+     "problems": [],
+     "formatted": "25 lt"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "5 cwt",
+   "read": [
+    {
+     "kind": "number",
+     "number": 0.254012,
+     "problems": [],
+     "formatted": "5 cwt"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "3500 kg",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3.5,
+     "problems": [],
+     "formatted": "3500 kg"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "3.8",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3.8,
+     "problems": [],
+     "formatted": "3.8"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "3 m",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3,
+     "problems": [],
+     "formatted": "3 m"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "4.30",
+   "read": [
+    {
+     "kind": "number",
+     "number": 4.3,
+     "problems": [],
+     "formatted": "4.30"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "14'6\"",
+   "read": [
+    {
+     "kind": "number",
+     "number": 4.4196,
+     "problems": [],
+     "formatted": "14'6\""
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "16'0\"",
+   "read": [
+    {
+     "kind": "number",
+     "number": 4.8768,
+     "problems": [],
+     "formatted": "16'0\""
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "12'",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3.6576,
+     "problems": [],
+     "formatted": "12'"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "7'10\"",
+   "read": [
+    {
+     "kind": "number",
+     "number": 2.3876,
+     "problems": [],
+     "formatted": "7'10\""
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "default",
+   "read": [
+    {
+     "kind": "word",
+     "word": "default",
+     "problems": [],
+     "formatted": "default"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "below_default",
+   "read": [
+    {
+     "kind": "word",
+     "word": "below_default",
+     "problems": [],
+     "formatted": "below_default"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "no_indications",
+   "read": [
+    {
+     "kind": "word",
+     "word": "no_indications",
+     "problems": [],
+     "formatted": "no_indications"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "no_sign",
+   "read": [
+    {
+     "kind": "word",
+     "word": "no_sign",
+     "problems": [],
+     "formatted": "no_sign"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "none",
+   "read": [
+    {
+     "kind": "word",
+     "word": "none",
+     "problems": [],
+     "formatted": "none"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "unsigned",
+   "read": [
+    {
+     "kind": "word",
+     "word": "unsigned",
+     "problems": [],
+     "formatted": "unsigned"
+    }
+   ]
+  },
+  {
+   "key": "maxheight:physical",
+   "value": "4.5",
+   "read": [
+    {
+     "kind": "number",
+     "number": 4.5,
+     "problems": [],
+     "formatted": "4.5"
+    }
+   ]
+  },
+  {
+   "key": "maxheight:forward",
+   "value": "13'1\"",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3.9878,
+     "problems": [],
+     "formatted": "13'1\""
+    }
+   ]
+  },
+  {
+   "key": "maxwidth",
+   "value": "2.0",
+   "read": [
+    {
+     "kind": "number",
+     "number": 2,
+     "problems": [],
+     "formatted": "2.0"
+    }
+   ]
+  },
+  {
+   "key": "maxlength",
+   "value": "10",
+   "read": [
+    {
+     "kind": "number",
+     "number": 10,
+     "problems": [],
+     "formatted": "10"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "100",
+   "read": [
+    {
+     "kind": "number",
+     "number": 100,
+     "problems": [],
+     "formatted": "100"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "30 mph",
+   "read": [
+    {
+     "kind": "number",
+     "number": 48.28032,
+     "problems": [],
+     "formatted": "30 mph"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "10 knots",
+   "read": [
+    {
+     "kind": "number",
+     "number": 18.52,
+     "problems": [],
+     "formatted": "10 knots"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "none",
+   "read": [
+    {
+     "kind": "word",
+     "word": "none",
+     "problems": [],
+     "formatted": "none"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "walk",
+   "read": [
+    {
+     "kind": "word",
+     "word": "walk",
+     "problems": [],
+     "formatted": "walk"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "signals",
+   "read": [
+    {
+     "kind": "word",
+     "word": "signals",
+     "problems": [],
+     "formatted": "signals"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "GB:nsl_single",
+   "read": [
+    {
+     "kind": "word",
+     "word": "GB:nsl_single",
+     "problems": [],
+     "formatted": "GB:nsl_single"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "RO:urban",
+   "read": [
+    {
+     "kind": "word",
+     "word": "RO:urban",
+     "problems": [],
+     "formatted": "RO:urban"
+    }
+   ]
+  },
+  {
+   "key": "distance",
+   "value": "5",
+   "read": [
+    {
+     "kind": "number",
+     "number": 5,
+     "problems": [],
+     "formatted": "5"
+    }
+   ]
+  },
+  {
+   "key": "distance",
+   "value": "500 m",
+   "read": [
+    {
+     "kind": "number",
+     "number": 0.5,
+     "problems": [],
+     "formatted": "500 m"
+    }
+   ]
+  },
+  {
+   "key": "distance",
+   "value": "3 mi",
+   "read": [
+    {
+     "kind": "number",
+     "number": 4.828032,
+     "problems": [],
+     "formatted": "3 mi"
+    }
+   ]
+  },
+  {
+   "key": "width",
+   "value": "3",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3,
+     "problems": [],
+     "formatted": "3"
+    }
+   ]
+  },
+  {
+   "key": "width",
+   "value": "12'5\"",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3.7846,
+     "problems": [],
+     "formatted": "12'5\""
+    }
+   ]
+  },
+  {
+   "key": "width:lanes",
+   "value": "3.5|3|2.75",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3.5,
+     "problems": [],
+     "formatted": "3.5"
+    },
+    {
+     "kind": "number",
+     "number": 3,
+     "problems": [],
+     "formatted": "3"
+    },
+    {
+     "kind": "number",
+     "number": 2.75,
+     "problems": [],
+     "formatted": "2.75"
+    }
+   ]
+  },
+  {
+   "key": "ele",
+   "value": "20",
+   "read": [
+    {
+     "kind": "number",
+     "number": 20,
+     "problems": [],
+     "formatted": "20"
+    }
+   ]
+  },
+  {
+   "key": "height",
+   "value": "10",
+   "read": [
+    {
+     "kind": "number",
+     "number": 10,
+     "problems": [],
+     "formatted": "10"
+    }
+   ]
+  },
+  {
+   "key": "gauge",
+   "value": "1435",
+   "read": [
+    {
+     "kind": "number",
+     "number": 1435,
+     "problems": [],
+     "formatted": "1435"
+    }
+   ]
+  },
+  {
+   "key": "gauge",
+   "value": "1435;1520",
+   "read": [
+    {
+     "kind": "number",
+     "number": 1435,
+     "problems": [],
+     "formatted": "1435"
+    },
+    {
+     "kind": "number",
+     "number": 1520,
+     "problems": [],
+     "formatted": "1520"
+    }
+   ]
+  },
+  {
+   "key": "duration",
+   "value": "35",
+   "read": [
+    {
+     "kind": "number",
+     "number": 35,
+     "problems": [],
+     "formatted": "35"
+    }
+   ]
+  },
+  {
+   "key": "duration",
+   "value": "01:30",
+   "read": [
+    {
+     "kind": "number",
+     "number": 90,
+     "problems": [],
+     "formatted": "01:30"
+    }
+   ]
+  },
+  {
+   "key": "duration",
+   "value": "PT35M",
+   "read": [
+    {
+     "kind": "number",
+     "number": 35,
+     "problems": [],
+     "formatted": "PT35M"
+    }
+   ]
+  },
+  {
+   "key": "maxstay",
+   "value": "1 hour",
+   "read": [
+    {
+     "kind": "number",
+     "number": 60,
+     "problems": [],
+     "formatted": "1 hour"
+    }
+   ]
+  },
+  {
+   "key": "maxstay",
+   "value": "2 hours",
+   "read": [
+    {
+     "kind": "number",
+     "number": 120,
+     "problems": [],
+     "formatted": "2 hours"
+    }
+   ]
+  },
+  {
+   "key": "maxstay",
+   "value": "90 minutes",
+   "read": [
+    {
+     "kind": "number",
+     "number": 90,
+     "problems": [],
+     "formatted": "90 minutes"
+    }
+   ]
+  },
+  {
+   "key": "voltage",
+   "value": "15000",
+   "read": [
+    {
+     "kind": "number",
+     "number": 15000,
+     "problems": [],
+     "formatted": "15000"
+    }
+   ]
+  },
+  {
+   "key": "frequency",
+   "value": "50",
+   "read": [
+    {
+     "kind": "number",
+     "number": 50,
+     "problems": [],
+     "formatted": "50"
+    }
+   ]
+  },
+  {
+   "key": "incline",
+   "value": "10%",
+   "read": [
+    {
+     "kind": "number",
+     "number": 10,
+     "problems": [],
+     "formatted": "10%"
+    }
+   ]
+  },
+  {
+   "key": "incline",
+   "value": "-5%",
+   "read": [
+    {
+     "kind": "number",
+     "number": -5,
+     "problems": [],
+     "formatted": "-5%"
+    }
+   ]
+  },
+  {
+   "key": "incline",
+   "value": "up",
+   "read": [
+    {
+     "kind": "word",
+     "word": "up",
+     "problems": [],
+     "formatted": "up"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "14' 6\"",
+   "read": [
+    {
+     "kind": "number",
+     "number": 4.4196,
+     "problems": [
+      "spaced_feet_inches"
+     ],
+     "formatted": "14'6\""
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "4,4",
+   "read": [
+    {
+     "kind": "number",
+     "number": 4.4,
+     "problems": [
+      "comma_decimal"
+     ],
+     "formatted": "4.4"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "30mph",
+   "read": [
+    {
+     "kind": "number",
+     "number": 48.28032,
+     "problems": [
+      "no_space"
+     ],
+     "formatted": "30 mph"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "50 kph",
+   "read": [
+    {
+     "kind": "number",
+     "number": 50,
+     "problems": [
+      "alias"
+     ],
+     "formatted": "50 km/h"
+    }
+   ]
+  },
+  {
+   "key": "maxspeed",
+   "value": "50 kmh",
+   "read": [
+    {
+     "kind": "number",
+     "number": 50,
+     "problems": [
+      "alias"
+     ],
+     "formatted": "50 km/h"
+    }
+   ]
+  },
+  {
+   "key": "width",
+   "value": "350 cm",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3.5,
+     "problems": [
+      "alias"
+     ],
+     "formatted": "3.5 m"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "13 ft",
+   "read": [
+    {
+     "kind": "number",
+     "number": 3.9624,
+     "problems": [
+      "alias"
+     ],
+     "formatted": "13'"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "7.5 lb",
+   "read": [
+    {
+     "kind": "number",
+     "number": 0.003402,
+     "problems": [
+      "alias"
+     ],
+     "formatted": "7.5 lbs"
+    }
+   ]
+  },
+  {
+   "key": "ele",
+   "value": "300 ft",
+   "read": [
+    {
+     "kind": "number",
+     "number": 91.44,
+     "problems": [
+      "alias",
+      "metres_only"
+     ],
+     "formatted": "300 ft"
+    }
+   ]
+  },
+  {
+   "key": "maxweight",
+   "value": "5 kN",
+   "read": [
+    {
+     "kind": "number",
+     "problems": [
+      "unknown_unit"
+     ],
+     "formatted": "5 kN"
+    }
+   ]
+  },
+  {
+   "key": "maxheight",
+   "value": "heavy",
+   "read": [
+    {
+     "kind": "word",
+     "word": "heavy",
+     "problems": [
+      "unknown_word"
+     ],
+     "formatted": "heavy"
+    }
+   ]
+  },
+  {
+   "key": "maxwidth",
+   "value": "2m",
+   "read": [
+    {
+     "kind": "number",
+     "number": 2,
+     "problems": [
+      "no_space"
+     ],
+     "formatted": "2 m"
+    }
+   ]
+  }
+ ]
+}

@@ -4,8 +4,13 @@ import { prefs } from '../../core/preferences';
 import { modeSelect } from '../../modes/select';
 import type { osmWay } from '../../osm/way';
 import { utilHighlightEntities } from '../../util';
+import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionChangeLanes } from '../actions/change_lanes';
 import { actionCopyLanes, canCopyLanes } from '../actions/copy_lanes';
+import {
+    actionJoinSections, actionSameAsPreviousSection, actionSectionRoundabout, joinableSections, roundaboutRing,
+    sectionRoundaboutPlan, type SectionAt
+} from '../actions/section_roundabout';
 import { laneDriveSide } from '../core/drive_side';
 import { laneState } from '../core/lane_state';
 import { laneCorridor } from '../osm/corridor';
@@ -14,7 +19,7 @@ import {
     laneKindOf, laneValue, parseLanes, setLaneValue, toggleTurn,
     type LaneDirection, type LaneModel, type LaneRef
 } from '../model';
-import { fieldNote, fieldShell, laneArrowIcon, type FieldChrome } from './lane_fields';
+import { choiceButtons, fieldNote, fieldShell, laneArrowIcon, type FieldChrome } from './lane_fields';
 import { roadSection } from './road_sections';
 import { tooltip } from './section_lanes';
 
@@ -70,8 +75,94 @@ export function uiSectionRoundabout(context: iD.Context) {
                     found < turboRestrictionCount ? 'lanes-suggestion' : '');
             }
             fieldNote(box, t('_lanes.roundabout.spiral'));
+            renderSections(context, box, road);
+            renderSectioning(context, box, road);
         }
     });
+}
+
+/**
+ * A sectioned ring (the plan's Roundabouts section, "then lanes" and "join"): which section this is in travel order,
+ * Previous and Next section, Same as previous (its lanes and turn:lanes copied on) and Join sections
+ */
+function renderSections(context: iD.Context, box: Div, road: osmWay) {
+    const ring = roundaboutRing(context.graph(), road.id);
+    if (!ring || ring.length < 2) return;
+    const at = ring.findIndex(w => w.id === road.id);
+    const { field, wrap } = fieldShell(box, { id: 'roundabout-sections', label: t('_lanes.roundabout.sections_label'), info: 'section_roundabout' });
+    const go = (step: number) => context.enter(modeSelect(context, [ring[(at + step + ring.length) % ring.length].id]));
+    const buttons = wrap.append('div').attr('class', 'lane-buttons');
+    buttons.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-section-previous')
+        .text(t('_lanes.roundabout.previous_section')).on('click', () => go(-1));
+    buttons.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-section-next')
+        .text(t('_lanes.roundabout.next_section')).on('click', () => go(1));
+    buttons.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-section-same')
+        .attr('title', t('_lanes.roundabout.same_as_previous_tip'))
+        .text(t('_lanes.roundabout.same_as_previous'))
+        .on('click', () => context.perform(actionSameAsPreviousSection(road.id), t('_lanes.annotation.same_as_previous')));
+    const runs = joinableSections(context.graph(), ring);
+    const note = field.append('div').attr('class', 'lanes-section-plan') as unknown as Div;
+    fieldNote(note, t('_lanes.roundabout.section_of', { n: at + 1, total: ring.length }));
+    note.append('div').attr('class', 'lane-buttons').append('button')
+        .attr('type', 'button')
+        .attr('class', 'button-secondary lanes-section-join')
+        .attr('disabled', runs.length ? null : true)
+        .attr('title', t('_lanes.roundabout.join_tip'))
+        .text(t('_lanes.roundabout.join', { n: runs.reduce((sum, run) => sum + run.length, 0) }))
+        .on('click', () => {
+            let left = 0;
+            context.perform(actionJoinSections(road.id, (_joined, kept) => { left = kept; }), t('_lanes.annotation.join_sections'));
+            if (left) (context.ui() as any).flash.iconName('#iD-icon-no').label(() => t('_lanes.roundabout.join_left', { n: left }))();
+            const still = [road, ...ring].find(w => context.hasEntity(w.id))?.id;
+            if (still) context.enter(modeSelect(context, [still]));
+        });
+}
+
+/** where Section roundabout splits, as last chosen */
+let sectionAt: SectionAt = 'arms';
+
+/**
+ * Section roundabout (plan step 3e): where to split (each arm, exits only, or only where the ring is split already),
+ * what each relation through the ring becomes, shown before anything changes, and the button that does it in one undo
+ */
+function renderSectioning(context: iD.Context, box: Div, road: osmWay) {
+    const graph = context.graph();
+    const { field, wrap: choices } = fieldShell(box, { id: 'section-roundabout', label: t('_lanes.roundabout.section_label'), info: 'section_roundabout' });
+    // (the choices in the field's row, what it will do in a column under it)
+    const wrap = field.append('div').attr('class', 'lanes-section-plan') as unknown as Div;
+    choiceButtons<SectionAt>(choices, (['arms', 'exits', 'lanes'] as const).map(value => ({ value, label: t(`_lanes.roundabout.section_at.${value}`) })),
+        sectionAt, value => {
+            sectionAt = value;
+            context.enter(modeSelect(context, [road.id]));
+        });
+    const plan = sectionRoundaboutPlan(graph, road.id, sectionAt);
+    if (!plan || plan.sections.length <= plan.ring.length) {
+        fieldNote(wrap, t('_lanes.roundabout.section_none'));
+        return;
+    }
+    fieldNote(wrap, t('_lanes.roundabout.section_summary', {
+        sections: plan.sections.length, at: t(`_lanes.roundabout.section_where.${sectionAt}`), now: plan.ring.length
+    }));
+    if (plan.relations.length) {
+        const list = wrap.append('ul').attr('class', 'lanes-section-relations');
+        for (const change of plan.relations) {
+            const relation = graph.hasEntity(change.id);
+            const name = (relation && utilDisplayLabel(relation, graph)) || change.type || change.id;
+            list.append('li').attr('class', `lanes-section-${change.change}`).text(t('_lanes.roundabout.section_relation', {
+                name, change: t(`_lanes.roundabout.section_change.${change.change}`, { sections: change.sections.join(', ') })
+            }));
+        }
+    }
+    wrap.append('div').attr('class', 'lane-buttons').append('button')
+        .attr('type', 'button')
+        .attr('class', 'button-secondary')
+        .text(t('_lanes.roundabout.section_it'))
+        .on('click', () => {
+            context.perform(actionSectionRoundabout(road.id, sectionAt), t('_lanes.annotation.section_roundabout'));
+            // then lanes: the first section, ready to tag
+            const ring = roundaboutRing(context.graph(), road.id);
+            context.enter(modeSelect(context, [ring?.[0]?.id ?? road.id]));
+        });
 }
 
 

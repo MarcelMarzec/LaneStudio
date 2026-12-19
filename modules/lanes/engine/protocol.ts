@@ -1,10 +1,144 @@
 /* The messages between Lane Studio and the engine's worker (engine/worker.ts). */
 import type { EngineBatch } from './encode';
 
-/** to the worker: a batch of changes, or whether to send the tiles' lines for the canvas (canvas.ts) */
+/** what the canvas shows: the engine's copy of every way as a line (phase 0), or the lane layer (step 2d) */
+export type EngineLayer = 'lines' | 'lanes';
+
+/**
+ * to the worker: a batch of changes, which layer's tiles to send for the canvas (canvas.ts; none when it is off), or
+ * tiles to send again that the canvas's cache let go
+ */
 export type EngineRequest =
     | { kind: 'batch'; seq: number; batch: EngineBatch }
-    | { kind: 'lines'; on: boolean };
+    | { kind: 'layer'; layer: EngineLayer | null }
+    | { kind: 'tiles'; keys: number[] }
+    /** why a lane is drawn as it is (`ref` as `forward:0`) */
+    | { kind: 'why'; id: number; way: number; ref: string }
+    /** what the lane graph's checks find (engine/crates/lane_engine/src/graph.rs) */
+    | { kind: 'checks' }
+    /** what dropping one lane onto another at a junction would write (engine/crates/lane_engine/src/connect.rs) */
+    | { kind: 'connect'; id: number; from: LaneEnd; to: LaneEnd }
+    /** what taking away the connection from one lane into another would write */
+    | { kind: 'disconnect'; id: number; from: LaneEnd; to: LaneEnd }
+    /** what banning the turn from one road into another would write, or allowing it again (Turn restrictions) */
+    | { kind: 'restrict'; id: number; from: RoadEnd; to: RoadEnd }
+    /** the ways of the roads, junction to junction, that a way is on */
+    | { kind: 'road'; id: number; way: number }
+    | { kind: 'edges'; id: number; way: number }
+    | { kind: 'outline'; id: number; way: number }
+    /** the junction a node is in, for the lane connector's nodes, rings and connections */
+    | { kind: 'junction'; id: number; node: number }
+    /** a country's region profile as read, for the Region rules section (plan step 4c) */
+    | { kind: 'rules'; id: number; country: string }
+    /** the quickest route between two points (`[lon, lat]`) for a mode, leaving at a time (empty: the map's), plan 6 */
+    | { kind: 'route'; id: number; from: [number, number]; to: [number, number]; mode: string; departure: string }
+    /** the time the map shows, for conditional values (`YYYY-MM-DDTHH:MM`, local; empty for none; plan step 5e) */
+    | { kind: 'time'; at: string };
+
+/**
+ * a road at a junction: its way, the junction node the way reaches and the way's next node out (which tells apart the
+ * two roads of a way running on through the node; 0 for whichever comes first)
+ */
+export interface RoadEnd { way: number; node: number; next: number }
+
+/** a lane at a junction: its road, its place from the left (driving in or out) */
+export interface LaneEnd extends RoadEnd { lane: number }
+
+/**
+ * What a drop writes: nothing (`already`), each lane's arrows on the approach's lanes going `direction` (`arrows`), a
+ * `type=connectivity` relation, new or one there is (`connectivity`), or nothing because the turn can't be made
+ * (`refused`: `u_turn`, `banned`, `unreachable` or `no_lane`)
+ */
+export type ConnectPlan =
+    | { kind: 'already' }
+    | { kind: 'arrows'; way: number; direction: 'forward' | 'backward' | 'both_ways'; arrows: string[][] }
+    | {
+        kind: 'connectivity'; relation?: number; from: number; viaNode?: number; viaWays: number[]; to: number; value: string;
+        /** where the from and the to way reach the junction, and the next node out along each */
+        ends: [[node: number, next: number], [node: number, next: number]];
+    }
+    /**
+     * a `type=restriction` relation banning the turn (`value` its `restriction=*`), or the one there is (`relation`),
+     * deleted (`value` empty)
+     */
+    | {
+        kind: 'restriction'; relation?: number; from: number; viaNode?: number; viaWays: number[]; to: number; value: string;
+        ends: [[node: number, next: number], [node: number, next: number]];
+    }
+    | { kind: 'refused'; reason: ConnectRefusal };
+
+/**
+ * why a drop (or a removal) can't be made: a U-turn, a banned turn, roads that don't lead there, no such lane; the
+ * lane doesn't lead there, it is the lane's only turn, or the only lane into that road
+ */
+export type ConnectRefusal = 'u_turn' | 'banned' | 'unreachable' | 'no_lane' | 'not_connected' | 'only_turn' | 'last_lane';
+
+/** A junction as the lane connector draws it (engine `junctionAt`): points as `[lon, lat]` */
+export interface JunctionHandles {
+    nodes: number[];
+    /** its roads: `out` is the road's direction leaving the junction, in degrees anticlockwise from east */
+    arms: { way: number; node: number; next: number; forward: boolean; shared: boolean; out: number }[];
+    /** each lane's end at the junction's edge: approach lanes (`leaving` false) and exit lanes, by place from the left */
+    laneEnds: { arm: number; lane: number; leaving: boolean; point: [number, number] }[];
+    /** each connection: from an approach lane into an exit lane, as `[arm, lane]` */
+    connectors: { from: [number, number]; to: [number, number]; guessed: boolean; flagged: boolean; line: [number, number][] }[];
+    /** the exits no lane of an approach can lead into, and why: `[approach arm, exit arm, reason]` */
+    refused: [number, number, ConnectRefusal][];
+    /** the turn restrictions from one road into another through the junction: `[from arm, to arm, relation, value]` */
+    restrictions: [number, number, number, string][];
+}
+
+/**
+ * one thing the lane graph shows is wrong: an arrow pointing to no road (`arrow_nowhere`), a lane leading nowhere at a
+ * junction (`lane_nowhere`) or that nothing leads into (`lane_from_nowhere`), or a connectivity relation the junction
+ * can't follow (`connectivity_syntax`, `connectivity_from_lane`, `connectivity_to_lane`, `connectivity_banned`); and a way
+ * the fit moved off its carriageway's middle, where a placement tag would say so (`placement_suggest`)
+ */
+export interface LaneGraphCheck {
+    code: string;
+    /** the lane's way, its direction (`forward`, `backward`, `both_ways`) and place from the left */
+    way?: number;
+    direction?: string;
+    index?: number;
+    /** the junction node */
+    node?: number;
+    arrow?: string;
+    relation?: number;
+    /** `placement_suggest`: the placement tag that puts the way line where the fit moved it */
+    key?: string;
+    value?: string;
+}
+
+/** one reason a lane is drawn as it is (engine/crates/lane_engine/src/why.rs) */
+export interface LaneReason {
+    topic: 'lanes' | 'direction' | 'width' | 'turns' | 'position' | 'tag';
+    text: string;
+    /** the tag it was read from, as key=value (several separated by commas) */
+    tag: string | null;
+    guess: boolean;
+}
+
+/** A lane layer tile's mesh for one zoom tier (engine/crates/lane_engine/src/mesh.rs) */
+export interface LaneTier {
+    /** triangles: x, y, the colour's four bytes and 1 for a guessed lane (else 0), for each vertex */
+    fills: Float32Array;
+    /**
+     * the painted lines (between lanes by the region's rules, stop lines, connectors), `PAINT_WORDS` a segment: x1,
+     * y1, x2, y2, width, mark, gap and how far along its line it starts (all in the tile's radians), and its colour's
+     * four bytes; a gap of 0 is continuous, a width of 0 a one-pixel hairline
+     */
+    lines: Float32Array;
+    /** for each lane: way, direction (0 forward, 1 backward, 2 both ways), index, box, first vertex, vertex count */
+    picks: Float64Array;
+    /**
+     * labels, `LABEL_WORDS` each: x, y (the tile's radians), angle (radians anticlockwise from east), kind (0 a lane's
+     * label, 1 a road number shield), the zoom it shows from, priority, and the text and background colours' four
+     * bytes each
+     */
+    labels: Float32Array;
+    /** each label's words, in the same order */
+    labelText: string[];
+}
 
 /** A tile's lines, measured from its corner (engine/crates/lane_engine/src/tiles.rs) */
 export interface EngineTile {
@@ -12,10 +146,12 @@ export interface EngineTile {
     key: number;
     /** its north-west corner in iD's Web Mercator */
     origin: [x: number, y: number];
-    /** the box around its lines, from the corner: min x, min y, max x, max y */
+    /** the box around what it draws, from the corner: min x, min y, max x, max y */
     bounds: [number, number, number, number];
-    /** x1, y1, x2, y2 for each segment; none when the tile has nothing left */
+    /** the ways' lines: x1, y1, x2, y2 for each segment; none in the lane layer, or when the tile has nothing left */
     segments: Float32Array;
+    /** the lane layer: the tile's mesh for each zoom tier; none when it has nothing left */
+    tiers?: LaneTier[];
 }
 
 /** from the worker */
@@ -27,6 +163,8 @@ export type EngineReply =
         /** the engine's counts after the batch */
         nodes: number;
         ways: number;
+        /** lane roads chained from junction node to junction node, each with its reference line */
+        roads: number;
         /** how many ways the batch changed */
         dirty: number;
         /** the changed ways' lengths in metres, as the engine measures them, for batches of up to 50 ways */
@@ -34,6 +172,69 @@ export type EngineReply =
         /** time spent in the engine */
         engineMs: number;
     }
-    /** tiles whose lines changed, while the lines are on: all of them when they are turned on */
+    /** tiles of the layer shown that changed: all of them when it is turned on, and those asked for again */
     | { kind: 'tiles'; seq?: number; tiles: EngineTile[]; meshMs: number }
+    | { kind: 'why'; id: number; reasons: LaneReason[] | null }
+    | { kind: 'checks'; checks: LaneGraphCheck[]; ms: number }
+    | { kind: 'connect'; id: number; plan: ConnectPlan }
+    | { kind: 'junction'; id: number; junction: JunctionHandles | null }
+    /** `reversed`: the way runs the other way from the one asked about */
+    | { kind: 'road'; id: number; ways: { way: number; reversed: boolean }[] }
+    | { kind: 'edges'; id: number; edges: WayEdges | null }
+    | { kind: 'outline'; id: number; rings: [number, number][][] }
+    | { kind: 'rules'; id: number; rules: RegionRules }
+    | { kind: 'route'; id: number; route: EngineRoute | null }
     | { kind: 'error'; seq?: number; message: string };
+
+/** A lane of a guidance step's approach, left to right driving in (engine/crates/lane_engine/src/guidance.rs) */
+export interface GuideLane { index: number; arrows: string; destination: string; leadsOn: boolean; use: boolean }
+
+/**
+ * Guidance at a junction on a route (plan step 6e): the turn (`turn:lanes` words, or `arrive`), the road turned onto
+ * and where it leads, the approach's lanes, and the ways out the route couldn't take with the tag or relation why
+ */
+export interface RouteStep {
+    node: number;
+    at: [number, number];
+    metres: number;
+    seconds: number;
+    turn: string;
+    fromWay: number;
+    way: number;
+    road: string;
+    destination: string;
+    lanes: GuideLane[];
+    refused: { way: number; why: string }[];
+}
+
+/** A route as the engine's router finds it (`route`, plan phase 6): `path` its points, `lanes` the lanes driven */
+export interface EngineRoute {
+    metres: number;
+    seconds: number;
+    ways: number[];
+    path: [number, number][];
+    lanes: { way: number; ref: string; link: string | null }[] | null;
+    steps: RouteStep[];
+}
+
+/**
+ * A country's region profile as the engine reads it (`regionRules`, engine/crates/lane_engine/src/tags/profile.rs): the
+ * files it is read from (`world`, then a family, then the country's), the countries the last covers, and every
+ * section's keys as read over its family's, `[source]` giving each part's source and `[sign]` its sign table
+ */
+export interface RegionRules {
+    layers: string[];
+    countries: string[];
+    sections: Record<string, Record<string, string | number>>;
+}
+
+/**
+ * A way's lane edges half way along it as the lane layer draws them (Width on the model, plan step 3f): metres from the
+ * way line, right positive looking along the way, left to right; the lanes in that order (`forward:0`), and the fit's
+ * move across the road
+ */
+export interface WayEdges {
+    edges: number[];
+    refs: string[];
+    fitted: number;
+}

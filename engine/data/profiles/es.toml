@@ -1,0 +1,42 @@
+# Region profile: Spain (ES), read over continental Europe's. Facts from the Ministry of Transport's catalogue of road
+# markings (BOE-A-2025-12199, June 2025), which gives each marking's width and marks and gaps by road type.
+
+[profile]
+country = "ES"
+name = "Spain"
+extends = "europe"
+countries = "ES"
+
+[source]
+lane_width = "None sourced yet: the world default's 3 m"
+paint = "Catálogo de marcas viales (BOE-A-2025-12199, 2025): M-1.1 to M-1.10, M-2.1 to M-2.7, M-4.1 and M-4.2"
+
+# Lines on roads over 50 km/h (outside towns) take their faster form; with no maxspeed, on motorways and trunk roads
+[paint]
+fast_over_kmh = 50
+fast_roads = "motorway motorway_link trunk trunk_link"
+# lane lines: M-1.3 in towns, 100 mm, 2 m marks, 5.5 m gaps; M-1.1 on autopistas and autovías, 150 mm, 5 m and 12 m
+# (M-1.2's 4 m and 8.5 m on other multi-lane roads not told apart)
+lane = "0.1 2 5.5"
+lane_fast = "0.15 5 12"
+# centre lines: as M-1.3 in towns; on conventional roads M-1.2's 150 mm, 4 m and 8.5 m
+centre = "0.1 2 5.5"
+centre_fast = "0.15 4 8.5"
+# warning of a continuous line: M-1.10 in towns, 100 mm, 2 m and 1 m; M-1.9, 150 mm, 3.5 m and 1.5 m
+warning = "0.1 2 1"
+warning_fast = "0.15 3.5 1.5"
+# continuous lines: M-2.1, 150 mm (100 mm in towns, M-2.2)
+solid = "0.15"
+# the space between a double line's two lines is not given: drawn as one line's width
+double = "0.15 4 8.5"
+double_spacing = 0.15
+# special lanes (bus lanes) are kept apart by M-2.4b: continuous, 300 mm
+bus = "0.3"
+# edge lines: M-2.6, 150 mm; M-2.5 on autopistas and autovías, 200 mm
+edge = "0.15"
+edge_motorway = "0.2"
+edge_roads = "motorway motorway_link trunk trunk_link primary primary_link"
+# stop line M-4.1: continuous, 400 mm. Give-way line M-4.2: one broken line, 400 mm, 800 mm marks, 400 mm gaps
+stop = "0.4"
+give_way = "0.4 0.8 0.4"
+give_way_lines = 1

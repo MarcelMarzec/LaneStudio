@@ -1,7 +1,7 @@
 # Tags: Power
 
 The wiki's keys and tags in its group "power", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-224 keys and tags: 11 rendered, 7 could be, 206 cannot be.
+224 keys and tags: 21 rendered, 0 could be, 203 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -146,8 +146,8 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`plant:type=lithium_ion`](https://wiki.openstreetmap.org/wiki/Tag:plant:type=lithium_ion) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:type=reciprocating_engine`](https://wiki.openstreetmap.org/wiki/Tag:plant:type=reciprocating_engine) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:type=steam_turbine`](https://wiki.openstreetmap.org/wiki/Tag:plant:type=steam_turbine) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`pole=switch`](https://wiki.openstreetmap.org/wiki/Tag:pole=switch) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=*`](https://wiki.openstreetmap.org/wiki/Key:power) | approved | ✅ Rendered | Only `power=catenary_mast`, `power=generator`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`pole=switch`](https://wiki.openstreetmap.org/wiki/Tag:pole=switch) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`power=*`](https://wiki.openstreetmap.org/wiki/Key:power) | approved | ✅ Rendered | Only `power=catenary_mast`, `power=generator` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=cable`](https://wiki.openstreetmap.org/wiki/Tag:power=cable) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power=catenary_mast`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_mast) | approved | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`power=catenary_portal`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_portal) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
@@ -157,24 +157,24 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`power=converter`](https://wiki.openstreetmap.org/wiki/Tag:power=converter) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power=generator`](https://wiki.openstreetmap.org/wiki/Tag:power=generator) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=heliostat`](https://wiki.openstreetmap.org/wiki/Tag:power=heliostat) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=insulator`](https://wiki.openstreetmap.org/wiki/Tag:power=insulator) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`power=insulator`](https://wiki.openstreetmap.org/wiki/Tag:power=insulator) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=inverter`](https://wiki.openstreetmap.org/wiki/Tag:power=inverter) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power=line`](https://wiki.openstreetmap.org/wiki/Tag:power=line) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power=line_section`](https://wiki.openstreetmap.org/wiki/Tag:power=line_section) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power=minor_line`](https://wiki.openstreetmap.org/wiki/Tag:power=minor_line) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power=outlet`](https://wiki.openstreetmap.org/wiki/Tag:power=outlet) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power=plant`](https://wiki.openstreetmap.org/wiki/Tag:power=plant) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=pole`](https://wiki.openstreetmap.org/wiki/Tag:power=pole) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`power=portal`](https://wiki.openstreetmap.org/wiki/Tag:power=portal) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`power=pole`](https://wiki.openstreetmap.org/wiki/Tag:power=pole) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`power=portal`](https://wiki.openstreetmap.org/wiki/Tag:power=portal) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=substation`](https://wiki.openstreetmap.org/wiki/Tag:power=substation) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=switch`](https://wiki.openstreetmap.org/wiki/Tag:power=switch) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`power=switch`](https://wiki.openstreetmap.org/wiki/Tag:power=switch) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=switchgear`](https://wiki.openstreetmap.org/wiki/Tag:power=switchgear) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=terminal`](https://wiki.openstreetmap.org/wiki/Tag:power=terminal) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`power=terminal`](https://wiki.openstreetmap.org/wiki/Tag:power=terminal) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=tower`](https://wiki.openstreetmap.org/wiki/Tag:power=tower) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=transformer`](https://wiki.openstreetmap.org/wiki/Tag:power=transformer) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`power=transformer`](https://wiki.openstreetmap.org/wiki/Tag:power=transformer) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power_supply=*`](https://wiki.openstreetmap.org/wiki/Key:power_supply) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power_supply:schedule=*`](https://wiki.openstreetmap.org/wiki/Key:power_supply:schedule) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`railway:electricity=joint`](https://wiki.openstreetmap.org/wiki/Tag:railway:electricity=joint) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`railway:electricity=joint`](https://wiki.openstreetmap.org/wiki/Tag:railway:electricity=joint) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`rating=*`](https://wiki.openstreetmap.org/wiki/Key:rating) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`ref:EU:ENTSOE_EIC=*`](https://wiki.openstreetmap.org/wiki/Key:ref:EU:ENTSOE_EIC) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:FR:RTE=*`](https://wiki.openstreetmap.org/wiki/Key:ref:FR:RTE) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -220,8 +220,8 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`transformer=potential`](https://wiki.openstreetmap.org/wiki/Tag:transformer=potential) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`type=power`](https://wiki.openstreetmap.org/wiki/Tag:type=power) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`utility=power`](https://wiki.openstreetmap.org/wiki/Tag:utility=power) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`voltage=*`](https://wiki.openstreetmap.org/wiki/Key:voltage) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`voltage=0`](https://wiki.openstreetmap.org/wiki/Tag:voltage=0) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`voltage=*`](https://wiki.openstreetmap.org/wiki/Key:voltage) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`voltage=0`](https://wiki.openstreetmap.org/wiki/Tag:voltage=0) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`voltage:design=*`](https://wiki.openstreetmap.org/wiki/Key:voltage:design) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`voltage:primary=*`](https://wiki.openstreetmap.org/wiki/Key:voltage:primary) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`voltage:secondary=*`](https://wiki.openstreetmap.org/wiki/Key:voltage:secondary) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |

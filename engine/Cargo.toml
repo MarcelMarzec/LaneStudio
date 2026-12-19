@@ -17,3 +17,15 @@ opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
+
+# the opening hours parser (pest's generated grammar) and its dates are most of the engine's size: built for size
+[profile.release.package.pest]
+opt-level = "z"
+[profile.release.package.opening-hours-syntax]
+opt-level = "z"
+[profile.release.package.opening-hours]
+opt-level = "z"
+[profile.release.package.chrono]
+opt-level = "z"
+[profile.release.package.compact-calendar]
+opt-level = "z"

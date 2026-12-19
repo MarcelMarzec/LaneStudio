@@ -11,6 +11,10 @@ import type { InfoTopic } from './field_info';
 import { fieldNote, fieldShell, laneField, tagChrome } from './lane_fields';
 import { speedUnitAt } from '../core/speed_unit';
 import { formatSpeed } from '../model/speed_limits';
+import { actionApplySign, signRoad, signTravel } from '../actions/apply_sign';
+import { laneEngineRegionRules } from '../engine/bridge';
+import { listTags, needsNumber, needsTravel, signRule, signTable, type SignRule } from '../model/sign_rules';
+import type { osmWay } from '../../osm/way';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -48,6 +52,19 @@ export function uiSectionSign(context: iD.Context) {
         })
         .shouldDisplay(() => !!node())
         .disclosureContent(render);
+
+    // each country's sign table, from the engine's region profile (empty without the engine)
+    const tables = new Map<string, SignRule[] | null>();
+    const tableFor = (country: string): SignRule[] | null => {
+        if (!tables.has(country)) {
+            tables.set(country, null);
+            laneEngineRegionRules(country).then(rules => {
+                tables.set(country, signTable(rules?.sections.sign as Record<string, string> | undefined));
+                if (node()) section.reRender();
+            }).catch(() => tables.set(country, []));
+        }
+        return tables.get(country) ?? null;
+    };
 
     tools.on('change.sign', () => {
         if (node()) section.reRender();
@@ -100,6 +117,41 @@ export function uiSectionSign(context: iD.Context) {
             }
             if (kind === 'sign' && !(ukSignCodes as readonly string[]).includes(code)) {
                 fieldNote(body, t('_lanes.signs.other', { code: tags.traffic_sign }));
+            }
+
+            const country = /^([A-Z]{2}):/.exec(code)?.[1];
+            const table = country ? tableFor(country) : null;
+            if (kind === 'sign' && country && table) {
+                // the region's other signs, by diagram number on a plate
+                const shown = new Set<string>(ukSignCodes);
+                const more = [...new Set(table.map(rule => `${country}:${rule.code}`))].filter(c => !shown.has(c));
+                if (more.length) {
+                    const { wrap: moreBody } = fieldShell(wrap, {
+                        ...tagChrome(context, n.id, ['traffic_sign'], annotation, 'sign'),
+                        id: 'sign-more', label: t('_lanes.signs.more', { country }), wrapClass: 'lane-field-body'
+                    });
+                    const moreGrid = moreBody.append('div').attr('class', 'lane-buttons sign-grid');
+                    for (const choice of more) {
+                        const rule = table.find(r => `${country}:${r.code}` === choice);
+                        const name = rule?.name ?? choice;
+                        const button = moreGrid.append('button')
+                            .attr('type', 'button')
+                            .attr('class', choice === code ? 'active' : null)
+                            .attr('aria-pressed', choice === code)
+                            .attr('aria-label', name)
+                            .attr('title', `${name} (${choice})`)
+                            .on('click', () => {
+                                if (choice !== code) change(n, withSignCode(tags, choice));
+                            });
+                        // wider, for plates with long numbers (622.1A)
+                        const svg = button.append('svg').attr('width', 28).attr('height', 28).attr('viewBox', '-22 -22 44 44');
+                        drawFace(svg.append('g') as unknown as d3.Selection<SVGGElement>, 13, { code: choice });
+                    }
+                }
+                // the first sign on the post with its plates (Germany's DE:253,1052-35), or its code alone
+                const post = (tags.traffic_sign ?? '').split(';')[0].trim().replace(/\[[^\]]*\]/g, '').slice(country.length + 1);
+                const number = table.some(rule => rule.code === post) ? post : code.slice(country.length + 1);
+                roadField(wrap, n, table, number, code === 'GB:670' ? (speedNumber(tags.maxspeed) ?? value) : value);
             }
 
             // any sign code, as it is tagged (the pictures are UK signs)
@@ -159,6 +211,48 @@ export function uiSectionSign(context: iD.Context) {
             .text(t('_lanes.signs.turn'))
             .on('click', () => change(n, turnedRound(tags)));
         fieldNote(wrap, t('_lanes.signs.facing_hint'));
+    }
+
+    /** "On the road": what the sign means for the road it stands by, as the region's sign table says, and a button
+     * that writes it there */
+    function roadField(wrap: Div, n: osmNode, table: SignRule[], number: string, value: string) {
+        const graph = context.graph();
+        const ways = context.history().intersects(n.extent(graph).padByMeters(30))
+            .filter(e => e.type === 'way' && !!e.tags.highway && !(e as osmWay).isArea()) as osmWay[];
+        const road = signRoad(n, ways, graph);
+        // the number may be on the sign's node as the key it means (maxweightrating=3 on a GB:626.2A)
+        if (!value) {
+            const keys = table.filter(r => r.code === number).flatMap(r => r.tags.filter(([, v]) => /^N\b/.test(v)).map(([k]) => k));
+            value = keys.map(k => n.tags[k]).find(Boolean)?.replace(/\s*(mph|lt|t|m)$/, '') ?? '';
+        }
+        const rule = signRule(table, number, road?.way.tags ?? {}, value);
+        if (!rule) return;
+        const { wrap: body } = fieldShell(wrap, {
+            info: 'sign_road', id: 'sign-road', label: t('_lanes.signs.road.label'), wrapClass: 'lane-field-body'
+        });
+        const forward = road ? signTravel(n, road.along) : undefined;
+        const applied = road && road.distance <= 30 ? actionApplySign(n, road.way, forward, rule, value, graph) : null;
+        const note = (text: string) => fieldNote(body, text);
+        if (!road || road.distance > 30) return note(t('_lanes.signs.road.none'));
+        if (needsNumber(rule) && !value) return note(t('_lanes.signs.road.number'));
+        if (needsTravel(rule) && forward === undefined) return note(t('_lanes.signs.road.facing'));
+        if (!applied) return note(t('_lanes.signs.road.junction'));
+        const { writes } = applied;
+        const parts = [
+            Object.keys(writes.way).length ? t('_lanes.signs.road.way', { tags: listTags(writes.way) }) : '',
+            Object.keys(writes.relation).length ? t('_lanes.signs.road.relation', { tags: listTags(writes.relation) }) : '',
+            Object.keys(writes.node).length ? t('_lanes.signs.road.node', { tags: listTags(writes.node) }) : '',
+            writes.reverse ? t('_lanes.signs.road.reverse') : ''
+        ].filter(Boolean);
+        note(`${rule.name}. ${parts.join(' ')}`);
+        const already = !writes.reverse && !Object.keys(writes.relation).length && !Object.keys(writes.node).length &&
+            Object.entries(writes.way).every(([k, v]) => road.way.tags[k] === v);
+        if (already) return note(t('_lanes.signs.road.already'));
+        const name = road.way.tags.name ?? road.way.tags.ref ?? t('_lanes.signs.road.this');
+        body.append('button').attr('type', 'button').attr('class', 'button action lanes-sign-apply')
+            .text(t('_lanes.signs.road.write', { road: name }))
+            .on('click', () => context.perform(applied.action, t('_lanes.annotation.sign_road')));
+        note(t('_lanes.signs.road.whole'));
     }
 
     function valueField(wrap: Div, id: string, label: string, value: string, info: InfoTopic, set: (v: string) => void) {

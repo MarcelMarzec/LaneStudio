@@ -1,0 +1,23 @@
+# Region profile: the United States (US), read over the world default. So far only its weight and height signs, from
+# the OSM wiki (Key:maxweight, Key:maxheight; MUTCD sign codes): weights in short tons (st) or pounds (lbs), never
+# tonnes; heights in feet and inches.
+
+[profile]
+country = "US"
+name = "United States"
+extends = "world"
+countries = "US"
+drive_side = "right"
+
+[source]
+drive_side = "Uniform Vehicle Code: traffic keeps right"
+lane_width = "None sourced yet: the world default's 3 m"
+paint = "None yet: the world default's plain lines (centre lines are yellow in the US, which a profile can't paint yet)"
+sign = "OSM wiki Key:maxweight (MUTCD R12-1 to R12-3) and Key:maxheight (W12-2), read 18 December 2026"
+
+# Restriction signs: code = "name | tags | unit", as gb.toml writes them
+[sign]
+R12-1 = "Weight limit | maxweight=N st | st"
+R12-2 = "Axle weight limit | maxaxleload=N st | st"
+R12-3 = "Empty weight limit | maxunladenweight:hgv=N lbs | lbs"
+W12-2 = "Low clearance | maxheight=N | ft"

@@ -54,7 +54,7 @@ export interface RoadSectionOptions {
     /** whether the section shows for this road (it is a lane road already) */
     shows?: (road: osmWay) => boolean;
     render: (selection: Div, road: osmWay) => void;
-    /** work to do whenever the section is drawn, folded away or not (the look-ahead corridor on the map) */
+    /** work to do whenever the section is drawn, folded away or not, with the selected lane road whether `shows` lets the section show or not (the look-ahead corridor on the map) */
     always?: (road: osmWay | undefined) => void;
     expandedByDefault?: boolean;
 }
@@ -70,7 +70,7 @@ export function roadSection(context: iD.Context, options: RoadSectionOptions) {
     const section = (uiSection(options.id, context) as any)
         .label(options.label)
         .shouldDisplay(() => {
-            options.always?.(road());
+            options.always?.(selectedLaneRoad(context, _entityIDs));
             return !!road();
         })
         .expandedByDefault(options.expandedByDefault ?? true)

@@ -1,4 +1,6 @@
-import { DRAW_FLOATS, placeTiles, writeDraw, type LineView } from '../../../../modules/lanes/engine/gpu';
+import {
+    DRAW_FLOATS, TileCache, pickLane, placeTiles, tierAt, writeDraw, type LineView, type TileArea
+} from '../../../../modules/lanes/engine/gpu';
 import type { EngineTile } from '../../../../modules/lanes/engine/protocol';
 
 /** What the WebGPU and WebGL2 renderers share: which tiles are in view, and each draw's uniforms */
@@ -29,5 +31,47 @@ describe('the GPU renderer', () => {
         writeDraw(out, DRAW_FLOATS, [10, 20], view, { width: 3, color: [0.5, 0, 0.5, 0.5] });
         expect(Array.from(out.slice(DRAW_FLOATS))).toEqual([10, 20, Math.fround(view.k), 3, 1000, 800, 2, 0, 0.5, 0, 0.5, 0.5]);
         expect(Array.from(out.slice(0, DRAW_FLOATS)).every(value => value === 0)).toBe(true);
+    });
+
+    it('draws the lane layer from zoom 16, one tier from each tier\'s lowest zoom', () => {
+        expect([15.9, 16, 17.9, 18, 19.5, 20, 22].map(tierAt)).toEqual([null, 0, 0, 1, 1, 2, 2]);
+    });
+
+    it('keeps its tiles within a budget, letting the least recently drawn go and asking for them back in view', () => {
+        const freed: number[] = [];
+        const cache = new TileCache<{ tile: TileArea; key: number }>(300, entry => freed.push(entry.key));
+        const size = 2 * Math.PI / 2 ** 14;
+        // tiles side by side eastwards from the view's corner, each a tile wide
+        const area = (i: number): TileArea => ({ key: i, origin: [(i * 3000 - 500) / view.k, 400 / view.k], bounds: [0, -size, size, 0] });
+        for (let i = 0; i < 10; i++) {
+            cache.set(i, { tile: area(i), key: i }, 100, i);
+            cache.trim(new Set([0]));
+            // never over budget, and the tile in view stays
+            expect(cache.bytes).toBeLessThanOrEqual(300);
+            expect(cache.get(0)).toBeDefined();
+        }
+        expect(cache.size).toBe(3);
+        expect(freed).toEqual([1, 2, 3, 4, 5, 6, 7]);
+        // tile 0 is in view: none let go is wanted; with the view moved onto tile 1, it is asked for, once
+        expect(cache.wanted(view, 0)).toEqual([]);
+        const moved = { ...view, x: view.x - 3000 };
+        expect(cache.wanted(moved, 0)).toEqual([1]);
+        expect(cache.wanted(moved, 0)).toEqual([]);
+        // a tile replaced or removed is freed
+        cache.delete(0);
+        expect(freed.at(-1)).toBe(0);
+        cache.clear();
+        expect(cache.bytes).toBe(0);
+    });
+
+    it('picks the lane whose triangles are under the point', () => {
+        // one tile with its corner at the view's corner: lane forward:1 of w42, a 10 by 10 pixel square
+        const px = 1 / view.k;
+        const origin: [number, number] = [-view.x / view.k, view.y / view.k];
+        const corners = [[0, 0], [10, 0], [10, -10], [0, 0], [10, -10], [0, -10]];
+        const fills = new Float32Array(corners.flatMap(([x, y]) => [x * px, y * px, 0, 0]));
+        const picks = new Float64Array([42, 0, 1, 0, -10 * px, 10 * px, 0, 0, 6]);
+        expect(pickLane([{ origin, fills, picks }], view, 5, 5)).toEqual({ way: 'w42', ref: 'forward:1' });
+        expect(pickLane([{ origin, fills, picks }], view, 15, 5)).toBeNull();
     });
 });

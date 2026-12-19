@@ -3,10 +3,12 @@
  * each batch of changes bridge.ts sends. Built on its own as dist/lane_engine_worker.js, a module worker, which loads
  * dist/lane_engine_bg.wasm beside it.
  *
- * While the canvas shows the engine's lines, the tiles each batch changed are sent back with their lines.
+ * While the canvas shows a layer (the ways' lines, or the lane layer), the tiles each batch changed are sent back with
+ * what they draw, and any tile the canvas asks for again.
  */
-import init, { Engine, engineVersion, tileOrigin } from './pkg/lane_engine.js';
-import type { EngineReply, EngineRequest, EngineTile } from '../modules/lanes/engine/protocol';
+import init, { Engine, engineVersion, regionRules, tileOrigin } from './pkg/lane_engine.js';
+import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
+import { applyBatch } from '../modules/lanes/engine/encode';
 
 const scope = globalThis as unknown as {
     postMessage(message: EngineReply, transfer?: Transferable[]): void;
@@ -23,53 +25,152 @@ const ready = init({ module_or_path: wasm }).then(() => {
 });
 ready.catch(error => scope.postMessage({ kind: 'error', message: `the engine did not load: ${error}` }));
 
-let linesOn = false;
+let layer: EngineLayer | null = null;
 
-/** the given tiles' lines, with their corners and the box around them */
+/** grows a box (min x, min y, max x, max y) around points: x and y every `stride` numbers */
+function grow(box: number[], data: ArrayLike<number>, stride: number) {
+    for (let i = 0; i + 1 < data.length; i += stride) {
+        box[0] = Math.min(box[0], data[i]);
+        box[1] = Math.min(box[1], data[i + 1]);
+        box[2] = Math.max(box[2], data[i]);
+        box[3] = Math.max(box[3], data[i + 1]);
+    }
+}
+
+/** the given tiles of the layer shown, with their corners and the box around what they draw */
 function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
+    const tierCount = Engine.laneTierZooms().length;
     return Array.from(keys, key => {
-        const segments = engine.tileLines(key);
         const [x, y] = tileOrigin(key);
-        let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
-        for (let i = 0; i < segments.length; i += 2) {
-            minX = Math.min(minX, segments[i]);
-            maxX = Math.max(maxX, segments[i]);
-            minY = Math.min(minY, segments[i + 1]);
-            maxY = Math.max(maxY, segments[i + 1]);
+        const box = [Infinity, Infinity, -Infinity, -Infinity];
+        if (layer === 'lanes') {
+            const tiers: LaneTier[] = [];
+            for (let tier = 0; tier < tierCount; tier++) {
+                engine.meshLaneTile(key, tier);
+                const fills = engine.meshFills();
+                const labels = engine.meshLabels();
+                const text = engine.meshLabelText();
+                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [] });
+                grow(box, fills, 4);
+            }
+            const empty = !tiers[tierCount - 1]?.fills.length;
+            return { key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers: empty ? [] : tiers };
         }
-        return { key, origin: [x, y], bounds: [minX, minY, maxX, maxY], segments };
+        const segments = engine.tileLines(key);
+        grow(box, segments, 2);
+        return { key, origin: [x, y], bounds: box as EngineTile['bounds'], segments };
     });
 }
 
 function sendTiles(engine: Engine, keys: ArrayLike<number>, seq?: number) {
+    if (!keys.length) return;
     const start = performance.now();
     const meshed = tiles(engine, keys);
-    scope.postMessage(
-        { kind: 'tiles', seq, tiles: meshed, meshMs: performance.now() - start },
-        meshed.map(tile => tile.segments.buffer)
-    );
+    const buffers: Transferable[] = [];
+    for (const tile of meshed) {
+        buffers.push(tile.segments.buffer);
+        for (const tier of tile.tiers ?? []) buffers.push(tier.fills.buffer, tier.lines.buffer, tier.picks.buffer, tier.labels.buffer);
+    }
+    scope.postMessage({ kind: 'tiles', seq, tiles: meshed, meshMs: performance.now() - start }, buffers);
 }
 
 // requests are handled in the order they came: each waits for the same promise, and its callbacks run in turn
 scope.onmessage = event => {
     const request = event.data;
     ready.then(engine => {
-        if (request.kind === 'lines') {
-            linesOn = request.on;
-            if (linesOn) sendTiles(engine, engine.allTiles());
+        if (request.kind === 'layer') {
+            layer = request.layer;
+            // changes from before are in the tiles sent now
+            engine.takeLaneTiles();
+            if (layer) sendTiles(engine, layer === 'lanes' ? engine.allLaneTiles() : engine.allTiles());
+            return;
+        }
+        if (request.kind === 'tiles') {
+            if (layer) sendTiles(engine, request.keys);
+            return;
+        }
+        if (request.kind === 'time') {
+            engine.setTime(request.at);
+            const dirty = engine.takeDirty();
+            engine.updateTiles(dirty);
+            engine.updateRoads(dirty);
+            const changedLanes = engine.takeLaneTiles();
+            if (layer === 'lanes') sendTiles(engine, changedLanes);
+            return;
+        }
+        if (request.kind === 'rules') {
+            scope.postMessage({ kind: 'rules', id: request.id, rules: JSON.parse(regionRules(request.country)) });
+            return;
+        }
+        if (request.kind === 'why') {
+            const [direction, index] = request.ref.split(':');
+            scope.postMessage({ kind: 'why', id: request.id, reasons: JSON.parse(engine.laneWhy(request.way, direction, Number(index))) });
+            return;
+        }
+        if (request.kind === 'connect') {
+            const { from, to } = request;
+            const plan = JSON.parse(engine.connectPlan(from.way, from.node, from.next, from.lane, to.way, to.node, to.next, to.lane)) as ConnectPlan;
+            scope.postMessage({ kind: 'connect', id: request.id, plan });
+            return;
+        }
+        if (request.kind === 'disconnect') {
+            const { from, to } = request;
+            const plan = JSON.parse(engine.disconnectPlan(from.way, from.node, from.next, from.lane, to.way, to.node, to.next, to.lane)) as ConnectPlan;
+            scope.postMessage({ kind: 'connect', id: request.id, plan });
+            return;
+        }
+        if (request.kind === 'restrict') {
+            const { from, to } = request;
+            const plan = JSON.parse(engine.restrictPlan(from.way, from.node, from.next, to.way, to.node, to.next)) as ConnectPlan;
+            scope.postMessage({ kind: 'connect', id: request.id, plan });
+            return;
+        }
+        if (request.kind === 'edges') {
+            scope.postMessage({ kind: 'edges', id: request.id, edges: JSON.parse(engine.wayEdges(request.way)) });
+            return;
+        }
+        if (request.kind === 'route') {
+            const { from, to, mode, departure } = request;
+            const route = JSON.parse(engine.route(from[0], from[1], to[0], to[1], mode, departure)) as EngineRoute | null;
+            scope.postMessage({ kind: 'route', id: request.id, route });
+            return;
+        }
+        if (request.kind === 'outline') {
+            scope.postMessage({ kind: 'outline', id: request.id, rings: JSON.parse(engine.wayOutline(request.way)) });
+            return;
+        }
+        if (request.kind === 'road') {
+            scope.postMessage({ kind: 'road', id: request.id, ways: JSON.parse(engine.roadOf(request.way)) });
+            return;
+        }
+        if (request.kind === 'junction') {
+            const junction = JSON.parse(engine.junctionAt(request.node)) as JunctionHandles | null;
+            scope.postMessage({ kind: 'junction', id: request.id, junction });
+            return;
+        }
+        if (request.kind === 'checks') {
+            const start = performance.now();
+            const graph = JSON.parse(engine.laneGraph()) as { checks: LaneGraphCheck[] };
+            // (and where the fit suggests a placement)
+            const placements = (JSON.parse(engine.placementSuggestions()) as { way: number; key: string; value: string }[])
+                .map(p => ({ code: 'placement_suggest', ...p }));
+            scope.postMessage({ kind: 'checks', checks: [...graph.checks, ...placements], ms: performance.now() - start });
             return;
         }
         const { seq, batch } = request;
         const start = performance.now();
-        engine.apply(batch.reset, batch.nodes, batch.nodeTags, batch.ways, batch.wayTags, batch.deletedNodes, batch.deletedWays);
+        applyBatch(engine, batch);
         const dirty = engine.takeDirty();
         // the tiles are kept up to date whether or not the lines are shown, so turning them on needs no catching up
         const changed = engine.updateTiles(dirty);
+        // the roads, their reference lines and lanes, rebuilt where the batch changed them
+        engine.updateRoads(dirty);
+        const changedLanes = engine.takeLaneTiles();
         const lengths = dirty.length <= 50 ? Array.from(dirty, (id): [number, number] => [id, engine.wayLength(id)]) : [];
         scope.postMessage({
-            kind: 'applied', seq, nodes: engine.nodeCount(), ways: engine.wayCount(), dirty: dirty.length, lengths,
+            kind: 'applied', seq, nodes: engine.nodeCount(), ways: engine.wayCount(), roads: engine.roadCount(), dirty: dirty.length, lengths,
             engineMs: performance.now() - start
         });
-        if (linesOn && changed.length) sendTiles(engine, changed, seq);
+        if (layer) sendTiles(engine, layer === 'lanes' ? changedLanes : changed, seq);
     }).catch(error => scope.postMessage({ kind: 'error', seq: request.kind === 'batch' ? request.seq : undefined, message: String(error) }));
 };
