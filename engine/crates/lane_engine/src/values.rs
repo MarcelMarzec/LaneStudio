@@ -27,6 +27,8 @@ pub enum Layer {
     Detail,
     /// a line feature (a wall, a fence, a hedge): a stroke at the row's width, solid or dashed
     Line,
+    /// a point drawn as a plate only when detail rows add words (a traffic signal's sound and vibration)
+    Badge,
 }
 
 /// A row of the table
@@ -97,6 +99,7 @@ pub fn read(text: &str) -> Result<Vec<Entry>, String> {
                 "disc" => Layer::Disc,
                 "detail" => Layer::Detail,
                 "line" => Layer::Line,
+                "badge" => Layer::Badge,
                 _ => return Err(format!("line {}: no layer `{layer}`", n + 1)),
             },
             word: word.to_owned(),
@@ -135,7 +138,10 @@ fn point_keys() -> &'static [String] {
     static KEYS: OnceLock<Vec<String>> = OnceLock::new();
     KEYS.get_or_init(|| {
         let mut keys: Vec<String> = Vec::new();
-        for e in table().iter().filter(|e| matches!(e.layer, Layer::Plate | Layer::Disc)) {
+        for e in table()
+            .iter()
+            .filter(|e| matches!(e.layer, Layer::Plate | Layer::Disc | Layer::Badge))
+        {
             if !keys.contains(&e.key) {
                 keys.push(e.key.clone());
             }
@@ -146,7 +152,7 @@ fn point_keys() -> &'static [String] {
 
 /// The words the table's detail rows add for a node's or way's tags: a "*" row's word with the value in place of its
 /// * (left out for `yes`; `no` adds nothing)
-fn details(tags: &Tags) -> Vec<String> {
+pub fn details(tags: &Tags) -> Vec<String> {
     let mut out = Vec::new();
     for e in table().iter().filter(|e| e.layer == Layer::Detail) {
         let Some(v) = tag(tags, &e.key) else { continue };
@@ -230,19 +236,27 @@ pub fn point(tags: &Tags) -> Option<Point> {
     if !tags.iter().any(|(k, _)| keys.contains(k)) {
         return None;
     }
-    let row = table()
-        .iter()
-        .find(|e| matches!(e.layer, Layer::Plate | Layer::Disc) && tag(tags, &e.key) == Some(e.value.as_str()))?;
+    let row = table().iter().find(|e| {
+        matches!(e.layer, Layer::Plate | Layer::Disc | Layer::Badge) && tag(tags, &e.key) == Some(e.value.as_str())
+    })?;
     let mut word = row.word.clone();
-    if row.layer == Layer::Plate {
-        for detail in details(tags) {
+    if row.layer != Layer::Disc {
+        let extra = details(tags);
+        if row.layer == Layer::Badge && extra.is_empty() {
+            return None;
+        }
+        for detail in extra {
             word.push(' ');
             word.push_str(&detail);
         }
     }
     let word: String = word.chars().take(POINT_CHARS).collect();
     Some(Point {
-        layer: row.layer,
+        layer: if row.layer == Layer::Badge {
+            Layer::Plate
+        } else {
+            row.layer
+        },
         word,
         colour: row.colour.unwrap_or([90, 98, 112, 255]),
     })
@@ -281,7 +295,7 @@ pub fn parking_space(tags: &Tags) -> Space {
                         band = Some((e.word.clone(), e.colour.unwrap_or([240, 140, 30, 255])));
                     }
                 }
-                Layer::Plate | Layer::Disc | Layer::Detail | Layer::Line => {}
+                Layer::Plate | Layer::Disc | Layer::Detail | Layer::Line | Layer::Badge => {}
             },
             None => unknown.push(v.to_owned()),
         }
@@ -360,6 +374,14 @@ mod tests {
         assert_eq!(plain.word, "P");
         let ride = point(&tags(&[("amenity", "parking"), ("park_ride", "yes")])).unwrap();
         assert_eq!(ride.word, "P P+R");
+        // a badge only with its details
+        assert_eq!(point(&tags(&[("highway", "traffic_signals")])), None);
+        let sound = point(&tags(&[
+            ("highway", "traffic_signals"),
+            ("traffic_signals:sound", "yes"),
+        ]))
+        .unwrap();
+        assert_eq!((sound.layer, sound.word.as_str()), (Layer::Plate, "SIGNALS SOUND"));
         // a line: a wall at its width, its kind as words
         let wall = line(&tags(&[("barrier", "wall"), ("wall", "dry_stone")])).unwrap();
         assert_eq!(wall.words.as_deref(), Some("WALL DRY STONE"));

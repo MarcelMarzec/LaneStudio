@@ -1,7 +1,7 @@
 # Tags: Highways
 
 The wiki's keys and tags in its group "highways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-307 keys and tags: 194 rendered, 98 could be, 15 cannot be.
+307 keys and tags: 213 rendered, 58 could be, 36 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`area:highway=path`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=path) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`area:highway=pedestrian`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=pedestrian) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`area:highway=prohibited`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=prohibited) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`area:highway=raceway`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=raceway) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`area:highway=raceway`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=raceway) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`area:highway=steps`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=steps) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`area:highway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=traffic_island) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`area:highway=trunk`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=trunk) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
@@ -31,12 +31,12 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`city_limit=*`](https://wiki.openstreetmap.org/wiki/Key:city_limit) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`crossing:island=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:island) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`cycleway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=traffic_island) | in use | ✅ Rendered | [Roadside](../guide/Roadside.md) |
-| [`designation=byway_open_to_all_traffic`](https://wiki.openstreetmap.org/wiki/Tag:designation=byway_open_to_all_traffic) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`designation=core_path`](https://wiki.openstreetmap.org/wiki/Tag:designation=core_path) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`designation=public_bridleway`](https://wiki.openstreetmap.org/wiki/Tag:designation=public_bridleway) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`designation=public_footpath`](https://wiki.openstreetmap.org/wiki/Tag:designation=public_footpath) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`designation=quiet_lane`](https://wiki.openstreetmap.org/wiki/Tag:designation=quiet_lane) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`designation=restricted_byway`](https://wiki.openstreetmap.org/wiki/Tag:designation=restricted_byway) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`designation=byway_open_to_all_traffic`](https://wiki.openstreetmap.org/wiki/Tag:designation=byway_open_to_all_traffic) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`designation=core_path`](https://wiki.openstreetmap.org/wiki/Tag:designation=core_path) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`designation=public_bridleway`](https://wiki.openstreetmap.org/wiki/Tag:designation=public_bridleway) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`designation=public_footpath`](https://wiki.openstreetmap.org/wiki/Tag:designation=public_footpath) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`designation=quiet_lane`](https://wiki.openstreetmap.org/wiki/Tag:designation=quiet_lane) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`designation=restricted_byway`](https://wiki.openstreetmap.org/wiki/Tag:designation=restricted_byway) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`divider=*`](https://wiki.openstreetmap.org/wiki/Key:divider) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`driving_side=*`](https://wiki.openstreetmap.org/wiki/Key:driving_side) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`dual_carriageway=*`](https://wiki.openstreetmap.org/wiki/Key:dual_carriageway) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
@@ -46,24 +46,24 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`embedded_rails=light_rail`](https://wiki.openstreetmap.org/wiki/Tag:embedded_rails=light_rail) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`embedded_rails=tram`](https://wiki.openstreetmap.org/wiki/Tag:embedded_rails=tram) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`entrance:ramp=*`](https://wiki.openstreetmap.org/wiki/Key:entrance:ramp) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`evacuation_route=*`](https://wiki.openstreetmap.org/wiki/Key:evacuation_route) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`expressway=*`](https://wiki.openstreetmap.org/wiki/Key:expressway) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`flat_steps=*`](https://wiki.openstreetmap.org/wiki/Key:flat_steps) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`evacuation_route=*`](https://wiki.openstreetmap.org/wiki/Key:evacuation_route) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`expressway=*`](https://wiki.openstreetmap.org/wiki/Key:expressway) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`flat_steps=*`](https://wiki.openstreetmap.org/wiki/Key:flat_steps) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`footway=*`](https://wiki.openstreetmap.org/wiki/Key:footway) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`footway=access_aisle`](https://wiki.openstreetmap.org/wiki/Tag:footway=access_aisle) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`footway=access_aisle`](https://wiki.openstreetmap.org/wiki/Tag:footway=access_aisle) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`footway=alley`](https://wiki.openstreetmap.org/wiki/Tag:footway=alley) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`footway=link`](https://wiki.openstreetmap.org/wiki/Tag:footway=link) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`footway=link`](https://wiki.openstreetmap.org/wiki/Tag:footway=link) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`footway=path`](https://wiki.openstreetmap.org/wiki/Tag:footway=path) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`footway=residential`](https://wiki.openstreetmap.org/wiki/Tag:footway=residential) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`footway=service`](https://wiki.openstreetmap.org/wiki/Tag:footway=service) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`footway=sidewalk`](https://wiki.openstreetmap.org/wiki/Tag:footway=sidewalk) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`footway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:footway=traffic_island) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`footway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:footway=traffic_island) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`ford=*`](https://wiki.openstreetmap.org/wiki/Key:ford) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`ford=stepping_stones`](https://wiki.openstreetmap.org/wiki/Tag:ford=stepping_stones) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`ford=stepping_stones`](https://wiki.openstreetmap.org/wiki/Tag:ford=stepping_stones) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`ford=yes`](https://wiki.openstreetmap.org/wiki/Tag:ford=yes) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`frontage_road=*`](https://wiki.openstreetmap.org/wiki/Key:frontage_road) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`give_way:direction=*`](https://wiki.openstreetmap.org/wiki/Key:give_way:direction) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`HFCS=*`](https://wiki.openstreetmap.org/wiki/Key:HFCS) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`HFCS=*`](https://wiki.openstreetmap.org/wiki/Key:HFCS) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`highway=*`](https://wiki.openstreetmap.org/wiki/Key:highway) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=bridleway`](https://wiki.openstreetmap.org/wiki/Tag:highway=bridleway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=bus_guideway`](https://wiki.openstreetmap.org/wiki/Tag:highway=bus_guideway) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
@@ -94,15 +94,15 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`highway=primary_link`](https://wiki.openstreetmap.org/wiki/Tag:highway=primary_link) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=priority`](https://wiki.openstreetmap.org/wiki/Tag:highway=priority) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`highway=proposed`](https://wiki.openstreetmap.org/wiki/Tag:highway=proposed) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`highway=raceway`](https://wiki.openstreetmap.org/wiki/Tag:highway=raceway) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway=raceway`](https://wiki.openstreetmap.org/wiki/Tag:highway=raceway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=red_light_camera`](https://wiki.openstreetmap.org/wiki/Tag:highway=red_light_camera) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=residential`](https://wiki.openstreetmap.org/wiki/Tag:highway=residential) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`highway=rest_area`](https://wiki.openstreetmap.org/wiki/Tag:highway=rest_area) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway=rest_area`](https://wiki.openstreetmap.org/wiki/Tag:highway=rest_area) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=road`](https://wiki.openstreetmap.org/wiki/Tag:highway=road) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=secondary`](https://wiki.openstreetmap.org/wiki/Tag:highway=secondary) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=secondary_link`](https://wiki.openstreetmap.org/wiki/Tag:highway=secondary_link) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=service`](https://wiki.openstreetmap.org/wiki/Tag:highway=service) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`highway=services`](https://wiki.openstreetmap.org/wiki/Tag:highway=services) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway=services`](https://wiki.openstreetmap.org/wiki/Tag:highway=services) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=speed_camera`](https://wiki.openstreetmap.org/wiki/Tag:highway=speed_camera) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`highway=speed_display`](https://wiki.openstreetmap.org/wiki/Tag:highway=speed_display) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=steps`](https://wiki.openstreetmap.org/wiki/Tag:highway=steps) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
@@ -123,10 +123,10 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`highway=turntable`](https://wiki.openstreetmap.org/wiki/Tag:highway=turntable) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`highway=unclassified`](https://wiki.openstreetmap.org/wiki/Tag:highway=unclassified) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=via_ferrata`](https://wiki.openstreetmap.org/wiki/Tag:highway=via_ferrata) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`highway_authority_ref=*`](https://wiki.openstreetmap.org/wiki/Key:highway_authority_ref) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`highway:class:pl=*`](https://wiki.openstreetmap.org/wiki/Key:highway:class:pl) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`highway:CN=*`](https://wiki.openstreetmap.org/wiki/Key:highway:CN) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`IBGE:CD_ADMINIS=*`](https://wiki.openstreetmap.org/wiki/Key:IBGE:CD_ADMINIS) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway_authority_ref=*`](https://wiki.openstreetmap.org/wiki/Key:highway_authority_ref) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`highway:class:pl=*`](https://wiki.openstreetmap.org/wiki/Key:highway:class:pl) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`highway:CN=*`](https://wiki.openstreetmap.org/wiki/Key:highway:CN) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`IBGE:CD_ADMINIS=*`](https://wiki.openstreetmap.org/wiki/Key:IBGE:CD_ADMINIS) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ice_road=*`](https://wiki.openstreetmap.org/wiki/Key:ice_road) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`is_sidepath=*`](https://wiki.openstreetmap.org/wiki/Key:is_sidepath) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`junction=*`](https://wiki.openstreetmap.org/wiki/Key:junction) | de facto | ✅ Rendered | [Junctions](../guide/Junctions.md) |
@@ -160,22 +160,22 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`network=CA:transcanada:namedRoute`](https://wiki.openstreetmap.org/wiki/Tag:network=CA:transcanada:namedRoute) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=PH:E`](https://wiki.openstreetmap.org/wiki/Tag:network=PH:E) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=PH:N`](https://wiki.openstreetmap.org/wiki/Tag:network=PH:N) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`NHS=*`](https://wiki.openstreetmap.org/wiki/Key:NHS) | imported | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`NHS=*`](https://wiki.openstreetmap.org/wiki/Key:NHS) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`parking:condition:right=*`](https://wiki.openstreetmap.org/wiki/Key:parking:condition:right) | in use | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`passing_places=*`](https://wiki.openstreetmap.org/wiki/Key:passing_places) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`path=climbing_access`](https://wiki.openstreetmap.org/wiki/Tag:path=climbing_access) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`path=desire`](https://wiki.openstreetmap.org/wiki/Tag:path=desire) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`path=link`](https://wiki.openstreetmap.org/wiki/Tag:path=link) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`path=desire`](https://wiki.openstreetmap.org/wiki/Tag:path=desire) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`path=link`](https://wiki.openstreetmap.org/wiki/Tag:path=link) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`path=mtb`](https://wiki.openstreetmap.org/wiki/Tag:path=mtb) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`path=sidewalk`](https://wiki.openstreetmap.org/wiki/Tag:path=sidewalk) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`path=trail`](https://wiki.openstreetmap.org/wiki/Tag:path=trail) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`paved:date=*`](https://wiki.openstreetmap.org/wiki/Key:paved:date) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`path=sidewalk`](https://wiki.openstreetmap.org/wiki/Tag:path=sidewalk) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`path=trail`](https://wiki.openstreetmap.org/wiki/Tag:path=trail) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`paved:date=*`](https://wiki.openstreetmap.org/wiki/Key:paved:date) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`pedestrian=*`](https://wiki.openstreetmap.org/wiki/Key:pedestrian) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`planned:highway=*`](https://wiki.openstreetmap.org/wiki/Key:planned:highway) | — | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`potholes=*`](https://wiki.openstreetmap.org/wiki/Key:potholes) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`priority=*`](https://wiki.openstreetmap.org/wiki/Key:priority) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`proposed:highway=*`](https://wiki.openstreetmap.org/wiki/Key:proposed:highway) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
-| [`ramp=*`](https://wiki.openstreetmap.org/wiki/Key:ramp) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`ramp=*`](https://wiki.openstreetmap.org/wiki/Key:ramp) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`ramp:luggage=*`](https://wiki.openstreetmap.org/wiki/Key:ramp:luggage) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`ref:colour=*`](https://wiki.openstreetmap.org/wiki/Key:ref:colour) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:colour_tx=*`](https://wiki.openstreetmap.org/wiki/Key:ref:colour_tx) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -183,15 +183,15 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`road_marking=stop_line`](https://wiki.openstreetmap.org/wiki/Tag:road_marking=stop_line) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`roundabout=*`](https://wiki.openstreetmap.org/wiki/Key:roundabout) | in use | ✅ Rendered | [Junctions](../guide/Junctions.md) |
 | [`roundabout=turbo`](https://wiki.openstreetmap.org/wiki/Tag:roundabout=turbo) | in use | ✅ Rendered | [Junctions](../guide/Junctions.md) |
-| [`scenic=*`](https://wiki.openstreetmap.org/wiki/Key:scenic) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`scenic=*`](https://wiki.openstreetmap.org/wiki/Key:scenic) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`segregated=*`](https://wiki.openstreetmap.org/wiki/Key:segregated) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`segregated=no`](https://wiki.openstreetmap.org/wiki/Tag:segregated=no) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`segregated=yes`](https://wiki.openstreetmap.org/wiki/Tag:segregated=yes) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
-| [`service=alley`](https://wiki.openstreetmap.org/wiki/Tag:service=alley) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`service=driveway`](https://wiki.openstreetmap.org/wiki/Tag:service=driveway) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`service=alley`](https://wiki.openstreetmap.org/wiki/Tag:service=alley) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`service=driveway`](https://wiki.openstreetmap.org/wiki/Tag:service=driveway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`service=driveway_link`](https://wiki.openstreetmap.org/wiki/Tag:service=driveway_link) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service=parking_access`](https://wiki.openstreetmap.org/wiki/Tag:service=parking_access) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`service=parking_aisle`](https://wiki.openstreetmap.org/wiki/Tag:service=parking_aisle) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`service=parking_aisle`](https://wiki.openstreetmap.org/wiki/Tag:service=parking_aisle) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`service=slipway`](https://wiki.openstreetmap.org/wiki/Tag:service=slipway) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`sett:style=portuguese`](https://wiki.openstreetmap.org/wiki/Tag:sett:style=portuguese) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`shoulder=*`](https://wiki.openstreetmap.org/wiki/Key:shoulder) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
@@ -211,7 +211,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`sidewalk:right:surface=*`](https://wiki.openstreetmap.org/wiki/Key:sidewalk:right:surface) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`sidewalk:surface=*`](https://wiki.openstreetmap.org/wiki/Key:sidewalk:surface) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`sidewalk:width=*`](https://wiki.openstreetmap.org/wiki/Key:sidewalk:width) | in use | ✅ Rendered | [Roadside](../guide/Roadside.md) |
-| [`stop=*`](https://wiki.openstreetmap.org/wiki/Key:stop) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`stop=*`](https://wiki.openstreetmap.org/wiki/Key:stop) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`stop:direction=*`](https://wiki.openstreetmap.org/wiki/Key:stop:direction) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`surface=concrete:lanes`](https://wiki.openstreetmap.org/wiki/Tag:surface=concrete:lanes) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tiger:name_direction_prefix=*`](https://wiki.openstreetmap.org/wiki/Key:tiger:name_direction_prefix) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -294,11 +294,11 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`traffic_signals=emergency`](https://wiki.openstreetmap.org/wiki/Tag:traffic_signals=emergency) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`traffic_signals=ramp_meter`](https://wiki.openstreetmap.org/wiki/Tag:traffic_signals=ramp_meter) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`traffic_signals=tram_priority`](https://wiki.openstreetmap.org/wiki/Tag:traffic_signals=tram_priority) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`traffic_signals:countdown=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:countdown) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`traffic_signals:countdown=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:countdown) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`traffic_signals:direction=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:direction) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`traffic_signals:override_indicator=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:override_indicator) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_signals:turn=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:turn) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic:hourly=*`](https://wiki.openstreetmap.org/wiki/Key:traffic:hourly) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`traffic_signals:override_indicator=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:override_indicator) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`traffic_signals:turn=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:turn) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`traffic:hourly=*`](https://wiki.openstreetmap.org/wiki/Key:traffic:hourly) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`trolley_wire=*`](https://wiki.openstreetmap.org/wiki/Key:trolley_wire) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`turn=*`](https://wiki.openstreetmap.org/wiki/Key:turn) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`turn:lanes=slide_left`](https://wiki.openstreetmap.org/wiki/Tag:turn:lanes=slide_left) | — | ✅ Rendered | [Lanes](../guide/Lanes.md) |
@@ -308,7 +308,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`verge=*`](https://wiki.openstreetmap.org/wiki/Key:verge) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`width:carriageway=*`](https://wiki.openstreetmap.org/wiki/Key:width:carriageway) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | [`winter_road=*`](https://wiki.openstreetmap.org/wiki/Key:winter_road) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`winter_service:gritting=*`](https://wiki.openstreetmap.org/wiki/Key:winter_service:gritting) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`winter_service:heating=*`](https://wiki.openstreetmap.org/wiki/Key:winter_service:heating) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`winter_service:priority=*`](https://wiki.openstreetmap.org/wiki/Key:winter_service:priority) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`winter_service:salting=*`](https://wiki.openstreetmap.org/wiki/Key:winter_service:salting) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`winter_service:gritting=*`](https://wiki.openstreetmap.org/wiki/Key:winter_service:gritting) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`winter_service:heating=*`](https://wiki.openstreetmap.org/wiki/Key:winter_service:heating) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`winter_service:priority=*`](https://wiki.openstreetmap.org/wiki/Key:winter_service:priority) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`winter_service:salting=*`](https://wiki.openstreetmap.org/wiki/Key:winter_service:salting) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

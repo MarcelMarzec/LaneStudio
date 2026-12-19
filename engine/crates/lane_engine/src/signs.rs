@@ -90,6 +90,15 @@ fn stop(tags: &Tags) -> Option<Sign> {
     // a level crossing's warning triangle beside the road (the barriers and lights are not drawn yet); a railway
     // signal's plate, with its `ref`
     if matches!(tag(tags, "railway"), Some("level_crossing" | "tram_level_crossing")) {
+        // with its bells, chicane, supervision or kind (the table's detail rows), a plate saying so
+        let details = crate::values::details(tags);
+        if !details.is_empty() {
+            let text: String = format!("LEVEL CROSSING {}", details.join(" "))
+                .chars()
+                .take(SIGNAL_CHARS)
+                .collect();
+            return Some(sign(Face::Plate, &text, RED, WHITE));
+        }
         return Some(sign(Face::Triangle, "", RED, BLACK));
     }
     if tag(tags, "railway") == Some("signal") {
@@ -454,6 +463,15 @@ mod tests {
         assert!(faces.contains(&(Face::Plate, "BOLLARD".to_owned())));
         assert!(faces.contains(&(Face::Disc, "H".to_owned())));
         assert_eq!(faces.len(), 2);
+    }
+
+    #[test]
+    fn a_level_crossing_with_bells_says_so() {
+        let bells = face(&tags(&[("railway", "level_crossing"), ("crossing:bell", "yes")])).unwrap();
+        assert_eq!(
+            (bells.face, bells.label.text.as_str()),
+            (Face::Plate, "LEVEL CROSSING BELL")
+        );
     }
 
     #[test]

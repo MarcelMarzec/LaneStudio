@@ -1,7 +1,7 @@
 # Tags: Amenities
 
 The wiki's keys and tags in its group "amenities", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-245 keys and tags: 21 rendered, 4 could be, 220 cannot be.
+245 keys and tags: 25 rendered, 0 could be, 220 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -191,10 +191,10 @@ The wiki's keys and tags in its group "amenities", and whether Lane Studio draws
 | [`backrest=*`](https://wiki.openstreetmap.org/wiki/Key:backrest) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`bakery=*`](https://wiki.openstreetmap.org/wiki/Key:bakery) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`bakery=yes`](https://wiki.openstreetmap.org/wiki/Tag:bakery=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`bench=*`](https://wiki.openstreetmap.org/wiki/Key:bench) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`bench=wave_lounger`](https://wiki.openstreetmap.org/wiki/Tag:bench=wave_lounger) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`bench:type=*`](https://wiki.openstreetmap.org/wiki/Key:bench:type) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`bin=*`](https://wiki.openstreetmap.org/wiki/Key:bin) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`bench=*`](https://wiki.openstreetmap.org/wiki/Key:bench) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`bench=wave_lounger`](https://wiki.openstreetmap.org/wiki/Tag:bench=wave_lounger) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`bench:type=*`](https://wiki.openstreetmap.org/wiki/Key:bench:type) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`bin=*`](https://wiki.openstreetmap.org/wiki/Key:bin) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`board_games=*`](https://wiki.openstreetmap.org/wiki/Key:board_games) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`bunker_type=nuclear`](https://wiki.openstreetmap.org/wiki/Tag:bunker_type=nuclear) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`cafe=*`](https://wiki.openstreetmap.org/wiki/Key:cafe) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

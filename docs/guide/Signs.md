@@ -66,6 +66,13 @@ with a word, from the table in `engine/data/values.yaml`:
 | Advertising | every [`advertising=*`](https://wiki.openstreetmap.org/wiki/Key:advertising) value, with `animated` and `luminous=yes` |
 | Public transport and rail | entrances, stop positions and poles, platform section signs; railway signal boxes (with `railway:signal_box`), points (`railway:switch`, `railway:turnout_side`), milestones (with `railway:position`), crossing boxes, phones, vents, water cranes and towers, borders, owner changes |
 
+Traffic signals and crossings get a plate only when they say more than that they are there: a signal's
+`traffic_signals:sound`, `:vibration`, `:floor_vibration`, `:arrow`, `:minimap`, `:haptic`, `:countdown`, `:turn`,
+`:override_indicator`, `:operating_times`, `button_operated` and `flashing_lights`; a crossing's `crossing:bollard`,
+`:lit`, `:signed`, `:flags`, `:buffer_marking`, `:kerb_extension`, `:continuous`, `:markings:condition` and
+`tactile_paving:*`. `barrier:keypad`, `barrier:personnel`, `kerb:approach_aid`, `bench`, `bench:type` and `bin` are added
+to any plate they are on. Service areas and rest areas (`highway=services`, `rest_area`) mapped as points are plates.
+
 A new point is a row in the table, with no code.
 
 ## Road numbers

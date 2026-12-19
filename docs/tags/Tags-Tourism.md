@@ -153,7 +153,7 @@ The wiki's keys and tags in its group "tourism", and whether Lane Studio draws t
 | [`roller_coaster=track`](https://wiki.openstreetmap.org/wiki/Tag:roller_coaster=track) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`roller_coaster:track=*`](https://wiki.openstreetmap.org/wiki/Key:roller_coaster:track) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`roller_coaster:type=*`](https://wiki.openstreetmap.org/wiki/Key:roller_coaster:type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`route=hiking`](https://wiki.openstreetmap.org/wiki/Tag:route=hiking) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`route=hiking`](https://wiki.openstreetmap.org/wiki/Tag:route=hiking) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route_marker=*`](https://wiki.openstreetmap.org/wiki/Key:route_marker) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sanitary_dump_station=*`](https://wiki.openstreetmap.org/wiki/Key:sanitary_dump_station) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`scuba_diving:*=*`](https://wiki.openstreetmap.org/wiki/Key:scuba_diving:*) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

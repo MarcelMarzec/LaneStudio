@@ -29,6 +29,9 @@ Edited like any feature in iD; Lane Studio draws them (wiki: [Key:railway](https
   and more. Slab track (`railway:ballastless=yes`) has no sleepers.
 - Signal boxes, points (`railway:switch`, `railway:turnout_side`), buffer stops, milestones and other railway points
   are plates where they stand (see [Signs](Signs.md#street-furniture)).
+- A level crossing with `crossing:bell`, `crossing:chicane`, `crossing:on_demand`, `crossing:supervision` or
+  `level_crossing=*` is a red plate saying so instead of the triangle. Electrification points
+  (`railway:electricity=power_supply|joint`, with `railway:electricity:jumpering`) are plates.
 
 ## Level crossings (`railway=level_crossing`)
 

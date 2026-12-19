@@ -232,7 +232,9 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
 
 /// Paths drawn at their width, with their width in metres where none is tagged (today's `pathWidths`; the wiki gives
 /// none), and a path walked and cycled alike
-const PATH_WIDTHS: [(&str, f64); 6] = [
+const PATH_WIDTHS: [(&str, f64); 7] = [
+    // a race track (`highway=raceway`), drawn as a grey band at its width
+    ("raceway", 12.0),
     ("footway", 2.0),
     ("path", 1.5),
     ("cycleway", 2.0),
@@ -247,6 +249,7 @@ pub const BADGE: [u8; 4] = [29, 91, 191, 240];
 const PAVEMENT: [u8; 4] = [236, 205, 150, 178];
 const CYCLE: [u8; 4] = [45, 170, 95, 178];
 const PATH: [u8; 4] = [200, 180, 150, 150];
+const RACEWAY: [u8; 4] = [92, 96, 104, 200];
 
 /// Whether a way is a street feature [`street_feature`] reads
 pub fn is_street_feature(tags: &Tags) -> bool {
@@ -258,6 +261,63 @@ pub fn is_street_feature(tags: &Tags) -> bool {
         || area_kind(tags).is_some()
         || crate::features::is_feature(tags)
         || values::line(tags).is_some()
+}
+
+/// What a path's tags say about climbing it (step 5i), as words at its middle from zoom 19: steps' count, handrails
+/// and ramps (wiki: Tag:highway=steps, Key:step_count, Key:handrail, Key:ramp), and any path's incline
+fn path_words(tags: &Tags, highway: &str) -> Option<String> {
+    let mut words: Vec<String> = Vec::new();
+    let yes = |v: Option<&str>| v.is_some_and(|v| v != "no");
+    if highway == "steps" {
+        match tag(tags, "step_count") {
+            Some(n) => words.push(format!("{n} steps")),
+            None => words.push("steps".to_owned()),
+        }
+        let rails: Vec<&str> = [
+            (tag(tags, "handrail:left"), "left"),
+            (tag(tags, "handrail:right"), "right"),
+            (tag(tags, "handrail:center"), "middle"),
+        ]
+        .into_iter()
+        .filter(|(v, _)| yes(*v))
+        .map(|(_, side)| side)
+        .collect();
+        if !rails.is_empty() {
+            words.push(format!("handrail {}", rails.join(", ")));
+        } else if yes(tag(tags, "handrail")) {
+            words.push("handrail".to_owned());
+        }
+        let ramps: Vec<&str> = [
+            (tag(tags, "ramp:bicycle"), "bicycle"),
+            (tag(tags, "ramp:stroller"), "pram"),
+            (tag(tags, "ramp:wheelchair"), "wheelchair"),
+            (tag(tags, "ramp:luggage"), "luggage"),
+        ]
+        .into_iter()
+        .filter(|(v, _)| yes(*v))
+        .map(|(_, what)| what)
+        .collect();
+        if !ramps.is_empty() {
+            words.push(format!("ramp {}", ramps.join(", ")));
+        } else if yes(tag(tags, "ramp")) {
+            words.push("ramp".to_owned());
+        }
+        if tag(tags, "flat_steps") == Some("yes") {
+            words.push("flat steps".to_owned());
+        }
+    }
+    // `incline=up|down` or a gradient, looking along the way
+    match tag(tags, "incline") {
+        None | Some("no") => {}
+        Some("up") => words.push("up ↑".to_owned()),
+        Some("down") => words.push("down ↓".to_owned()),
+        Some("up/down") => words.push("up and down".to_owned()),
+        Some(v) => words.push(format!("incline {v}")),
+    }
+    if highway != "steps" && words.is_empty() {
+        return None;
+    }
+    (!words.is_empty()).then(|| words.join(" · "))
 }
 
 /// What a mapped road area is (wiki: Key:area:highway, a closed way beside the routable line): the road's
@@ -530,22 +590,71 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         .filter(|w| *w > 0.2 && *w <= 30.0)
         .unwrap_or(if foot && bike { SHARED_PATH_M } else { default });
     let sidewalk = tag(tags, "footway") == Some("sidewalk") || tag(tags, "path") == Some("sidewalk");
-    let colour = if sidewalk || (foot && !bike) {
+    let mut colour = if highway == "raceway" {
+        RACEWAY
+    } else if sidewalk || (foot && !bike) {
         PAVEMENT
     } else if bike {
         CYCLE
     } else {
         PATH
     };
+    // a link between paths (`footway|path|cycleway=link`) is narrow; a desire line or a trail is a fainter band with dashed edges (wiki: Key:path,
+    // Key:footway); an access aisle beside a disabled parking space has white dashed edges
+    let kind = tag(tags, "footway")
+        .or_else(|| tag(tags, "path"))
+        .or_else(|| tag(tags, "cycleway").filter(|_| highway == "cycleway"));
+    let width = if kind == Some("link") { width.min(1.0) } else { width };
+    let mut lines = vec![];
+    let edges = |stroke_width: f64, mark: f64, gap: f64, c: [u8; 4]| {
+        [-1.0, 1.0].map(|side| {
+            (
+                Stroke {
+                    offset: side * width / 2.0,
+                    dash: Dash {
+                        width: stroke_width,
+                        mark,
+                        gap,
+                    },
+                    colour: c,
+                },
+                Pattern::Line,
+            )
+        })
+    };
+    match kind {
+        Some("desire" | "trail") => {
+            colour[3] /= 2;
+            lines.extend(edges(0.1, 0.8, 0.8, [140, 110, 80, 200]));
+        }
+        Some("access_aisle") => lines.extend(edges(0.1, 0.5, 0.5, [245, 245, 245, 230])),
+        _ => {
+            // its surface's colour along its edges, for the materials the table lists
+            if let Some(c) = tag(tags, "surface")
+                .and_then(|v| values::lookup("surface", v))
+                .and_then(|e| e.colour)
+            {
+                lines.extend(edges(0.15, 0.0, 0.0, [c[0], c[1], c[2], 220]));
+            }
+        }
+    }
+    let words: Vec<Label> = path_words(tags, highway)
+        .map(|text| Label {
+            text,
+            background: [50, 54, 62, 225],
+            colour: [255, 255, 255, 255],
+        })
+        .into_iter()
+        .collect();
     Some(Marking {
         points,
         area: false,
-        lines: vec![],
+        lines,
         fill: Fill::None,
         hatch: (0.0, 0.0, 0.0),
         colour,
         arrows: vec![],
-        words: vec![],
+        words,
         detail_only: true,
         band: width,
         under: false,
@@ -764,6 +873,31 @@ mod tests {
         // a pedestrian area is an area, not a path band along its outline
         let plaza = street_feature(&tags(&[("highway", "pedestrian"), ("area", "yes")]), ring, None).unwrap();
         assert!(plaza.under && plaza.band == 0.0);
+    }
+
+    #[test]
+    fn steps_say_how_many_and_paths_their_incline() {
+        let t = |pairs: &[(&str, &str)]| -> Tags {
+            pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+        };
+        assert_eq!(
+            path_words(
+                &t(&[
+                    ("step_count", "12"),
+                    ("handrail:left", "yes"),
+                    ("ramp:bicycle", "yes"),
+                    ("incline", "up")
+                ]),
+                "steps"
+            )
+            .as_deref(),
+            Some("12 steps · handrail left · ramp bicycle · up ↑")
+        );
+        assert_eq!(path_words(&t(&[]), "footway"), None);
+        assert_eq!(
+            path_words(&t(&[("incline", "10%")]), "footway").as_deref(),
+            Some("incline 10%")
+        );
     }
 
     #[test]

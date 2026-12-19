@@ -8,6 +8,22 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r5
+##### 2026-Dec-19
+
+#### Roads and signs
+* The new engine puts a plate at a traffic signal or crossing that says more than that it is there: sounds,
+  vibration, countdowns, bollards, lighting, kerb extensions, tactile paving and more
+* Steps say how many there are, their handrails and ramps; paths say their incline, show their surface along their
+  edges, and links, desire lines, trails and access aisles look like what they are
+* Race tracks, service and rest areas, platform edges, bridge and tunnel outlines are drawn
+* A level crossing with bells, a chicane or supervision says so on a red plate
+
+#### Behind the scenes
+* Tag coverage: 1,290 keys and tags drawn, 146 could be. Of the 825 the wiki gave as could-be before step 5i, 583 are
+  drawn and 97 are refiled as information (timetable ids, ticketing, authority codes, ratings, a shop's bicycle services,
+  winter maintenance) or as routes
+
 # 26.12.19r4
 ##### 2026-Dec-19
 

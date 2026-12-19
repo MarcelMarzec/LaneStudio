@@ -3,7 +3,7 @@
 Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them
 ([Tag coverage](../TAGS.md)): those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and
 `Tag:` pages with the status proposed. A proposal's tags can still change before it is approved.
-3037 keys and tags from 551 proposals: 75 rendered, 369 could be, 2593 cannot be.
+3037 keys and tags from 551 proposals: 78 rendered, 363 could be, 2596 cannot be.
 
 ## Could be rendered
 
@@ -66,7 +66,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `crossing:signals:floor_vibration=*` | [Crossing:signals](https://wiki.openstreetmap.org/wiki/Proposal:Crossing:signals) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `crossing:signals:minimap=*` | [Crossing:signals](https://wiki.openstreetmap.org/wiki/Proposal:Crossing:signals) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `crossing:signals:vibration=*` | [Crossing:signals](https://wiki.openstreetmap.org/wiki/Proposal:Crossing:signals) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `crossing:signed=only` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `crossing:staggered=*` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `crossing:staggered=away` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `crossing:staggered=towards` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -166,12 +165,9 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `elevator:length=*` | [Accessibility](https://wiki.openstreetmap.org/wiki/Proposal:Accessibility) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `elevator:motorcar=*` | [Mechanically-assisted, mechanized, automatic parking](https://wiki.openstreetmap.org/wiki/Proposal:Mechanically-assisted,_mechanized,_automatic_parking) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `elevator:motorcar=only` | [Mechanically-assisted, mechanized, automatic parking](https://wiki.openstreetmap.org/wiki/Proposal:Mechanically-assisted,_mechanized,_automatic_parking) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `expressway=controlled` | [Extended expressway tagging](https://wiki.openstreetmap.org/wiki/Proposal:Extended_expressway_tagging) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `expressway=limited` | [Extended expressway tagging](https://wiki.openstreetmap.org/wiki/Proposal:Extended_expressway_tagging) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `footway=chemin_de_ronde` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:footway=chemin_de_ronde) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `footway:tactile_paving:pattern=corduroy` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `footway:traffic_signals=*` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `ford=boat` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:ford=boat) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `give_way=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:give_way) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `give_way:type=*` | [Give way:type](https://wiki.openstreetmap.org/wiki/Proposal:Give_way:type) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `give_way:type=lowered_kerb` | [Give way:type](https://wiki.openstreetmap.org/wiki/Proposal:Give_way:type) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -300,7 +296,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `separation:left=tree_row` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `separation:right=kerb;greenery` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `separation:right=studs;jersey_barrier` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `service:bicycle:miscellaneous=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:miscellaneous) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `sidewalk:left=integrated` | [Sidewalk tagging](https://wiki.openstreetmap.org/wiki/Proposal:Sidewalk_tagging) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `sidewalk:left=separated` | [Sidewalk tagging](https://wiki.openstreetmap.org/wiki/Proposal:Sidewalk_tagging) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `sidewalk:traffic_signals=*` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | 🟡 Could be rendered | Lane Studio reads other `sidewalk:*` keys, not this one yet |
@@ -333,7 +328,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `tactile_paving=segregation` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `tactile_paving=separate` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `tactile_paving=warning` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `tactile_paving:colour=white` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `tactile_paving:contrasted=*` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `toll:motor_vehicle:EU:N1=*` | [Vehicle class](https://wiki.openstreetmap.org/wiki/Proposal:Vehicle_class) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `toll:motor_vehicle:EU:N2=*` | [Vehicle class](https://wiki.openstreetmap.org/wiki/Proposal:Vehicle_class) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -387,6 +381,7 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `area:highway=emergency` | [Street area](https://wiki.openstreetmap.org/wiki/Proposal:Street_area) (inactive) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `area:highway=tertiary` | [Pedestrian crossing as an area](https://wiki.openstreetmap.org/wiki/Proposal:Pedestrian_crossing_as_an_area) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `area:highway=turning_circle` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:area:highway=turning_circle) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `crossing:signed=only` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | `cycleway:left:separation:left=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | `cycleway:left:separation:right=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | `cycleway:right:lanes=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
@@ -407,6 +402,7 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `destination:highway=steps` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:to=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `foot:lanes=*` | [Footpath types and Sidewalk parts](https://wiki.openstreetmap.org/wiki/Proposal:Footpath_types_and_Sidewalk_parts) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| `ford=boat` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:ford=boat) (proposed) | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | `give_way:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `junction=braid` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
 | `junction=intersection` | [Junction=intersection](https://wiki.openstreetmap.org/wiki/Proposal:Junction=intersection) (proposed) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
@@ -454,6 +450,7 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `separation:left=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `separation:right=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `stop:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| `tactile_paving:colour=white` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `traffic_signals:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | `vehicle:lanes=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `waterway=check_dam` | [Check dam](https://wiki.openstreetmap.org/wiki/Proposal:Check_dam) (proposed) | ✅ Rendered | [Water](../guide/Water.md) |
@@ -463,4 +460,4 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 
 - [A–H](Tags-Proposed-Cannot-A-H.md): 1000 keys and tags
 - [H–R](Tags-Proposed-Cannot-H-R.md): 1000 keys and tags
-- [R–Y](Tags-Proposed-Cannot-R-Y.md): 593 keys and tags
+- [R–Y](Tags-Proposed-Cannot-R-Y.md): 596 keys and tags

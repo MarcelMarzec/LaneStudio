@@ -85,8 +85,8 @@ The wiki's keys and tags in its group "sports", and whether Lane Studio draws th
 | [`piste:type=snowmobile`](https://wiki.openstreetmap.org/wiki/Tag:piste:type=snowmobile) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`pitch:net=*`](https://wiki.openstreetmap.org/wiki/Key:pitch:net) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`playability=*`](https://wiki.openstreetmap.org/wiki/Key:playability) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`route=piste`](https://wiki.openstreetmap.org/wiki/Tag:route=piste) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`route=ski`](https://wiki.openstreetmap.org/wiki/Tag:route=ski) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`route=piste`](https://wiki.openstreetmap.org/wiki/Tag:route=piste) | approved | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=ski`](https://wiki.openstreetmap.org/wiki/Tag:route=ski) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`rugby=union`](https://wiki.openstreetmap.org/wiki/Tag:rugby=union) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`rugby=walking`](https://wiki.openstreetmap.org/wiki/Tag:rugby=walking) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`scuba_diving:air_filling=*`](https://wiki.openstreetmap.org/wiki/Key:scuba_diving:air_filling) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

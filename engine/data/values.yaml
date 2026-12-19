@@ -297,3 +297,136 @@ stile:
   "*": "detail | * |  | documented"
 tank_trap:
   "*": "detail | * |  | documented"
+
+# Badges (step 5i): a plate at the node only when detail rows below add words to it, so a plain traffic signal or
+# crossing gets none.
+highway:
+  traffic_signals: "badge | SIGNALS | #2c2f36 | documented"
+  crossing: "badge | CROSSING | #2c2f36 | documented"
+traffic_signals:sound:
+  "*": "detail | SOUND * |  | documented"
+traffic_signals:vibration:
+  "*": "detail | VIBRATION * |  | documented"
+traffic_signals:floor_vibration:
+  "*": "detail | FLOOR VIBRATION * |  | documented"
+traffic_signals:arrow:
+  "*": "detail | ARROW * |  | documented"
+traffic_signals:minimap:
+  "*": "detail | MINIMAP * |  | documented"
+traffic_signals:haptic:
+  "*": "detail | HAPTIC * |  | documented"
+traffic_signals:countdown:
+  "*": "detail | COUNTDOWN * |  | documented"
+traffic_signals:turn:
+  "*": "detail | TURN * |  | documented"
+traffic_signals:override_indicator:
+  "*": "detail | OVERRIDE * |  | documented"
+traffic_signals:operating_times:
+  "*": "detail | TIMES * |  | documented"
+button_operated:
+  "*": "detail | BUTTON * |  | documented"
+flashing_lights:
+  "*": "detail | FLASHING * |  | documented"
+crossing:bollard:
+  "*": "detail | BOLLARDS * |  | documented"
+crossing:lit:
+  "*": "detail | LIT * |  | documented"
+crossing:signed:
+  "*": "detail | SIGNED * |  | documented"
+crossing:flags:
+  "*": "detail | FLAGS * |  | documented"
+crossing:buffer_marking:
+  "*": "detail | BUFFER * |  | documented"
+crossing:kerb_extension:
+  "*": "detail | KERB EXTENSION * |  | documented"
+crossing:continuous:
+  "*": "detail | CONTINUOUS * |  | documented"
+crossing:markings:condition:
+  "*": "detail | MARKINGS * |  | documented"
+tactile_paving:colour:
+  "*": "detail | TACTILE * |  | documented"
+tactile_paving:pattern:
+  "*": "detail | TACTILE * |  | documented"
+tactile_paving:type:
+  "*": "detail | TACTILE * |  | documented"
+tactile_paving:surface:
+  "*": "detail | TACTILE * |  | documented"
+tactile_paving:condition:
+  "*": "detail | TACTILE * |  | documented"
+barrier:keypad:
+  "*": "detail | KEYPAD * |  | documented"
+barrier:personnel:
+  "*": "detail | STAFFED * |  | documented"
+kerb:approach_aid:
+  "*": "detail | APPROACH AID * |  | documented"
+
+# Surfaces (step 5i): a path's edges in its surface's colour, for the materials listed (Key:surface, read 19 December
+# 2026); a path with another surface keeps plain edges.
+surface:
+  asphalt: "fill |  | #5a5e66 | documented"
+  concrete: "fill |  | #b8b8b0 | documented"
+  paving_stones: "fill |  | #c0a890 | documented"
+  sett: "fill |  | #8a7f70 | documented"
+  cobblestone: "fill |  | #8a7f70 | documented"
+  gravel: "fill |  | #a89c88 | documented"
+  fine_gravel: "fill |  | #c2b49a | documented"
+  compacted: "fill |  | #b0a07e | documented"
+  dirt: "fill |  | #8a6a48 | documented"
+  ground: "fill |  | #8a6a48 | documented"
+  grass: "fill |  | #6a9a4a | documented"
+  sand: "fill |  | #d8c890 | documented"
+  wood: "fill |  | #9a6a3a | documented"
+  metal: "fill |  | #8a9098 | documented"
+  acrylic: "fill |  | #3a7ab0 | documented"
+  bitmac: "fill |  | #4a4e56 | documented"
+  carpet: "fill |  | #8a4a4a | documented"
+  decoturf: "fill |  | #3a7ab0 | documented"
+  fibre_reinforced_polymer_grate: "fill |  | #6a7078 | documented"
+  glass: "fill |  | #a8d0e0 | documented"
+  hard: "fill |  | #9a9a92 | documented"
+  hard_court: "fill |  | #9a9a92 | documented"
+  laterite: "fill |  | #a8502a | documented"
+  linoleum: "fill |  | #9a8a6a | documented"
+  plastic: "fill |  | #6a8aa0 | documented"
+  roman_paving: "fill |  | #b0a088 | documented"
+  sandstone: "fill |  | #c8a878 | documented"
+  snow: "fill |  | #f0f4f8 | documented"
+  stepping_stones: "fill |  | #8a8a82 | documented"
+
+# More (step 5i part 4)
+highway:
+  rest_area: "plate | REST AREA | #2f6fb5 | documented"
+  services: "plate | SERVICES | #2f6fb5 | documented"
+railway:
+  museum: "plate | RAILWAY MUSEUM | #8a5a2b | documented"
+  platform_edge: "line:0.3 | PLATFORM EDGE | #ecc83c | documented"
+public_transport:
+  platform_edge: "line:0.3 | PLATFORM EDGE | #ecc83c | documented"
+man_made:
+  bridge: "line:0.3 | BRIDGE | #6a6e78 | documented"
+  tunnel: "line:0.3:1.5:1 | TUNNEL | #6a6e78 | documented"
+railway:electricity:
+  power_supply: "plate | POWER SUPPLY | #8a6d00 | documented"
+  joint: "plate | SECTION JOINT | #8a6d00 | documented"
+railway:electricity:jumpering:
+  "*": "detail | JUMPERING * |  | documented"
+railway:platform:section:
+  "*": "detail | * |  | documented"
+motorcycle_parking:
+  "*": "detail | * |  | documented"
+bench:
+  "*": "detail | BENCH * |  | documented"
+bench:type:
+  "*": "detail | * |  | documented"
+bin:
+  "*": "detail | BIN * |  | documented"
+crossing:bell:
+  "*": "detail | BELL * |  | documented"
+crossing:chicane:
+  "*": "detail | CHICANE * |  | documented"
+crossing:on_demand:
+  "*": "detail | ON DEMAND * |  | documented"
+crossing:supervision:
+  "*": "detail | SUPERVISION * |  | documented"
+level_crossing:
+  "*": "detail | * |  | documented"

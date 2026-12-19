@@ -282,7 +282,9 @@ function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
                 const own = { keys: new Set(), values: new Set(), text: text.toLowerCase(), quote: '"' };
                 for (const m of text.matchAll(/\btag\(\s*&?[\w.]*,\s*"([a-z_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
                 for (const m of text.matchAll(/\bk == "([a-z_][a-z0-9_:]*)"/g)) own.keys.add(m[1]);
-                for (const m of text.matchAll(/"([a-z0-9_][a-z0-9_:;.\-]*)"/g)) {
+                // a closure reading the node's tags (`tag("stop")`)
+                for (const m of text.matchAll(/\btag\(\s*"([a-z_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
+                for (const m of text.matchAll(/"([a-z0-9_\-][a-z0-9_:;./\-]*)"/g)) {
                     own.values.add(m[1]);
                     if (/^[a-z_]+(:[a-z_0-9-]+)+$/.test(m[1])) own.keys.add(m[1]);
                 }
@@ -411,6 +413,12 @@ const streetKeys = new Set(['advertising', 'traffic_sign', 'kerb', 'tactile_pavi
 
 // information about a feature rather than its shape
 const infoKey = /^(name|alt_name|old_name|official_name|short_name|loc_name|nat_name|int_name|reg_name|addr|contact|website|url|phone|fax|email|opening_hours|service_times|collection_times|operator|owner|brand|network|wikidata|wikipedia|wikimedia_commons|image|mapillary|panoramax|description|note|fixme|FIXME|check_date|survey|start_date|end_date|opening_date|payment|currency|cuisine|diet|internet_access|stars|level|ele|population|is_in|gnis|tiger|ref|old_ref|official_ref|int_ref|nat_ref|reg_ref|loc_ref|source|attribution|license|ISO|iata|icao|wheelchair|capacity|fee|charge|maxstay|access_hours|sport|religion|denomination|healthcare|office|craft|shop|was|heritage|architect|artist|material|colour|wifi|toilets|changing_table|smoking|self_service|takeaway|delivery|drive_through|outdoor_seating|reservation|dog|indoor|min_age|max_age|mtb)(:|$)/;
+// data about a street feature rather than its shape, though filed under a street group (checked 19 December 2026): timetable
+// and stop ids, ticketing and announcements, authority and classification codes, ratings, winter maintenance, a shop's
+// bicycle services, notes and descriptions, portable ramps kept indoors
+const dataKey = /^(gtfs|route_ref|sl_stop_id|public_transport:version|announcement|departures_board|passenger_information_display|tickets|by_night|on_demand|highway_authority_ref|highway:class:pl|highway:CN|IBGE|NHS|HFCS|paved:date|winter_service|traffic:hourly|scenic|expressway|designation|evacuation_route|class:bicycle|cyclability|service:bicycle|bicycle:rental|bicycle:repair|bicycle:type|old_railway_operator|workrules|uic_ref|surface:note|tactile_paving:description|highway:category|ramp:portable|pole:maxload|elevator:width|elevator:door)(:|$)/;
+// routes and networks a way belongs to: on the route relation, not the street
+const networkKey = /^(route|route_master|cycle_network|cycle_highway|bike_ride)(:|$)/;
 // what a route or service carries, and how often: on the route relation, not the street
 const routeKey = /^(ferry|cargo|interval|passenger|duration)(:|$)/;
 const offRoad = /^(piste|ski|golf)(:|$)/;
@@ -428,28 +436,34 @@ const families = ['cycleway:', 'sidewalk:', 'parking:', 'shoulder:', 'busway:', 
     'width:', 'placement:', 'road_marking', 'area:highway', 'restriction:', 'lanes:'];
 // keys read for each direction (`maxspeed:forward`), built in the code from their parts
 const directional = ['maxspeed:forward', 'maxspeed:backward', 'maxspeed:hgv:forward', 'maxspeed:hgv:backward', 'traffic_sign:forward',
-    'traffic_sign:backward', 'oneway:bicycle', 'oneway:bus', 'oneway:psv'];
+    'traffic_sign:backward', 'oneway:bicycle', 'oneway:bus', 'oneway:psv',
+    // a lane's type read from each direction's lanes (engine tags/lanes.rs `KeyStyle::Directional`, paint.rs `lane_kind`)
+    'bus:lanes:forward', 'bus:lanes:backward', 'psv:lanes:forward', 'psv:lanes:backward'];
 // values the code names near their key for something else (a path's kind, a prefix it reads past): not drawn
 const notDrawn = {
     highway: ['corridor', 'no', 'ladder', 'proposed', 'platform', 'priority', 'turntable', 'minor', 'stop_line'], junction: ['ramp'], construction: ['steps'], cycleway: ['proposed'],
-    footway: ['residential', 'service'], path: ['sidewalk'], 'restriction:bicycle': ['stop'], 'lane_markings': []
+    footway: ['residential', 'service'], 'restriction:bicycle': ['stop'], 'lane_markings': []
 };
 // broad keys of which Lane Studio draws only these values (the rest of each key is iD's)
 const onlyValues = {
     amenity: ['parking', 'parking_space'], building: ['construction'], natural: ['grassland', 'water'], landuse: ['grass', 'construction', 'reservoir', 'basin'], landcover: ['grass'], power: ['catenary_mast', 'generator'],
     emergency: ['phone'], man_made: ['gantry'], type: ['multipolygon', 'restriction', 'connectivity', 'enforcement'], shelter: ['yes'],
-    'generator:source': ['solar'], 'generator:method': ['photovoltaic', 'thermal'], public_transport: ['platform'],
+    'generator:source': ['solar'], 'generator:method': ['photovoltaic', 'thermal'], public_transport: ['platform', 'station'],
     // a track's service and use, written at its middle (engine features.rs `rail_words`)
-    service: ['siding', 'spur', 'yard', 'crossover'], usage: ['tourism', 'main', 'branch', 'industrial', 'military', 'test'],
+    // and a service road's kinds drawn as one lane (engine tags/lanes.rs `SINGLE_LANE_SERVICES`)
+    service: ['siding', 'spur', 'yard', 'crossover', 'driveway', 'alley', 'drive-through', 'fuel', 'emergency_access',
+        // (and parking aisles and driveways never form a junction region: engine regions.rs)
+        'parking_aisle'], usage: ['tourism', 'main', 'branch', 'industrial', 'military', 'test'],
     // watercourses and what stands in them, from the lists in geometry/water.ts (`channelWidths`, `featureKinds`)
     waterway: ['river', 'stream', 'tidal_channel', 'canal', 'drain', 'ditch', 'pressurised', 'fish_pass', 'canoe_pass', 'weir', 'dam',
         'lock_gate', 'waterfall', 'rapids', 'sluice_gate', 'floodgate', 'security_lock', 'check_dam', 'debris_screen', 'dock', 'riverbank']
 };
 // keys every value of which is drawn: any water=* is water (geometry/water.ts); anything in a tunnel is drawn faded; any
 // traffic_sign=* is a sign face, its own sign or a plate with its code (engine signs.rs); a track's radio is written on it;
-// any bridge has parapets, and its structure, movement and supports are written on its board (engine structures.rs)
+// any bridge has parapets, and its structure, movement and supports are written on its board, any ford is water across the
+// road (engine structures.rs); a track is laid at any gauge in millimetres (features.rs `gauge`)
 const everyValue = new Set(['water', 'tunnel', 'traffic_sign', 'railway:radio', 'bridge', 'bridge:structure', 'bridge:movable',
-    'bridge:support']);
+    'bridge:support', 'ford', 'gauge']);
 // key prefixes every key and value of which is read and drawn: a railway signal's plate shows each `railway:signal:*` key's
 // code and its sub keys' values (engine signs.rs `signal_words`)
 const everyPrefix = ['railway:signal:'];
@@ -500,6 +514,8 @@ function sorter(code, groupOf) {
         if (offRoad.test(key)) return [CANNOT, reasons.away];
         if (hidden.test(key) || (value && hidden.test(`${key}=${value}`))) return [CANNOT, reasons.hidden];
         if (height.test(key)) return [CANNOT, reasons.height];
+        if (dataKey.test(key)) return [CANNOT, reasons.info];
+        if (networkKey.test(key)) return [CANNOT, reasons.relation];
         const things = streetThings[top];
         if ((things && (value === null ? false : things.includes(value))) || (!things && streetKeys.has(top))) return [COULD, street];
         if (infoKey.test(key)) return [CANNOT, reasons.info];

@@ -1,7 +1,7 @@
 # Tags: Power
 
 The wiki's keys and tags in its group "power", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-224 keys and tags: 19 rendered, 1 could be, 204 cannot be.
+224 keys and tags: 20 rendered, 0 could be, 204 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -174,7 +174,7 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`power=transformer`](https://wiki.openstreetmap.org/wiki/Tag:power=transformer) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power_supply=*`](https://wiki.openstreetmap.org/wiki/Key:power_supply) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power_supply:schedule=*`](https://wiki.openstreetmap.org/wiki/Key:power_supply:schedule) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`railway:electricity=joint`](https://wiki.openstreetmap.org/wiki/Tag:railway:electricity=joint) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`railway:electricity=joint`](https://wiki.openstreetmap.org/wiki/Tag:railway:electricity=joint) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`rating=*`](https://wiki.openstreetmap.org/wiki/Key:rating) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`ref:EU:ENTSOE_EIC=*`](https://wiki.openstreetmap.org/wiki/Key:ref:EU:ENTSOE_EIC) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:FR:RTE=*`](https://wiki.openstreetmap.org/wiki/Key:ref:FR:RTE) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

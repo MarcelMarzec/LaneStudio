@@ -79,6 +79,21 @@ The new engine draws these lines from zoom 18 at their width, from the table in 
 | [`barrier=hedge`](https://wiki.openstreetmap.org/wiki/Tag:barrier=hedge), [`natural=tree_row`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_row) | A green band; a tree row in blocks; `hedge=*` written at the middle |
 | `barrier=avalanche_protection`, `floating_boom`, `vehicle_arresting`; `man_made=snow_fence`, `embankment` | Their own lines |
 
+Platform edges (`railway=platform_edge`, `public_transport=platform_edge`) are a yellow line; a bridge or tunnel
+mapped as its own outline (`man_made=bridge`, `man_made=tunnel`) a grey line, dashed for a tunnel.
+
+## Paths in the new engine
+
+| Tag | Drawn |
+| --- | --- |
+| [`surface=*`](https://wiki.openstreetmap.org/wiki/Key:surface) on a path | Its edges in the material's colour (asphalt, concrete, paving stones, sett, gravel, grass, wood, sandstone, acrylic, laterite, snow…) |
+| [`footway=link`](https://wiki.openstreetmap.org/wiki/Tag:footway=link), `path=link`, `cycleway=link` | Narrow, at most 1 m |
+| [`path=desire`](https://wiki.openstreetmap.org/wiki/Tag:path=desire), `path=trail` | Fainter, with dashed edges |
+| [`footway=access_aisle`](https://wiki.openstreetmap.org/wiki/Tag:footway=access_aisle) | White dashed edges |
+| [`highway=steps`](https://wiki.openstreetmap.org/wiki/Tag:highway=steps) | Words at the middle from zoom 19: [`step_count`](https://wiki.openstreetmap.org/wiki/Key:step_count), [`handrail`](https://wiki.openstreetmap.org/wiki/Key:handrail) (and `:left`, `:right`, `:center`), [`ramp`](https://wiki.openstreetmap.org/wiki/Key:ramp) (and `:bicycle`, `:stroller`, `:wheelchair`, `:luggage`), `flat_steps` |
+| [`incline=*`](https://wiki.openstreetmap.org/wiki/Key:incline) on a path | `up ↑`, `down ↓` or the gradient, at the middle |
+| [`highway=raceway`](https://wiki.openstreetmap.org/wiki/Tag:highway=raceway) | A grey band 12 m wide |
+
 Gates, stiles, barrier arms, cycle barriers and tank traps are plates where they stand, with `gate:type`,
 `lift_gate:type`, `swing_gate:type`, `stile`, `cycle_barrier:installation` and `tank_trap` (see
 [Signs](Signs.md#street-furniture)).

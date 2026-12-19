@@ -1,22 +1,22 @@
 # Tags: Cycleways
 
 The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-65 keys and tags: 45 rendered, 16 could be, 4 cannot be.
+65 keys and tags: 47 rendered, 9 could be, 9 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
 | [`bicycle_road=*`](https://wiki.openstreetmap.org/wiki/Key:bicycle_road) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`bicycle_road=yes`](https://wiki.openstreetmap.org/wiki/Tag:bicycle_road=yes) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`cycle_highway=*`](https://wiki.openstreetmap.org/wiki/Key:cycle_highway) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`cycle_network=BE-BRU:cycle_highway`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=BE-BRU:cycle_highway) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`cycle_network=BE-VLG:cycle_highway`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=BE-VLG:cycle_highway) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`cycle_network=US`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=US) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`cycle_network=US:USA`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=US:USA) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`cycle_highway=*`](https://wiki.openstreetmap.org/wiki/Key:cycle_highway) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`cycle_network=BE-BRU:cycle_highway`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=BE-BRU:cycle_highway) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`cycle_network=BE-VLG:cycle_highway`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=BE-VLG:cycle_highway) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`cycle_network=US`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=US) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`cycle_network=US:USA`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=US:USA) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`cyclestreet=*`](https://wiki.openstreetmap.org/wiki/Key:cyclestreet) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`cycleway=*`](https://wiki.openstreetmap.org/wiki/Key:cycleway) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=asl`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=asl) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`cycleway=lane`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=lane) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
-| [`cycleway=link`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=link) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`cycleway=link`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=link) | in use | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=no`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=no) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=proposed`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=proposed) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`cycleway=separate`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=separate) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
@@ -48,7 +48,7 @@ The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws
 | [`cycleway:left=track`](https://wiki.openstreetmap.org/wiki/Tag:cycleway:left=track) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway:left:lane=exclusive`](https://wiki.openstreetmap.org/wiki/Tag:cycleway:left:lane=exclusive) | — | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway:left:oneway=*`](https://wiki.openstreetmap.org/wiki/Key:cycleway:left:oneway) | — | ✅ Rendered | [Roadside](../guide/Roadside.md) |
-| [`cycleway:left:oneway=-1`](https://wiki.openstreetmap.org/wiki/Tag:cycleway:left:oneway=-1) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`cycleway:left:oneway=-1`](https://wiki.openstreetmap.org/wiki/Tag:cycleway:left:oneway=-1) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway:right=*`](https://wiki.openstreetmap.org/wiki/Key:cycleway:right) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway:right=lane`](https://wiki.openstreetmap.org/wiki/Tag:cycleway:right=lane) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway:right=no`](https://wiki.openstreetmap.org/wiki/Tag:cycleway:right=no) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |

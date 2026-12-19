@@ -4,6 +4,8 @@ The [proposed](Tags-Proposed.md) keys and tags from R–Y that Lane Studio's str
 
 | Key or tag | Proposed in | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
+| `route_usage=main` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `route_usage=spur` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `route:variable=*` | [Simpler public transport route relations](https://wiki.openstreetmap.org/wiki/Proposal:Simpler_public_transport_route_relations) (draft) | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | `rsn_ref=*` | [Node Networks](https://wiki.openstreetmap.org/wiki/Proposal:Node_Networks) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `ruins=mosque` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:ruins=mosque) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -63,6 +65,7 @@ The [proposed](Tags-Proposed.md) keys and tags from R–Y that Lane Studio's str
 | `service_access=*` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `service_times:childcare=*` | [Education Reform Alternative](https://wiki.openstreetmap.org/wiki/Proposal:Education_Reform_Alternative) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `service_times:ref:CO=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:service_times:ref:CO) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `service:bicycle:miscellaneous=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:service:bicycle:miscellaneous) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `service:customer_service=*` | [Customer service](https://wiki.openstreetmap.org/wiki/Proposal:Customer_service) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `service:moped=*` | [ElectricScooters](https://wiki.openstreetmap.org/wiki/Proposal:ElectricScooters) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `service:towing:enforcement=*` | [Towing](https://wiki.openstreetmap.org/wiki/Proposal:Towing) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

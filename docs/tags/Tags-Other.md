@@ -1,7 +1,7 @@
 # Tags: Other
 
 The wiki's keys and tags in its group "other", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-456 keys and tags: 31 rendered, 6 could be, 419 cannot be.
+456 keys and tags: 33 rendered, 4 could be, 419 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -409,8 +409,8 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`traffic_sign=CH:4.62`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.62) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_sign=DE:250,1020-30`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:250,1020-30) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_sign=give_way`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=give_way) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
-| [`traffic_signals:haptic=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:haptic) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_signals:operating_times=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:operating_times) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`traffic_signals:haptic=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:haptic) | — | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`traffic_signals:operating_times=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:operating_times) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`trail_running=*`](https://wiki.openstreetmap.org/wiki/Key:trail_running) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`trolleybus_class:length=*`](https://wiki.openstreetmap.org/wiki/Key:trolleybus_class:length) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`trough=*`](https://wiki.openstreetmap.org/wiki/Key:trough) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
