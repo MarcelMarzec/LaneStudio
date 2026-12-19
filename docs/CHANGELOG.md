@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r10
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine routes a car, motorcycle, van, lorry (also carrying dangerous goods), bus, bicycle or walker (step 6c of the rework): lorries and vans keep within every height, weight, axle, width and length limit and `hazmat=no`; barriers stop those they should (a bollard stops a car, not a bicycle; a locked gate stops all); bicycles ride contraflow cycle lanes and are walked on footways; walkers ignore one-way roads and turn restrictions; roads without access tags follow the wiki's worldwide defaults; `hgv=discouraged` only makes a road slower
+
 # 26.12.19r9
 ##### 2026-Dec-19
 

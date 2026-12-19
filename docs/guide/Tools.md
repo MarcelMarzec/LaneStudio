@@ -38,7 +38,7 @@ The Why pane (the **?** button) tries out the new engine:
 - **Region rules**: the rules the engine draws by where the map is: the country's side of the road, lane widths, each
   painted line's width, marks and gaps, road number shields and the restriction signs it knows (Great Britain's from
   the [UK sign table](https://wiki.openstreetmap.org/wiki/Road_signs_in_the_United_Kingdom)), the speeds the router
-  guesses by road class and the limit each road or zone type (`GB:nsl_single`, `DE:urban`) sets, each with its source. A
+  guesses by road class and the limit each road or zone type (`GB:nsl_single`, `DE:urban`) sets, and who may use a road with no access tags (no bicycles on motorways), each with its source. A
   country with no profile yet says so and gets plain lines.
 - **Shade guesses**: lanes with a guessed count, width or position in amber.
 - **Compare with today's drawing**: a divider across the map, today's drawing on the left and the engine's on the

@@ -513,7 +513,7 @@ impl Engine {
         lane_engine::json::Json::Arr(list.iter().map(|l| l.to_json()).collect()).to_string()
     }
 
-    /// The quickest route between two points (plan step 6a) for `mode` (`car` or `bus`), each point taken to the
+    /// The quickest route between two points (plan step 6a) for `mode` (`car`, `motorcycle`, `van`, `lorry`, `hazmat`, `bus`, `bicycle` or `foot`), each point taken to the
     /// nearest road it may use, at the map's time: as JSON `{ metres, seconds, ways, path, lanes }` (`path` the route's
     /// points as longitude and latitude, from the first arc's start; `lanes` the lanes driven, each `{ way, ref, link }`
     /// with the link taken into it, step 6b, or `null` where the lane graph doesn't lead all the way), or `null`

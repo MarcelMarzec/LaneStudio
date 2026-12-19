@@ -27,11 +27,31 @@ use crate::tags::lanes::DriveSide;
 use crate::tags::profile::Profile;
 use crate::tags::units::parse_value;
 
-/// Who travels: the access key of their mode (wiki: Key:access) and the `highway=*` roads they may use
+/// Who travels (plan step 6c): the access key of their mode (wiki: Key:access), the `highway=*` roads they may use,
+/// their size for the limits, whether they carry dangerous goods, the speed they go under their own power, what the
+/// sharpest turn costs them, and whether they are a vehicle (one-way roads, turn restrictions and the U-turn rule
+/// apply to vehicles)
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Mode {
     pub key: &'static str,
     pub roads: &'static [&'static str],
+    pub size: Size,
+    pub hazmat: bool,
+    pub own_speed: Option<f64>,
+    pub turn_s: f64,
+    pub vehicle: bool,
+}
+
+/// A vehicle's size in metres and tonnes, as the limits measure it (0: not known, so no limit is checked)
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Size {
+    pub weight: f64,
+    /// the vehicle's own weight, empty (for `maxunladenweight`)
+    pub unladen: f64,
+    pub axle: f64,
+    pub height: f64,
+    pub width: f64,
+    pub length: f64,
 }
 
 const MOTOR_ROADS: &[&str] = &[
@@ -49,6 +69,8 @@ const MOTOR_ROADS: &[&str] = &[
     "residential",
     "living_street",
     "service",
+    "road",
+    "track",
 ];
 
 const BUS_ROADS: &[&str] = &[
@@ -66,24 +88,178 @@ const BUS_ROADS: &[&str] = &[
     "residential",
     "living_street",
     "service",
+    "road",
     "busway",
     "bus_guideway",
 ];
+
+/// Every road and path someone on foot might use; the region's default access ([`Profile`]'s `[access_default]`)
+/// and the tags say which they may
+const ALL_WAYS: &[&str] = &[
+    "motorway",
+    "motorway_link",
+    "trunk",
+    "trunk_link",
+    "primary",
+    "primary_link",
+    "secondary",
+    "secondary_link",
+    "tertiary",
+    "tertiary_link",
+    "unclassified",
+    "residential",
+    "living_street",
+    "service",
+    "road",
+    "track",
+    "pedestrian",
+    "path",
+    "bridleway",
+    "cycleway",
+    "footway",
+    "steps",
+    "corridor",
+    "platform",
+];
+
+/// The same less steps, corridors and platforms, for a bicycle
+const CYCLE_WAYS: &[&str] = &[
+    "motorway",
+    "motorway_link",
+    "trunk",
+    "trunk_link",
+    "primary",
+    "primary_link",
+    "secondary",
+    "secondary_link",
+    "tertiary",
+    "tertiary_link",
+    "unclassified",
+    "residential",
+    "living_street",
+    "service",
+    "road",
+    "track",
+    "pedestrian",
+    "path",
+    "bridleway",
+    "cycleway",
+    "footway",
+];
+
+const CAR_SIZE: Size = Size {
+    weight: 2.0,
+    unladen: 1.4,
+    axle: 0.0,
+    height: 1.6,
+    width: 1.9,
+    length: 4.6,
+};
 
 impl Mode {
     pub const CAR: Mode = Mode {
         key: "motorcar",
         roads: MOTOR_ROADS,
+        size: CAR_SIZE,
+        hazmat: false,
+        own_speed: None,
+        turn_s: 7.5,
+        vehicle: true,
     };
+    pub const MOTORCYCLE: Mode = Mode {
+        key: "motorcycle",
+        size: Size {
+            weight: 0.3,
+            unladen: 0.2,
+            axle: 0.0,
+            height: 1.4,
+            width: 0.9,
+            length: 2.2,
+        },
+        ..Mode::CAR
+    };
+    /// a light goods vehicle, up to 3.5 t (wiki: Key:goods)
+    pub const VAN: Mode = Mode {
+        key: "goods",
+        size: Size {
+            weight: 3.5,
+            unladen: 2.0,
+            axle: 0.0,
+            height: 2.7,
+            width: 2.1,
+            length: 6.0,
+        },
+        ..Mode::CAR
+    };
+    /// a heavy goods vehicle at Great Britain's largest: 44 t, 11.5 t a driven axle, 16.5 m articulated; 4 m high
+    pub const LORRY: Mode = Mode {
+        key: "hgv",
+        size: Size {
+            weight: 44.0,
+            unladen: 15.0,
+            axle: 11.5,
+            height: 4.0,
+            width: 2.55,
+            length: 16.5,
+        },
+        ..Mode::CAR
+    };
+    /// a lorry carrying dangerous goods (wiki: Key:hazmat)
+    pub const HAZMAT_LORRY: Mode = Mode {
+        hazmat: true,
+        ..Mode::LORRY
+    };
+    /// a single-deck bus, 12 m long (a double-decker, 4.4 m high, would be kept out of many a tunnel buses use)
     pub const BUS: Mode = Mode {
         key: "bus",
         roads: BUS_ROADS,
+        size: Size {
+            weight: 18.0,
+            unladen: 12.0,
+            axle: 0.0,
+            height: 3.3,
+            width: 2.55,
+            length: 12.0,
+        },
+        ..Mode::CAR
+    };
+    /// 15 km/h, turns as OSRM's bicycle profile costs them
+    pub const BICYCLE: Mode = Mode {
+        key: "bicycle",
+        roads: CYCLE_WAYS,
+        size: Size {
+            weight: 0.0,
+            unladen: 0.0,
+            axle: 0.0,
+            height: 0.0,
+            width: 0.0,
+            length: 0.0,
+        },
+        hazmat: false,
+        own_speed: Some(15.0),
+        turn_s: 6.0,
+        vehicle: true,
+    };
+    /// 5 km/h, never held by one-way roads or turn restrictions
+    pub const FOOT: Mode = Mode {
+        key: "foot",
+        roads: ALL_WAYS,
+        own_speed: Some(5.0),
+        turn_s: 0.0,
+        vehicle: false,
+        ..Mode::BICYCLE
     };
 
     pub fn named(name: &str) -> Option<Mode> {
         match name {
             "car" | "motorcar" => Some(Mode::CAR),
+            "motorcycle" => Some(Mode::MOTORCYCLE),
+            "van" | "goods" => Some(Mode::VAN),
+            "lorry" | "hgv" => Some(Mode::LORRY),
+            "hazmat" => Some(Mode::HAZMAT_LORRY),
             "bus" => Some(Mode::BUS),
+            "bicycle" => Some(Mode::BICYCLE),
+            "foot" => Some(Mode::FOOT),
             _ => None,
         }
     }
@@ -91,6 +267,20 @@ impl Mode {
     /// the mode and the modes it is part of, short of `access`: the keys `restriction:*`, `except` and `oneway:*` name
     fn keys(&self) -> Vec<&'static str> {
         access::chain(self.key).into_iter().filter(|k| *k != "access").collect()
+    }
+
+    /// as the limits ask: its access keys and size
+    fn limits_vehicle(&self) -> crate::limits::Vehicle {
+        crate::limits::Vehicle {
+            kinds: self.keys().into_iter().map(str::to_owned).collect(),
+            weight: self.size.weight,
+            rating: self.size.weight,
+            axle: self.size.axle,
+            unladen: self.size.unladen,
+            height: self.size.height,
+            width: self.size.width,
+            length: self.size.length,
+        }
     }
 }
 
@@ -139,6 +329,8 @@ pub enum Refusal {
     Restriction(Id),
     /// a U-turn away from a junction or dead end
     UTurn,
+    /// a barrier at the node the mode can't pass
+    Barrier(Id),
 }
 
 /// Restrictions part way followed along their via ways: up to two, each as its index + 1 shifted 8 bits and the via
@@ -184,7 +376,6 @@ pub struct Search<'a> {
 }
 
 /// What OSRM's car profile (profiles/car.lua and lib/obstacles.lua) charges, in seconds
-const TURN_PENALTY_S: f64 = 7.5;
 const TURN_BIAS: f64 = 1.075;
 const ONCOMING_TURN_PENALTY_S: f64 = 2.0;
 const U_TURN_PENALTY_S: f64 = 20.0;
@@ -206,6 +397,9 @@ pub struct Graph<'s> {
     degree: HashMap<Id, usize>,
     restrictions: Vec<Restriction>,
     from_way: HashMap<Id, Vec<usize>>,
+    /// nodes with a barrier the mode can't pass: reached, never passed (a map like `degree`'s, as one more kind of
+    /// map costs the download more)
+    shut: HashMap<Id, usize>,
     /// the fastest any arc is driven, metres a second, for the search's estimate
     top_speed: f64,
 }
@@ -240,8 +434,11 @@ pub fn speed_kmh(tags: &Tags, forward: bool, profile: &Profile) -> f64 {
     }
 }
 
-/// Whether a mode may travel a way in a direction, and the factor its time is multiplied by; `None` where it may not
-pub fn passable(tags: &Tags, mode: &Mode, forward: bool, store: &Store) -> Option<f64> {
+/// Whether a mode may travel a way in a direction, and the factor its time is multiplied by; `None` where it may not.
+/// Access by the hierarchy, else the region's default for the road (`[access_default]`); `dismount` walks a bicycle;
+/// `hazmat` for a vehicle carrying dangerous goods; the vehicle's size against the limits; one-way roads (a cycle
+/// lane against the traffic lets a bicycle through; on foot only `oneway:foot` holds).
+pub fn passable(tags: &Tags, mode: &Mode, forward: bool, store: &Store, profile: &Profile) -> Option<f64> {
     let highway = tag(tags, "highway")?;
     if !mode.roads.contains(&highway) || tag(tags, "area") == Some("yes") {
         return None;
@@ -252,41 +449,136 @@ pub fn passable(tags: &Tags, mode: &Mode, forward: bool, store: &Store) -> Optio
         at: store.time(),
         ..Default::default()
     };
-    let factor = match access::access(tags, &q).map(|a| a.value) {
-        Some(v)
-            if matches!(
-                v.as_str(),
-                "no" | "agricultural" | "forestry" | "use_sidepath" | "dismount"
-            ) =>
-        {
-            return None;
+    let tagged = access::access(tags, &q).map(|a| a.value);
+    let value = tagged.clone().or_else(|| {
+        // (motorroad=yes keeps off all but motor vehicles, wiki: Key:motorroad)
+        if tag(tags, "motorroad") == Some("yes") && !mode.keys().contains(&"motor_vehicle") {
+            return Some("no".to_owned());
         }
-        Some(v)
-            if matches!(
-                v.as_str(),
-                "private" | "destination" | "delivery" | "customers" | "permit" | "discouraged"
-            ) =>
-        {
-            LIMITED_ACCESS_FACTOR
-        }
+        mode.keys()
+            .iter()
+            .find_map(|k| profile.access_default(highway, k))
+            .map(str::to_owned)
+    });
+    let factor = match value.as_deref() {
+        Some("dismount") if mode.key == "bicycle" => 3.0,
+        Some("no" | "agricultural" | "forestry" | "use_sidepath" | "military") => return None,
+        Some("private" | "destination" | "delivery" | "customers" | "permit" | "discouraged") => LIMITED_ACCESS_FACTOR,
         _ => 1.0,
     };
-    // the narrowest oneway:<mode> tagged, else oneway, else implied
-    let oneway = mode
-        .keys()
-        .iter()
-        .find_map(|k| tag(tags, &format!("oneway:{k}")))
-        .or_else(|| tag(tags, "oneway"));
+    if mode.hazmat {
+        let q = Question {
+            mode: "hazmat",
+            hazmat: true,
+            ..q.clone()
+        };
+        if access::access(tags, &q).is_some_and(|a| a.value == "no") {
+            return None;
+        }
+    }
+    if mode.size.weight + mode.size.height + mode.size.width + mode.size.length > 0.0 {
+        let limits = crate::limits::limits(tags, forward);
+        if !crate::limits::over(&limits, &mode.limits_vehicle()).is_empty() {
+            return None;
+        }
+    }
+    // the narrowest oneway:<mode> tagged, else oneway, else implied (on foot, only oneway:foot)
+    let own = mode.keys().iter().find_map(|k| tag(tags, &format!("oneway:{k}")));
+    let oneway = if mode.vehicle {
+        own.or_else(|| tag(tags, "oneway"))
+    } else {
+        own
+    };
     let along = match oneway {
         Some("yes" | "1" | "true") => Some(true),
         Some("-1" | "reverse") => Some(false),
         Some(_) => None,
-        None if highway == "motorway" || matches!(tag(tags, "junction"), Some("roundabout" | "circular")) => Some(true),
+        None if mode.vehicle
+            && (highway == "motorway" || matches!(tag(tags, "junction"), Some("roundabout" | "circular"))) =>
+        {
+            Some(true)
+        }
         None => None,
     };
+    let contraflow = || {
+        mode.key == "bicycle"
+            && (tag(tags, "cycleway").is_some_and(|v| v.starts_with("opposite"))
+                || ["cycleway:left:oneway", "cycleway:right:oneway", "cycleway:both:oneway"]
+                    .iter()
+                    .any(|k| matches!(tag(tags, k), Some("-1" | "no"))))
+    };
     match along {
+        Some(dir) if dir != forward && own.is_none() && contraflow() => Some(factor),
         Some(dir) if dir != forward => None,
         _ => Some(factor),
+    }
+}
+
+/// Whether a barrier at a node lets a mode through (wiki: Key:barrier; which kinds a car or bicycle passes as OSRM's
+/// profiles have them): the node's own access tags first (only `no` shuts it), `locked=yes` shut, its limits for the
+/// vehicle's size, a kerb lowered or flush. A mode reaches such a barrier but never passes it.
+pub fn barrier_passes(tags: &Tags, mode: &Mode) -> bool {
+    let Some(kind) = tag(tags, "barrier") else {
+        return true;
+    };
+    let q = Question {
+        mode: mode.key,
+        ..Default::default()
+    };
+    if let Some(a) = access::access(tags, &q) {
+        return a.value != "no";
+    }
+    if tag(tags, "locked") == Some("yes") {
+        return false;
+    }
+    if mode.size.height > 0.0
+        && !crate::limits::over(&crate::limits::limits(tags, true), &mode.limits_vehicle()).is_empty()
+    {
+        return false;
+    }
+    const MOTOR: &[&str] = &[
+        "cattle_grid",
+        "border_control",
+        "toll_booth",
+        "sally_port",
+        "gate",
+        "lift_gate",
+        "swing_gate",
+        "no",
+        "entrance",
+        "height_restrictor",
+        "arch",
+    ];
+    const BUS: &[&str] = &["bus_trap", "sump_buster"];
+    const BICYCLE: &[&str] = &[
+        "bollard",
+        "cycle_barrier",
+        "block",
+        "kerb",
+        "chain",
+        "bus_trap",
+        "sump_buster",
+        "motorcycle_barrier",
+    ];
+    const NOBODY: &[&str] = &[
+        "wall",
+        "fence",
+        "hedge",
+        "retaining_wall",
+        "ditch",
+        "city_wall",
+        "guard_rail",
+        "handrail",
+    ];
+    // (a kerb lowered or flush with the road is driven over, wiki: Key:kerb)
+    if kind == "kerb" && matches!(tag(tags, "kerb"), Some("lowered" | "flush" | "no")) {
+        return true;
+    }
+    match mode.key {
+        "foot" => !NOBODY.contains(&kind),
+        "bicycle" => MOTOR.contains(&kind) || BICYCLE.contains(&kind),
+        "bus" => MOTOR.contains(&kind) || BUS.contains(&kind),
+        _ => MOTOR.contains(&kind),
     }
 }
 
@@ -305,6 +597,10 @@ fn wrap(angle: f64) -> f64 {
 pub fn restrictions(store: &Store, mode: &Mode) -> Vec<Restriction> {
     let keys = mode.keys();
     let mut out = vec![];
+    // (turn restrictions are for vehicles)
+    if !mode.vehicle {
+        return out;
+    }
     for (id, relation) in store.relations() {
         if tag(&relation.tags, "type") != Some("restriction") {
             continue;
@@ -393,16 +689,17 @@ impl<'s> Graph<'s> {
         let mut out: HashMap<Id, Vec<usize>> = HashMap::new();
         let mut neighbours: HashMap<Id, Vec<Id>> = HashMap::new();
         let mut top: f64 = 1.0;
+        let mut shut: HashMap<Id, usize> = HashMap::new();
         for (id, way) in ways.iter().filter_map(|&id| Some((id, store.way(id)?))) {
             if !tag(&way.tags, "highway").is_some_and(|h| mode.roads.contains(&h)) {
                 continue;
             }
             let profile = store.profile(id).unwrap_or_else(Profile::world);
             for forward in [true, false] {
-                let Some(factor) = passable(&way.tags, &mode, forward, store) else {
+                let Some(factor) = passable(&way.tags, &mode, forward, store, profile) else {
                     continue;
                 };
-                let speed = speed_kmh(&way.tags, forward, profile) / 3.6;
+                let speed = mode.own_speed.unwrap_or_else(|| speed_kmh(&way.tags, forward, profile)) / 3.6;
                 top = top.max(speed);
                 for i in 0..way.nodes.len().saturating_sub(1) {
                     let (a, b) = if forward { (i, i + 1) } else { (i + 1, i) };
@@ -410,6 +707,11 @@ impl<'s> Graph<'s> {
                     let (Some(p), Some(q)) = (store.node(from), store.node(to)) else {
                         continue;
                     };
+                    for (n, node) in [(from, p), (to, q)] {
+                        if !barrier_passes(&node.tags, &mode) {
+                            shut.insert(n, 0);
+                        }
+                    }
                     let metres = distance_m((p.lon, p.lat), (q.lon, q.lat));
                     out.entry(from).or_default().push(arcs.len());
                     for (n, m) in [(from, to), (to, from)] {
@@ -445,6 +747,7 @@ impl<'s> Graph<'s> {
             degree: neighbours.into_iter().map(|(n, s)| (n, s.len())).collect(),
             restrictions,
             from_way,
+            shut,
             top_speed: top,
         }
     }
@@ -501,8 +804,12 @@ impl<'s> Graph<'s> {
         let (x, y) = (&self.arcs[a], &self.arcs[b]);
         let node = x.to;
         let reversal = x.way == y.way && y.to == x.from;
-        let dead_end = self.arcs_from(node).iter().all(|&i| self.arcs[i].to == x.from);
-        if reversal && !dead_end && self.degree.get(&node).copied().unwrap_or(0) < 3 {
+        let shut = self.shut.contains_key(&node);
+        if shut && !reversal {
+            return Err(Refusal::Barrier(node));
+        }
+        let dead_end = shut || self.arcs_from(node).iter().all(|&i| self.arcs[i].to == x.from);
+        if reversal && self.mode.vehicle && !dead_end && self.degree.get(&node).copied().unwrap_or(0) < 3 {
             return Err(Refusal::UTurn);
         }
         if !restrictions {
@@ -587,17 +894,18 @@ impl<'s> Graph<'s> {
                 _ => {}
             }
         }
-        if roads <= 2 && !u_turn {
+        if (roads <= 2 && !u_turn) || !self.mode.vehicle {
             return cost;
         }
+        let penalty = self.mode.turn_s;
         // OSRM's angle is positive to the right; ours is positive to the left
         let angle = -wrap(y.heading - x.heading);
         let left_hand = self.store.drive_side(x.way) == DriveSide::Left;
         let bias = if left_hand { 1.0 / TURN_BIAS } else { TURN_BIAS };
         cost += if angle >= 0.0 {
-            TURN_PENALTY_S / (1.0 + (-((13.0 / bias) * angle / 180.0 - 6.5 * bias)).exp())
+            penalty / (1.0 + (-((13.0 / bias) * angle / 180.0 - 6.5 * bias)).exp())
         } else {
-            TURN_PENALTY_S / (1.0 + (-((13.0 * bias) * -angle / 180.0 - 6.5 / bias)).exp())
+            penalty / (1.0 + (-((13.0 * bias) * -angle / 180.0 - 6.5 / bias)).exp())
         };
         let ring = |w: Id| {
             self.store
@@ -928,8 +1236,10 @@ mod tests {
     }
 
     fn way(s: &mut Store, id: Id, nodes: &[Id], extra: &[(&str, &str)]) {
-        let mut t = tags(&[("highway", "residential")]);
-        t.extend(tags(extra));
+        let mut t = tags(extra);
+        if !extra.iter().any(|(k, _)| *k == "highway") {
+            t.insert(0, ("highway".to_owned(), "residential".to_owned()));
+        }
         s.set_way(
             id,
             Way {
@@ -1178,5 +1488,164 @@ mod tests {
             (r.metres - 200.0).abs() < 1.0,
             "the whole of the last stretch is listed"
         );
+    }
+
+    /// the crossroads with way 6 on east from 21 (21 → 31): straight on is 1, 2, 6; round the block 1, 3, 5, 6
+    fn detour(on_2: &[(&str, &str)]) -> Store {
+        let mut s = crossroads();
+        way(&mut s, 2, &[11, 21], on_2);
+        way(&mut s, 6, &[21, 31], &[]);
+        s
+    }
+
+    fn east(s: &Store, mode: Mode) -> Option<Vec<Id>> {
+        go(&Graph::build(s, mode), (1, 1, 11), (6, 21, 31))
+    }
+
+    #[test]
+    fn a_lorry_keeps_within_every_limit() {
+        let round = Some(vec![1, 3, 5, 6]);
+        let straight = Some(vec![1, 2, 6]);
+        for limit in [
+            ("maxheight", "3.8"),
+            ("maxheight", "12'6\""),
+            ("maxweight", "7.5"),
+            ("maxweightrating", "18"),
+            ("maxweightrating:hgv", "7.5"),
+            ("maxweight:hgv", "26"),
+            ("maxaxleload", "10"),
+            ("maxunladenweight", "7.5"),
+            ("maxwidth", "2.2"),
+            ("maxlength", "10"),
+            ("hgv", "no"),
+            ("hazmat", "no"),
+        ] {
+            let s = detour(&[limit]);
+            let mode = if limit.0 == "hazmat" {
+                Mode::HAZMAT_LORRY
+            } else {
+                Mode::LORRY
+            };
+            assert_eq!(east(&s, mode), round, "{limit:?}");
+            assert_eq!(east(&s, Mode::CAR), straight, "a car passes {limit:?}");
+        }
+        // a limit for one direction holds only that way
+        let s = detour(&[("maxheight:backward", "3.0")]);
+        assert_eq!(east(&s, Mode::LORRY), straight);
+        // a hazmat ban leaves an ordinary lorry, and a limit for buses leaves the lorry
+        assert_eq!(east(&detour(&[("hazmat", "no")]), Mode::LORRY), straight);
+        assert_eq!(east(&detour(&[("maxweight:bus", "5")]), Mode::LORRY), straight);
+        // a van is held by a 3 t limit but not 7.5 t
+        assert_eq!(east(&detour(&[("maxweight", "3")]), Mode::VAN), round);
+        assert_eq!(east(&detour(&[("maxweight", "7.5")]), Mode::VAN), straight);
+        // advice is not a ban: the lorry prefers the detour only when it is shorter in time
+        assert_eq!(east(&detour(&[("hgv", "discouraged")]), Mode::LORRY), round);
+        assert_eq!(east(&detour(&[("hgv", "destination")]), Mode::CAR), straight);
+    }
+
+    #[test]
+    fn bicycles_take_cycle_lanes_against_the_traffic_and_walk_footways() {
+        let s = detour(&[("oneway", "-1")]);
+        assert_eq!(east(&s, Mode::CAR), Some(vec![1, 3, 5, 6]));
+        assert_eq!(east(&s, Mode::BICYCLE), Some(vec![1, 3, 5, 6]));
+        let s = detour(&[("oneway", "-1"), ("cycleway:right:oneway", "-1")]);
+        assert_eq!(east(&s, Mode::BICYCLE), Some(vec![1, 2, 6]));
+        let s = detour(&[("oneway", "-1"), ("oneway:bicycle", "no")]);
+        assert_eq!(east(&s, Mode::BICYCLE), Some(vec![1, 2, 6]));
+        // a footway: the bicycle is walked, three times as slow as ridden
+        let s = detour(&[("highway", "footway")]);
+        assert_eq!(east(&s, Mode::CAR), Some(vec![1, 3, 5, 6]));
+        assert_eq!(east(&s, Mode::FOOT), Some(vec![1, 2, 6]));
+        let seconds = |s: &Store, w| {
+            let g = Graph::build(s, Mode::BICYCLE);
+            g.arcs[g.arc(w, 11, 21).unwrap()].seconds
+        };
+        let ridden = seconds(&detour(&[]), 2);
+        assert!((seconds(&s, 2) / ridden - 3.0).abs() < 0.01);
+        let s = detour(&[("highway", "footway"), ("bicycle", "yes")]);
+        assert_eq!(east(&s, Mode::BICYCLE), Some(vec![1, 2, 6]));
+        // motorways and motor roads are not for bicycles or walkers
+        let s = detour(&[("highway", "trunk"), ("motorroad", "yes")]);
+        assert_eq!(east(&s, Mode::BICYCLE), Some(vec![1, 3, 5, 6]));
+        assert_eq!(east(&s, Mode::FOOT), Some(vec![1, 3, 5, 6]));
+        assert_eq!(east(&s, Mode::CAR), Some(vec![1, 2, 6]));
+        let s = detour(&[("highway", "motorway")]);
+        assert_eq!(east(&s, Mode::BICYCLE), Some(vec![1, 3, 5, 6]));
+        assert_eq!(
+            east(&detour(&[("highway", "motorway"), ("bicycle", "yes")]), Mode::BICYCLE),
+            Some(vec![1, 2, 6])
+        );
+    }
+
+    #[test]
+    fn on_foot_one_way_roads_and_turn_restrictions_do_not_hold() {
+        let mut s = detour(&[("oneway", "-1")]);
+        restriction(&mut s, 100, "no_right_turn", 1, via_node(11), 4, &[]);
+        assert_eq!(east(&s, Mode::FOOT), Some(vec![1, 2, 6]));
+        let g = Graph::build(&s, Mode::FOOT);
+        assert_eq!(go(&g, (1, 1, 11), (4, 11, 10)), Some(vec![1, 4]));
+        let car = Graph::build(&s, Mode::CAR);
+        assert_ne!(go(&car, (1, 1, 11), (4, 11, 10)), Some(vec![1, 4]));
+        assert_eq!(
+            east(&detour(&[("oneway:foot", "-1")]), Mode::FOOT),
+            Some(vec![1, 3, 5, 6])
+        );
+    }
+
+    #[test]
+    fn barriers_at_nodes() {
+        let barrier = |pairs: &[(&str, &str)]| {
+            let mut s = detour(&[]);
+            way(&mut s, 2, &[11, 16, 21], &[]);
+            s.set_node(
+                16,
+                Node {
+                    lon: 0.00135,
+                    lat: 0.0009,
+                    tags: tags(pairs),
+                },
+            );
+            s
+        };
+        let (round, straight) = (Some(vec![1, 3, 5, 6]), Some(vec![1, 2, 6]));
+        let s = barrier(&[("barrier", "bollard")]);
+        assert_eq!(east(&s, Mode::CAR), round);
+        assert_eq!(east(&s, Mode::BICYCLE), straight);
+        assert_eq!(east(&s, Mode::FOOT), straight);
+        let s = barrier(&[("barrier", "bus_trap")]);
+        assert_eq!(east(&s, Mode::CAR), round);
+        assert_eq!(east(&s, Mode::BUS), straight);
+        assert_eq!(east(&barrier(&[("barrier", "gate")]), Mode::CAR), straight);
+        assert_eq!(
+            east(&barrier(&[("barrier", "gate"), ("locked", "yes")]), Mode::CAR),
+            round
+        );
+        assert_eq!(
+            east(&barrier(&[("barrier", "bollard"), ("motor_vehicle", "yes")]), Mode::CAR),
+            straight
+        );
+        let s = barrier(&[("barrier", "height_restrictor"), ("maxheight", "2.1")]);
+        assert_eq!(east(&s, Mode::CAR), straight);
+        assert_eq!(east(&s, Mode::VAN), round);
+        assert_eq!(east(&barrier(&[("barrier", "fence")]), Mode::FOOT), round);
+        assert_eq!(
+            east(&barrier(&[("barrier", "gate"), ("access", "private")]), Mode::CAR),
+            straight
+        );
+        assert_eq!(
+            east(&barrier(&[("barrier", "kerb"), ("kerb", "lowered")]), Mode::CAR),
+            straight
+        );
+        assert_eq!(
+            east(&barrier(&[("barrier", "kerb"), ("kerb", "raised")]), Mode::CAR),
+            round
+        );
+        // a car reaches the bollard, and turns back there
+        let s = barrier(&[("barrier", "bollard")]);
+        let g = Graph::build(&s, Mode::CAR);
+        assert_eq!(go(&g, (1, 1, 11), (2, 11, 16)), Some(vec![1, 2]));
+        let (a, b) = (g.arc(2, 11, 16).unwrap(), g.arc(2, 16, 21).unwrap());
+        assert_eq!(g.refusal(a, b), Some(Refusal::Barrier(16)));
+        assert_eq!(g.refusal(a, g.arc(2, 16, 11).unwrap()), None);
     }
 }

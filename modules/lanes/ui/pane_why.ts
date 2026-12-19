@@ -279,6 +279,14 @@ function uiSectionWhyRegion(context: iD.Context) {
             const li = item(t('_lanes.why.region.parts.maxspeed_type'), '', source.maxspeed_type);
             table(li, types.map(([type, value]) => [type, String(value)]));
         }
+        const defaults = Object.entries(sections.access_default ?? {});
+        if (defaults.length) {
+            const li = item(t('_lanes.why.region.parts.access_default'), '', source.access_default);
+            table(li, defaults.map(([key, value]): [string, string, string] => {
+                const [highway = '', mode = ''] = key.split(' ');
+                return [highway, mode, String(value)];
+            }));
+        }
         const signs = Object.entries(sections.sign ?? {}).map(([code, value]) => signEntry(code, String(value)));
         if (signs.length) {
             const li = item(t('_lanes.why.region.parts.sign'), t('_lanes.why.region.signs', { count: signs.length }));

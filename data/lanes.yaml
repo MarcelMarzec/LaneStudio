@@ -820,6 +820,7 @@ en:
         sign: Signs
         speed: Speeds guessed for routing
         maxspeed_type: Limits by road type
+        access_default: Access where a road has no access tags
       line: "{width} mm"
       dashes: "{width} mm, {mark} m marks, {gap} m gaps"
       faster: "Faster forms over {speed}, or on {roads} with no maxspeed"

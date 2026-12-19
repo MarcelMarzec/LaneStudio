@@ -208,6 +208,10 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   followed along them). Travel time is a tagged limit at 0.8 of itself (a `CC:type` from the profile's
   `[maxspeed_type]`) or the profile's `[speed]` guess by class, plus turn, signal and sign costs as OSRM's car profile
   counts them. `route` gives the page a route between two points; `arrowRoutes` gives yardstick checks 16 and 17.
+  Profiles (step 6c): car, motorcycle, van, lorry, lorry with dangerous goods, bus, bicycle and foot, each with a
+  size checked against every limit (`limits.rs`), the profile's `[access_default]` where a road has no access tag,
+  barriers at nodes (`barrier_passes`), `hazmat`, `motorroad`, walking a bicycle on `dismount`, contraflow cycle lanes,
+  and on foot no one-way roads or turn restrictions; advice (`hgv=discouraged`) only slows a road.
 - **Lanes along a route** (step 6b, `lane_route.rs`): the road route's lanes in the lane graph (each lane's piece of
   its way is in `LaneGraph::spans`), less those the mode may not use by `:lanes` access. Working back from the
   destination, each gets its cost of carrying on: along and through connectors free, a lane that ends a second, and a

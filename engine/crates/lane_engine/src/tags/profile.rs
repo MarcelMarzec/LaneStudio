@@ -47,6 +47,8 @@ pub struct Profile {
     pub speeds: Vec<(String, f64)>,
     /// the limit each `CC:type` of road or zone sets, as `maxspeed` is tagged (`[maxspeed_type]`)
     pub speed_types: Vec<(String, String)>,
+    /// who may use a road where its tags don't say, by `"<highway> <mode>"` (`[access_default]`)
+    pub access_defaults: Vec<(String, String)>,
 }
 
 /// A painted line's look, in metres: its width, and its marks and gaps (a gap of 0: continuous)
@@ -423,6 +425,19 @@ impl Profile {
                 })
                 .unwrap_or_default()
         };
+        let texts = |section: &str| -> Vec<(String, String)> {
+            sections
+                .get(section)
+                .map(|s| {
+                    s.iter()
+                        .filter_map(|(k, v)| match v {
+                            Value::Text(t) => Some((k.clone(), t.clone())),
+                            Value::Number(_) => None,
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
         let lane_widths = numbers("lane_width");
         let number = |section: &str, key: &str| {
             sections
@@ -517,6 +532,7 @@ impl Profile {
             layers: Vec::new(),
             sources: Vec::new(),
             speeds: numbers("speed"),
+            access_defaults: texts("access_default"),
             speed_types: sections
                 .get("maxspeed_type")
                 .map(|s| {
@@ -544,6 +560,15 @@ impl Profile {
         self.speed_types
             .iter()
             .find(|(k, _)| k == kind)
+            .map(|(_, v)| v.as_str())
+    }
+
+    /// Who of `mode` may use a road of this `highway=*` where its tags don't say, by the region's defaults
+    pub fn access_default(&self, highway: &str, mode: &str) -> Option<&str> {
+        let class = highway.trim_end_matches("_link");
+        self.access_defaults
+            .iter()
+            .find(|(k, _)| k.split_once(' ') == Some((class, mode)))
             .map(|(_, v)| v.as_str())
     }
 

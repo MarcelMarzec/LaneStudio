@@ -14,6 +14,7 @@ paint = "None: plain thin lines, since the dash patterns differ by country"
 shield = "None: road numbers in black on white, since sign colours differ by country"
 speed = "OSRM car profile (profiles/car.lua, speeds by highway): a guess at how fast traffic goes on a road with no limit tagged, never a legal limit"
 maxspeed_type = "OSM wiki Key:maxspeed, its table of implicit values"
+access_default = "OSM wiki OSM tags for routing/Access restrictions, its worldwide table (not formally adopted)"
 
 # road numbers as plain black on white shields, until a country's profile gives its signs' colours
 [shield]
@@ -45,6 +46,23 @@ living_street = 10
 service = 15
 busway = 40
 bus_guideway = 40
+
+# Who may use a road whose tags don't say, as "<highway> <mode>" = value, by the worldwide table of the wiki's OSM tags
+# for routing/Access restrictions (a _link road as its road). Modes are read up the access hierarchy (motorcar, then
+# motor_vehicle…), so motor_vehicle covers cars, vans, lorries and buses; what isn't listed is yes.
+[access_default]
+"motorway bicycle" = "no"
+"motorway foot" = "no"
+"pedestrian motor_vehicle" = "no"
+"pedestrian bicycle" = "dismount"
+"path motor_vehicle" = "no"
+"bridleway motor_vehicle" = "no"
+"bridleway bicycle" = "no"
+"bridleway foot" = "no"
+"cycleway motor_vehicle" = "no"
+"cycleway foot" = "no"
+"footway motor_vehicle" = "no"
+"footway bicycle" = "dismount"
 
 # The limits that a type of road or zone sets by law (maxspeed, maxspeed:type or source:maxspeed = CC:type), as
 # maxspeed is tagged: a number in km/h, N mph, walk or none
