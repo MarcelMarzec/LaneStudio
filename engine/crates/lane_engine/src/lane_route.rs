@@ -135,7 +135,7 @@ pub fn lanes_along(
                 mode: road.mode.key,
                 forward,
                 lane: Some(lane.lane.index),
-                at: store.time(),
+                at: road.at,
                 ..Default::default()
             };
             tag(&w.tags, "highway").is_some()

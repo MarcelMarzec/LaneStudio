@@ -211,7 +211,11 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   Profiles (step 6c): car, motorcycle, van, lorry, lorry with dangerous goods, bus, bicycle and foot, each with a
   size checked against every limit (`limits.rs`), the profile's `[access_default]` where a road has no access tag,
   barriers at nodes (`barrier_passes`), `hazmat`, `motorroad`, walking a bicycle on `dismount`, contraflow cycle lanes,
-  and on foot no one-way roads or turn restrictions; advice (`hgv=discouraged`) only slows a road.
+  and on foot no one-way roads or turn restrictions; advice (`hgv=discouraged`) only slows a road. Time (step 6d):
+  a graph is built for one moment (`Graph::build_at`, the departure; the junction checks and banned exits use none, so
+  no condition with a time holds there). Access conditionals come from `access.rs`; `at_time` gives `oneway`,
+  `maxspeed` and the size limits their `:conditional` values then, and `restrictions` reads
+  `restriction(:<mode>):conditional`.
 - **Lanes along a route** (step 6b, `lane_route.rs`): the road route's lanes in the lane graph (each lane's piece of
   its way is in `LaneGraph::spans`), less those the mode may not use by `:lanes` access. Working back from the
   destination, each gets its cost of carrying on: along and through connectors free, a lane that ends a second, and a

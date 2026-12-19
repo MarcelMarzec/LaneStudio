@@ -514,17 +514,24 @@ impl Engine {
     }
 
     /// The quickest route between two points (plan step 6a) for `mode` (`car`, `motorcycle`, `van`, `lorry`, `hazmat`, `bus`, `bicycle` or `foot`), each point taken to the
-    /// nearest road it may use, at the map's time: as JSON `{ metres, seconds, ways, path, lanes }` (`path` the route's
+    /// nearest road it may use, leaving at `departure` (`YYYY-MM-DDTHH:MM`, step 6d; empty: the map's time): as JSON `{ metres, seconds, ways, path, lanes }` (`path` the route's
     /// points as longitude and latitude, from the first arc's start; `lanes` the lanes driven, each `{ way, ref, link }`
     /// with the link taken into it, step 6b, or `null` where the lane graph doesn't lead all the way), or `null`
     #[wasm_bindgen(js_name = route)]
-    pub fn route(&self, from_lon: f64, from_lat: f64, to_lon: f64, to_lat: f64, mode: &str) -> String {
+    pub fn route(&self, from_lon: f64, from_lat: f64, to_lon: f64, to_lat: f64, mode: &str, departure: &str) -> String {
         use lane_engine::json::Json;
         use lane_engine::route::{Graph, Mode};
         let Some(mode) = Mode::named(mode) else {
             return "null".to_owned();
         };
-        let g = Graph::build(&self.store, mode);
+        let at = match departure.trim() {
+            "" => self.store.time(),
+            when => match chrono::NaiveDateTime::parse_from_str(when, "%Y-%m-%dT%H:%M") {
+                Ok(t) => Some(t),
+                Err(_) => return "null".to_owned(),
+            },
+        };
+        let g = Graph::build_at(&self.store, mode, at);
         let Some(r) = g.between((from_lon, from_lat), (to_lon, to_lat)) else {
             return "null".to_owned();
         };

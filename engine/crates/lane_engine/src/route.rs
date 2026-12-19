@@ -13,9 +13,18 @@
 //! `highway=*`. Turns, signals, stop and give-way signs cost seconds as OSRM's car profile counts them. Access comes
 //! from [`crate::access`]; one-way roads from `oneway` (implied on motorways and roundabouts) and `oneway:<mode>` up
 //! the mode's hierarchy.
+//!
+//! Time (plan step 6d): a graph is built for one moment, the departure (else no time, and no condition with a time
+//! applies). `access:conditional` and the rest come from [`crate::access`]; `oneway`, `maxspeed` and the size limits
+//! take their `:conditional` values at that moment ([`at_time`]), and so do `restriction:conditional` and
+//! `restriction:<mode>:conditional`. A reversible road with no direction for the moment is driven either way, at the
+//! cost of a road the traveller may not be meant to use.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap, HashSet};
+
+use chrono::NaiveDateTime;
 
 use crate::access::{self, Question};
 use crate::geo::distance_m;
@@ -392,6 +401,8 @@ const LIMITED_ACCESS_FACTOR: f64 = 5.0;
 pub struct Graph<'s> {
     store: &'s Store,
     pub mode: Mode,
+    /// the moment it is built for: its conditions hold then
+    pub at: Option<NaiveDateTime>,
     pub arcs: Vec<Arc>,
     out: HashMap<Id, Vec<usize>>,
     degree: HashMap<Id, usize>,
@@ -434,20 +445,73 @@ pub fn speed_kmh(tags: &Tags, forward: bool, profile: &Profile) -> f64 {
     }
 }
 
+/// The keys whose `:conditional` values [`at_time`] applies (access keys are left to [`crate::access`])
+const TIMED: &[&str] = &[
+    "oneway",
+    "maxspeed",
+    "maxweight",
+    "maxweightrating",
+    "maxaxleload",
+    "maxunladenweight",
+    "maxheight",
+    "maxwidth",
+    "maxlength",
+];
+
+/// What `mode` is asked about a way at a moment: its access key, its size, its load
+fn question<'q>(mode: &Mode, at: Option<NaiveDateTime>) -> Question<'q> {
+    Question {
+        mode: mode.key,
+        at,
+        vehicle: mode.limits_vehicle(),
+        hazmat: mode.hazmat,
+        ..Default::default()
+    }
+}
+
+/// A way's tags as they stand at the moment asked: each `<key>:conditional` of [`TIMED`] whose condition holds (wiki:
+/// Conditional restrictions; the last rule that holds wins) replaces `<key>`, `maxspeed:forward:conditional` replacing
+/// `maxspeed:forward` and so on. Tags with none are borrowed as they are.
+pub fn at_time<'t>(tags: &'t Tags, q: &Question) -> Cow<'t, Tags> {
+    let timed = |k: &str| {
+        k.strip_suffix(":conditional")
+            .filter(|base| {
+                TIMED
+                    .iter()
+                    .any(|t| base == t || base.strip_prefix(t).is_some_and(|r| r.starts_with(':')))
+            })
+            .map(str::to_owned)
+    };
+    if !tags.iter().any(|(k, _)| timed(k).is_some()) {
+        return Cow::Borrowed(tags);
+    }
+    let mut out = tags.clone();
+    for (k, v) in tags {
+        let Some(base) = timed(k) else { continue };
+        let Some((value, _)) = access::evaluate(v, q).0 else {
+            continue;
+        };
+        match out.iter_mut().find(|(key, _)| *key == base) {
+            Some(slot) => slot.1 = value,
+            None => out.push((base, value)),
+        }
+    }
+    Cow::Owned(out)
+}
+
 /// Whether a mode may travel a way in a direction, and the factor its time is multiplied by; `None` where it may not.
 /// Access by the hierarchy, else the region's default for the road (`[access_default]`); `dismount` walks a bicycle;
 /// `hazmat` for a vehicle carrying dangerous goods; the vehicle's size against the limits; one-way roads (a cycle
 /// lane against the traffic lets a bicycle through; on foot only `oneway:foot` holds).
-pub fn passable(tags: &Tags, mode: &Mode, forward: bool, store: &Store, profile: &Profile) -> Option<f64> {
+/// The way's tags are taken as they are: pass them through [`at_time`] first for a moment.
+pub fn passable(tags: &Tags, mode: &Mode, forward: bool, at: Option<NaiveDateTime>, profile: &Profile) -> Option<f64> {
     let highway = tag(tags, "highway")?;
     if !mode.roads.contains(&highway) || tag(tags, "area") == Some("yes") {
         return None;
     }
     let q = Question {
-        mode: mode.key,
         forward: Some(forward),
-        at: store.time(),
-        ..Default::default()
+        ..question(mode, at)
     };
     let tagged = access::access(tags, &q).map(|a| a.value);
     let value = tagged.clone().or_else(|| {
@@ -492,6 +556,8 @@ pub fn passable(tags: &Tags, mode: &Mode, forward: bool, store: &Store, profile:
     let along = match oneway {
         Some("yes" | "1" | "true") => Some(true),
         Some("-1" | "reverse") => Some(false),
+        // (a reversible road with no direction for the moment, its `oneway:conditional` silent: either way, warily)
+        Some("reversible") if at.is_some() => return Some(factor.max(LIMITED_ACCESS_FACTOR)),
         Some(_) => None,
         None if mode.vehicle
             && (highway == "motorway" || matches!(tag(tags, "junction"), Some("roundabout" | "circular"))) =>
@@ -517,14 +583,11 @@ pub fn passable(tags: &Tags, mode: &Mode, forward: bool, store: &Store, profile:
 /// Whether a barrier at a node lets a mode through (wiki: Key:barrier; which kinds a car or bicycle passes as OSRM's
 /// profiles have them): the node's own access tags first (only `no` shuts it), `locked=yes` shut, its limits for the
 /// vehicle's size, a kerb lowered or flush. A mode reaches such a barrier but never passes it.
-pub fn barrier_passes(tags: &Tags, mode: &Mode) -> bool {
+pub fn barrier_passes(tags: &Tags, mode: &Mode, at: Option<NaiveDateTime>) -> bool {
     let Some(kind) = tag(tags, "barrier") else {
         return true;
     };
-    let q = Question {
-        mode: mode.key,
-        ..Default::default()
-    };
+    let q = question(mode, at);
     if let Some(a) = access::access(tags, &q) {
         return a.value != "no";
     }
@@ -594,7 +657,7 @@ fn wrap(angle: f64) -> f64 {
 }
 
 /// The turn restrictions in the store that apply to a mode
-pub fn restrictions(store: &Store, mode: &Mode) -> Vec<Restriction> {
+pub fn restrictions(store: &Store, mode: &Mode, at: Option<NaiveDateTime>) -> Vec<Restriction> {
     let keys = mode.keys();
     let mut out = vec![];
     // (turn restrictions are for vehicles)
@@ -609,10 +672,22 @@ pub fn restrictions(store: &Store, mode: &Mode) -> Vec<Restriction> {
         if except.split(';').any(|e| keys.contains(&e.trim())) {
             continue;
         }
-        let value = keys
+        // the narrowest mode's key first, its conditional at the moment before its plain value
+        let q = question(mode, at);
+        let mut value: Option<String> = None;
+        for k in keys
             .iter()
-            .find_map(|k| tag(&relation.tags, &format!("restriction:{k}")))
-            .or_else(|| tag(&relation.tags, "restriction"));
+            .map(|k| format!("restriction:{k}"))
+            .chain(["restriction".to_owned()])
+        {
+            let timed = tag(&relation.tags, &format!("{k}:conditional")).and_then(|v| access::evaluate(v, &q).0);
+            value = timed
+                .map(|(v, _)| v)
+                .or_else(|| tag(&relation.tags, &k).map(str::to_owned));
+            if value.is_some() {
+                break;
+            }
+        }
         let Some(value) = value else {
             continue;
         };
@@ -678,13 +753,26 @@ impl PartialOrd for Entry {
 
 impl<'s> Graph<'s> {
     /// The roads `mode` may use in the store
+    /// The roads `mode` may use in the store, at the map's time
     pub fn build(store: &'s Store, mode: Mode) -> Graph<'s> {
+        Graph::build_at(store, mode, store.time())
+    }
+
+    /// The roads `mode` may use in the store at a moment (`None`: no condition with a time holds)
+    pub fn build_at(store: &'s Store, mode: Mode, at: Option<NaiveDateTime>) -> Graph<'s> {
         let ways: Vec<Id> = store.ways().map(|(id, _)| id).collect();
-        Graph::build_from(store, mode, &ways, restrictions(store, &mode))
+        Graph::build_from(store, mode, &ways, restrictions(store, &mode, at), at)
     }
 
     /// The roads `mode` may use among `ways`, with the restrictions given (those of [`restrictions`] that matter)
-    pub fn build_from(store: &'s Store, mode: Mode, ways: &[Id], restrictions: Vec<Restriction>) -> Graph<'s> {
+    pub fn build_from(
+        store: &'s Store,
+        mode: Mode,
+        ways: &[Id],
+        restrictions: Vec<Restriction>,
+        at: Option<NaiveDateTime>,
+    ) -> Graph<'s> {
+        let asked = question(&mode, at);
         let mut arcs = vec![];
         let mut out: HashMap<Id, Vec<usize>> = HashMap::new();
         let mut neighbours: HashMap<Id, Vec<Id>> = HashMap::new();
@@ -695,11 +783,12 @@ impl<'s> Graph<'s> {
                 continue;
             }
             let profile = store.profile(id).unwrap_or_else(Profile::world);
+            let tags = at_time(&way.tags, &asked);
             for forward in [true, false] {
-                let Some(factor) = passable(&way.tags, &mode, forward, store, profile) else {
+                let Some(factor) = passable(&tags, &mode, forward, at, profile) else {
                     continue;
                 };
-                let speed = mode.own_speed.unwrap_or_else(|| speed_kmh(&way.tags, forward, profile)) / 3.6;
+                let speed = mode.own_speed.unwrap_or_else(|| speed_kmh(&tags, forward, profile)) / 3.6;
                 top = top.max(speed);
                 for i in 0..way.nodes.len().saturating_sub(1) {
                     let (a, b) = if forward { (i, i + 1) } else { (i + 1, i) };
@@ -708,7 +797,7 @@ impl<'s> Graph<'s> {
                         continue;
                     };
                     for (n, node) in [(from, p), (to, q)] {
-                        if !barrier_passes(&node.tags, &mode) {
+                        if !barrier_passes(&node.tags, &mode, at) {
                             shut.insert(n, 0);
                         }
                     }
@@ -742,6 +831,7 @@ impl<'s> Graph<'s> {
         Graph {
             store,
             mode,
+            at,
             arcs,
             out,
             degree: neighbours.into_iter().map(|(n, s)| (n, s.len())).collect(),
@@ -1121,7 +1211,11 @@ pub fn arrow_routes(
     junctions: &[Junction],
     lane_graph: Option<(&crate::graph::LaneGraph, &crate::regions::Regions)>,
 ) -> Vec<ArrowRoute> {
-    let graphs = [Graph::build(store, Mode::CAR), Graph::build(store, Mode::BUS)];
+    // (at no particular time, as the junction's lanes are drawn)
+    let graphs = [
+        Graph::build_at(store, Mode::CAR, None),
+        Graph::build_at(store, Mode::BUS, None),
+    ];
     let mut out = vec![];
     for j in junctions {
         let mut within: HashSet<Id> = j.nodes.iter().copied().collect();
@@ -1647,5 +1741,139 @@ mod tests {
         let (a, b) = (g.arc(2, 11, 16).unwrap(), g.arc(2, 16, 21).unwrap());
         assert_eq!(g.refusal(a, b), Some(Refusal::Barrier(16)));
         assert_eq!(g.refusal(a, g.arc(2, 16, 11).unwrap()), None);
+    }
+
+    fn at(when: &str) -> Option<NaiveDateTime> {
+        NaiveDateTime::parse_from_str(when, "%Y-%m-%dT%H:%M").ok()
+    }
+
+    fn east_at(s: &Store, mode: Mode, when: &str) -> Option<Vec<Id>> {
+        go(&Graph::build_at(s, mode, at(when)), (1, 1, 11), (6, 21, 31))
+    }
+
+    // (19 December 2026 is a Saturday; the 21st a Monday)
+    const MONDAY_8: &str = "2026-12-21T08:00";
+    const MONDAY_NOON: &str = "2026-12-21T12:00";
+    const SATURDAY_8: &str = "2026-12-19T08:00";
+
+    #[test]
+    fn access_and_one_way_roads_change_with_the_time() {
+        let (round, straight) = (Some(vec![1, 3, 5, 6]), Some(vec![1, 2, 6]));
+        let s = detour(&[("motor_vehicle:conditional", "no @ (Mo-Fr 07:00-09:30)")]);
+        assert_eq!(east_at(&s, Mode::CAR, MONDAY_8), round);
+        assert_eq!(east_at(&s, Mode::CAR, MONDAY_NOON), straight);
+        assert_eq!(east_at(&s, Mode::CAR, SATURDAY_8), straight);
+        // with no time, no condition with a time holds
+        assert_eq!(
+            go(&Graph::build_at(&s, Mode::CAR, None), (1, 1, 11), (6, 21, 31)),
+            straight
+        );
+        // a bus gate in the peak, buses through
+        let s = detour(&[
+            ("motor_vehicle:conditional", "no @ (Mo-Fr 07:00-09:30)"),
+            ("bus:conditional", "yes @ (Mo-Fr 07:00-09:30)"),
+        ]);
+        assert_eq!(east_at(&s, Mode::BUS, MONDAY_8), straight);
+        // a one-way street in the mornings only, and one whose direction is reversed in the afternoon
+        let s = detour(&[("oneway:conditional", "-1 @ (Mo-Fr 07:00-10:00)")]);
+        assert_eq!(east_at(&s, Mode::CAR, MONDAY_8), round);
+        assert_eq!(east_at(&s, Mode::CAR, MONDAY_NOON), straight);
+        let s = detour(&[
+            ("oneway", "reversible"),
+            ("oneway:conditional", "yes @ (06:00-11:00); -1 @ (11:00-20:00)"),
+        ]);
+        assert_eq!(east_at(&s, Mode::CAR, MONDAY_8), straight);
+        assert_eq!(east_at(&s, Mode::CAR, MONDAY_NOON), round);
+        // a lorry ban at night and a weight limit in the day
+        let s = detour(&[("hgv:conditional", "no @ (22:00-07:00)")]);
+        assert_eq!(east_at(&s, Mode::LORRY, "2026-12-21T23:00"), round);
+        assert_eq!(east_at(&s, Mode::LORRY, MONDAY_NOON), straight);
+        let s = detour(&[("maxweight:conditional", "7.5 @ (Mo-Sa 08:00-18:00)")]);
+        assert_eq!(east_at(&s, Mode::LORRY, MONDAY_NOON), round);
+        assert_eq!(east_at(&s, Mode::LORRY, "2026-12-20T12:00"), straight);
+        // and access by the lorry's weight
+        let s = detour(&[("motor_vehicle:conditional", "no @ (weight>7.5)")]);
+        assert_eq!(east_at(&s, Mode::LORRY, MONDAY_NOON), round);
+        assert_eq!(east_at(&s, Mode::CAR, MONDAY_NOON), straight);
+    }
+
+    #[test]
+    fn speed_limits_change_with_the_time() {
+        let s = detour(&[("maxspeed", "30"), ("maxspeed:conditional", "10 @ (Mo-Fr 08:00-09:00)")]);
+        let seconds = |when| {
+            let g = Graph::build_at(&s, Mode::CAR, at(when));
+            g.arcs[g.arc(2, 11, 21).unwrap()].seconds
+        };
+        assert!((seconds(MONDAY_8) / seconds(MONDAY_NOON) - 3.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn turn_restrictions_change_with_the_time() {
+        let mut s = detour(&[]);
+        restriction(
+            &mut s,
+            100,
+            "",
+            1,
+            via_node(11),
+            2,
+            &[("restriction:conditional", "no_straight_on @ (Mo-Fr 07:00-10:00)")],
+        );
+        s.set_relation(100, {
+            let mut r = s.relation(100).unwrap().clone();
+            r.tags.retain(|(k, v)| !(k == "restriction" && v.is_empty()));
+            r
+        });
+        let route = |when| go(&Graph::build_at(&s, Mode::CAR, at(when)), (1, 1, 11), (6, 21, 31));
+        assert_eq!(route(MONDAY_8), Some(vec![1, 3, 5, 6]));
+        assert_eq!(route(MONDAY_NOON), Some(vec![1, 2, 6]));
+        // a plain restriction lifted at times, and one for buses only at times
+        let mut s = detour(&[]);
+        restriction(
+            &mut s,
+            100,
+            "no_straight_on",
+            1,
+            via_node(11),
+            2,
+            &[("restriction:conditional", "none @ (Sa,Su)")],
+        );
+        let route = |mode, when| go(&Graph::build_at(&s, mode, at(when)), (1, 1, 11), (6, 21, 31));
+        assert_eq!(route(Mode::CAR, MONDAY_8), Some(vec![1, 3, 5, 6]));
+        assert_eq!(route(Mode::CAR, SATURDAY_8), Some(vec![1, 2, 6]));
+        let mut s = detour(&[]);
+        restriction(
+            &mut s,
+            100,
+            "no_straight_on",
+            1,
+            via_node(11),
+            2,
+            &[("restriction:bus:conditional", "none @ (Mo-Fr 07:00-10:00)")],
+        );
+        let route = |mode, when| go(&Graph::build_at(&s, mode, at(when)), (1, 1, 11), (6, 21, 31));
+        assert_eq!(route(Mode::BUS, MONDAY_8), Some(vec![1, 2, 6]));
+        assert_eq!(route(Mode::BUS, MONDAY_NOON), Some(vec![1, 3, 5, 6]));
+        assert_eq!(route(Mode::CAR, MONDAY_8), Some(vec![1, 3, 5, 6]));
+    }
+
+    #[test]
+    fn gates_open_at_their_times() {
+        let mut s = detour(&[]);
+        way(&mut s, 2, &[11, 16, 21], &[]);
+        s.set_node(
+            16,
+            Node {
+                lon: 0.00135,
+                lat: 0.0009,
+                tags: tags(&[
+                    ("barrier", "gate"),
+                    ("access", "no"),
+                    ("access:conditional", "yes @ (07:00-19:00)"),
+                ]),
+            },
+        );
+        assert_eq!(east_at(&s, Mode::CAR, MONDAY_NOON), Some(vec![1, 2, 6]));
+        assert_eq!(east_at(&s, Mode::CAR, "2026-12-21T22:00"), Some(vec![1, 3, 5, 6]));
     }
 }

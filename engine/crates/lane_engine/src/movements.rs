@@ -459,8 +459,8 @@ impl Relations {
             restrictions: restrictions(store),
             connectivities: connectivities(store),
             rules: [
-                route::restrictions(store, &Mode::CAR),
-                route::restrictions(store, &Mode::BUS),
+                route::restrictions(store, &Mode::CAR, None),
+                route::restrictions(store, &Mode::BUS, None),
             ],
         }
     }
@@ -619,7 +619,7 @@ fn junction(
     let graphs = [Mode::CAR, Mode::BUS].map(|mode| {
         let i = usize::from(mode == Mode::BUS);
         let these = rules[i].iter().filter(|r| r.from_any(&ways)).cloned().collect();
-        Graph::build_from(store, mode, &ways, these)
+        Graph::build_from(store, mode, &ways, these, None)
     });
     let drivable = |a: &ArmEnd, e: &ArmEnd| -> bool {
         if a.path.len() < 2 || e.path.len() < 2 {

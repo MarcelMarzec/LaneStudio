@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r11
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine's routes follow the clock (step 6d of the rework): leaving at a given time, a route keeps to conditional access (a bus gate in the morning peak, a lorry ban at night), `oneway:conditional` (which way a reversible road runs), `maxspeed:conditional`, conditional weight and size limits, `restriction:conditional` on turn restrictions and gates open only at their times
+
 # 26.12.19r10
 ##### 2026-Dec-19
 
