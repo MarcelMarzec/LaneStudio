@@ -715,6 +715,32 @@ function writePages(rows, proposed, date, depth) {
     console.log(`${total} keys and tags in ${groups.length} groups; ${proposed.length} proposed`);
 }
 
+/**
+ * The proposed keys and tags on or beside the street (rendered or could be), for the editor to offer after the documented
+ * ones, marked Proposed (plan: How proposed tags are tagged Proposed): `modules/lanes/core/proposed_tags.ts`, each row its
+ * key, value ('' for any), the page that proposes it and that page's status
+ */
+function writeProposedTable(rows) {
+    const quote = text => `'${String(text).replace(/\\/g, '\\\\').replace(/'/g, '\\\'')}'`;
+    const lines = [
+        '/*',
+        ' * Proposed keys and tags on or beside the street, offered after the documented ones and marked Proposed. Written by',
+        ' * `node scripts/build_tag_coverage.js` from the OpenStreetMap wiki: do not edit by hand.',
+        ' */',
+        '',
+        '/** key, value (\'\' for any value), the wiki page that proposes it, and that page\'s status */',
+        'export type ProposedTag = [string, string, string, string];',
+        '',
+        'export const proposedTags: ProposedTag[] = [',
+        ...rows.map(r => {
+            const s = r.sources[0];
+            return `    [${quote(r.key)}, ${quote(r.value ?? '')}, ${quote(s.page)}, ${quote(s.status)}],`;
+        }),
+        '];'
+    ];
+    fs.writeFileSync('modules/lanes/core/proposed_tags.ts', lines.join('\n') + '\n');
+}
+
 /** The proposed keys and tags' page, the ones that could be rendered first; returns how many proposals they come from */
 function writeProposed(rows) {
     const proposals = new Set(rows.flatMap(r => r.sources.filter(s => s.page.startsWith('Proposal:')).map(s => s.page)));
@@ -761,6 +787,7 @@ function writeProposed(rows) {
         lines.push(`- [${range}](${name}.md): ${part.length} keys and tags`);
     }
     fs.writeFileSync('docs/tags/Tags-Proposed.md', lines.join('\n') + '\n');
+    writeProposedTable(rows.filter(r => r.ls !== CANNOT).sort(order));
     return proposals.size;
 }
 

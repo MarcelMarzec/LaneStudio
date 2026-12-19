@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r7
+##### 2026-Dec-19
+
+#### Editing
+* The Tags list's key and value suggestions end with the keys and values proposed on the wiki for things on or beside
+  the street (`access_aisle=disabled`), marked Proposed with the proposal's status, after the documented ones; the
+  tooltip names the proposal and links to it
+
+#### Behind the scenes
+* Tag coverage writes the proposed list the editor offers (`modules/lanes/core/proposed_tags.ts`)
+
 # 26.12.19r6
 ##### 2026-Dec-19
 

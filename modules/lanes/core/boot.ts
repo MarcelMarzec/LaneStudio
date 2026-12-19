@@ -20,6 +20,7 @@ import { laneStudioHelpDocs } from '../ui/help';
 import { uiTopToolbarAddTool } from '../../ui/top_toolbar';
 import { uiVersionSetProduct } from '../../ui/version';
 import { svgVerticesSetImportance } from '../../svg/vertices';
+import { offerProposedTags } from './proposed';
 import { services } from '../../services';
 import { utilStringQs } from '../../util';
 import { laneKeys } from './lane_keys';
@@ -153,6 +154,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     laneStudioReportIntro(context, usedBefore);
     // the fields of crossings, traffic calming and passing places that Lane Studio's drawing reads
     laneStudioPresetFields();
+    // the tag editor's suggestions end with the proposed keys and values, marked Proposed
+    offerProposedTags(services.taginfo as unknown as Parameters<typeof offerProposedTags>[0]);
     laneStudioCrossingSignals(context);
 
     // iD's Issues pane looks up rule names under `issues.<rule>` in its general strings

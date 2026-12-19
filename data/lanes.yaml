@@ -100,6 +100,7 @@ en:
         - **Connectivity**: every lane connection through junctions, blue where Lane Studio works it out, orange where a `type=connectivity` relation declares it, dashed where a lane change is needed. Click a lane, then click the lanes it leads into to connect or disconnect them; shift-click for a lane change. The panel lists the lane's connections and checks the relations in view.
         - **Map key** (`G`): what every colour, line and symbol means.
         - **Report** (`K`): send a drawing problem to Lane Studio's developer, and see what is already reported.
+        - **Proposed tags**: the Tags list suggests keys and values proposed on the wiki after the documented ones, marked Proposed.
         - Esc leaves a tool.
     report:
       title: Reporting a problem
@@ -1010,6 +1011,9 @@ en:
     traffic_signals:
       "on": Signals
       "off": Continuous green
+  proposed:
+    label: "Proposed ({status})"
+    title: "Proposed in {proposal} ({status}): {link}"
   junction_shape:
     title: Junction
     none: None

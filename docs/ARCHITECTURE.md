@@ -73,6 +73,9 @@ and view are the same, layouts cached per way version (`cachedLayout`), and attr
   field for a tag Lane Studio edits. Lane Studio's own sections build fields with `fieldShell` and `laneField`, which
   make iD's markup. Every field's i button (`fieldReference`) shows `_lanes.info.<topic>` and a wiki link
   (`fieldInfoPages`); a test checks each has both.
+- **Proposed tags**: `offerProposedTags` (`core/proposed.ts`, from boot) wraps iD's taginfo service so the tag editor's
+  key and value suggestions end with the proposed ones in `core/proposed_tags.ts` (written by the Tag coverage script),
+  each drawn as `value · Proposed (status)` with its proposal in the tooltip; taginfo unreachable, they come alone.
 
 ## Tools
 

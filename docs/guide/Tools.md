@@ -21,6 +21,13 @@ their own: [Routing](Routing.md), [Connectivity](Connectivity.md).
 
 The Map key pane (`G`) shows every colour, line, symbol and surface on the map beside what it means.
 
+## Proposed tags in the tag editor
+
+The Tags list's key and value suggestions end with the keys and values proposals put forward for things on or beside
+the street, after the documented ones, each marked **Proposed** with its proposal's status (draft, proposed, voting,
+inactive); the tooltip names the proposal and links to it. They are only suggestions: no preset adds a proposed tag.
+The list is [Proposed tags](../tags/Tags-Proposed.md) (rendered and could be), rebuilt with Tag coverage.
+
 ## Why (the new engine, on the rework branch)
 
 The Why pane (the **?** button) tries out the new engine:
