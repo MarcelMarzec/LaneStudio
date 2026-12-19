@@ -3,7 +3,7 @@
 Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them
 ([Tag coverage](../TAGS.md)): those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and
 `Tag:` pages with the status proposed. A proposal's tags can still change before it is approved.
-3041 keys and tags from 553 proposals: 37 rendered, 402 could be, 2602 cannot be.
+3037 keys and tags from 551 proposals: 75 rendered, 369 could be, 2593 cannot be.
 
 ## Could be rendered
 
@@ -113,8 +113,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `destination:carriages:forward=*` | [Platform exits](https://wiki.openstreetmap.org/wiki/Proposal:Platform_exits) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:detour=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:drinking_water=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
-| `destination:emergency=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
-| `destination:emergency=phone` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:en-US=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:fuel=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:fuel:cng=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
@@ -122,9 +120,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `destination:fuel:e85=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:fuel:lpg=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:heritage=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
-| `destination:highway=footway` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
-| `destination:highway=motorway_junction` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
-| `destination:highway=steps` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:hiking=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:historic=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:indoor=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
@@ -134,14 +129,18 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `destination:parking=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:parking=carports` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:pub=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
+| `destination:railway=station` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
+| `destination:railway=tram_stop` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:ref:carriages:forward=*` | [Platform exits](https://wiki.openstreetmap.org/wiki/Proposal:Platform_exits) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:restaurant=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:sport=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
+| `destination:station=light_rail` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
+| `destination:station=subway` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
+| `destination:station=train` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:steps=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:subway=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:surveillance=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:tents=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
-| `destination:to=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:toll=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:tourism=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
 | `destination:traffic_sign=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | 🟡 Could be rendered | Lane Studio reads other `destination:*` keys, not this one yet |
@@ -174,7 +173,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `footway:traffic_signals=*` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `ford=boat` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:ford=boat) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `give_way=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:give_way) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `give_way:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | 🟡 Could be rendered | A per-lane value: could be drawn on the lanes |
 | `give_way:type=*` | [Give way:type](https://wiki.openstreetmap.org/wiki/Proposal:Give_way:type) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `give_way:type=lowered_kerb` | [Give way:type](https://wiki.openstreetmap.org/wiki/Proposal:Give_way:type) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `give_way:type=road_marking` | [Give way:type](https://wiki.openstreetmap.org/wiki/Proposal:Give_way:type) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -209,27 +207,17 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `highway:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | 🟡 Could be rendered | Read per lane in the Lanes section, not drawn |
 | `highway:motorway=*` | [Motorway classifications](https://wiki.openstreetmap.org/wiki/Proposal:Motorway_classifications) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `highway:virtual=*` | [Virtual highway](https://wiki.openstreetmap.org/wiki/Proposal:Virtual_highway) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=braid` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=cloverleaf` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=diamond` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=dumbbell` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=exchange` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=filter` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:junction=filter) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=interchange` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=intersection` | [Junction=intersection](https://wiki.openstreetmap.org/wiki/Proposal:Junction=intersection) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=leaf` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=link` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=offramp` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=onramp` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=parclo` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=racket` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=raindrop` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=ramp` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=slip` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=stack` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=traffic_circle` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction=trumpet` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `junction=weave` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `junction:priority=*` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `kerb=unknown` | [Kerb](https://wiki.openstreetmap.org/wiki/Proposal:Kerb) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `lanes:marked=*` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | 🟡 Could be rendered | Lane Studio reads other `lanes:*` keys, not this one yet |
@@ -245,21 +233,11 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `mini_roundabout=single` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `motorcycle:parking=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:motorcycle:parking) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `motorcycle:storage=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:motorcycle:storage) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=car_sharing` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=caravan` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `parking_space=collection` | [Parking space=collection](https://wiki.openstreetmap.org/wiki/Proposal:Parking_space=collection) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=compact` | [More parking](https://wiki.openstreetmap.org/wiki/Proposal:More_parking) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=delivery` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=hgv` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `parking_space=motorcar` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `parking_space=pick_up` | [More parking](https://wiki.openstreetmap.org/wiki/Proposal:More_parking) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=pickup` | [Drive-Through Elements](https://wiki.openstreetmap.org/wiki/Proposal:Drive-Through_Elements) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=private` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=staff` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `parking_space=street` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `parking_space=takeaway` | [More parking](https://wiki.openstreetmap.org/wiki/Proposal:More_parking) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=taxi` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `parking_space=trailer` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `parking_space=van` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `parking_space:caravans=*` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `parking_space:for=*` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -303,25 +281,16 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `railway=balise` | [Tag:railway=balise](https://wiki.openstreetmap.org/wiki/Proposal:Tag:railway=balise) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `railway:derail:lock=*` | [Railway:switch:lock](https://wiki.openstreetmap.org/wiki/Proposal:Railway:switch:lock) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `railway:infraname=*` | [Railway name with direction](https://wiki.openstreetmap.org/wiki/Proposal:Railway_name_with_direction) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `railway:signal:height=*` | [Railway:signal:height](https://wiki.openstreetmap.org/wiki/Proposal:Railway:signal:height) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `railway:signal:height=normal` | [Railway:signal:height](https://wiki.openstreetmap.org/wiki/Proposal:Railway:signal:height) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `railway:surface=*` | [Surface of embedded railway tracks](https://wiki.openstreetmap.org/wiki/Proposal:Surface_of_embedded_railway_tracks) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `railway:surface:both=*` | [Surface of embedded railway tracks](https://wiki.openstreetmap.org/wiki/Proposal:Surface_of_embedded_railway_tracks) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `railway:surface:centre=*` | [Surface of embedded railway tracks](https://wiki.openstreetmap.org/wiki/Proposal:Surface_of_embedded_railway_tracks) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `railway:surface:left=*` | [Surface of embedded railway tracks](https://wiki.openstreetmap.org/wiki/Proposal:Surface_of_embedded_railway_tracks) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `railway:surface:right=*` | [Surface of embedded railway tracks](https://wiki.openstreetmap.org/wiki/Proposal:Surface_of_embedded_railway_tracks) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `railway:switch:lock=dispatcher` | [Railway:switch:lock](https://wiki.openstreetmap.org/wiki/Proposal:Railway:switch:lock) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `railway:switch:lock=pin` | [Railway:switch:lock](https://wiki.openstreetmap.org/wiki/Proposal:Railway:switch:lock) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `railway:train_protection=*` | [Railway:train protection](https://wiki.openstreetmap.org/wiki/Proposal:Railway:train_protection) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `railway:train_protection_name=*` | [Train protection systems](https://wiki.openstreetmap.org/wiki/Proposal:Train_protection_systems) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `ramp:motorcar=*` | [Mechanically-assisted, mechanized, automatic parking](https://wiki.openstreetmap.org/wiki/Proposal:Mechanically-assisted,_mechanized,_automatic_parking) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `ramp:motorcar=only` | [Mechanically-assisted, mechanized, automatic parking](https://wiki.openstreetmap.org/wiki/Proposal:Mechanically-assisted,_mechanized,_automatic_parking) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `roadside=*` | [Footpath types and Sidewalk parts](https://wiki.openstreetmap.org/wiki/Proposal:Footpath_types_and_Sidewalk_parts) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `roundabout:shape=*` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `roundabout:shape=circle` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `roundabout:shape=dogbone` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `roundabout:shape=oval` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `roundabout:shape=square` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `separation=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `separation=greenery` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `separation:lanes=*` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft), [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | A per-lane value: could be drawn on the lanes |
@@ -343,7 +312,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `stop_line=*` | [Street area](https://wiki.openstreetmap.org/wiki/Proposal:Street_area) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `stop_line=giveway` | [Street area](https://wiki.openstreetmap.org/wiki/Proposal:Street_area) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `stop_line=solid_line` | [Street area](https://wiki.openstreetmap.org/wiki/Proposal:Street_area) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `stop:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | 🟡 Could be rendered | A per-lane value: could be drawn on the lanes |
 | `surface=asphalt;concrete` | [Surface of embedded railway tracks](https://wiki.openstreetmap.org/wiki/Proposal:Surface_of_embedded_railway_tracks) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `surface=ballast` | [Surface=coarse gravel](https://wiki.openstreetmap.org/wiki/Proposal:Surface=coarse_gravel) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `surface=coarse_gravel` | [Surface=loose rock](https://wiki.openstreetmap.org/wiki/Proposal:Surface=loose_rock) (draft), [Surface=coarse gravel](https://wiki.openstreetmap.org/wiki/Proposal:Surface=coarse_gravel) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -390,7 +358,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `traffic_signals:influencing_mode=*` | [Extended traffic signals tagging](https://wiki.openstreetmap.org/wiki/Proposal:Extended_traffic_signals_tagging) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `traffic_signals:influencing_mode=blinking_yellow` | [Extended traffic signals tagging](https://wiki.openstreetmap.org/wiki/Proposal:Extended_traffic_signals_tagging) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `traffic_signals:influencing_mode=solid_red` | [Extended traffic signals tagging](https://wiki.openstreetmap.org/wiki/Proposal:Extended_traffic_signals_tagging) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `traffic_signals:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | 🟡 Could be rendered | Read per lane in the Lanes section, not drawn |
 | `traffic_signals:priority=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `traffic_signals:psv=*` | [Traffic signal details](https://wiki.openstreetmap.org/wiki/Proposal:Traffic_signal_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `traffic_signals:psv:states=DE-BOStrab:F1;DE-BOStrab:F0` | [Traffic signal details](https://wiki.openstreetmap.org/wiki/Proposal:Traffic_signal_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -433,9 +400,36 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `cycleway:separation:left:lanes=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | `cycleway:separation:right=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | `cycleway:separation:right:lanes=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
+| `destination:emergency=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
+| `destination:emergency=phone` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
+| `destination:highway=footway` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
+| `destination:highway=motorway_junction` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
+| `destination:highway=steps` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
+| `destination:to=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `foot:lanes=*` | [Footpath types and Sidewalk parts](https://wiki.openstreetmap.org/wiki/Proposal:Footpath_types_and_Sidewalk_parts) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| `give_way:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| `junction=braid` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `junction=intersection` | [Junction=intersection](https://wiki.openstreetmap.org/wiki/Proposal:Junction=intersection) (proposed) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `junction=leaf` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `junction=offramp` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `junction=onramp` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `junction=racket` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `junction=raindrop` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `junction=slip` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `junction=traffic_circle` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `junction=weave` | [Junction](https://wiki.openstreetmap.org/wiki/Proposal:Junction) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `parking_space=car_sharing` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| `parking_space=caravan` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| `parking_space=compact` | [More parking](https://wiki.openstreetmap.org/wiki/Proposal:More_parking) (proposed) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| `parking_space=delivery` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| `parking_space=hgv` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | `parking_space=motorcycle` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft), [More parking](https://wiki.openstreetmap.org/wiki/Proposal:More_parking) (proposed) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | `parking_space=normal` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| `parking_space=pickup` | [Drive-Through Elements](https://wiki.openstreetmap.org/wiki/Proposal:Drive-Through_Elements) (proposed) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| `parking_space=private` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| `parking_space=staff` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| `parking_space=taxi` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| `parking_space=trailer` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | `parking:right:access=*` | [Opening hours workday extension](https://wiki.openstreetmap.org/wiki/Proposal:Opening_hours_workday_extension) (proposed) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | `placement=left_of:2` | [Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `placement=middle_of:1` | [Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
@@ -448,8 +442,19 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `placement:forward=left_of:1` | [Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `placement:start=middle_of:2` | [Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `placement:start=right_of:2` | [Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| `railway:signal:height=*` | [Railway:signal:height](https://wiki.openstreetmap.org/wiki/Proposal:Railway:signal:height) (draft) | ✅ Rendered | [Railways](../guide/Railways.md) |
+| `railway:signal:height=normal` | [Railway:signal:height](https://wiki.openstreetmap.org/wiki/Proposal:Railway:signal:height) (draft) | ✅ Rendered | [Railways](../guide/Railways.md) |
+| `railway:switch:lock=dispatcher` | [Railway:switch:lock](https://wiki.openstreetmap.org/wiki/Proposal:Railway:switch:lock) (inactive) | ✅ Rendered | [Railways](../guide/Railways.md) |
+| `railway:switch:lock=pin` | [Railway:switch:lock](https://wiki.openstreetmap.org/wiki/Proposal:Railway:switch:lock) (inactive) | ✅ Rendered | [Railways](../guide/Railways.md) |
+| `roundabout:shape=*` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `roundabout:shape=circle` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `roundabout:shape=dogbone` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `roundabout:shape=oval` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
+| `roundabout:shape=square` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
 | `separation:left=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `separation:right=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `stop:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| `traffic_signals:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | `vehicle:lanes=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `waterway=check_dam` | [Check dam](https://wiki.openstreetmap.org/wiki/Proposal:Check_dam) (proposed) | ✅ Rendered | [Water](../guide/Water.md) |
 | `width:lanes:end=*` | [Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
@@ -458,4 +463,4 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 
 - [A–H](Tags-Proposed-Cannot-A-H.md): 1000 keys and tags
 - [H–R](Tags-Proposed-Cannot-H-R.md): 1000 keys and tags
-- [R–Y](Tags-Proposed-Cannot-R-Y.md): 602 keys and tags
+- [R–Y](Tags-Proposed-Cannot-R-Y.md): 593 keys and tags

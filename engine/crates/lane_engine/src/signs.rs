@@ -93,18 +93,77 @@ fn stop(tags: &Tags) -> Option<Sign> {
         return Some(sign(Face::Triangle, "", RED, BLACK));
     }
     if tag(tags, "railway") == Some("signal") {
-        return Some(sign(Face::Plate, tag(tags, "ref").unwrap_or("SIG"), BLACK, WHITE));
+        let (text, low) = signal_words(tags);
+        return Some(sign(if low { Face::Disc } else { Face::Plate }, &text, BLACK, WHITE));
     }
     if matches!(tag(tags, "railway"), Some("station" | "halt")) || tag(tags, "public_transport") == Some("station") {
-        let name: String = tag(tags, "name")
+        // its name (or its UIC name), and what kind of station it is when not a train station
+        let mut name: String = tag(tags, "name")
+            .or_else(|| tag(tags, "uic_name"))
             .unwrap_or("Station")
             .chars()
             .take(STATION_CHARS)
             .collect();
+        // a train station's board is its name alone
+        let kind = tag(tags, "station").filter(|k| *k != "train");
+        if let Some(kind @ ("subway" | "light_rail" | "monorail" | "funicular" | "miniature")) = kind {
+            name = format!("{name} · {}", kind.replace('_', " "));
+        }
         return Some(sign(Face::Plate, &name, BLUE, WHITE));
     }
     None
 }
+
+/// A railway signal's words (step 5i, wiki: OpenRailwayMap/Tagging/Signal): its `ref`, then each
+/// `railway:signal:<kind>=<country>:<code>` as the kind and its code, each with its sub keys' values (`:states`,
+/// `:shape`, `:speed`, `:plates`…, `yes` as the sub key's name); and whether it is a low (dwarf) signal, drawn as a disc
+fn signal_words(tags: &Tags) -> (String, bool) {
+    let code = |v: &str| v.rsplit(':').next().unwrap_or(v).to_owned();
+    let mut words: Vec<String> = tag(tags, "ref").map(|r| vec![r.to_owned()]).unwrap_or_default();
+    let mut low = false;
+    let signal: Vec<(&str, &str)> = tags
+        .iter()
+        .filter_map(|(k, v)| Some((k.strip_prefix("railway:signal:")?, v.as_str())))
+        .collect();
+    // (`direction` and `position` say where it faces and stands, not a kind)
+    for (kind, value) in signal
+        .iter()
+        .filter(|(k, _)| !k.contains(':') && !matches!(*k, "direction" | "position"))
+    {
+        if *value == "no" {
+            continue;
+        }
+        let mut word = (*kind).replace('_', " ");
+        if *value != "yes" {
+            word = format!("{word} {}", code(value));
+        }
+        for (key, sub) in &signal {
+            let Some(part) = key.strip_prefix(kind).and_then(|k| k.strip_prefix(':')) else {
+                continue;
+            };
+            if part.ends_with("height") && matches!(*sub, "low" | "dwarf") {
+                low = true;
+            }
+            match *sub {
+                "no" | "normal" => {}
+                "yes" => word = format!("{word} {}", part.replace('_', " ")),
+                // a list of states, shapes or plates: their codes
+                v => {
+                    let codes: Vec<String> = v.split(';').map(|x| code(x.trim())).collect();
+                    word = format!("{word} {}", codes.join("/"));
+                }
+            }
+        }
+        words.push(word);
+    }
+    if words.is_empty() {
+        words.push("SIG".to_owned());
+    }
+    (words.join(" · ").chars().take(SIGNAL_CHARS).collect(), low)
+}
+
+/// a signal's words longest
+const SIGNAL_CHARS: usize = 40;
 
 const TRAM: [u8; 4] = [0, 122, 61, 255];
 /// a station's name board shows this much of its name
@@ -395,6 +454,32 @@ mod tests {
         assert!(faces.contains(&(Face::Plate, "BOLLARD".to_owned())));
         assert!(faces.contains(&(Face::Disc, "H".to_owned())));
         assert_eq!(faces.len(), 2);
+    }
+
+    #[test]
+    fn a_railway_signal_shows_its_kinds_and_their_states() {
+        let main = face(&tags(&[
+            ("railway", "signal"),
+            ("ref", "C12"),
+            ("railway:signal:main", "FR:CARRE"),
+            ("railway:signal:main:states", "FR:C;FR:VL;FR:A"),
+            ("railway:signal:main:clearing_light", "no"),
+        ]))
+        .unwrap();
+        assert_eq!(
+            (main.face, main.label.text.as_str()),
+            (Face::Plate, "C12 · main CARRE C/VL/A")
+        );
+        let dwarf = face(&tags(&[
+            ("railway", "signal"),
+            ("railway:signal:shunting", "DE-ESO:sh"),
+            ("railway:signal:shunting:height", "dwarf"),
+        ]))
+        .unwrap();
+        assert_eq!(
+            (dwarf.face, dwarf.label.text.as_str()),
+            (Face::Disc, "shunting sh dwarf")
+        );
     }
 
     #[test]

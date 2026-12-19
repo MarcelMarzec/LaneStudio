@@ -1,7 +1,7 @@
 # Tags: References
 
 The wiki's keys and tags in its group "references", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-485 keys and tags: 1 rendered, 0 could be, 484 cannot be.
+490 keys and tags: 1 rendered, 0 could be, 489 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -188,6 +188,7 @@ The wiki's keys and tags in its group "references", and whether Lane Studio draw
 | [`ref:cin=*`](https://wiki.openstreetmap.org/wiki/Key:ref:cin) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:circuits=*`](https://wiki.openstreetmap.org/wiki/Key:ref:circuits) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:ckkp=*`](https://wiki.openstreetmap.org/wiki/Key:ref:ckkp) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`ref:clochers.org=*`](https://wiki.openstreetmap.org/wiki/Key:ref:clochers.org) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:CN:usci=*`](https://wiki.openstreetmap.org/wiki/Key:ref:CN:usci) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:CNES=*`](https://wiki.openstreetmap.org/wiki/Key:ref:CNES) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:cobe=*`](https://wiki.openstreetmap.org/wiki/Key:ref:cobe) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -311,6 +312,7 @@ The wiki's keys and tags in its group "references", and whether Lane Studio draw
 | [`ref:ine=*`](https://wiki.openstreetmap.org/wiki/Key:ref:ine) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:INEP=*`](https://wiki.openstreetmap.org/wiki/Key:ref:INEP) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:INSEE=*`](https://wiki.openstreetmap.org/wiki/Key:ref:INSEE) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`ref:internal=*`](https://wiki.openstreetmap.org/wiki/Key:ref:internal) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:ipac=*`](https://wiki.openstreetmap.org/wiki/Key:ref:ipac) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:isil=*`](https://wiki.openstreetmap.org/wiki/Key:ref:isil) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:isil=none`](https://wiki.openstreetmap.org/wiki/Tag:ref:isil=none) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -358,7 +360,7 @@ The wiki's keys and tags in its group "references", and whether Lane Studio draw
 | [`ref:NVRID=*`](https://wiki.openstreetmap.org/wiki/Key:ref:NVRID) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:objectid=*`](https://wiki.openstreetmap.org/wiki/Key:ref:objectid) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:ocm=*`](https://wiki.openstreetmap.org/wiki/Key:ref:ocm) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`ref:old=*`](https://wiki.openstreetmap.org/wiki/Key:ref:old) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`ref:old=*`](https://wiki.openstreetmap.org/wiki/Key:ref:old) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:operator_inventory=*`](https://wiki.openstreetmap.org/wiki/Key:ref:operator_inventory) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:ortsnetz=*`](https://wiki.openstreetmap.org/wiki/Key:ref:ortsnetz) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:oslo:tree=*`](https://wiki.openstreetmap.org/wiki/Key:ref:oslo:tree) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -395,12 +397,14 @@ The wiki's keys and tags in its group "references", and whether Lane Studio draw
 | [`ref:seed=*`](https://wiki.openstreetmap.org/wiki/Key:ref:seed) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:seedcode=*`](https://wiki.openstreetmap.org/wiki/Key:ref:seedcode) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:seq=*`](https://wiki.openstreetmap.org/wiki/Key:ref:seq) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`ref:serial_number=*`](https://wiki.openstreetmap.org/wiki/Key:ref:serial_number) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:sisa_codigo=*`](https://wiki.openstreetmap.org/wiki/Key:ref:sisa_codigo) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:sisa_tipologia=*`](https://wiki.openstreetmap.org/wiki/Key:ref:sisa_tipologia) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:sitp=*`](https://wiki.openstreetmap.org/wiki/Key:ref:sitp) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:sprockhoff=*`](https://wiki.openstreetmap.org/wiki/Key:ref:sprockhoff) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:STIB_MIVB=*`](https://wiki.openstreetmap.org/wiki/Key:ref:STIB_MIVB) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:stockholmarchipelagotrail=*`](https://wiki.openstreetmap.org/wiki/Key:ref:stockholmarchipelagotrail) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`ref:streetartcities=*`](https://wiki.openstreetmap.org/wiki/Key:ref:streetartcities) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:supercharge_info=*`](https://wiki.openstreetmap.org/wiki/Key:ref:supercharge_info) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:swetrails=*`](https://wiki.openstreetmap.org/wiki/Key:ref:swetrails) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:taskey=*`](https://wiki.openstreetmap.org/wiki/Key:ref:taskey) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -489,4 +493,5 @@ The wiki's keys and tags in its group "references", and whether Lane Studio draw
 | [`uir_adr:ADRESA_KOD=*`](https://wiki.openstreetmap.org/wiki/Key:uir_adr:ADRESA_KOD) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`unsigned_ref=*`](https://wiki.openstreetmap.org/wiki/Key:unsigned_ref) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`utahagrc:parcelid=*`](https://wiki.openstreetmap.org/wiki/Key:utahagrc:parcelid) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`uuid=*`](https://wiki.openstreetmap.org/wiki/Key:uuid) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`vcgi:e911-addresses:esiteid=*`](https://wiki.openstreetmap.org/wiki/Key:vcgi:e911-addresses:esiteid) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

@@ -8,6 +8,20 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r3
+##### 2026-Dec-19
+
+#### Railways
+* The new engine's railway signals show their kinds and codes, with their states, shapes and captions
+  (`railway:signal:*`), and dwarf signals as a disc
+* A track's facts are written along it from zoom 19: track number, use, train protection (ETCS, PZB, AWS, TPWS…),
+  voltage and contact line, speeds, running direction and radio; slab track is drawn without sleepers
+* Station boards say when a station is a subway, light rail, monorail or funicular station
+* Buffer stops, derailers, loading ramps, workshops, yards and roundhouses are drawn where they stand
+
+#### Behind the scenes
+* Tag coverage rebuilt from the wiki (19 December): 1,111 keys and tags drawn, 417 could be (was 672 and 825)
+
 # 26.12.19r2
 ##### 2026-Dec-19
 

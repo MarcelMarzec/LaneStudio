@@ -1,7 +1,7 @@
 # Tags: Highways
 
 The wiki's keys and tags in its group "highways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-306 keys and tags: 144 rendered, 147 could be, 15 cannot be.
+307 keys and tags: 194 rendered, 98 could be, 15 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`central_island:traversable=*`](https://wiki.openstreetmap.org/wiki/Key:central_island:traversable) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`city_limit=*`](https://wiki.openstreetmap.org/wiki/Key:city_limit) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`crossing:island=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:island) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`cycleway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=traffic_island) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`cycleway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=traffic_island) | in use | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`designation=byway_open_to_all_traffic`](https://wiki.openstreetmap.org/wiki/Tag:designation=byway_open_to_all_traffic) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`designation=core_path`](https://wiki.openstreetmap.org/wiki/Tag:designation=core_path) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`designation=public_bridleway`](https://wiki.openstreetmap.org/wiki/Tag:designation=public_bridleway) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -57,7 +57,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`footway=residential`](https://wiki.openstreetmap.org/wiki/Tag:footway=residential) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`footway=service`](https://wiki.openstreetmap.org/wiki/Tag:footway=service) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`footway=sidewalk`](https://wiki.openstreetmap.org/wiki/Tag:footway=sidewalk) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`footway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:footway=traffic_island) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`footway=traffic_island`](https://wiki.openstreetmap.org/wiki/Tag:footway=traffic_island) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`ford=*`](https://wiki.openstreetmap.org/wiki/Key:ford) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`ford=stepping_stones`](https://wiki.openstreetmap.org/wiki/Tag:ford=stepping_stones) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`ford=yes`](https://wiki.openstreetmap.org/wiki/Tag:ford=yes) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
@@ -71,12 +71,12 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`highway=busway`](https://wiki.openstreetmap.org/wiki/Tag:highway=busway) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=construction`](https://wiki.openstreetmap.org/wiki/Tag:highway=construction) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=corridor`](https://wiki.openstreetmap.org/wiki/Tag:highway=corridor) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`highway=elevator`](https://wiki.openstreetmap.org/wiki/Tag:highway=elevator) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway=elevator`](https://wiki.openstreetmap.org/wiki/Tag:highway=elevator) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=emergency_bay`](https://wiki.openstreetmap.org/wiki/Tag:highway=emergency_bay) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`highway=escape`](https://wiki.openstreetmap.org/wiki/Tag:highway=escape) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=footway`](https://wiki.openstreetmap.org/wiki/Tag:highway=footway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=give_way`](https://wiki.openstreetmap.org/wiki/Tag:highway=give_way) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`highway=hitchhiking`](https://wiki.openstreetmap.org/wiki/Tag:highway=hitchhiking) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway=hitchhiking`](https://wiki.openstreetmap.org/wiki/Tag:highway=hitchhiking) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=ladder`](https://wiki.openstreetmap.org/wiki/Tag:highway=ladder) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`highway=living_street`](https://wiki.openstreetmap.org/wiki/Tag:highway=living_street) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=milestone`](https://wiki.openstreetmap.org/wiki/Tag:highway=milestone) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
@@ -95,7 +95,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`highway=priority`](https://wiki.openstreetmap.org/wiki/Tag:highway=priority) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`highway=proposed`](https://wiki.openstreetmap.org/wiki/Tag:highway=proposed) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`highway=raceway`](https://wiki.openstreetmap.org/wiki/Tag:highway=raceway) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`highway=red_light_camera`](https://wiki.openstreetmap.org/wiki/Tag:highway=red_light_camera) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway=red_light_camera`](https://wiki.openstreetmap.org/wiki/Tag:highway=red_light_camera) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=residential`](https://wiki.openstreetmap.org/wiki/Tag:highway=residential) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=rest_area`](https://wiki.openstreetmap.org/wiki/Tag:highway=rest_area) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`highway=road`](https://wiki.openstreetmap.org/wiki/Tag:highway=road) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
@@ -104,7 +104,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`highway=service`](https://wiki.openstreetmap.org/wiki/Tag:highway=service) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=services`](https://wiki.openstreetmap.org/wiki/Tag:highway=services) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`highway=speed_camera`](https://wiki.openstreetmap.org/wiki/Tag:highway=speed_camera) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
-| [`highway=speed_display`](https://wiki.openstreetmap.org/wiki/Tag:highway=speed_display) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway=speed_display`](https://wiki.openstreetmap.org/wiki/Tag:highway=speed_display) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=steps`](https://wiki.openstreetmap.org/wiki/Tag:highway=steps) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=stop`](https://wiki.openstreetmap.org/wiki/Tag:highway=stop) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`highway=street_lamp`](https://wiki.openstreetmap.org/wiki/Tag:highway=street_lamp) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
@@ -115,7 +115,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`highway=traffic_mirror`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_mirror) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`highway=traffic_sign`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_sign) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=traffic_signals`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_signals) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`highway=trailhead`](https://wiki.openstreetmap.org/wiki/Tag:highway=trailhead) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway=trailhead`](https://wiki.openstreetmap.org/wiki/Tag:highway=trailhead) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=trunk`](https://wiki.openstreetmap.org/wiki/Tag:highway=trunk) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=trunk_link`](https://wiki.openstreetmap.org/wiki/Tag:highway=trunk_link) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`highway=turning_circle`](https://wiki.openstreetmap.org/wiki/Tag:highway=turning_circle) | approved | ✅ Rendered | [Junctions](../guide/Junctions.md) |
@@ -133,7 +133,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`junction=circular`](https://wiki.openstreetmap.org/wiki/Tag:junction=circular) | de facto | ✅ Rendered | [Junctions](../guide/Junctions.md) |
 | [`junction=controlled`](https://wiki.openstreetmap.org/wiki/Tag:junction=controlled) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`junction=crossing`](https://wiki.openstreetmap.org/wiki/Tag:junction=crossing) | — | ✅ Rendered | [Junctions](../guide/Junctions.md) |
-| [`junction=jughandle`](https://wiki.openstreetmap.org/wiki/Tag:junction=jughandle) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`junction=jughandle`](https://wiki.openstreetmap.org/wiki/Tag:junction=jughandle) | in use | ✅ Rendered | [Junctions](../guide/Junctions.md) |
 | [`junction=roundabout`](https://wiki.openstreetmap.org/wiki/Tag:junction=roundabout) | de facto | ✅ Rendered | [Junctions](../guide/Junctions.md) |
 | [`junction=spui`](https://wiki.openstreetmap.org/wiki/Tag:junction=spui) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`junction=turning_loop`](https://wiki.openstreetmap.org/wiki/Tag:junction=turning_loop) | in use | ✅ Rendered | [Junctions](../guide/Junctions.md) |
@@ -189,6 +189,7 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`segregated=yes`](https://wiki.openstreetmap.org/wiki/Tag:segregated=yes) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`service=alley`](https://wiki.openstreetmap.org/wiki/Tag:service=alley) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service=driveway`](https://wiki.openstreetmap.org/wiki/Tag:service=driveway) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`service=driveway_link`](https://wiki.openstreetmap.org/wiki/Tag:service=driveway_link) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service=parking_access`](https://wiki.openstreetmap.org/wiki/Tag:service=parking_access) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service=parking_aisle`](https://wiki.openstreetmap.org/wiki/Tag:service=parking_aisle) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`service=slipway`](https://wiki.openstreetmap.org/wiki/Tag:service=slipway) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -243,49 +244,49 @@ The wiki's keys and tags in its group "highways", and whether Lane Studio draws 
 | [`traffic_intervention=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_intervention) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_mirror=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_mirror) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_sign=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_sign) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
-| [`traffic_sign=CH:2.01`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.01) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.01 + "Zubringerdienst gestattet"`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.01_+_%22Zubringerdienst_gestattet%22) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.13 + "Zubringerdienst gestattet"`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.13_+_%22Zubringerdienst_gestattet%22) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.19`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.19) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=DE:250`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:250) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=DE:350-10`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:350-10) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=DE:350-20`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:350-20) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=DE:350-40`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:350-40) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=destination`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=destination) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=GB:610`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=GB:610) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`traffic_sign=CH:2.01`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.01) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.01 + "Zubringerdienst gestattet"`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.01_+_%22Zubringerdienst_gestattet%22) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.13 + "Zubringerdienst gestattet"`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.13_+_%22Zubringerdienst_gestattet%22) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.19`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.19) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=DE:250`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:250) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=DE:350-10`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:350-10) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=DE:350-20`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:350-20) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=DE:350-40`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:350-40) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=destination`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=destination) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=GB:610`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=GB:610) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_sign=maxspeed`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=maxspeed) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
-| [`traffic_sign=US:D3-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:D3-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R1-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R1-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R1-1;US:R1-3P`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R1-1;US:R1-3P) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R1-1;US:W4-4P`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R1-1;US:W4-4P) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R1-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R1-2) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R2-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R2-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R3-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R3-2) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R4-7`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R4-7) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R5-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R5-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R5-1a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R5-1a) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R6-2L`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R6-2L) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:R6-2R`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R6-2R) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:S1-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:S1-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:S1-1;US:W16-7PL`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:S1-1;US:W16-7PL) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W1-7`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W1-7) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W10-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W10-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W10-1,US:W10-9P`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W10-1,US:W10-9P) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W10-5,US:W10-5P`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W10-5,US:W10-5P) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W11-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W11-2) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W11-2;US:W16-7PL`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W11-2;US:W16-7PL) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W11-3`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W11-3) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W12-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W12-2) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W12-2a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W12-2a) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W13-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W13-2) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W14-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W14-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W14-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W14-2) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W14-3`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W14-3) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W2-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W2-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W2-2R`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W2-2R) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W3-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W3-1) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W3-3`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W3-3) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=US:W3-5`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W3-5) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`traffic_sign=US:D3-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:D3-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R1-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R1-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R1-1;US:R1-3P`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R1-1;US:R1-3P) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R1-1;US:W4-4P`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R1-1;US:W4-4P) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R1-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R1-2) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R2-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R2-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R3-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R3-2) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R4-7`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R4-7) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R5-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R5-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R5-1a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R5-1a) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R6-2L`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R6-2L) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:R6-2R`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:R6-2R) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:S1-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:S1-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:S1-1;US:W16-7PL`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:S1-1;US:W16-7PL) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W1-7`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W1-7) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W10-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W10-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W10-1,US:W10-9P`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W10-1,US:W10-9P) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W10-5,US:W10-5P`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W10-5,US:W10-5P) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W11-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W11-2) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W11-2;US:W16-7PL`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W11-2;US:W16-7PL) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W11-3`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W11-3) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W12-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W12-2) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W12-2a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W12-2a) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W13-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W13-2) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W14-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W14-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W14-2`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W14-2) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W14-3`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W14-3) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W2-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W2-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W2-2R`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W2-2R) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W3-1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W3-1) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W3-3`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W3-3) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=US:W3-5`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=US:W3-5) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_sign:direction=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_sign:direction) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_signals=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`traffic_signals=blinker`](https://wiki.openstreetmap.org/wiki/Tag:traffic_signals=blinker) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |

@@ -1,7 +1,7 @@
 # Tags: Cycleways
 
 The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-65 keys and tags: 44 rendered, 17 could be, 4 cannot be.
+65 keys and tags: 45 rendered, 16 could be, 4 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws
 | [`cycleway:surface:colour=*`](https://wiki.openstreetmap.org/wiki/Key:cycleway:surface:colour) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycling_width=*`](https://wiki.openstreetmap.org/wiki/Key:cycling_width) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`highway=cycleway`](https://wiki.openstreetmap.org/wiki/Tag:highway=cycleway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`highway=cyclist_waiting_aid`](https://wiki.openstreetmap.org/wiki/Tag:highway=cyclist_waiting_aid) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`highway=cyclist_waiting_aid`](https://wiki.openstreetmap.org/wiki/Tag:highway=cyclist_waiting_aid) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`network=icn`](https://wiki.openstreetmap.org/wiki/Tag:network=icn) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=lcn`](https://wiki.openstreetmap.org/wiki/Tag:network=lcn) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=ncn`](https://wiki.openstreetmap.org/wiki/Tag:network=ncn) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

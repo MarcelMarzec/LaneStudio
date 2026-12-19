@@ -282,9 +282,9 @@ function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
                 const own = { keys: new Set(), values: new Set(), text: text.toLowerCase(), quote: '"' };
                 for (const m of text.matchAll(/\btag\(\s*&?[\w.]*,\s*"([a-z_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
                 for (const m of text.matchAll(/\bk == "([a-z_][a-z0-9_:]*)"/g)) own.keys.add(m[1]);
-                for (const m of text.matchAll(/"([a-z_][a-z0-9_:;.\-]*)"/g)) {
+                for (const m of text.matchAll(/"([a-z0-9_][a-z0-9_:;.\-]*)"/g)) {
                     own.values.add(m[1]);
-                    if (/^[a-z_]+(:[a-z_0-9]+)+$/.test(m[1])) own.keys.add(m[1]);
+                    if (/^[a-z_]+(:[a-z_0-9-]+)+$/.test(m[1])) own.keys.add(m[1]);
                 }
                 own.keys.forEach(k => keys.add(k));
                 files.push(own);
@@ -438,14 +438,19 @@ const notDrawn = {
 const onlyValues = {
     amenity: ['parking', 'parking_space'], building: ['construction'], natural: ['grassland', 'water'], landuse: ['grass', 'construction', 'reservoir', 'basin'], landcover: ['grass'], power: ['catenary_mast', 'generator'],
     emergency: ['phone'], man_made: ['gantry'], type: ['multipolygon', 'restriction', 'connectivity', 'enforcement'], shelter: ['yes'],
-    'generator:source': ['solar'], 'generator:method': ['photovoltaic', 'thermal'], public_transport: ['platform'], service: [], usage: ['tourism'],
+    'generator:source': ['solar'], 'generator:method': ['photovoltaic', 'thermal'], public_transport: ['platform'],
+    // a track's service and use, written at its middle (engine features.rs `rail_words`)
+    service: ['siding', 'spur', 'yard', 'crossover'], usage: ['tourism', 'main', 'branch', 'industrial', 'military', 'test'],
     // watercourses and what stands in them, from the lists in geometry/water.ts (`channelWidths`, `featureKinds`)
     waterway: ['river', 'stream', 'tidal_channel', 'canal', 'drain', 'ditch', 'pressurised', 'fish_pass', 'canoe_pass', 'weir', 'dam',
         'lock_gate', 'waterfall', 'rapids', 'sluice_gate', 'floodgate', 'security_lock', 'check_dam', 'debris_screen', 'dock', 'riverbank']
 };
 // keys every value of which is drawn: any water=* is water (geometry/water.ts); anything in a tunnel is drawn faded; any
-// traffic_sign=* is a sign face, its own sign or a plate with its code (engine signs.rs)
-const everyValue = new Set(['water', 'tunnel', 'traffic_sign']);
+// traffic_sign=* is a sign face, its own sign or a plate with its code (engine signs.rs); a track's radio is written on it
+const everyValue = new Set(['water', 'tunnel', 'traffic_sign', 'railway:radio']);
+// key prefixes every key and value of which is read and drawn: a railway signal's plate shows each `railway:signal:*` key's
+// code and its sub keys' values (engine signs.rs `signal_words`)
+const everyPrefix = ['railway:signal:'];
 // values read as a pattern, not named in the code: placement=left_of:<n>, middle_of:<n>, right_of:<n> (geometry/layout.ts)
 const placementValues = /^(transition|(left|middle|right)_of:\d+)$/;
 const patternValues = Object.fromEntries(['placement', 'placement:forward', 'placement:backward', 'placement:start', 'placement:end',
@@ -465,12 +470,12 @@ const split = title => {
 const perLane = key => /(^|:)lanes(:|$)/.test(key) && !/^(source|note|fixme)/.test(key);
 
 function sorter(code, groupOf) {
-    const reads = key => code.keys.has(key) || routingKeys.has(key) || directional.includes(key) || families.some(f => key.startsWith(f));
+    const reads = key => code.keys.has(key) || everyPrefix.some(p => key.startsWith(p)) || routingKeys.has(key) || directional.includes(key) || families.some(f => key.startsWith(f));
     return title => {
         const [key, value] = split(title);
         const top = key.split(':')[0];
         const only = onlyValues[key];
-        const drawn = value === null || value === '*' || everyValue.has(key) ? true : patternValues[key] ? patternValues[key].test(value) :
+        const drawn = value === null || value === '*' || everyValue.has(key) || everyPrefix.some(p => key.startsWith(p)) ? true : patternValues[key] ? patternValues[key].test(value) :
             only ? only.includes(value) || code.inTable(key, value) :
             !notDrawn[key]?.includes(value) && (code.named(key, value) || perLane(key));
         if (reads(key) && drawn) {

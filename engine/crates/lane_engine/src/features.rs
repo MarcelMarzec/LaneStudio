@@ -20,7 +20,7 @@ use crate::store::Tags;
 use crate::tags::profile::Dash;
 use crate::tags::{tag, units};
 
-const TRACK_KINDS: [&str; 8] = [
+const RAILWAY_TRACK_KINDS: [&str; 8] = [
     "rail",
     "light_rail",
     "subway",
@@ -32,6 +32,7 @@ const TRACK_KINDS: [&str; 8] = [
 ];
 
 const BALLAST: [u8; 4] = [150, 141, 126, 230];
+const SLAB: [u8; 4] = [170, 170, 166, 230];
 const SLEEPER: [u8; 4] = [104, 82, 60, 255];
 const RAIL: [u8; 4] = [196, 200, 206, 255];
 const CONDUCTOR: [u8; 4] = [222, 196, 70, 255];
@@ -101,11 +102,11 @@ fn track(tags: &Tags) -> Option<(&str, &'static str)> {
     let railway = tag(tags, "railway")?;
     let was = |value: Option<&str>| -> &str {
         value
-            .and_then(|v| TRACK_KINDS.iter().find(|k| **k == v))
+            .and_then(|v| RAILWAY_TRACK_KINDS.iter().find(|k| **k == v))
             .copied()
             .unwrap_or("rail")
     };
-    if let Some(kind) = TRACK_KINDS.iter().find(|k| **k == railway) {
+    if let Some(kind) = RAILWAY_TRACK_KINDS.iter().find(|k| **k == railway) {
         let heritage = tag(tags, "usage") == Some("tourism") || tag(tags, "railway:preserved") == Some("yes");
         return Some((kind, if heritage { "preserved" } else { "active" }));
     }
@@ -254,6 +255,154 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
     None
 }
 
+/// Train protection and control systems a line can have (wiki: OpenRailwayMap/Tagging, Train protection): each key's
+/// value is `yes`, `no` or a level or version
+const RAILWAY_PROTECTION: [(&str, &str); 33] = [
+    ("railway:acses", "ACSES"),
+    ("railway:asfa", "ASFA"),
+    ("railway:atb", "ATB"),
+    ("railway:atc", "ATC"),
+    ("railway:atms", "ATMS"),
+    ("railway:ato", "ATO"),
+    ("railway:atp", "ATP"),
+    ("railway:aws", "AWS"),
+    ("railway:cbtc", "CBTC"),
+    ("railway:ctc", "CTC"),
+    ("railway:ctcs", "CTCS"),
+    ("railway:etcs", "ETCS"),
+    ("railway:etms", "ETMS"),
+    ("railway:gnt", "GNT"),
+    ("railway:ktcs", "KTCS"),
+    ("railway:kvb", "KVB"),
+    ("railway:ls", "LS"),
+    ("railway:lzb", "LZB"),
+    ("railway:pa-135", "PA-135"),
+    ("railway:ptc", "PTC"),
+    ("railway:pzb", "PZB"),
+    ("railway:scmt", "SCMT"),
+    ("railway:shp", "SHP"),
+    ("railway:sop", "SOP"),
+    ("railway:ssc", "SSC"),
+    ("railway:tcb", "TCB"),
+    ("railway:tmacs", "TMACS"),
+    ("railway:tow", "TOW"),
+    ("railway:tpws", "TPWS"),
+    ("railway:tvm", "TVM"),
+    ("railway:twc", "TWC"),
+    ("railway:zbs", "ZBS"),
+    ("railway:block_section", "BLOCK"),
+];
+
+/// a track's words longest
+const RAIL_WORDS_CHARS: usize = 90;
+
+/// What a track's tags say that its drawing doesn't (step 5i), as words at its middle from zoom 19: its track and line
+/// numbers, use and service, train protection, power, speeds, direction of running, radio and class
+pub fn rail_words(tags: &Tags) -> String {
+    let mut words: Vec<String> = Vec::new();
+    let mut add = |w: String| {
+        if !w.is_empty() {
+            words.push(w);
+        }
+    };
+    if let Some(r) = tag(tags, "railway:track_ref") {
+        add(format!("Track {r}"));
+    }
+    if let Some(r) = tag(tags, "railway:ref") {
+        add(r.to_owned());
+    }
+    if let Some(u @ ("main" | "branch" | "industrial" | "military" | "test" | "tourism")) = tag(tags, "usage") {
+        add(u.to_owned());
+    }
+    if let Some(s @ ("siding" | "spur" | "yard" | "crossover")) = tag(tags, "service") {
+        add(s.to_owned());
+    }
+    if tag(tags, "highspeed").is_some_and(|v| v != "no") {
+        add("high speed".to_owned());
+    }
+    for (key, name) in RAILWAY_PROTECTION {
+        match tag(tags, key) {
+            None | Some("no") => {}
+            Some("yes") => add(name.to_owned()),
+            Some(v) => add(format!("{name} {v}")),
+        }
+    }
+    // power: its voltage and frequency, and how it reaches the train
+    if matches!(tag(tags, "electrified"), Some(e) if e != "no") {
+        let mut power = String::new();
+        if let Some(v) = tag(tags, "voltage").and_then(|v| v.split(';').next()?.trim().parse::<f64>().ok()) {
+            power = if v >= 1000.0 {
+                format!("{} kV", v / 1000.0)
+            } else {
+                format!("{v} V")
+            };
+        }
+        if let Some(f) = tag(tags, "frequency").filter(|f| *f != "0") {
+            power = format!("{power} {f} Hz");
+        }
+        match tag(tags, "electrified:contact_line") {
+            Some("catenary") => power.push_str(" catenary"),
+            Some("rail") => power.push_str(" third rail"),
+            Some("trolley-type") => power.push_str(" trolley wire"),
+            _ => {}
+        }
+        if let Some(a) = tag(tags, "railway:maximum_current") {
+            power = format!("{power} {a} A");
+        }
+        add(power.trim().to_owned());
+    }
+    if let Some(v) = tag(tags, "maxspeed") {
+        add(v.to_owned());
+    }
+    if let Some(v) = tag(tags, "maxspeed:freight") {
+        add(format!("freight {v}"));
+    }
+    match tag(tags, "railway:bidirectional") {
+        Some("regular") => add("both ways".to_owned()),
+        Some("signals") => add("both ways signalled".to_owned()),
+        Some("possible") => add("both ways possible".to_owned()),
+        _ => {}
+    }
+    match tag(tags, "railway:preferred_direction") {
+        Some("forward") => add("runs →".to_owned()),
+        Some("backward") => add("runs ←".to_owned()),
+        _ => {}
+    }
+    if let Some(m @ ("passenger" | "freight" | "mixed")) = tag(tags, "railway:traffic_mode") {
+        add(m.to_owned());
+    }
+    if let Some(r) = tag(tags, "railway:radio").filter(|r| *r != "no") {
+        add(r.to_uppercase());
+    }
+    for (value, name) in [
+        (tag(tags, "railway:track_class"), "class"),
+        (tag(tags, "loading_gauge"), "gauge"),
+        (tag(tags, "passenger_lines"), "lines"),
+        (tag(tags, "importance"), ""),
+    ] {
+        if let Some(v) = value {
+            add(format!("{name} {v}").trim().to_owned());
+        }
+    }
+    for (value, name) in [
+        (tag(tags, "railway:tilting"), "tilting"),
+        (tag(tags, "railway:interlaced"), "interlaced"),
+        (tag(tags, "railway:local_operated"), "local"),
+        (tag(tags, "rubber_tires"), "rubber tyres"),
+        (tag(tags, "draisine"), "draisines"),
+        (tag(tags, "railtrail"), "rail trail"),
+    ] {
+        if value.is_some_and(|v| v != "no") {
+            add(name.to_owned());
+        }
+    }
+    let text = words.join(" · ");
+    text.chars().take(RAIL_WORDS_CHARS).collect()
+}
+
+const RAIL_LABEL: [u8; 4] = [44, 47, 54, 235];
+const RAIL_TEXT: [u8; 4] = [255, 255, 255, 255];
+
 /// A track's ballast, sleepers, rails and conductor rails, as today's `trackShape` lays them
 fn rail(tags: &Tags, kind: &str, status: &str, points: Vec<(f64, f64)>) -> Marking {
     let gauge = gauge(tags, kind);
@@ -290,7 +439,9 @@ fn rail(tags: &Tags, kind: &str, status: &str, points: Vec<(f64, f64)>) -> Marki
         return line(points, across + 0.8, faded(BEAM, fade), vec![], under);
     }
     let mut lines = vec![];
-    if !embedded {
+    // slab track (`railway:ballastless=yes`): no sleepers, a concrete band
+    let slab = tag(tags, "railway:ballastless") == Some("yes");
+    if !embedded && !slab {
         for &c in &centres {
             lines.push(dashed(c, sleeper, 0.26 * k, 0.39 * k, faded(SLEEPER, fade)));
         }
@@ -309,7 +460,22 @@ fn rail(tags: &Tags, kind: &str, status: &str, points: Vec<(f64, f64)>) -> Marki
         }
     }
     let band = if embedded { 0.0 } else { across + 2.0 * half };
-    line(points, band, faded(BALLAST, fade), lines, under)
+    let mut m = line(
+        points,
+        band,
+        faded(if slab { SLAB } else { BALLAST }, fade),
+        lines,
+        under,
+    );
+    let words = rail_words(tags);
+    if !words.is_empty() {
+        m.words.push(crate::labels::Label {
+            text: words,
+            background: RAIL_LABEL,
+            colour: RAIL_TEXT,
+        });
+    }
+    m
 }
 
 #[cfg(test)]
@@ -345,6 +511,43 @@ mod tests {
         let gone = feature(&tags(&[("railway", "abandoned")]), line_points()).unwrap();
         assert!(gone.band == 0.0 && gone.lines.iter().all(|(s, _)| s.dash.gap > 0.0));
         assert!(feature(&tags(&[("railway", "signal")]), line_points()).is_none());
+    }
+
+    #[test]
+    fn a_track_s_facts_are_words_at_its_middle() {
+        let t = tags(&[
+            ("railway", "rail"),
+            ("railway:track_ref", "2"),
+            ("usage", "main"),
+            ("railway:etcs", "2"),
+            ("railway:pzb", "yes"),
+            ("railway:lzb", "no"),
+            ("electrified", "contact_line"),
+            ("voltage", "15000"),
+            ("frequency", "16.7"),
+            ("electrified:contact_line", "catenary"),
+            ("maxspeed", "160"),
+            ("railway:bidirectional", "regular"),
+        ]);
+        assert_eq!(
+            rail_words(&t),
+            "Track 2 · main · ETCS 2 · PZB · 15 kV 16.7 Hz catenary · 160 · both ways"
+        );
+        let m = feature(&t, line_points()).unwrap();
+        assert_eq!(m.words.len(), 1);
+        // slab track has no sleepers
+        let slab = feature(
+            &tags(&[("railway", "rail"), ("railway:ballastless", "yes")]),
+            line_points(),
+        )
+        .unwrap();
+        assert_eq!(slab.lines.len(), 2);
+        assert!(
+            feature(&tags(&[("railway", "rail")]), line_points())
+                .unwrap()
+                .words
+                .is_empty()
+        );
     }
 
     #[test]

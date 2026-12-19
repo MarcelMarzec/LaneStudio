@@ -1,7 +1,7 @@
 # Tags: Other
 
 The wiki's keys and tags in its group "other", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-450 keys and tags: 10 rendered, 26 could be, 414 cannot be.
+456 keys and tags: 31 rendered, 6 could be, 419 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -50,6 +50,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`bmo:type=*`](https://wiki.openstreetmap.org/wiki/Key:bmo:type) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`board:subtitle=*`](https://wiki.openstreetmap.org/wiki/Key:board:subtitle) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`boot_scraper=*`](https://wiki.openstreetmap.org/wiki/Key:boot_scraper) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`border_type=county`](https://wiki.openstreetmap.org/wiki/Tag:border_type=county) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`bottle=*`](https://wiki.openstreetmap.org/wiki/Key:bottle) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`boundary/statistics=*`](https://wiki.openstreetmap.org/wiki/Key:boundary/statistics) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`building/Gallery=*`](https://wiki.openstreetmap.org/wiki/Key:building/Gallery) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -100,6 +101,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`currency:XLT=*`](https://wiki.openstreetmap.org/wiki/Key:currency:XLT) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`currency:XLT/data=*`](https://wiki.openstreetmap.org/wiki/Key:currency:XLT/data) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`dasharray=*`](https://wiki.openstreetmap.org/wiki/Key:dasharray) | undefined | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`dcgis:captureyear=*`](https://wiki.openstreetmap.org/wiki/Key:dcgis:captureyear) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`deep_draft=*`](https://wiki.openstreetmap.org/wiki/Key:deep_draft) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`diet:carnivore=*`](https://wiki.openstreetmap.org/wiki/Key:diet:carnivore) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`digital_access=*`](https://wiki.openstreetmap.org/wiki/Key:digital_access) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -114,6 +116,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`enclave_within=*`](https://wiki.openstreetmap.org/wiki/Key:enclave_within) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`exclave_of=*`](https://wiki.openstreetmap.org/wiki/Key:exclave_of) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`faa=*`](https://wiki.openstreetmap.org/wiki/Key:faa) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`facebook=*`](https://wiki.openstreetmap.org/wiki/Key:facebook) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`factory=*`](https://wiki.openstreetmap.org/wiki/Key:factory) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fine=*`](https://wiki.openstreetmap.org/wiki/Key:fine) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fire_hydrant=*`](https://wiki.openstreetmap.org/wiki/Key:fire_hydrant) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -121,6 +124,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`fire_hydrant:style=*`](https://wiki.openstreetmap.org/wiki/Key:fire_hydrant:style) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fishing_technique:fly-fishing=*`](https://wiki.openstreetmap.org/wiki/Key:fishing_technique:fly-fishing) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fix_guidepost=*`](https://wiki.openstreetmap.org/wiki/Key:fix_guidepost) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`foot_shower=*`](https://wiki.openstreetmap.org/wiki/Key:foot_shower) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`forward=*`](https://wiki.openstreetmap.org/wiki/Key:forward) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fountain_column:position=*`](https://wiki.openstreetmap.org/wiki/Key:fountain_column:position) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fountain_column:position=centre`](https://wiki.openstreetmap.org/wiki/Tag:fountain_column:position=centre) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -166,6 +170,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`limited_service=*`](https://wiki.openstreetmap.org/wiki/Key:limited_service) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`lit_by_gaslight=*`](https://wiki.openstreetmap.org/wiki/Key:lit_by_gaslight) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`locked=*`](https://wiki.openstreetmap.org/wiki/Key:locked) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`locked=yes`](https://wiki.openstreetmap.org/wiki/Tag:locked=yes) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`locker=*`](https://wiki.openstreetmap.org/wiki/Key:locker) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`logainm:ref=No_entry`](https://wiki.openstreetmap.org/wiki/Tag:logainm:ref=No_entry) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`logainm:url=No_entry`](https://wiki.openstreetmap.org/wiki/Tag:logainm:url=No_entry) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -383,26 +388,26 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`towpath=*`](https://wiki.openstreetmap.org/wiki/Key:towpath) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`toys_available=*`](https://wiki.openstreetmap.org/wiki/Key:toys_available) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`traffic_island=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_island) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`traffic_sign=CH:2.13`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.13) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.14`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.14) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.16`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.16) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.18`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.18) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.30`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.30) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.44`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.44) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.58`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.58) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.59.1a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.59.1a) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.59.3`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.59.3) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.59.5`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.59.5) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.59.5a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.59.5a) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.60`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.60) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.63`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.63) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:2.63.1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.63.1) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:4.01`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.01) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:4.03`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.03) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:4.60`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.60) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:4.61`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.61) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=CH:4.62`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.62) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`traffic_sign=DE:250,1020-30`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:250,1020-30) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`traffic_sign=CH:2.13`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.13) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.14`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.14) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.16`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.16) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.18`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.18) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.30`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.30) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.44`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.44) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.58`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.58) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.59.1a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.59.1a) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.59.3`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.59.3) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.59.5`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.59.5) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.59.5a`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.59.5a) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.60`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.60) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.63`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.63) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:2.63.1`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:2.63.1) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:4.01`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.01) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:4.03`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.03) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:4.60`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.60) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:4.61`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.61) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=CH:4.62`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.62) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`traffic_sign=DE:250,1020-30`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:250,1020-30) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_sign=give_way`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=give_way) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_signals:haptic=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:haptic) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_signals:operating_times=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:operating_times) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -435,6 +440,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`tunnel=avalanche_protector`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=avalanche_protector) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tunnel=building_passage`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=building_passage) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tunnel=flooded`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=flooded) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tunnel=wildlifecrossing`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=wildlifecrossing) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tunnel=yes`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=yes) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`typhoon:damage=*`](https://wiki.openstreetmap.org/wiki/Key:typhoon:damage) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`typhoon:reviewed=*`](https://wiki.openstreetmap.org/wiki/Key:typhoon:reviewed) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

@@ -1,7 +1,7 @@
 # Tags: Public transport
 
 The wiki's keys and tags in its group "public transport", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-75 keys and tags: 2 rendered, 66 could be, 7 cannot be.
+75 keys and tags: 12 rendered, 56 could be, 7 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -45,19 +45,19 @@ The wiki's keys and tags in its group "public transport", and whether Lane Studi
 | [`pole=totem`](https://wiki.openstreetmap.org/wiki/Tag:pole=totem) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`pole=traffic_sign`](https://wiki.openstreetmap.org/wiki/Tag:pole=traffic_sign) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`pole:maxload=*`](https://wiki.openstreetmap.org/wiki/Key:pole:maxload) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`public_transport=*`](https://wiki.openstreetmap.org/wiki/Key:public_transport) | approved | ✅ Rendered | Only `public_transport=platform`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`public_transport=entrance`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=entrance) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`public_transport=*`](https://wiki.openstreetmap.org/wiki/Key:public_transport) | approved | ✅ Rendered | Only `public_transport=platform` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`public_transport=entrance`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=entrance) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`public_transport=fare_zone`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=fare_zone) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`public_transport=no`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=no) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`public_transport=pay_scale_area`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=pay_scale_area) | imported | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`public_transport=platform`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=platform) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`public_transport=platform_edge`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=platform_edge) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`public_transport=platform_section_sign`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=platform_section_sign) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`public_transport=pole`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=pole) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`public_transport=platform_section_sign`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=platform_section_sign) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`public_transport=pole`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=pole) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`public_transport=station`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=station) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`public_transport=stop_area`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=stop_area) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`public_transport=stop_area_group`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=stop_area_group) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`public_transport=stop_position`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=stop_position) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`public_transport=stop_position`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=stop_position) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`public_transport:version=*`](https://wiki.openstreetmap.org/wiki/Key:public_transport:version) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`ref:SE:rikshållplats=*`](https://wiki.openstreetmap.org/wiki/Key:ref:SE:riksh%C3%A5llplats) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`request_stop=yes`](https://wiki.openstreetmap.org/wiki/Tag:request_stop=yes) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -65,11 +65,11 @@ The wiki's keys and tags in its group "public transport", and whether Lane Studi
 | [`route=tram`](https://wiki.openstreetmap.org/wiki/Tag:route=tram) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`route_master=*`](https://wiki.openstreetmap.org/wiki/Key:route_master) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`route_ref=*`](https://wiki.openstreetmap.org/wiki/Key:route_ref) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`shelter_type=public_transport`](https://wiki.openstreetmap.org/wiki/Tag:shelter_type=public_transport) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`shelter_type=public_transport`](https://wiki.openstreetmap.org/wiki/Tag:shelter_type=public_transport) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`sl_stop_id=*`](https://wiki.openstreetmap.org/wiki/Key:sl_stop_id) | imported | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`station=funicular`](https://wiki.openstreetmap.org/wiki/Tag:station=funicular) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`station=monorail`](https://wiki.openstreetmap.org/wiki/Tag:station=monorail) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`station=subway`](https://wiki.openstreetmap.org/wiki/Tag:station=subway) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`station=funicular`](https://wiki.openstreetmap.org/wiki/Tag:station=funicular) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`station=monorail`](https://wiki.openstreetmap.org/wiki/Tag:station=monorail) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`station=subway`](https://wiki.openstreetmap.org/wiki/Tag:station=subway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`subway=*`](https://wiki.openstreetmap.org/wiki/Key:subway) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`tickets:public_transport=*`](https://wiki.openstreetmap.org/wiki/Key:tickets:public_transport) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`tickets:public_transport_subscription=*`](https://wiki.openstreetmap.org/wiki/Key:tickets:public_transport_subscription) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -77,6 +77,6 @@ The wiki's keys and tags in its group "public transport", and whether Lane Studi
 | [`train=*`](https://wiki.openstreetmap.org/wiki/Key:train) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`train=no`](https://wiki.openstreetmap.org/wiki/Tag:train=no) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`train=yes`](https://wiki.openstreetmap.org/wiki/Tag:train=yes) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`tram=*`](https://wiki.openstreetmap.org/wiki/Key:tram) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`tram=yes`](https://wiki.openstreetmap.org/wiki/Tag:tram=yes) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`tram=*`](https://wiki.openstreetmap.org/wiki/Key:tram) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tram=yes`](https://wiki.openstreetmap.org/wiki/Tag:tram=yes) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`trolleybus=*`](https://wiki.openstreetmap.org/wiki/Key:trolleybus) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |

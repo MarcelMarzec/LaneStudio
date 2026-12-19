@@ -1,7 +1,7 @@
 # Tags: Crossings
 
 The wiki's keys and tags in its group "crossings", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-30 keys and tags: 19 rendered, 11 could be, 0 cannot be.
+30 keys and tags: 20 rendered, 10 could be, 0 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ The wiki's keys and tags in its group "crossings", and whether Lane Studio draws
 | [`crossing=separate`](https://wiki.openstreetmap.org/wiki/Tag:crossing=separate) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`crossing=stop`](https://wiki.openstreetmap.org/wiki/Tag:crossing=stop) | — | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing_ref=*`](https://wiki.openstreetmap.org/wiki/Key:crossing_ref) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`crossing_ref=pelican`](https://wiki.openstreetmap.org/wiki/Tag:crossing_ref=pelican) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`crossing_ref=pelican`](https://wiki.openstreetmap.org/wiki/Tag:crossing_ref=pelican) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing_ref=zebra`](https://wiki.openstreetmap.org/wiki/Tag:crossing_ref=zebra) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing:aircraft=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:aircraft) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`crossing:bollard=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:bollard) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |

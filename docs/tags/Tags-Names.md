@@ -1,7 +1,7 @@
 # Tags: Names
 
 The wiki's keys and tags in its group "names", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-516 keys and tags: 2 rendered, 0 could be, 514 cannot be.
+517 keys and tags: 2 rendered, 0 could be, 515 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -293,6 +293,7 @@ The wiki's keys and tags in its group "names", and whether Lane Studio draws the
 | [`name:mn=*`](https://wiki.openstreetmap.org/wiki/Key:name:mn) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:mnc=*`](https://wiki.openstreetmap.org/wiki/Key:name:mnc) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:mni=*`](https://wiki.openstreetmap.org/wiki/Key:name:mni) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`name:mnw=*`](https://wiki.openstreetmap.org/wiki/Key:name:mnw) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:moe=*`](https://wiki.openstreetmap.org/wiki/Key:name:moe) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:moh=*`](https://wiki.openstreetmap.org/wiki/Key:name:moh) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:mos=*`](https://wiki.openstreetmap.org/wiki/Key:name:mos) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

@@ -35,7 +35,7 @@ The wiki's keys and tags in its group "lifecycle", and whether Lane Studio draws
 | [`disused:amenity=*`](https://wiki.openstreetmap.org/wiki/Key:disused:amenity) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`disused:building=*`](https://wiki.openstreetmap.org/wiki/Key:disused:building) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`disused:craft=*`](https://wiki.openstreetmap.org/wiki/Key:disused:craft) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
-| [`disused:highway=*`](https://wiki.openstreetmap.org/wiki/Key:disused:highway) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
+| [`disused:highway=*`](https://wiki.openstreetmap.org/wiki/Key:disused:highway) | de facto | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`disused:landuse=*`](https://wiki.openstreetmap.org/wiki/Key:disused:landuse) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`disused:leisure=*`](https://wiki.openstreetmap.org/wiki/Key:disused:leisure) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`disused:shop=*`](https://wiki.openstreetmap.org/wiki/Key:disused:shop) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |

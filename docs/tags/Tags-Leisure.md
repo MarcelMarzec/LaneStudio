@@ -1,7 +1,7 @@
 # Tags: Leisure
 
 The wiki's keys and tags in its group "leisure", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-134 keys and tags: 0 rendered, 1 could be, 133 cannot be.
+135 keys and tags: 2 rendered, 0 could be, 133 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -30,7 +30,8 @@ The wiki's keys and tags in its group "leisure", and whether Lane Studio draws t
 | [`golf:course=*`](https://wiki.openstreetmap.org/wiki/Key:golf:course) | de facto | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`karaoke=*`](https://wiki.openstreetmap.org/wiki/Key:karaoke) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`karaoke=yes`](https://wiki.openstreetmap.org/wiki/Tag:karaoke=yes) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`leisure=*`](https://wiki.openstreetmap.org/wiki/Key:leisure) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`legal_graffiti_surface=*`](https://wiki.openstreetmap.org/wiki/Key:legal_graffiti_surface) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`leisure=*`](https://wiki.openstreetmap.org/wiki/Key:leisure) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`leisure=adult_gaming_centre`](https://wiki.openstreetmap.org/wiki/Tag:leisure=adult_gaming_centre) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=amusement_arcade`](https://wiki.openstreetmap.org/wiki/Tag:leisure=amusement_arcade) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=axe_throwing`](https://wiki.openstreetmap.org/wiki/Tag:leisure=axe_throwing) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -77,7 +78,7 @@ The wiki's keys and tags in its group "leisure", and whether Lane Studio draws t
 | [`leisure=paddling_pool`](https://wiki.openstreetmap.org/wiki/Tag:leisure=paddling_pool) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=park`](https://wiki.openstreetmap.org/wiki/Tag:leisure=park) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=parklet`](https://wiki.openstreetmap.org/wiki/Tag:leisure=parklet) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`leisure=picnic_table`](https://wiki.openstreetmap.org/wiki/Tag:leisure=picnic_table) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`leisure=picnic_table`](https://wiki.openstreetmap.org/wiki/Tag:leisure=picnic_table) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`leisure=pitch_area`](https://wiki.openstreetmap.org/wiki/Tag:leisure=pitch_area) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=playground`](https://wiki.openstreetmap.org/wiki/Tag:leisure=playground) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`leisure=practice_pitch`](https://wiki.openstreetmap.org/wiki/Tag:leisure=practice_pitch) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |

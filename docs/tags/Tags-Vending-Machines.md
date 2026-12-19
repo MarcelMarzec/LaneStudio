@@ -1,12 +1,12 @@
 # Tags: Vending machines
 
 The wiki's keys and tags in its group "vending machines", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-65 keys and tags: 0 rendered, 1 could be, 64 cannot be.
+65 keys and tags: 1 rendered, 0 could be, 64 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
 | [`amenity=photo_booth`](https://wiki.openstreetmap.org/wiki/Tag:amenity=photo_booth) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`amenity=vending_machine`](https://wiki.openstreetmap.org/wiki/Tag:amenity=vending_machine) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`amenity=vending_machine`](https://wiki.openstreetmap.org/wiki/Tag:amenity=vending_machine) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`coin:type=*`](https://wiki.openstreetmap.org/wiki/Key:coin:type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`vending=*`](https://wiki.openstreetmap.org/wiki/Key:vending) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`vending=admission_tickets`](https://wiki.openstreetmap.org/wiki/Tag:vending=admission_tickets) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

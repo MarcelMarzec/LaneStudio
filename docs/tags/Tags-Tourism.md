@@ -1,7 +1,7 @@
 # Tags: Tourism
 
 The wiki's keys and tags in its group "tourism", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-212 keys and tags: 0 rendered, 2 could be, 210 cannot be.
+213 keys and tags: 4 rendered, 0 could be, 209 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -49,6 +49,7 @@ The wiki's keys and tags in its group "tourism", and whether Lane Studio draws t
 | [`attraction=seaplane_ride`](https://wiki.openstreetmap.org/wiki/Tag:attraction=seaplane_ride) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`attraction=slide`](https://wiki.openstreetmap.org/wiki/Tag:attraction=slide) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`attraction=summer_toboggan`](https://wiki.openstreetmap.org/wiki/Tag:attraction=summer_toboggan) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`attraction=swing_carousel`](https://wiki.openstreetmap.org/wiki/Tag:attraction=swing_carousel) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`attraction=teacup`](https://wiki.openstreetmap.org/wiki/Tag:attraction=teacup) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`attraction=water_slide`](https://wiki.openstreetmap.org/wiki/Tag:attraction=water_slide) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`atv:tours=*`](https://wiki.openstreetmap.org/wiki/Key:atv:tours) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -169,11 +170,11 @@ The wiki's keys and tags in its group "tourism", and whether Lane Studio draws t
 | [`theatre:type=concert_hall`](https://wiki.openstreetmap.org/wiki/Tag:theatre:type=concert_hall) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`theatre:type=open_air`](https://wiki.openstreetmap.org/wiki/Tag:theatre:type=open_air) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`theatre:type=opera_house`](https://wiki.openstreetmap.org/wiki/Tag:theatre:type=opera_house) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tourism=*`](https://wiki.openstreetmap.org/wiki/Key:tourism) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`tourism=*`](https://wiki.openstreetmap.org/wiki/Key:tourism) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tourism=alpine_hut`](https://wiki.openstreetmap.org/wiki/Tag:tourism=alpine_hut) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=apartment`](https://wiki.openstreetmap.org/wiki/Tag:tourism=apartment) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=aquarium`](https://wiki.openstreetmap.org/wiki/Tag:tourism=aquarium) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`tourism=artwork`](https://wiki.openstreetmap.org/wiki/Tag:tourism=artwork) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`tourism=artwork`](https://wiki.openstreetmap.org/wiki/Tag:tourism=artwork) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tourism=attraction`](https://wiki.openstreetmap.org/wiki/Tag:tourism=attraction) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=camp_pitch`](https://wiki.openstreetmap.org/wiki/Tag:tourism=camp_pitch) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=camp_site`](https://wiki.openstreetmap.org/wiki/Tag:tourism=camp_site) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -185,7 +186,7 @@ The wiki's keys and tags in its group "tourism", and whether Lane Studio draws t
 | [`tourism=hostel`](https://wiki.openstreetmap.org/wiki/Tag:tourism=hostel) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=hotel`](https://wiki.openstreetmap.org/wiki/Tag:tourism=hotel) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=hunting_lodge`](https://wiki.openstreetmap.org/wiki/Tag:tourism=hunting_lodge) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`tourism=information`](https://wiki.openstreetmap.org/wiki/Tag:tourism=information) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`tourism=information`](https://wiki.openstreetmap.org/wiki/Tag:tourism=information) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tourism=motel`](https://wiki.openstreetmap.org/wiki/Tag:tourism=motel) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=museum`](https://wiki.openstreetmap.org/wiki/Tag:tourism=museum) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=picnic_site`](https://wiki.openstreetmap.org/wiki/Tag:tourism=picnic_site) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -196,7 +197,7 @@ The wiki's keys and tags in its group "tourism", and whether Lane Studio draws t
 | [`tourism=viewpoint`](https://wiki.openstreetmap.org/wiki/Tag:tourism=viewpoint) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=wilderness_hut`](https://wiki.openstreetmap.org/wiki/Tag:tourism=wilderness_hut) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism=wine_cellar`](https://wiki.openstreetmap.org/wiki/Tag:tourism=wine_cellar) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`tourism=yes`](https://wiki.openstreetmap.org/wiki/Tag:tourism=yes) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
+| [`tourism=yes`](https://wiki.openstreetmap.org/wiki/Tag:tourism=yes) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tourism=zoo`](https://wiki.openstreetmap.org/wiki/Tag:tourism=zoo) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tourism:level:CN=*`](https://wiki.openstreetmap.org/wiki/Key:tourism:level:CN) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`tours=*`](https://wiki.openstreetmap.org/wiki/Key:tours) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

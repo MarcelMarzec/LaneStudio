@@ -1,7 +1,7 @@
 # Tags: Accessibility
 
 The wiki's keys and tags in its group "accessibility", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-42 keys and tags: 4 rendered, 14 could be, 24 cannot be.
+42 keys and tags: 5 rendered, 13 could be, 24 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ The wiki's keys and tags in its group "accessibility", and whether Lane Studio d
 | [`tactile_paving=incorrect`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=incorrect) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tactile_paving=no`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=no) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tactile_paving=partial`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=partial) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tactile_paving=yes`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=yes) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`tactile_paving=yes`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=yes) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tactile_paving:*=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_paving:*) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_signals:arrow=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:arrow) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | [`traffic_signals:floor_vibration=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:floor_vibration) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |

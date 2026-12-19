@@ -143,6 +143,13 @@ public_transport:
   pole: "plate | STOP | #2f6fb5 | documented"
   platform_section_sign: "plate | SECTION | #2f6fb5 | documented"
 railway:
+  buffer_stop: "plate | BUFFER STOP | #2c2f36 | documented"
+  derail: "plate | DERAIL | #2c2f36 | documented"
+  loading_ramp: "plate | LOADING RAMP | #2c2f36 | documented"
+  rail_ramp: "plate | RAIL RAMP | #2c2f36 | documented"
+  roundhouse: "plate | ROUNDHOUSE | #2c2f36 | documented"
+  workshop: "plate | WORKSHOP | #2c2f36 | documented"
+  yard: "plate | YARD | #2c2f36 | documented"
   border: "plate | BORDER | #2c2f36 | documented"
   crossing_box: "plate | CROSSING BOX | #2c2f36 | documented"
   crossing_controller: "plate | CROSSING CONTROL | #2c2f36 | documented"
@@ -216,4 +223,14 @@ railway:signal_box:
   mechanical: "detail | MECHANICAL |  | documented"
   track_diagram: "detail | TRACK DIAGRAM |  | documented"
 railway:position:
+  "*": "detail | * |  | documented"
+railway:position:exact:
+  "*": "detail | * |  | documented"
+railway:milestone:catenary_mast:
+  "yes": "detail | MAST |  | documented"
+railway:switch:electric:
+  "yes": "detail | ELECTRIC |  | documented"
+railway:switch:lock:
+  "*": "detail | LOCK * |  | documented"
+buffer_stop:
   "*": "detail | * |  | documented"

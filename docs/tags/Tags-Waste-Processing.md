@@ -1,14 +1,14 @@
 # Tags: Waste processing
 
 The wiki's keys and tags in its group "waste processing", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-37 keys and tags: 0 rendered, 2 could be, 35 cannot be.
+37 keys and tags: 2 rendered, 0 could be, 35 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
 | [`amenity=animal_effluent_disposal`](https://wiki.openstreetmap.org/wiki/Tag:amenity=animal_effluent_disposal) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`amenity=recycling`](https://wiki.openstreetmap.org/wiki/Tag:amenity=recycling) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`amenity=recycling`](https://wiki.openstreetmap.org/wiki/Tag:amenity=recycling) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`amenity=sanitary_dump_station`](https://wiki.openstreetmap.org/wiki/Tag:amenity=sanitary_dump_station) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`amenity=waste_basket`](https://wiki.openstreetmap.org/wiki/Tag:amenity=waste_basket) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`amenity=waste_basket`](https://wiki.openstreetmap.org/wiki/Tag:amenity=waste_basket) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`amenity=waste_disposal`](https://wiki.openstreetmap.org/wiki/Tag:amenity=waste_disposal) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`amenity=waste_dump_site`](https://wiki.openstreetmap.org/wiki/Tag:amenity=waste_dump_site) | in use | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`amenity=waste_transfer_station`](https://wiki.openstreetmap.org/wiki/Tag:amenity=waste_transfer_station) | de facto | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
