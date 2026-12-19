@@ -111,7 +111,8 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
   proposed or voting. Keys and tags already documented, on their own page or one theirs redirects to, are left out;
   a proposal to deprecate tags does not list them.
 - Grouped by the wiki's groups (a tag without one takes its key's); "Other" has none.
-- Lane Studio's answer comes from its code (`modules/lanes/`): a key it reads, with the value named in the code, is
+- Lane Studio's answer comes from its code (`modules/lanes/`, and on the rework the engine's `engine/crates/lane_engine/src/`
+  and its table `engine/data/values.yaml`): a key it reads, with the value named in the code or the table, is
   rendered; the rest is sorted by what it is (on the street, information, a place, land, a rule…). The sort is
   automatic: report a wrong answer as an issue.
 - Made by `node scripts/build_tag_coverage.js` (needs network access): run it again when Lane Studio draws a new

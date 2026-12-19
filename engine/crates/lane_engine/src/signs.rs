@@ -110,6 +110,20 @@ const TRAM: [u8; 4] = [0, 122, 61, 255];
 /// a station's name board shows this much of its name
 const STATION_CHARS: usize = 24;
 
+/// A point in the street (step 5i: a bench, a hydrant, a tree, a bollard…), from the table's point rows in
+/// `engine/data/values.yaml`: a plate or a disc in the row's colour, its words in black or white, whichever reads
+pub fn point_face(tags: &Tags) -> Option<Sign> {
+    let p = crate::values::point(tags)?;
+    let [r, g, b, _] = p.colour;
+    let light = 0.299 * f64::from(r) + 0.587 * f64::from(g) + 0.114 * f64::from(b) > 150.0;
+    let face = if p.layer == crate::values::Layer::Disc {
+        Face::Disc
+    } else {
+        Face::Plate
+    };
+    Some(sign(face, &p.word, p.colour, if light { BLACK } else { WHITE }))
+}
+
 /// The face of a sign node, or `None` when it isn't one
 pub fn face(tags: &Tags) -> Option<Sign> {
     if let Some(stop) = stop(tags) {
@@ -248,15 +262,19 @@ impl SignTiles {
                 }
             }
             let Some(node) = store.node(*id) else { continue };
-            // a sign on a road's way is drawn beside it, with the road
-            if store
+            // a sign on a road's way is drawn beside it, with the road; a point in the street (a bollard) where it is
+            let on_road = store
                 .ways_of(*id)
                 .iter()
-                .any(|w| store.way(*w).is_some_and(|w| tag(&w.tags, "highway").is_some()))
-            {
-                continue;
-            }
-            let Some(sign) = face(&node.tags).or_else(|| destinations.get(id).cloned()) else {
+                .any(|w| store.way(*w).is_some_and(|w| tag(&w.tags, "highway").is_some()));
+            let found = if on_road {
+                (!is_sign(&node.tags)).then(|| point_face(&node.tags)).flatten()
+            } else {
+                face(&node.tags)
+                    .or_else(|| destinations.get(id).cloned())
+                    .or_else(|| point_face(&node.tags))
+            };
+            let Some(sign) = found else {
                 continue;
             };
             let tile = tile_of(node.lon, node.lat);
@@ -340,6 +358,43 @@ mod tests {
         let (_, sign) = signs.in_tile(tile)[0];
         assert_eq!(sign.label.text, "A16 Boston / Spilsby");
         assert_eq!(sign.label.colour, WHITE);
+    }
+
+    #[test]
+    fn points_in_the_street_stand_where_they_are_mapped_even_on_a_road() {
+        use crate::store::{Node, Way};
+        let mut store = Store::new();
+        let node = |lon: f64, t: &[(&str, &str)]| Node {
+            lon,
+            lat: 51.0,
+            tags: tags(t),
+        };
+        store.set_node(1, node(0.0, &[("barrier", "bollard")]));
+        store.set_node(2, node(0.001, &[]));
+        store.set_node(3, node(0.0005, &[("emergency", "fire_hydrant")]));
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: tags(&[("highway", "residential")]),
+            },
+        );
+        let mut signs = SignTiles::new();
+        signs.update(&store, &[1, 2, 3]);
+        let faces: Vec<_> = signs
+            .tiles()
+            .into_iter()
+            .flat_map(|t| {
+                signs
+                    .in_tile(t)
+                    .into_iter()
+                    .map(|(_, s)| (s.face, s.label.text.clone()))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        assert!(faces.contains(&(Face::Plate, "BOLLARD".to_owned())));
+        assert!(faces.contains(&(Face::Disc, "H".to_owned())));
+        assert_eq!(faces.len(), 2);
     }
 
     #[test]

@@ -19,6 +19,12 @@ pub enum Layer {
     Symbol,
     /// who else is kept out: a band with its word
     Band,
+    /// a point in the street: a plate with its word (step 5i)
+    Plate,
+    /// a point in the street: a disc with its word
+    Disc,
+    /// a word added to the plate of the point it describes
+    Detail,
 }
 
 /// A row of the table
@@ -66,11 +72,14 @@ pub fn read(text: &str) -> Result<Vec<Entry>, String> {
         };
         out.push(Entry {
             key: key.clone(),
-            value: value.trim().to_owned(),
+            value: value.trim().trim_matches('"').to_owned(),
             layer: match layer {
                 "fill" => Layer::Fill,
                 "symbol" => Layer::Symbol,
                 "band" => Layer::Band,
+                "plate" => Layer::Plate,
+                "disc" => Layer::Disc,
+                "detail" => Layer::Detail,
                 _ => return Err(format!("line {}: no layer `{layer}`", n + 1)),
             },
             word: word.to_owned(),
@@ -93,6 +102,74 @@ fn table() -> &'static [Entry] {
 /// A value's row, or `None` when the table doesn't list it
 pub fn lookup(key: &str, value: &str) -> Option<&'static Entry> {
     table().iter().find(|e| e.key == key && e.value == value)
+}
+
+/// A point in the street (step 5i): its face's layer ([`Layer::Plate`] or [`Layer::Disc`]), its words with the
+/// details the node's other tags add, and its colour
+#[derive(Clone, Debug, PartialEq)]
+pub struct Point {
+    pub layer: Layer,
+    pub word: String,
+    pub colour: [u8; 4],
+}
+
+/// the keys of the table's point rows, so a node with none of them is passed over at once
+fn point_keys() -> &'static [String] {
+    static KEYS: OnceLock<Vec<String>> = OnceLock::new();
+    KEYS.get_or_init(|| {
+        let mut keys: Vec<String> = Vec::new();
+        for e in table().iter().filter(|e| matches!(e.layer, Layer::Plate | Layer::Disc)) {
+            if !keys.contains(&e.key) {
+                keys.push(e.key.clone());
+            }
+        }
+        keys
+    })
+}
+
+/// a point's longest words
+const POINT_CHARS: usize = 28;
+
+/// The point a node is, from the table's point rows in their order, or `None`
+pub fn point(tags: &Tags) -> Option<Point> {
+    let keys = point_keys();
+    if !tags.iter().any(|(k, _)| keys.contains(k)) {
+        return None;
+    }
+    let row = table()
+        .iter()
+        .find(|e| matches!(e.layer, Layer::Plate | Layer::Disc) && tag(tags, &e.key) == Some(e.value.as_str()))?;
+    let mut word = row.word.clone();
+    if row.layer == Layer::Plate {
+        for e in table().iter().filter(|e| e.layer == Layer::Detail) {
+            let Some(v) = tag(tags, &e.key) else { continue };
+            let detail = if e.value == "*" {
+                if v == "no" {
+                    continue;
+                }
+                let v = if v == "yes" {
+                    String::new()
+                } else {
+                    v.replace('_', " ").to_uppercase()
+                };
+                e.word.replace('*', &v).trim().to_owned()
+            } else if e.value == v {
+                e.word.clone()
+            } else {
+                continue;
+            };
+            if !detail.is_empty() {
+                word.push(' ');
+                word.push_str(&detail);
+            }
+        }
+    }
+    let word: String = word.chars().take(POINT_CHARS).collect();
+    Some(Point {
+        layer: row.layer,
+        word,
+        colour: row.colour.unwrap_or([90, 98, 112, 255]),
+    })
 }
 
 /// A parking space's layers, from its `parking_space` list (or `access=private` with `private=employees`, which the
@@ -128,6 +205,7 @@ pub fn parking_space(tags: &Tags) -> Space {
                         band = Some((e.word.clone(), e.colour.unwrap_or([240, 140, 30, 255])));
                     }
                 }
+                Layer::Plate | Layer::Disc | Layer::Detail => {}
             },
             None => unknown.push(v.to_owned()),
         }
@@ -190,5 +268,24 @@ mod tests {
         let many = parking_space(&tags(&[("parking_space", "disabled;parent;taxi;valet")]));
         assert_eq!(many.symbols, ["♿", "PARENT", "+1"]);
         assert_eq!(many.unknown, ["valet"]);
+    }
+
+    #[test]
+    fn a_point_in_the_street_is_drawn_with_its_details() {
+        assert_eq!(point(&tags(&[("highway", "residential")])), None);
+        let hydrant = point(&tags(&[("emergency", "fire_hydrant")])).unwrap();
+        assert_eq!((hydrant.layer, hydrant.word.as_str()), (Layer::Disc, "H"));
+        let stands = point(&tags(&[("amenity", "bicycle_parking"), ("bicycle_parking", "stands")])).unwrap();
+        assert_eq!((stands.layer, stands.word.as_str()), (Layer::Plate, "BIKE P STANDS"));
+        // a "*" detail is the value itself; no adds nothing
+        let bollard = point(&tags(&[("barrier", "bollard"), ("bollard", "rising")])).unwrap();
+        assert_eq!(bollard.word, "BOLLARD RISING");
+        let plain = point(&tags(&[("amenity", "parking"), ("park_ride", "no")])).unwrap();
+        assert_eq!(plain.word, "P");
+        let ride = point(&tags(&[("amenity", "parking"), ("park_ride", "yes")])).unwrap();
+        assert_eq!(ride.word, "P P+R");
+        // every row of the table reads
+        let table = read(VALUES).unwrap();
+        assert!(table.iter().filter(|e| e.layer == Layer::Plate).count() > 100);
     }
 }

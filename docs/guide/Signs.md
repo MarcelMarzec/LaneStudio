@@ -52,6 +52,22 @@ Drawn upright where they stand: street lamps ([`highway=street_lamp`](https://wi
 ([`highway=bus_stop`](https://wiki.openstreetmap.org/wiki/Tag:highway=bus_stop)) and their shelter (`shelter=yes`), traffic mirrors ([`highway=traffic_mirror`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_mirror)) and milestones
 ([`highway=milestone`](https://wiki.openstreetmap.org/wiki/Tag:highway=milestone), with [`distance`](https://wiki.openstreetmap.org/wiki/Key:distance) or [`inscription`](https://wiki.openstreetmap.org/wiki/Key:inscription)).
 
+The new engine draws points in the street from zoom 18 where they are mapped, even on a road's way, as a plate or disc
+with a word, from the table in `engine/data/values.yaml`:
+
+| Group | Points |
+| --- | --- |
+| Emergency | [`emergency=*`](https://wiki.openstreetmap.org/wiki/Key:emergency): fire hydrants (red H), defibrillators, access and assembly points, alarm boxes, life rings, sirens, suction points |
+| Amenities | benches, bins, post and letter boxes, phones, ATMs, fuel, charging stations, drinking water, fountains, clocks, shelters, taxi ranks, vending machines, recycling, grit bins, loading docks, ticket validators |
+| Bicycles and parking | bicycle and scooter parking and hire, repair and wash stations, motorcycle parking, parking entrances; with [`bicycle_parking=*`](https://wiki.openstreetmap.org/wiki/Key:bicycle_parking), `bicycle_rental=*`, `parking=*`, [`park_ride`](https://wiki.openstreetmap.org/wiki/Key:park_ride) and `kiss_ride` added to the word |
+| Barriers | [`barrier=bollard`](https://wiki.openstreetmap.org/wiki/Tag:barrier=bollard) (with its [`bollard=*`](https://wiki.openstreetmap.org/wiki/Key:bollard)), bus traps, planters, jumps; `cycle_barrier=*` added |
+| Poles and cabinets | `man_made` street cabinets, CCTV, flagpoles, masts, manholes, utility poles; `power` poles, transformers, switches, portals, terminals, insulators |
+| Trees and more | trees and shrubs (green discs), picnic tables, artwork, information boards, `historic` milestones, boundary stones, memorials, wayside crosses and shrines |
+| Advertising | every [`advertising=*`](https://wiki.openstreetmap.org/wiki/Key:advertising) value, with `animated` and `luminous=yes` |
+| Public transport and rail | entrances, stop positions and poles, platform section signs; railway signal boxes (with `railway:signal_box`), points (`railway:switch`, `railway:turnout_side`), milestones (with `railway:position`), crossing boxes, phones, vents, water cranes and towers, borders, owner changes |
+
+A new point is a row in the table, with no code.
+
 ## Road numbers
 
 Road numbers in shields (UK colours: motorways blue, primary routes green, other A and B roads white) and motorway
