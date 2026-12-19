@@ -257,6 +257,7 @@ pub fn is_street_feature(tags: &Tags) -> bool {
         || tag(tags, "highway").is_some_and(|h| PATH_WIDTHS.iter().any(|(k, _)| *k == h))
         || area_kind(tags).is_some()
         || crate::features::is_feature(tags)
+        || values::line(tags).is_some()
 }
 
 /// What a mapped road area is (wiki: Key:area:highway, a closed way beside the routable line): the road's
@@ -472,6 +473,38 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             colour: line.colour,
             arrows: vec![],
             words: vec![],
+            detail_only: true,
+            band: 0.0,
+            under: false,
+        });
+    }
+    // a wall, fence, hedge or other line feature from the table of values (step 5i)
+    if let Some(l) = values::line(tags)
+        && points.len() >= 2
+    {
+        let [width, mark, gap] = l.dash;
+        let stroke = Stroke {
+            offset: 0.0,
+            dash: Dash { width, mark, gap },
+            colour: l.colour,
+        };
+        return Some(Marking {
+            points,
+            area: false,
+            lines: vec![(stroke, Pattern::Line)],
+            fill: Fill::None,
+            hatch: (0.0, 0.0, 0.0),
+            colour: l.colour,
+            arrows: vec![],
+            words: l
+                .words
+                .map(|text| Label {
+                    text,
+                    background: [50, 54, 62, 225],
+                    colour: [255, 255, 255, 255],
+                })
+                .into_iter()
+                .collect(),
             detail_only: true,
             band: 0.0,
             under: false,

@@ -91,6 +91,13 @@ amenity:
   water_point: "plate | WATER | #2f6fb5 | documented"
 barrier:
   bollard: "plate | BOLLARD | #b85c00 | documented"
+  gate: "plate | GATE | #b85c00 | documented"
+  lift_gate: "plate | BARRIER ARM | #b85c00 | documented"
+  swing_gate: "plate | SWING GATE | #b85c00 | documented"
+  kissing_gate: "plate | KISSING GATE | #b85c00 | documented"
+  stile: "plate | STILE | #b85c00 | documented"
+  cycle_barrier: "plate | CYCLE BARRIER | #b85c00 | documented"
+  tank_trap: "plate | TANK TRAP | #b85c00 | documented"
   bus_trap: "plate | BUS TRAP | #b85c00 | documented"
   horse_jump: "plate | JUMP | #b85c00 | documented"
   planter: "plate | PLANTER | #3d8a3d | documented"
@@ -233,4 +240,60 @@ railway:switch:electric:
 railway:switch:lock:
   "*": "detail | LOCK * |  | documented"
 buffer_stop:
+  "*": "detail | * |  | documented"
+
+# Lines (step 5i): a way with one of these tags is drawn as a stroke, `line:<width>[:<mark>:<gap>]` in metres, in the
+# row's colour, from zoom 18. A later row that also matches gives its look (`wall=brick` on a wall); words are drawn at
+# the way's middle from zoom 19 only when such a row or a detail row adds to the first row's word.
+barrier:
+  wall: "line:0.4 | WALL | #9a8f80 | documented"
+  retaining_wall: "line:0.4 | RETAINING WALL | #8f8778 | documented"
+  city_wall: "line:1.5 | CITY WALL | #8a7a60 | documented"
+  fenced_wall: "line:0.4 | FENCED WALL | #8f8a82 | documented"
+  fence: "line:0.1 | FENCE | #8a8f98 | documented"
+  hedge: "line:0.9 | HEDGE | #4f8a3c | documented"
+  guard_rail: "line:0.15 | GUARD RAIL | #c0c4ca | documented"
+  jersey_barrier: "line:0.6 | JERSEY BARRIER | #c8c8c0 | documented"
+  cable_barrier: "line:0.1:1:1 | CABLE BARRIER | #b0b4ba | documented"
+  handrail: "line:0.08 | HANDRAIL | #9098a0 | documented"
+  avalanche_protection: "line:0.4:1:0.5 | AVALANCHE PROTECTION | #8a8f98 | documented"
+  floating_boom: "line:0.5:2:1 | BOOM | #e0a020 | documented"
+  vehicle_arresting: "line:2 | ARRESTER BED | #b85c00 | documented"
+natural:
+  tree_row: "line:2.5:2:3 | TREE ROW | #3d8a3d | documented"
+man_made:
+  snow_fence: "line:0.1:1:0.5 | SNOW FENCE | #8a8f98 | documented"
+  embankment: "line:0.8 | EMBANKMENT | #a89a7a | documented"
+wall:
+  brick: "line:0.3 | BRICK | #a0522d | documented"
+  concrete: "line:0.3 | CONCRETE | #b8b8b0 | documented"
+  concrete_block: "line:0.3 | CONCRETE BLOCK | #b8b8b0 | documented"
+  dry_stone: "line:0.5 | DRY STONE | #9c9488 | documented"
+  stone: "line:0.5 | STONE | #9c9488 | documented"
+  stone_wall: "line:0.5 | STONE | #9c9488 | documented"
+  castle_wall: "line:1.5 | CASTLE WALL | #8a7a60 | documented"
+  flood_wall: "line:0.5 | FLOOD WALL | #7a8c9c | documented"
+  seawall: "line:1 | SEA WALL | #7a8c9c | documented"
+  training_wall: "line:1 | TRAINING WALL | #7a8c9c | documented"
+  noise_barrier: "line:0.3 | NOISE BARRIER | #7a8a7a | documented"
+  gabion: "line:0.8 | GABION | #9c9488 | documented"
+  pise: "line:0.5 | RAMMED EARTH | #b0946a | documented"
+  tire_barrier: "line:0.8 | TYRES | #3a3a3a | documented"
+fence_type:
+  "*": "detail | * |  | documented"
+hedge:
+  "*": "detail | * |  | documented"
+railing:
+  "*": "detail | * |  | documented"
+gate:type:
+  "*": "detail | * |  | documented"
+lift_gate:type:
+  "*": "detail | * |  | documented"
+swing_gate:type:
+  "*": "detail | * |  | documented"
+cycle_barrier:installation:
+  "*": "detail | * |  | documented"
+stile:
+  "*": "detail | * |  | documented"
+tank_trap:
   "*": "detail | * |  | documented"

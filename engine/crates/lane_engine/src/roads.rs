@@ -30,6 +30,23 @@ const REACH_MARGIN_M: f64 = 0.5;
 /// How far a traced road area may stray from the drawing
 const OUTLINE_TOLERANCE_M: f64 = 0.1;
 
+/// The point halfway along a line
+fn middle(points: &[Point]) -> Point {
+    let lengths: Vec<f64> = points
+        .windows(2)
+        .map(|w| ((w[1][0] - w[0][0]).powi(2) + (w[1][1] - w[0][1]).powi(2)).sqrt())
+        .collect();
+    let mut left = lengths.iter().sum::<f64>() / 2.0;
+    for (w, l) in points.windows(2).zip(&lengths) {
+        if left <= *l && *l > 0.0 {
+            let t = left / l;
+            return [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
+        }
+        left -= l;
+    }
+    points.first().copied().unwrap_or([0.0, 0.0])
+}
+
 /// A road's shape
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoadShape {
@@ -536,6 +553,27 @@ fn shape(
     let mut signs = Vec::new();
     let marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes, &mut signs);
     crossings::limit_signs(store, &points, &sections, &lanes, &mut signs);
+    // a bridge's name and kind on a board at the middle of its section (step 5i)
+    for section in &sections {
+        let Some(words) = store
+            .way(section.way)
+            .and_then(|w| crate::structures::bridge_words(&w.tags))
+        else {
+            continue;
+        };
+        let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
+        signs.push((
+            at,
+            crate::signs::Sign {
+                face: crate::signs::Face::Plate,
+                label: crate::labels::Label {
+                    text: words,
+                    background: [70, 74, 82, 235],
+                    colour: [255, 255, 255, 255],
+                },
+            },
+        ));
+    }
     let roadside = sections
         .iter()
         .map(|section| {

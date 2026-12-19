@@ -25,6 +25,8 @@ pub enum Layer {
     Disc,
     /// a word added to the plate of the point it describes
     Detail,
+    /// a line feature (a wall, a fence, a hedge): a stroke at the row's width, solid or dashed
+    Line,
 }
 
 /// A row of the table
@@ -36,6 +38,8 @@ pub struct Entry {
     pub word: String,
     pub colour: Option<[u8; 4]>,
     pub status: String,
+    /// a line row's width, mark and gap in metres (`line:<width>[:<mark>:<gap>]`; no gap is solid)
+    pub dash: [f64; 3],
 }
 
 /// `#rrggbb`, opaque
@@ -70,9 +74,21 @@ pub fn read(text: &str) -> Result<Vec<Entry>, String> {
         let [layer, word, c, status] = parts[..] else {
             return Err(format!("line {}: a row has four parts", n + 1));
         };
+        let mut params = layer.split(':');
+        let layer = params.next().unwrap_or("");
+        let numbers: Vec<f64> = params.filter_map(|p| p.parse().ok()).collect();
+        let dash = match numbers[..] {
+            [w] => [w, 0.0, 0.0],
+            [w, m, g] => [w, m, g],
+            _ => [0.0; 3],
+        };
+        if layer == "line" && dash[0] <= 0.0 {
+            return Err(format!("line {}: a line row is `line:<width>[:<mark>:<gap>]`", n + 1));
+        }
         out.push(Entry {
             key: key.clone(),
             value: value.trim().trim_matches('"').to_owned(),
+            dash,
             layer: match layer {
                 "fill" => Layer::Fill,
                 "symbol" => Layer::Symbol,
@@ -80,6 +96,7 @@ pub fn read(text: &str) -> Result<Vec<Entry>, String> {
                 "plate" => Layer::Plate,
                 "disc" => Layer::Disc,
                 "detail" => Layer::Detail,
+                "line" => Layer::Line,
                 _ => return Err(format!("line {}: no layer `{layer}`", n + 1)),
             },
             word: word.to_owned(),
@@ -127,6 +144,83 @@ fn point_keys() -> &'static [String] {
     })
 }
 
+/// The words the table's detail rows add for a node's or way's tags: a "*" row's word with the value in place of its
+/// * (left out for `yes`; `no` adds nothing)
+fn details(tags: &Tags) -> Vec<String> {
+    let mut out = Vec::new();
+    for e in table().iter().filter(|e| e.layer == Layer::Detail) {
+        let Some(v) = tag(tags, &e.key) else { continue };
+        let detail = if e.value == "*" {
+            if v == "no" {
+                continue;
+            }
+            let v = if v == "yes" {
+                String::new()
+            } else {
+                v.replace('_', " ").to_uppercase()
+            };
+            e.word.replace('*', &v).trim().to_owned()
+        } else if e.value == v {
+            e.word.clone()
+        } else {
+            continue;
+        };
+        if !detail.is_empty() {
+            out.push(detail);
+        }
+    }
+    out
+}
+
+/// A line feature (step 5i): its stroke's width, mark and gap, its colour, and its words when its details add any
+#[derive(Clone, Debug, PartialEq)]
+pub struct Line {
+    pub dash: [f64; 3],
+    pub colour: [u8; 4],
+    pub words: Option<String>,
+}
+
+fn line_keys() -> &'static [String] {
+    static KEYS: OnceLock<Vec<String>> = OnceLock::new();
+    KEYS.get_or_init(|| {
+        let mut keys: Vec<String> = Vec::new();
+        for e in table().iter().filter(|e| e.layer == Layer::Line) {
+            if !keys.contains(&e.key) {
+                keys.push(e.key.clone());
+            }
+        }
+        keys
+    })
+}
+
+/// The line a way is, from the table's line rows: the first that matches, with a later matching row's look in its
+/// place (`wall=brick` on `barrier=wall`); words only when a detail row adds to the row's word
+pub fn line(tags: &Tags) -> Option<Line> {
+    let keys = line_keys();
+    if !tags.iter().any(|(k, _)| keys.contains(k)) {
+        return None;
+    }
+    let mut rows = table()
+        .iter()
+        .filter(|e| e.layer == Layer::Line && tag(tags, &e.key) == Some(e.value.as_str()));
+    let first = rows.next()?;
+    let mut look = first;
+    let mut words = vec![first.word.clone()];
+    for e in rows {
+        look = e;
+        words.push(e.word.clone());
+    }
+    let extra = details(tags);
+    let more = words.len() > 1 || !extra.is_empty();
+    words.extend(extra);
+    let text: String = words.join(" ").chars().take(POINT_CHARS).collect();
+    Some(Line {
+        dash: look.dash,
+        colour: look.colour.or(first.colour).unwrap_or([138, 143, 152, 255]),
+        words: more.then_some(text),
+    })
+}
+
 /// a point's longest words
 const POINT_CHARS: usize = 28;
 
@@ -141,27 +235,9 @@ pub fn point(tags: &Tags) -> Option<Point> {
         .find(|e| matches!(e.layer, Layer::Plate | Layer::Disc) && tag(tags, &e.key) == Some(e.value.as_str()))?;
     let mut word = row.word.clone();
     if row.layer == Layer::Plate {
-        for e in table().iter().filter(|e| e.layer == Layer::Detail) {
-            let Some(v) = tag(tags, &e.key) else { continue };
-            let detail = if e.value == "*" {
-                if v == "no" {
-                    continue;
-                }
-                let v = if v == "yes" {
-                    String::new()
-                } else {
-                    v.replace('_', " ").to_uppercase()
-                };
-                e.word.replace('*', &v).trim().to_owned()
-            } else if e.value == v {
-                e.word.clone()
-            } else {
-                continue;
-            };
-            if !detail.is_empty() {
-                word.push(' ');
-                word.push_str(&detail);
-            }
+        for detail in details(tags) {
+            word.push(' ');
+            word.push_str(&detail);
         }
     }
     let word: String = word.chars().take(POINT_CHARS).collect();
@@ -205,7 +281,7 @@ pub fn parking_space(tags: &Tags) -> Space {
                         band = Some((e.word.clone(), e.colour.unwrap_or([240, 140, 30, 255])));
                     }
                 }
-                Layer::Plate | Layer::Disc | Layer::Detail => {}
+                Layer::Plate | Layer::Disc | Layer::Detail | Layer::Line => {}
             },
             None => unknown.push(v.to_owned()),
         }
@@ -284,6 +360,13 @@ mod tests {
         assert_eq!(plain.word, "P");
         let ride = point(&tags(&[("amenity", "parking"), ("park_ride", "yes")])).unwrap();
         assert_eq!(ride.word, "P P+R");
+        // a line: a wall at its width, its kind as words
+        let wall = line(&tags(&[("barrier", "wall"), ("wall", "dry_stone")])).unwrap();
+        assert_eq!(wall.words.as_deref(), Some("WALL DRY STONE"));
+        assert!(wall.dash[0] > 0.0);
+        assert_eq!(line(&tags(&[("barrier", "hedge")])).unwrap().words, None);
+        assert_eq!(line(&tags(&[("barrier", "bollard")])), None);
+        assert!(read("barrier:\n  wall: \"line | x |  | documented\"\n").is_err());
         // every row of the table reads
         let table = read(VALUES).unwrap();
         assert!(table.iter().filter(|e| e.layer == Layer::Plate).count() > 100);

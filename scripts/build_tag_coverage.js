@@ -446,8 +446,10 @@ const onlyValues = {
         'lock_gate', 'waterfall', 'rapids', 'sluice_gate', 'floodgate', 'security_lock', 'check_dam', 'debris_screen', 'dock', 'riverbank']
 };
 // keys every value of which is drawn: any water=* is water (geometry/water.ts); anything in a tunnel is drawn faded; any
-// traffic_sign=* is a sign face, its own sign or a plate with its code (engine signs.rs); a track's radio is written on it
-const everyValue = new Set(['water', 'tunnel', 'traffic_sign', 'railway:radio']);
+// traffic_sign=* is a sign face, its own sign or a plate with its code (engine signs.rs); a track's radio is written on it;
+// any bridge has parapets, and its structure, movement and supports are written on its board (engine structures.rs)
+const everyValue = new Set(['water', 'tunnel', 'traffic_sign', 'railway:radio', 'bridge', 'bridge:structure', 'bridge:movable',
+    'bridge:support']);
 // key prefixes every key and value of which is read and drawn: a railway signal's plate shows each `railway:signal:*` key's
 // code and its sub keys' values (engine signs.rs `signal_words`)
 const everyPrefix = ['railway:signal:'];

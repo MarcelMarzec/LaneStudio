@@ -1,7 +1,7 @@
 # Tags: Natural
 
 The wiki's keys and tags in its group "natural", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-203 keys and tags: 7 rendered, 1 could be, 195 cannot be.
+203 keys and tags: 8 rendered, 0 could be, 195 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ The wiki's keys and tags in its group "natural", and whether Lane Studio draws t
 | [`natural=termite_mound`](https://wiki.openstreetmap.org/wiki/Tag:natural=termite_mound) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=tree`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`natural=tree_group`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_group) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=tree_row`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_row) | approved | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`natural=tree_row`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_row) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`natural=tree_stump`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_stump) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=tree/List_of_Genus,_Leaf_cycle,_Leaf_type`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree/List_of_Genus,_Leaf_cycle,_Leaf_type) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=tree/List_of_Species`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree/List_of_Species) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |

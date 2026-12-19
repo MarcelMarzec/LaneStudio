@@ -40,7 +40,11 @@ fn sides(value: Option<&str>) -> Option<(bool, bool)> {
 pub fn structures(tags: &Tags) -> Vec<Structure> {
     let set = |key: &str| tag(tags, key).is_some_and(|v| v != "no");
     let mut out = Vec::new();
-    if set("bridge") {
+    // any kind of bridge has parapets (`aqueduct`, `boardwalk`, `cantilever`, `movable`, `trestle`, `viaduct`…); a
+    // low-water crossing is a road the water runs over at times, drawn as a ford
+    if tag(tags, "bridge") == Some("low_water_crossing") {
+        out.push(Structure::Ford);
+    } else if set("bridge") {
         out.push(Structure::Bridge);
     }
     if set("tunnel") {
@@ -54,10 +58,43 @@ pub fn structures(tags: &Tags) -> Vec<Structure> {
     if let Some((left, right)) = sides(tag(tags, "embankment")) {
         out.push(Structure::Embankment { left, right });
     }
-    if set("ford") {
+    if set("ford") && !out.contains(&Structure::Ford) {
         out.push(Structure::Ford);
     }
     out
+}
+
+/// a bridge's words longest
+const BRIDGE_CHARS: usize = 60;
+
+/// A bridge's words (step 5i, wiki: Key:bridge, Key:bridge:name, Key:bridge:structure, Key:bridge:movable,
+/// Key:bridge:support): its name (`bridge:name`, else its short, official, local, other or old name), its kind when
+/// not plain (`bridge=aqueduct|boardwalk|cantilever|log_bridge|movable|trestle|viaduct`), its structure, how it moves
+/// and what it stands on; `None` for a bridge whose tags say no more
+pub fn bridge_words(tags: &Tags) -> Option<String> {
+    let bridge = tag(tags, "bridge").filter(|b| *b != "no")?;
+    let mut words: Vec<String> = Vec::new();
+    let name = tag(tags, "bridge:name")
+        .or_else(|| tag(tags, "bridge:short_name"))
+        .or_else(|| tag(tags, "bridge:official_name"))
+        .or_else(|| tag(tags, "bridge:loc_name"))
+        .or_else(|| tag(tags, "bridge:alt_name"))
+        .or_else(|| tag(tags, "bridge:old_name"));
+    if let Some(n) = name {
+        words.push(n.to_owned());
+    }
+    if bridge != "yes" && bridge != "low_water_crossing" {
+        words.push(bridge.replace('_', " "));
+    }
+    for key in ["bridge:structure", "bridge:movable", "bridge:support"] {
+        if let Some(v) = tag(tags, key).filter(|v| *v != "no" && *v != "yes") {
+            words.push(v.replace(['_', '-'], " "));
+        }
+    }
+    if tag(tags, "bridge:movable") == Some("yes") {
+        words.push("movable".to_owned());
+    }
+    (!words.is_empty()).then(|| words.join(" · ").chars().take(BRIDGE_CHARS).collect())
 }
 
 impl Structure {
@@ -112,5 +149,22 @@ mod tests {
         );
         assert_eq!(structures(&tags(&[("ford", "yes")])), [Structure::Ford]);
         assert!(structures(&tags(&[("bridge", "no"), ("cutting", "no")])).is_empty());
+        // any kind of bridge, and a low-water crossing as a ford
+        assert_eq!(structures(&tags(&[("bridge", "trestle")])), [Structure::Bridge]);
+        assert_eq!(
+            structures(&tags(&[("bridge", "low_water_crossing")])),
+            [Structure::Ford]
+        );
+        assert_eq!(bridge_words(&tags(&[("bridge", "yes")])), None);
+        assert_eq!(
+            bridge_words(&tags(&[
+                ("bridge", "movable"),
+                ("bridge:name", "Tower Bridge"),
+                ("bridge:movable", "bascule"),
+                ("bridge:structure", "simple-suspension"),
+            ]))
+            .as_deref(),
+            Some("Tower Bridge · movable · simple suspension · bascule")
+        );
     }
 }

@@ -1,7 +1,7 @@
 # Tags: Buildings
 
 The wiki's keys and tags in its group "buildings", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-307 keys and tags: 2 rendered, 0 could be, 305 cannot be.
+307 keys and tags: 4 rendered, 0 could be, 303 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -310,5 +310,5 @@ The wiki's keys and tags in its group "buildings", and whether Lane Studio draws
 | [`tower:type=church`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=church) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`tower:type=launch_tower`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=launch_tower) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`tower:type=water_tower`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=water_tower) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wall=no`](https://wiki.openstreetmap.org/wiki/Tag:wall=no) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wall=yes`](https://wiki.openstreetmap.org/wiki/Tag:wall=yes) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`wall=no`](https://wiki.openstreetmap.org/wiki/Tag:wall=no) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`wall=yes`](https://wiki.openstreetmap.org/wiki/Tag:wall=yes) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |

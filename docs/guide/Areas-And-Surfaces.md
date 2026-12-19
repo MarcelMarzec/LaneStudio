@@ -63,10 +63,25 @@ largest outer ring).
 
 | Tag | Drawn |
 | --- | --- |
-| [`bridge=*`](https://wiki.openstreetmap.org/wiki/Key:bridge) | Parapets along the outer edges |
+| [`bridge=*`](https://wiki.openstreetmap.org/wiki/Key:bridge) | Parapets along the outer edges, any kind of bridge (`viaduct`, `trestle`, `movable`, `boardwalk`…); `bridge=low_water_crossing` as a ford. The new engine puts a board at its middle with [`bridge:name`](https://wiki.openstreetmap.org/wiki/Key:bridge:name) (or its other names), its kind, [`bridge:structure`](https://wiki.openstreetmap.org/wiki/Key:bridge:structure), [`bridge:movable`](https://wiki.openstreetmap.org/wiki/Key:bridge:movable) and [`bridge:support`](https://wiki.openstreetmap.org/wiki/Key:bridge:support) |
 | [`tunnel=*`](https://wiki.openstreetmap.org/wiki/Key:tunnel), [`covered=yes`](https://wiki.openstreetmap.org/wiki/Tag:covered=yes) | Faded, with dashed walls |
 | [`cutting=*`](https://wiki.openstreetmap.org/wiki/Key:cutting), [`embankment=*`](https://wiki.openstreetmap.org/wiki/Key:embankment) (`yes`, `both`, `left`, `right`) | Slopes on that side (iD's triangles are hidden) |
 | [`ford=*`](https://wiki.openstreetmap.org/wiki/Key:ford) | Water |
+
+## Walls, fences and hedges
+
+The new engine draws these lines from zoom 18 at their width, from the table in `engine/data/values.yaml`:
+
+| Tag | Drawn |
+| --- | --- |
+| [`barrier=wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=wall), `retaining_wall`, `city_wall`, `fenced_wall` | A stone-grey line; [`wall=*`](https://wiki.openstreetmap.org/wiki/Key:wall) gives its colour and width (brick, stone, dry stone, concrete, flood wall, sea wall, noise barrier, gabion…) and its name at the middle from zoom 19 |
+| [`barrier=fence`](https://wiki.openstreetmap.org/wiki/Tag:barrier=fence), `guard_rail`, `cable_barrier`, `handrail`, `jersey_barrier` | A thin grey line (cable barriers dashed); [`fence_type=*`](https://wiki.openstreetmap.org/wiki/Key:fence_type) and `railing=*` written at the middle |
+| [`barrier=hedge`](https://wiki.openstreetmap.org/wiki/Tag:barrier=hedge), [`natural=tree_row`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_row) | A green band; a tree row in blocks; `hedge=*` written at the middle |
+| `barrier=avalanche_protection`, `floating_boom`, `vehicle_arresting`; `man_made=snow_fence`, `embankment` | Their own lines |
+
+Gates, stiles, barrier arms, cycle barriers and tank traps are plates where they stand, with `gate:type`,
+`lift_gate:type`, `swing_gate:type`, `stile`, `cycle_barrier:installation` and `tank_trap` (see
+[Signs](Signs.md#street-furniture)).
 
 ## Building work
 

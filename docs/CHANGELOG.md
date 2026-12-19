@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r4
+##### 2026-Dec-19
+
+#### Roads and signs
+* The new engine draws walls, fences, hedges, guard rails, tree rows and other barrier lines at their width, a wall in
+  its material's colour (`wall=brick`, `dry_stone`, `flood_wall`…)
+* Gates, stiles, barrier arms, cycle barriers and tank traps are drawn where they stand, with their type
+* Every kind of bridge has parapets, and a bridge's name, structure and how it moves are on a board at its middle;
+  a low-water crossing is drawn as a ford
+
+#### Behind the scenes
+* Tag coverage: 1,187 keys and tags drawn, 343 could be
+
 # 26.12.19r3
 ##### 2026-Dec-19
 

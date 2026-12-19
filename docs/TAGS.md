@@ -1,6 +1,6 @@
 # Tag coverage
 
-Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10068 in all, 1111 rendered, 417 could be, 8540 cannot be. One page per wiki group.
+Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10068 in all, 1187 rendered, 343 could be, 8538 cannot be. One page per wiki group.
 
 | Lane Studio | Means |
 | --- | --- |
@@ -19,11 +19,11 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Amenities](tags/Tags-Amenities.md) | 245 | 21 | 4 | 220 |
 | [Animals](tags/Tags-Animals.md) | 21 | 0 | 0 | 21 |
 | [Annotations](tags/Tags-Annotations.md) | 297 | 6 | 1 | 290 |
-| [Barriers](tags/Tags-Barriers.md) | 100 | 66 | 34 | 0 |
+| [Barriers](tags/Tags-Barriers.md) | 100 | 99 | 1 | 0 |
 | [Bicycles](tags/Tags-Bicycles.md) | 54 | 20 | 29 | 5 |
 | [Boundaries](tags/Tags-Boundaries.md) | 83 | 0 | 0 | 83 |
-| [Bridges](tags/Tags-Bridges.md) | 43 | 4 | 38 | 1 |
-| [Buildings](tags/Tags-Buildings.md) | 307 | 2 | 0 | 305 |
+| [Bridges](tags/Tags-Bridges.md) | 43 | 42 | 0 | 1 |
+| [Buildings](tags/Tags-Buildings.md) | 307 | 4 | 0 | 303 |
 | [Buses](tags/Tags-Buses.md) | 1 | 1 | 0 | 0 |
 | [Changeset](tags/Tags-Changeset.md) | 7 | 0 | 0 | 7 |
 | [Children](tags/Tags-Children.md) | 80 | 0 | 0 | 80 |
@@ -52,7 +52,7 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Landuse](tags/Tags-Landuse.md) | 121 | 3 | 0 | 118 |
 | [Leisure](tags/Tags-Leisure.md) | 135 | 2 | 0 | 133 |
 | [Lifecycle](tags/Tags-Lifecycle.md) | 57 | 7 | 0 | 50 |
-| [Man made](tags/Tags-Man-Made.md) | 358 | 8 | 6 | 344 |
+| [Man made](tags/Tags-Man-Made.md) | 358 | 10 | 4 | 344 |
 | [Marine](tags/Tags-Marine.md) | 14 | 0 | 0 | 14 |
 | [Marine navigation](tags/Tags-Marine-Navigation.md) | 410 | 0 | 0 | 410 |
 | [Maritime](tags/Tags-Maritime.md) | 52 | 0 | 0 | 52 |
@@ -61,7 +61,7 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Motorcycles](tags/Tags-Motorcycles.md) | 1 | 0 | 1 | 0 |
 | [Names](tags/Tags-Names.md) | 517 | 2 | 0 | 515 |
 | [NaPTAN](tags/Tags-NaPTAN.md) | 24 | 0 | 0 | 24 |
-| [Natural](tags/Tags-Natural.md) | 203 | 7 | 1 | 195 |
+| [Natural](tags/Tags-Natural.md) | 203 | 8 | 0 | 195 |
 | [Offices](tags/Tags-Offices.md) | 140 | 0 | 0 | 140 |
 | [Parking](tags/Tags-Parking.md) | 64 | 52 | 5 | 7 |
 | [Pipelines](tags/Tags-Pipelines.md) | 23 | 0 | 0 | 23 |
