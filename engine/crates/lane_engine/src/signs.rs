@@ -174,6 +174,49 @@ pub fn face(tags: &Tags) -> Option<Sign> {
     })
 }
 
+/// A destination sign's face where it stands (step 5h, wiki: Relation:destination_sign): a plate with its
+/// `destination:ref` and destinations, in its `colour:back` and `colour:text` (white with black text untagged)
+pub fn destination_face(tags: &Tags) -> Option<Sign> {
+    let destination = tag(tags, "destination")?;
+    let mut text = String::new();
+    if let Some(r) = tag(tags, "destination:ref") {
+        text.push_str(r);
+        text.push(' ');
+    }
+    text.push_str(&destination.replace(';', " / "));
+    let text: String = text.chars().take(DESTINATION_CHARS).collect();
+    let back = crate::markings::read_colour(tag(tags, "colour:back"), WHITE);
+    let dark = u32::from(back[0]) + u32::from(back[1]) + u32::from(back[2]) < 3 * 140;
+    let colour = match tag(tags, "colour:text") {
+        Some(v) => crate::markings::read_colour(Some(v), WHITE),
+        None if dark => WHITE,
+        None => BLACK,
+    };
+    Some(sign(Face::Plate, &text, back, colour))
+}
+
+/// a destination sign shows this much of its text
+const DESTINATION_CHARS: usize = 32;
+
+/// The destination sign relations' faces by their sign nodes, read from the store
+fn destination_signs(store: &Store) -> HashMap<Id, Sign> {
+    let mut out = HashMap::new();
+    for (_, relation) in store.relations() {
+        if tag(&relation.tags, "type") != Some("destination_sign") {
+            continue;
+        }
+        let Some(face) = destination_face(&relation.tags) else {
+            continue;
+        };
+        for m in &relation.members {
+            if m.kind == crate::store::MemberKind::Node && m.role == "sign" {
+                out.entry(m.id).or_insert_with(|| face.clone());
+            }
+        }
+    }
+    out
+}
+
 /// Every sign node that stands off the roads, filed under its tile (those on a road are drawn with it)
 #[derive(Debug, Default)]
 pub struct SignTiles {
@@ -189,6 +232,11 @@ impl SignTiles {
     /// Reads the nodes a batch changed again; returns the tiles whose signs changed
     pub fn update(&mut self, store: &Store, nodes: &[Id]) -> Vec<TileKey> {
         let mut tiles = vec![];
+        let destinations = if nodes.is_empty() {
+            HashMap::new()
+        } else {
+            destination_signs(store)
+        };
         for id in nodes {
             if let Some((tile, _, _)) = self.signs.remove(id) {
                 tiles.push(tile);
@@ -208,7 +256,9 @@ impl SignTiles {
             {
                 continue;
             }
-            let Some(sign) = face(&node.tags) else { continue };
+            let Some(sign) = face(&node.tags).or_else(|| destinations.get(id).cloned()) else {
+                continue;
+            };
             let tile = tile_of(node.lon, node.lat);
             tiles.push(tile);
             self.signs.insert(*id, (tile, [node.lon, node.lat], sign));
@@ -250,6 +300,46 @@ mod tests {
 
     fn tags(pairs: &[(&str, &str)]) -> Tags {
         pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+    }
+
+    #[test]
+    fn a_destination_sign_is_drawn_at_its_sign_node() {
+        use crate::store::{Member, MemberKind, Node, Relation};
+        let mut store = Store::new();
+        store.set_node(
+            9,
+            Node {
+                lon: 0.0,
+                lat: 51.0,
+                tags: Tags::new(),
+            },
+        );
+        let mut signs = SignTiles::new();
+        let dirty = store.take_dirty_nodes();
+        signs.update(&store, &dirty);
+        assert!(signs.tiles().is_empty());
+        store.set_relation(
+            1,
+            Relation {
+                members: vec![Member {
+                    kind: MemberKind::Node,
+                    id: 9,
+                    role: "sign".into(),
+                }],
+                tags: tags(&[
+                    ("type", "destination_sign"),
+                    ("destination", "Boston;Spilsby"),
+                    ("destination:ref", "A16"),
+                    ("colour:back", "green"),
+                ]),
+            },
+        );
+        let dirty = store.take_dirty_nodes();
+        signs.update(&store, &dirty);
+        let tile = signs.tiles()[0];
+        let (_, sign) = signs.in_tile(tile)[0];
+        assert_eq!(sign.label.text, "A16 Boston / Spilsby");
+        assert_eq!(sign.label.colour, WHITE);
     }
 
     #[test]

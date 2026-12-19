@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19
+##### 2026-Dec-19
+
+#### Roads and signs
+* Issues checks destinations as the wiki writes them: any destination key without :forward or :backward on a two-way road, a key whose parts are out of order (`destination:lanes:ref` → `destination:ref:lanes`, with the fix), and `osmc:symbol` on a way (rework, plan step 5h)
+* It checks destination sign relations: exactly one `to`, an `intersection` or a `from`, no empty roles, members that meet the intersection, and distance, time and ref lists as long as the destinations
+* The new engine draws a destination sign relation's refs and destinations on a plate in its colours at each sign node
+
 # 26.12.18r33
 ##### 2026-Dec-18
 

@@ -10,6 +10,7 @@ import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import * as countryCoder from '@rapideditor/country-coder';
 import { connectivityProblems } from '../geometry/connectivity';
+import { destinationProblems, destinationSignProblems, type SignMember } from '../model/destinations';
 import { limitProblems } from '../model/limits';
 import { laneDriveSide } from '../core/drive_side';
 import { busValue, contraflowSide, hasOldCycleways, upgradeOldCycleways } from '../core/roadside';
@@ -231,9 +232,39 @@ export const validationLaneTags: CreateValidator = () => {
         });
     }
 
+    /** destinations as Key:destination writes them (plan step 5h): directed on a two-way road, parts in the wiki's order */
+    function destinationIssues(way: osmWay): validationIssue[] {
+        const tags = way.tags;
+        return destinationProblems(tags, !!laneOneway(tags)).filter(problem => problem.code !== 'osmc_on_way').map(problem => {
+            const fixed = problem.fixed;
+            const fix = fixed && tags[fixed] === undefined ? () => {
+                const next: Tags = { ...tags, [fixed]: tags[problem.key] };
+                delete next[problem.key];
+                return next;
+            } : undefined;
+            return issue(way, problem.code, { key: problem.key, fixed: fixed ?? '' }, fix, problem.key);
+        });
+    }
+
+    /** a destination_sign relation as Relation:destination_sign describes it (plan step 5h) */
+    function destinationSignIssues(relation: osmRelation, graph: coreGraph): validationIssue[] {
+        const members: SignMember[] = relation.members.map(m => {
+            const member = graph.hasEntity(m.id);
+            const nodes = !member ? [] : member.type === 'node' ? [member.id] : member.type === 'way' ? [...(member as osmWay).nodes] : [];
+            return { role: m.role ?? '', type: m.type as SignMember['type'], nodes };
+        });
+        return destinationSignProblems(relation.tags, members)
+            .map(problem => issue(relation, problem.code, { key: problem.key }, undefined, `${problem.code}:${problem.key}`));
+    }
+
     function laneIssues(entity: OsmEntity, graph: coreGraph | undefined): validationIssue[] {
         if (entity.type === 'relation' && entity.tags.type === 'connectivity' && graph) return connectivityIssues(entity as osmRelation, graph);
-        if (entity.type !== 'way' || !laneRoadHighways.has(entity.tags.highway ?? '')) return [];
+        if (entity.type === 'relation' && entity.tags.type === 'destination_sign' && graph) return destinationSignIssues(entity as osmRelation, graph);
+        // osmc:symbol belongs on route relations, never on a way (wiki: Key:osmc:symbol)
+        const osmc = entity.type === 'way' && entity.tags['osmc:symbol'] !== undefined
+            ? [issue(entity, 'osmc_on_way', { key: 'osmc:symbol' }, undefined, 'osmc')]
+            : [];
+        if (entity.type !== 'way' || !laneRoadHighways.has(entity.tags.highway ?? '')) return osmc;
         const tags = entity.tags;
         const issues: validationIssue[] = [];
         const way = entity as osmWay;
@@ -282,9 +313,7 @@ export const validationLaneTags: CreateValidator = () => {
             issues.push(issue(entity, 'hov_lane', {}));
         }
 
-        if (tags.destination && !laneOneway(tags)) {
-            issues.push(issue(entity, 'destination_twoway', {}));
-        }
+        issues.push(...osmc, ...destinationIssues(way));
 
         // placement values the wiki does not have, lanes the road does not have, and a plain value on a two-way road
         // (wiki: Proposal:Placement)

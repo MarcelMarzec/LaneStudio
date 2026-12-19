@@ -13,7 +13,10 @@ is certain.
 | An unknown turn value | The right value, for clear misspellings |
 | Deprecated `change:lanes` values (`only_left`, `only_right`) | `not_right`, `not_left` |
 | `hov=lane` | — (use `hov:lanes`) |
-| [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination) on a two-way road | — (use `destination:forward\|backward`) |
+| [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination) (or `destination:ref`, `destination:lanes`…) on a two-way road | — (use `:forward\|backward`) |
+| A destination key's parts out of the wiki's order (`destination:lanes:ref`) | Rename it (`destination:ref:lanes`) |
+| [`osmc:symbol`](https://wiki.openstreetmap.org/wiki/Key:osmc:symbol) on a way | — (it belongs on the route relation) |
+| A [destination sign](https://wiki.openstreetmap.org/wiki/Relation:destination_sign) relation without exactly one `to`, with neither `intersection` nor `from`, with an empty role, whose `to` or `from` misses the intersection, or whose `distance`, `time` or `destination:ref` list differs in count from `destination` | — |
 | [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement) with a value the wiki does not have, or a lane the road does not have | — |
 | A plain `placement=left_of\|middle_of\|right_of:*` on a two-way road | The same place as `placement:forward` or `placement:backward` |
 | [`width`](https://wiki.openstreetmap.org/wiki/Key:width) narrower than the lanes' `width:lanes` | — |

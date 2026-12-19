@@ -119,7 +119,7 @@ impl Store {
         self.relations.get(&id)
     }
 
-    /// Adds or replaces a relation; the ways it had or has as members are marked
+    /// Adds or replaces a relation; the ways and nodes it had or has as members are marked
     pub fn set_relation(&mut self, id: Id, relation: Relation) {
         if self.relations.get(&id) == Some(&relation) {
             return;
@@ -144,6 +144,14 @@ impl Store {
                 .map(|m| m.id);
             self.dirty
                 .extend(ways.filter(|w| self.ways.contains_key(w)).collect::<Vec<_>>());
+            // and its nodes (a destination sign's sign nodes are drawn from it)
+            let nodes = relation
+                .members
+                .iter()
+                .filter(|m| m.kind == MemberKind::Node)
+                .map(|m| m.id);
+            self.dirty_nodes
+                .extend(nodes.filter(|n| self.nodes.contains_key(n)).collect::<Vec<_>>());
         }
     }
 
