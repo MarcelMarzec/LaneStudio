@@ -514,8 +514,9 @@ impl Engine {
     }
 
     /// The quickest route between two points (plan step 6a) for `mode` (`car` or `bus`), each point taken to the
-    /// nearest road it may use, at the map's time: as JSON `{ metres, seconds, ways, path }` (`path` the route's
-    /// points as longitude and latitude, from the first arc's start), or `null` where there is none
+    /// nearest road it may use, at the map's time: as JSON `{ metres, seconds, ways, path, lanes }` (`path` the route's
+    /// points as longitude and latitude, from the first arc's start; `lanes` the lanes driven, each `{ way, ref, link }`
+    /// with the link taken into it, step 6b, or `null` where the lane graph doesn't lead all the way), or `null`
     #[wasm_bindgen(js_name = route)]
     pub fn route(&self, from_lon: f64, from_lat: f64, to_lon: f64, to_lat: f64, mode: &str) -> String {
         use lane_engine::json::Json;
@@ -543,26 +544,60 @@ impl Engine {
                 }
             }
         }
+        // lane by lane (step 6b), where the lane graph leads all the way
+        let regions = Regions::solve(&self.store);
+        let junctions = movements::solve(&self.store, &regions, &self.weights);
+        let lane_graph = graph::build(&self.store, &self.roads, &regions, &junctions);
+        let lanes = lane_engine::lane_route::lanes_along(&self.store, &lane_graph, &regions, &g, &r, None).map(|lr| {
+            Json::Arr(
+                lr.lanes
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &l)| {
+                        let lane = &lane_graph.lanes[l];
+                        let link = if i == 0 {
+                            Json::Null
+                        } else {
+                            Json::Str(lr.links[i - 1].as_str().to_owned())
+                        };
+                        Json::obj([
+                            ("way", Some(Json::Num(lane.way as f64))),
+                            (
+                                "ref",
+                                Some(Json::Str(format!(
+                                    "{}:{}",
+                                    lane.lane.direction.as_str(),
+                                    lane.lane.index
+                                ))),
+                            ),
+                            ("link", Some(link)),
+                        ])
+                    })
+                    .collect(),
+            )
+        });
         Json::obj([
             ("metres", Some(Json::Num(r.metres))),
             ("seconds", Some(Json::Num(r.seconds))),
             ("ways", Some(Json::Arr(ways))),
             ("path", Some(Json::Arr(path))),
+            ("lanes", Some(lanes.unwrap_or(Json::Null))),
         ])
         .to_string()
     }
 
-    /// Every turn arrow's route through its junction (yardstick check 16): `[{ node, way, lane, arrow, exit, found,
-    /// refused }]`, `found` the mode a route was found for (`car`, `bus`) or `null`, `refused` the restriction relation
-    /// that refuses it or `null`
+    /// Every turn arrow's route through its junction (yardstick checks 16 and 17): `[{ node, way, lane, arrow, exit,
+    /// found, refused, lanes }]`, `found` the mode a route was found for (`car`, `bus`) or `null`, `refused` the
+    /// restriction relation that refuses it or `null`, `lanes` whether the route can be driven lane by lane
     #[wasm_bindgen(js_name = arrowRoutes)]
     pub fn arrow_routes(&self) -> String {
         use lane_engine::json::Json;
         let regions = Regions::solve(&self.store);
         let junctions = movements::solve(&self.store, &regions, &self.weights);
+        let lane_graph = graph::build(&self.store, &self.roads, &regions, &junctions);
         let num = |n: Id| Json::Num(n as f64);
         Json::Arr(
-            lane_engine::route::arrow_routes(&self.store, &junctions)
+            lane_engine::route::arrow_routes(&self.store, &junctions, Some((&lane_graph, &regions)))
                 .into_iter()
                 .map(|r| {
                     Json::obj([
@@ -573,6 +608,7 @@ impl Engine {
                         ("exit", Some(num(r.exit_way))),
                         ("found", Some(r.found.map_or(Json::Null, |f| Json::Str(f.to_owned())))),
                         ("refused", Some(r.refused.map_or(Json::Null, num))),
+                        ("lanes", Some(r.lanes.map_or(Json::Null, Json::Bool))),
                     ])
                 })
                 .collect(),

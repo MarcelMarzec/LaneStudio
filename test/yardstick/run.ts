@@ -408,19 +408,20 @@ function laneGraphTable(results: Result[]) {
 function routeTable(results: Result[]) {
     const measured = results.filter(r => r.engine?.engine[16]);
     if (!measured.length) return '';
-    const cell = (rs: Result[]) => {
-        const [failed, units] = rs.reduce((s, r) => [s[0] + r.engine!.engine[16][0], s[1] + r.engine!.engine[16][1]], [0, 0]);
+    const cell = (rs: Result[], check: number) => {
+        const [failed, units] = rs.reduce((s, r) => [s[0] + (r.engine!.engine[check]?.[0] ?? 0), s[1] + (r.engine!.engine[check]?.[1] ?? 0)], [0, 0]);
         return units ? `${Math.round(failed / units * 1000) / 10} (${failed} of ${units})` : '–';
     };
     const types = [...new Set(measured.map(r => r.type))].sort();
-    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${cell(rs)} |`;
+    const row = (name: string, rs: Result[]) => `| ${name} | ${rs.length} | ${cell(rs, 16)} | ${cell(rs, 17)} |`;
     return [
         '## Routing (phase 6)', '',
         'Failures per hundred checked: turn arrows near each junction that point to an exit, for which the engine\'s ' +
         'router (engine/crates/lane_engine/src/route.rs) finds no route from the approach to that exit through the ' +
-        'junction, for a car or, where the lanes are a bus\'s, a bus. Turn restrictions apply, via ways included.', '',
-        `| type | Junctions | 16. ${checkNames[16]} |`,
-        '| --- | ---: | ---: |',
+        'junction, for a car or, where the lanes are a bus\'s, a bus. Turn restrictions apply, via ways included. ' +
+        'Then the routes found that the lane graph doesn\'t lead along (engine/crates/lane_engine/src/lane_route.rs).', '',
+        `| type | Junctions | 16. ${checkNames[16]} | 17. ${checkNames[17]} |`,
+        '| --- | ---: | ---: | ---: |',
         ...types.map(type => row(type, measured.filter(r => r.type === type))),
         row('**all**', measured), ''
     ].join('\n');

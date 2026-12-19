@@ -34,7 +34,8 @@ export const checkNames: Record<number, string> = {
     10: 'The same data gives the same drawing, and an edit changes only what it touches',
     14: 'Every arrow has a successor in the lane graph',
     15: 'Every drawn lane can be driven: something leads into it and it leads on',
-    16: 'Every arrow has a route: the router drives from the approach to the exit the arrow points to, through the junction'
+    16: 'Every arrow has a route: the router drives from the approach to the exit the arrow points to, through the junction',
+    17: 'Every arrow\'s route can be driven lane by lane: the lane graph leads along it'
 };
 
 const EXAMPLES = 5;

@@ -73,4 +73,7 @@ With the new engine on (`#engine=lanes`), a junction's lanes lead only into turn
   into such a turn is flagged by the **Lane graph** check.
 - Travel times come from [`maxspeed`](https://wiki.openstreetmap.org/wiki/Key:maxspeed) (a road or zone type such as
   `GB:nsl_single` read as its limit), else a guess by road class shown in the Why pane's Region rules.
+- Its routes keep to lanes: a lane change is made early, never across a solid line
+  ([`change:lanes`](https://wiki.openstreetmap.org/wiki/Key:change)) or in the last metres before a junction, and
+  never into a lane the vehicle may not use (`bus:lanes`, `motor_vehicle:lanes`…).
 - The new engine's own Route tool, from A to B, comes in a later step of the rework.

@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.19r9
+##### 2026-Dec-19
+
+#### Routing tool
+* The new engine's routes go lane by lane (step 6b of the rework): each lane on the route knows what carrying on from it costs, so a lane change is made early, with room to spare, never across a solid line (`change:lanes`) or in the last metres before a junction, and never into a lane the vehicle may not use (`bus:lanes`, `motor_vehicle:lanes`)
+
+#### Behind the scenes
+* Yardstick check 17: every arrow's route can be driven lane by lane (1,419 of 1,427)
+
 # 26.12.19r8
 ##### 2026-Dec-19
 

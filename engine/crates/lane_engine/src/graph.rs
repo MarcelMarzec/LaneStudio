@@ -94,6 +94,8 @@ impl Check {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LaneGraph {
     pub lanes: Vec<LaneId>,
+    /// each lane's piece of its way: the first and last node's places in the way's nodes, in the way's order
+    pub spans: Vec<(usize, usize)>,
     pub index: HashMap<LaneId, usize>,
     pub links: Vec<Link>,
     pub checks: Vec<Check>,
@@ -106,11 +108,12 @@ pub struct LaneGraph {
 }
 
 impl LaneGraph {
-    fn add(&mut self, id: LaneId) -> usize {
+    fn add(&mut self, id: LaneId, end: usize) -> usize {
         if let Some(&i) = self.index.get(&id) {
             return i;
         }
         self.lanes.push(id);
+        self.spans.push((id.start, end));
         self.index.insert(id, self.lanes.len() - 1);
         self.lanes.len() - 1
     }
@@ -245,27 +248,30 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
         // a road from a junction back to it is inside it, as the movements see it: connectors cross its lanes
         let inside = region(first).is_some() && region(first) == region(last);
         let mut at = 0;
-        let mut starts: Vec<usize> = vec![];
+        let mut starts: Vec<(usize, usize)> = vec![];
         for piece in &road.pieces {
             let (low, high) = (piece.from.min(piece.to), piece.from.max(piece.to));
             pieces.insert((piece.way, low, true), low);
             pieces.insert((piece.way, high, false), low);
             if shape.sections.iter().any(|s| s.from == at && s.way == piece.way) {
-                starts.push(low);
+                starts.push((low, high));
             }
             at += high - low;
         }
         let mut ids: Vec<Vec<usize>> = vec![];
-        for (section, &start) in shape.sections.iter().zip(&starts) {
+        for (section, &(start, end)) in shape.sections.iter().zip(&starts) {
             let refs = section.refs();
             let lane_ids: Vec<usize> = refs
                 .iter()
                 .map(|&lane| {
-                    graph.add(LaneId {
-                        way: section.way,
-                        start,
-                        lane,
-                    })
+                    graph.add(
+                        LaneId {
+                            way: section.way,
+                            start,
+                            lane,
+                        },
+                        end,
+                    )
                 })
                 .collect();
             let (from, to) = (

@@ -207,7 +207,13 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   (`no_*`, `only_*`, `no_entry`, `no_exit`; `restriction:<mode>` and `except`; one via node or a chain of via ways,
   followed along them). Travel time is a tagged limit at 0.8 of itself (a `CC:type` from the profile's
   `[maxspeed_type]`) or the profile's `[speed]` guess by class, plus turn, signal and sign costs as OSRM's car profile
-  counts them. `route` gives the page a route between two points; `arrowRoutes` gives yardstick check 16.
+  counts them. `route` gives the page a route between two points; `arrowRoutes` gives yardstick checks 16 and 17.
+- **Lanes along a route** (step 6b, `lane_route.rs`): the road route's lanes in the lane graph (each lane's piece of
+  its way is in `LaneGraph::spans`), less those the mode may not use by `:lanes` access. Working back from the
+  destination, each gets its cost of carrying on: along and through connectors free, a lane that ends a second, and a
+  lane change (only where the graph links neighbours, so never across a solid line) a couple of seconds plus more the
+  shorter the room before the next junction, and none in its last 10 m. The cheapest lanes at each piece are the
+  lanes to use (`LaneRoute::to_use`); `route` hands the page the lanes driven.
 - **Connecting lanes** (step 3e, `connect.rs`): what dropping one lane onto another at a junction writes, worked out
   on the model before anything is written (`connectPlan`, asked through `laneEngineConnectPlan` in `bridge.ts`). The
   lane gains the turn's arrow when the arrows then lead it there (every lane given arrows where none had any, tried on

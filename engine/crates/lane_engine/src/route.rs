@@ -802,11 +802,17 @@ pub struct ArrowRoute {
     pub found: Option<&'static str>,
     /// with no route: the restriction that refuses it, where one does
     pub refused: Option<Id>,
+    /// with a route and a lane graph: whether the route can be driven lane by lane (step 6b)
+    pub lanes: Option<bool>,
 }
 
 /// For every turn arrow at the junctions that points to an exit, on an approach a car or bus may drive, a route from
 /// the approach to that exit, kept to the junction's own nodes and roads: an arrow whose turn can't be driven has none
-pub fn arrow_routes(store: &Store, junctions: &[Junction]) -> Vec<ArrowRoute> {
+pub fn arrow_routes(
+    store: &Store,
+    junctions: &[Junction],
+    lane_graph: Option<(&crate::graph::LaneGraph, &crate::regions::Regions)>,
+) -> Vec<ArrowRoute> {
     let graphs = [Graph::build(store, Mode::CAR), Graph::build(store, Mode::BUS)];
     let mut out = vec![];
     for j in junctions {
@@ -837,6 +843,7 @@ pub fn arrow_routes(store: &Store, junctions: &[Junction]) -> Vec<ArrowRoute> {
                     let mut found = None;
                     let mut refused = None;
                     let mut judged = false;
+                    let mut lanes = None;
                     for (g, name) in graphs.iter().zip(["car", "bus"]) {
                         let (Some(start), Some(end)) = (
                             g.arc(arm.way, arm.path[1], arm.path[0]),
@@ -854,8 +861,11 @@ pub fn arrow_routes(store: &Store, junctions: &[Junction]) -> Vec<ArrowRoute> {
                             within: Some(&within),
                             restrictions: true,
                         };
-                        if g.search(&search).is_some() {
+                        if let Some(route) = g.search(&search) {
                             found = Some(name);
+                            lanes = lane_graph.map(|(lg, regions)| {
+                                crate::lane_route::lanes_along(store, lg, regions, g, &route, None).is_some()
+                            });
                             break;
                         }
                         if refused.is_none() {
@@ -880,6 +890,7 @@ pub fn arrow_routes(store: &Store, junctions: &[Junction]) -> Vec<ArrowRoute> {
                         exit_way: to.way,
                         found,
                         refused: if found.is_some() { None } else { refused },
+                        lanes,
                     });
                 }
             }

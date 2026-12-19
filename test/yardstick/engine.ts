@@ -116,13 +116,16 @@ export interface ArrowRoute {
     exit: number;
     found: 'car' | 'bus' | null;
     refused: number | null;
+    /** with a route: whether it can be driven lane by lane (step 6b) */
+    lanes: boolean | null;
 }
 
 /**
  * The lane graph's tests near the centre: every arrow has a successor (check 14: arrows on lanes arriving at nodes
  * in reach, failed where the arrow points to no road), every drawn lane can be driven (check 15: lanes ending at
  * nodes in reach, failed where a lane leads nowhere or nothing leads into it), and every arrow has a route (check 16:
- * the router's way from the approach to the exit the arrow points to, through the junction alone)
+ * the router's way from the approach to the exit the arrow points to, through the junction alone), and lane by lane
+ * (check 17: the lane graph leads along that route)
  */
 function laneGraphChecks(graph: LaneGraph, drawing: Drawing, radius: number): CheckResult[] {
     const near = (node?: number) => Math.hypot(...(drawing.nodes.get(`n${node}`) ?? [Infinity, 0])) <= radius;
@@ -134,12 +137,15 @@ function laneGraphChecks(graph: LaneGraph, drawing: Drawing, radius: number): Ch
     // check 16: every arrow that points to an exit has a route there through the junction (step 6a)
     const routes = (graph.routes ?? []).filter(r => near(r.node));
     const unrouted = routes.filter(r => !r.found);
+    // check 17: and each route can be driven lane by lane (step 6b)
+    const laneless = routes.filter(r => r.found && r.lanes === false);
     const why = (r: ArrowRoute) =>
         `w${r.way} lane ${r.lane} at n${r.node} (${r.arrow}) to w${r.exit}: ${r.refused ? `refused by r${r.refused}` : 'no route'}`;
     return [
         { check: 14, units: units.reduce((s, u) => s + u[1], 0), failed: arrows.length, marks: [], examples: arrows.slice(0, 5).map(describe) },
         { check: 15, units: units.reduce((s, u) => s + u[2], 0), failed: lanes.length, marks: [], examples: lanes.slice(0, 5).map(describe) },
-        { check: 16, units: routes.length, failed: unrouted.length, marks: [], examples: unrouted.slice(0, 5).map(why) }
+        { check: 16, units: routes.length, failed: unrouted.length, marks: [], examples: unrouted.slice(0, 5).map(why) },
+        { check: 17, units: routes.filter(r => r.found).length, failed: laneless.length, marks: [], examples: laneless.slice(0, 5).map(why) }
     ];
 }
 

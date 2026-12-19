@@ -23,6 +23,7 @@ pub mod graph;
 pub mod json;
 pub mod junctions;
 pub mod labels;
+pub mod lane_route;
 pub mod layout;
 pub mod limits;
 pub mod markings;
