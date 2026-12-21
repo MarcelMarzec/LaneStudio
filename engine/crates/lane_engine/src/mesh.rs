@@ -341,6 +341,25 @@ fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh,
     for (arm, line) in &g.stop_lines {
         let metres: Vec<Point> = line.iter().map(to_m).collect();
         let control = g.controls.get(*arm).copied().unwrap_or(Control::Unknown);
+        // a signal's head a metre past the stop line's kerb end: keeping left its second point, keeping right its first
+        if control == Control::Signals
+            && zoom >= MARKING_DETAIL_ZOOM
+            && let [a, b] = metres[..]
+        {
+            let (end, other) = if g.keep_left { (b, a) } else { (a, b) };
+            let d = sub(end, other);
+            let n = len(d).max(1e-9);
+            let at = [end[0] + d[0] / n, end[1] + d[1] / n];
+            let head = crate::signs::signal_head();
+            mesh.push_label(
+                to_tile(&at),
+                0.0,
+                head.face as u8 as f32,
+                MARKING_DETAIL_ZOOM,
+                SIGN_PRIORITY,
+                &head.label,
+            );
+        }
         let paint = g.profile.and_then(|p| p.paint.as_ref());
         if let Some(paint) =
             paint.filter(|p| p.give_way_teeth && control == Control::GiveWay && zoom >= MARKING_DETAIL_ZOOM)

@@ -78,7 +78,8 @@ With the new engine on (`#engine=lanes`), a junction's lanes lead only into turn
   never into a lane the vehicle may not use (`bus:lanes`, `motor_vehicle:lanes`…).
 - It routes a car, motorcycle, van, lorry (with or without dangerous goods), bus, bicycle or walker. A lorry or van
   keeps within every limit ([`maxheight`](https://wiki.openstreetmap.org/wiki/Key:maxheight), `maxweight`,
-  `maxweightrating`, `maxaxleload`, `maxunladenweight`, `maxwidth`, `maxlength`, each also `:hgv`, `:forward`…),
+  `maxweightrating`, `maxaxleload`, `maxunladenweight`, `maxwidth`, `maxlength`, each also `:hgv`, `:forward`…, and
+  per lane, `maxheight:lanes`, where it fits under the roomiest lane),
   [`hazmat=no`](https://wiki.openstreetmap.org/wiki/Key:hazmat) and barriers it can't pass (a bollard stops a car but
   not a bicycle; `locked=yes` stops all). Where a road has no access tags, the worldwide defaults of
   [OSM tags for routing](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions) apply (no

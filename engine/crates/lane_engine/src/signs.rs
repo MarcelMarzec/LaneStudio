@@ -34,6 +34,13 @@ pub enum Face {
     Triangle = 6,
     /// a triangle pointing down with a white middle: give way
     Down = 7,
+    /// a traffic signal's head: a dark upright box with its red, amber and green lights
+    Signal = 9,
+}
+
+/// A traffic signal's head, standing at the kerb where traffic stops for it
+pub fn signal_head() -> Sign {
+    sign(Face::Signal, "", BLACK, WHITE)
 }
 
 /// A sign's face: its shape, the words on it and its colours

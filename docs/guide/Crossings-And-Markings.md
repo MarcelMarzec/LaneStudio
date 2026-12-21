@@ -117,7 +117,9 @@ From zoom 18 the new engine also paints crossing nodes on the road as today's re
 those are missing; a signal crossing takes the region's `signal_crossing`, studs in Great Britain), the island, tactile
 paving, and in Great Britain the zigzags (8 each side), the give-way line and Belisha beacons of a zebra. Every
 [`traffic_calming`](https://wiki.openstreetmap.org/wiki/Key:traffic_calming) value is drawn across the lanes it
-covers (`direction=*` keeps it to one side). Crossings are drawn square to the road, and signal heads are not drawn yet.
+covers (`direction=*` keeps it to one side). A crossing is drawn at the angle its path (`footway=crossing`) crosses the
+road, up to 60 degrees off square. Signals stand as a dark head with its three lights at the kerb before each crossing
+with signals and at the kerb end of each stop line where a junction has signals.
 
 Legacy values are read but never written: `solid_stop_line`, `dash` (dashed `lane_divider`), `solid_lane_divider`,
 `solid_road_edge`, `solid_crossing_edge`, `gore_chevron` (chevrons), `left|right|through` (arrows), `box_junction`.

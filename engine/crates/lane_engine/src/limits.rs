@@ -27,6 +27,8 @@ pub struct Limit {
     pub vehicle: String,
     pub value: f64,
     pub written: String,
+    /// read from a per-lane key (`maxheight:lanes`): `value` is the roomiest lane's
+    pub lanes: bool,
 }
 
 const KEYS: [(&str, Measure); 7] = [
@@ -52,7 +54,7 @@ pub fn limits(tags: &Tags, forward: bool) -> Vec<Limit> {
         };
         if parts
             .iter()
-            .any(|p| matches!(*p, "conditional" | "lanes" | "signed" | "physical" | "type" | "note"))
+            .any(|p| matches!(*p, "conditional" | "signed" | "physical" | "type" | "note"))
         {
             continue;
         }
@@ -62,26 +64,50 @@ pub fn limits(tags: &Tags, forward: bool) -> Vec<Limit> {
         } else if matches!(parts.last(), Some(&("forward" | "backward"))) {
             continue;
         }
-        let vehicle = parts[1..].join(":");
-        let Some(v) = parse_value(parts[0], value) else {
-            continue;
-        };
-        let Reading::Number { value: number, .. } = v.reading else {
-            continue;
-        };
-        if !number.is_finite() || number <= 0.0 {
+        // per lane (`maxheight:lanes=4.5|5.0`): a vehicle gets through on the roomiest lane, and a lane with no
+        // limit lets it through whatever its size (on a two-way road the plain `:lanes` key counts every lane)
+        let lanes = parts.last() == Some(&"lanes");
+        if lanes {
+            parts.pop();
+        }
+        if parts.contains(&"lanes") {
             continue;
         }
+        let vehicle = parts[1..].join(":");
+        let number = |value: &str| -> Option<f64> {
+            let v = parse_value(parts[0], value)?;
+            let Reading::Number { value: number, .. } = v.reading else {
+                return None;
+            };
+            (number.is_finite() && number > 0.0).then_some(number)
+        };
+        let (number, value) = if lanes {
+            let each: Option<Vec<f64>> = value.split('|').map(|v| number(v.trim())).collect();
+            let Some(roomiest) = each.and_then(|e| e.into_iter().reduce(f64::max)) else {
+                continue;
+            };
+            (roomiest, value)
+        } else {
+            let Some(n) = number(value) else { continue };
+            (n, value)
+        };
         let limit = Limit {
             measure,
             vehicle,
             value: number,
             written: value.trim().to_owned(),
+            lanes,
         };
         match out
             .iter_mut()
             .find(|l| l.measure == measure && l.vehicle == limit.vehicle)
         {
+            // a road's limit and its lanes': the tighter holds
+            Some(slot) if lanes || slot.lanes => {
+                if limit.value < slot.value {
+                    *slot = limit;
+                }
+            }
             // a direction's own value replaces the plain one
             Some(slot) if own => *slot = limit,
             Some(_) => {}
@@ -184,6 +210,7 @@ impl Limit {
             ("vehicle", Some(self.vehicle.clone().into())),
             ("value", Some(Json::Num(self.value))),
             ("written", Some(self.written.clone().into())),
+            ("lanes", self.lanes.then_some(Json::Bool(true))),
         ])
     }
 }
@@ -227,6 +254,30 @@ mod tests {
         assert!((weight.value - 25.4).abs() < 0.1, "{}", weight.value);
         assert!(forward.iter().all(|l| l.measure != Measure::Width));
         assert_eq!(forward.len(), 3);
+    }
+
+    #[test]
+    fn a_lane_limit_lets_a_vehicle_through_on_the_roomiest_lane() {
+        let lorry = Vehicle {
+            kinds: vec!["hgv".to_owned()],
+            height: 4.8,
+            ..Vehicle::default()
+        };
+        let read = |pairs: &[(&str, &str)]| limits(&tags(pairs), true);
+        // a 4.8 m lorry fits under the right-hand lane's 5 m
+        let two = read(&[("maxheight:lanes", "4.5|5.0")]);
+        assert_eq!((two[0].value, two[0].lanes), (5.0, true));
+        assert!(over(&two, &lorry).is_empty());
+        // but not where every lane is lower, nor under the road's own lower limit
+        assert_eq!(over(&read(&[("maxheight:lanes", "4.5|4.6")]), &lorry).len(), 1);
+        assert_eq!(
+            read(&[("maxheight:lanes", "4.5|5.0"), ("maxheight", "4.6")])[0].value,
+            4.6
+        );
+        // a lane with no limit: none for the road
+        assert!(read(&[("maxheight:lanes", "4.5|")]).is_empty());
+        assert_eq!(read(&[("maxheight:lanes:forward", "4.5|4.7")])[0].value, 4.7);
+        assert!(read(&[("maxheight:lanes:backward", "4.5|4.7")]).is_empty());
     }
 
     #[test]

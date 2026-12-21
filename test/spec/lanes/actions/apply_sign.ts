@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import { actionApplySign, bannedTurn, bearingOf, signRoad, signTravel } from '../../../../modules/lanes/actions/apply_sign';
+import { actionApplySign, bannedTurn, bearingOf, signRoad, signSplit, signTravel } from '../../../../modules/lanes/actions/apply_sign';
 import { signRule, signTable, signWrites, type SignRule } from '../../../../modules/lanes/model/sign_rules';
 
 type Glue = typeof import('../../../../engine/pkg/lane_engine.js');
@@ -113,6 +113,35 @@ describe('signs write what the region\'s sign table says', () => {
         expect(writes('US', 'R12-2', '5')).toEqual({ maxaxleload: '5 st' });
         expect(writes('US', 'R12-3', '7000')).toEqual({ 'maxunladenweight:hgv': '7000 lbs' });
         expect(writes('US', 'W12-2', '12\'6"')).toEqual({ maxheight: '12\'6"' });
+    });
+
+    it('splits the road where the sign stands and writes on the part beyond it, from the sign on', () => {
+        const g = graph();
+        const sign = g.entity('n9');
+        const road = signRoad(sign, [g.entity('w1')], g)!;
+        const speed = table.find(rule => rule.code === '670')!;
+        // the whole way, unless asked to split
+        const whole = actionApplySign(sign, road.way, true, speed, '30', g)!.action(g);
+        expect(whole.entity('w1').tags.maxspeed).toBe('30 mph');
+        const after = actionApplySign(sign, road.way, true, speed, '30', g, road)!.action(g);
+        const parts = (after.parentWays(after.entity('n0')) as iD.OsmWay[]).filter(w => w.nodes.includes('n0') && w.id !== 'w2' && w.id !== 'w3' && w.id !== 'w4');
+        expect(parts).toHaveLength(1);
+        const [beyond] = parts;
+        // the part from the sign north to the junction says 30; the part south of the sign is as it was
+        expect(beyond.tags.maxspeed).toBe('30 mph');
+        expect(beyond.nodes).toHaveLength(2);
+        const before = (after.parentWays(after.entity('n1')) as iD.OsmWay[])[0];
+        expect(before.id).not.toBe(beyond.id);
+        expect(before.tags.maxspeed).toBeUndefined();
+        const cut = after.entity(beyond.first()) as iD.OsmNode;
+        expect(cut.loc[1]).toBeCloseTo(51.507 - 60 / 111_320, 6);
+        // a new limit drops the old limit's type
+        const zoned = g.replace(g.entity('w1').update({ tags: { ...base, maxspeed: '20 mph', 'maxspeed:type': 'GB:zone20' } }));
+        const signed = actionApplySign(sign, zoned.entity('w1'), true, speed, '30', zoned)!.action(zoned).entity('w1');
+        expect(signed.tags).toEqual({ ...base, maxspeed: '30 mph' });
+        // a sign by the end of its way doesn't split it
+        const near = { ...road, segment: 0, k: 0.99, at: g.entity('n0').loc };
+        expect(signSplit(near, g)).toBeNull();
     });
 
     it('needs the number on a sign that carries one, and the way it faces for one-way and turn bans', () => {

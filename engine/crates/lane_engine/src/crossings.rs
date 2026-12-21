@@ -46,7 +46,11 @@ const GANTRY: [u8; 4] = [120, 124, 132, 230];
 
 /// The road across one of its nodes: where it is, which way the road runs and its right, the lane edges across it
 /// (left to right looking along the road), each lane's way of travel along the road, and the kerbs
+#[derive(Clone)]
 struct Cross {
+    /// how far along the road a point moves for each metre across it: a crossing drawn at the angle its path
+    /// crosses the road (0 square across)
+    shear: f64,
     at: Point,
     dir: Point,
     normal: Point,
@@ -61,7 +65,10 @@ struct Cross {
 
 impl Cross {
     fn p(&self, along: f64, across: f64) -> Point {
-        add(self.at, add(scale(self.dir, along), scale(self.normal, across)))
+        add(
+            self.at,
+            add(scale(self.dir, along + across * self.shear), scale(self.normal, across)),
+        )
     }
 
     fn left(&self) -> f64 {
@@ -157,6 +164,7 @@ fn cross(section: &Section, lines: &SectionLines, node: Point, keep_left: bool) 
     };
     let kerbs = [kerb(0, edges[0]), kerb(1, edges[edges.len() - 1])];
     Some(Cross {
+        shear: 0.0,
         at,
         dir,
         normal,
@@ -218,7 +226,8 @@ pub fn limit_signs(
         if !limits::has_limits(tags) {
             return vec![];
         }
-        limits::limits(tags, forward)
+        // (a lane's own limit is on its lane's label, not a sign at the roadside)
+        limits::limits(tags, forward).into_iter().filter(|l| !l.lanes).collect()
     };
     for k in 0..sections.len() {
         let section = &sections[k];
@@ -313,6 +322,49 @@ fn crossing_tags(store: &Store, node: Id, own: &Tags) -> Option<Tags> {
         }
     }
     Some(tags)
+}
+
+/// The crossing's shear (see [`Cross::shear`]) from the path that crosses the road at the node (`footway=crossing`
+/// and the like): the way its path runs across, square where it runs within 5 degrees of square, and no more than 60
+/// degrees off square
+fn path_shear(store: &Store, node: Id, c: &Cross) -> f64 {
+    let Some(at) = store.node(node) else { return 0.0 };
+    let path = store.ways_of(node).iter().filter_map(|w| store.way(*w)).find(|w| {
+        ["footway", "cycleway", "path"]
+            .iter()
+            .any(|k| tag(&w.tags, k) == Some("crossing"))
+    });
+    let Some(path) = path else { return 0.0 };
+    let Some(i) = path.nodes.iter().position(|n| *n == node) else {
+        return 0.0;
+    };
+    // the path's direction at the node, from the nodes either side (degrees are near enough metres for a direction
+    // once longitude is scaled)
+    let east = at.lat.to_radians().cos();
+    let to = |id: Option<&Id>| {
+        id.and_then(|n| store.node(*n))
+            .map(|n| [(n.lon - at.lon) * east, n.lat - at.lat])
+    };
+    let (before, after) = (
+        i.checked_sub(1).and_then(|k| to(path.nodes.get(k))),
+        to(path.nodes.get(i + 1)),
+    );
+    let v = match (before, after) {
+        (Some(b), Some(a)) => sub(a, b),
+        (Some(b), None) => scale(b, -1.0),
+        (None, Some(a)) => a,
+        (None, None) => return 0.0,
+    };
+    let (along, across) = (dot(v, c.dir), dot(v, c.normal));
+    if across.abs() < 1e-12 {
+        return 0.0;
+    }
+    let shear = along / across;
+    if shear.abs() < 5f64.to_radians().tan() {
+        0.0
+    } else {
+        shear.clamp(-3f64.sqrt(), 3f64.sqrt())
+    }
 }
 
 /// Whether a crossing has signals
@@ -853,7 +905,21 @@ pub fn road_marks(
         };
         let paint = profile.and_then(|p| p.paint.as_ref());
         if let Some(tags) = &crossed {
-            crossing(&c, tags, paint, &mut out);
+            crossing(
+                &Cross {
+                    shear: path_shear(store, id, &c),
+                    ..c.clone()
+                },
+                tags,
+                paint,
+                &mut out,
+            );
+            // its signals' heads at the kerb before it, for the traffic each way
+            if has_signals(tags) {
+                for along in [true, false] {
+                    signs.push((beside(&c, along, if along { -2.5 } else { 2.5 }), signs::signal_head()));
+                }
+            }
             if let Some(z) = paint.and_then(|p| p.crossing_zigzags) {
                 let mapped = |sign: i64| {
                     let mut k = i as i64 + sign;
@@ -912,6 +978,7 @@ mod tests {
 
     fn two_way() -> Cross {
         Cross {
+            shear: 0.0,
             at: [0.0, 0.0],
             dir: [1.0, 0.0],
             normal: [0.0, -1.0],
@@ -921,6 +988,34 @@ mod tests {
             way_forward: true,
             keep_left: true,
         }
+    }
+
+    #[test]
+    fn a_crossing_is_drawn_at_the_angle_its_path_crosses() {
+        use crate::store::{Node, Way};
+        // a road east along the equator-ish line, and a path through its node 2 at a slant (east by `x` for each
+        // metre north)
+        let shear_for = |x: f64| {
+            let mut store = Store::new();
+            let east = 51f64.to_radians().cos();
+            let node = |lon: f64, lat: f64| Node { lon, lat, tags: vec![] };
+            store.set_node(2, node(0.0, 51.0));
+            store.set_node(10, node(-x * 1e-4 / east, 51.0 - 1e-4));
+            store.set_node(11, node(x * 1e-4 / east, 51.0 + 1e-4));
+            store.set_way(
+                20,
+                Way {
+                    nodes: vec![10, 2, 11],
+                    tags: tags(&[("highway", "footway"), ("footway", "crossing")]),
+                },
+            );
+            path_shear(&store, 2, &two_way())
+        };
+        // (across the road runs south, so a path leaning east as it goes north leans back along the road)
+        assert!((shear_for(1.0) + 1.0).abs() < 1e-6, "{}", shear_for(1.0));
+        assert_eq!(shear_for(0.0), 0.0);
+        assert_eq!(shear_for(0.05), 0.0);
+        assert!((shear_for(-6.0) - 3f64.sqrt()).abs() < 1e-9);
     }
 
     #[test]

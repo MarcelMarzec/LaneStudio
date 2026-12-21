@@ -36,8 +36,9 @@ On the rework branch:
   `IE:RUS-053`, and the United States'
   (`US:R12-1` to `R12-3` in short tons and pounds, `US:W12-2` heights), as [Key:maxweight](https://wiki.openstreetmap.org/wiki/Key:maxweight) gives them.
 - The number comes from the sign (`GB:670[30]`, or the node's own key such as `maxweightrating=3`), the national limit
-  from the road (`dual_carriageway=yes`, `highway=motorway`). It writes on the whole way: split it at the sign first
-  if the rule starts there.
+  from the road (`dual_carriageway=yes`, `highway=motorway`). **Write from the sign on** splits the way where the sign
+  stands (at its node, or a new one) and writes on the part its traffic drives on to; **Write on** the road writes on
+  the whole way. A new speed limit drops the old one's `maxspeed:type` and `source:maxspeed`.
 
 Drawn: UK signs as their pictures beside the road, other codes as a plate with the code; variable message signs on
 their gantry ([`man_made=gantry`](https://wiki.openstreetmap.org/wiki/Tag:man_made=gantry)); an average-speed camera system ([`type=enforcement`](https://wiki.openstreetmap.org/wiki/Tag:type=enforcement)) along the stretch it covers.

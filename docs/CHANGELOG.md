@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r12
+##### 2026-Dec-21
+
+#### Roads and signs
+* A sign's On the road section can write from the sign on: Write from the sign on splits the road where the sign stands and writes on the part its traffic drives on to; a new speed limit drops the old limit's maxspeed:type
+* Traffic signals stand as heads with their three lights at the kerb before signalled crossings and stop lines
+* Crossings are drawn at the angle their footway crosses the road
+
+#### Routing tool
+* A lorry fits under maxheight:lanes (and the other max*:lanes limits) where its roomiest lane allows
+
 # 26.12.21r11
 ##### 2026-Dec-21
 

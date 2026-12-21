@@ -112,6 +112,8 @@ pub struct Geometry {
     pub lane_ends: Vec<LanePoint>,
     /// the region profile its lines are painted by: its first arm's road's
     pub profile: Option<&'static Profile>,
+    /// its traffic keeps left (its first arm's road's), so a signal's head stands at a stop line's left end
+    pub keep_left: bool,
 }
 
 /// A lane's end at a junction's edge ([`Geometry::lane_ends`])
@@ -405,6 +407,10 @@ pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
     Some(Geometry {
         lane_ends,
         profile: junction.arms.first().and_then(|arm| store.profile(arm.way)),
+        keep_left: junction
+            .arms
+            .first()
+            .is_some_and(|arm| store.drive_side(arm.way) == DriveSide::Left),
         mouths,
         surface: surface
             .into_iter()

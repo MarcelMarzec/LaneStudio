@@ -609,7 +609,9 @@ en:
       this: the road
       already: The road already says this.
       write: "Write on {road}"
-      whole: "This writes on the whole way: split it where the sign stands first if the rule starts there."
+      whole: "This writes on the whole way."
+      from: "Write from the sign on"
+      split: "Write from the sign on splits the road where the sign stands and writes on the part its traffic drives on to; the other button writes on the whole way."
     names:
       gb_670: Speed limit
       gb_671: National speed limit
@@ -1628,6 +1630,7 @@ en:
     minspeed: Changed the minimum speed.
     sign: Changed a traffic sign.
     sign_road: Wrote a sign's rules on its road.
+    sign_road_split: Split a road at a sign and wrote the sign's rules from there on.
     street_feature: Changed a street feature.
     roadside: Changed the roadside.
     managed: Changed active traffic management.

@@ -25,11 +25,12 @@ const RADIUS = 8;
 const CUTOFF = 0.25;
 const FONT = `600 ${GLYPH_PX}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
 
-type Shape = 'box' | 'ring' | 'disc' | 'band' | 'bar' | 'triangle' | 'down';
+type Shape = 'box' | 'ring' | 'disc' | 'band' | 'bar' | 'triangle' | 'down' | 'signal';
 
 /**
  * each kind of label: its text size, the room round its words in CSS pixels, and its shape. 0 is a lane's label, 1 a
- * shield; 2 to 8 are sign faces (signs.rs `Face`: 8 a plate), round ones at least `min` pixels across
+ * shield; 2 to 8 are sign faces (signs.rs `Face`: 8 a plate), round ones at least `min` pixels across; 9 a traffic
+ * signal's head
  */
 const KINDS: { size: number; padX: number; padY: number; shape: Shape; min?: number }[] = [
     { size: 11, padX: 3, padY: 2, shape: 'box' },
@@ -40,9 +41,12 @@ const KINDS: { size: number; padX: number; padY: number; shape: Shape; min?: num
     { size: 10, padX: 4, padY: 4, shape: 'bar', min: 24 },
     { size: 9, padX: 6, padY: 6, shape: 'triangle', min: 26 },
     { size: 9, padX: 6, padY: 6, shape: 'down', min: 26 },
-    { size: 10, padX: 3, padY: 2, shape: 'box' }
+    { size: 10, padX: 3, padY: 2, shape: 'box' },
+    { size: 18, padX: 5, padY: 3, shape: 'signal' }
 ];
 const SIGN_WHITE = 0xffffffff;
+/** a signal head's red, amber and green, as a colour's four bytes (red first) read as one number */
+const SIGNAL_LIGHTS = [0xff2e10c8, 0xff00b0f2, 0xff50aa00];
 
 export interface Glyph {
     /** where it is in the atlas, in texels (with its padding) */
@@ -396,6 +400,19 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
         case 'disc': disc(hw, background); break;
         case 'band': disc(hw, background); disc(hw * 0.9, white); bar(hw * 0.86, hw * 0.16, -Math.PI / 4, background); break;
         case 'bar': disc(hw, background); bar(hw * 0.62, hw * 0.16, 0, asFloat(label.colour)); break;
+        case 'signal': {
+            // a dark upright box, its red, amber and green lights top to bottom
+            quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
+            const r = hw * 0.62, step = hh * 0.62;
+            SIGNAL_LIGHTS.forEach((light, i) => {
+                const n = 16, cy = (i - 1) * step;
+                for (let k = 0; k < n; k++) {
+                    const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
+                    triangle(at(0, cy), at(r * Math.cos(a0), cy + r * Math.sin(a0)), at(r * Math.cos(a1), cy + r * Math.sin(a1)), asFloat(light));
+                }
+            });
+            break;
+        }
         case 'triangle': case 'down': {
             const down = kind.shape === 'down';
             tri(hw, down, background);

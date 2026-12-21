@@ -11,7 +11,7 @@ import type { InfoTopic } from './field_info';
 import { fieldNote, fieldShell, laneField, tagChrome } from './lane_fields';
 import { speedUnitAt } from '../core/speed_unit';
 import { formatSpeed } from '../model/speed_limits';
-import { actionApplySign, signRoad, signTravel } from '../actions/apply_sign';
+import { actionApplySign, signRoad, signSplit, signTravel } from '../actions/apply_sign';
 import { laneEngineRegionRules } from '../engine/bridge';
 import { listTags, needsNumber, needsTravel, signRule, signTable, type SignRule } from '../model/sign_rules';
 import type { osmWay } from '../../osm/way';
@@ -249,10 +249,18 @@ export function uiSectionSign(context: iD.Context) {
             Object.entries(writes.way).every(([k, v]) => road.way.tags[k] === v);
         if (already) return note(t('_lanes.signs.road.already'));
         const name = road.way.tags.name ?? road.way.tags.ref ?? t('_lanes.signs.road.this');
-        body.append('button').attr('type', 'button').attr('class', 'button action lanes-sign-apply')
+        // from the sign on: split the road where the sign stands (not for a turn ban, nor a sign at the way's end)
+        const from = Object.keys(writes.way).length && !Object.keys(writes.relation).length && forward !== undefined &&
+            signSplit(road, graph) ? actionApplySign(n, road.way, forward, rule, value, graph, road) : null;
+        if (from) {
+            body.append('button').attr('type', 'button').attr('class', 'button action lanes-sign-apply lanes-sign-split')
+                .text(t('_lanes.signs.road.from'))
+                .on('click', () => context.perform(from.action, t('_lanes.annotation.sign_road_split')));
+        }
+        body.append('button').attr('type', 'button').attr('class', `button ${from ? '' : 'action '}lanes-sign-apply`)
             .text(t('_lanes.signs.road.write', { road: name }))
             .on('click', () => context.perform(applied.action, t('_lanes.annotation.sign_road')));
-        note(t('_lanes.signs.road.whole'));
+        note(t(from ? '_lanes.signs.road.split' : '_lanes.signs.road.whole'));
     }
 
     function valueField(wrap: Div, id: string, label: string, value: string, info: InfoTopic, set: (v: string) => void) {
