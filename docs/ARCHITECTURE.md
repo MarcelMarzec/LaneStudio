@@ -308,8 +308,8 @@ by the wiki's rules, once, for everything after it.
   Why pane's Region rules section (`uiSectionWhyRegion`, asked of the worker as `rules` for the country at the map's
   centre). Profiles so far: `gb.toml` and `ie.toml` (Ireland's
   Traffic Signs Manual, chapter 7; a one-line yield line, `give_way_lines = 1`, and yellow edge lines, `edge_colour`),
-  and `at.toml`, `de.toml`, `es.toml`, `fr.toml` and `it.toml` over the `europe.toml` family (keeps right; covers no country itself;
-  Italy's give-way line is a row of triangles, `give_way_shape = "teeth"`, drawn from zoom 18).
+  and `at.toml`, `be.toml`, `de.toml`, `es.toml`, `fr.toml` and `it.toml` over the `europe.toml` family (keeps right; covers no country itself;
+  Italy's and Belgium's give-way lines are rows of triangles, `give_way_shape = "teeth"`, drawn from zoom 18).
 
 **Network and roads** (phase 2) come next, rebuilt after each batch for the roads it changed:
 

@@ -1,0 +1,45 @@
+# Region profile: Belgium (BE), read over continental Europe's. Facts from Flanders' road agency's circular on road
+# markings (Agentschap Wegen en Verkeer, "Algemene omzendbrief nopens de wegsignalisatie, deel III Wegmarkeringen",
+# dienstorder MOW/AWV/2025/7, September 2025), read for the whole country: Wallonia's and Brussels' own circulars were
+# not found.
+
+[profile]
+country = "BE"
+name = "Belgium"
+extends = "europe"
+countries = "BE"
+
+[source]
+paint = "Agentschap Wegen en Verkeer, Algemene omzendbrief nopens de wegsignalisatie, deel III Wegmarkeringen (dienstorder MOW/AWV/2025/7, 2025)"
+
+# Motorways take the wider lines
+[paint]
+fast_roads = "motorway motorway_link"
+# onderbroken streep: about 2.5 m marks and 10 m gaps, 150 mm wide, 200 mm on motorways
+lane = "0.15 2.5 10"
+lane_fast = "0.2 2.5 10"
+centre = "0.15 2.5 10"
+centre_fast = "0.2 2.5 10"
+# doorlopende streep: 150 mm, 200 mm on motorways; side by side 100 mm apart (200 mm with 200 mm lines on motorways)
+solid = "0.15"
+double = "0.15 2.5 10"
+double_spacing = 0.1
+# no bus lane line of its own in the circular's sections read: drawn as the denkbeeldige rand with lanes, 250 mm
+bus = "0.25"
+# werkelijke rand: continuous, 150 mm, 300 mm on motorways
+edge = "0.15"
+edge_motorway = "0.3"
+edge_roads = "motorway motorway_link"
+# voorsorteerpijlen: about 5 m, 7.5 m on faster roads
+arrow = 5
+arrow_fast = 7.5
+# stopstreep about 500 mm; the give-way line is a row of white triangles, about 700 mm high on a 500 mm base, about
+# 700 mm apart ("height base gap")
+stop = "0.5"
+give_way = "0.7 0.5 0.7"
+give_way_lines = 1
+give_way_shape = "teeth"
+# verdrijvingsvlakken: stripes about 400 mm wide, about 600 mm apart, at about 45 degrees to the lane
+hatch = "0.4"
+hatch_spacing = 1.0
+hatch_angle = 45

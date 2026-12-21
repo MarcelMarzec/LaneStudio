@@ -173,13 +173,15 @@ with no profile yet gets plain thin lines and 3 m lanes. In Ireland, from its Tr
 | Yield line | one broken line, 200 mm, 1 m marks, 1 m gaps | the same |
 | Turn arrows | 3.6 m | 5 m |
 
-Austria (from its Bodenmarkierungsverordnung), Germany (the RMS), France (the IISR, 7th part), Spain (its 2025 catalogue
-of road markings) and Italy (the Codice della Strada's regulation, articles 138 and 144) are drawn by their own rules
+Austria (from its Bodenmarkierungsverordnung), Belgium (Flanders' 2025 circular on road markings), Germany (the RMS),
+France (the IISR, 7th part), Spain (its 2025 catalogue of road markings) and Italy (the Codice della Strada's
+regulation, articles 138 and 144) are drawn by their own rules
 too: in Germany lane lines are 120 mm, 3 m marks and 6 m gaps, on the Autobahn 150 mm, 6 m and 12 m, with 500 mm
 stop lines and a single broken Wartelinie; in France lane lines are 3 m marks and 10 m gaps with a single broken
 cédez-le-passage line and hatching sloped 2 along for 1 across; in Austria 3 m and 3 m in towns and 6 m and 12 m on motorways; in Spain 2 m and 5.5 m in towns and 5 m and 12 m on
 autopistas, with 400 mm stop and give-way lines; in Italy 3 m and 3 m up to 50 km/h and 4.5 m and 7.5 m on motorways,
-its give-way line a row of triangles pointing at the traffic (from zoom 18). Road numbers outside Great Britain
+its give-way line a row of triangles pointing at the traffic (from zoom 18); in Belgium 2.5 m marks and 10 m gaps,
+150 mm wide (200 mm on motorways), with give-way triangles too. Road numbers outside Great Britain
 and Ireland are black on white until their countries' sign colours are added.
 
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Proposal:Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).

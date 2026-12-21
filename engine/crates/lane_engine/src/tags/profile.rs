@@ -24,6 +24,7 @@ const FILES: &[(&str, &str)] = &[
     ("fr", include_str!("../../../../data/profiles/fr.toml")),
     ("es", include_str!("../../../../data/profiles/es.toml")),
     ("it", include_str!("../../../../data/profiles/it.toml")),
+    ("be", include_str!("../../../../data/profiles/be.toml")),
     ("us", include_str!("../../../../data/profiles/us.toml")),
 ];
 
@@ -625,6 +626,22 @@ mod tests {
         assert_eq!(text_of(&under, "paint", "lane").as_deref(), Some("0.12 3 9"));
         assert_eq!(text_of(&under, "paint", "centre").as_deref(), Some("0.1 2 4"));
         assert_eq!(text_of(&under, "shield", "motorway").as_deref(), Some("#0000ff"));
+    }
+
+    #[test]
+    fn belgiums_profile_loads_with_its_own_lines() {
+        let be = Profile::of("BE");
+        assert_eq!(be.layers, ["world", "europe", "be"]);
+        assert_eq!(be.drive_side.as_str(), "right");
+        let paint = be.paint.as_ref().unwrap();
+        assert_eq!((paint.lane.width, paint.lane.mark, paint.lane.gap), (0.15, 2.5, 10.0));
+        assert_eq!(paint.lane_fast.width, 0.2);
+        assert!(paint.give_way_teeth);
+        assert_eq!(
+            (paint.give_way.width, paint.give_way.mark, paint.give_way.gap),
+            (0.7, 0.5, 0.7)
+        );
+        assert_eq!((paint.hatch.width, paint.hatch_spacing), (0.4, 1.0));
     }
 
     #[test]
