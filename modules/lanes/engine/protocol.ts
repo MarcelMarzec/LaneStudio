@@ -14,6 +14,8 @@ export type EngineRequest =
     | { kind: 'tiles'; keys: number[] }
     /** iD's look for its own map: its style rules for paths (CSS) and its area keys (a line per key, then the values that are not areas, tab separated) */
     | { kind: 'style'; css: string; areaKeys: string }
+    /** the names of iD's fill patterns, a line each, in the order the renderer holds their pictures */
+    | { kind: 'patterns'; names: string }
     /** why a lane is drawn as it is (`ref` as `forward:0`) */
     | { kind: 'why'; id: number; way: number; ref: string }
     /** what the lane graph's checks find (engine/crates/lane_engine/src/graph.rs) */
@@ -182,9 +184,9 @@ export const AREA_WORDS = 14;
  * What one segment of iD's lines holds, in 32-bit words (engine/crates/lane_engine/src/map_lines.rs, LINE_WORDS): its
  * ends x0, y0, x1, y1 (the tile's radians), how far along its line it starts (radians), its ends' caps, its code (who
  * draws it, casing or stroke, feature filter rules), its four colour bytes, its width in CSS pixels and at iD's low
- * zoom, and its dash mark and gap in CSS pixels and at iD's low zoom
+ * zoom, its dash mark and gap in CSS pixels and at iD's low zoom, and the angles of its joins' bisectors at its start and end
  */
-export const LINE_WORDS = 14;
+export const LINE_WORDS = 16;
 /** iD's 21 layers (-10 to 10), each its casings then its strokes */
 export const LINE_GROUPS = 42;
 

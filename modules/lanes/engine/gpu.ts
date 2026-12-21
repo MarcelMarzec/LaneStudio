@@ -4,6 +4,7 @@
  * budget, and picking. WebGPU (webgpu.ts) and WebGL2 (webgl2.ts) draw the same shaders, engine/shaders/*.wgsl,
  * translated for WebGL2 when the engine is built; canvas.ts picks one.
  */
+import type { PatternAtlas } from './patterns';
 import type { EngineTile } from './protocol';
 
 /** what the map shows: iD's projection and the canvas */
@@ -81,6 +82,8 @@ export interface LineRenderer {
     readonly backend: GpuBackend;
     /** adds, replaces or (with nothing in it) removes a tile */
     setTile(tile: EngineTile): void;
+    /** iD's fill patterns' pictures, a layer each, numbered as the engine numbers them (`patterns.ts`) */
+    setPatterns(atlas: PatternAtlas): void;
     /** draws the tiles in view, clearing the canvas first: the ways' lines in `style`, or the lane layer */
     draw(view: LineView, style: LineStyle): Drawn;
     /** the lane under a point on the map, in CSS pixels, as the last frame drew it */

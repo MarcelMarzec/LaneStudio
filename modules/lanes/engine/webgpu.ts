@@ -9,6 +9,7 @@ import {
     lineGroupRanges, lineShade, pickLane, placeTiles, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
     type LineStyle, type PickData, type AreaFill, type TileArea
 } from './gpu';
+import type { PatternAtlas } from './patterns';
 import { AREA_WORDS, LINE_GROUPS, LINE_WORDS } from './protocol';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
@@ -132,8 +133,46 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
     // the even-odd rule; its bands (back-facing) are painted where it is marked and unmark each pixel, and its clear
     // triangles (back-facing) unmark the rest, painting it in full fill
     const areaModule = device.createShaderModule({ code: areas.wgsl });
+    // with iD's fill patterns, a layer each (a transparent pixel until their pictures come), repeated
+    const areaLayout = device.createBindGroupLayout({
+        entries: [
+            { binding: 0, visibility: STAGE.VERTEX | STAGE.FRAGMENT, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: DRAW_FLOATS * 4 } },
+            { binding: 1, visibility: STAGE.FRAGMENT, texture: { sampleType: 'float', viewDimension: '2d-array' } },
+            { binding: 2, visibility: STAGE.FRAGMENT, sampler: { type: 'filtering' } }
+        ]
+    });
+    const patternSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat' });
+    let patternTexture: GPUTexture | null = null;
+    let areaGroup: { uniforms: GPUBuffer; group: GPUBindGroup } | null = null;
+    const uploadPatterns = (atlas: PatternAtlas) => {
+        patternTexture?.destroy();
+        patternTexture = device.createTexture({
+            size: [atlas.size, atlas.size, atlas.layers],
+            format: 'rgba8unorm',
+            usage: TEXTURE.TEXTURE_BINDING | TEXTURE.COPY_DST
+        });
+        device.queue.writeTexture({ texture: patternTexture }, atlas.data, { bytesPerRow: atlas.size * 4, rowsPerImage: atlas.size }, [atlas.size, atlas.size, atlas.layers]);
+        areaGroup = null;
+    };
+    uploadPatterns({ size: 1, layers: 1, data: new Uint8Array(4) });
+    const areaBindGroup = (buffer: GPUBuffer) => {
+        if (areaGroup?.uniforms !== buffer) {
+            areaGroup = {
+                uniforms: buffer,
+                group: device.createBindGroup({
+                    layout: areaLayout,
+                    entries: [
+                        { binding: 0, resource: { buffer, size: DRAW_FLOATS * 4 } },
+                        { binding: 1, resource: patternTexture!.createView({ dimension: '2d-array' }) },
+                        { binding: 2, resource: patternSampler }
+                    ]
+                })
+            };
+        }
+        return areaGroup.group;
+    };
     const areaPipeline = (fill: AreaFill | null) => device.createRenderPipeline({
-        layout: pipelineLayout,
+        layout: device.createPipelineLayout({ bindGroupLayouts: [areaLayout] }),
         vertex: {
             module: areaModule,
             entryPoint: 'vs',
@@ -185,7 +224,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                     { shaderLocation: 2, offset: 24, format: 'float32' },
                     { shaderLocation: 3, offset: 28, format: 'unorm8x4' },
                     { shaderLocation: 4, offset: 32, format: 'float32x2' },
-                    { shaderLocation: 5, offset: 40, format: 'float32x4' }
+                    { shaderLocation: 5, offset: 40, format: 'float32x4' },
+                    { shaderLocation: 6, offset: 56, format: 'float32x2' }
                 ]
             }]
         },
@@ -307,6 +347,10 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
     return {
         backend: 'webgpu',
 
+        setPatterns(atlas) {
+            uploadPatterns(atlas);
+        },
+
         setTile(tile) {
             tiles.delete(tile.key);
             const finest = tile.tiers?.[tile.tiers.length - 1];
@@ -332,7 +376,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             const zoom = zoomOf(view.k);
             const tier = tierAt(zoom);
             // the draws, in order: the lanes first, then every edge over them
-            const draws: { pipeline: GPURenderPipeline; buffer: GpuBuffer; origin: [number, number]; style: LineStyle; instances: boolean; first?: number; count?: number; shade?: number }[] = [];
+            const draws: { pipeline: GPURenderPipeline; buffer: GpuBuffer; origin: [number, number]; style: LineStyle; instances: boolean; first?: number; count?: number; shade?: number; patterned?: boolean }[] = [];
             for (const place of placed) tiles.touch(place.entry.tile.key, frame);
             const areaFill = style.fill ?? 'partial';
             // iD's areas under everything, as iD draws them (the lane layer's zooms only, where iD has its data): their
@@ -354,7 +398,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             // iD's lines under its areas (layers below 0, iD's `covered`)
             lineDraws(0, LINE_GROUPS / 2 - 1);
             const areaDraws = (pipeline: GPURenderPipeline, shade: number) => {
-                for (const place of maps) draws.push({ pipeline, buffer: place.entry.map!, origin: place.origin, style: plain, instances: true, shade });
+                for (const place of maps) draws.push({ pipeline, buffer: place.entry.map!, origin: place.origin, style: plain, instances: true, shade, patterned: true });
             };
             if (areaFill === 'partial') areaDraws(areaPartialPipeline, AREAS_PARTIAL);
             else if (areaFill === 'full') areaDraws(areaFullPipeline, AREAS_FULL);
@@ -433,7 +477,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 device.queue.writeBuffer(buffer, 0, data);
                 draws.forEach((d, i) => {
                     pass.setPipeline(d.pipeline);
-                    pass.setBindGroup(0, group, [i * stride]);
+                    pass.setBindGroup(0, d.patterned ? areaBindGroup(buffer) : group, [i * stride]);
                     pass.setVertexBuffer(0, d.buffer.buffer);
                     if (d.instances) {
                         pass.draw(6, d.count ?? d.buffer.count, 0, d.first ?? 0);

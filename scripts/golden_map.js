@@ -118,6 +118,9 @@ async function main() {
         await page.evaluate(() => {
           window.LaneStudio.engine.mapOnly(true);
           window.context.layers().layer('lanes')?.enabled(false);
+          // (boundaries shown: iD hides them at first, but its map shows a boundary's untagged member ways or not by
+          // the order it happened to read them in, where the engine hides them as iD means to)
+          window.context.features().enable('boundaries');
           document.querySelectorAll('.modal .close').forEach(button => button.click());
         });
         await page.waitForTimeout(3000);

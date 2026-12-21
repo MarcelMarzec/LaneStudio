@@ -17,6 +17,7 @@ import { utilStringQs } from '../../util';
 import { laneEngineConnection, type EngineTilesReply } from './bridge';
 import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
 import type { EngineLayer } from './protocol';
+import { mapPatternNames, mapPatterns, patternAtlas } from './patterns';
 import { webGl2Lines } from './webgl2';
 import { webGpuLines } from './webgpu';
 
@@ -101,6 +102,27 @@ function isLowZoom(context: coreContext): boolean {
     return context.map().zoom() <= 18.5 - 1.5 * lat / 60;
 }
 
+/** the renderer iD's fill patterns were loaded for */
+let patternsFor: LineRenderer | null = null;
+
+/**
+ * Loads iD's fill patterns for a renderer once iD has drawn them (with its map, after the canvas may have started):
+ * their pictures to the renderer, then their names to the engine, which numbers each area's pattern by them
+ */
+function loadPatterns(made: LineRenderer) {
+    if (patternsFor === made) return;
+    const patterns = mapPatterns();
+    if (!patterns.length) return;
+    patternsFor = made;
+    patternAtlas(patterns)
+        .then(atlas => {
+            if (renderer !== made) return;
+            made.setPatterns(atlas);
+            laneEngineConnection()?.send({ kind: 'patterns', names: mapPatternNames(patterns) });
+        })
+        .catch(error => console.warn(`Lane Studio's engine: iD's patterns did not load: ${error}`));
+}
+
 function frame() {
     scheduled = false;
     const context = contextRef;
@@ -124,6 +146,7 @@ function frame() {
     const [x, y, scale] = stretch(surface);
     canvas.style.transform = x || y || scale !== 1 ? `translate3d(${-x / scale}px, ${-y / scale}px, 0) scale(${1 / scale})` : '';
 
+    loadPatterns(renderer);
     applyCompare(context, width);
     // iD's areas are the canvas's in the lane layer: iD's own are kept for picking but not shown (except left of
     // Compare's divider, which shows today's drawing)
@@ -227,6 +250,7 @@ export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBac
 
     canvas = element;
     renderer = made;
+
     Object.assign(stats, { on: true, layer, backend: made.backend });
     link.onTiles = receive;
     link.send({ kind: 'layer', layer });

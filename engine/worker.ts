@@ -119,6 +119,12 @@ scope.onmessage = event => {
             if (layer === 'lanes') sendTiles(engine, changed);
             return;
         }
+        if (request.kind === 'patterns') {
+            engine.setMapPatterns(request.names);
+            const changed = engine.takeLaneTiles();
+            if (layer === 'lanes') sendTiles(engine, changed);
+            return;
+        }
         if (request.kind === 'tiles') {
             if (layer) sendTiles(engine, request.keys);
             return;

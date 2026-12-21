@@ -11,6 +11,8 @@
 //!   the even-odd rule of iD's `fill-rule: evenodd` (the stencil flipped: holes and overlapping rings left out);
 //! - its **edges**, each with its partial fill band (iD's 60 px stroke, which iD clips to the area: here drawn only
 //!   where the stencil marks the area, and once per pixel) and its outline;
+//! - its band's **joins**, one at each corner of its rings: the wedge of the band's miter join (SVG's default, cut
+//!   to a bevel past its limit of 4), which the edges' own round ends leave out;
 //! - its **clear** triangles, the fans again, which unmark the area, so the next area starts afresh: in full fill they
 //!   paint its colour where they unmark it, once per pixel.
 //!
@@ -20,7 +22,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::id_style::{
-    AreaKeys, FillMode, MapStyle, PathStyle, Rgba, feature_rules, has_interesting_tags, tag_classes,
+    AreaKeys, FillMode, MapStyle, PathStyle, Rgba, feature_rules, has_interesting_tags, tag_classes, tag_pattern,
 };
 use crate::markings;
 use crate::reference::Point;
@@ -33,14 +35,20 @@ use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
 /// draws the area itself ([`MapArea::street`]), plus 8 × the area's iD feature filter rules ([`feature_rules`] bits:
 /// the shader drops an area whose every rule iD hides); the fill's colour (on clear triangles) or band's (on edges)
 /// and the outline's, four bytes each; the band's width and the outline's in CSS pixels, how far along its line an
-/// edge starts (radians), and the outline's dash mark and gap in CSS pixels (a gap of 0: whole)
+/// edge starts (radians), and the outline's dash mark and gap in CSS pixels (a gap of 0: whole). An area iD fills
+/// with a pattern has [`PATTERNED`] added to its kind, and its fill's and band's colour is the pattern's number (in
+/// the order the page sent them, [`AreaTiles::set_patterns`]) in the first byte, its opacity in the last
 pub const AREA_WORDS: usize = 14;
+/// Added to the kind of every piece of an area iD fills with a pattern (above the feature filter rules' bits)
+pub const PATTERNED: f32 = 1_048_576.0;
 /// A piece that is a fill triangle, flipping the stencil
 pub const FILL: f32 = 0.0;
 /// A piece that is an edge, with its band and outline
 pub const EDGE: f32 = 1.0;
 /// A piece that is a fill triangle again, unmarking the area (and painting it, in full fill)
 pub const CLEAR: f32 = 2.0;
+/// A piece that is the band's join at a corner: the corner, then the points before and after it
+pub const JOIN: f32 = 3.0;
 
 /// A ring of longitudes and latitudes
 pub type Ring = Vec<(f64, f64)>;
@@ -76,6 +84,8 @@ pub struct MapArea {
     pub area_m2: f64,
     /// iD's feature filter rules it matches ([`feature_rules`]); none for a new feature, which iD never hides
     pub features: u32,
+    /// the pattern iD fills it with ([`tag_pattern`])
+    pub pattern: Option<&'static str>,
 }
 
 /// Every area iD draws, by tile, with iD's area keys and styles
@@ -85,6 +95,8 @@ pub struct AreaTiles {
     style: Option<MapStyle>,
     areas: HashMap<AreaOf, (TileKey, MapArea)>,
     by_tile: HashMap<TileKey, HashSet<AreaOf>>,
+    /// iD's patterns, by name, in the order the page holds their pictures
+    patterns: Vec<String>,
 }
 
 impl AreaTiles {
@@ -103,6 +115,15 @@ impl AreaTiles {
         tiles.extend(self.update(store, &ways, true));
         tiles.sort_unstable();
         tiles.dedup();
+        tiles
+    }
+
+    /// Sets the names of iD's patterns (`ideditor-pattern-<name>`), in the order the renderer holds their pictures.
+    /// Returns the tiles to draw again.
+    pub fn set_patterns(&mut self, names: Vec<String>) -> Vec<TileKey> {
+        self.patterns = names;
+        let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
+        tiles.sort_unstable();
         tiles
     }
 
@@ -221,7 +242,10 @@ impl AreaTiles {
         let Some(style) = &self.style else { return mesh };
         let (ox, oy) = tile_origin(key);
         for area in self.in_tile(key) {
-            mesh_area(area, style, (ox, oy), &mut mesh);
+            let pattern = area
+                .pattern
+                .and_then(|name| self.patterns.iter().position(|p| p == name));
+            mesh_area(area, style, pattern, (ox, oy), &mut mesh);
         }
         mesh
     }
@@ -263,6 +287,7 @@ fn way_area(store: &Store, keys: &AreaKeys, id: Id, nodes: &[Id], tags: &Tags) -
         barrier: tag(tags, "barrier").is_some_and(|b| b != "no"),
         street: lanes_fill(tags),
         features: if id < 0 { 0 } else { feature_rules(tags) },
+        pattern: tag_pattern(tags),
     })
 }
 
@@ -352,6 +377,7 @@ fn relation_area(store: &Store, id: Id, relation: &Relation) -> Option<MapArea> 
         street: lanes_fill(&relation.tags),
         area_m2,
         features: if id < 0 { 0 } else { feature_rules(&relation.tags) },
+        pattern: tag_pattern(&relation.tags),
     })
 }
 
@@ -421,17 +447,27 @@ fn styles(area: &MapArea, style: &MapStyle) -> (PathStyle, PathStyle, PathStyle)
     )
 }
 
-fn mesh_area(area: &MapArea, style: &MapStyle, (ox, oy): (f64, f64), mesh: &mut Vec<f32>) {
+fn mesh_area(area: &MapArea, style: &MapStyle, pattern: Option<usize>, (ox, oy): (f64, f64), mesh: &mut Vec<f32>) {
     let (full, partial, outline) = styles(area, style);
+    // iD sets a patterned area's fill and stroke to the pattern (over its style sheet's colours), so only their
+    // opacities are left of them
+    let patterned = |opacity: f32| -> Option<Rgba> {
+        let alpha = (opacity * 255.0).round() as u8;
+        pattern.filter(|_| alpha > 0).map(|p| [p.min(255) as u8, 0, 0, alpha])
+    };
     let at = |(lon, lat): (f64, f64)| -> Point {
         let (x, y) = mercator(lon, lat);
         [x - ox, y - oy]
     };
-    let fill = if !full.hidden { full.fill } else { None };
-    let band = if !partial.hidden && partial.stroke_width > 0.0 {
-        partial.stroke
-    } else {
-        None
+    let fill = match (full.hidden, pattern) {
+        (true, _) => None,
+        (false, Some(_)) => patterned(full.fill_opacity),
+        (false, None) => full.fill,
+    };
+    let band = match (partial.hidden || partial.stroke_width <= 0.0, pattern) {
+        (true, _) => None,
+        (false, Some(_)) => patterned(partial.stroke_opacity),
+        (false, None) => partial.stroke,
     };
     let band_px = if band.is_some() { partial.stroke_width } else { 0.0 };
     let line = if outline.hidden || outline.stroke_width <= 0.0 {
@@ -487,7 +523,9 @@ fn mesh_area(area: &MapArea, style: &MapStyle, (ox, oy): (f64, f64), mesh: &mut 
             p[1][1] as f32,
             p[2][0] as f32,
             p[2][1] as f32,
-            kind + if area.street { 4.0 } else { 0.0 } + 8.0 * area.features as f32,
+            kind + if area.street { 4.0 } else { 0.0 }
+                + 8.0 * area.features as f32
+                + if pattern.is_some() { PATTERNED } else { 0.0 },
             colour_bits(colour),
             colour_bits(line),
             widths.0,
@@ -534,6 +572,21 @@ fn mesh_area(area: &MapArea, style: &MapStyle, (ox, oy): (f64, f64), mesh: &mut 
                 }
             }
             stroke(mesh, &mut edge, None, line);
+        }
+    }
+    // the band's joins, at each corner of every ring (open, as wound above)
+    if band.is_some() && band_px > 0.0 {
+        for (outer, holes) in &rings {
+            for ring in std::iter::once(outer).chain(holes) {
+                let n = ring.len();
+                if n < 3 {
+                    continue;
+                }
+                for k in 0..n {
+                    let corner = [ring[k], ring[(k + n - 1) % n], ring[(k + 1) % n]];
+                    piece(mesh, JOIN, corner, band, None, (band_px, 0.0), 0.0);
+                }
+            }
         }
     }
     for t in &triangles {
@@ -616,12 +669,13 @@ mod tests {
         let mesh = tiles.mesh(key);
         let pieces: Vec<&[f32]> = mesh.chunks(AREA_WORDS).collect();
         let kinds: Vec<f32> = pieces.iter().map(|p| p[6] % 4.0).collect();
-        // each square: a fan of two triangles, four edges, the fan again to clear (and paint); the wood first
-        let one = [FILL, FILL, EDGE, EDGE, EDGE, EDGE, CLEAR, CLEAR];
+        // each square: a fan of two triangles, four edges, the band's four corners, the fan again to clear (and
+        // paint); the wood first
+        let one = [FILL, FILL, EDGE, EDGE, EDGE, EDGE, JOIN, JOIN, JOIN, JOIN, CLEAR, CLEAR];
         assert_eq!(kinds, [one, one].concat());
         let bytes = |w: f32| w.to_bits().to_le_bytes();
-        assert_eq!(bytes(pieces[6][7]), [140, 208, 95, 77]);
-        let house_edge = pieces[10];
+        assert_eq!(bytes(pieces[10][7]), [140, 208, 95, 77]);
+        let house_edge = pieces[14];
         assert_eq!(bytes(house_edge[7]), [224, 110, 95, 77]);
         assert_eq!(bytes(house_edge[8]), [224, 110, 95, 255]);
         assert_eq!((house_edge[9], house_edge[10]), (60.0, 1.0));
@@ -672,6 +726,8 @@ mod tests {
         assert_eq!((count(FILL), count(CLEAR)), (4, 4));
         // bands along both rings, outlines along both untagged members
         assert_eq!(count(EDGE), 16);
+        // the band's joins at the corners of both rings
+        assert_eq!(count(JOIN), 8);
         // an edit to a member reads the relation again
         let mut tiles = tiles;
         assert_eq!(tiles.update(&store, &[2], false), vec![key]);
@@ -692,7 +748,60 @@ mod tests {
         tiles.set_style(&store, AreaKeys::parse("amenity\n"), MapStyle::parse(&id_css()));
         let mesh = tiles.mesh(tile_of(0.0, 0.0));
         // every piece marked as the lane layer's (4): the shader draws its fill and band only with iD's map alone
-        assert_eq!(mesh.len(), 8 * AREA_WORDS);
+        assert_eq!(mesh.len(), 12 * AREA_WORDS);
         assert!(mesh.chunks(AREA_WORDS).all(|p| p[6] as u32 & 4 == 4));
+    }
+
+    #[test]
+    fn patterned_areas_carry_their_pattern() {
+        let mut store = Store::new();
+        let ring = square(&mut store, 1, 0.0, 0.0, 0.001);
+        store.set_way(
+            1,
+            Way {
+                nodes: ring,
+                tags: tags(&[("landuse", "forest"), ("leaf_type", "needleleaved")]),
+            },
+        );
+        let mut tiles = AreaTiles::new();
+        tiles.set_style(&store, AreaKeys::parse("landuse\n"), MapStyle::parse(&id_css()));
+        let key = tile_of(0.0, 0.0);
+        // no pattern of that name on the page: iD's colours
+        assert!(tiles.mesh(key).chunks(AREA_WORDS).all(|p| p[6] < PATTERNED));
+        assert_eq!(
+            tiles.set_patterns(vec!["grass".into(), "forest_needleleaved".into()]),
+            vec![key]
+        );
+        let mesh = tiles.mesh(key);
+        assert!(mesh.chunks(AREA_WORDS).all(|p| p[6] >= PATTERNED));
+        // the full fill (on the clear triangles) is pattern 1 at its fill opacity; the band pattern 1 at full strength
+        let colour = |p: &[f32], word: usize| p[word].to_bits().to_le_bytes();
+        let clear = mesh.chunks(AREA_WORDS).find(|p| p[6] % 4.0 == CLEAR).unwrap();
+        assert_eq!(colour(clear, 7)[0], 1);
+        let edge = mesh.chunks(AREA_WORDS).find(|p| p[6] % 4.0 == EDGE).unwrap();
+        assert_eq!(colour(edge, 7), [1, 0, 0, 255]);
+    }
+
+    #[test]
+    fn patterns_follow_id() {
+        assert_eq!(
+            tag_pattern(&tags(&[("natural", "water"), ("water", "pond")])),
+            Some("pond")
+        );
+        assert_eq!(tag_pattern(&tags(&[("natural", "water")])), Some("waves"));
+        assert_eq!(
+            tag_pattern(&tags(&[("landuse", "cemetery"), ("religion", "jewish")])),
+            Some("cemetery_jewish")
+        );
+        // an earlier key wins; a value iD has no pattern for leaves the next key to decide
+        assert_eq!(
+            tag_pattern(&tags(&[("landuse", "grass"), ("natural", "scrub")])),
+            Some("grass")
+        );
+        assert_eq!(
+            tag_pattern(&tags(&[("landuse", "retail"), ("surface", "sand")])),
+            Some("beach")
+        );
+        assert_eq!(tag_pattern(&tags(&[("landuse", "grass"), ("building", "yes")])), None);
     }
 }

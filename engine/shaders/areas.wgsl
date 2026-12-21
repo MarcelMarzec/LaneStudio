@@ -4,14 +4,17 @@
 // - 0, the outlines: each edge widened into a quad with round ends, its width and dashes in CSS pixels;
 // - 1, partial fill: each area's fill triangles (fans over its rings) count the stencil up or down by their turn, so it
 //   marks the area by the nonzero rule, as iD's clip path has it (front-facing, drawn in no colour); its edges' bands
-//   (iD's 60 px stroke) are painted where it is marked, each pixel once (the band unmarks it), and its clear triangles
-//   unmark the rest (back-facing, no colour). So each band is cut to its own area, in iD's order;
+//   (iD's 60 px stroke) and their joins (the miter wedge at each corner) are painted where it is marked, each pixel
+//   once (the band unmarks it), and its clear triangles unmark the rest (back-facing, no colour). So each band is cut
+//   to its own area, in iD's order;
 // - 2, iD's wireframe (W): every outline one pixel wide, at half strength, with no dashes;
 // - 3, full fill: the fill triangles flip the stencil, marking the area by iD's even-odd fill rule, and the clear
 //   triangles paint it in its colour as they unmark it, each pixel once.
 // What a shade doesn't draw is folded to nothing, and so is every piece of an area whose iD feature filter rules are
 // all hidden (`width` holds the rules iD hides, as bits), and the fill and band of an area the lane layer draws itself
-// (unless `width` says iD's map is drawn alone).
+// (unless `width` says iD's map is drawn alone). An area iD fills with a pattern has its fill and band painted with
+// the pattern's picture (`patterns`, a layer each, 32 CSS pixels square as iD's, from the canvas's corner as iD's from
+// its map's), at their opacity.
 
 struct Draw {
     // the tile's corner on the canvas, in CSS pixels
@@ -32,6 +35,13 @@ struct Draw {
 }
 
 @group(0) @binding(0) var<uniform> draw: Draw;
+@group(0) @binding(1) var patterns: texture_2d_array<f32>;
+@group(0) @binding(2) var pattern_sampler: sampler;
+
+// added to a piece's code when its area is patterned (PATTERNED in areas.rs)
+const PATTERNED: u32 = 1048576u;
+// iD's patterns are this many CSS pixels square
+const PATTERN_PX: f32 = 32.0;
 
 struct Varyings {
     @builtin(position) position: vec4<f32>,
@@ -46,6 +56,10 @@ struct Varyings {
     @location(5) @interpolate(flat) color: vec4<f32>,
     // 0 a triangle, 1 a band, 2 an outline
     @location(6) @interpolate(flat) kind: f32,
+    // the pattern painted (its layer in `patterns`), or -1 for the colour alone
+    @location(7) @interpolate(flat) pattern: f32,
+    // where on the canvas, in CSS pixels
+    @location(8) screen: vec2<f32>,
 }
 
 // Depth isn't drawn: it tells the stencil which way a fill triangle counts. The depth buffer is cleared between a
@@ -68,7 +82,8 @@ fn vs(
     @builtin(vertex_index) corner: u32,
     @location(0) ab: vec4<f32>,
     @location(1) c: vec2<f32>,
-    // 0 fill, 1 edge, 2 clear, plus 4 for an area the lane layer draws, plus 8 × the area's feature filter rules
+    // 0 fill, 1 edge, 2 clear, 3 join, plus 4 for an area the lane layer draws, plus 8 × the area's feature filter
+    // rules (a join's points are its corner, then the points before and after it)
     @location(2) code: f32,
     @location(3) fill_color: vec4<f32>,
     @location(4) line_color: vec4<f32>,
@@ -85,10 +100,13 @@ fn vs(
     out.dash = vec3(0.0, 0.0, 0.0);
     out.color = vec4(0.0, 0.0, 0.0, 0.0);
     out.kind = 0.0;
+    out.pattern = -1.0;
+    out.screen = vec2(0.0, 0.0);
 
     let shade = draw.shade;
     let coded = u32(code + 0.5);
-    let rules = coded >> 3u;
+    let rules = (coded >> 3u) & 0x1ffffu;
+    let patterned = (coded & PATTERNED) != 0u;
     let flags = u32(draw.width + 0.5);
     let hidden = flags & 0x1ffffu;
     if (rules != 0u && (rules & ~hidden) == 0u) {
@@ -99,9 +117,59 @@ fn vs(
     let piece = f32(coded & 3u);
     let is_fill = piece < 0.5;
     let is_edge = piece > 0.5 && piece < 1.5;
-    let is_clear = piece > 1.5;
+    let is_clear = piece > 1.5 && piece < 2.5;
+    let is_join = piece > 2.5;
     let a = on_canvas(ab.xy);
     let b = on_canvas(ab.zw);
+
+    // a band's join, in partial fill: the wedge of its miter on the outer side of the turn (a bevel past SVG's miter
+    // limit of 4), as two triangles facing back, as the band does
+    if (is_join) {
+        if (lanes_own || !(shade > 0.5 && shade < 1.5) || style.x <= 0.0) {
+            return out;
+        }
+        let before = b;
+        let after = on_canvas(c);
+        let d_in = a - before;
+        let d_out = after - a;
+        if (length(d_in) <= 0.0 || length(d_out) <= 0.0) {
+            return out;
+        }
+        let u = normalize(d_in);
+        let v = normalize(d_out);
+        let n_in = vec2(-u.y, u.x);
+        let n_out = vec2(-v.y, v.x);
+        let bend = dot(n_in, v);
+        if (abs(bend) < 1e-4) {
+            return out;
+        }
+        // the outer side faces away from where the band turns
+        let s = select(1.0, -1.0, bend > 0.0);
+        let h = style.x * 0.5;
+        let c1 = a + n_in * s * h;
+        let c2 = a + n_out * s * h;
+        let m = n_in + n_out;
+        let mm = dot(m, m);
+        let tip = select((c1 + c2) * 0.5, a + m * s * h * 2.0 / mm, mm >= 0.25);
+        var p = array(a, c1, tip, a, tip, c2);
+        var q = p[corner];
+        // (facing back on the canvas, y down, as the clear triangles do)
+        let first = select(0u, 3u, corner >= 3u);
+        let turn = (p[first + 1u].x - p[first].x) * (p[first + 2u].y - p[first].y)
+            - (p[first + 1u].y - p[first].y) * (p[first + 2u].x - p[first].x);
+        if (turn < 0.0 && corner % 3u != 0u) {
+            q = p[first + 3u - corner % 3u];
+        }
+        out.position = clip(q, NEAR);
+        out.screen = q;
+        if (patterned) {
+            out.pattern = round(fill_color.r * 255.0);
+            out.color = vec4(fill_color.a) * draw.color;
+        } else {
+            out.color = vec4(fill_color.rgb * fill_color.a, fill_color.a) * draw.color;
+        }
+        return out;
+    }
 
     // triangles, in partial and full fill: the fill marks the area, the clear unmarks it (in full fill, painting it)
     let triangle = !lanes_own && (is_fill || is_clear) && ((shade > 0.5 && shade < 1.5) || shade > 2.5);
@@ -115,9 +183,16 @@ fn vs(
         let flip = select(turn > 0.0, turn < 0.0, is_clear);
         let k = select(corner, 3u - corner, flip && corner > 0u);
         out.position = clip(p[k], select(NEAR, FAR, is_fill && turn > 0.0));
+        out.screen = p[k];
         // only full fill's clear triangles are coloured
         if (is_clear && shade > 2.5) {
-            out.color = vec4(fill_color.rgb * fill_color.a, fill_color.a) * draw.color;
+            if (patterned) {
+                // (a pattern's number in the first byte, its opacity in the last)
+                out.pattern = round(fill_color.r * 255.0);
+                out.color = vec4(fill_color.a) * draw.color;
+            } else {
+                out.color = vec4(fill_color.rgb * fill_color.a, fill_color.a) * draw.color;
+            }
         }
         return out;
     }
@@ -146,7 +221,9 @@ fn vs(
     // half the width, and one device pixel more to smooth the edge over
     let reach = width * 0.5 + 1.0 / draw.pixel_ratio;
     let out_along = select(-reach, reach, at_end);
-    out.position = clip(select(a, b, at_end) + along * out_along + normal * side * reach, NEAR);
+    let corner_at = select(a, b, at_end) + along * out_along + normal * side * reach;
+    out.position = clip(corner_at, NEAR);
+    out.screen = corner_at;
     out.along = select(0.0, span, at_end) + out_along;
     out.across = side * reach;
     out.span = span;
@@ -154,14 +231,28 @@ fn vs(
     let dashed = !band && !wire && gap > 0.0;
     out.dash = vec3(style.z * draw.scale, select(vec2(0.0, 0.0), vec2(style.w, gap), dashed));
     out.color = vec4(color.rgb * color.a, color.a) * draw.color;
+    if (band && patterned) {
+        out.pattern = round(color.r * 255.0);
+        out.color = vec4(color.a) * draw.color;
+    }
     out.kind = select(2.0, 1.0, band);
     return out;
+}
+
+// the colour at this pixel: the pattern's picture there (straight alpha), premultiplied, at the piece's opacity
+fn paint_at(v: Varyings) -> vec4<f32> {
+    if (v.pattern < 0.0) {
+        return v.color;
+    }
+    // (sampled at its full size: iD draws its patterns at 32 CSS pixels whatever the zoom)
+    let texel = textureSampleLevel(patterns, pattern_sampler, v.screen / PATTERN_PX, i32(v.pattern), 0.0);
+    return vec4(texel.rgb * texel.a, texel.a) * v.color;
 }
 
 @fragment
 fn fs(v: Varyings) -> @location(0) vec4<f32> {
     if (v.kind < 0.5) {
-        return v.color;
+        return paint_at(v);
     }
     // round ends: the distance from the edge itself, not just across it
     let nearest = clamp(v.along, 0.0, v.span);
@@ -172,7 +263,7 @@ fn fs(v: Varyings) -> @location(0) vec4<f32> {
         if (paint < 0.5) {
             discard;
         }
-        return v.color;
+        return paint_at(v);
     }
     let period = v.dash.y + v.dash.z;
     if (v.dash.z > 0.0 && period > 0.0) {

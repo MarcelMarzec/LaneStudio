@@ -22,8 +22,13 @@ use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
 /// its line it starts (radians); its ends' caps (0 butt, 1 round, 2 square; plus 4 if it starts the line, 8 if it
 /// ends it); its code (1 drawn only with iD's map alone, 2 drawn only with the lane layer, plus 4 for a casing, plus 8
 /// × the line's iD feature filter rules); its colour, four bytes; its width in CSS pixels, then at iD's low zoom; its
-/// dash mark and gap in CSS pixels (a gap of 0: whole), then at iD's low zoom
-pub const LINE_WORDS: usize = 14;
+/// dash mark and gap in CSS pixels (a gap of 0: whole), then at iD's low zoom; and at its start and end, where it meets
+/// the line's segment before or after it, the way the join's bisector faces ([`NO_JOIN`] at the line's own ends):
+/// the shader cuts each segment there, so one line's translucent segments don't paint their joins twice, as iD's
+/// single path doesn't
+pub const LINE_WORDS: usize = 16;
+/// The join angle of a segment's end that meets no other segment (radians are within ±π)
+pub const NO_JOIN: f32 = 10.0;
 
 /// How many groups a tile's segments come in: iD's 21 layers, casings then strokes
 pub const LINE_GROUPS: usize = 42;
@@ -265,12 +270,12 @@ fn map_line(store: &Store, keys: &AreaKeys, id: Id, way: &Way, parents: &[&Tags]
             }
         }
     }
+    let boundary_member = !parents.is_empty() && parents.iter().all(|t| tag(t, "type") == Some("boundary"));
     let highway = tag(&way.tags, "highway").unwrap_or("");
     let stack = HIGHWAY_STACK
         .iter()
         .position(|h| *h == highway)
         .map_or(0, |k| -(k as i32));
-    let boundary_member = !parents.is_empty() && parents.iter().all(|t| tag(t, "type") == Some("boundary"));
     Some(MapLine {
         id,
         points,
@@ -310,12 +315,54 @@ fn mesh_line(line: &MapLine, style: &MapStyle, casing: bool, (ox, oy): (f64, f64
         thin.extend(["lanes-drawn"]);
         variants.push((thin, 2.0));
     }
-    let pts: Vec<Point> = line
+    let mut pts: Vec<Point> = line
         .points
         .iter()
         .map(|&(lon, lat)| {
             let (x, y) = mercator(lon, lat);
             [x - ox, y - oy]
+        })
+        .collect();
+    pts.dedup();
+    if pts.len() < 2 {
+        return;
+    }
+    // a closed line has no ends: its last segment joins its first
+    let closed = pts.len() > 2 && pts.first() == pts.last();
+    let direction = |a: Point, b: Point| {
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let d = dx.hypot(dy);
+        [dx / d, dy / d]
+    };
+    let dirs: Vec<Point> = pts.windows(2).map(|w| direction(w[0], w[1])).collect();
+    // the way the bisector of the join of segments k and k + 1 faces, as an angle (none for a turn back on itself)
+    let join = |k: usize, next: usize| {
+        let (u, v) = (dirs[k], dirs[next]);
+        let n = [u[0] + v[0], u[1] + v[1]];
+        if n[0].hypot(n[1]) < 1e-6 {
+            NO_JOIN
+        } else {
+            n[1].atan2(n[0]) as f32
+        }
+    };
+    let n = dirs.len();
+    let joins: Vec<(f32, f32)> = (0..n)
+        .map(|k| {
+            let start = if k > 0 {
+                join(k - 1, k)
+            } else if closed {
+                join(n - 1, 0)
+            } else {
+                NO_JOIN
+            };
+            let end = if k + 1 < n {
+                join(k, k + 1)
+            } else if closed {
+                join(n - 1, 0)
+            } else {
+                NO_JOIN
+            };
+            (start, end)
         })
         .collect();
     for (classes, only) in variants {
@@ -341,7 +388,7 @@ fn mesh_line(line: &MapLine, style: &MapStyle, casing: bool, (ox, oy): (f64, f64
         let last = pts.len() - 2;
         for (k, w2) in pts.windows(2).enumerate() {
             let (a, b) = (w2[0], w2[1]);
-            let ends = cap + if k == 0 { 4.0 } else { 0.0 } + if k == last { 8.0 } else { 0.0 };
+            let ends = cap + if k == 0 && !closed { 4.0 } else { 0.0 } + if k == last && !closed { 8.0 } else { 0.0 };
             mesh.extend([
                 a[0] as f32,
                 a[1] as f32,
@@ -357,6 +404,8 @@ fn mesh_line(line: &MapLine, style: &MapStyle, casing: bool, (ox, oy): (f64, f64
                 dash.1,
                 dash_low.0,
                 dash_low.1,
+                joins[k].0,
+                joins[k].1,
             ]);
             along += (b[0] - a[0]).hypot(b[1] - a[1]);
         }
@@ -477,5 +526,43 @@ mod tests {
         let line = &tiles.lines[&2].1;
         assert!(line.classes.iter().any(|c| c == "tag-boundary-administrative"));
         assert_eq!(line.features, 1 << 9);
+    }
+
+    #[test]
+    fn a_boundary_member_of_a_multipolygon_too_is_drawn() {
+        let mut store = Store::new();
+        line(&mut store, 1, 10, &[]);
+        let member = |id| Member {
+            kind: MemberKind::Way,
+            id,
+            role: "outer".to_owned(),
+        };
+        store.set_relation(
+            5,
+            Relation {
+                members: vec![member(1)],
+                tags: tags(&[("type", "multipolygon"), ("natural", "water")]),
+            },
+        );
+        store.set_relation(
+            6,
+            Relation {
+                members: vec![member(1)],
+                tags: tags(&[
+                    ("type", "boundary"),
+                    ("boundary", "administrative"),
+                    ("admin_level", "8"),
+                ]),
+            },
+        );
+        let mut tiles = LineTiles::new();
+        tiles.set_style(&store, keys(), MapStyle::parse(&id_css()));
+        assert_eq!(tiles.count(), 1);
+        let (mesh, _) = tiles.mesh(tile_of(-0.1, 51.5));
+        let casing = mesh.chunks(LINE_WORDS).find(|p| p[6] as u32 & 4 == 4);
+        assert_eq!(
+            casing.map(|p| p[7].to_bits().to_le_bytes()),
+            Some([0x82, 0xb5, 0xfe, 255])
+        );
     }
 }

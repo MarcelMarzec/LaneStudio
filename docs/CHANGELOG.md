@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r20
+##### 2026-Dec-21
+
+#### Map
+* With the new engine (`#engine=lanes`), areas iD fills with a pattern (forest, grass, scrub, water, wetland, cemeteries, farmland and the rest) show iD's pattern pictures, lined up as iD's
+* Partial fill's band has iD's sharp corners, where it was rounded inside buildings' and courtyards' corners
+* Translucent lines (paths, power lines) no longer show darker dots where their segments meet
+
+#### Behind the scenes
+* `npm run golden` shows boundaries on both sides (iD's own map shows boundary member ways or not by the order it read them in): all 20 views within 2.2% of their pixels, wireframe within 0.9%
+
 # 26.12.21r19
 ##### 2026-Dec-21
 

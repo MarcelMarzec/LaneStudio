@@ -10,6 +10,7 @@ import {
     lineGroupRanges, lineShade, pickLane, placeTiles, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
     type PickData, type TileArea
 } from './gpu';
+import type { PatternAtlas } from './patterns';
 import { AREA_WORDS, LINE_GROUPS, LINE_WORDS } from './protocol';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
@@ -93,6 +94,20 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, size, size, 0, gl.RED, gl.UNSIGNED_BYTE, textLayer.atlas.data);
         textLayer.atlas.dirty = false;
     };
+    // iD's fill patterns, a layer each, on unit 0 as a 2D array (no shader samples it and the labels' atlas both); a
+    // transparent pixel until their pictures come
+    const patternTexture = gl.createTexture();
+    const uploadPatterns = (atlas: PatternAtlas) => {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, patternTexture);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, atlas.size, atlas.size, atlas.layers, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlas.data);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    };
+    uploadPatterns({ size: 1, layers: 1, data: new Uint8Array(4) });
     const textVao = gl.createVertexArray();
     const textBuffer = gl.createBuffer();
     gl.bindVertexArray(textVao);
@@ -189,11 +204,11 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.bindVertexArray(null);
         return { buffer, vao, count: data.length / AREA_WORDS };
     };
-    /** iD's lines' segments as instances: ends; along and caps; code; colour; widths; dashes. The attributes are
+    /** iD's lines' segments as instances: ends; along and caps; code; colour; widths; dashes; joins. The attributes are
      *  pointed at a group's first segment as it is drawn (WebGL2 has no first instance) */
     const MAP_LINE_ATTRIBUTES: [number, number, boolean, number][] = [
         [4, gl.FLOAT, false, 0], [2, gl.FLOAT, false, 16], [1, gl.FLOAT, false, 24], [4, gl.UNSIGNED_BYTE, true, 28],
-        [2, gl.FLOAT, false, 32], [4, gl.FLOAT, false, 40]
+        [2, gl.FLOAT, false, 32], [4, gl.FLOAT, false, 40], [2, gl.FLOAT, false, 56]
     ];
     const pointMapLines = (b: GlBuffer, first: number) => {
         gl.bindBuffer(gl.ARRAY_BUFFER, b.buffer);
@@ -253,6 +268,10 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
 
     return {
         backend: 'webgl2',
+
+        setPatterns(atlas) {
+            uploadPatterns(atlas);
+        },
 
         setTile(tile) {
             tiles.delete(tile.key);
@@ -422,6 +441,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             gl.deleteProgram(areaProgram);
         gl.deleteProgram(mapLineProgram);
             gl.deleteTexture(atlas);
+            gl.deleteTexture(patternTexture);
             gl.deleteBuffer(textBuffer);
             gl.deleteVertexArray(textVao);
             gl.getExtension('WEBGL_lose_context')?.loseContext();

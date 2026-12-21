@@ -145,7 +145,11 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   triangles (a fan over each ring), its edges (partial fill's 60 px band and the outline, widths and dashes in pixels)
   and its fans again. The first flip the stencil, so it marks the area by iD's even-odd fill rule (holes and
   overlapping rings left out); the bands are painted only where it is marked, each pixel once, so each is cut to its
-  own area as iD's clip paths cut it; and the last unmark it, painting its colour in full fill. Wireframe draws
+  own area as iD's clip paths cut it (with a join piece at each corner for the band's miter, as SVG's default joins
+  are); and the last unmark it, painting its colour in full fill. Areas iD fills with a pattern (`tag_pattern`, as
+  `svgTagPattern`) are painted with iD's own pattern pictures: `patterns.ts` draws each `ideditor-pattern-*` (its
+  colour, then its image) into a layer of a texture, and sends their names so the engine numbers each area's
+  pattern; they repeat every 32 CSS pixels from the canvas's corner, as iD's from its map's. Wireframe draws
   one-pixel outlines. Each piece carries the area's iD feature filter rules, and the canvas
   sends the rules iD hides (`context.features().hidden()`), so buildings iD hides when there are too many, and
   features hidden in Map Data, are left out alike. Areas the lane layer draws itself (road areas, parking, water)
@@ -156,8 +160,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   as its CSS gives them, widths, dashes and caps in pixels, low-zoom widths below iD's low-zoom level. Lines are
   grouped by `layer` (-10 to 10), casings before strokes and roads in iD's highway order within each group; covered
   groups (`layer` < 0) are drawn before the areas, the rest after the lanes and paint, before the labels. Roads the
-  lane layer draws get iD's thin `lanes-drawn` look, and iD's own look with iD's map alone. iD's SVG lines are kept
-  for picking only.
+  lane layer draws get iD's thin `lanes-drawn` look, and iD's own look with iD's map alone. A translucent line's
+  segments are cut at the bisector of each join, so its joins aren't painted twice (iD strokes a line as one path).
+  iD's SVG lines are kept for picking only.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
   as strips of triangles between their edges (coloured by each lane's type, `paint::lane_kind`, with a pattern over restricted, variable and HOV lanes), the lines painted along the edges, and a pick record per lane. Which
   line an edge gets (centre, lane, continuous, double, bus lane, edge line, or none) comes from the tags in

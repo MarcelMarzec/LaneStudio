@@ -1046,8 +1046,7 @@ impl Engine {
 
     /// Sets iD's look for its own map: its style rules for paths (CSS text, as the page loaded it) and its area keys
     /// (a line per key: the key, then the values that are not areas, separated by tabs). Every area and line is read
-    /// again;
-    /// the tiles to draw again are in [`Engine::take_lane_tiles`]. Returns how many style rules apply to the map.
+    /// again; the tiles to draw again are in [`Engine::take_lane_tiles`]. Returns how many style rules apply to the map.
     #[wasm_bindgen(js_name = setMapStyle)]
     pub fn set_map_style(&mut self, css: &str, area_keys: &str) -> u32 {
         let style = MapStyle::parse(css);
@@ -1061,6 +1060,16 @@ impl Engine {
             .set_style(&self.store, AreaKeys::parse(area_keys), MapStyle::parse(css));
         self.changed_lane_tiles.extend(tiles);
         rules
+    }
+
+    /// Sets the names of iD's fill patterns (`ideditor-pattern-<name>`), a line each, in the order the renderer holds
+    /// their pictures; the tiles to draw again are in [`Engine::take_lane_tiles`]
+    #[wasm_bindgen(js_name = setMapPatterns)]
+    pub fn set_map_patterns(&mut self, names: &str) {
+        let tiles = self
+            .area_tiles
+            .set_patterns(names.lines().filter(|l| !l.is_empty()).map(str::to_owned).collect());
+        self.changed_lane_tiles.extend(tiles);
     }
 
     /// How many areas of iD's map the engine draws

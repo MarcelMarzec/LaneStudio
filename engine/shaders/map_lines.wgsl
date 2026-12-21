@@ -1,7 +1,8 @@
 // iD's lines (engine/crates/lane_engine/src/map_lines.rs), drawn as iD draws them: each segment one instance of six
 // corners, in its tile's own coordinates as lines.wgsl has them, widened into a quad with its width and dashes in CSS
 // pixels. A line's ends get its cap (butt, round or square); where two of its segments meet they are rounded, as iD's
-// round joins. A segment is folded to nothing when iD hides every feature filter rule its line matches (`width` holds
+// round joins; a translucent line's segments are cut at the bisector of each join, so its joins are painted once, as
+// iD's single path paints them (an opaque line's need no cut, and are left whole). A segment is folded to nothing when iD hides every feature filter rule its line matches (`width` holds
 // the rules iD hides, as bits), when it is drawn only with iD's map alone and that isn't so (2^17 in `width`), or the
 // other way round, and a casing in iD's wireframe.
 
@@ -37,7 +38,12 @@ struct Varyings {
     @location(5) @interpolate(flat) color: vec4<f32>,
     // the caps at its start and end: 0 butt, 1 round (and a join), 2 square
     @location(6) @interpolate(flat) caps: vec2<f32>,
+    // the way its joins' bisectors face at its start and end, along and across it; none (0, 0) where it isn't cut
+    @location(7) @interpolate(flat) joins: vec4<f32>,
 }
+
+// a join angle meaning no join (NO_JOIN in map_lines.rs)
+const NO_JOIN: f32 = 9.0;
 
 fn clip(point: vec2<f32>) -> vec4<f32> {
     return vec4(point.x / draw.viewport.x * 2.0 - 1.0, 1.0 - point.y / draw.viewport.y * 2.0, 0.25, 1.0);
@@ -60,6 +66,8 @@ fn vs(
     @location(4) widths: vec2<f32>,
     // its dash mark and gap, then at iD's low zoom
     @location(5) dashes: vec4<f32>,
+    // the angles its joins' bisectors face at its start and end (radians, in the tile's terms), or NO_JOIN
+    @location(6) join_angles: vec2<f32>,
 ) -> Varyings {
     var out: Varyings;
     out.position = vec4(0.0, 0.0, 0.0, 1.0);
@@ -70,6 +78,7 @@ fn vs(
     out.dash = vec3(0.0, 0.0, 0.0);
     out.color = vec4(0.0, 0.0, 0.0, 0.0);
     out.caps = vec2(1.0, 1.0);
+    out.joins = vec4(0.0, 0.0, 0.0, 0.0);
 
     let coded = u32(code + 0.5);
     let flags = u32(draw.width + 0.5);
@@ -124,11 +133,24 @@ fn vs(
     out.dash = vec3(place.x * draw.scale, dash);
     out.color = vec4(color.rgb * color.a, color.a) * draw.color;
     out.caps = vec2(select(1.0, cap, starts), select(1.0, cap, finishes));
+    if (out.color.a < 0.999) {
+        // a bisector on the canvas (y down), in the segment's own terms: along it and across it
+        let facing = vec4(cos(join_angles.x), -sin(join_angles.x), cos(join_angles.y), -sin(join_angles.y));
+        let start = vec2(dot(facing.xy, along), dot(facing.xy, normal));
+        let end = vec2(dot(facing.zw, along), dot(facing.zw, normal));
+        out.joins = vec4(select(start, vec2(0.0, 0.0), join_angles.x > NO_JOIN), select(end, vec2(0.0, 0.0), join_angles.y > NO_JOIN));
+    }
     return out;
 }
 
 @fragment
 fn fs(v: Varyings) -> @location(0) vec4<f32> {
+    // past a join's bisector the next segment paints (each pixel's centre on one side only)
+    let here = vec2(v.along, v.across);
+    let cut_end = any(v.joins.zw != vec2(0.0, 0.0)) && dot(here - vec2(v.span, 0.0), v.joins.zw) >= 0.0;
+    if (dot(here, v.joins.xy) < 0.0 || cut_end) {
+        discard;
+    }
     let nearest = clamp(v.along, 0.0, v.span);
     let beyond = v.along - nearest;
     let cap = select(v.caps.y, v.caps.x, v.along < 0.0);

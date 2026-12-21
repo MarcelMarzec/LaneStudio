@@ -250,7 +250,9 @@ pub fn feature_rules(tags: &Tags) -> u32 {
 }
 
 /// The feature filter rules a line matches (`features.getMatches` for geometry `line`); a line matching none that
-/// belongs only to boundary relations takes theirs (`boundary_member`), as iD's does
+/// belongs only to boundary relations takes theirs (`boundary_member`), as iD means it to. (iD's own map does so only
+/// when it happened to read the relation before the way, so it sometimes shows such a way while it hides boundaries,
+/// as it does at first; `npm run golden` shows boundaries on both sides)
 pub fn line_feature_rules(tags: &Tags, boundary_member: bool) -> u32 {
     let bits = rules_for(tags, true);
     if bits == 1 << 16 && boundary_member {
@@ -412,6 +414,109 @@ const SEMIPAVED: &[&str] = &[
     "fibre_reinforced_polymer_grate",
     "wood",
 ];
+
+/// The pattern iD fills an area with, by its tags (iD's `svgTagPattern`, `modules/svg/tag_pattern.ts`): the name of
+/// one of iD's `ideditor-pattern-*` patterns, or none. Earlier keys and rules win; a building is never patterned.
+pub fn tag_pattern(tags: &Tags) -> Option<&'static str> {
+    // (key, value or "" for any, rules: (tag that must match, its value) or none, pattern), in iD's order
+    type PatternRule = (
+        &'static str,
+        &'static str,
+        Option<(&'static str, &'static str)>,
+        &'static str,
+    );
+    const PATTERNS: &[PatternRule] = &[
+        ("amenity", "grave_yard", None, "cemetery"),
+        ("amenity", "fountain", None, "water_standing"),
+        (
+            "landuse",
+            "cemetery",
+            Some(("religion", "christian")),
+            "cemetery_christian",
+        ),
+        (
+            "landuse",
+            "cemetery",
+            Some(("religion", "buddhist")),
+            "cemetery_buddhist",
+        ),
+        ("landuse", "cemetery", Some(("religion", "muslim")), "cemetery_muslim"),
+        ("landuse", "cemetery", Some(("religion", "jewish")), "cemetery_jewish"),
+        ("landuse", "cemetery", None, "cemetery"),
+        ("landuse", "construction", None, "construction"),
+        ("landuse", "farmland", None, "farmland"),
+        ("landuse", "farmyard", None, "farmyard"),
+        ("landuse", "flowerbed", None, "flowers"),
+        (
+            "landuse",
+            "forest",
+            Some(("leaf_type", "broadleaved")),
+            "forest_broadleaved",
+        ),
+        (
+            "landuse",
+            "forest",
+            Some(("leaf_type", "needleleaved")),
+            "forest_needleleaved",
+        ),
+        ("landuse", "forest", Some(("leaf_type", "leafless")), "forest_leafless"),
+        ("landuse", "forest", None, "forest"),
+        ("landuse", "grave_yard", None, "cemetery"),
+        ("landuse", "grass", None, "grass"),
+        ("landuse", "landfill", None, "landfill"),
+        ("landuse", "meadow", None, "meadow"),
+        ("landuse", "military", None, "construction"),
+        ("landuse", "orchard", None, "orchard"),
+        ("landuse", "quarry", None, "quarry"),
+        ("landuse", "vineyard", None, "vineyard"),
+        ("leisure", "horse_riding", None, "farmyard"),
+        ("natural", "beach", None, "beach"),
+        ("natural", "grassland", None, "grass"),
+        ("natural", "sand", None, "beach"),
+        ("natural", "scrub", None, "scrub"),
+        ("natural", "water", Some(("water", "pond")), "pond"),
+        ("natural", "water", Some(("water", "reservoir")), "water_standing"),
+        ("natural", "water", None, "waves"),
+        ("natural", "wetland", Some(("wetland", "marsh")), "wetland_marsh"),
+        ("natural", "wetland", Some(("wetland", "swamp")), "wetland_swamp"),
+        ("natural", "wetland", Some(("wetland", "bog")), "wetland_bog"),
+        ("natural", "wetland", Some(("wetland", "reedbed")), "wetland_reedbed"),
+        ("natural", "wetland", None, "wetland"),
+        (
+            "natural",
+            "wood",
+            Some(("leaf_type", "broadleaved")),
+            "forest_broadleaved",
+        ),
+        (
+            "natural",
+            "wood",
+            Some(("leaf_type", "needleleaved")),
+            "forest_needleleaved",
+        ),
+        ("natural", "wood", Some(("leaf_type", "leafless")), "forest_leafless"),
+        ("natural", "wood", None, "forest"),
+        ("golf", "green", None, "golf_green"),
+        ("golf", "tee", None, "grass"),
+        ("golf", "fairway", None, "grass"),
+        ("golf", "rough", None, "scrub"),
+        ("surface", "grass", None, "grass"),
+        ("surface", "sand", None, "beach"),
+    ];
+    if tag(tags, "building").is_some_and(|b| b != "no") {
+        return None;
+    }
+    // iD goes key by key: the first key tagged with a value in its table decides (a value it lacks, none)
+    for &(k, value, rule, pattern) in PATTERNS {
+        if tag(tags, k) != Some(value) {
+            continue;
+        }
+        if rule.is_none_or(|(rk, rv)| tag(tags, rk) == Some(rv)) {
+            return Some(pattern);
+        }
+    }
+    None
+}
 
 /// The `tag-…` classes iD gives a feature's paths (`svgTagClasses().getClassesString`), in its order
 pub fn tag_classes(tags: &Tags) -> Vec<String> {
@@ -575,6 +680,10 @@ pub struct PathStyle {
     pub hidden: bool,
     /// `stroke-linecap`
     pub cap: Cap,
+    /// `fill-opacity` and `stroke-opacity` alone (in [`Self::fill`] and [`Self::stroke`] already): what is left of a
+    /// fill or stroke iD sets to a pattern
+    pub fill_opacity: f32,
+    pub stroke_opacity: f32,
 }
 
 /// How a stroke's ends are drawn (`stroke-linecap`; SVG's default is butt)
@@ -725,6 +834,8 @@ impl MapStyle {
                 Some(Value::Cap(c)) => *c,
                 _ => Cap::Butt,
             },
+            fill_opacity: number("fill-opacity").unwrap_or(1.0).clamp(0.0, 1.0),
+            stroke_opacity: number("stroke-opacity").unwrap_or(1.0).clamp(0.0, 1.0),
         };
         self.resolved.borrow_mut().insert(key, style);
         style

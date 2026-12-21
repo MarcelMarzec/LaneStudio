@@ -46,8 +46,8 @@ street, Steps and Prohibited road areas. `emergency` is read but not offered: th
 `road_marking=restriction`.
 
 With the new engine (`#engine=lanes`) every area iD draws is drawn on the GPU canvas under the lanes, as iD draws it:
-its colours, partial, full or no fill (**W**), and the features Map Data hides (or iD hides when there are too many,
-such as buildings) left out alike.
+its colours and patterns (forest, grass, water, cemeteries…), partial, full or no fill (**W**), and the features Map
+Data hides (or iD hides when there are too many, such as buildings) left out alike.
 
 Its lines (roads, paths, railways, waterways, boundaries, power lines) are drawn on the GPU too, in iD's colours,
 widths and dashes, stacked by [`layer`](https://wiki.openstreetmap.org/wiki/Key:layer): lines under the ground
