@@ -26,7 +26,7 @@ interface GpuBuffer {
 interface GpuTile {
     tile: TileArea;
     lines: GpuBuffer | null;
-    tiers: { fills: GpuBuffer | null; lines: GpuBuffer | null; labels: Float32Array; text: string[] }[];
+    tiers: { fills: GpuBuffer | null; over: number; lines: GpuBuffer | null; labels: Float32Array; text: string[] }[];
     pick: PickData | null;
 }
 
@@ -222,7 +222,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 tile: tileArea(tile),
                 lines: upload(tile.segments, 4),
                 tiers: (tile.tiers ?? []).map(tier => ({
-                    fills: upload(tier.fills, FILL_WORDS), lines: upload(tier.lines, PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: tier.labelText ?? []
+                    fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: upload(tier.lines, PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: tier.labelText ?? []
                 })),
                 pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
@@ -235,11 +235,17 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             const zoom = zoomOf(view.k);
             const tier = tierAt(zoom);
             // the draws, in order: the lanes first, then every edge over them
-            const draws: { pipeline: GPURenderPipeline; buffer: GpuBuffer; origin: [number, number]; style: LineStyle; instances: boolean }[] = [];
-            for (const place of placed) {
-                tiles.touch(place.entry.tile.key, frame);
-                const fill = tier === null ? null : place.entry.tiers[tier]?.fills;
-                if (fill) draws.push({ pipeline: fillPipeline, buffer: fill, origin: place.origin, style: { width: 0, color: OPAQUE, shade: style.shade }, instances: false });
+            const draws: { pipeline: GPURenderPipeline; buffer: GpuBuffer; origin: [number, number]; style: LineStyle; instances: boolean; first?: number; count?: number }[] = [];
+            // (what is filled over the roads after every tile's lanes)
+            for (const over of [false, true]) {
+                for (const place of placed) {
+                    if (!over) tiles.touch(place.entry.tile.key, frame);
+                    const t = tier === null ? null : place.entry.tiers[tier];
+                    const fill = t?.fills;
+                    if (!t || !fill) continue;
+                    const [first, count] = over ? [t.over, fill.count - t.over] : [0, Math.min(t.over, fill.count)];
+                    if (count > 0) draws.push({ pipeline: fillPipeline, buffer: fill, origin: place.origin, style: { width: 0, color: OPAQUE, shade: style.shade }, instances: false, first, count });
+                }
             }
             for (const place of placed) {
                 const { lines: wayLines, tiers } = place.entry;
@@ -296,8 +302,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                         pass.draw(6, d.buffer.count);
                         segments += d.buffer.count;
                     } else {
-                        pass.draw(d.buffer.count);
-                        triangles += d.buffer.count / 3;
+                        pass.draw(d.count ?? d.buffer.count, 1, d.first ?? 0);
+                        triangles += (d.count ?? d.buffer.count) / 3;
                     }
                 });
                 if (labelVertices.length && textBuffer) {

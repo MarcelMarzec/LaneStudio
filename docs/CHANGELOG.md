@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r4
+##### 2026-Dec-21
+
+#### Roads and signs
+* Italian give-way lines are drawn as a row of triangles pointing at the traffic, as article 144 of the Codice della Strada has them (Piazza Sant'Ambrogio, Milan)
+* French hatching is sloped 2 along the edge for 1 across, as the IISR (article 117-2) says, instead of at 45 degrees
+* Markings painted over a road are no longer hidden where the road runs into the next map tile
+
 # 26.12.21r3
 ##### 2026-Dec-21
 

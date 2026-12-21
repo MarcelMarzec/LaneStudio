@@ -36,8 +36,9 @@ bus = "0.15"
 edge = "0.12"
 edge_motorway = "0.15"
 edge_roads = "motorway motorway_link trunk trunk_link"
-# art. 144: stop line continuous, at least 500 mm; the give-way line is a row of triangles (on type E roads 500 mm
-# base, 600 mm high, about half a base apart), drawn as blocks until markings draw teeth
+# art. 144: stop line continuous, at least 500 mm; the give-way line is a row of triangles pointing at the traffic
+# (on type E roads 500 mm base, 600 mm high, about half a base apart): "height base gap", drawn as dashes when zoomed out
 stop = "0.5"
 give_way = "0.6 0.5 0.25"
 give_way_lines = 1
+give_way_shape = "teeth"

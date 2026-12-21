@@ -63,6 +63,9 @@ const LANE_LABEL_ZOOM: u32 = 19;
 pub struct TileMesh {
     /// triangles, three vertices each: x, y, the colour's bits and the guess flag ([`FILL_WORDS`] a vertex)
     pub fills: Vec<f32>,
+    /// the first vertex of the fills drawn over every tile's roads (paint filled as shapes, mapped markings), since a
+    /// road crossing a tile edge is meshed in each tile it crosses
+    pub over: usize,
     /// the lines painted between lanes, stop lines and connectors, a segment at a time ([`PAINT_WORDS`] each)
     pub lines: Vec<f32>,
     /// a record per lane ([`PICK_NUMBERS`] each)
@@ -177,14 +180,18 @@ impl LaneTiles {
         for m in filed.iter().filter(|m| m.under) {
             mesh_marking(m, (ox, oy), zoom, &mut mesh);
         }
+        // (junction paint filled as shapes, as teeth, goes over the roads' ends)
+        let mut over = vec![];
         for g in junctions.in_tile(key) {
-            mesh_junction(g, (ox, oy), zoom, &mut mesh);
+            mesh_junction(g, (ox, oy), zoom, &mut mesh, &mut over);
         }
         for id in self.roads(key) {
             if let Some(shape) = roads.shape(id) {
                 mesh_road(shape, (ox, oy), zoom, &mut mesh);
             }
         }
+        mesh.over = mesh.fills.len() / FILL_WORDS;
+        mesh.fills.extend(over);
         // mapped markings on top of the lanes
         for m in filed.iter().filter(|m| !m.under) {
             mesh_marking(m, (ox, oy), zoom, &mut mesh);
@@ -278,7 +285,9 @@ impl JunctionTiles {
 const JUNCTION_COLOUR: [u8; 4] = [96, 97, 104, 224];
 
 /// Adds a junction's surfaces, stop lines and connectors to a tile's mesh
-fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
+///
+/// Filled paint drawn over the roads' ends (a give-way line of teeth) goes in `over`, in [`FILL_WORDS`] as the fills
+fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh, over: &mut Vec<f32>) {
     let Some(&(lon0, lat0)) = g.surface.first().and_then(|r| r.first()) else {
         return;
     };
@@ -315,6 +324,31 @@ fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh)
     for (arm, line) in &g.stop_lines {
         let metres: Vec<Point> = line.iter().map(to_m).collect();
         let control = g.controls.get(*arm).copied().unwrap_or(Control::Unknown);
+        let paint = g.profile.and_then(|p| p.paint.as_ref());
+        if let Some(paint) =
+            paint.filter(|p| p.give_way_teeth && control == Control::GiveWay && zoom >= MARKING_DETAIL_ZOOM)
+        {
+            // the teeth point at the traffic coming: away from the junction's middle
+            let bits = f32::from_bits(u32::from_le_bytes(paint.colour));
+            let size = (paint.give_way.mark, paint.give_way.width, paint.give_way.gap);
+            let ring: Vec<Point> = g.surface.iter().flatten().map(to_m).collect();
+            let n = ring.len().max(1) as f64;
+            let middle = ring.iter().fold([0.0, 0.0], |m, p| [m[0] + p[0] / n, m[1] + p[1] / n]);
+            let row = |line: &[Point]| teeth_sized(line, size);
+            let mut teeth = row(&metres);
+            let outward = |t: &[Point; 3]| len(sub(t[1], middle)) > len(sub(base_middle(t), middle));
+            if !teeth.first().is_some_and(outward) {
+                let back: Vec<Point> = metres.iter().rev().copied().collect();
+                teeth = row(&back);
+            }
+            for t in teeth {
+                for p in t {
+                    let q = to_tile(&p);
+                    over.extend([q[0] as f32, q[1] as f32, bits, 0.0]);
+                }
+            }
+            continue;
+        }
         for stroke in paint::control_strokes(control, g.profile) {
             let line = if stroke.offset == 0.0 {
                 metres.clone()
@@ -1108,14 +1142,38 @@ fn zigzag(line: &[Point]) -> Vec<Point> {
         .collect()
 }
 
+/// The middle of a tooth's base
+fn base_middle(t: &[Point; 3]) -> Point {
+    [(t[0][0] + t[2][0]) / 2.0, (t[0][1] + t[2][1]) / 2.0]
+}
+
 /// Sharks' teeth along a line, pointing to its right ([`TOOTH_M`], a tooth's base apart)
 fn teeth(line: &[Point]) -> Vec<[Point; 3]> {
-    let (base, height) = TOOTH_M;
+    teeth_sized(line, (TOOTH_M.0, TOOTH_M.1, TOOTH_M.0))
+}
+
+/// Teeth along a line, pointing to its right: `(base, height, gap)` in metres, the row centred on the line
+fn teeth_sized(line: &[Point], (base, height, gap): (f64, f64, f64)) -> Vec<[Point; 3]> {
     let total: f64 = line.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
-    let count = (total / (2.0 * base)).floor() as usize;
-    along_line(line, base)
+    if base <= 0.0 || total < base {
+        return vec![];
+    }
+    let count = ((total + gap) / (base + gap)).floor() as usize;
+    let spare = total - (count as f64 * (base + gap) - gap);
+    let start = along_line(line, spare / 2.0).get(1).map(|&(p, _)| p);
+    let mut shifted = line.to_vec();
+    if let Some(p) = start.filter(|_| spare > 1e-9) {
+        // walk on from the first point a half of the room left over, so the row is centred
+        let mut walked = 0.0;
+        let mut k = 0;
+        while k + 1 < line.len() && walked + len(sub(line[k + 1], line[k])) < spare / 2.0 {
+            walked += len(sub(line[k + 1], line[k]));
+            k += 1;
+        }
+        shifted = std::iter::once(p).chain(line[k + 1..].iter().copied()).collect();
+    }
+    along_line(&shifted, base + gap)
         .into_iter()
-        .step_by(2)
         .take(count)
         .map(|(p, u)| {
             let b = [p[0] + u[0] * base, p[1] + u[1] * base];
@@ -1593,11 +1651,90 @@ mod tests {
         // nothing changed: no tile to redraw
         assert!(junctions.update(&store, &Weights::default()).is_empty());
         let mut mesh = TileMesh::default();
-        mesh_junction(junctions.in_tile(tiles[0])[0], tile_origin(tiles[0]), 18, &mut mesh);
+        mesh_junction(
+            junctions.in_tile(tiles[0])[0],
+            tile_origin(tiles[0]),
+            18,
+            &mut mesh,
+            &mut vec![],
+        );
         assert!(mesh.fills.len() >= 3 * FILL_WORDS * 8, "{}", mesh.fills.len());
         // four stop lines and twelve connectors, each at least one segment
         assert!(mesh.lines.len() / PAINT_WORDS >= 16, "{}", mesh.lines.len());
         assert_eq!(mesh.lines.len() % PAINT_WORDS, 0);
+    }
+
+    #[test]
+    fn italys_give_way_line_is_a_row_of_teeth_from_zoom_18() {
+        use crate::store::{Node, Way};
+        const M: f64 = 1.0 / 111_195.0;
+        let draw = |country: &str, zoom: u32| {
+            let mut store = Store::new();
+            for (id, x, y, tags) in [
+                (1, 0.0, 0.0, vec![]),
+                (2, -100.0, 0.0, vec![]),
+                (6, -20.0, 0.0, vec![("highway".to_owned(), "give_way".to_owned())]),
+                (3, 0.0, 100.0, vec![]),
+                (4, 100.0, 0.0, vec![]),
+            ] {
+                store.set_node(
+                    id,
+                    Node {
+                        lon: 12.5 + x * M,
+                        lat: 41.9 + y * M,
+                        tags,
+                    },
+                );
+            }
+            let tags = |highway: &str| {
+                vec![
+                    ("highway".to_owned(), highway.to_owned()),
+                    ("lanes".to_owned(), "2".to_owned()),
+                ]
+            };
+            store.set_way(
+                10,
+                Way {
+                    nodes: vec![2, 6, 1],
+                    tags: tags("residential"),
+                },
+            );
+            store.set_way(
+                11,
+                Way {
+                    nodes: vec![3, 1, 4],
+                    tags: tags("primary"),
+                },
+            );
+            for way in [10, 11] {
+                store.set_country(way, country);
+            }
+            let mut roads = Roads::new();
+            let dirty = store.take_dirty();
+            roads.update(&store, &dirty);
+            let mut junctions = JunctionTiles::new();
+            let tiles = junctions.update(&store, &Weights::default());
+            let g = junctions.in_tile(tiles[0])[0];
+            assert!(g.controls.contains(&Control::GiveWay), "{:?}", g.controls);
+            let mut mesh = TileMesh::default();
+            let mut over = vec![];
+            mesh_junction(g, tile_origin(tiles[0]), zoom, &mut mesh, &mut over);
+            mesh.fills.extend(over);
+            mesh
+        };
+        let (france, italy, far) = (draw("FR", 18), draw("IT", 18), draw("IT", 17));
+        // teeth are filled triangles in place of the dashed line
+        assert_eq!(italy.fills.len(), france.fills.len() + 3 * FILL_WORDS * 4);
+        assert!(italy.lines.len() < france.lines.len());
+        assert_eq!(far.fills.len(), france.fills.len());
+        // the approach comes from the west: each tooth's tip is west of its base
+        let teeth = &italy.fills[france.fills.len()..];
+        for tooth in teeth.chunks(3 * FILL_WORDS) {
+            assert!(
+                tooth[FILL_WORDS] < tooth[0] && tooth[FILL_WORDS] < tooth[2 * FILL_WORDS],
+                "{tooth:?}"
+            );
+        }
     }
 
     #[test]
@@ -1730,6 +1867,21 @@ mod tests {
         // going north, right is east
         assert!(t.iter().all(|[_, tip, _]| tip[0] > 0.5));
         assert!(zigzag(&line).len() > 10);
+        // Italy's give-way row: 0.5 m bases 0.25 m apart, centred, 0.6 m high, to the line's right (east)
+        let row = teeth_sized(&[[0.0, 0.0], [0.0, 3.0]], (0.5, 0.6, 0.25));
+        assert_eq!(row.len(), 4);
+        let (first, last) = (row[0][0][1], row[3][2][1]);
+        assert!((first - (3.0 - last)).abs() < 1e-9 && (last - first - 2.75).abs() < 1e-9);
+        assert!(row.iter().all(|[_, tip, _]| (tip[0] - 0.6).abs() < 1e-9));
+        let italy = crate::tags::profile::Profile::of("IT").paint.as_ref().unwrap();
+        assert!(italy.give_way_teeth);
+        assert!(
+            !crate::tags::profile::Profile::of("FR")
+                .paint
+                .as_ref()
+                .unwrap()
+                .give_way_teeth
+        );
     }
 
     #[test]

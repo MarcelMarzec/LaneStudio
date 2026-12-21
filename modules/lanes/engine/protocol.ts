@@ -124,6 +124,8 @@ export interface LaneReason {
 export interface LaneTier {
     /** triangles: x, y, the colour's four bytes and 1 for a guessed lane (else 0), for each vertex */
     fills: Float32Array;
+    /** the first vertex of the fills drawn after every tile's other fills: paint over the roads' ends, markings */
+    over: number;
     /**
      * the painted lines (between lanes by the region's rules, stop lines, connectors), `PAINT_WORDS` a segment: x1,
      * y1, x2, y2, width, mark, gap and how far along its line it starts (all in the tile's radians), and its colour's

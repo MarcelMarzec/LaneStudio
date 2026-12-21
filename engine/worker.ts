@@ -47,10 +47,11 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
             const tiers: LaneTier[] = [];
             for (let tier = 0; tier < tierCount; tier++) {
                 engine.meshLaneTile(key, tier);
+                const over = engine.meshOver();
                 const fills = engine.meshFills();
                 const labels = engine.meshLabels();
                 const text = engine.meshLabelText();
-                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [] });
+                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [], over });
                 grow(box, fills, 4);
             }
             const empty = !tiers[tierCount - 1]?.fills.length;

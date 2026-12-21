@@ -22,7 +22,7 @@ interface GlTile {
     /** the ways' lines (one instance per segment) */
     lines: GlBuffer | null;
     /** the lane layer: per tier, its triangles (vertices) and its painted lines (instances) */
-    tiers: { fills: GlBuffer | null; lines: GlBuffer | null; labels: Float32Array; text: string[] }[];
+    tiers: { fills: GlBuffer | null; over: number; lines: GlBuffer | null; labels: Float32Array; text: string[] }[];
     pick: PickData | null;
 }
 
@@ -179,12 +179,12 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         }
     };
 
-    const drawBuffer = (program: WebGLProgram, b: GlBuffer, instances: boolean) => {
+    const drawBuffer = (program: WebGLProgram, b: GlBuffer, instances: boolean, first = 0, count = b.count) => {
         gl.useProgram(program);
         gl.bufferSubData(gl.UNIFORM_BUFFER, 0, draw);
         gl.bindVertexArray(b.vao);
         if (instances) gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, b.count);
-        else gl.drawArrays(gl.TRIANGLES, 0, b.count);
+        else gl.drawArrays(gl.TRIANGLES, first, count);
     };
 
     return {
@@ -198,7 +198,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                 tile: tileArea(tile),
                 lines: segmentBuffer(tile.segments),
                 tiers: (tile.tiers ?? []).map(tier => ({
-                    fills: fillBuffer(tier.fills), lines: paintBuffer(tier.lines), labels: tier.labels ?? new Float32Array(), text: tier.labelText ?? []
+                    fills: fillBuffer(tier.fills), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: paintBuffer(tier.lines), labels: tier.labels ?? new Float32Array(), text: tier.labelText ?? []
                 })),
                 pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
@@ -218,14 +218,19 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                 gl.enable(gl.BLEND);
                 gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
                 gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, uniforms);
-                // the lanes first, then every edge over them
-                for (const place of placed) {
-                    tiles.touch(place.entry.tile.key, frame);
-                    const fill = tier === null ? null : place.entry.tiers[tier]?.fills;
-                    if (!fill) continue;
-                    writeDraw(draw, 0, place.origin, view, { width: 0, color: OPAQUE, shade: style.shade });
-                    drawBuffer(fillProgram, fill, false);
-                    triangles += fill.count / 3;
+                // the lanes first, then what is filled over every tile's roads, then every edge over them
+                for (const over of [false, true]) {
+                    for (const place of placed) {
+                        if (!over) tiles.touch(place.entry.tile.key, frame);
+                        const t = tier === null ? null : place.entry.tiers[tier];
+                        const fill = t?.fills;
+                        if (!t || !fill) continue;
+                        const [first, count] = over ? [t.over, fill.count - t.over] : [0, Math.min(t.over, fill.count)];
+                        if (count <= 0) continue;
+                        writeDraw(draw, 0, place.origin, view, { width: 0, color: OPAQUE, shade: style.shade });
+                        drawBuffer(fillProgram, fill, false, first, count);
+                        triangles += count / 3;
+                    }
                 }
                 for (const place of placed) {
                     const { lines: wayLines, tiers } = place.entry;

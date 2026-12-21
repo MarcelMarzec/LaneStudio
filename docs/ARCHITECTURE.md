@@ -131,7 +131,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
 - **One set of shaders, two APIs.** WebGPU draws `engine/shaders/*.wgsl`; where WebGPU is missing, WebGL2 draws the
   same shaders, translated to GLSL by naga when the engine is built (`lane_shaders`). A line's segment is one instance,
   widened in the vertex shader and smoothed over a pixel (`lines.wgsl`); areas are triangles with a colour at each
-  corner (`fills.wgsl`), with 4× multisampling. The lane layer's painted lines (`paint.wgsl`) carry their width, marks
+  corner (`fills.wgsl`), with 4× multisampling. A tile's fills from its `over` vertex on (paint filled as shapes over
+  the roads' ends, mapped markings) are drawn after every tile's lanes, since a road crossing a tile edge is meshed in
+  each tile it crosses. The lane layer's painted lines (`paint.wgsl`) carry their width, marks
   and gaps in metres and their colour per segment: dashes are measured along the line so they stay put while you zoom,
   a line thinner than a pixel is drawn a pixel wide and fainter, and dashes too fine to see become a faint whole line.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
@@ -306,7 +308,8 @@ by the wiki's rules, once, for everything after it.
   Why pane's Region rules section (`uiSectionWhyRegion`, asked of the worker as `rules` for the country at the map's
   centre). Profiles so far: `gb.toml` and `ie.toml` (Ireland's
   Traffic Signs Manual, chapter 7; a one-line yield line, `give_way_lines = 1`, and yellow edge lines, `edge_colour`),
-  and `at.toml`, `de.toml`, `es.toml`, `fr.toml` and `it.toml` over the `europe.toml` family (keeps right; covers no country itself).
+  and `at.toml`, `de.toml`, `es.toml`, `fr.toml` and `it.toml` over the `europe.toml` family (keeps right; covers no country itself;
+  Italy's give-way line is a row of triangles, `give_way_shape = "teeth"`, drawn from zoom 18).
 
 **Network and roads** (phase 2) come next, rebuilt after each batch for the roads it changed:
 

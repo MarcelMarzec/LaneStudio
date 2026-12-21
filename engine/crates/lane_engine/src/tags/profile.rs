@@ -123,6 +123,9 @@ pub struct Paint {
     pub give_way_spacing: f64,
     /// how many broken lines a give-way line has: two in Great Britain, one in Ireland
     pub give_way_lines: u8,
+    /// a give-way line of triangles pointing at the traffic it faces, as Italy's (`give_way_shape = "teeth"`): each
+    /// tooth `give_way.width` high on a `give_way.mark` base, `give_way.gap` apart
+    pub give_way_teeth: bool,
     /// the stripes hatching a restriction area: each line, the space from one to the next, and their angle in
     /// degrees to the area's long side
     pub hatch: Dash,
@@ -486,6 +489,7 @@ impl Profile {
                     give_way: text("paint", "give_way").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
                     give_way_spacing: number("paint", "give_way_spacing").unwrap_or(0.0),
                     give_way_lines: number("paint", "give_way_lines").map_or(2, |n| n.clamp(1.0, 2.0) as u8),
+                    give_way_teeth: text("paint", "give_way_shape").as_deref() == Some("teeth"),
                     hatch: text("paint", "hatch").map_or(Ok(Dash::PLAIN), |t| Dash::read(&t))?,
                     hatch_spacing: number("paint", "hatch_spacing").unwrap_or(3.0),
                     hatch_angle: number("paint", "hatch_angle").unwrap_or(45.0),

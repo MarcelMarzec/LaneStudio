@@ -1032,6 +1032,12 @@ impl Engine {
         std::mem::take(&mut self.mesh.fills)
     }
 
+    /// The last mesh's first vertex drawn over every tile's roads, after all their fills (see `TileMesh::over`)
+    #[wasm_bindgen(js_name = meshOver)]
+    pub fn mesh_over(&self) -> u32 {
+        self.mesh.over as u32
+    }
+
     /// The last mesh's painted lines, a segment at a time (`PAINT_WORDS` each: x1, y1, x2, y2, width, mark, gap,
     /// along, colour; see `mesh.rs`)
     #[wasm_bindgen(js_name = meshLines)]

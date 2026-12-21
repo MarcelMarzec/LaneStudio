@@ -177,9 +177,9 @@ Austria (from its Bodenmarkierungsverordnung), Germany (the RMS), France (the II
 of road markings) and Italy (the Codice della Strada's regulation, articles 138 and 144) are drawn by their own rules
 too: in Germany lane lines are 120 mm, 3 m marks and 6 m gaps, on the Autobahn 150 mm, 6 m and 12 m, with 500 mm
 stop lines and a single broken Wartelinie; in France lane lines are 3 m marks and 10 m gaps with a single broken
-cédez-le-passage line; in Austria 3 m and 3 m in towns and 6 m and 12 m on motorways; in Spain 2 m and 5.5 m in towns and 5 m and 12 m on
+cédez-le-passage line and hatching sloped 2 along for 1 across; in Austria 3 m and 3 m in towns and 6 m and 12 m on motorways; in Spain 2 m and 5.5 m in towns and 5 m and 12 m on
 autopistas, with 400 mm stop and give-way lines; in Italy 3 m and 3 m up to 50 km/h and 4.5 m and 7.5 m on motorways,
-its give-way triangles drawn as blocks for now. Road numbers outside Great Britain
+its give-way line a row of triangles pointing at the traffic (from zoom 18). Road numbers outside Great Britain
 and Ireland are black on white until their countries' sign colours are added.
 
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Key:lanes](https://wiki.openstreetmap.org/wiki/Key:lanes), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Proposal:Placement](https://wiki.openstreetmap.org/wiki/Proposal:Placement), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).
