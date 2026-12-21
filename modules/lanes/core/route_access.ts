@@ -1,5 +1,8 @@
 import { routingProfiles, type RoutingProfile } from '../geometry/routing';
-import { accessChain, accessClass, accessConditional, type AccessClass } from '../model/access';
+import { accessChain, accessClass, accessConditionalKey, type AccessClass } from '../model/access';
+import { conditionalAt } from '../model/hours';
+import { parseConditional } from '../model/parking';
+import { mapTime } from './map_time';
 
 /*
  * The Routing tool's colouring of the roads by who may use them (wiki: Key:access): each lane in the colour of the access
@@ -33,17 +36,23 @@ export interface LaneAccess {
     inherited: boolean;
     /** a conditional restriction changes it at times or for some vehicles (`hgv:conditional`) */
     conditional: boolean;
+    /** the value is the conditional restriction's, holding at the map's time */
+    timed?: boolean;
 }
 
 /**
  * The access a vehicle has in one lane of a road (or on the road, without a lane): its tags, the lane's own `*:lanes`
  * values and type, and which way the lane runs; null where nothing says
  */
-export function laneAccess(tags: Tags, profileID: RoutingProfile, lane?: { values: Record<string, string>; kind: string; direction: string }):
-    LaneAccess | null {
+export function laneAccess(tags: Tags, profileID: RoutingProfile, lane?: { values: Record<string, string>; kind: string; direction: string },
+    at: Date = mapTime()): LaneAccess | null {
     const profile = routingProfiles[profileID];
     const direction = lane?.direction === 'forward' || lane?.direction === 'backward' ? lane.direction : undefined;
-    const conditional = !!accessConditional(tags, profile.mode, direction);
+    const timedKey = accessConditionalKey(tags, profile.mode, direction);
+    const conditional = !!timedKey;
+    // the conditional restriction's value where one of its rules holds at the map's time (by its times alone)
+    const rules = timedKey ? parseConditional(timedKey.value) : null;
+    const timedValue = rules ? conditionalAt(rules, at) : undefined;
     const chain = accessChain(profile.mode);
     const found = (key: string, raw: string | undefined, mode: string): LaneAccess | null => {
         const value = raw?.split(';')[0].trim();
@@ -59,6 +68,11 @@ export function laneAccess(tags: Tags, profileID: RoutingProfile, lane?: { value
     if (lane && lane.kind !== 'general' && !profile.kinds.has(lane.kind)) {
         return { cls: 'no', value: lane.kind, key: 'lane', inherited: false, conditional };
     }
+    if (timedKey && typeof timedValue === 'string') {
+        const value = timedValue.split(';')[0].trim();
+        const cls = accessClass(value);
+        if (cls) return { cls, value, key: timedKey.key, inherited: timedKey.mode !== profile.mode, conditional, timed: true };
+    }
     // then the road's: its direction's key before its own (`hgv:forward`, `hgv`, `motor_vehicle:forward`…)
     for (const key of chain) {
         for (const tagged of direction ? [`${key}:${direction}`, key] : [key]) {
@@ -73,5 +87,6 @@ export function laneAccess(tags: Tags, profileID: RoutingProfile, lane?: { value
 /** A shape's classes on the map for an access: its colour, faded where inherited, outlined where conditional */
 export function accessClassNames(access: LaneAccess | null): string {
     if (!access) return '';
-    return ` access-${access.cls}` + (access.inherited ? ' access-inherited' : '') + (access.conditional ? ' access-conditional' : '');
+    return ` access-${access.cls}` + (access.inherited ? ' access-inherited' : '') + (access.conditional ? ' access-conditional' : '')
+        + (access.timed ? ' access-timed' : '');
 }

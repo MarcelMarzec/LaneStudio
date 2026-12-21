@@ -53,7 +53,9 @@ its most specific key tagged:
 | Grey | `unknown` or another value |
 
 Faded: the value comes from a key above the vehicle's own ([`access=private`](https://wiki.openstreetmap.org/wiki/Tag:access=private) for a lorry). White dashes: a
-`:conditional` restriction changes it. Nothing tagged: the usual surface. Road areas take their own tags, else
+`:conditional` restriction changes it. The colours are as at the map's time (**Now ▾** in the footer): where a
+conditional restriction's times hold then (`no @ (Mo-Fr 07:00-19:00)` on a weekday afternoon), it gives the colour;
+a condition the time alone can't tell (a public holiday, sunset, a vehicle's weight) leaves the base value. Nothing tagged: the usual surface. Road areas take their own tags, else
 their road's; for a bicycle, paths are coloured too. The panel's key counts the roads in view of each.
 
 ## At a time (the new engine, on the rework branch)
@@ -64,7 +66,8 @@ a wider one (`bus` over `psv` over `motor_vehicle`), a direction beats none (`hg
 conditional lanes beat lanes. Times are read in opening hours syntax; weight, size and purpose conditions need the
 vehicle, and an answer that turned on something not given says so.
 
-The lane layer shows lanes as they are now: `bus:lanes:conditional=designated @ (Mo-Fr 07:00-10:00)|` is a bus lane
-on a weekday morning only. `engine_time=2026-12-14T08:00` in the address shows another time.
+The lane layer shows lanes as they are at the map's time: `bus:lanes:conditional=designated @ (Mo-Fr 07:00-10:00)|`
+is a bus lane on a weekday morning only. Pick another time with **Now ▾** in the footer (a date and time field, and
+Now to go back), or `engine_time=2026-12-14T08:00` in the address.
 
 On the OpenStreetMap wiki: [Key:access](https://wiki.openstreetmap.org/wiki/Key:access), [Conditional restrictions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions), [OSM tags for routing/Access restrictions](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).

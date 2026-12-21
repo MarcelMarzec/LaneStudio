@@ -75,6 +75,64 @@ export function junctionTurns(junction: JunctionHandles): JunctionTurn[] {
 /** Connect on the map: the lane connector's nodes and rings at the selected junction, while the new engine draws lanes */
 export const connectOnMapEnabled = () => enabled;
 
+/** where two segments cross, strictly inside both, or null */
+function segmentsCross(a: Vec, b: Vec, c: Vec, d: Vec): Vec | null {
+    const r: Vec = [b[0] - a[0], b[1] - a[1]];
+    const q: Vec = [d[0] - c[0], d[1] - c[1]];
+    const den = r[0] * q[1] - r[1] * q[0];
+    if (Math.abs(den) < 1e-12) return null;
+    const w: Vec = [c[0] - a[0], c[1] - a[1]];
+    const t = (w[0] * q[1] - w[1] * q[0]) / den;
+    const u = (w[0] * r[1] - w[1] * r[0]) / den;
+    return t > 0 && t < 1 && u > 0 && u < 1 ? [a[0] + r[0] * t, a[1] + r[1] * t] : null;
+}
+
+/** a line without the first and last `trim` of its length (where connections from one lane or into one lane meet) */
+function trimmed(line: Vec[], trim: number): Vec[] {
+    const steps = line.slice(1).map((p, k) => Math.hypot(p[0] - line[k][0], p[1] - line[k][1]));
+    const total = steps.reduce((s, d) => s + d, 0);
+    if (total <= 2 * trim) return [];
+    const at = (d: number): Vec => {
+        let walked = 0;
+        for (let k = 0; k < steps.length; k++) {
+            if (walked + steps[k] >= d) {
+                const f = steps[k] ? (d - walked) / steps[k] : 0;
+                return [line[k][0] + (line[k + 1][0] - line[k][0]) * f, line[k][1] + (line[k + 1][1] - line[k][1]) * f];
+            }
+            walked += steps[k];
+        }
+        return line[line.length - 1];
+    };
+    const out: Vec[] = [at(trim)];
+    let walked = 0;
+    for (let k = 0; k < steps.length; k++) {
+        walked += steps[k];
+        if (walked > trim && walked < total - trim) out.push(line[k + 1]);
+    }
+    out.push(at(total - trim));
+    return out;
+}
+
+/**
+ * the pairs of connections from different lanes of one road that cross (`[a, b, where]`, by index), on lines in any
+ * units; their first and last `trim` left out, as the yardstick's check 5 leaves out a metre
+ */
+export function crossingConnectors(connectors: { from: [number, number] }[], lines: Vec[][], trim = 2): [number, number, Vec][] {
+    const cut = lines.map(l => trimmed(l, trim));
+    const out: [number, number, Vec][] = [];
+    for (let a = 0; a < connectors.length; a++) {
+        for (let b = a + 1; b < connectors.length; b++) {
+            if (connectors[a].from[0] !== connectors[b].from[0] || connectors[a].from[1] === connectors[b].from[1]) continue;
+            let hit: Vec | null = null;
+            for (let i = 1; i < cut[a].length && !hit; i++) {
+                for (let k = 1; k < cut[b].length && !hit; k++) hit = segmentsCross(cut[a][i - 1], cut[a][i], cut[b][k - 1], cut[b][k]);
+            }
+            if (hit) out.push([a, b, hit]);
+        }
+    }
+    return out;
+}
+
 export function enableConnectOnMap(on: boolean) {
     enabled = on;
     redraw?.();
@@ -248,6 +306,140 @@ export function uiConnectOnMap(context: iD.Context) {
             ? '_lanes.connect_map.annotation_allow' : '_lanes.connect_map.annotation_ban'));
     }
 
+    /** moves a connection's far end: connects the lane to the new exit lane, then takes the old one away, in one edit */
+    async function move(c: Connector, to: End) {
+        const j = junction;
+        if (!j) return;
+        const from = { arm: c.from[0], lane: c.from[1], leaving: false };
+        const plan = await laneEngineConnectPlan(laneEndOf(j, from), laneEndOf(j, to));
+        const action = plan && actionConnectPlan(plan);
+        // (a lane that already leads there only loses its old connection)
+        if (!action && plan?.kind !== 'already') {
+            flash(describePlan(context.graph(), plan));
+            return;
+        }
+        if (action) {
+            context.perform(action, t('_lanes.connect_map.annotation_move'));
+            // the engine sees the edit before it plans the second half
+            await new Promise<void>(resolve => {
+                setTimeout(resolve, 0);
+            });
+        }
+        const old = { arm: c.to[0], lane: c.to[1], leaving: true };
+        const second = await laneEngineDisconnectPlan(laneEndOf(j, from), laneEndOf(j, old));
+        const remove = second && actionConnectPlan(second);
+        if (remove && action) context.replace((graph: iD.Graph) => remove(graph), t('_lanes.connect_map.annotation_move'));
+        else if (remove) context.perform(remove, t('_lanes.connect_map.annotation_move'));
+        else flash(describePlan(context.graph(), second));
+        picked = null;
+        focusKey = endKey(from);
+    }
+
+    /** the picked connection's far end as a handle: drag it (or Tab to it, Enter, the arrow keys and Enter) to another ring */
+    function moveHandle(j: JunctionHandles, c: Connector, ends: (End & { at: Vec })[], ringEls: Map<string, SVGGElement>,
+        el: <K extends keyof SVGElementTagNameMap>(name: K, cls: string, parent?: Element) => SVGElementTagNameMap[K],
+        curve: (a: Vec, b: Vec, fromArm: number, toArm: number | null) => string) {
+        const start = ends.find(e => !e.leaving && e.arm === c.from[0] && e.lane === c.from[1]);
+        const end = ends.find(e => e.leaving && e.arm === c.to[0] && e.lane === c.to[1]);
+        if (!start || !end || !svg) return;
+        const overlay = svg;
+        const refusals = refusalsFrom(j, c.from[0]);
+        const reachable = ends.filter(e => e.leaving && !refusals.has(e.arm) && !(e.arm === c.to[0] && e.lane === c.to[1]));
+        const handle = el('g', 'lanes-connect-move');
+        el('circle', 'lanes-connect-hit', handle).setAttribute('r', String(HIT_RADIUS));
+        el('circle', 'lanes-connect-mark', handle).setAttribute('r', '7');
+        handle.setAttribute('transform', `translate(${end.at[0]},${end.at[1]})`);
+        handle.setAttribute('tabindex', '0');
+        handle.setAttribute('role', 'button');
+        const label = `${t('_lanes.connect_map.move_label', { n: c.to[1] + 1, road: roadName(j.arms[c.to[0]].way) })}. ${t('_lanes.connect_map.move_hint')}`;
+        handle.setAttribute('aria-label', label);
+        el('title', '', handle).textContent = label;
+        let target: (End & { at: Vec }) | null = null;
+        const mark = (on: boolean) => {
+            for (const e of ends.filter(x => x.leaving)) {
+                const ring = ringEls.get(endKey(e));
+                ring?.classList.toggle('reachable', on && reachable.includes(e));
+                ring?.classList.toggle('refused', on && refusals.has(e.arm));
+                if (!on) ring?.classList.remove('snapped');
+            }
+        };
+        const snap = (to: (End & { at: Vec }) | null, tipAt: Vec) => {
+            for (const ring of ringEls.values()) ring.classList.remove('snapped');
+            target = to;
+            if (to) ringEls.get(endKey(to))?.classList.add('snapped');
+            showTip(tipAt, to ? endLabel(to) : t('_lanes.connect_map.move_hint'));
+        };
+        handle.addEventListener('pointerdown', down => {
+            if (down.button !== 0) return;
+            down.stopPropagation();
+            down.preventDefault();
+            const box = overlay.getBoundingClientRect();
+            dragging = true;
+            handle.setPointerCapture(down.pointerId);
+            mark(true);
+            const line = el('path', 'lanes-connect-drag');
+            const onMove = (event: PointerEvent) => {
+                const at: Vec = [event.clientX - box.left, event.clientY - box.top];
+                let best: (End & { at: Vec }) | null = null;
+                for (const e of reachable) {
+                    const d = Math.hypot(e.at[0] - at[0], e.at[1] - at[1]);
+                    if (d < SNAP_PX && (!best || d < Math.hypot(best.at[0] - at[0], best.at[1] - at[1]))) best = e;
+                }
+                line.setAttribute('d', curve(start.at, best ? best.at : at, start.arm, best ? best.arm : null));
+                handle.setAttribute('transform', `translate(${at[0]},${at[1]})`);
+                if (best !== target) snap(best, at);
+            };
+            const onUp = () => {
+                handle.removeEventListener('pointermove', onMove);
+                handle.removeEventListener('pointerup', onUp);
+                handle.removeEventListener('pointercancel', onUp);
+                dragging = false;
+                hideTip();
+                line.remove();
+                mark(false);
+                const to = target;
+                target = null;
+                if (to) move(c, to);
+                else draw();
+            };
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onUp);
+        });
+        let stepping = -1;
+        handle.addEventListener('keydown', event => {
+            const step = (by: number) => {
+                if (!reachable.length) return;
+                stepping = (stepping + by + reachable.length) % reachable.length;
+                snap(reachable[stepping], reachable[stepping].at);
+            };
+            if (stepping < 0 && (event.key === 'Enter' || event.key === ' ')) {
+                mark(true);
+                if (reachable.length) step(1);
+                else flash(t('_lanes.connect_map.nowhere'));
+            } else if (stepping >= 0 && ['ArrowRight', 'ArrowDown'].includes(event.key)) {
+                step(1);
+            } else if (stepping >= 0 && ['ArrowLeft', 'ArrowUp'].includes(event.key)) {
+                step(-1);
+            } else if (stepping >= 0 && event.key === 'Enter') {
+                const to = reachable[stepping];
+                stepping = -1;
+                hideTip();
+                mark(false);
+                move(c, to);
+            } else if (event.key === 'Escape') {
+                stepping = -1;
+                mark(false);
+                hideTip();
+            } else {
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        handle.dataset.key = 'move';
+    }
+
     function draw() {
         if (shown() && selectedNode() !== junctionNode) {
             refresh();
@@ -282,9 +474,23 @@ export function uiConnectOnMap(context: iD.Context) {
             parent.appendChild(e);
             return e;
         };
-        const curve = (a: Vec, b: Vec) => {
-            const c: Vec = [a[0] + (centre[0] - a[0]) * 0.6, a[1] + (centre[1] - a[1]) * 0.6];
-            return `M${a[0]},${a[1]}Q${c[0]},${c[1]} ${b[0]},${b[1]}`;
+        /** a road's direction on screen, leaving the junction (`out` is anticlockwise from east, y runs down) */
+        const outOf = (arm: number): Vec => {
+            const a = (j.arms[arm]?.out ?? 0) * Math.PI / 180;
+            return [Math.cos(a), -Math.sin(a)];
+        };
+        /**
+         * the preview of a connection, as the engine draws a plain one: a cubic curve whose handles run a third of the
+         * way along the approach's heading in and the exit's heading out; to the pointer, towards the junction's middle
+         */
+        const curve = (a: Vec, b: Vec, fromArm: number, toArm: number | null) => {
+            const h = Math.hypot(b[0] - a[0], b[1] - a[1]) / 3;
+            const inward = outOf(fromArm);
+            const c1: Vec = [a[0] - inward[0] * h, a[1] - inward[1] * h];
+            const out = toArm === null ? null : outOf(toArm);
+            const c2: Vec = out ? [b[0] - out[0] * h, b[1] - out[1] * h]
+                : [b[0] + (centre[0] - b[0]) * 0.3, b[1] + (centre[1] - b[1]) * 0.3];
+            return `M${a[0]},${a[1]}C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${b[0]},${b[1]}`;
         };
 
         if (subTool !== 'lanes') {
@@ -337,6 +543,24 @@ export function uiConnectOnMap(context: iD.Context) {
             hit.dataset.key = `l${i}`;
         });
 
+        // connections from one road's lanes that cross: red, with a mark where they do (lanes from one approach
+        // never cross; the yardstick's check 5)
+        const lines = j.connectors.map(c => c.line.map(project));
+        const crossMarks = el('g', 'lanes-connect-crossings');
+        const crossing = new Set<number>();
+        for (const [a, b, at] of crossingConnectors(j.connectors, lines)) {
+            crossing.add(a);
+            crossing.add(b);
+            const mark = el('circle', 'lanes-connect-cross', crossMarks);
+            mark.setAttribute('cx', String(at[0]));
+            mark.setAttribute('cy', String(at[1]));
+            mark.setAttribute('r', '5');
+            el('title', '', mark).textContent = t('_lanes.connect_map.crossing', {
+                a: j.connectors[a].from[1] + 1, b: j.connectors[b].from[1] + 1, road: roadName(j.arms[j.connectors[a].from[0]].way)
+            });
+        }
+        connections.querySelectorAll<SVGGElement>(':scope > g').forEach((group, i) => group.classList.toggle('crossing', crossing.has(i)));
+
         // the rings first (beneath), then the nodes
         const rings = el('g', 'lanes-connect-rings');
         const nodes = el('g', 'lanes-connect-nodes');
@@ -350,6 +574,8 @@ export function uiConnectOnMap(context: iD.Context) {
             el('title', '', group).textContent = endLabel(e);
             ringEls.set(endKey(e), group);
         }
+
+        if (picked !== null && j.connectors[picked]) moveHandle(j, j.connectors[picked], ends, ringEls, el, curve);
 
         ends.filter(e => !e.leaving).forEach(from => {
             const key = endKey(from);
@@ -431,7 +657,7 @@ export function uiConnectOnMap(context: iD.Context) {
                         const d = Math.hypot(e.at[0] - at[0], e.at[1] - at[1]);
                         if (d < SNAP_PX && (!best || d < Math.hypot(best.at[0] - at[0], best.at[1] - at[1]))) best = e;
                     }
-                    line?.setAttribute('d', curve(from.at, best ? best.at : at));
+                    line?.setAttribute('d', curve(from.at, best ? best.at : at, from.arm, best ? best.arm : null));
                     if (best !== target) snapTo(best, at);
                     else if (tip) {
                         tip.style.left = `${at[0] + 14}px`;

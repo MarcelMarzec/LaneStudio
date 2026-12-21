@@ -50,8 +50,11 @@ The Why pane (the **?** button) tries out the new engine:
   line and a ring at each lane leaving the junction. Drag a node to a ring: rings it can't reach are dimmed and say why
   (a U-turn, a banned turn, no road leading there), and the tooltip says what the drop writes before it is written:
   the lane's arrow ([`turn:lanes`](https://wiki.openstreetmap.org/wiki/Key:turn)) when that says it, otherwise a
-  [`type=connectivity`](https://wiki.openstreetmap.org/wiki/Relation:connectivity) relation. Click a connection and
-  press Delete to take it away; click a node to see only its connections. One undo takes each back. The node's
+  [`type=connectivity`](https://wiki.openstreetmap.org/wiki/Relation:connectivity) relation. The line you drag is
+  curved as the engine draws a connection. Click a connection and press Delete to take it away, or drag the handle at
+  its far end to another ring to lead the lane there instead (one edit: the new connection, then the old one taken
+  away); click a node to see only its connections. Connections from one road's lanes that cross are red, with a red
+  dot where they cross (lanes from one road shouldn't). One undo takes each back. The node's
   **Lane connections** section lists every connection in words, each with a bin, and **Reset to the tags** deletes
   the connectivity relations through the junction.
 - **Connect's sub tools**, at the top of the Lane connections section:

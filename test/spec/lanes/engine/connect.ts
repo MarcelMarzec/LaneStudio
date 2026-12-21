@@ -9,7 +9,7 @@ import type { osmRelation } from '../../../../modules/osm/relation';
 import {
     actionDropArrows, actionRemoveAllAtJunction, actionResetJunction, compassPoint, junctionConnectivity
 } from '../../../../modules/lanes/ui/section_junction';
-import { describePlan, junctionTurns, refusalsFrom } from '../../../../modules/lanes/ui/connect_on_map';
+import { crossingConnectors, describePlan, junctionTurns, refusalsFrom } from '../../../../modules/lanes/ui/connect_on_map';
 import { loadEngine } from '../../../yardstick/engine';
 
 const M = 1 / 111_195;
@@ -192,3 +192,20 @@ describe('connecting lanes on the engine\'s model', () => {
     });
 });
 
+
+describe('connections that cross', () => {
+    it('finds lanes of one road whose connections cross, and leaves out other roads, one lane and the ends', () => {
+        const connectors: { from: [number, number] }[] = [{ from: [0, 0] }, { from: [0, 1] }, { from: [1, 0] }, { from: [0, 0] }];
+        const lines: [number, number][][] = [
+            [[0, 0], [10, 10]],
+            [[10, 0], [0, 10]],
+            [[0, 5], [10, 5]],
+            [[2, 0], [2, 10]]
+        ];
+        const found = crossingConnectors(connectors, lines);
+        expect(found.map(([a, b]) => [a, b])).toEqual([[0, 1], [1, 3]]);
+        expect(found[0][2]).toEqual([5, 5]);
+        // lines meeting only within the trimmed ends don't count
+        expect(crossingConnectors([{ from: [0, 0] }, { from: [0, 1] }], [[[0, 0], [10, 0]], [[1, 1], [0, -1]]])).toEqual([]);
+    });
+});

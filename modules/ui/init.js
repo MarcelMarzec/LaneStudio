@@ -77,6 +77,14 @@ export function uiInitSetSidebarHeader(component) {
     _sidebarHeader = component;
 }
 
+// items apps built on iD add to the footer's list, after iD's own (e.g. Lane Studio's map time); none in iD itself
+var _footerItems = [];
+
+/** Adds an item to the map footer's list, after the issues and feature warnings; call before the UI is built */
+export function uiInitAddFooterItem(component) {
+    _footerItems.push(component);
+}
+
 
 export function uiInit(context) {
     var _initCounter = 0;
@@ -351,6 +359,12 @@ export function uiInit(context) {
             .append('li')
             .attr('class', 'feature-warning')
             .call(uiFeatureInfo(context));
+
+        _footerItems.forEach(function(component) {
+            aboutList
+                .append('li')
+                .call(component(context));
+        });
 
         var issueLinks = aboutList
             .append('li');

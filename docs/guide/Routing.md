@@ -83,7 +83,7 @@ With the new engine on (`#engine=lanes`), a junction's lanes lead only into turn
   not a bicycle; `locked=yes` stops all). Where a road has no access tags, the worldwide defaults of
   [OSM tags for routing](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions) apply (no
   bicycles on motorways, bicycles walked on footways). `hgv=discouraged` and the like only make a road slower.
-- Routes are for a moment, the departure time (else the time set for the map): conditional access
+- Routes are for a moment, the departure time (else the map's time, **Now ▾** in the footer): conditional access
   (`motor_vehicle:conditional=no @ (Mo-Fr 07:00-09:30)`), `oneway:conditional` (a reversible road's direction),
   `maxspeed:conditional`, conditional weight and size limits, `restriction:conditional` and
   `restriction:<vehicle>:conditional` on turn restrictions, and gates with `access:conditional` all apply as their

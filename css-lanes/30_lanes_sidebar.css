@@ -773,8 +773,15 @@
 .ideditor.lane-studio .lanes-connect-link.guessed .lanes-connect-link-line { stroke-dasharray: 6 4; }
 .ideditor.lane-studio .lanes-connect-link.flagged .lanes-connect-link-line { stroke: rgb(224, 49, 49); }
 .ideditor.lane-studio .lanes-connect-link.faded { opacity: 0.2; }
+.ideditor.lane-studio .lanes-connect-link.crossing .lanes-connect-link-line { stroke: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-connect-cross { fill: rgb(224, 49, 49); stroke: #fff; stroke-width: 2; pointer-events: all; cursor: help; }
+.ideditor.lane-studio .lanes-connect-move { cursor: grab; touch-action: none; pointer-events: all; }
+.ideditor.lane-studio .lanes-connect-move .lanes-connect-mark { fill: #fff; stroke: rgb(245, 158, 31); stroke-width: 3; }
+.ideditor.lane-studio .lanes-connect-move:focus-visible { outline: none; }
+.ideditor.lane-studio .lanes-connect-move:focus-visible .lanes-connect-mark { stroke: #000; }
 .ideditor.lane-studio .lanes-connect-link.picked .lanes-connect-link-line { stroke: #fff; stroke-width: 5; }
 .ideditor.lane-studio .lanes-connect-link-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.ideditor.lane-studio .lanes-connect-link-hit:focus { outline: none; }
 .ideditor.lane-studio .lanes-connect-link-hit:focus-visible { outline: none; stroke: rgba(255, 255, 255, 0.5); }
 .ideditor.lane-studio .lanes-connect-hit { fill: transparent; pointer-events: all; }
 .ideditor.lane-studio .lanes-connect-node { cursor: grab; touch-action: none; }
@@ -1001,3 +1008,12 @@
     margin-left: auto; height: auto; padding: 1px 6px; font-size: 11px;
     color: var(--link-color); border: 1px solid var(--border-color); border-radius: 4px;
 }
+
+/* The footer's Now ▾: the time the map is shown at (plan: "The map at a time") */
+.ideditor.lane-studio .lanes-map-time { gap: 4px; }
+.ideditor.lane-studio .lanes-map-time button { height: auto; padding: 1px 6px; border-radius: 2px; background: transparent; color: #eee; font-size: 12px; }
+.ideditor.lane-studio .lanes-map-time button:hover, .ideditor.lane-studio .lanes-map-time button:focus-visible { background: rgba(255, 255, 255, 0.2); }
+.ideditor.lane-studio .lanes-map-time-button.picked { background: rgb(245, 158, 31); color: #000; }
+.ideditor.lane-studio .lanes-map-time-form { display: inline-flex; align-items: center; gap: 4px; }
+.ideditor.lane-studio .lanes-map-time-form.hide { display: none; }
+.ideditor.lane-studio .lanes-map-time-form input { height: 20px; padding: 0 4px; font-size: 12px; width: auto; }

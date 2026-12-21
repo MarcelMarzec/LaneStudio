@@ -6,7 +6,9 @@ import { rendererBackgroundSource } from '../../renderer/background_source';
 import { prefs } from '../../core/preferences';
 import { uiEntityEditorAddSection } from '../../ui/entity_editor';
 import { uiSectionPresetFieldsSetFilter } from '../../ui/sections/preset_fields';
-import { uiInitAddPane, uiInitHidePane, uiInitSetSidebarHeader } from '../../ui/init';
+import { uiInitAddFooterItem, uiInitAddPane, uiInitHidePane, uiInitSetSidebarHeader } from '../../ui/init';
+import { uiMapTime } from '../ui/map_time';
+import { mapTimeFromAddress } from './map_time';
 import { locatorOverlayCredit, locatorOverlayUrl } from '../../../config/id.js';
 import { uiPaneMapKey } from '../ui/pane_key';
 import { uiPaneWhy } from '../ui/pane_why';
@@ -132,6 +134,10 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // Selection, Routing, Speed Limit and Connectivity, in the top bar before iD's Point, Line and Area
     uiTopToolbarAddTool(uiToolLaneModes);
+
+    // the footer's Now ▾: the time the map is shown at (conditional access, lanes, departures)
+    mapTimeFromAddress();
+    uiInitAddFooterItem(uiMapTime);
 
     // the footer names Lane Studio's version, linking to its repository and changelog
     uiVersionSetProduct({

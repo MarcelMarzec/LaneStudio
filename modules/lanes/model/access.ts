@@ -161,9 +161,14 @@ export function accessFor(tags: Tags, mode: string, direction?: 'forward' | 'bac
 
 /** Whether a mode's access on a feature changes at times or for some vehicles (a `:conditional` key in its chain) */
 export function accessConditional(tags: Tags, mode: string, direction?: 'forward' | 'backward'): string | undefined {
+    return accessConditionalKey(tags, mode, direction)?.value;
+}
+
+/** The `:conditional` key that changes a mode's access on a feature, and its value (as `accessConditional`) */
+export function accessConditionalKey(tags: Tags, mode: string, direction?: 'forward' | 'backward'): { key: string; mode: string; value: string } | undefined {
     for (const key of accessChain(mode)) {
         for (const tagged of direction ? [`${key}:${direction}:conditional`, `${key}:conditional`] : [`${key}:conditional`]) {
-            if (tags[tagged]) return tags[tagged];
+            if (tags[tagged]) return { key: tagged, mode: key, value: tags[tagged] };
         }
         // a plain value tagged lower down overrides any condition further up
         if (tags[key] || (direction && tags[`${key}:${direction}`])) return undefined;

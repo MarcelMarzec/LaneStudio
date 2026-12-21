@@ -8,6 +8,18 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21
+##### 2026-Dec-21
+
+#### Lanes and junctions
+* Connect lanes on the map: drag the handle at the far end of a picked connection to another lane to lead the lane there instead, in one edit
+* Connect lanes on the map: connections from one road's lanes that cross are red, with a dot naming the lanes where they cross
+* Connect lanes on the map: the line you drag is curved as the engine draws the connection
+
+#### Routing tool
+* Now ▾ in the footer: show the map at another date and time; the access colours follow it, so `motor_vehicle:conditional=no @ (Mo-Fr 07:00-19:00)` at Bank closes the roads on a weekday and opens them on a Saturday
+* A route with no departure time leaves at the map's time
+
 # 26.12.19r15
 ##### 2026-Dec-19
 

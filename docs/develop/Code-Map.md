@@ -82,6 +82,7 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `uiInitAddPane()`, extra panes (`{ top: true }` in a group of their own above the zoom buttons) | `modules/ui/init.js` | none |
 | `uiInitHidePane()`, leaving out one of iD's panes (Preferences) | `modules/ui/init.js` | all shown |
 | `uiInitSetSidebarHeader()`, a header above the sidebar | `modules/ui/init.js` | none |
+| `uiInitAddFooterItem()`, extra items in the map footer's list (the map time) | `modules/ui/init.js` | none |
 | `uiTopToolbarAddTool()`, extra top bar tools | `modules/ui/top_toolbar.js` | none |
 | `uiVersionSetProduct()`, the footer's version | `modules/ui/version.js` | iD's version |
 | `uiIntroSetChapters()`, the walkthrough's chapters; `uiIntro(context, { chapter })` starts at one | `modules/ui/intro/intro.js` | iD's chapters, from the first |

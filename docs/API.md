@@ -45,7 +45,7 @@ In the hash: `#map=19/52.9740/-0.0276&background=EsriWorldImagery`, percent-enco
 | `offset` | Imagery offset in metres, `east,north` | `offset=-10,5` |
 | `engine` | `lines` draws the rework's engine's copy of every way on the GPU canvas, under iD's drawing (compare with iD's wireframe, `W`); `lanes` draws its lane layer there, from zoom 16 | `engine=lanes` |
 | `engine_gpu` | With `engine`: `webgpu` or `webgl2` rather than the best the browser has | `engine_gpu=webgl2` |
-| `engine_time` | With `engine`: the time the map shows conditional values at (local time; default now) | `engine_time=2026-12-14T08:00` |
+| `engine_time` | The time the map is shown at, as if picked in the footer's Now ▾ (local time; default now): conditional access colours, and with `engine` conditional lanes | `engine_time=2026-12-14T08:00` |
 | `engine_budget` | With `engine`: the GPU canvas's tile cache budget in MB (default 300) | `engine_budget=64` |
 | `disable_features` | Hides features: `points`, `traffic_roads`, `service_roads`, `paths`, `buildings`, `building_parts`, `indoor`, `landuse`, `boundaries`, `water`, `rail`, `pistes`, `aerialways`, `power`, `past_future`, `others` | `disable_features=water,boundaries` |
 | `comment`, `hashtags`, `source` | Prefill the changeset | `hashtags=%23MissingMaps` |

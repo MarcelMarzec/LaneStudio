@@ -40,9 +40,18 @@ describe('the Routing tool\'s colours by access', () => {
     });
 
     it('edges a road whose access changes at times', () => {
-        const access = laneAccess({ highway: 'residential', 'hgv:conditional': 'no @ (Mo-Fr 07:00-19:00)' }, 'hgv');
+        const tags = { highway: 'residential', 'hgv:conditional': 'no @ (Mo-Fr 07:00-19:00)' };
+        // on a Saturday the restriction doesn't hold
+        const access = laneAccess(tags, 'hgv', undefined, new Date(2026, 11, 19, 12, 0));
         expect(access).toMatchObject({ cls: 'yes', conditional: true });
         expect(accessClassNames(access)).toBe(' access-yes access-inherited access-conditional');
+        // on a weekday at noon it does: closed, by the conditional key, at the map's time
+        const weekday = laneAccess(tags, 'hgv', undefined, new Date(2026, 11, 14, 12, 0));
+        expect(weekday).toMatchObject({ cls: 'no', value: 'no', key: 'hgv:conditional', inherited: false, timed: true });
+        expect(accessClassNames(weekday)).toBe(' access-no access-conditional access-timed');
+        // a condition the time alone can't tell keeps the base value
+        expect(laneAccess({ highway: 'residential', 'hgv:conditional': 'no @ (weight>7.5)' }, 'hgv', undefined, new Date(2026, 11, 14, 12, 0)))
+            .toMatchObject({ cls: 'yes', conditional: true });
         expect(accessClassNames(null)).toBe('');
     });
 });

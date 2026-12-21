@@ -1267,9 +1267,18 @@ en:
     no_u_turns_tip: Bans the U-turns no restriction bans yet with restriction=no_u_turn, and takes the reverse arrows off the lanes into the junction. Only where the signs say so.
     remove_all: Remove all
     remove_all_tip: "Takes away every connection tagged here, so the new engine guesses them all again: the connectivity relations, the turn restrictions, and the turn arrows (turn:lanes) on the lanes into the junction."
+  map_time:
+    now: Now
+    now_button: Now
+    field: Show the map at this date and time
+    tip: "The time the map is shown at: the Routing tool's access colours, the new engine's conditional lanes, and a route with no departure time. Click to pick another."
   connect_map:
     annotation: Connected a lane.
     annotation_remove: Took away a lane connection.
+    annotation_move: Moved a lane connection.
+    move_label: "End of the connection: lane {n} of {road}"
+    move_hint: "Drag it to another ring, or press Enter, the arrow keys and Enter, to lead the lane there instead."
+    crossing: "Lanes {a} and {b} from {road} cross here: lanes from one road shouldn't. Move one connection's end."
     unnamed: unnamed road
     node_label: "Lane {n} into the junction from {road}"
     ring_label: "Lane {n} out of the junction onto {road}"
