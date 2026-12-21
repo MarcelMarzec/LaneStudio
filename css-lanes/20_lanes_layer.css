@@ -602,3 +602,10 @@
 .ideditor.lane-studio.lanes-engine-map .layer-osm path.line.stroke {
     opacity: 0;
 }
+
+/* the engine's lane layer draws the lanes (#engine=lanes), so today's drawing of them is not shown, only what is
+   still used from it: its click targets, the selected lanes, routes and the connector's links (Compare shows today's
+   drawing left of its divider, where this class is off) */
+.ideditor.lane-studio.lanes-engine-map .lanes-layer > g.lanes-group:not(.lanes-selection):not(.lanes-routes):not(.lanes-lane-links):not(.lanes-surface-targets):not(.lanes-area-targets):not(.lanes-targets):not(.lanes-node-targets):not(.lanes-short-targets):not(.lanes-divider-targets) {
+    display: none;
+}

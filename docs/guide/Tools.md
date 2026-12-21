@@ -43,7 +43,7 @@ The Why pane (the **?** button) tries out the new engine:
   country with no profile yet says so and gets plain lines.
 - **Shade guesses**: lanes with a guessed count, width or position in amber.
 - **Compare with today's drawing**: a divider across the map, today's drawing on the left and the engine's on the
-  right; drag it, or use the arrow keys on it.
+  right; drag it, or use the arrow keys on it. Without it, only the engine's lanes are drawn.
 - **Place the way on the map**: with a road selected, a rail across it with a tick at every lane edge and middle the
   way line can be on ([`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement)); drag the handle, click a
   tick, or use the arrow keys, Home and End; Delete takes the tag off. It writes the same tags as Position of the way.
