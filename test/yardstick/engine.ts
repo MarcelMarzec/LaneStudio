@@ -27,6 +27,8 @@ interface EngineSection {
     nodes: number[];
     lanes: { ref: string; turn: string; polygon: [number, number][] }[];
     edges: [number, number][][];
+    /** the lines between its lanes as far as they are painted: short of junction mouths, none where junctions cover it */
+    paint?: [number, number][][];
     centre: [number, number][];
     placed: boolean;
     guessed: boolean;
@@ -80,7 +82,7 @@ export function enginesDrawing(e: Engine, graph: any, ids: string[], centre: [nu
                 ref: l.ref, travel: travelOf(l.ref.split(':')[0]), kind: 'lane', turns: parseTurn(l.turn), polygon: l.polygon.map(p => m(p))
             })),
             edges: section.edges.map(edge => edge.map(p => m(p))),
-            paint: section.edges.slice(1, -1).map(edge => edge.map(p => m(p))),
+            paint: (section.paint ?? section.edges.slice(1, -1)).filter(line => line.length > 1).map(line => line.map(p => m(p))),
             arrows: [],
             inJunction: false,
             onRing: /^(roundabout|circular)$/.test(way?.tags.junction ?? ''),

@@ -356,6 +356,45 @@ pub struct SectionLines {
     /// where a mapped carriageway area disagrees with the section ([`disagreement`]): `area_narrow` or `area_drift`,
     /// and the first place it does
     pub disagrees: Option<(&'static str, Point)>,
+    /// how far its painted lines stop short of its first and last sample: [`PAINT_BACK_M`] where it meets a junction's
+    /// mouth; `None` where the junctions at its ends take more than its whole length, so none of it is road of its own
+    pub paint_cut: Option<[f64; 2]>,
+}
+
+/// How far painted lines stop short of a junction's mouth, so none runs into it where the mouth meets the road at a
+/// slant
+pub const PAINT_BACK_M: f64 = 1.0;
+
+/// A line with `from_start` metres cut off its start and `from_end` off its end (empty when they meet)
+pub fn cut_ends(line: &[Point], from_start: f64, from_end: f64) -> Vec<Point> {
+    let total: f64 = line.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+    let (a, b) = (from_start.max(0.0), total - from_end.max(0.0));
+    if b - a < 1e-6 {
+        return vec![];
+    }
+    let mut out = vec![];
+    let mut walked = 0.0;
+    for w in line.windows(2) {
+        let l = len(sub(w[1], w[0]));
+        let at = |d: f64| {
+            add(
+                w[0],
+                scale(sub(w[1], w[0]), if l > 1e-12 { (d - walked) / l } else { 0.0 }),
+            )
+        };
+        if out.is_empty() && walked + l >= a {
+            out.push(at(a));
+        }
+        if !out.is_empty() {
+            if walked + l >= b {
+                out.push(at(b));
+                return out;
+            }
+            out.push(w[1]);
+        }
+        walked += l;
+    }
+    out
 }
 
 /// Where each road node lies along the reference line, in metres from its start, found in order
@@ -575,6 +614,17 @@ pub fn lay(
             let (s0, s1) = (s_node[sec.from], s_node[sec.to]);
             // the part drawn: short of the road's ends at a junction, keeping at least half the section
             let half = (s1 - s0) / 2.0;
+            let squeezed = (k == 0 && trim.0 > half) || (k + 1 == sections.len() && trim.1 > half);
+            let paint_cut = (!squeezed).then(|| {
+                [
+                    if k == 0 && trim.0 > 0.0 { PAINT_BACK_M } else { 0.0 },
+                    if k + 1 == sections.len() && trim.1 > 0.0 {
+                        PAINT_BACK_M
+                    } else {
+                        0.0
+                    },
+                ]
+            });
             let from = if k == 0 { s0 + trim.0.min(half) } else { s0 };
             let to = if k + 1 == sections.len() {
                 s1 - trim.1.min(half)
@@ -641,6 +691,7 @@ pub fn lay(
                 ends: [fitted(from, offsets(s0)), fitted(to, offsets(s1))],
                 sides,
                 disagrees: disagrees[k],
+                paint_cut,
             }
         })
         .collect()
@@ -1056,5 +1107,16 @@ mod tests {
         ]);
         let shape = roads.shape(roads.ids()[0]).unwrap();
         assert!(shape.sections.iter().all(|s| s.fitted == 0.0));
+    }
+
+    #[test]
+    fn painted_lines_stop_short_of_their_ends() {
+        let line = vec![[0.0, 0.0], [5.0, 0.0], [10.0, 0.0]];
+        assert_eq!(
+            crate::fit::cut_ends(&line, 1.0, 2.0),
+            vec![[1.0, 0.0], [5.0, 0.0], [8.0, 0.0]]
+        );
+        assert_eq!(crate::fit::cut_ends(&line, 0.0, 0.0), line);
+        assert!(crate::fit::cut_ends(&line, 6.0, 5.0).is_empty());
     }
 }

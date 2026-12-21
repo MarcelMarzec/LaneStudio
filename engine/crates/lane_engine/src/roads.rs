@@ -486,6 +486,15 @@ impl Roads {
             .zip(&shape.placement)
             .map(|((section, lines), placement)| {
                 let mut nodes: Vec<Id> = road.nodes[section.from..=section.to].to_vec();
+                // the lines between its lanes as far as they are painted (`SectionLines.paint_cut`)
+                let n = lines.edges.len();
+                let mut paint: Vec<Vec<Point>> = match lines.paint_cut {
+                    Some([a, b]) if n > 2 => lines.edges[1..n - 1]
+                        .iter()
+                        .map(|e| crate::fit::cut_ends(e, a, b))
+                        .collect(),
+                    _ => vec![],
+                };
                 let mut edges = lines.edges.clone();
                 let mut centre = lines.centre.clone();
                 if section.reversed {
@@ -493,6 +502,10 @@ impl Roads {
                     nodes.reverse();
                     edges.reverse();
                     for e in &mut edges {
+                        e.reverse();
+                    }
+                    paint.reverse();
+                    for e in &mut paint {
                         e.reverse();
                     }
                 }
@@ -518,6 +531,15 @@ impl Roads {
                         Some(Json::Arr(nodes.iter().map(|n| Json::Num(*n as f64)).collect())),
                     ),
                     ("lanes", Some(Json::Arr(lanes))),
+                    (
+                        "paint",
+                        Some(Json::Arr(
+                            paint
+                                .iter()
+                                .map(|e| Json::Arr(e.iter().map(lon_lat).collect()))
+                                .collect(),
+                        )),
+                    ),
                     (
                         "edges",
                         Some(Json::Arr(

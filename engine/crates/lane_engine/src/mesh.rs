@@ -697,12 +697,15 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
             .map(|edge| simplify(edge, tolerance).iter().map(to_tile).collect())
             .collect();
         // each edge's paint, by the region's rules
+        // (short of the junctions at its ends, and none on a road the junctions cover: `paint_cut`)
         for (k, edge) in lines.edges.iter().enumerate() {
+            let Some([a, b]) = lines.paint_cut else { break };
+            let edge = crate::fit::cut_ends(edge, a, b);
             for stroke in shape.paint.get(s).and_then(|p| p.get(k)).into_iter().flatten() {
                 let line = if stroke.offset == 0.0 {
                     edge.clone()
                 } else {
-                    offset_line(edge, stroke.offset)
+                    offset_line(&edge, stroke.offset)
                 };
                 push_stroke(mesh, &simplify(&line, tolerance), &to_tile, stroke, per_radian);
             }
@@ -754,6 +757,7 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
         }
         // arrows on top of the lanes they are painted in
         if zoom >= ARROW_ZOOM
+            && lines.paint_cut.is_some()
             && let Some(&arrows) = shape.arrows.get(s)
         {
             let turns = shape.turns.get(s).map_or(&[][..], Vec::as_slice);

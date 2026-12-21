@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r17
+##### 2026-Dec-21
+
+#### Lanes and junctions
+* Lane lines stop short of junctions, and a short road between two junctions that cover it has no lane lines or arrows (half as many lines ran into junctions on the test junctions)
+
 # 26.12.21r16
 ##### 2026-Dec-21
 

@@ -73,7 +73,8 @@ describe('the engine\'s lane fit', () => {
         // and parking on the road, as today's layout shares it, v26.12.18r23; 673 since roads are fitted to their mapped
         // carriageway areas, v26.12.18r32: two stop lines in Berlin reach past fitted lanes)
         expect(failed[7], summary).toBeLessThanOrEqual(673);
-        expect(failed[8], summary).toBeLessThanOrEqual(231);
+        // (231 until painted lines stopped 1 m short of junction mouths, and none on a road its junctions cover, v26.12.21r17)
+        expect(failed[8], summary).toBeLessThanOrEqual(107);
         // (321 until arrows to exits the router refuses lost their movements, v26.12.19r8)
         expect(failed[9], summary).toBeLessThanOrEqual(323);
         expect(failed[12], summary).toBe(0);
