@@ -191,7 +191,8 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   (`junctionMovements`).
 - **Junction geometry** (step 3c, `junctions.rs`): for each region, where each road stops (its mouth, past where the
   other roads' kerbs cross its own and a 4 m corner), a surface round each of the region's nodes joining the mouths
-  of the roads meeting there with rounded corners, a stop line square across each approach's own lanes (broken where per-lane tags free a lane: `junctions::lane_controls`, proposed `stop:lanes`, `give_way:lanes`, `traffic_signals:lanes`; set in the node's Line per lane section, `ui/section_lane_control.ts`), and one
+  of the roads meeting there with rounded corners (and the pavement round each corner where both roads have one on
+  that side, `Geometry.pavements`, from their roadside strips), a stop line square across each approach's own lanes (broken where per-lane tags free a lane: `junctions::lane_controls`, proposed `stop:lanes`, `give_way:lanes`, `traffic_signals:lanes`; set in the node's Line per lane section, `ui/section_lane_control.ts`), and one
   connector per lane movement (`junctionGeometry`). A connector follows the roads inside the region (the shortest way
   they may be driven: round a roundabout's ring, along a link between islands), moved sideways to its lane by a shift
   that goes gradually from the approach lane's to the exit lane's (round a ring or along a one-way road inside, each

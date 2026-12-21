@@ -98,6 +98,10 @@ pub struct Geometry {
     pub mouths: Vec<f64>,
     /// a polygon round each node of the junction where roads meet
     pub surface: Vec<Vec<(f64, f64)>>,
+    /// the pavement round each corner where both roads have one on that side: a band from the kerb's curve outwards
+    /// ([`PAVEMENT_STEPS`] points along the kerb, then as many back along its outer edge), and whether either road's
+    /// pavement width is assumed rather than tagged
+    pub pavements: Vec<(Vec<(f64, f64)>, bool)>,
     /// each approach's arm and its stop line, from its left end to its right, driving in
     pub stop_lines: Vec<(usize, [(f64, f64); 2])>,
     /// what each arm's traffic stops for, by arm ([`control`])
@@ -255,10 +259,22 @@ pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
     let mut mouths = vec![0.0; n];
     let mut ends: Vec<Mouth> = vec![([0.0; 2], [0.0; 2], [0.0; 2], [1.0, 0.0]); n];
     let mut surface: Vec<Vec<P>> = vec![];
+    let mut pavements: Vec<(Vec<P>, bool)> = vec![];
     for &node in &junction.nodes {
         let (keys, spokes) = spokes_at(store, &all_arms, node, &to_m);
         let refs: Vec<&Shape> = spokes.iter().collect();
-        let (reach, polygon) = piece(&refs);
+        let (reach, polygon, corners) = piece(&refs);
+        // round each corner where both roads have a pavement on that side (a's left looking out, b's right)
+        for (a, b, curve, outs) in corners {
+            let (wa, wb) = (
+                pavement_width(store, keys[a], true),
+                pavement_width(store, keys[b], false),
+            );
+            if wa.0 > 0.0 && wb.0 > 0.0 {
+                let ring = pavement_corner(curve, outs, wa.0, wb.0);
+                pavements.push((ring, wa.1 || wb.1));
+            }
+        }
         for (a, arm) in junction.arms.iter().enumerate().filter(|(_, arm)| arm.node == node) {
             let key = (node, arm.way, arm.path.get(1).copied().unwrap_or(node));
             if let Some(k) = keys.iter().position(|x| *x == key) {
@@ -394,6 +410,10 @@ pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
             .into_iter()
             .map(|ring| ring.into_iter().map(to_ll).collect())
             .collect(),
+        pavements: pavements
+            .into_iter()
+            .map(|(ring, assumed)| (ring.into_iter().map(to_ll).collect(), assumed))
+            .collect(),
         stop_lines,
         controls: (0..junction.arms.len()).map(|a| control(store, junction, a)).collect(),
         connectors,
@@ -403,7 +423,11 @@ pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
 /// One node of a junction: where each of its spokes stops (past every crossing of another spoke's kerbs, and a
 /// corner, never past [`MOUTH_SHARE`] of its length) with its mouth's kerb points (left and right, looking out), its
 /// middle and its direction there; and the surface joining the mouths in turn round the node, each corner rounded
-fn piece(spokes: &[&Shape]) -> (Vec<(f64, Mouth)>, Vec<P>) {
+/// A corner of a node's surface: the spoke on its right (looking out, its left kerb), the spoke on its left (its right
+/// kerb), the curve's start, control point and end, and the two spokes' directions out at their mouths
+type Corner = (usize, usize, [P; 3], [P; 2]);
+
+fn piece(spokes: &[&Shape]) -> (Vec<(f64, Mouth)>, Vec<P>, Vec<Corner>) {
     let n = spokes.len();
     let kerbs = |s: &Shape| {
         [
@@ -442,8 +466,9 @@ fn piece(spokes: &[&Shape]) -> (Vec<(f64, Mouth)>, Vec<P>) {
         out.push((mouth, (add(p, mul(l, sa.half)), sub(p, mul(l, sa.half)), p, u)));
     }
     if n < 2 {
-        return (out, vec![]);
+        return (out, vec![], vec![]);
     }
+    let mut corners = vec![];
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by(|&x, &y| {
         let (ax, ay) = (spokes[x].out, spokes[y].out);
@@ -461,6 +486,7 @@ fn piece(spokes: &[&Shape]) -> (Vec<(f64, Mouth)>, Vec<P>) {
             .filter(|(t, s)| *t > 0.0 && *s > 0.0)
             .map(|(t, _)| sub(left_a, mul(ua, t)));
         if let Some(c) = corner {
+            corners.push((a, b, [left_a, c, right_b], [ua, ub]));
             for k in 1..8 {
                 let t = k as f64 / 8.0;
                 surface.push(add(
@@ -470,7 +496,59 @@ fn piece(spokes: &[&Shape]) -> (Vec<(f64, Mouth)>, Vec<P>) {
             }
         }
     }
-    (out, surface)
+    (out, surface, corners)
+}
+
+/// How many points a pavement corner's kerb has
+pub const PAVEMENT_STEPS: usize = 9;
+
+/// The pavement's width on one side of a spoke looking out from the node (`left` or right), from its way's roadside:
+/// the pavements beyond its kerb (`sidewalk:<side>`, wiki: Key:sidewalk), 0 where it has none or is not known; and
+/// whether that width is assumed
+fn pavement_width(store: &Store, (node, way, next): (Id, Id, Id), left: bool) -> (f64, bool) {
+    let Some(w) = store.way(way) else { return (0.0, false) };
+    let forward = w.nodes.windows(2).any(|p| p[0] == node && p[1] == next);
+    // looking out along the way, its left is the way's left
+    let side = usize::from(left != forward);
+    let roadside = crate::roadside::roadside(
+        &w.tags,
+        store.drive_side(way),
+        crate::tags::lanes::lane_oneway(&w.tags),
+        crate::roadside::LaneKinds::default(),
+    );
+    let pavement: Vec<_> = roadside.strips[side]
+        .iter()
+        .filter(|s| !crate::paint::before_kerb(s))
+        .take_while(|s| s.kind == crate::roadside::StripKind::Sidewalk)
+        .collect();
+    (
+        pavement.iter().map(|s| s.width).sum(),
+        pavement.iter().any(|s| s.assumed),
+    )
+}
+
+/// A pavement corner: the kerb's curve from `p0` by `c` to `p2`, then its outer edge back: the two roads' pavement
+/// edges (`w0` and `w2` out from their kerbs, along `ua` and `ub` out) rounded into each other the same way, so the
+/// band never folds over itself however tight the corner
+fn pavement_corner([p0, c, p2]: [P; 3], [ua, ub]: [P; 2], w0: f64, w2: f64) -> Vec<P> {
+    let (q0, q2) = (add(p0, mul(left(ua), w0)), sub(p2, mul(left(ub), w2)));
+    let control = meet(q0, mul(ua, -1.0), q2, mul(ub, -1.0))
+        .filter(|(t, s)| *t > 0.0 && *s > 0.0)
+        .map_or(mul(add(q0, q2), 0.5), |(t, _)| sub(q0, mul(ua, t)));
+    let curve = |a: P, k: P, b: P, t: f64| {
+        add(
+            add(mul(a, (1.0 - t) * (1.0 - t)), mul(k, 2.0 * t * (1.0 - t))),
+            mul(b, t * t),
+        )
+    };
+    let steps = |a: P, k: P, b: P| -> Vec<P> {
+        (0..PAVEMENT_STEPS)
+            .map(|i| curve(a, k, b, i as f64 / (PAVEMENT_STEPS - 1) as f64))
+            .collect()
+    };
+    let mut ring = steps(p0, c, p2);
+    ring.extend(steps(q2, control, q0));
+    ring
 }
 
 /// A road inside a junction as a spoke of the node it leaves: along its nodes, as wide as its way
@@ -1331,6 +1409,34 @@ mod tests {
                 along.abs() < 0.01 && (length(sub(b, a)) - 3.0).abs() < 0.01,
                 "{a:?} {b:?}"
             );
+        }
+    }
+
+    #[test]
+    fn pavements_turn_the_corner_where_both_roads_have_one() {
+        let mut store = crossroads();
+        // pavements on both sides of every road but the one south
+        for (id, nodes) in [(10, vec![2, 1]), (11, vec![1, 3]), (12, vec![1, 4])] {
+            let tags = vec![
+                ("highway".to_owned(), "primary".to_owned()),
+                ("lanes".to_owned(), "2".to_owned()),
+                ("sidewalk".to_owned(), "both".to_owned()),
+                ("sidewalk:both:width".to_owned(), "2".to_owned()),
+            ];
+            store.set_way(id, Way { nodes, tags });
+        }
+        let regions = Regions::solve(&store);
+        let junction = solve(&store, &regions, &Weights::default()).remove(0);
+        let g = geometry(&store, &junction).unwrap();
+        // the north-west and north-east corners only
+        assert_eq!(g.pavements.len(), 2, "{:?}", g.pavements);
+        for (ring, _) in &g.pavements {
+            let points: Vec<P> = ring.iter().map(|p| metres(*p)).collect();
+            let (kerb, outer) = points.split_at(PAVEMENT_STEPS);
+            // north of the junction, its outer edge 2 m further from the middle than its kerb
+            assert!(kerb.iter().all(|p| p[1] > 2.9), "{kerb:?}");
+            let far = |p: &P| length(*p);
+            assert!((far(&outer[PAVEMENT_STEPS / 2]) - far(&kerb[PAVEMENT_STEPS / 2]) - 2.0).abs() < 0.2);
         }
     }
 

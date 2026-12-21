@@ -319,6 +319,23 @@ fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh,
         }
     }
     let per_radian = EARTH_RADIUS_M * lat0.to_radians().cos();
+    // the pavements round its corners, as the roads' pavements are filled, and the kerb along each
+    for (ring, assumed) in &g.pavements {
+        let [r, gr, b, a] = PAVEMENT_COLOUR;
+        let pavement = f32::from_bits(u32::from_le_bytes([r, gr, b, if *assumed { 128 } else { a }]));
+        let metres: Vec<Point> = ring.iter().map(to_m).collect();
+        let half = metres.len() / 2;
+        let kerb = &metres[..half];
+        let outer: Vec<Point> = metres[half..].iter().rev().copied().collect();
+        let (a, b): (Vec<[f64; 2]>, Vec<[f64; 2]>) =
+            (kerb.iter().map(to_tile).collect(), outer.iter().map(to_tile).collect());
+        for triangle in strip_triangles(&a, &b) {
+            for p in triangle {
+                mesh.fills.extend([p[0] as f32, p[1] as f32, pavement, 0.0]);
+            }
+        }
+        push_stroke(mesh, kerb, &to_tile, &KERB_STROKE, per_radian);
+    }
     // each approach's line by what its traffic stops for, as the region paints it; connectors as hairlines, a guide
     // through the junction rather than paint
     for (arm, line) in &g.stop_lines {
@@ -806,14 +823,26 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
     }
 }
 
+/// A pavement's colour (today's layer's colours and transparency, css-lanes/20_lanes_layer.css)
+const PAVEMENT_COLOUR: [u8; 4] = [236, 205, 150, 178];
+
+/// The kerb between a road and what lies beyond it
+const KERB_STROKE: Stroke = Stroke {
+    offset: 0.0,
+    dash: Dash {
+        width: 0.15,
+        mark: 0.0,
+        gap: 0.0,
+    },
+    colour: [205, 205, 210, 230],
+};
+
 /// A strip's colour: what it is, a coloured surface where tagged, parking by what it is kept for
 fn strip_colour(strip: &Strip) -> [u8; 4] {
+    let [r, g, b, _] = PAVEMENT_COLOUR;
     if let Some(c) = strip.cycle.as_ref().and_then(|c| c.colour) {
         return c;
     }
-    // (today's layer's colours and transparency, css-lanes/20_lanes_layer.css)
-    const PAVEMENT: [u8; 3] = [236, 205, 150];
-    let [r, g, b] = PAVEMENT;
     match strip.kind {
         StripKind::Shoulder => [104, 106, 112, 224],
         StripKind::Sidewalk if strip.assumed => [r, g, b, 128],
@@ -944,6 +973,9 @@ fn mesh_roadside(
                 }
                 if let Some(parking) = strip.parking.as_ref().filter(|p| p.markings) {
                     mesh_bays(parking, inner, outer, side == 1, to_tile, per_radian, mesh);
+                }
+                if let Some(cycle) = strip.cycle.as_ref() {
+                    mesh_cycle_arrows(cycle.travel, section.reversed, inner, outer, to_tile, mesh);
                 }
             }
             if zoom >= LANE_LABEL_ZOOM
@@ -1606,6 +1638,58 @@ fn back_along(line: &[Point], from_end: bool, d: f64) -> Option<Point> {
     None
 }
 
+/// a cycle lane's direction arrows: this long, the first this far in, then one every `CYCLE_ARROW_EVERY_M`
+const CYCLE_ARROW_M: f64 = 3.0;
+const CYCLE_ARROW_FIRST_M: f64 = 8.0;
+const CYCLE_ARROW_EVERY_M: f64 = 40.0;
+
+/// Adds arrows down a cycle lane or track's middle the way cyclists ride it (`cycleway:<side>:oneway`, or the
+/// traffic beside it), none where it is two-way; `inner` and `outer` run along the road, which runs against its way
+/// where `reversed`
+fn mesh_cycle_arrows(
+    travel: crate::roadside::Travel,
+    reversed: bool,
+    inner: &[Point],
+    outer: &[Point],
+    to_tile: &dyn Fn(&Point) -> [f64; 2],
+    mesh: &mut TileMesh,
+) {
+    use crate::roadside::Travel;
+    let from_end = match travel {
+        Travel::Both => return,
+        Travel::Forward => reversed,
+        Travel::Backward => !reversed,
+    };
+    let length: f64 = inner.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+    let bits = f32::from_bits(u32::from_le_bytes([255, 255, 255, 220]));
+    let middle = |d: f64| {
+        let (a, b) = (back_along(inner, from_end, d)?, back_along(outer, from_end, d)?);
+        Some([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0])
+    };
+    let mut d = CYCLE_ARROW_FIRST_M;
+    while d + CYCLE_ARROW_M + CYCLE_ARROW_FIRST_M <= length {
+        if let (Some(foot), Some(tip)) = (middle(d), middle(d + CYCLE_ARROW_M)) {
+            let along = sub(tip, foot);
+            let n = len(along);
+            if n > 1e-6 {
+                let forward = [along[0] / n, along[1] / n];
+                let right_hand = [forward[1], -forward[0]];
+                for triangle in arrow_triangles("through", CYCLE_ARROW_M) {
+                    for p in triangle {
+                        let q = [
+                            foot[0] + right_hand[0] * p[0] + forward[0] * p[1],
+                            foot[1] + right_hand[1] * p[0] + forward[1] * p[1],
+                        ];
+                        let t = to_tile(&q);
+                        mesh.fills.extend([t[0] as f32, t[1] as f32, bits, 0.0]);
+                    }
+                }
+            }
+        }
+        d += CYCLE_ARROW_EVERY_M;
+    }
+}
+
 /// Adds each lane's turn arrows (its `turn:lanes` values) near the end it drives to
 fn mesh_arrows(
     section: &crate::fit::Section,
@@ -1988,6 +2072,49 @@ mod tests {
         for v in arrows.chunks(FILL_WORDS) {
             assert!(f64::from(v[1]) + tile.1 > y_mid, "{v:?}");
         }
+    }
+
+    #[test]
+    fn a_cycle_lane_has_arrows_the_way_cyclists_ride_it() {
+        use crate::store::{Node, Way};
+        const M: f64 = 1.0 / 111_195.0;
+        let fills = |oneway: &str| {
+            let mut store = Store::new();
+            for (id, lat) in [(1, 51.5), (2, 51.5 + 200.0 * M)] {
+                store.set_node(
+                    id,
+                    Node {
+                        lon: 0.1,
+                        lat,
+                        tags: vec![],
+                    },
+                );
+            }
+            let tags = [
+                ("highway", "residential"),
+                ("cycleway:right", "lane"),
+                ("cycleway:right:oneway", oneway),
+            ];
+            store.set_way(
+                10,
+                Way {
+                    nodes: vec![1, 2],
+                    tags: tags.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect(),
+                },
+            );
+            let mut roads = Roads::new();
+            let dirty = store.take_dirty();
+            roads.update(&store, &dirty);
+            let shape = roads.shape(roads.ids()[0]).unwrap();
+            let mut mesh = TileMesh::default();
+            mesh_road(shape, tile_origin(tile_of(0.1, 51.5)), 18, &mut mesh);
+            mesh.fills
+        };
+        let (both, against) = (fills("no"), fills("-1"));
+        // five arrows of three triangles (three corners each) in 200 m (8 m in, then every 40 m, 3 m long), none on a two-way
+        // cycle lane
+        assert_eq!((against.len() - both.len()) / FILL_WORDS, 5 * 3 * 3);
+        assert_eq!(both.len(), fills("yes").len() - 5 * 3 * 3 * FILL_WORDS);
     }
 
     #[test]

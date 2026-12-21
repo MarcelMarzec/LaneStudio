@@ -258,15 +258,39 @@ pub fn roadside_strokes(
     // the kerb: after the last strip on the road side of it
     let at = strips.iter().take_while(|s| before_kerb(s)).count();
     if at < strips.len() {
+        // dashed where the pavement's kerb is lowered, flush or none (`sidewalk:<side>:kerb`, wiki: Key:kerb), as a
+        // kerb mapped as its own way is drawn
+        let low = matches!(strips[at].kerb.as_deref(), Some("lowered" | "flush" | "no"));
         lines[at].push(Stroke {
             offset: 0.0,
             dash: Dash {
                 width: 0.15,
-                mark: 0.0,
-                gap: 0.0,
+                mark: if low { 0.5 } else { 0.0 },
+                gap: if low { 0.5 } else { 0.0 },
             },
             colour: [205, 205, 210, 230],
         });
+    }
+    // a pavement's surface (`sidewalk:<side>:surface`) along its outer edge, in the colour a path of that surface has
+    for (i, strip) in strips.iter().enumerate() {
+        let pavement = matches!(strip.kind, StripKind::Sidewalk | StripKind::SidewalkLane);
+        if let Some(c) = strip
+            .surface
+            .as_deref()
+            .filter(|_| pavement)
+            .and_then(|v| crate::values::lookup("surface", v))
+            .and_then(|e| e.colour)
+        {
+            lines[i + 1].push(Stroke {
+                offset: 0.0,
+                dash: Dash {
+                    width: 0.15,
+                    mark: 0.0,
+                    gap: 0.0,
+                },
+                colour: [c[0], c[1], c[2], 220],
+            });
+        }
     }
     if let Some(mark) = kerb {
         lines[at].extend(kerb_strokes(mark, inward, profile));
@@ -748,5 +772,30 @@ mod tests {
         // the cycle lane's line, its bollards as dots, and the kerb beyond the cycle lane
         assert!(lines[0].iter().any(|s| s.dash.gap == 2.0));
         assert!(lines[1].iter().any(|s| s.colour == [205, 205, 210, 230]));
+    }
+
+    #[test]
+    fn a_pavements_kerb_and_surface_are_drawn() {
+        let road: Tags = vec![
+            ("highway".to_owned(), "residential".to_owned()),
+            ("sidewalk".to_owned(), "left".to_owned()),
+            ("sidewalk:left:kerb".to_owned(), "lowered".to_owned()),
+            ("sidewalk:left:surface".to_owned(), "paving_stones".to_owned()),
+        ];
+        let r = crate::roadside::roadside(
+            &road,
+            crate::tags::lanes::DriveSide::Left,
+            None,
+            crate::roadside::LaneKinds::default(),
+        );
+        let lines = roadside_strokes(&r.strips[0], None, 1.0, &road, Profile::for_country("GB"));
+        // a lowered kerb is dashed
+        let kerb = lines[0].iter().find(|s| s.colour == [205, 205, 210, 230]).unwrap();
+        assert_eq!((kerb.dash.mark, kerb.dash.gap), (0.5, 0.5));
+        // the paving stones' colour along the pavement's outer edge
+        let stones = crate::values::lookup("surface", "paving_stones")
+            .and_then(|e| e.colour)
+            .unwrap();
+        assert!(lines[1].iter().any(|s| s.colour[..3] == stones[..3]));
     }
 }
