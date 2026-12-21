@@ -215,7 +215,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   a graph is built for one moment (`Graph::build_at`, the departure; the junction checks and banned exits use none, so
   no condition with a time holds there). Access conditionals come from `access.rs`; `at_time` gives `oneway`,
   `maxspeed` and the size limits their `:conditional` values then, and `restrictions` reads
-  `restriction(:<mode>):conditional`.
+  `restriction(:<mode>):conditional` and the legacy `day_on`/`hour_on` (`legacy_times`). A mode can be asked to keep
+  off tolls, ferries or motorways (`Mode::avoiding`, `Avoid`); ferries (`route=ferry`, `Mode::uses`) are crossed in
+  their `duration`.
 - **Lanes along a route** (step 6b, `lane_route.rs`): the road route's lanes in the lane graph (each lane's piece of
   its way is in `LaneGraph::spans`), less those the mode may not use by `:lanes` access. Working back from the
   destination, each gets its cost of carrying on: along and through connectors free, a lane that ends a second, and a
@@ -229,7 +231,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   out the route couldn't take with the relation, barrier or tag that refuses it (`passable` names the tag). The page
   asks with the worker's `route` request (`laneEngineRoute`; the engine keeps the regions and lane graph it read
   until the next batch, roads update or time); Route from A to B (`ui/route_ab.ts`) in the Routing
-  panel draws the route over the map and lists the steps.
+  panel asks for each leg between its stops in turn, each leaving when the last arrives, joins them (`joinLegs`),
+  draws the route over the map and lists the steps; its Best order asks for the times between every pair of points
+  (`routeTimes`, `laneEngineRouteTimes`) and orders the stops by Held and Karp's dynamic programme (`bestOrder`).
 - **Connecting lanes** (step 3e, `connect.rs`): what dropping one lane onto another at a junction writes, worked out
   on the model before anything is written (`connectPlan`, asked through `laneEngineConnectPlan` in `bridge.ts`). The
   lane gains the turn's arrow when the arrows then lead it there (every lane given arrows where none had any, tried on

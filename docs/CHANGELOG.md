@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r2
+##### 2026-Dec-21
+
+#### Routing tool
+* Route from A to B: up to ten stops between A and B, each moved, put earlier or later or taken away, and Best order for the quickest order
+* Route from A to B: Avoid tolls (`toll`, `toll:hgv`…), ferries or motorways
+* Route from A to B: press Enter to set A, B or a stop at the map's centre, without a pointer
+* The new engine's routes cross ferries (`route=ferry`) in their `duration`
+* Turn restrictions with the old `day_on`/`hour_on` times hold only then
+* A route's steps no longer list every one-way road coming in as a turn it couldn't take
+
 # 26.12.21
 ##### 2026-Dec-21
 

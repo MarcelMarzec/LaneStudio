@@ -519,19 +519,78 @@ impl Engine {
         lane_engine::json::Json::Arr(list.iter().map(|l| l.to_json()).collect()).to_string()
     }
 
+    /// The quickest times between every pair of points (`[[lon, lat], …]` as JSON), for the Route tool's Best order: a
+    /// JSON matrix of seconds, `times[i][j]` from point i to point j (`null` where no route), for `mode` leaving at
+    /// `departure` and keeping off `avoid`, as [`Self::route`] takes them
+    #[wasm_bindgen(js_name = routeTimes)]
+    pub fn route_times(&self, points: &str, mode: &str, departure: &str, avoid: &str) -> String {
+        use lane_engine::json::Json;
+        use lane_engine::route::{Avoid, Graph, Mode};
+        let Some(mode) = Mode::named(mode) else {
+            return "null".to_owned();
+        };
+        let mode = mode.avoiding(Avoid::named(avoid));
+        let at = match departure.trim() {
+            "" => self.store.time(),
+            when => match chrono::NaiveDateTime::parse_from_str(when, "%Y-%m-%dT%H:%M") {
+                Ok(t) => Some(t),
+                Err(_) => return "null".to_owned(),
+            },
+        };
+        let points: Vec<(f64, f64)> = points
+            .trim_matches(|c| c == '[' || c == ']' || c == ' ')
+            .split("],")
+            .filter_map(|p| {
+                let mut xy = p.trim_matches(|c| c == '[' || c == ']' || c == ' ').split(',');
+                Some((xy.next()?.trim().parse().ok()?, xy.next()?.trim().parse().ok()?))
+            })
+            .collect();
+        let g = Graph::build_at(&self.store, mode, at);
+        let rows = points
+            .iter()
+            .map(|&a| {
+                Json::Arr(
+                    points
+                        .iter()
+                        .map(|&b| {
+                            if a == b {
+                                return Json::Num(0.0);
+                            }
+                            g.between(a, b)
+                                .map_or(Json::Null, |r| Json::Num((r.seconds * 10.0).round() / 10.0))
+                        })
+                        .collect(),
+                )
+            })
+            .collect();
+        Json::Arr(rows).to_string()
+    }
+
     /// The quickest route between two points (plan step 6a) for `mode` (`car`, `motorcycle`, `van`, `lorry`, `hazmat`, `bus`, `bicycle` or `foot`), each point taken to the
     /// nearest road it may use, leaving at `departure` (`YYYY-MM-DDTHH:MM`, step 6d; empty: the map's time): as JSON `{ metres, seconds, ways, path, lanes, steps }` (`path` the route's
     /// points as longitude and latitude, from the first arc's start; `lanes` the lanes driven, each `{ way, ref, link }`
     /// with the link taken into it, step 6b, or `null` where the lane graph doesn't lead all the way; `steps` the guidance at
     /// each junction, step 6e: `{ node, at, metres, seconds, turn, fromWay, way, road, destination, lanes, refused }`,
-    /// lanes `{ index, arrows, destination, leadsOn, use }` and refused `{ way, why }`), or `null`
+    /// lanes `{ index, arrows, destination, leadsOn, use }` and refused `{ way, why }`), or `null`. `avoid` lists what
+    /// to keep off: `toll`, `ferry`, `motorway` (comma apart; empty for nothing)
     #[wasm_bindgen(js_name = route)]
-    pub fn route(&self, from_lon: f64, from_lat: f64, to_lon: f64, to_lat: f64, mode: &str, departure: &str) -> String {
+    #[allow(clippy::too_many_arguments)]
+    pub fn route(
+        &self,
+        from_lon: f64,
+        from_lat: f64,
+        to_lon: f64,
+        to_lat: f64,
+        mode: &str,
+        departure: &str,
+        avoid: &str,
+    ) -> String {
         use lane_engine::json::Json;
-        use lane_engine::route::{Graph, Mode};
+        use lane_engine::route::{Avoid, Graph, Mode};
         let Some(mode) = Mode::named(mode) else {
             return "null".to_owned();
         };
+        let mode = mode.avoiding(Avoid::named(avoid));
         let at = match departure.trim() {
             "" => self.store.time(),
             when => match chrono::NaiveDateTime::parse_from_str(when, "%Y-%m-%dT%H:%M") {

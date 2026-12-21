@@ -477,3 +477,61 @@
     border: 0;
     background: none;
 }
+/* stops between A and B, Best order, and what to avoid */
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-stops {
+    list-style: none;
+    margin: 0 0 6px;
+    padding: 0;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-stop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 2px 0;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-stop .lane-buttons {
+    display: flex;
+    gap: 4px;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-stop button {
+    height: 26px;
+    min-width: 28px;
+    padding: 0 6px;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-more {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-more button {
+    flex: 1 1 0;
+    height: 30px;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-avoid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-avoid legend {
+    float: left;
+    margin-right: 8px;
+    padding: 0;
+}
+.ideditor.lane-studio .lanes-routing-sidebar .route-ab-avoid label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.ideditor.lane-studio .lanes-route-ab-overlay .route-ab-pin-stop {
+    fill: #188038;
+}
+.ideditor.lane-studio .lanes-route-ab-overlay .route-ab-crosshair {
+    fill: none;
+    stroke: #1a73e8;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 1px #fff);
+}

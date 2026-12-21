@@ -49,6 +49,35 @@ pub struct Mode {
     pub own_speed: Option<f64>,
     pub turn_s: f64,
     pub vehicle: bool,
+    /// what the traveller asked to keep off (the Route tool's Avoid)
+    pub avoid: Avoid,
+}
+
+/// Roads a route keeps off when asked: those with a toll (`toll=yes`, `toll:<mode>=yes`), ferries (`route=ferry`) and
+/// motorways
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Avoid {
+    pub toll: bool,
+    pub ferry: bool,
+    pub motorway: bool,
+}
+
+impl Avoid {
+    pub const NONE: Avoid = Avoid {
+        toll: false,
+        ferry: false,
+        motorway: false,
+    };
+
+    /// from a list like `toll,ferry` (unknown words left out)
+    pub fn named(list: &str) -> Avoid {
+        let has = |w: &str| list.split([',', ';', ' ']).any(|x| x.trim() == w);
+        Avoid {
+            toll: has("toll"),
+            ferry: has("ferry"),
+            motorway: has("motorway"),
+        }
+    }
 }
 
 /// A vehicle's size in metres and tonnes, as the limits measure it (0: not known, so no limit is checked)
@@ -174,6 +203,7 @@ impl Mode {
         own_speed: None,
         turn_s: 7.5,
         vehicle: true,
+        avoid: Avoid::NONE,
     };
     pub const MOTORCYCLE: Mode = Mode {
         key: "motorcycle",
@@ -248,6 +278,7 @@ impl Mode {
         own_speed: Some(15.0),
         turn_s: 6.0,
         vehicle: true,
+        avoid: Avoid::NONE,
     };
     /// 5 km/h, never held by one-way roads or turn restrictions
     pub const FOOT: Mode = Mode {
@@ -271,6 +302,16 @@ impl Mode {
             "foot" => Some(Mode::FOOT),
             _ => None,
         }
+    }
+
+    /// the same traveller keeping off what `avoid` names
+    pub fn avoiding(self, avoid: Avoid) -> Mode {
+        Mode { avoid, ..self }
+    }
+
+    /// whether a way is one the mode could travel: a road of its kind, or a ferry (wiki: Tag:route=ferry)
+    pub fn uses(&self, tags: &Tags) -> bool {
+        tag(tags, "highway").is_some_and(|h| self.roads.contains(&h)) || tag(tags, "route") == Some("ferry")
     }
 
     /// the mode and the modes it is part of, short of `access`: the keys `restriction:*`, `except` and `oneway:*` name
@@ -515,11 +556,20 @@ pub fn passable(
     at: Option<NaiveDateTime>,
     profile: &Profile,
 ) -> Result<f64, String> {
+    if tag(tags, "route") == Some("ferry") && tag(tags, "highway").is_none() {
+        return ferry(tags, mode, at);
+    }
     let Some(highway) = tag(tags, "highway") else {
         return Err(String::new());
     };
     if !mode.roads.contains(&highway) {
         return Err(format!("highway={highway}"));
+    }
+    if mode.avoid.motorway && matches!(highway, "motorway" | "motorway_link") {
+        return Err(format!("highway={highway}"));
+    }
+    if let Some(why) = tolled(tags, mode) {
+        return Err(why);
     }
     if tag(tags, "area") == Some("yes") {
         return Err("area=yes".to_owned());
@@ -618,6 +668,65 @@ pub fn passable(
     }
 }
 
+/// A toll the traveller asked to avoid: `toll:<mode>` for its own modes first, else `toll` (wiki: Key:toll)
+fn tolled(tags: &Tags, mode: &Mode) -> Option<String> {
+    if !mode.avoid.toll {
+        return None;
+    }
+    for key in mode
+        .keys()
+        .iter()
+        .map(|k| format!("toll:{k}"))
+        .chain(["toll".to_owned()])
+    {
+        match tag(tags, &key) {
+            Some("no") => return None,
+            Some(v) if v != "no" => return Some(format!("{key}={v}")),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Whether a ferry takes the mode (wiki: Tag:route=ferry: `motor_vehicle`, `hgv`, `motorcar`, `motorcycle`, `bicycle`,
+/// `foot` say who it takes; untagged, it is taken to carry everyone, as OSRM's profiles do), and how much slower than
+/// its line a crossing is (1: its `duration` sets the time, see [`ferry_seconds`])
+fn ferry(tags: &Tags, mode: &Mode, at: Option<NaiveDateTime>) -> Result<f64, String> {
+    if mode.avoid.ferry {
+        return Err("route=ferry".to_owned());
+    }
+    if let Some(a) = access::access(tags, &question(mode, at))
+        && matches!(a.value.as_str(), "no" | "private")
+    {
+        return Err(format!("{}={}", a.key, a.value));
+    }
+    if let Some(why) = tolled(tags, mode) {
+        return Err(why);
+    }
+    Ok(1.0)
+}
+
+/// A ferry's crossing time in seconds from its `duration` (wiki: Key:duration: `HH:MM`, `HH:MM:SS` or minutes), or
+/// None
+fn ferry_seconds(tags: &Tags) -> Option<f64> {
+    let d = tag(tags, "duration")?.trim();
+    let parts: Vec<f64> = d
+        .split(':')
+        .map(|x| x.trim().parse::<f64>())
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let seconds = match parts.as_slice() {
+        [m] => m * 60.0,
+        [h, m] => h * 3600.0 + m * 60.0,
+        [h, m, s] => h * 3600.0 + m * 60.0 + s,
+        _ => return None,
+    };
+    (seconds > 0.0).then_some(seconds)
+}
+
+/// a ferry's speed without a `duration`: 5 km/h, as OSRM's profiles take it
+const FERRY_KMH: f64 = 5.0;
+
 /// Whether a barrier at a node lets a mode through (wiki: Key:barrier; which kinds a car or bicycle passes as OSRM's
 /// profiles have them): the node's own access tags first (only `no` shuts it), `locked=yes` shut, its limits for the
 /// vehicle's size, a kerb lowered or flush. A mode reaches such a barrier but never passes it.
@@ -695,6 +804,41 @@ fn wrap(angle: f64) -> f64 {
 }
 
 /// The turn restrictions in the store that apply to a mode
+/// A restriction's legacy `day_on`/`day_off`/`hour_on`/`hour_off` (wiki: Relation:restriction, "Deprecated tags since
+/// 2013": `day_on=Monday`, `day_off=Friday`, `hour_on=07:30`, `hour_off=09:30`) as an opening hours condition
+/// (`Mo-Fr 07:30-09:30`); None without them, or where a day can't be read
+fn legacy_times(tags: &Tags) -> Option<String> {
+    const DAYS: [&str; 7] = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+    let day = |k: &str| -> Option<Option<&str>> {
+        match tag(tags, k) {
+            None => Some(None),
+            Some(v) => {
+                let v = v.trim();
+                let short: String = v.chars().take(2).collect();
+                DAYS.iter().find(|d| d.eq_ignore_ascii_case(&short)).map(|d| Some(*d))
+            }
+        }
+    };
+    let (on, off) = (day("day_on")?, day("day_off")?);
+    let hour = |k: &str| tag(tags, k).map(str::trim).filter(|v| v.len() >= 4 && v.contains(':'));
+    let (from, to) = (hour("hour_on"), hour("hour_off"));
+    let days = match (on, off) {
+        (Some(a), Some(b)) if a != b => Some(format!("{a}-{b}")),
+        (Some(a), _) | (None, Some(a)) => Some(a.to_owned()),
+        (None, None) => None,
+    };
+    let hours = match (from, to) {
+        (Some(a), Some(b)) => Some(format!("{a}-{b}")),
+        _ => None,
+    };
+    match (days, hours) {
+        (None, None) => None,
+        (Some(d), None) => Some(d),
+        (None, Some(h)) => Some(h),
+        (Some(d), Some(h)) => Some(format!("{d} {h}")),
+    }
+}
+
 pub fn restrictions(store: &Store, mode: &Mode, at: Option<NaiveDateTime>) -> Vec<Restriction> {
     let keys = mode.keys();
     let mut out = vec![];
@@ -729,6 +873,13 @@ pub fn restrictions(store: &Store, mode: &Mode, at: Option<NaiveDateTime>) -> Ve
         let Some(value) = value else {
             continue;
         };
+        // the legacy times (wiki: Relation:restriction, deprecated since 2013) as a condition, where a time is asked
+        if let (Some(_), Some(cond)) = (at, legacy_times(&relation.tags)) {
+            let (found, unsure) = access::evaluate(&format!("{value} @ ({cond})"), &q);
+            if found.is_none() && !unsure {
+                continue;
+            }
+        }
         let only = value.starts_with("only_");
         if !only && !value.starts_with("no_") {
             continue;
@@ -817,16 +968,32 @@ impl<'s> Graph<'s> {
         let mut top: f64 = 1.0;
         let mut shut: HashMap<Id, usize> = HashMap::new();
         for (id, way) in ways.iter().filter_map(|&id| Some((id, store.way(id)?))) {
-            if !tag(&way.tags, "highway").is_some_and(|h| mode.roads.contains(&h)) {
+            if !mode.uses(&way.tags) {
                 continue;
             }
             let profile = store.profile(id).unwrap_or_else(Profile::world);
             let tags = at_time(&way.tags, &asked);
+            // a ferry's speed is its crossing's: its `duration` over its length
+            let is_ferry = tag(&tags, "route") == Some("ferry") && tag(&tags, "highway").is_none();
+            let ferry_speed = is_ferry.then(|| {
+                let length: f64 = way
+                    .nodes
+                    .windows(2)
+                    .filter_map(|w| {
+                        Some(distance_m(
+                            store.node(w[0]).map(|n| (n.lon, n.lat))?,
+                            store.node(w[1]).map(|n| (n.lon, n.lat))?,
+                        ))
+                    })
+                    .sum();
+                ferry_seconds(&tags).map_or(FERRY_KMH / 3.6, |s| (length / s).max(0.1))
+            });
             for forward in [true, false] {
                 let Ok(factor) = passable(&tags, &mode, forward, at, profile) else {
                     continue;
                 };
-                let speed = mode.own_speed.unwrap_or_else(|| speed_kmh(&tags, forward, profile)) / 3.6;
+                let speed = ferry_speed
+                    .unwrap_or_else(|| mode.own_speed.unwrap_or_else(|| speed_kmh(&tags, forward, profile)) / 3.6);
                 top = top.max(speed);
                 for i in 0..way.nodes.len().saturating_sub(1) {
                     let (a, b) = if forward { (i, i + 1) } else { (i + 1, i) };
@@ -1657,6 +1824,40 @@ mod tests {
     }
 
     #[test]
+    fn a_route_avoids_tolls_motorways_and_ferries_when_asked() {
+        let round = Some(vec![1, 3, 5, 6]);
+        let straight = Some(vec![1, 2, 6]);
+        let avoiding = |list| Mode::CAR.avoiding(Avoid::named(list));
+        let s = detour(&[("toll", "yes")]);
+        assert_eq!(east(&s, Mode::CAR), straight);
+        assert_eq!(east(&s, avoiding("toll")), round);
+        // a toll for lorries alone doesn't keep a car off
+        let s = detour(&[("toll:hgv", "yes")]);
+        assert_eq!(east(&s, avoiding("toll")), straight);
+        assert_eq!(east(&s, Mode::LORRY.avoiding(Avoid::named("toll"))), round);
+        let s = detour(&[("highway", "motorway")]);
+        assert_eq!(east(&s, avoiding("motorway")), round);
+        // a ferry is crossed in its `duration`, and kept off when asked
+        let mut s = detour(&[]);
+        let mut ferry = s.way(2).unwrap().clone();
+        ferry.tags = vec![
+            ("route".to_owned(), "ferry".to_owned()),
+            ("duration".to_owned(), "00:00:10".to_owned()),
+        ];
+        s.set_way(2, ferry);
+        assert_eq!(east(&s, Mode::CAR), straight);
+        assert_eq!(east(&s, avoiding("ferry,toll")), round);
+        let g = Graph::build(&s, Mode::CAR);
+        assert!((g.arcs[g.arc(2, 11, 21).unwrap()].seconds - 10.0).abs() < 0.1);
+        // a ferry that takes no motor vehicles
+        let mut walk = s.way(2).unwrap().clone();
+        walk.tags.push(("motor_vehicle".to_owned(), "no".to_owned()));
+        s.set_way(2, walk);
+        assert_eq!(east(&s, Mode::CAR), round);
+        assert_eq!(east(&s, Mode::FOOT), straight);
+    }
+
+    #[test]
     fn a_lorry_keeps_within_every_limit() {
         let round = Some(vec![1, 3, 5, 6]);
         let straight = Some(vec![1, 2, 6]);
@@ -1914,6 +2115,30 @@ mod tests {
         let route = |mode, when| go(&Graph::build_at(&s, mode, at(when)), (1, 1, 11), (6, 21, 31));
         assert_eq!(route(Mode::BUS, MONDAY_8), Some(vec![1, 2, 6]));
         assert_eq!(route(Mode::BUS, MONDAY_NOON), Some(vec![1, 3, 5, 6]));
+        // the legacy day_on/day_off/hour_on/hour_off, read as a condition at a time and ignored without one
+        let mut s = detour(&[]);
+        restriction(
+            &mut s,
+            100,
+            "no_straight_on",
+            1,
+            via_node(11),
+            2,
+            &[
+                ("day_on", "Monday"),
+                ("day_off", "Friday"),
+                ("hour_on", "07:30"),
+                ("hour_off", "09:30"),
+            ],
+        );
+        let legacy = |when| go(&Graph::build_at(&s, Mode::CAR, at(when)), (1, 1, 11), (6, 21, 31));
+        assert_eq!(legacy(MONDAY_8), Some(vec![1, 3, 5, 6]));
+        assert_eq!(legacy(MONDAY_NOON), Some(vec![1, 2, 6]));
+        assert_eq!(legacy(SATURDAY_8), Some(vec![1, 2, 6]));
+        assert_eq!(
+            go(&Graph::build_at(&s, Mode::CAR, None), (1, 1, 11), (6, 21, 31)),
+            Some(vec![1, 3, 5, 6])
+        );
         assert_eq!(route(Mode::CAR, MONDAY_8), Some(vec![1, 3, 5, 6]));
     }
 

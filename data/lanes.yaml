@@ -1757,7 +1757,24 @@ en:
       clear: Clear
       click_start: Click the map where the route starts.
       click_end: Click the map where the route ends.
-      departure: "Leaving at (empty: now)"
+      click_stop: Click the map where the stop is.
+      enter_centre: Or press Enter for the map's centre (the arrow keys move the map); Esc stops.
+      stop: "Stop {n}"
+      move_stop: Move
+      earlier: "Visit stop {n} earlier"
+      later: "Visit stop {n} later"
+      remove_stop: "Take stop {n} away"
+      add_stop: + Add stop
+      add_stop_tip: "A stop between A and B, up to {n}."
+      best_order: Best order
+      best_order_tip: Puts the stops in the quickest order, with A first and B last.
+      ordering: Working out the quickest order…
+      avoid: Avoid
+      avoids:
+        toll: Tolls
+        ferry: Ferries
+        motorway: Motorways
+      departure: "Leaving at (empty: the map's time)"
       finding: Finding the route…
       none: No route between these points for this traveller.
       no_lanes: "The lane graph doesn't lead the whole way, so lanes aren't shown at every junction."
@@ -1773,6 +1790,7 @@ en:
       lane_not: Doesn't lead on
       refused: "{road}: {why}"
       turns:
+        stop: Reach the stop
         through: Straight on
         slight_left: Bear left
         left: Turn left

@@ -130,9 +130,15 @@ scope.onmessage = event => {
             return;
         }
         if (request.kind === 'route') {
-            const { from, to, mode, departure } = request;
-            const route = JSON.parse(engine.route(from[0], from[1], to[0], to[1], mode, departure)) as EngineRoute | null;
+            const { from, to, mode, departure, avoid } = request;
+            const route = JSON.parse(engine.route(from[0], from[1], to[0], to[1], mode, departure, avoid)) as EngineRoute | null;
             scope.postMessage({ kind: 'route', id: request.id, route });
+            return;
+        }
+        if (request.kind === 'routeTimes') {
+            const { points, mode, departure, avoid } = request;
+            const times = JSON.parse(engine.routeTimes(JSON.stringify(points), mode, departure, avoid)) as (number | null)[][] | null;
+            scope.postMessage({ kind: 'routeTimes', id: request.id, times });
             return;
         }
         if (request.kind === 'outline') {

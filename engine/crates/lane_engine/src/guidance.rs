@@ -122,7 +122,7 @@ fn branches(store: &Store, g: &Graph, node: Id) -> usize {
         .ways_of(node)
         .iter()
         .filter_map(|&w| store.way(w))
-        .filter(|w| tag(&w.tags, "highway").is_some_and(|h| g.mode.roads.contains(&h)))
+        .filter(|w| g.mode.uses(&w.tags))
         .map(|w| {
             let ends = usize::from(w.nodes.first() == Some(&node)) + usize::from(w.nodes.last() == Some(&node));
             let closed = w.nodes.len() > 2 && w.nodes.first() == w.nodes.last();
@@ -131,14 +131,20 @@ fn branches(store: &Store, g: &Graph, node: Id) -> usize {
         .sum()
 }
 
-/// The ways out of `node` the route could not take from arc `a` (other than going back), each with why
+/// Whether a refusal is only a one-way road's direction (`oneway=yes`, `oneway:bus=-1`, a roundabout, a motorway)
+fn against_one_way(why: &str) -> bool {
+    why.starts_with("oneway") || why.starts_with("junction=") || why == "highway=motorway"
+}
+
+/// The ways out of `node` the route could not take from arc `a` (other than going back), each with why: turn
+/// restrictions, barriers, access and limits; not one-way roads leading in
 fn refused_at(store: &Store, g: &Graph, a: usize, taken: usize) -> Vec<Refused> {
     let x = &g.arcs[a];
     let node = x.to;
     let mut out = vec![];
     for &w in store.ways_of(node) {
         let Some(way) = store.way(w) else { continue };
-        if !tag(&way.tags, "highway").is_some_and(|h| g.mode.roads.contains(&h)) {
+        if !g.mode.uses(&way.tags) {
             continue;
         }
         let profile = store.profile(w).unwrap_or_else(Profile::world);
@@ -173,6 +179,8 @@ fn refused_at(store: &Store, g: &Graph, a: usize, taken: usize) -> Vec<Refused> 
                             ..Default::default()
                         };
                         match passable(&at_time(&way.tags, &q), &g.mode, forward, g.at, profile) {
+                            // (a one-way road coming in, which its arrows show, would crowd every step: left out)
+                            Err(why) if against_one_way(&why) => continue,
                             Err(why) if !why.is_empty() => why,
                             _ => continue,
                         }
@@ -563,6 +571,17 @@ mod tests {
         s.set_way(13, south);
         let steps = guide(s, 11, 3);
         assert_eq!(steps[0].refused[0].why, "motor_vehicle=no");
+        // a one-way road coming in is left out: its arrows say so
+        let mut s = crossroads();
+        let mut south = s.way(13).unwrap().clone();
+        south.tags.push(("oneway".to_owned(), "-1".to_owned()));
+        s.set_way(13, south);
+        let steps = guide(s, 11, 3);
+        assert!(
+            steps
+                .first()
+                .is_none_or(|step| step.refused.iter().all(|r| r.way != 13))
+        );
     }
 
     #[test]

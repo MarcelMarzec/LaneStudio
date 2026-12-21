@@ -139,12 +139,30 @@ const askedRoute = new Map<number, RouteAnswer>();
  * `motorcycle`, `van`, `lorry`, `bus`, `bicycle`, `foot`), leaving at `departure` (`YYYY-MM-DDTHH:MM`, empty for the
  * map's time): null without the engine, or where there is no route
  */
-export function laneEngineRoute(from: [number, number], to: [number, number], mode: string, departure = ''): Promise<EngineRoute | null> {
+export function laneEngineRoute(from: [number, number], to: [number, number], mode: string, departure = '', avoid = ''):
+    Promise<EngineRoute | null> {
     if (!connection) return Promise.resolve(null);
     const id = ++askedId;
-    connection.send({ kind: 'route', id, from, to, mode, departure });
+    connection.send({ kind: 'route', id, from, to, mode, departure, avoid });
     return new Promise(resolve => {
         askedRoute.set(id, resolve);
+    });
+}
+
+type TimesAnswer = (times: (number | null)[][] | null) => void;
+const askedTimes = new Map<number, TimesAnswer>();
+
+/**
+ * The quickest times in seconds between every pair of points (`times[i][j]` from i to j, null where there is no route),
+ * for the Route tool's Best order; null without the engine
+ */
+export function laneEngineRouteTimes(points: [number, number][], mode: string, departure = '', avoid = ''):
+    Promise<(number | null)[][] | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'routeTimes', id, points, mode, departure, avoid });
+    return new Promise(resolve => {
+        askedTimes.set(id, resolve);
     });
 }
 
@@ -340,6 +358,9 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'route') {
             askedRoute.get(reply.id)?.(reply.route);
             askedRoute.delete(reply.id);
+        } else if (reply.kind === 'routeTimes') {
+            askedTimes.get(reply.id)?.(reply.times);
+            askedTimes.delete(reply.id);
         } else if (reply.kind === 'outline') {
             askedOutline.get(reply.id)?.(reply.rings);
             askedOutline.delete(reply.id);

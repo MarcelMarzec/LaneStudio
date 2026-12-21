@@ -87,13 +87,21 @@ With the new engine on (`#engine=lanes`), a junction's lanes lead only into turn
   (`motor_vehicle:conditional=no @ (Mo-Fr 07:00-09:30)`), `oneway:conditional` (a reversible road's direction),
   `maxspeed:conditional`, conditional weight and size limits, `restriction:conditional` and
   `restriction:<vehicle>:conditional` on turn restrictions, and gates with `access:conditional` all apply as their
-  [conditions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions) say. The old `day_on`/`hour_on` keys on
-  restrictions are not read yet.
+  [conditions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions) say. The old `day_on`, `day_off`,
+  `hour_on` and `hour_off` keys on restrictions (deprecated since 2013) are read as a condition too.
 - At each junction a route gives guidance: the turn, the road and where it leads (a
   [`destination_sign`](https://wiki.openstreetmap.org/wiki/Relation:destination_sign) relation, else the exit's
   [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination), else `destination:lanes`), the approach's lanes
-  with the ones to use highlighted, and each turn it couldn't take with the relation or tag that refuses it.
+  with the ones to use highlighted, and each turn it couldn't take with the relation or tag that refuses it (not a
+  one-way road coming in: its arrows show that).
+- Ferries ([`route=ferry`](https://wiki.openstreetmap.org/wiki/Tag:route=ferry)) are crossed in their
+  [`duration`](https://wiki.openstreetmap.org/wiki/Key:duration) (else at 5 km/h), by whoever their `motor_vehicle`,
+  `hgv`, `bicycle`, `foot`… tags don't keep off.
 - **Route from A to B** (at the foot of the Routing panel, with the new engine on): pick a traveller, **Set A** and
   click the map, then click where the route ends (**Move A**/**Move B** to change them), and optionally a time to leave
-  at. The route is drawn over the map; the panel lists each junction's step with its lanes (the ones to use filled)
-  and the turns it couldn't take, each with its tag or relation.
+  at. Instead of clicking, press Enter to put the point at the map's centre (a cross marks it; the arrow keys move
+  the map). **+ Add stop** adds up to ten stops between A and B, each moved, put earlier or later (↑ ↓) or taken
+  away (×); **Best order** puts them in the quickest order, A first and B last. **Avoid** keeps off tolls
+  ([`toll`](https://wiki.openstreetmap.org/wiki/Key:toll), `toll:hgv`…), ferries or motorways. The route is drawn
+  over the map; the panel lists each junction's step with its lanes (the ones to use filled) and the turns it
+  couldn't take, each with its tag or relation.

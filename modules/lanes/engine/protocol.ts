@@ -31,7 +31,9 @@ export type EngineRequest =
     /** a country's region profile as read, for the Region rules section (plan step 4c) */
     | { kind: 'rules'; id: number; country: string }
     /** the quickest route between two points (`[lon, lat]`) for a mode, leaving at a time (empty: the map's), plan 6 */
-    | { kind: 'route'; id: number; from: [number, number]; to: [number, number]; mode: string; departure: string }
+    | { kind: 'route'; id: number; from: [number, number]; to: [number, number]; mode: string; departure: string; avoid: string }
+    /** the quickest times between every pair of points, for the Route tool's Best order */
+    | { kind: 'routeTimes'; id: number; points: [number, number][]; mode: string; departure: string; avoid: string }
     /** the time the map shows, for conditional values (`YYYY-MM-DDTHH:MM`, local; empty for none; plan step 5e) */
     | { kind: 'time'; at: string };
 
@@ -184,6 +186,7 @@ export type EngineReply =
     | { kind: 'outline'; id: number; rings: [number, number][][] }
     | { kind: 'rules'; id: number; rules: RegionRules }
     | { kind: 'route'; id: number; route: EngineRoute | null }
+    | { kind: 'routeTimes'; id: number; times: (number | null)[][] | null }
     | { kind: 'error'; seq?: number; message: string };
 
 /** A lane of a guidance step's approach, left to right driving in (engine/crates/lane_engine/src/guidance.rs) */

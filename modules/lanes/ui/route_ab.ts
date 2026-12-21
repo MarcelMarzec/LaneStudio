@@ -1,5 +1,6 @@
 import { t } from '../../core/localizer';
-import { laneEngineRoute, laneEngineRunning } from '../engine/bridge';
+import { mapTime } from '../core/map_time';
+import { laneEngineRoute, laneEngineRouteTimes, laneEngineRunning, localTime } from '../engine/bridge';
 import type { EngineRoute, RouteStep } from '../engine/protocol';
 import { choiceButtons, laneArrowIcon } from './lane_fields';
 
@@ -12,6 +13,84 @@ const NAMESPACE = 'lanes-route-ab';
 /** The travellers the new engine's router knows (engine/crates/lane_engine/src/route.rs `Mode::named`) */
 export const routeModes = ['car', 'motorcycle', 'van', 'lorry', 'hazmat', 'bus', 'bicycle', 'foot'] as const;
 export type RouteMode = typeof routeModes[number];
+
+/** What a route can keep off (engine `Avoid::named`) */
+export const routeAvoids = ['toll', 'ferry', 'motorway'] as const;
+export type RouteAvoid = typeof routeAvoids[number];
+
+/** the most stops between A and B (plan: "up to ten stops in between") */
+export const MAX_STOPS = 10;
+
+/**
+ * The quickest order to visit the stops in, A first and B last (Held and Karp's dynamic programme over the times
+ * between every pair: points 0 = A, 1…n the stops, n + 1 = B; null where some pair has no route): the stops' indices
+ */
+export function bestOrder(times: (number | null)[][]): number[] | null {
+    const n = times.length - 2;
+    if (n < 2) return n === 1 ? [0] : [];
+    const cost = (a: number, b: number) => times[a]?.[b] ?? Infinity;
+    const full = (1 << n) - 1;
+    // best[set][last]: the quickest from A through the stops in `set`, ending at stop `last`
+    const best: number[][] = Array.from({ length: 1 << n }, () => new Array(n).fill(Infinity));
+    const from: number[][] = Array.from({ length: 1 << n }, () => new Array(n).fill(-1));
+    for (let k = 0; k < n; k++) best[1 << k][k] = cost(0, k + 1);
+    for (let set = 1; set <= full; set++) {
+        for (let last = 0; last < n; last++) {
+            if (!(set & (1 << last)) || best[set][last] === Infinity) continue;
+            for (let next = 0; next < n; next++) {
+                if (set & (1 << next)) continue;
+                const to = set | (1 << next);
+                const value = best[set][last] + cost(last + 1, next + 1);
+                if (value < best[to][next]) {
+                    best[to][next] = value;
+                    from[to][next] = last;
+                }
+            }
+        }
+    }
+    let end = -1;
+    let total = Infinity;
+    for (let last = 0; last < n; last++) {
+        const value = best[full][last] + cost(last + 1, n + 1);
+        if (value < total) {
+            total = value;
+            end = last;
+        }
+    }
+    if (end < 0) return null;
+    const order: number[] = [];
+    for (let set = full, last = end; last >= 0;) {
+        order.unshift(last);
+        const before = from[set][last];
+        set &= ~(1 << last);
+        last = before;
+    }
+    return order;
+}
+
+/** One route from legs driven one after another: their lengths and times added, their paths and steps joined, each
+ * leg's arrival but the last a stop */
+export function joinLegs(legs: EngineRoute[]): EngineRoute {
+    return {
+        metres: legs.reduce((sum, leg) => sum + leg.metres, 0),
+        seconds: legs.reduce((sum, leg) => sum + leg.seconds, 0),
+        ways: legs.flatMap(leg => leg.ways),
+        path: legs.flatMap(leg => leg.path),
+        lanes: legs.every(leg => leg.lanes) ? legs.flatMap(leg => leg.lanes!) : null,
+        // (a step's distance and time are from the start: each leg's from the legs before it)
+        steps: legs.flatMap((leg, i) => {
+            const before = legs.slice(0, i);
+            const metres = before.reduce((sum, l) => sum + l.metres, 0);
+            const seconds = before.reduce((sum, l) => sum + l.seconds, 0);
+            return leg.steps.map(step => ({
+                ...step,
+                metres: step.metres + metres,
+                seconds: step.seconds + seconds,
+                turn: step.turn === 'arrive' && i < legs.length - 1 ? 'stop' : step.turn
+            }));
+        })
+    };
+}
 
 /** A duration in minutes, or seconds under a minute */
 const duration = (seconds: number) => seconds < 60
@@ -26,7 +105,7 @@ const distance = (metres: number) => metres < 1000
 /** A step in words: the turn, onto which road, toward where */
 export function stepWords(step: RouteStep): string {
     const turn = t(`_lanes.routing.ab.turns.${step.turn}`, { default: step.turn.replace(/_/g, ' ') });
-    const onto = step.road && step.turn !== 'arrive' ? ` ${t('_lanes.routing.ab.onto', { road: step.road })}` : '';
+    const onto = step.road && step.turn !== 'arrive' && step.turn !== 'stop' ? ` ${t('_lanes.routing.ab.onto', { road: step.road })}` : '';
     const toward = step.destination ? ` ${t('_lanes.routing.ab.toward', { places: step.destination })}` : '';
     return `${turn}${onto}${toward}`;
 }
@@ -40,11 +119,14 @@ export function stepWords(step: RouteStep): string {
 export function routeAB(context: iD.Context) {
     let start: Point | null = null;
     let end: Point | null = null;
-    let picking: 'start' | 'end' | null = null;
+    let stops: Point[] = [];
+    /** what the next click (or Enter, for the map's centre) sets: A, B, a new stop, or stop i moved */
+    let picking: 'start' | 'end' | 'stop' | number | null = null;
     let mode: RouteMode = 'car';
     let departure = '';
+    const avoid = new Set<RouteAvoid>();
     let route: EngineRoute | null = null;
-    let state: 'idle' | 'busy' | 'none' = 'idle';
+    let state: 'idle' | 'busy' | 'none' | 'ordering' = 'idle';
     let asked = 0;
     let svg: SVGSVGElement | null = null;
     let onChange: () => void = () => {};
@@ -54,29 +136,102 @@ export function routeAB(context: iD.Context) {
         onChange();
     }
 
-    /** asks the engine for the route between the start and end (the latest ask wins) */
-    function find() {
+    const avoiding = () => [...avoid].join(',');
+    /** the departure as the engine reads it: the one set, else the map's time */
+    const leaving = () => departure || localTime(mapTime());
+    const later = (at: string, seconds: number) => {
+        const [date, time] = at.split('T');
+        const [y, m, d] = date.split('-').map(Number);
+        const [hh, mm] = time.split(':').map(Number);
+        return localTime(new Date(new Date(y, m - 1, d, hh, mm).getTime() + seconds * 1000));
+    };
+
+    /** asks the engine for the route from A through each stop to B, a leg at a time, each leaving when the last
+     * arrives (the latest ask wins) */
+    async function find() {
         if (!start || !end) return;
         const ask = ++asked;
         state = 'busy';
         changed();
-        laneEngineRoute(start, end, mode, departure).then(found => {
+        const points = [start, ...stops, end];
+        const legs: EngineRoute[] = [];
+        let at = leaving();
+        for (let i = 0; i + 1 < points.length; i++) {
+            const leg = await laneEngineRoute(points[i], points[i + 1], mode, at, avoiding());
             if (ask !== asked) return;
-            route = found;
-            state = found ? 'idle' : 'none';
-            changed();
-        });
+            if (!leg) {
+                route = null;
+                state = 'none';
+                changed();
+                return;
+            }
+            legs.push(leg);
+            at = later(at, leg.seconds);
+        }
+        route = joinLegs(legs);
+        state = 'idle';
+        changed();
     }
 
-    function togglePicking(which: 'start' | 'end') {
+    /** puts the stops in the quickest order, A and B fixed */
+    async function order() {
+        if (!start || !end || stops.length < 2) return;
+        const ask = ++asked;
+        state = 'ordering';
+        changed();
+        const times = await laneEngineRouteTimes([start, ...stops, end], mode, leaving(), avoiding());
+        if (ask !== asked) return;
+        const best = times && bestOrder(times);
+        if (best) stops = best.map(k => stops[k]);
+        state = 'idle';
+        find();
+    }
+
+    function togglePicking(which: 'start' | 'end' | 'stop' | number) {
         picking = picking === which ? null : which;
         changed();
     }
 
+    /** sets the point being picked (a start, then an end; a stop) and finds the route once both ends are set */
+    function pick(point: Point) {
+        if (picking === 'start') {
+            start = point;
+            picking = end ? null : 'end';
+        } else if (picking === 'end') {
+            end = point;
+            picking = null;
+        } else if (picking === 'stop') {
+            if (stops.length < MAX_STOPS) stops.push(point);
+            picking = null;
+        } else if (typeof picking === 'number') {
+            stops[picking] = point;
+            picking = null;
+        }
+        route = null;
+        find();
+        changed();
+    }
+
+    // picking by keyboard: Enter sets the point at the map's centre (the arrow keys move the map), Esc stops
+    const keys = (event: KeyboardEvent) => {
+        if (picking === null) return;
+        const target = event.target as HTMLElement | null;
+        // (from a field or another button, keys are theirs; the pressed button that started the picking passes them on)
+        const started = target?.tagName === 'BUTTON' && target.closest('.route-ab') && target.classList.contains('active');
+        if (target && !started && (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName) || target.isContentEditable)) return;
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            pick(context.map().center() as Point);
+        } else if (event.key === 'Escape') {
+            picking = null;
+            changed();
+        }
+    };
+
     /** the route, start and end over the map, redrawn as it moves */
     function draw() {
         const map = context.container().select<HTMLElement>('.main-map').node();
-        if (!map || (!start && !end)) {
+        if (!map || (!start && !end && !stops.length && picking === null)) {
             svg?.remove();
             svg = null;
             return;
@@ -106,11 +261,17 @@ export function routeAB(context: iD.Context) {
                 el('circle', 'route-ab-step', { cx: x, cy: y, r: 4 });
             }
         }
-        for (const [point, label] of [[start, 'A'], [end, 'B']] as const) {
+        const pins: [Point | null, string][] = [[start, 'A'], ...stops.map((p, i): [Point, string] => [p, String(i + 1)]), [end, 'B']];
+        for (const [point, label] of pins) {
             if (!point) continue;
             const [x, y] = project(point);
-            el('circle', `route-ab-pin route-ab-pin-${label}`, { cx: x, cy: y, r: 9 });
+            el('circle', `route-ab-pin route-ab-pin-${/^\d/.test(label) ? 'stop' : label}`, { cx: x, cy: y, r: 9 });
             el('text', 'route-ab-pin-label', { x, y: y + 4 }).textContent = label;
+        }
+        if (picking !== null) {
+            // where Enter puts the point: the map's centre
+            const [w, h] = context.map().dimensions();
+            el('path', 'route-ab-crosshair', { d: `M${w / 2 - 8},${h / 2}h16M${w / 2},${h / 2 - 8}v16` });
         }
     }
 
@@ -144,24 +305,13 @@ export function routeAB(context: iD.Context) {
     }
 
     return {
-        /** whether the next click on the map sets the start or the end */
+        /** whether the next click on the map sets a point (A, B or a stop) */
         picking: () => picking,
-        /** sets the point being picked (a start, then an end) and finds the route once both are set */
-        pick(point: Point) {
-            if (picking === 'start') {
-                start = point;
-                picking = end ? null : 'end';
-            } else if (picking === 'end') {
-                end = point;
-                picking = null;
-            }
-            route = null;
-            find();
-            changed();
-        },
+        pick,
         clear() {
             start = null;
             end = null;
+            stops = [];
             route = null;
             picking = null;
             state = 'idle';
@@ -172,7 +322,10 @@ export function routeAB(context: iD.Context) {
         listen(listener: (() => void) | null) {
             onChange = listener ?? (() => {});
             context.map().on(`move.${NAMESPACE}`, listener ? draw : null).on(`drawn.${NAMESPACE}`, listener ? draw : null);
+            document.removeEventListener('keydown', keys);
+            if (listener) document.addEventListener('keydown', keys);
             if (!listener) {
+                picking = null;
                 svg?.remove();
                 svg = null;
             } else draw();
@@ -188,20 +341,66 @@ export function routeAB(context: iD.Context) {
                 changed();
             });
             const pins = section.append('div').attr('class', 'lane-buttons route-ab-pins');
+            const pinButton = (parent: Div, which: 'start' | 'end' | 'stop' | number, label: string) => parent.append('button')
+                .attr('type', 'button')
+                .classed('active', picking === which)
+                .attr('aria-pressed', picking === which)
+                .text(label)
+                .on('click', () => togglePicking(which));
             for (const which of ['start', 'end'] as const) {
                 const set = which === 'start' ? start : end;
-                pins.append('button')
-                    .attr('type', 'button')
-                    .classed('active', picking === which)
-                    .attr('aria-pressed', picking === which)
-                    .text(t(`_lanes.routing.ab.${set ? `move_${which}` : `pick_${which}`}`))
-                    .on('click', () => togglePicking(which));
+                pinButton(pins as any, which, t(`_lanes.routing.ab.${set ? `move_${which}` : `pick_${which}`}`));
             }
             pins.append('button')
                 .attr('type', 'button')
-                .attr('disabled', start || end ? null : true)
+                .attr('disabled', start || end || stops.length ? null : true)
                 .text(t('_lanes.routing.ab.clear'))
                 .on('click', () => this.clear());
+
+            // the stops between, in the order driven: each moved, put earlier or later, or taken away
+            const stopList = section.append('ol').attr('class', 'route-ab-stops');
+            stops.forEach((_, i) => {
+                const item = stopList.append('li').attr('class', 'route-ab-stop');
+                item.append('span').attr('class', 'route-ab-stop-name').text(t('_lanes.routing.ab.stop', { n: i + 1 }));
+                const buttons = item.append('span').attr('class', 'lane-buttons');
+                pinButton(buttons as any, i, t('_lanes.routing.ab.move_stop'));
+                const swap = (j: number) => {
+                    [stops[i], stops[j]] = [stops[j], stops[i]];
+                    find();
+                };
+                buttons.append('button').attr('type', 'button').text('↑')
+                    .attr('aria-label', t('_lanes.routing.ab.earlier', { n: i + 1 }))
+                    .attr('title', t('_lanes.routing.ab.earlier', { n: i + 1 }))
+                    .attr('disabled', i === 0 ? true : null)
+                    .on('click', () => swap(i - 1));
+                buttons.append('button').attr('type', 'button').text('↓')
+                    .attr('aria-label', t('_lanes.routing.ab.later', { n: i + 1 }))
+                    .attr('title', t('_lanes.routing.ab.later', { n: i + 1 }))
+                    .attr('disabled', i === stops.length - 1 ? true : null)
+                    .on('click', () => swap(i + 1));
+                buttons.append('button').attr('type', 'button').text('×')
+                    .attr('aria-label', t('_lanes.routing.ab.remove_stop', { n: i + 1 }))
+                    .attr('title', t('_lanes.routing.ab.remove_stop', { n: i + 1 }))
+                    .on('click', () => {
+                        stops.splice(i, 1);
+                        if (picking === i) picking = null;
+                        find();
+                        changed();
+                    });
+            });
+            const more = section.append('div').attr('class', 'lane-buttons route-ab-more');
+            pinButton(more as any, 'stop', t('_lanes.routing.ab.add_stop'))
+                .attr('disabled', stops.length >= MAX_STOPS ? true : null)
+                .attr('title', t('_lanes.routing.ab.add_stop_tip', { n: MAX_STOPS }));
+            more.append('button')
+                .attr('type', 'button')
+                .attr('disabled', start && end && stops.length >= 2 ? null : true)
+                .attr('title', t('_lanes.routing.ab.best_order_tip'))
+                .text(t('_lanes.routing.ab.best_order'))
+                .on('click', () => {
+                    order();
+                });
+
             const time = section.append('label').attr('class', 'route-ab-departure');
             time.append('span').text(t('_lanes.routing.ab.departure'));
             time.append('input')
@@ -211,8 +410,30 @@ export function routeAB(context: iD.Context) {
                     departure = (event.target as HTMLInputElement).value.slice(0, 16);
                     find();
                 });
-            if (picking) section.append('p').attr('class', 'routing-hint').text(t(`_lanes.routing.ab.click_${picking}`));
+
+            // what to keep off
+            const avoidBox = section.append('fieldset').attr('class', 'route-ab-avoid');
+            avoidBox.append('legend').text(t('_lanes.routing.ab.avoid'));
+            for (const what of routeAvoids) {
+                const label = avoidBox.append('label');
+                label.append('input')
+                    .attr('type', 'checkbox')
+                    .property('checked', avoid.has(what))
+                    .on('change', (event: Event) => {
+                        if ((event.target as HTMLInputElement).checked) avoid.add(what);
+                        else avoid.delete(what);
+                        find();
+                    });
+                label.append('span').text(t(`_lanes.routing.ab.avoids.${what}`));
+            }
+
+            if (picking !== null) {
+                const which = typeof picking === 'number' ? 'stop' : picking;
+                section.append('p').attr('class', 'routing-hint')
+                    .text(`${t(`_lanes.routing.ab.click_${which}`)} ${t('_lanes.routing.ab.enter_centre')}`);
+            }
             if (state === 'busy') section.append('p').attr('class', 'routing-hint').text(t('_lanes.routing.ab.finding'));
+            if (state === 'ordering') section.append('p').attr('class', 'routing-hint').text(t('_lanes.routing.ab.ordering'));
             if (state === 'none') section.append('p').attr('class', 'routing-none').text(t('_lanes.routing.ab.none'));
             if (!route) return;
             section.append('p').attr('class', 'route-ab-summary')
