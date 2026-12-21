@@ -19,7 +19,39 @@ import { lanePlace } from '../core/drive_side';
 
 import { batchBuffers, encodeBatch } from './encode';
 import { prefs } from '../../core/preferences';
+import { osmAreaKeys } from '../../osm/tags';
+import { presetManager } from '../../presets';
 import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, WayEdges } from './protocol';
+
+/**
+ * iD's style rules for paths on the map, as the browser loaded them (iD's style sheets, then Lane Studio's): the
+ * engine draws iD's areas by them (step 7a), so iD's look needs no copy of its own
+ */
+export function mapStyleRules(sheets: Iterable<CSSStyleSheet> = Array.from(document.styleSheets)): string {
+    const out: string[] = [];
+    const read = (rules: CSSRuleList) => {
+        for (const rule of Array.from(rules)) {
+            if (rule instanceof CSSStyleRule) {
+                if (/\bpath\b/.test(rule.selectorText)) out.push(`${rule.selectorText}{${rule.style.cssText}}`);
+            } else if (rule instanceof CSSMediaRule && window.matchMedia(rule.conditionText).matches) {
+                read(rule.cssRules);
+            }
+        }
+    };
+    for (const sheet of sheets) {
+        try {
+            read(sheet.cssRules);
+        } catch {
+            // (another site's sheet can't be read, and holds none of iD's map styles)
+        }
+    }
+    return out.join('\n');
+}
+
+/** iD's area keys from its presets, a line per key: the key, then the values that are not areas, tab separated */
+export function mapAreaKeys(keys: Record<string, Record<string, unknown>> = osmAreaKeys): string {
+    return Object.entries(keys).map(([key, values]) => [key, ...Object.keys(values)].join('\t')).join('\n');
+}
 
 /** a reply carrying tiles' lines */
 export type EngineTilesReply = Extract<EngineReply, { kind: 'tiles' }>;
@@ -436,4 +468,9 @@ export function laneEngine(context: coreContext) {
 
     // whatever iD already holds
     queue(allIds(context.graph()), false);
+
+    // iD's look for its own map, once its presets (which say what is an area) and style sheets are loaded
+    presetManager.ensureLoaded()
+        .then(() => worker.postMessage({ kind: 'style', css: mapStyleRules(), areaKeys: mapAreaKeys() } satisfies EngineRequest))
+        .catch(error => fail(`iD's presets did not load: ${error}`));
 }

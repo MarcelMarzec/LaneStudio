@@ -9,6 +9,7 @@
 import init, { Engine, engineVersion, regionRules, tileOrigin } from './pkg/lane_engine.js';
 import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
+import { AREA_WORDS } from '../modules/lanes/engine/protocol';
 
 const scope = globalThis as unknown as {
     postMessage(message: EngineReply, transfer?: Transferable[]): void;
@@ -37,6 +38,13 @@ function grow(box: number[], data: ArrayLike<number>, stride: number) {
     }
 }
 
+/** grows a box around the points of iD's areas' pieces (`AREA_WORDS` numbers each, three points first) */
+function growPieces(box: number[], pieces: ArrayLike<number>) {
+    for (let i = 0; i + 5 < pieces.length; i += AREA_WORDS) {
+        grow(box, [pieces[i], pieces[i + 1], pieces[i + 2], pieces[i + 3], pieces[i + 4], pieces[i + 5]], 2);
+    }
+}
+
 /** the given tiles of the layer shown, with their corners and the box around what they draw */
 function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
     const tierCount = Engine.laneTierZooms().length;
@@ -54,8 +62,15 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
                 tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [], over });
                 grow(box, fills, 4);
             }
-            const empty = !tiers[tierCount - 1]?.fills.length;
-            return { key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers: empty ? [] : tiers };
+            // iD's areas, the same at every zoom
+            const map = engine.mapTile(key);
+            growPieces(box, map);
+            const noLanes = !tiers[tierCount - 1]?.fills.length;
+            const noMap = !map.length;
+            return {
+                key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers: noLanes && noMap ? [] : tiers,
+                ...(noMap ? {} : { map })
+            };
         }
         const segments = engine.tileLines(key);
         grow(box, segments, 2);
@@ -71,6 +86,7 @@ function sendTiles(engine: Engine, keys: ArrayLike<number>, seq?: number) {
     for (const tile of meshed) {
         buffers.push(tile.segments.buffer);
         for (const tier of tile.tiers ?? []) buffers.push(tier.fills.buffer, tier.lines.buffer, tier.picks.buffer, tier.labels.buffer);
+        if (tile.map) buffers.push(tile.map.buffer);
     }
     scope.postMessage({ kind: 'tiles', seq, tiles: meshed, meshMs: performance.now() - start }, buffers);
 }
@@ -84,6 +100,12 @@ scope.onmessage = event => {
             // changes from before are in the tiles sent now
             engine.takeLaneTiles();
             if (layer) sendTiles(engine, layer === 'lanes' ? engine.allLaneTiles() : engine.allTiles());
+            return;
+        }
+        if (request.kind === 'style') {
+            engine.setMapStyle(request.css, request.areaKeys);
+            const changed = engine.takeLaneTiles();
+            if (layer === 'lanes') sendTiles(engine, changed);
             return;
         }
         if (request.kind === 'tiles') {

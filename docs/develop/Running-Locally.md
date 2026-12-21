@@ -44,6 +44,18 @@ workflow runs it on each push against the commit before. The long session needs 
 stands in for OpenStreetMap's API. It fails if the canvas's tile cache passes its budget (`--budget`, in MB) or the
 last frame is more than 10% slower than the first. `--browser <path>` drives another Chrome or Chromium.
 
+## Golden screenshots
+
+```sh
+npm run golden                                   # iD's areas against the GPU's, at the speed harness's places
+npm run golden -- --places 1 --zooms 18 --fills partial,wireframe,full
+```
+
+At each place, zoom and area fill it takes iD's own SVG drawing of its areas and the engine's canvas drawing iD's map
+alone (`LaneStudio.engine.mapOnly`) from the same view, and fails a view where more than 3% of the pixels differ
+(`--threshold`, `--tolerance`). The pictures, their differences and `results.json` go to `test/golden/`
+(git-ignored). It reads the speed harness's data cache, and takes `--browser <path>` as it does.
+
 ## Yardstick
 
 ```sh

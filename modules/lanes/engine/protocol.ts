@@ -12,6 +12,8 @@ export type EngineRequest =
     | { kind: 'batch'; seq: number; batch: EngineBatch }
     | { kind: 'layer'; layer: EngineLayer | null }
     | { kind: 'tiles'; keys: number[] }
+    /** iD's look for its own map: its style rules for paths (CSS) and its area keys (a line per key, then the values that are not areas, tab separated) */
+    | { kind: 'style'; css: string; areaKeys: string }
     /** why a lane is drawn as it is (`ref` as `forward:0`) */
     | { kind: 'why'; id: number; way: number; ref: string }
     /** what the lane graph's checks find (engine/crates/lane_engine/src/graph.rs) */
@@ -158,7 +160,18 @@ export interface EngineTile {
     segments: Float32Array;
     /** the lane layer: the tile's mesh for each zoom tier; none when it has nothing left */
     tiers?: LaneTier[];
+    /** the lane layer: iD's areas, when the tile has any, as pieces (`AREA_WORDS` each), each area's in turn */
+    map?: Float32Array;
 }
+
+/**
+ * What one piece of iD's areas holds, in 32-bit words (engine/crates/lane_engine/src/areas.rs, AREA_WORDS): three
+ * points x0, y0, x1, y1, x2, y2 (the tile's radians; an edge runs from the first to the second), its kind (0 a fill
+ * triangle, 1 an edge, 2 a clear triangle), the fill's or band's four colour bytes and the outline's, the band's and
+ * outline's widths in CSS pixels, how far along its line an edge starts (radians), and the outline's dash mark and gap
+ * in CSS pixels
+ */
+export const AREA_WORDS = 14;
 
 /** from the worker */
 export type EngineReply =

@@ -74,7 +74,7 @@ export function compare(before, after, threshold = 0.1, floorMs = 5) {
   });
 }
 
-function staticServer(root) {
+export function staticServer(root) {
   return new Promise(resolve => {
     const server = http.createServer((request, response) => serve(request, response, { public: root, cleanUrls: false }));
     server.listen(0, '127.0.0.1', () => resolve(server));
@@ -85,7 +85,7 @@ function staticServer(root) {
 const cached = url => (url.hostname.endsWith('openstreetmap.org') && url.pathname.startsWith('/api/')) || url.hostname === 'cdn.jsdelivr.net';
 
 /** requests answered from the cache (fetched the first time), the page's own served, everything else blocked */
-async function routeRequests(page) {
+export async function routeRequests(page) {
   fs.mkdirSync(CACHE, { recursive: true });
   await page.route('**/*', async route => {
     const request = route.request();
@@ -334,7 +334,7 @@ async function main() {
 }
 
 /** Chrome on this computer, Playwright's own Chromium (--chromium), or the browser at --browser */
-function launchOptions(args) {
+export function launchOptions(args) {
   if (args.browser) return { executablePath: args.browser };
   return args.chromium ? {} : { channel: 'chrome' };
 }

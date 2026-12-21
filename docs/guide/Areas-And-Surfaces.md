@@ -45,6 +45,10 @@ Add Area finds each: iD's Road Area, Footway Area and Traffic Island, and Lane S
 street, Steps and Prohibited road areas. `emergency` is read but not offered: the wiki maps such hatching as
 `road_marking=restriction`.
 
+With the new engine (`#engine=lanes`) every area iD draws is drawn on the GPU canvas under the lanes, as iD draws it:
+its colours, partial, full or no fill (**W**), and the features Map Data hides (or iD hides when there are too many,
+such as buildings) left out alike.
+
 Places mapped as areas ([`place=island`](https://wiki.openstreetmap.org/wiki/Tag:place=island), `islet`, `suburb`…) name a place and are no surface: iD's fill is left out (an
 island only partly loaded, such as Great Britain, would otherwise wash over the map), and their outline kept.
 

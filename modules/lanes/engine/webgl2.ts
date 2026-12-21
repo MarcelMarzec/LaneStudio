@@ -4,11 +4,12 @@
  * layer's mesh for each zoom tier (triangles, and its painted lines). Each draw's uniforms are written to one
  * uniform buffer just before it.
  */
-import { fills, lines, paint, text } from '../../../engine/pkg/shaders.js';
+import { areas, fills, lines, paint, text } from '../../../engine/pkg/shaders.js';
 import {
-    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache, pickLane, placeTiles, tierAt, tileArea,
-    tileBytes, writeDraw, zoomOf, type LineRenderer, type PickData, type TileArea
+    areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
+    pickLane, placeTiles, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer, type PickData, type TileArea
 } from './gpu';
+import { AREA_WORDS } from './protocol';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
 
@@ -24,6 +25,8 @@ interface GlTile {
     lines: GlBuffer | null;
     /** the lane layer: per tier, its triangles (vertices) and its painted lines (instances) */
     tiers: { fills: GlBuffer | null; over: number; lines: GlBuffer | null; labels: Float32Array; text: string[] }[];
+    /** iD's areas, a piece per instance */
+    map: GlBuffer | null;
     pick: PickData | null;
 }
 
@@ -37,7 +40,7 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
     return shader;
 }
 
-function link(gl: WebGL2RenderingContext, shader: typeof lines | typeof paint | typeof text): WebGLProgram | null {
+function link(gl: WebGL2RenderingContext, shader: typeof lines | typeof paint | typeof text | typeof areas): WebGLProgram | null {
     const program = gl.createProgram();
     gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, shader.glsl.vertex));
     gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, shader.glsl.fragment));
@@ -58,13 +61,16 @@ function link(gl: WebGL2RenderingContext, shader: typeof lines | typeof paint | 
 }
 
 export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_BYTES): LineRenderer | null {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false });
+    // (a stencil for iD's areas: each area's partial fill band or full fill cut to the area, and painted once; and a
+    // depth buffer, which only tells the stencil which way each fill triangle counts)
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: true });
     if (!gl) return null;
     const lineProgram = link(gl, lines);
     const fillProgram = link(gl, fills);
     const paintProgram = link(gl, paint);
     const textProgram = link(gl, text);
-    if (!lineProgram || !fillProgram || !paintProgram || !textProgram) return null;
+    const areaProgram = link(gl, areas);
+    if (!lineProgram || !fillProgram || !paintProgram || !textProgram || !areaProgram) return null;
 
     // the labels: their glyphs' atlas, and one buffer of triangles made again each frame
     const textLayer = new TextLayer();
@@ -157,6 +163,27 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.bindVertexArray(null);
         return { buffer, vao, count: data.length / FILL_WORDS };
     };
+    /** iD's areas' pieces as instances: three points; kind; fill or band and outline colours; widths, along, mark; gap */
+    const areaBuffer = (data: Float32Array): GlBuffer | null => {
+        if (!data.length) return null;
+        const vao = gl.createVertexArray();
+        const buffer = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        const stride = AREA_WORDS * 4;
+        const attributes: [number, number, boolean, number][] = [
+            [4, gl.FLOAT, false, 0], [2, gl.FLOAT, false, 16], [1, gl.FLOAT, false, 24], [4, gl.UNSIGNED_BYTE, true, 28],
+            [4, gl.UNSIGNED_BYTE, true, 32], [4, gl.FLOAT, false, 36], [1, gl.FLOAT, false, 52]
+        ];
+        attributes.forEach(([size, type, normalized, offset], location) => {
+            gl.enableVertexAttribArray(location);
+            gl.vertexAttribPointer(location, size, type, normalized, stride, offset);
+            gl.vertexAttribDivisor(location, 1);
+        });
+        gl.bindVertexArray(null);
+        return { buffer, vao, count: data.length / AREA_WORDS };
+    };
     const freeBuffer = (b: GlBuffer | null) => {
         if (!b) return;
         gl.deleteBuffer(b.buffer);
@@ -168,6 +195,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             freeBuffer(tier.fills);
             freeBuffer(tier.lines);
         }
+        freeBuffer(tile.map);
     });
     let frame = 0;
     const counts = { segments: 0, triangles: 0 };
@@ -194,14 +222,15 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         setTile(tile) {
             tiles.delete(tile.key);
             const finest = tile.tiers?.[tile.tiers.length - 1];
-            if (!tile.segments.length && !finest?.fills.length) return;
+            if (!tileHasDrawing(tile)) return;
             tiles.set(tile.key, {
                 tile: tileArea(tile),
                 lines: segmentBuffer(tile.segments),
+                map: tile.map ? areaBuffer(tile.map) : null,
                 tiers: (tile.tiers ?? []).map(tier => ({
                     fills: fillBuffer(tier.fills), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: paintBuffer(tier.lines), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
-                pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
+                pick: finest?.fills.length ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
             recount();
         },
@@ -211,19 +240,57 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             textLayer.fading = false;
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0);
-            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.clearStencil(0);
+            // (the depth between areas.wgsl's near and far: see there; cleared only while depth may be written)
+            gl.clearDepth(0.75);
+            gl.depthMask(true);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             const placed = placeTiles(tiles.values(), view, style.width);
             const zoom = zoomOf(view.k);
             const tier = tierAt(zoom);
+            const areaFill = style.fill ?? 'partial';
             let [segments, triangles] = [0, 0];
+            for (const place of placed) tiles.touch(place.entry.tile.key, frame);
             if (placed.length) {
                 gl.enable(gl.BLEND);
                 gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
                 gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, uniforms);
-                // the lanes first, then what is filled over every tile's roads, then every edge over them
-                for (const over of [false, true]) {
+                // iD's areas under everything, as iD draws them (the lane layer's zooms only, where iD has its data): in
+                // partial fill each area's band is cut to it by the stencil, which its own pieces mark and unmark
+                if (tier !== null) {
+                    const drawAreas = (shade: number) => {
+                        for (const place of placed) {
+                            const map = place.entry.map;
+                            if (!map) continue;
+                            writeDraw(draw, 0, place.origin, view, { width: areaFlags(style), color: OPAQUE }, shade);
+                            drawBuffer(areaProgram, map, true);
+                            segments += map.count;
+                        }
+                    };
+                    if (areaFill !== 'wireframe') {
+                        // fills (front-facing) mark each area in the stencil: in partial fill counted up (drawn far,
+                        // failing the depth test) or down (near) by their turn, the nonzero rule of iD's clip paths; in
+                        // full fill flipped, the even-odd rule of iD's fills. Bands and clears (back-facing, near)
+                        // draw only where it is marked, and unmark it
+                        const full = areaFill === 'full';
+                        gl.enable(gl.STENCIL_TEST);
+                        gl.enable(gl.DEPTH_TEST);
+                        gl.depthFunc(gl.LESS);
+                        gl.depthMask(false);
+                        gl.stencilFuncSeparate(gl.FRONT, gl.ALWAYS, 0, 0xff);
+                        gl.stencilOpSeparate(gl.FRONT, gl.KEEP, full ? gl.INVERT : gl.INCR_WRAP, full ? gl.INVERT : gl.DECR_WRAP);
+                        gl.stencilFuncSeparate(gl.BACK, gl.NOTEQUAL, 0, 0xff);
+                        gl.stencilOpSeparate(gl.BACK, gl.KEEP, gl.KEEP, gl.ZERO);
+                        drawAreas(full ? AREAS_FULL : AREAS_PARTIAL);
+                        gl.disable(gl.DEPTH_TEST);
+                        gl.disable(gl.STENCIL_TEST);
+                    }
+                    drawAreas(areaFill === 'wireframe' ? AREAS_WIREFRAME : AREAS_OUTLINE);
+                }
+                // the lanes first, then what is filled over every tile's roads, then every edge over them (no surfaces
+                // in iD's wireframe, as W hides them)
+                for (const over of areaFill === 'wireframe' || style.mapOnly ? [] : [false, true]) {
                     for (const place of placed) {
-                        if (!over) tiles.touch(place.entry.tile.key, frame);
                         const t = tier === null ? null : place.entry.tiers[tier];
                         const fill = t?.fills;
                         if (!t || !fill) continue;
@@ -234,7 +301,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                         triangles += count / 3;
                     }
                 }
-                for (const place of placed) {
+                for (const place of style.mapOnly ? [] : placed) {
                     const { lines: wayLines, tiers } = place.entry;
                     if (wayLines) {
                         writeDraw(draw, 0, place.origin, view, style);
@@ -249,7 +316,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                     }
                 }
                 // the labels over everything, placed so none overlap
-                if (tier !== null) {
+                if (tier !== null && !style.mapOnly) {
                     const labelled: TileLabels[] = [];
                     for (const place of placed) {
                         const t = place.entry.tiers[tier];
@@ -292,6 +359,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             gl.deleteProgram(fillProgram);
             gl.deleteProgram(paintProgram);
             gl.deleteProgram(textProgram);
+            gl.deleteProgram(areaProgram);
             gl.deleteTexture(atlas);
             gl.deleteBuffer(textBuffer);
             gl.deleteVertexArray(textVao);

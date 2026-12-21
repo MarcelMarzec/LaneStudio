@@ -1,10 +1,12 @@
 //! Lane Studio's engine for the browser: [`lane_engine`] as WebAssembly, driven by the worker in
 //! `engine/worker.ts`. `npm run build:engine` builds it and generates its TypeScript types.
 
+use lane_engine::areas::AreaTiles;
 use lane_engine::batch::decode_tags;
 use lane_engine::connect::{self, LaneEnd, Plan};
 use lane_engine::fit;
 use lane_engine::graph::{self, Check};
+use lane_engine::id_style::{AreaKeys, MapStyle};
 use lane_engine::json::Json;
 use lane_engine::junctions;
 use lane_engine::layout::{self, way_layout};
@@ -36,6 +38,9 @@ pub struct Engine {
     junction_tiles: JunctionTiles,
     marking_tiles: MarkingTiles,
     sign_tiles: SignTiles,
+    /// iD's areas, in iD's look (step 7a)
+    area_tiles: AreaTiles,
+
     changed_lane_tiles: Vec<TileKey>,
     /// the mesh last made, handed over a part at a time
     mesh: TileMesh,
@@ -976,6 +981,8 @@ impl Engine {
         self.changed_lane_tiles.extend(tiles);
         let tiles = self.marking_tiles.update(&self.store, &ways);
         self.changed_lane_tiles.extend(tiles);
+        let tiles = self.area_tiles.update(&self.store, &ways, false);
+        self.changed_lane_tiles.extend(tiles);
         // signs off the roads, and those whose ways changed (a node joined to or taken off a road)
         let mut nodes = self.store.take_dirty_nodes();
         for id in &ways {
@@ -1006,6 +1013,7 @@ impl Engine {
         tiles.extend(self.junction_tiles.tiles());
         tiles.extend(self.marking_tiles.tiles());
         tiles.extend(self.sign_tiles.tiles());
+        tiles.extend(self.area_tiles.tiles());
         tiles.sort_unstable();
         tiles.dedup();
         tiles.into_iter().map(f64::from).collect()
@@ -1029,6 +1037,33 @@ impl Engine {
             key as TileKey,
             tier as usize,
         );
+    }
+
+    /// Sets iD's look for its own map: its style rules for paths (CSS text, as the page loaded it) and its area keys
+    /// (a line per key: the key, then the values that are not areas, separated by tabs). Every area is read again;
+    /// the tiles to draw again are in [`Engine::take_lane_tiles`]. Returns how many style rules apply to the map.
+    #[wasm_bindgen(js_name = setMapStyle)]
+    pub fn set_map_style(&mut self, css: &str, area_keys: &str) -> u32 {
+        let style = MapStyle::parse(css);
+        let rules = style.rule_count() as u32;
+        let tiles = self
+            .area_tiles
+            .set_style(&self.store, AreaKeys::parse(area_keys), style);
+        self.changed_lane_tiles.extend(tiles);
+        rules
+    }
+
+    /// How many areas of iD's map the engine draws
+    #[wasm_bindgen(js_name = areaCount)]
+    pub fn area_count(&self) -> u32 {
+        self.area_tiles.count() as u32
+    }
+
+    /// A tile's areas of iD's map, as pieces (`AREA_WORDS` each: three points, kind, fill or band colour, outline
+    /// colour, band and outline widths in CSS pixels, along, dash mark and gap in CSS pixels; see `areas.rs`)
+    #[wasm_bindgen(js_name = mapTile)]
+    pub fn map_tile(&self, key: f64) -> Vec<f32> {
+        self.area_tiles.mesh(key as TileKey)
     }
 
     /// Why a lane is drawn as it is: the tags and rules it came from and what was guessed, as JSON (a list of

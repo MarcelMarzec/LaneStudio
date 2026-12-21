@@ -137,6 +137,20 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   each tile it crosses. The lane layer's painted lines (`paint.wgsl`) carry their width, marks
   and gaps in metres and their colour per segment: dashes are measured along the line so they stay put while you zoom,
   a line thinner than a pixel is drawn a pixel wide and fainter, and dashes too fine to see become a faint whole line.
+- **iD's areas** (step 7a, `areas.rs`, `id_style.rs`, `areas.wgsl`): the GPU draws every area iD draws, under the
+  lanes, and iD's own SVG areas are kept only for picking (`lanes-engine-map`). Nothing about their look is copied:
+  the page sends iD's area keys and the style rules of iD's own CSS (`bridge.ts`), and the engine tells areas as
+  `osmWay.isArea` and multipolygons do, gives their paths iD's tag classes and resolves the rules as the browser would
+  for each area fill. A tile's areas, largest first as iD draws them, are one list of pieces: each area's fill
+  triangles (a fan over each ring), its edges (partial fill's 60 px band and the outline, widths and dashes in pixels)
+  and its fans again. The first flip the stencil, so it marks the area by iD's even-odd fill rule (holes and
+  overlapping rings left out); the bands are painted only where it is marked, each pixel once, so each is cut to its
+  own area as iD's clip paths cut it; and the last unmark it, painting its colour in full fill. Wireframe draws
+  one-pixel outlines. Each piece carries the area's iD feature filter rules, and the canvas
+  sends the rules iD hides (`context.features().hidden()`), so buildings iD hides when there are too many, and
+  features hidden in Map Data, are left out alike. Areas the lane layer draws itself (road areas, parking, water)
+  keep only their outline, as Lane Studio hides iD's fill of them, except with iD's map alone
+  (`LaneStudio.engine.mapOnly`), which `npm run golden` compares with iD's own drawing.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
   as strips of triangles between their edges (coloured by each lane's type, `paint::lane_kind`, with a pattern over restricted, variable and HOV lanes), the lines painted along the edges, and a pick record per lane. Which
   line an edge gets (centre, lane, continuous, double, bus lane, edge line, or none) comes from the tags in

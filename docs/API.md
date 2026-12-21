@@ -26,6 +26,7 @@ The `lanes.js` (or `lanes.min.js`) bundle defines `LaneStudio` and `iD`. `lanes.
 | `LaneStudio.engine.stats()` | The rework's engine: whether it loaded (or why not), the nodes, ways and roads it holds, and how long the last and slowest edits took to reach it and come back; under `canvas`, the GPU canvas's layer, backend, tiles, segments, triangles, the bytes its tile cache holds and frame times; `null` before Lane Studio starts |
 | `LaneStudio.engine.lines(on, gpu)` | Shows or hides the engine's lines on the GPU canvas (`gpu`: `'webgpu'` or `'webgl2'` to pick one); resolves with the canvas's stats |
 | `LaneStudio.engine.lanes(on, gpu)` | Shows or hides the engine's lane layer on the GPU canvas instead; resolves with the canvas's stats |
+| `LaneStudio.engine.mapOnly(on)` | Leaves the lane layer's own drawing out of the GPU canvas, so iD's map on it (its areas, as iD draws them) can be held against iD's own (`npm run golden`) |
 | `LaneStudio.engine.pick(x, y)` | The lane the lane layer drew under a point of the map (CSS pixels from its top left), as `{ way: 'w123', ref: 'forward:0' }`, or `null` |
 
 Serve `land.html` next to the page (logins return to it). `dist/` also holds the engine's worker,

@@ -3,11 +3,13 @@
  * lane layer's mesh for each zoom tier), and each draw's uniforms sit at their own offset of one buffer, written once
  * a frame. Areas are drawn with 4× multisampling.
  */
-import { fills, lines, paint, text } from '../../../engine/pkg/shaders.js';
+import { areas, fills, lines, paint, text } from '../../../engine/pkg/shaders.js';
 import {
-    DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache, pickLane, placeTiles, tierAt, tileArea,
-    tileBytes, writeDraw, zoomOf, type LineRenderer, type LineStyle, type PickData, type TileArea
+    areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
+    pickLane, placeTiles, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer, type LineStyle, type PickData,
+    type AreaFill, type TileArea
 } from './gpu';
+import { AREA_WORDS } from './protocol';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
 
@@ -28,8 +30,16 @@ interface GpuTile {
     tile: TileArea;
     lines: GpuBuffer | null;
     tiers: { fills: GpuBuffer | null; over: number; lines: GpuBuffer | null; labels: Float32Array; text: string[] }[];
+    /** iD's areas, a piece per instance */
+    map: GpuBuffer | null;
     pick: PickData | null;
 }
+
+// a stencil, for iD's areas: each area's partial fill band or full fill cut to the area, and painted once (the depth
+// only tells the stencil which way each fill triangle counts)
+const DEPTH_FORMAT: GPUTextureFormat = 'depth24plus-stencil8';
+// what every other draw does with them: nothing
+const NO_DEPTH: GPUDepthStencilState = { format: DEPTH_FORMAT, depthWriteEnabled: false, depthCompare: 'always' };
 
 const OPAQUE: [number, number, number, number] = [1, 1, 1, 1];
 
@@ -70,6 +80,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         },
         fragment: { module: lineModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
         primitive: { topology: 'triangle-list' },
+        depthStencil: NO_DEPTH,
         multisample: { count: SAMPLES }
     });
     const paintModule = device.createShaderModule({ code: paint.wgsl });
@@ -90,6 +101,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         },
         fragment: { module: paintModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
         primitive: { topology: 'triangle-list' },
+        depthStencil: NO_DEPTH,
         multisample: { count: SAMPLES }
     });
     const fillPipeline = device.createRenderPipeline({
@@ -109,8 +121,54 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         },
         fragment: { module: fillModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
         primitive: { topology: 'triangle-list' },
+        depthStencil: NO_DEPTH,
         multisample: { count: SAMPLES }
     });
+
+    // iD's areas: in partial and full fill, each area's fill triangles (front-facing) flip the stencil, marking it by
+    // the even-odd rule; its bands (back-facing) are painted where it is marked and unmark each pixel, and its clear
+    // triangles (back-facing) unmark the rest, painting it in full fill
+    const areaModule = device.createShaderModule({ code: areas.wgsl });
+    const areaPipeline = (fill: AreaFill | null) => device.createRenderPipeline({
+        layout: pipelineLayout,
+        vertex: {
+            module: areaModule,
+            entryPoint: 'vs',
+            buffers: [{
+                arrayStride: AREA_WORDS * 4,
+                stepMode: 'instance',
+                attributes: [
+                    { shaderLocation: 0, offset: 0, format: 'float32x4' },
+                    { shaderLocation: 1, offset: 16, format: 'float32x2' },
+                    { shaderLocation: 2, offset: 24, format: 'float32' },
+                    { shaderLocation: 3, offset: 28, format: 'unorm8x4' },
+                    { shaderLocation: 4, offset: 32, format: 'unorm8x4' },
+                    { shaderLocation: 5, offset: 36, format: 'float32x4' },
+                    { shaderLocation: 6, offset: 52, format: 'float32' }
+                ]
+            }]
+        },
+        fragment: { module: areaModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
+        primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'none' },
+        // fills (front-facing) mark each area in the stencil: in partial fill counted up (drawn far, failing the depth
+        // test) or down (near) by their turn, the nonzero rule of iD's clip paths; in full fill flipped, the even-odd
+        // rule of iD's fills. Bands and clears (back-facing, near) draw only where it is marked, and unmark it
+        depthStencil: fill
+            ? {
+                format: DEPTH_FORMAT,
+                depthWriteEnabled: false,
+                depthCompare: 'less',
+                stencilFront: fill === 'full'
+                    ? { compare: 'always', depthFailOp: 'invert', passOp: 'invert' }
+                    : { compare: 'always', depthFailOp: 'increment-wrap', passOp: 'decrement-wrap' },
+                stencilBack: { compare: 'not-equal', passOp: 'zero' }
+            }
+            : NO_DEPTH,
+        multisample: { count: SAMPLES }
+    });
+    const areaPartialPipeline = areaPipeline('partial');
+    const areaFullPipeline = areaPipeline('full');
+    const areaPlainPipeline = areaPipeline(null);
 
     // the labels: their glyphs' atlas, sampled smoothly, and a buffer of triangles made again each frame
     const textLayer = new TextLayer();
@@ -143,6 +201,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         },
         fragment: { module: textModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
         primitive: { topology: 'triangle-list' },
+        depthStencil: NO_DEPTH,
         multisample: { count: SAMPLES }
     });
     let textBuffer: GPUBuffer | null = null;
@@ -166,10 +225,13 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
 
     // the multisampled picture, resolved onto the canvas; made again when the canvas changes size
     let samples: GPUTexture | null = null;
+    let depth: GPUTexture | null = null;
     const sampleView = () => {
         if (!samples || samples.width !== canvas.width || samples.height !== canvas.height) {
             samples?.destroy();
+            depth?.destroy();
             samples = device.createTexture({ size: [canvas.width, canvas.height], format, sampleCount: SAMPLES, usage: RENDER_ATTACHMENT });
+            depth = device.createTexture({ size: [canvas.width, canvas.height], format: DEPTH_FORMAT, sampleCount: SAMPLES, usage: RENDER_ATTACHMENT });
         }
         return samples.createView();
     };
@@ -200,6 +262,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             tier.fills?.buffer.destroy();
             tier.lines?.buffer.destroy();
         }
+        tile.map?.buffer.destroy();
     });
     let frame = 0;
     const counts = { segments: 0, triangles: 0 };
@@ -218,14 +281,15 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         setTile(tile) {
             tiles.delete(tile.key);
             const finest = tile.tiers?.[tile.tiers.length - 1];
-            if (!tile.segments.length && !finest?.fills.length) return;
+            if (!tileHasDrawing(tile)) return;
             tiles.set(tile.key, {
                 tile: tileArea(tile),
                 lines: upload(tile.segments, 4),
+                map: tile.map ? upload(tile.map, AREA_WORDS) : null,
                 tiers: (tile.tiers ?? []).map(tier => ({
                     fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: upload(tier.lines, PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
-                pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
+                pick: finest?.fills.length ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
             recount();
         },
@@ -237,11 +301,23 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             const zoom = zoomOf(view.k);
             const tier = tierAt(zoom);
             // the draws, in order: the lanes first, then every edge over them
-            const draws: { pipeline: GPURenderPipeline; buffer: GpuBuffer; origin: [number, number]; style: LineStyle; instances: boolean; first?: number; count?: number }[] = [];
-            // (what is filled over the roads after every tile's lanes)
-            for (const over of [false, true]) {
+            const draws: { pipeline: GPURenderPipeline; buffer: GpuBuffer; origin: [number, number]; style: LineStyle; instances: boolean; first?: number; count?: number; shade?: number }[] = [];
+            for (const place of placed) tiles.touch(place.entry.tile.key, frame);
+            const areaFill = style.fill ?? 'partial';
+            // iD's areas under everything, as iD draws them (the lane layer's zooms only, where iD has its data): their
+            // fills or partial fill's bands, cut to each area by the stencil; then their outlines
+            const maps = tier === null ? [] : placed.filter(p => p.entry.map);
+            const plain: LineStyle = { width: areaFlags(style), color: OPAQUE };
+            const areaDraws = (pipeline: GPURenderPipeline, shade: number) => {
+                for (const place of maps) draws.push({ pipeline, buffer: place.entry.map!, origin: place.origin, style: plain, instances: true, shade });
+            };
+            if (areaFill === 'partial') areaDraws(areaPartialPipeline, AREAS_PARTIAL);
+            else if (areaFill === 'full') areaDraws(areaFullPipeline, AREAS_FULL);
+            areaDraws(areaPlainPipeline, areaFill === 'wireframe' ? AREAS_WIREFRAME : AREAS_OUTLINE);
+            // the lanes, then what is filled over the roads after every tile's lanes (no surfaces in iD's wireframe, as
+            // W hides them)
+            for (const over of areaFill === 'wireframe' || style.mapOnly ? [] : [false, true]) {
                 for (const place of placed) {
-                    if (!over) tiles.touch(place.entry.tile.key, frame);
                     const t = tier === null ? null : place.entry.tiers[tier];
                     const fill = t?.fills;
                     if (!t || !fill) continue;
@@ -249,7 +325,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                     if (count > 0) draws.push({ pipeline: fillPipeline, buffer: fill, origin: place.origin, style: { width: 0, color: OPAQUE, shade: style.shade }, instances: false, first, count });
                 }
             }
-            for (const place of placed) {
+            for (const place of style.mapOnly ? [] : placed) {
                 const { lines: wayLines, tiers } = place.entry;
                 if (wayLines) draws.push({ pipeline: linePipeline, buffer: wayLines, origin: place.origin, style, instances: true });
                 const edges = tier === null || zoom < LANE_LINES_ZOOM ? null : tiers[tier]?.lines;
@@ -258,7 +334,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
 
             // the labels over everything, placed so none overlap
             let labelVertices: Float32Array = new Float32Array();
-            if (tier !== null) {
+            if (tier !== null && !style.mapOnly) {
                 const labelled: TileLabels[] = [];
                 for (const place of placed) {
                     const t = place.entry.tiers[tier];
@@ -286,14 +362,25 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                     clearValue: { r: 0, g: 0, b: 0, a: 0 },
                     loadOp: 'clear',
                     storeOp: 'discard'
-                }]
+                }],
+                depthStencilAttachment: {
+                    view: depth!.createView(),
+                    // (between areas.wgsl's near and far: see there)
+                    depthClearValue: 0.5,
+                    depthLoadOp: 'clear',
+                    depthStoreOp: 'discard',
+                    stencilClearValue: 0,
+                    stencilLoadOp: 'clear',
+                    stencilStoreOp: 'discard'
+                }
             });
+            pass.setStencilReference(0);
             let [segments, triangles] = [0, 0];
             if (draws.length || labelVertices.length) {
                 const { uniforms: buffer, bindGroup: group } = reserve(draws.length + 1);
                 const floats = stride / 4;
                 const data = new Float32Array((draws.length + 1) * floats);
-                draws.forEach((d, i) => writeDraw(data, i * floats, d.origin, view, d.style));
+                draws.forEach((d, i) => writeDraw(data, i * floats, d.origin, view, d.style, d.shade));
                 writeDraw(data, draws.length * floats, [0, 0], view, { width: 0, color: OPAQUE });
                 device.queue.writeBuffer(buffer, 0, data);
                 draws.forEach((d, i) => {
@@ -337,6 +424,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             tiles.clear();
             uniforms?.destroy();
             samples?.destroy();
+            depth?.destroy();
             textBuffer?.destroy();
             atlas.destroy();
             context.unconfigure();

@@ -5,7 +5,8 @@
  * It shows one layer at a time:
  * - `lines` (phase 0): the engine's copy of every way as a thin line, to check the plumbing; compare it with iD's
  *   wireframe (W), whose lines should run down the middle of the engine's.
- * - `lanes` (step 2d): the lane layer, each road's lanes as the engine lays them, by zoom tier, from zoom 16.
+ * - `lanes` (step 2d): the lane layer, each road's lanes as the engine lays them, by zoom tier, from zoom 16, over
+ *   iD's areas in iD's look (step 7a), outlined, partly or fully filled as iD's area fill setting says.
  * Turn one on with `engine=lines` or `engine=lanes` in the address (`engine_gpu=webgl2` or `webgpu` to pick a GPU),
  * or `LaneStudio.engine.lines(true)` / `LaneStudio.engine.lanes(true)`. `LaneStudio.engine.pick(x, y)` names the lane
  * under a point of the map.
@@ -14,7 +15,7 @@ import type { coreContext } from '../../core/context';
 import { t } from '../../core/localizer';
 import { utilStringQs } from '../../util';
 import { laneEngineConnection, type EngineTilesReply } from './bridge';
-import { DEFAULT_BUDGET_BYTES, type GpuBackend, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
+import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
 import type { EngineLayer } from './protocol';
 import { webGl2Lines } from './webgl2';
 import { webGpuLines } from './webgpu';
@@ -50,6 +51,8 @@ export interface LaneEngineCanvasStats {
 // a colour iD doesn't use, so the engine's lines stand out from iD's own
 const STYLE: LineStyle = { width: 3, color: [0.85, 0.1, 0.8, 1] };
 const NAMESPACE = 'lane-engine-canvas';
+// on iD's container while the canvas draws iD's areas (css-lanes/20_lanes_layer.css hides iD's own)
+const MAP_CLASS = 'lanes-engine-map';
 
 const fresh = (): LaneEngineCanvasStats => ({
     on: false, layer: null, backend: null, tiles: 0, segments: 0, triangles: 0, bytes: 0, refetched: 0, drawnTiles: 0,
@@ -66,6 +69,8 @@ let generation = 0;
 let scheduled = false;
 // guess shading: guessed lanes drawn in amber
 let shade = false;
+// iD's map alone, without the lane layer's own drawing (golden screenshots against iD)
+let mapOnly = false;
 // Compare: where the divider is, as a share of the map's width (today's drawing left of it, the engine's right)
 let compareAt: number | null = null;
 let divider: HTMLDivElement | null = null;
@@ -113,8 +118,12 @@ function frame() {
     canvas.style.transform = x || y || scale !== 1 ? `translate3d(${-x / scale}px, ${-y / scale}px, 0) scale(${1 / scale})` : '';
 
     applyCompare(context, width);
+    // iD's areas are the canvas's in the lane layer: iD's own are kept for picking but not shown (except left of
+    // Compare's divider, which shows today's drawing)
+    context.container().classed(MAP_CLASS, stats.layer === 'lanes' && compareAt === null);
     const start = performance.now();
-    const drawn = renderer.draw(viewOf(context), { ...STYLE, shade });
+    const fill = context.map().activeAreaFill() as AreaFill;
+    const drawn = renderer.draw(viewOf(context), { ...STYLE, shade, fill, mapOnly, hiddenRules: hiddenRules(context.features().hidden()) });
     const ms = performance.now() - start;
     // tiles the cache let go and the view needs again
     if (drawn.wanted.length) {
@@ -158,6 +167,7 @@ function stop() {
         link.onTiles = null;
     }
     contextRef?.map().on(`move.${NAMESPACE}`, null).on(`drawn.${NAMESPACE}`, null);
+    contextRef?.container().classed(MAP_CLASS, false);
     if (compareAt !== null && contextRef) {
         compareAt = null;
         divider?.remove();
@@ -237,6 +247,12 @@ export function laneEngineShade(on: boolean) {
 }
 
 export const laneEngineShading = () => shade;
+
+/** Draws iD's map alone on the canvas, leaving the lane layer's own drawing out, or both again */
+export function laneEngineMapOnly(on: boolean) {
+    mapOnly = on;
+    schedule();
+}
 
 /** Clips today's drawing (iD's SVG, Lane Studio's lanes in it) to the left of the divider and the canvas to its right */
 function applyCompare(context: coreContext, width: number) {

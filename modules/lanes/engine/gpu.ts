@@ -25,7 +25,43 @@ export interface LineStyle {
     color: [number, number, number, number];
     /** the lane layer: shade guessed lanes */
     shade?: boolean;
+    /** the lane layer: iD's area fill setting (Map Data, W), for iD's areas and the lane surfaces */
+    fill?: AreaFill;
+    /** the lane layer: iD's map alone, without the lanes and what goes with them */
+    mapOnly?: boolean;
+    /** the lane layer: the feature filter rules iD hides ([`hiddenRules`]): their areas aren't drawn */
+    hiddenRules?: number;
 }
+
+/** iD's feature filter rules (`context.features().keys()`), in its order: FEATURE_RULES in the engine's id_style.rs */
+export const FEATURE_RULES = [
+    'address_points', 'points', 'traffic_roads', 'service_roads', 'paths', 'buildings', 'building_parts', 'indoor',
+    'landuse', 'boundaries', 'water', 'rail', 'pistes', 'aerialways', 'power', 'past_future', 'others'
+];
+
+/** What areas.wgsl reads in a draw's `width`: the rules iD hides, and whether iD's map is drawn alone (then the areas
+ *  the lane layer draws itself get iD's fill too) */
+export function areaFlags(style: LineStyle): number {
+    return (style.hiddenRules ?? 0) + (style.mapOnly ? 1 << 17 : 0);
+}
+
+/** The rules iD hides (`context.features().hidden()`) as the bits areas.wgsl reads: an area whose every rule is hidden
+ *  isn't drawn, as iD's `isHiddenFeature` */
+export function hiddenRules(hidden: string[]): number {
+    return hidden.reduce((bits, rule) => {
+        const k = FEATURE_RULES.indexOf(rule);
+        return k < 0 ? bits : bits | (1 << k);
+    }, 0);
+}
+
+/** iD's area fill setting: outline (wireframe), partial or full */
+export type AreaFill = 'wireframe' | 'partial' | 'full';
+
+/** what `shade` tells areas.wgsl to draw: the outlines, partial fill, iD's wireframe outlines, or full fill */
+export const AREAS_OUTLINE = 0;
+export const AREAS_PARTIAL = 1;
+export const AREAS_WIREFRAME = 2;
+export const AREAS_FULL = 3;
 
 export type GpuBackend = 'webgpu' | 'webgl2';
 
@@ -86,6 +122,7 @@ export function tileBytes(tile: EngineTile): number {
     // picking keeps the finest tier's triangles and the pick records on the main thread too
     const finest = tile.tiers?.[tile.tiers.length - 1];
     if (finest) bytes += finest.fills.byteLength + finest.picks.byteLength;
+    if (tile.map) bytes += tile.map.byteLength;
     return bytes;
 }
 
@@ -250,6 +287,11 @@ export function placeTiles<T extends { tile: TileArea }>(tiles: Iterable<T>, vie
 }
 
 /** writes one draw's uniforms at `offset` (in floats) */
-export function writeDraw(out: Float32Array, offset: number, origin: [number, number], view: LineView, style: LineStyle) {
-    out.set([origin[0], origin[1], view.k, style.width, view.width, view.height, view.pixelRatio, style.shade ? 1 : 0, ...style.color], offset);
+export function writeDraw(out: Float32Array, offset: number, origin: [number, number], view: LineView, style: LineStyle, shade?: number) {
+    out.set([origin[0], origin[1], view.k, style.width, view.width, view.height, view.pixelRatio, shade ?? (style.shade ? 1 : 0), ...style.color], offset);
+}
+
+/** whether a tile has anything to draw: the ways' lines, the lane layer's finest tier, or iD's areas */
+export function tileHasDrawing(tile: EngineTile): boolean {
+    return !!tile.segments.length || !!tile.tiers?.[tile.tiers.length - 1]?.fills.length || !!tile.map?.length;
 }

@@ -88,7 +88,7 @@ const WATER_VALUES: [&str; 20] = [
 ];
 
 /// An area of water: `natural=water` (with or without `water=*`), or a legacy tag for one
-fn is_water_area(tags: &Tags) -> bool {
+pub(crate) fn is_water_area(tags: &Tags) -> bool {
     tag(tags, "natural") == Some("water")
         || matches!(tag(tags, "landuse"), Some("reservoir" | "basin"))
         || matches!(tag(tags, "waterway"), Some("riverbank" | "dock"))

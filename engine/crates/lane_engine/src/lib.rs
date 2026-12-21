@@ -12,6 +12,7 @@
 //! Positions are longitude and latitude in degrees as iD has them; lengths are in metres.
 
 pub mod access;
+pub mod areas;
 pub mod batch;
 pub mod connect;
 pub mod crossings;
@@ -21,6 +22,7 @@ pub mod fit;
 pub mod geo;
 pub mod graph;
 pub mod guidance;
+pub mod id_style;
 pub mod json;
 pub mod junctions;
 pub mod labels;

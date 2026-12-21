@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r18
+##### 2026-Dec-21
+
+#### Map
+* With the new engine (`#engine=lanes`), iD's areas (land use, nature, water, buildings and the rest) are drawn on the GPU under the lanes, in iD's own colours and partial, full or wireframe fill (W), read from iD's style sheets; features Map Data hides, and buildings iD hides when there are too many, are left out alike
+* A multipolygon's holes and overlapping rings are filled as iD fills them, and partial fill's band is cut to each area as iD cuts it
+
+#### Behind the scenes
+* `npm run golden` holds the GPU's drawing of iD's areas against iD's own at five places, two zooms and three fills: all 30 views within 1.3% of their pixels
+
 # 26.12.21r17
 ##### 2026-Dec-21
 
