@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r6
+##### 2026-Dec-21
+
+#### Roads and signs
+* Road number shields take their country's colours where sourced: Germany's Autobahn white on blue and Bundesstraßen black on yellow, Italy's autostrade white on green and strade statali white on blue, Spain's motorways and Austria's B roads white on blue
+* Belgium's weight, length, width, height, coach, goods vehicle and dangerous goods signs (C21 to C29) write their tags, as the OSM wiki's Belgian sign pages give them
+
 # 26.12.21r5
 ##### 2026-Dec-21
 

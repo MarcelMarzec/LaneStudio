@@ -10,6 +10,7 @@ extends = "europe"
 countries = "BE"
 
 [source]
+sign = "OSM wiki, Road signs in Belgium/C Prohibitory signs"
 paint = "Agentschap Wegen en Verkeer, Algemene omzendbrief nopens de wegsignalisatie, deel III Wegmarkeringen (dienstorder MOW/AWV/2025/7, 2025)"
 
 # Motorways take the wider lines
@@ -43,3 +44,16 @@ give_way_shape = "teeth"
 hatch = "0.4"
 hatch_spacing = 1.0
 hatch_angle = 45
+
+# Restriction signs as the OSM wiki tags them (Road signs in Belgium/C Prohibitory signs): code = "name | tags | unit",
+# as gb.toml writes them
+[sign]
+C21 = "Weight limit | maxweight=N | t"
+C22 = "No coaches | tourist_bus=no + coach=no |"
+C23 = "No goods vehicles | goods=no + hgv=no |"
+C24a = "No dangerous goods | hazmat=no |"
+C24b = "No explosive or flammable goods | hazmat:explosive=no |"
+C24c = "No goods that pollute water | hazmat:water=no |"
+C25 = "Length limit | maxlength=N | m"
+C27 = "Width limit | maxwidth=N | m"
+C29 = "Height limit | maxheight=N | m"

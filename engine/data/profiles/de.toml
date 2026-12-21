@@ -11,6 +11,7 @@ countries = "DE"
 [source]
 lane_width = "Autobahn lanes 3.75 m (RAA), Bundesstraße lanes at least 3.5 m (RAL), as Wikipedia's Lane article gives them"
 paint = "RMS (Richtlinien für die Markierung von Straßen), as quoted in the DVR/DSGS Leitfaden Fahrbahnmarkierung, annex A2; stop and give way lines from German Wikipedia's Fahrbahnmarkierung"
+shield = "Wikipedia, Bundesstraße: Bundesstraßen yellow signs with black numerals, the Autobahn white on blue"
 
 [lane_width]
 motorway = 3.75
@@ -51,6 +52,16 @@ arrow_fast = 7.5
 stop = "0.5"
 give_way = "0.5 0.5 0.25"
 give_way_lines = 1
+
+# road number shields: the Autobahn white on blue, Bundesstraßen (highway=trunk and primary) black on yellow;
+# Landesstraßen are left to the world default. The colours are close to the signs', not their exact paint.
+[shield]
+motorway = "#1d5ca8"
+motorway_text = "#ffffff"
+trunk = "#ffd200"
+trunk_text = "#000000"
+primary = "#ffd200"
+primary_text = "#000000"
 
 # Restriction signs the OSM wiki tags (Key:maxweightrating): code = "name | tags | unit", as gb.toml writes them
 [sign]

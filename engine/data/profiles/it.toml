@@ -10,6 +10,7 @@ countries = "IT"
 [source]
 lane_width = "None sourced yet: the world default's 3 m"
 paint = "Regolamento del Codice della Strada (DPR 495/1992), art. 138 and 144"
+shield = "Wikipedia, Roads in Italy: autostrade white on a green octagon; strade statali, regionali and provinciali white on blue"
 
 # Lines over 50 km/h take their faster form; with no maxspeed, on motorways and trunk roads (autostrade and extraurbane
 # principali)
@@ -42,3 +43,15 @@ stop = "0.5"
 give_way = "0.6 0.5 0.25"
 give_way_lines = 1
 give_way_shape = "teeth"
+
+# road number shields: autostrade white on green, strade statali, regionali and provinciali (highway=trunk, primary
+# and secondary) white on blue. The colours are close to the signs', not their exact paint.
+[shield]
+motorway = "#00843d"
+motorway_text = "#ffffff"
+trunk = "#1d5ca8"
+trunk_text = "#ffffff"
+primary = "#1d5ca8"
+primary_text = "#ffffff"
+secondary = "#1d5ca8"
+secondary_text = "#ffffff"

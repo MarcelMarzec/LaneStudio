@@ -10,6 +10,7 @@ countries = "ES"
 [source]
 lane_width = "None sourced yet: the world default's 3 m"
 paint = "Catálogo de marcas viales (BOE-A-2025-12199, 2025): M-1.1 to M-1.10, M-2.1 to M-2.7, M-4.1 and M-4.2"
+shield = "Wikipedia, Highways in Spain: motorways white on blue (other road colours left out: the text colour on red national roads is not given)"
 
 # Lines on roads over 50 km/h (outside towns) take their faster form; with no maxspeed, on motorways and trunk roads
 [paint]
@@ -40,3 +41,9 @@ edge_roads = "motorway motorway_link trunk trunk_link primary primary_link"
 stop = "0.4"
 give_way = "0.4 0.8 0.4"
 give_way_lines = 1
+
+# road number shields: autopistas and autovías white on blue; the rest are left to the world default. The colours are
+# close to the signs', not their exact paint.
+[shield]
+motorway = "#1d5ca8"
+motorway_text = "#ffffff"

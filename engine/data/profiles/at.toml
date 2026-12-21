@@ -10,6 +10,7 @@ countries = "AT"
 [source]
 lane_width = "None in the BoMaVO: the world default's 3 m"
 paint = "Bodenmarkierungsverordnung (BoMaVO), §§ 5 to 8, 14, 15, 19 and 21"
+shield = "Wikipedia, Bundesstraße: Austria's B roads a blue square with a white number (motorway numbers are not signed)"
 
 # Lines over 50 km/h (outside built-up areas, Freiland) take their faster form; with no maxspeed, on motorways and
 # expressways (Autobahnen and Autostraßen).
@@ -48,3 +49,9 @@ give_way_lines = 1
 hatch = "0.25"
 hatch_spacing = 0.75
 hatch_angle = 45
+
+# road number shields: Landesstraßen B, the former Bundesstraßen (highway=primary), white on blue; Autobahn numbers are
+# not shown on Austria's signs, so motorways are left to the world default. The colours are close to the signs'.
+[shield]
+primary = "#1d5ca8"
+primary_text = "#ffffff"

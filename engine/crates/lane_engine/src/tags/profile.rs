@@ -629,6 +629,23 @@ mod tests {
     }
 
     #[test]
+    fn road_number_shields_take_each_countrys_colours() {
+        let (white, black, blue, yellow) = ([255; 4], [0, 0, 0, 255], [0x1d, 0x5c, 0xa8, 255], [0xff, 0xd2, 0, 255]);
+        assert_eq!(Profile::of("DE").shield("motorway_link"), Some((blue, white)));
+        assert_eq!(Profile::of("DE").shield("primary"), Some((yellow, black)));
+        // a Landesstraße keeps the world default
+        assert_eq!(Profile::of("DE").shield("secondary"), Some((white, black)));
+        assert_eq!(
+            Profile::of("IT").shield("motorway"),
+            Some(([0, 0x84, 0x3d, 255], white))
+        );
+        assert_eq!(Profile::of("IT").shield("secondary"), Some((blue, white)));
+        assert_eq!(Profile::of("AT").shield("motorway"), Some((white, black)));
+        assert_eq!(Profile::of("AT").shield("primary"), Some((blue, white)));
+        assert_eq!(Profile::of("ES").shield("motorway"), Some((blue, white)));
+    }
+
+    #[test]
     fn belgiums_profile_loads_with_its_own_lines() {
         let be = Profile::of("BE");
         assert_eq!(be.layers, ["world", "europe", "be"]);
@@ -707,7 +724,14 @@ mod tests {
 
     #[test]
     fn each_eu_country_reads_over_continental_europe() {
-        for (code, give_way_gap) in [("AT", 0.3), ("DE", 0.25), ("FR", 0.5), ("ES", 0.4), ("IT", 0.25)] {
+        for (code, give_way_gap) in [
+            ("AT", 0.3),
+            ("BE", 0.7),
+            ("DE", 0.25),
+            ("FR", 0.5),
+            ("ES", 0.4),
+            ("IT", 0.25),
+        ] {
             let p = Profile::of(code);
             assert_eq!(p.country, code);
             assert_eq!(p.layers, ["world", "europe", &code.to_ascii_lowercase()]);
@@ -716,8 +740,6 @@ mod tests {
             assert_eq!(paint.colour, [255, 255, 255, 255]);
             assert_eq!((paint.give_way_lines, paint.give_way.gap), (1, give_way_gap));
             assert!(paint.stop.width >= 0.4);
-            // the world's plain shields, until the country's own are sourced
-            assert_eq!(p.shield("motorway"), Some(([255; 4], [0, 0, 0, 255])));
         }
         assert_eq!(Profile::of("DE").lane_width("motorway"), Some(3.75));
         assert_eq!(Profile::of("DE").paint.as_ref().unwrap().lane_fast.gap, 12.0);
