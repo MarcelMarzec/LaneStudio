@@ -1,6 +1,6 @@
 # Tag coverage
 
-Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10068 in all, 1372 rendered, 63 could be, 8633 cannot be. One page per wiki group.
+Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10068 in all, 1384 rendered, 62 could be, 8622 cannot be. One page per wiki group.
 
 | Lane Studio | Means |
 | --- | --- |
@@ -31,7 +31,7 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Clubs](tags/Tags-Clubs.md) | 50 | 0 | 0 | 50 |
 | [Communications](tags/Tags-Communications.md) | 49 | 0 | 0 | 49 |
 | [Crafts](tags/Tags-Crafts.md) | 114 | 0 | 0 | 114 |
-| [Crossings](tags/Tags-Crossings.md) | 30 | 28 | 2 | 0 |
+| [Crossings](tags/Tags-Crossings.md) | 30 | 29 | 1 | 0 |
 | [Cycleways](tags/Tags-Cycleways.md) | 65 | 55 | 1 | 9 |
 | [Diplomacy](tags/Tags-Diplomacy.md) | 30 | 0 | 0 | 30 |
 | [Education](tags/Tags-Education.md) | 79 | 0 | 0 | 79 |
@@ -69,14 +69,14 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Police](tags/Tags-Police.md) | 15 | 0 | 0 | 15 |
 | [Power](tags/Tags-Power.md) | 224 | 21 | 0 | 203 |
 | [Products](tags/Tags-Products.md) | 8 | 0 | 0 | 8 |
-| [Properties](tags/Tags-Properties.md) | 1186 | 145 | 6 | 1035 |
+| [Properties](tags/Tags-Properties.md) | 1186 | 146 | 6 | 1034 |
 | [Public transport](tags/Tags-Public-Transport.md) | 75 | 30 | 1 | 44 |
 | [Railways](tags/Tags-Railways.md) | 271 | 258 | 3 | 10 |
 | [References](tags/Tags-References.md) | 490 | 1 | 0 | 489 |
 | [Religion](tags/Tags-Religion.md) | 58 | 0 | 0 | 58 |
-| [Restrictions](tags/Tags-Restrictions.md) | 428 | 163 | 5 | 260 |
+| [Restrictions](tags/Tags-Restrictions.md) | 428 | 165 | 5 | 258 |
 | [Riding](tags/Tags-Riding.md) | 1 | 0 | 0 | 1 |
-| [Routes](tags/Tags-Routes.md) | 152 | 2 | 0 | 150 |
+| [Routes](tags/Tags-Routes.md) | 152 | 8 | 0 | 144 |
 | [Shops](tags/Tags-Shops.md) | 362 | 0 | 0 | 362 |
 | [Social facilities](tags/Tags-Social-Facilities.md) | 20 | 0 | 0 | 20 |
 | [Social networks](tags/Tags-Social-Networks.md) | 7 | 0 | 0 | 7 |
@@ -89,11 +89,11 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Water](tags/Tags-Water.md) | 27 | 19 | 0 | 8 |
 | [Water management](tags/Tags-Water-Management.md) | 60 | 4 | 0 | 56 |
 | [Waterways](tags/Tags-Waterways.md) | 83 | 24 | 0 | 59 |
-| [Other](tags/Tags-Other.md) | 456 | 36 | 1 | 419 |
+| [Other](tags/Tags-Other.md) | 456 | 38 | 1 | 417 |
 
 ## Proposed tags
 
-[Proposed tags](tags/Tags-Proposed.md): 3037 keys and tags proposed on the wiki and not documented yet, from 551 open proposals and `Key:` and `Tag:` pages with the status proposed: 82 rendered, 359 could be, 2596 cannot be.
+[Proposed tags](tags/Tags-Proposed.md): 3037 keys and tags proposed on the wiki and not documented yet, from 551 open proposals and `Key:` and `Tag:` pages with the status proposed: 380 rendered, 63 could be, 2594 cannot be.
 
 ## How it is made
 

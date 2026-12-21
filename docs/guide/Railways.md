@@ -14,9 +14,12 @@ Edited like any feature in iD; Lane Studio draws them (wiki: [Key:railway](https
 - Railways pass under roads, except at crossings.
 - The new engine (`#engine=lanes`) draws track the same way (ballast, sleepers, rails and conductor rails at the
   gauge; trams in the road as rails only, over it; abandoned and proposed lines as a dashed bed; tunnels faded), and
-  platforms with their yellow edge line. It draws level crossings as a warning triangle beside the road and stations as
-  a name board (`name`, else `uic_name`, with its `station=subway|light_rail|…` kind); not yet heritage, rusty or
-  striped track, barriers, lights or catenary masts.
+  platforms with their yellow edge line, heritage track with timber sleepers, disused track rusty on weedy ballast and
+  track being built with dashed rails and no sleepers. It draws level crossings as a warning triangle beside the road,
+  with red and white booms across the road 4 m either side (all lanes for `full`, `double_half`, `gate` and `yes`, the
+  lanes coming in for `half`) and a pair of red lights at the kerb where `crossing:light` says so or barriers lower
+  themselves; stations as a name board (`name`, else `uic_name`, with its `station=subway|light_rail|…` kind); and
+  catenary masts (`power=catenary_mast`) as grey discs where they stand.
 - Signals ([`railway=signal`](https://wiki.openstreetmap.org/wiki/Tag:railway=signal), tagged as
   [OpenRailwayMap/Tagging/Signal](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging/Signal) says): a plate
   with the `ref` and each `railway:signal:<kind>` as its kind and code, with its sub keys' values (`:states`,
@@ -42,7 +45,7 @@ Laid out as in the Office of Rail and Road's layouts and the Highway Code (rules
 | [`crossing:surface`](https://wiki.openstreetmap.org/wiki/Key:crossing:surface) | Panels across the road, coloured by surface; [`crossing=informal`](https://wiki.openstreetmap.org/wiki/Tag:crossing=informal): rails alone |
 | `crossing:barrier=half` | A boom across the incoming lanes, on the traffic's left |
 | `full`, `double_half`, `yes` | Two booms meeting in the middle |
-| `gates` | White gates with red targets; at a user worked crossing (`crossing:activation=user`), one braced gate a side |
+| `gate` | White gates with red targets; at a user worked crossing (`crossing:activation=user`), one braced gate a side |
 | [`crossing:light`](https://wiki.openstreetmap.org/wiki/Key:crossing:light) (or barriers that lower themselves) | Road traffic light signals on the nearside verge; miniature red/green lights at a user worked crossing |
 | [`crossing:saltire`](https://wiki.openstreetmap.org/wiki/Key:crossing:saltire) (or an open crossing) | A St Andrew's cross |
 | Barriers, gates or lights | Stop line; an open crossing without lights: give way line |

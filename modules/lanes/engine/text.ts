@@ -25,12 +25,12 @@ const RADIUS = 8;
 const CUTOFF = 0.25;
 const FONT = `600 ${GLYPH_PX}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
 
-type Shape = 'box' | 'ring' | 'disc' | 'band' | 'bar' | 'triangle' | 'down' | 'signal';
+type Shape = 'box' | 'ring' | 'disc' | 'band' | 'bar' | 'triangle' | 'down' | 'signal' | 'wigwag';
 
 /**
  * each kind of label: its text size, the room round its words in CSS pixels, and its shape. 0 is a lane's label, 1 a
  * shield; 2 to 8 are sign faces (signs.rs `Face`: 8 a plate), round ones at least `min` pixels across; 9 a traffic
- * signal's head
+ * signal's head, 10 a level crossing's lights
  */
 const KINDS: { size: number; padX: number; padY: number; shape: Shape; min?: number }[] = [
     { size: 11, padX: 3, padY: 2, shape: 'box' },
@@ -42,7 +42,8 @@ const KINDS: { size: number; padX: number; padY: number; shape: Shape; min?: num
     { size: 9, padX: 6, padY: 6, shape: 'triangle', min: 26 },
     { size: 9, padX: 6, padY: 6, shape: 'down', min: 26 },
     { size: 10, padX: 3, padY: 2, shape: 'box' },
-    { size: 18, padX: 5, padY: 3, shape: 'signal' }
+    { size: 18, padX: 5, padY: 3, shape: 'signal' },
+    { size: 6, padX: 11, padY: 2, shape: 'wigwag' }
 ];
 const SIGN_WHITE = 0xffffffff;
 /** a signal head's red, amber and green, as a colour's four bytes (red first) read as one number */
@@ -411,6 +412,19 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
                     triangle(at(0, cy), at(r * Math.cos(a0), cy + r * Math.sin(a0)), at(r * Math.cos(a1), cy + r * Math.sin(a1)), asFloat(light));
                 }
             });
+            break;
+        }
+        case 'wigwag': {
+            // a dark box, its two red lights side by side
+            quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
+            const r = hh * 0.7;
+            for (const cx of [-hw / 2, hw / 2]) {
+                const n = 16;
+                for (let k = 0; k < n; k++) {
+                    const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
+                    triangle(at(cx, 0), at(cx + r * Math.cos(a0), r * Math.sin(a0)), at(cx + r * Math.cos(a1), r * Math.sin(a1)), asFloat(SIGNAL_LIGHTS[0]));
+                }
+            }
             break;
         }
         case 'triangle': case 'down': {

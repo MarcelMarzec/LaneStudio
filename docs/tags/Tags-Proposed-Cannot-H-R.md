@@ -4,8 +4,6 @@ The [proposed](Tags-Proposed.md) keys and tags from H–R that Lane Studio's str
 
 | Key or tag | Proposed in | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| `hifi:repair=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:hifi:repair) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `high_water_mark=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:high_water_mark) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `highyway=*` | [Cycle service area](https://wiki.openstreetmap.org/wiki/Proposal:Cycle_service_area) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `hiking_exposition=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:hiking_exposition) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `historic=artifact` | [Artifacts](https://wiki.openstreetmap.org/wiki/Proposal:Artifacts) (inactive) | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -1004,3 +1002,5 @@ The [proposed](Tags-Proposed.md) keys and tags from H–R that Lane Studio's str
 | `route_usage=bypass` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `route_usage=bypassed` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `route_usage=connector` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `route_usage=main` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `route_usage=spur` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

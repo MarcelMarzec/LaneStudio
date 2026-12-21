@@ -4,9 +4,11 @@
 //! - Track (wiki: Key:railway, Key:gauge, Key:tracks, Key:electrified, Key:embedded): ballast, sleepers and rails at the
 //!   track's gauge (`gauge` in mm, else the kind's usual: 1435 standard, 600 narrow gauge, 184 miniature), `tracks=n`
 //!   side by side 1.9 m apart, a third rail (`electrified=rail`) or fourth (`4th_rail`) beside; tram track set in the
-//!   road (`embedded`, trams unless `embedded=no`) has no ballast or sleepers and is drawn over the road. Out of use,
-//!   being built and heritage lines as track; only a course left or planned (`abandoned`, `razed`, `proposed`) as the
-//!   trackbed's dashed outline; a monorail as its beam. In a tunnel or under a roof: faded.
+//!   road (`embedded`, trams unless `embedded=no`) has no ballast or sleepers and is drawn over the road. Out of use
+//!   (`disused`) with rusty rails over faded, weedy ballast; heritage (`preserved`, `usage=tourism`) with wooden
+//!   sleepers in a warmer brown; being built (`construction`) as ballast with dashed rails and no sleepers yet; only a
+//!   course left or planned (`abandoned`, `razed`, `proposed`) as the trackbed's dashed outline; a monorail as its beam.
+//!   In a tunnel or under a roof: faded.
 //! - Watercourses (wiki: Key:waterway): at their `width` (or `est_width`), else the kind's usual (a river 10 m, a stream
 //!   1.5, a canal 12, a drain 2, a ditch 1); in a culvert or tunnel, or a pressurised pipe, as dashed walls; dry part of
 //!   the year (`intermittent=yes`, `seasonal`) paler, with dashed banks. Weirs, dams, lock gates, sluice gates and
@@ -37,6 +39,10 @@ const SLEEPER: [u8; 4] = [104, 82, 60, 255];
 const RAIL: [u8; 4] = [196, 200, 206, 255];
 const CONDUCTOR: [u8; 4] = [222, 196, 70, 255];
 const BEAM: [u8; 4] = [175, 175, 170, 240];
+/// a disused line's rusty rails and weedy ballast, a heritage line's wooden sleepers
+const RUST: [u8; 4] = [150, 88, 52, 255];
+const WEEDY: [u8; 4] = [128, 136, 104, 200];
+const TIMBER: [u8; 4] = [128, 88, 48, 255];
 const WATER: [u8; 4] = [84, 146, 214, 220];
 const BANK: [u8; 4] = [60, 110, 170, 255];
 const PLATFORM: [u8; 4] = [196, 190, 178, 235];
@@ -447,14 +453,21 @@ fn rail(tags: &Tags, kind: &str, status: &str, points: Vec<(f64, f64)>) -> Marki
     let mut lines = vec![];
     // slab track (`railway:ballastless=yes`): no sleepers, a concrete band
     let slab = tag(tags, "railway:ballastless") == Some("yes");
-    if !embedded && !slab {
+    let building = status == "construction";
+    let (rail_colour, sleeper_colour) = match status {
+        "disused" => (RUST, faded(SLEEPER, 0.7)),
+        "preserved" => (RAIL, TIMBER),
+        _ => (RAIL, SLEEPER),
+    };
+    if !embedded && !slab && !building {
         for &c in &centres {
-            lines.push(dashed(c, sleeper, 0.26 * k, 0.39 * k, faded(SLEEPER, fade)));
+            lines.push(dashed(c, sleeper, 0.26 * k, 0.39 * k, faded(sleeper_colour, fade)));
         }
     }
+    let (mark, gap) = if building { (2.0, 1.5) } else { (0.0, 0.0) };
     for &c in &centres {
-        lines.push(solid(c - gauge / 2.0, 0.08, faded(RAIL, fade)));
-        lines.push(solid(c + gauge / 2.0, 0.08, faded(RAIL, fade)));
+        lines.push(dashed(c - gauge / 2.0, 0.08, mark, gap, faded(rail_colour, fade)));
+        lines.push(dashed(c + gauge / 2.0, 0.08, mark, gap, faded(rail_colour, fade)));
         // third rail beside the track; fourth rail in the middle and beside (the Underground)
         match tag(tags, "electrified") {
             Some("rail") => lines.push(solid(c + gauge / 2.0 + 0.41, 0.08, faded(CONDUCTOR, fade))),
@@ -469,7 +482,15 @@ fn rail(tags: &Tags, kind: &str, status: &str, points: Vec<(f64, f64)>) -> Marki
     let mut m = line(
         points,
         band,
-        faded(if slab { SLAB } else { BALLAST }, fade),
+        faded(
+            match () {
+                _ if slab => SLAB,
+                _ if status == "disused" => WEEDY,
+                _ if building => faded(BALLAST, 0.6),
+                _ => BALLAST,
+            },
+            fade,
+        ),
         lines,
         under,
     );
@@ -494,6 +515,24 @@ mod tests {
 
     fn line_points() -> Vec<(f64, f64)> {
         vec![(0.0, 51.0), (0.001, 51.0)]
+    }
+
+    #[test]
+    fn disused_heritage_and_new_lines_look_their_part() {
+        let rails = |t: &[(&str, &str)]| {
+            let m = feature(&tags(t), line_points()).unwrap();
+            let sleepers = m.lines.iter().filter(|(s, _)| s.dash.width > 1.0).count();
+            let rail = m.lines.iter().find(|(s, _)| s.dash.width == 0.08).unwrap().0;
+            (rail.colour, rail.dash.mark, sleepers, m.colour)
+        };
+        let live = rails(&[("railway", "rail")]);
+        let disused = rails(&[("railway", "disused")]);
+        assert_eq!((disused.0, live.0), (RUST, RAIL));
+        assert_eq!(disused.3, WEEDY);
+        let heritage = rails(&[("railway", "rail"), ("usage", "tourism")]);
+        assert_eq!((heritage.0, heritage.2), (RAIL, 1));
+        let building = rails(&[("railway", "construction"), ("construction", "rail")]);
+        assert_eq!((building.1, building.2), (2.0, 0));
     }
 
     #[test]

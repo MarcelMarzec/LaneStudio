@@ -1,7 +1,7 @@
 # Tags: Routes
 
 The wiki's keys and tags in its group "routes", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-152 keys and tags: 2 rendered, 0 could be, 150 cannot be.
+152 keys and tags: 8 rendered, 0 could be, 144 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -115,17 +115,17 @@ The wiki's keys and tags in its group "routes", and whether Lane Studio draws th
 | [`pilgrimage=*`](https://wiki.openstreetmap.org/wiki/Key:pilgrimage) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`proposed:route=*`](https://wiki.openstreetmap.org/wiki/Key:proposed:route) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`roundtrip=*`](https://wiki.openstreetmap.org/wiki/Key:roundtrip) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=*`](https://wiki.openstreetmap.org/wiki/Key:route) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=*`](https://wiki.openstreetmap.org/wiki/Key:route) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`route=atv`](https://wiki.openstreetmap.org/wiki/Tag:route=atv) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=bicycle`](https://wiki.openstreetmap.org/wiki/Tag:route=bicycle) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=bicycle`](https://wiki.openstreetmap.org/wiki/Tag:route=bicycle) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`route=boat`](https://wiki.openstreetmap.org/wiki/Tag:route=boat) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=bus`](https://wiki.openstreetmap.org/wiki/Tag:route=bus) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=bus`](https://wiki.openstreetmap.org/wiki/Tag:route=bus) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`route=canoe`](https://wiki.openstreetmap.org/wiki/Tag:route=canoe) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=detour`](https://wiki.openstreetmap.org/wiki/Tag:route=detour) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=evacuation`](https://wiki.openstreetmap.org/wiki/Tag:route=evacuation) | approved | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=ferry`](https://wiki.openstreetmap.org/wiki/Tag:route=ferry) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=ferry`](https://wiki.openstreetmap.org/wiki/Tag:route=ferry) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`route=fitness_trail`](https://wiki.openstreetmap.org/wiki/Tag:route=fitness_trail) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=foot`](https://wiki.openstreetmap.org/wiki/Tag:route=foot) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=foot`](https://wiki.openstreetmap.org/wiki/Tag:route=foot) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`route=funicular`](https://wiki.openstreetmap.org/wiki/Tag:route=funicular) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=historic`](https://wiki.openstreetmap.org/wiki/Tag:route=historic) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=horse`](https://wiki.openstreetmap.org/wiki/Tag:route=horse) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
@@ -138,7 +138,7 @@ The wiki's keys and tags in its group "routes", and whether Lane Studio draws th
 | [`route=nordic_walking`](https://wiki.openstreetmap.org/wiki/Tag:route=nordic_walking) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=pipeline`](https://wiki.openstreetmap.org/wiki/Tag:route=pipeline) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=portage`](https://wiki.openstreetmap.org/wiki/Tag:route=portage) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=road`](https://wiki.openstreetmap.org/wiki/Tag:route=road) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=road`](https://wiki.openstreetmap.org/wiki/Tag:route=road) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`route=running`](https://wiki.openstreetmap.org/wiki/Tag:route=running) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=safari`](https://wiki.openstreetmap.org/wiki/Tag:route=safari) | approved | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=share_taxi`](https://wiki.openstreetmap.org/wiki/Tag:route=share_taxi) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |

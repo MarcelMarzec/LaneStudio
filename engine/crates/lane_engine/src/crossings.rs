@@ -43,6 +43,10 @@ const TACTILE_RED: [u8; 4] = [200, 70, 60, 217];
 const TACTILE_BUFF: [u8; 4] = [222, 196, 140, 242];
 const AMBER: [u8; 4] = [255, 170, 0, 255];
 const GANTRY: [u8; 4] = [120, 124, 132, 230];
+const BARRIER_RED: [u8; 4] = [210, 30, 40, 245];
+const BARRIER_WHITE: [u8; 4] = [250, 250, 250, 245];
+/// a level crossing's barriers stand this far either side of its node, along the road
+const BARRIER_M: f64 = 4.0;
 
 /// The road across one of its nodes: where it is, which way the road runs and its right, the lane edges across it
 /// (left to right looking along the road), each lane's way of travel along the road, and the kerbs
@@ -322,6 +326,48 @@ fn crossing_tags(store: &Store, node: Id, own: &Tags) -> Option<Tags> {
         }
     }
     Some(tags)
+}
+
+/// A level crossing's barriers and lights (wiki: Key:crossing:barrier, Key:crossing:light): red and white booms
+/// across the road [`BARRIER_M`] either side of the track, over every lane for full barriers (`full`, `double_half`,
+/// `gate`, `yes`) and over the lanes driving towards the track for `half`; with `crossing:light=yes` (or signals, or
+/// barriers that lower themselves, as today's layer reads them), a pair of red lights at the kerb before it for the
+/// traffic each way
+fn level_crossing(c: &Cross, tags: &Tags, out: &mut Vec<Mark>, signs: &mut Vec<(Point, Sign)>) {
+    let barrier = tag(tags, "crossing:barrier").unwrap_or("no");
+    let full = matches!(barrier, "full" | "double_half" | "gate" | "yes");
+    if full || barrier == "half" {
+        for along in [true, false] {
+            // the traffic along the road meets the track from behind it
+            let at = if along { -BARRIER_M } else { BARRIER_M };
+            let (l, r) = if full {
+                (c.kerbs[0], c.kerbs[1])
+            } else {
+                match c.range(along) {
+                    Some(range) => range,
+                    None => (c.left(), c.right()),
+                }
+            };
+            // a boom in metre lengths of red and white
+            let steps = ((r - l).abs().ceil() as usize).max(1);
+            let each = (r - l) / steps as f64;
+            for k in 0..steps {
+                let from = l + k as f64 * each;
+                let colour = if k % 2 == 0 { BARRIER_RED } else { BARRIER_WHITE };
+                out.push(fill(c.band(at - 0.15, at + 0.15, from, from + each), colour));
+            }
+        }
+    }
+    // lights where tagged, at signals, and with barriers that lower themselves (not at a user worked crossing)
+    let light = tag(tags, "crossing:light");
+    let user = tag(tags, "crossing:activation") == Some("user");
+    let automatic = !user && matches!(barrier, "full" | "half" | "double_half" | "yes");
+    if light != Some("no") && (light == Some("yes") || tag(tags, "crossing") == Some("traffic_signals") || automatic) {
+        for along in [true, false] {
+            let ahead = if along { -BARRIER_M - 1.5 } else { BARRIER_M + 1.5 };
+            signs.push((beside(c, along, ahead), signs::level_crossing_lights()));
+        }
+    }
 }
 
 /// The crossing's shear (see [`Cross::shear`]) from the path that crosses the road at the node (`footway=crossing`
@@ -891,7 +937,11 @@ pub fn road_marks(
         let crossed = crossing_tags(store, id, &node.tags);
         let face = signs::face(&node.tags);
         let toll = tag(&node.tags, "highway") == Some("toll_gantry");
-        if !calmed && crossed.is_none() && face.is_none() && !toll {
+        let level = matches!(
+            tag(&node.tags, "railway"),
+            Some("level_crossing" | "tram_level_crossing")
+        );
+        if !calmed && crossed.is_none() && face.is_none() && !toll && !level {
             continue;
         }
         // (a node shared by two sections is drawn with the first)
@@ -943,6 +993,9 @@ pub fn road_marks(
         }
         if let Some(face) = face {
             signs.push((sign_place(&c, &node.tags), face));
+        }
+        if level {
+            level_crossing(&c, &node.tags, &mut out, signs);
         }
         if toll {
             // a gantry across the road, a little past each kerb
@@ -1016,6 +1069,25 @@ mod tests {
         assert_eq!(shear_for(0.0), 0.0);
         assert_eq!(shear_for(0.05), 0.0);
         assert!((shear_for(-6.0) - 3f64.sqrt()).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_level_crossings_barriers_and_lights_are_drawn() {
+        let c = two_way();
+        let draw = |t: &[(&str, &str)]| {
+            let (mut out, mut signs) = (Vec::new(), Vec::new());
+            level_crossing(&c, &tags(t), &mut out, &mut signs);
+            (out.len(), signs.len())
+        };
+        // full barriers: a 6 m boom of six lengths each side; half: over the 3 m lane driving towards the track
+        assert_eq!(draw(&[("crossing:barrier", "full")]), (12, 2));
+        assert_eq!(draw(&[("crossing:barrier", "half"), ("crossing:light", "no")]), (6, 0));
+        assert_eq!(
+            draw(&[("crossing:barrier", "gate"), ("crossing:activation", "user")]),
+            (12, 0)
+        );
+        assert_eq!(draw(&[("crossing:barrier", "no"), ("crossing:light", "yes")]), (0, 2));
+        assert_eq!(draw(&[]), (0, 0));
     }
 
     #[test]

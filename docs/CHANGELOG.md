@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r13
+##### 2026-Dec-21
+
+#### Railways
+* Disused track has rusty rails on weedy ballast, heritage lines timber sleepers, and track being built dashed rails with no sleepers yet
+* Level crossings get red and white booms across the road (crossing:barrier: all lanes for full, double_half, gate and yes, the lanes coming in for half) and a pair of red lights at the kerb (Willoughby Road, Boston)
+* crossing:barrier=gate, the wiki's value, is read as gates; catenary masts (power=catenary_mast) are drawn where they stand
+
+#### Performance
+* Long rivers and railways are filed in a piece per tile, so each tile meshes only its own piece
+
 # 26.12.21r12
 ##### 2026-Dec-21
 

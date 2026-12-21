@@ -87,6 +87,8 @@ export function levelCrossingOf(tags: Tags): LevelCrossing {
     const tagged = tags['crossing:barrier'] ?? (tags.crossing_barrier === 'yes' ? 'yes' : undefined);
     const barrier: LevelCrossing['barrier'] = informal || tags.crossing === 'uncontrolled' ? 'no'
         : tagged === 'yes' ? 'full'
+        // the wiki's value is `gate`; `gates` was read before and still is
+        : tagged === 'gate' ? 'gates'
         : (['full', 'half', 'double_half', 'gates'] as const).find(b => b === tagged) ?? 'no';
     const user = tags['crossing:activation'] === 'user';
     const lights = !informal && tags['crossing:light'] !== 'no' && (tags['crossing:light'] === 'yes' ||

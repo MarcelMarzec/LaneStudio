@@ -1,7 +1,7 @@
 # Tags: Restrictions
 
 The wiki's keys and tags in its group "restrictions", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-428 keys and tags: 163 rendered, 5 could be, 260 cannot be.
+428 keys and tags: 165 rendered, 5 could be, 258 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -47,9 +47,9 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`barrier:personnel=*`](https://wiki.openstreetmap.org/wiki/Key:barrier:personnel) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`bdouble=*`](https://wiki.openstreetmap.org/wiki/Key:bdouble) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`bicycle=*`](https://wiki.openstreetmap.org/wiki/Key:bicycle) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
-| [`bicycle=customers`](https://wiki.openstreetmap.org/wiki/Tag:bicycle=customers) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`bicycle=customers`](https://wiki.openstreetmap.org/wiki/Tag:bicycle=customers) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bicycle=designated`](https://wiki.openstreetmap.org/wiki/Tag:bicycle=designated) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
-| [`bicycle=discouraged`](https://wiki.openstreetmap.org/wiki/Tag:bicycle=discouraged) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`bicycle=discouraged`](https://wiki.openstreetmap.org/wiki/Tag:bicycle=discouraged) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bicycle=dismount`](https://wiki.openstreetmap.org/wiki/Tag:bicycle=dismount) | in use | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bicycle=no`](https://wiki.openstreetmap.org/wiki/Tag:bicycle=no) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bicycle=optional_sidepath`](https://wiki.openstreetmap.org/wiki/Tag:bicycle=optional_sidepath) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |

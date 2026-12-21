@@ -36,6 +36,13 @@ pub enum Face {
     Down = 7,
     /// a traffic signal's head: a dark upright box with its red, amber and green lights
     Signal = 9,
+    /// a level crossing's lights: a dark box with two red lights side by side
+    Wigwag = 10,
+}
+
+/// A level crossing's pair of red lights, at the kerb where traffic stops for them
+pub fn level_crossing_lights() -> Sign {
+    sign(Face::Wigwag, "", BLACK, WHITE)
 }
 
 /// A traffic signal's head, standing at the kerb where traffic stops for it
@@ -134,8 +141,8 @@ fn stop(tags: &Tags) -> Option<Sign> {
             return Some(sign(Face::Plate, &with(&vehicles.join(" ")), BLUE, WHITE));
         }
     }
-    // a level crossing's warning triangle beside the road (the barriers and lights are not drawn yet); a railway
-    // signal's plate, with its `ref`
+    // a level crossing's warning triangle beside the road (its barriers and lights are drawn with the road:
+    // `crossings::level_crossing`); a railway signal's plate, with its `ref`
     if matches!(tag(tags, "railway"), Some("level_crossing" | "tram_level_crossing")) {
         // with its bells, chicane, supervision or kind (the table's detail rows), a plate saying so
         let details = crate::values::details(tags);

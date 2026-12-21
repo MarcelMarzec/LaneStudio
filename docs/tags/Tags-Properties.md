@@ -1,7 +1,7 @@
 # Tags: Properties
 
 The wiki's keys and tags in its group "properties", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-1186 keys and tags: 145 rendered, 6 could be, 1035 cannot be.
+1186 keys and tags: 146 rendered, 6 could be, 1034 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -253,7 +253,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`drinking_water:refill:network=*`](https://wiki.openstreetmap.org/wiki/Key:drinking_water:refill:network) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`drive_in=*`](https://wiki.openstreetmap.org/wiki/Key:drive_in) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`drive_through=*`](https://wiki.openstreetmap.org/wiki/Key:drive_through) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`duration=*`](https://wiki.openstreetmap.org/wiki/Key:duration) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`duration=*`](https://wiki.openstreetmap.org/wiki/Key:duration) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`easy_overtaking=*`](https://wiki.openstreetmap.org/wiki/Key:easy_overtaking) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ele=*`](https://wiki.openstreetmap.org/wiki/Key:ele) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ele:local=*`](https://wiki.openstreetmap.org/wiki/Key:ele:local) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

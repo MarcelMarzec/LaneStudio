@@ -1,7 +1,7 @@
 # Tags: Other
 
 The wiki's keys and tags in its group "other", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-456 keys and tags: 36 rendered, 1 could be, 419 cannot be.
+456 keys and tags: 38 rendered, 1 could be, 417 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -169,8 +169,8 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`lightning_protection=*`](https://wiki.openstreetmap.org/wiki/Key:lightning_protection) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`limited_service=*`](https://wiki.openstreetmap.org/wiki/Key:limited_service) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`lit_by_gaslight=*`](https://wiki.openstreetmap.org/wiki/Key:lit_by_gaslight) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`locked=*`](https://wiki.openstreetmap.org/wiki/Key:locked) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`locked=yes`](https://wiki.openstreetmap.org/wiki/Tag:locked=yes) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`locked=*`](https://wiki.openstreetmap.org/wiki/Key:locked) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`locked=yes`](https://wiki.openstreetmap.org/wiki/Tag:locked=yes) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`locker=*`](https://wiki.openstreetmap.org/wiki/Key:locker) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`logainm:ref=No_entry`](https://wiki.openstreetmap.org/wiki/Tag:logainm:ref=No_entry) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`logainm:url=No_entry`](https://wiki.openstreetmap.org/wiki/Tag:logainm:url=No_entry) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

@@ -112,6 +112,7 @@ man_made:
   surveillance: "plate | CCTV | #2c2f36 | documented"
   utility_pole: "disc |  | #5a6270 | documented"
 power:
+  catenary_mast: "disc |  | #7a7f88 | documented"
   insulator: "plate | INSULATOR | #8a6d00 | documented"
   pole: "disc |  | #8a6d00 | documented"
   portal: "plate | PORTAL | #8a6d00 | documented"

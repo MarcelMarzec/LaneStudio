@@ -77,6 +77,8 @@ describe('railway features', () => {
         expect(levelCrossingOf({ crossing: 'uncontrolled' })).toMatchObject({ barrier: 'no', lights: false, saltire: true });
         expect(levelCrossingOf({ 'crossing:barrier': 'half', 'crossing:light': 'no' }).lights).toBe(false);
         expect(levelCrossingOf({ 'crossing:barrier': 'gates', 'crossing:activation': 'user' })).toMatchObject({ user: true, lights: false });
+        // the wiki's value is `gate`
+        expect(levelCrossingOf({ 'crossing:barrier': 'gate' }).barrier).toBe('gates');
         expect(levelCrossingOf({ crossing: 'informal', 'crossing:barrier': 'full' })).toMatchObject({ informal: true, barrier: 'no', lights: false });
         expect(levelCrossingOf({ 'crossing:whistle': 'wayside', 'crossing:surface': 'rubber' })).toMatchObject({ whistle: true, surface: 'rubber' });
     });

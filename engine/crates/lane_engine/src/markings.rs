@@ -755,10 +755,11 @@ const BUS_AREA: [u8; 4] = [190, 50, 45, 110];
 const SHOULDER: [u8; 4] = [120, 122, 128, 170];
 const GANTRY_M: f64 = 1.2;
 
-/// Every mapped marking, by its way, filed under the tile of its first node
+/// Every mapped marking, by its way, filed under the tile of its first node; a line crossing tiles (a river, a railway)
+/// in a piece per tile it runs through ([`pieces`]), so it is drawn wherever it is in view
 #[derive(Debug, Default)]
 pub struct MarkingTiles {
-    markings: HashMap<Id, (TileKey, Marking)>,
+    markings: HashMap<Id, Vec<(TileKey, Marking)>>,
     by_tile: HashMap<TileKey, Vec<Id>>,
     /// multipolygon relations drawn as markings or street features: each outer ring's, with its tile
     areas: HashMap<Id, Vec<(TileKey, Marking)>>,
@@ -773,7 +774,7 @@ impl MarkingTiles {
     pub fn update(&mut self, store: &Store, ways: &[Id]) -> Vec<TileKey> {
         let mut tiles = vec![];
         for id in ways {
-            if let Some((tile, _)) = self.markings.remove(id) {
+            for (tile, _) in self.markings.remove(id).unwrap_or_default() {
                 tiles.push(tile);
                 if let Some(ids) = self.by_tile.get_mut(&tile) {
                     ids.retain(|i| i != id);
@@ -794,16 +795,20 @@ impl MarkingTiles {
                 .filter_map(|n| store.node(*n))
                 .map(|n| (n.lon, n.lat))
                 .collect();
-            let Some(&(lon, lat)) = points.first() else {
+            if points.is_empty() {
                 continue;
-            };
+            }
             if let Some(m) = street_feature(&way.tags, points, store.profile(*id)) {
-                let tile = tile_of(lon, lat);
-                tiles.push(tile);
-                self.markings.insert(*id, (tile, m));
-                let ids = self.by_tile.entry(tile).or_default();
-                ids.push(*id);
-                ids.sort_unstable();
+                let filed = pieces(m);
+                for (tile, _) in &filed {
+                    tiles.push(*tile);
+                    let ids = self.by_tile.entry(*tile).or_default();
+                    if !ids.contains(id) {
+                        ids.push(*id);
+                        ids.sort_unstable();
+                    }
+                }
+                self.markings.insert(*id, filed);
             }
         }
         // multipolygons: any with a changed member (a relation's own change marks its members) read again, and those
@@ -884,10 +889,51 @@ impl MarkingTiles {
             .get(&key)
             .into_iter()
             .flatten()
-            .filter_map(|id| self.markings.get(id).map(|(_, m)| m))
+            .filter_map(|id| self.markings.get(id))
+            .flatten()
+            .filter(|(t, _)| *t == key)
+            .map(|(_, m)| m)
             .chain(self.areas.values().flatten().filter(|(t, _)| *t == key).map(|(_, m)| m))
             .collect()
     }
+}
+
+/// A marking filed by tile: an area, an arrow way or a line within one tile whole under its first node's tile; a line
+/// crossing tiles cut where it crosses into the next, each piece (sharing its end with the next) under the tile its
+/// segments' middles are in, its words kept on the longest piece
+fn pieces(m: Marking) -> Vec<(TileKey, Marking)> {
+    let first = m.points.first().copied().unwrap_or((0.0, 0.0));
+    let whole = tile_of(first.0, first.1);
+    if m.area || !m.arrows.is_empty() || m.points.len() < 2 {
+        return vec![(whole, m)];
+    }
+    let middle = |a: (f64, f64), b: (f64, f64)| tile_of((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+    let mut runs: Vec<(TileKey, Vec<(f64, f64)>)> = vec![];
+    for w in m.points.windows(2) {
+        let tile = middle(w[0], w[1]);
+        match runs.last_mut() {
+            Some((t, run)) if *t == tile => run.push(w[1]),
+            _ => runs.push((tile, vec![w[0], w[1]])),
+        }
+    }
+    if runs.len() == 1 {
+        return vec![(whole, m)];
+    }
+    let length = |run: &[(f64, f64)]| -> f64 { run.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum() };
+    let longest = (0..runs.len())
+        .max_by(|&a, &b| length(&runs[a].1).total_cmp(&length(&runs[b].1)))
+        .unwrap_or(0);
+    runs.into_iter()
+        .enumerate()
+        .map(|(k, (tile, points))| {
+            let mut piece = m.clone();
+            piece.points = points;
+            if k != longest {
+                piece.words.clear();
+            }
+            (tile, piece)
+        })
+        .collect()
 }
 
 /// A `type=multipolygon` relation tagged as a marking or a street feature (wiki: Key:road_marking allows them)
@@ -1086,6 +1132,46 @@ mod tests {
         store.delete_relation(20);
         let dirty = store.take_dirty();
         assert_eq!(tiles.update(&store, &dirty), changed);
+        assert!(tiles.tiles().is_empty());
+    }
+
+    #[test]
+    fn a_long_line_is_filed_in_every_tile_it_runs_through() {
+        use crate::store::{Node, Way};
+        let mut store = Store::new();
+        // a railway 6 km east, past three tiles' edges at zoom 14 (about 2.4 km wide here)
+        for k in 0..=6 {
+            store.set_node(
+                k + 1,
+                Node {
+                    lon: 0.001 + k as f64 * 0.0145,
+                    lat: 0.5,
+                    tags: vec![],
+                },
+            );
+        }
+        store.set_way(
+            10,
+            Way {
+                nodes: (1..=7).collect(),
+                tags: tags(&[("railway", "rail"), ("usage", "main")]),
+            },
+        );
+        let mut tiles = MarkingTiles::new();
+        let dirty = store.take_dirty();
+        let changed = tiles.update(&store, &dirty);
+        assert!(changed.len() >= 3, "{changed:?}");
+        let drawn: Vec<&Marking> = changed.iter().flat_map(|t| tiles.in_tile(*t)).collect();
+        assert_eq!(drawn.len(), changed.len());
+        // each piece ends where the next starts, and its words are drawn once
+        for w in drawn.windows(2) {
+            assert_eq!(w[0].points.last(), w[1].points.first());
+        }
+        assert_eq!(drawn.iter().filter(|m| !m.words.is_empty()).count(), 1);
+        // deleted: gone from every tile
+        store.delete_way(10);
+        let dirty = store.take_dirty();
+        tiles.update(&store, &dirty);
         assert!(tiles.tiles().is_empty());
     }
 
