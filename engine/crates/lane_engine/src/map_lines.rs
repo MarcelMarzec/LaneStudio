@@ -5,13 +5,17 @@
 //! casing and stroke are paths with iD's classes (`way line casing tag-highway tag-highway-primary …`), resolved for
 //! iD's map and for its low zoom. Each line is filed under the zoom 14 tile of its first node. A tile's lines are one
 //! list of segments ([`LINE_WORDS`] each) in iD's drawing order, by group: for each `layer` from -10 to 10 (iD's
-//! `layergroup`), its casings, then its strokes, each sorted as iD sorts them (minor roads under major ones). The
+//! `layergroup`), its casings, then its strokes, each sorted as iD sorts them (minor roads under major ones), then its
+//! one-way and sided markers (iD's `onewaygroup` and `sidedgroup`: [`MARKER`] segments). The
 //! page draws each group of every tile in turn, so a road's stroke is never under another tile's casing; the groups
 //! under 0 go under the areas (iD's `covered` lines), the rest over them.
 
 use std::collections::{HashMap, HashSet};
 
-use crate::id_style::{AreaKeys, Cap, FillMode, MapStyle, Rgba, has_interesting_tags, line_feature_rules, tag_classes};
+use crate::id_style::{
+    AreaKeys, Cap, FillMode, MapStyle, Oneway, Rgba, has_interesting_tags, line_feature_rules, oneway_markers,
+    sidedness, tag_classes,
+};
 use crate::network::is_lane_road;
 use crate::reference::Point;
 use crate::store::{Id, MemberKind, Store, Tags, Way};
@@ -30,8 +34,27 @@ pub const LINE_WORDS: usize = 16;
 /// The join angle of a segment's end that meets no other segment (radians are within ±π)
 pub const NO_JOIN: f32 = 10.0;
 
-/// How many groups a tile's segments come in: iD's 21 layers, casings then strokes
-pub const LINE_GROUPS: usize = 42;
+/// How many groups a tile's segments come in: iD's 21 layers, each its casings, strokes, then markers
+pub const LINE_GROUPS: usize = 63;
+
+/// Added to the code of a segment that carries markers along it (iD's one-way arrows or sided triangles) rather than
+/// a casing or stroke. Its words: its ends; how far along its line it starts; the marker's kind ([`ONEWAY`],
+/// [`ONEWAY_BACKWARD`], [`ONEWAY_BOTH`], [`SIDED_TRIANGLES`] or [`SIDED_CIRCLE`]); its code; the marker's fill colour;
+/// the spacing in CSS pixels (the first marker half that far from the line's start, as iD's `svgMarkerSegments`
+/// measures it, but from the line's own start where iD's starts where the line comes into view); its outline's grey level
+/// (0 to 255; -1 for none); the shape (a sided marker's two triangles, each its base's and tip's offset across the
+/// line, or a circle's centre along and across and its radius, in marker units); two words unused
+pub const MARKER: f32 = 2_097_152.0;
+/// One-way arrows, pointing along the segment
+pub const ONEWAY: f32 = 1.0;
+/// One-way arrows both ways (`oneway=alternating`, `reversible`)
+pub const ONEWAY_BOTH: f32 = 2.0;
+/// One-way arrows pointing against the segment (`oneway=-1`)
+pub const ONEWAY_BACKWARD: f32 = 5.0;
+/// A sided marker of one or two triangles
+pub const SIDED_TRIANGLES: f32 = 3.0;
+/// A sided marker that is a circle (guard rails)
+pub const SIDED_CIRCLE: f32 = 4.0;
 
 /// iD's `highway_stack`: a road's place when lines of one layer are sorted, the first on top
 const HIGHWAY_STACK: [&str; 13] = [
@@ -65,6 +88,10 @@ pub struct MapLine {
     pub features: u32,
     /// a road the lane layer draws: thinned to a centre line over the lanes, as Lane Studio does (`lanes-drawn`)
     pub lanes_drawn: bool,
+    /// iD's one-way arrows along it, and the colour iD gives them (`onewayArrowColour`)
+    pub oneway: Option<(Oneway, Rgba)>,
+    /// the sided marker iD draws along it (`sidednessIdentifier`)
+    pub sided: Option<&'static str>,
 }
 
 /// Every line iD draws, by tile
@@ -211,11 +238,14 @@ impl LineTiles {
             .collect();
         here.sort_by(|a, b| a.layer.cmp(&b.layer).then(a.stack.cmp(&b.stack)).then(a.id.cmp(&b.id)));
         for (k, group) in groups.iter_mut().enumerate() {
-            let layer = (k / 2) as i32 - 10;
-            let casing = k % 2 == 0;
+            let layer = (k / 3) as i32 - 10;
             let before = mesh.len();
             for line in here.iter().filter(|l| l.layer == layer) {
-                mesh_line(line, style, casing, (ox, oy), &mut mesh);
+                match k % 3 {
+                    0 => mesh_line(line, style, true, (ox, oy), &mut mesh),
+                    1 => mesh_line(line, style, false, (ox, oy), &mut mesh),
+                    _ => mesh_markers(line, (ox, oy), &mut mesh),
+                }
             }
             *group = ((mesh.len() - before) / LINE_WORDS) as u32;
         }
@@ -288,7 +318,107 @@ fn map_line(store: &Store, keys: &AreaKeys, id: Id, way: &Way, parents: &[&Tags]
             line_feature_rules(&way.tags, boundary_member)
         },
         lanes_drawn: is_lane_road(way),
+        oneway: oneway_markers(&way.tags).map(|o| (o, oneway_colour(&way.tags))),
+        sided: sidedness(&way.tags),
     })
+}
+
+/// The colour of a way's one-way arrows (`onewayArrowColour` in modules/svg/lines.js, and its markers' fills in
+/// modules/svg/defs.ts)
+fn oneway_colour(tags: &Tags) -> Rgba {
+    let has = |k: &str| tag(tags, k).is_some();
+    let white = [255, 255, 255, 255];
+    if (tag(tags, "highway") == Some("construction") && has("bridge")) || tag(tags, "aeroway") == Some("runway") {
+        white
+    } else if tag(tags, "highway") == Some("pedestrian") || (has("railway") && !has("highway")) {
+        [0xee, 0xee, 0xee, 255]
+    } else {
+        [0x33, 0x33, 0x33, 255]
+    }
+}
+
+/// A sided marker as iD defines it (`addSidedMarker` and `addBothSidedMarker` in modules/svg/defs.ts): its kind, its
+/// fill, its outline's grey level (-1 for none) and its shape, in marker units (across the line, right positive)
+fn sided_marker(id: &str) -> (f32, Rgba, f32, [f32; 4]) {
+    let grey = [170, 170, 170, 255];
+    let water = [0x77, 0xde, 0xde, 255];
+    let light = [0xdd, 0xdd, 0xdd, 255];
+    let bank = [200, 200, 200, 191];
+    let one = |base: f32, tip: f32| [base, tip, 0.0, 0.0];
+    match id {
+        "coastline" | "waterway" => (SIDED_TRIANGLES, water, -1.0, one(1.0, 2.0)),
+        "barrier" => (SIDED_TRIANGLES, light, -1.0, one(1.0, 2.0)),
+        // a circle on the other side, its centre half a unit back
+        "guard_rail" => (SIDED_CIRCLE, light, -1.0, [-0.5, -1.0, 0.5, 0.0]),
+        "man_made" => (SIDED_TRIANGLES, [255, 255, 255, 255], -1.0, one(0.0, 1.0)),
+        "embankment" => (SIDED_TRIANGLES, bank, 68.0, [1.5, 2.5, -1.5, -2.5]),
+        "embankment-right" => (SIDED_TRIANGLES, bank, 68.0, one(1.5, 2.5)),
+        "embankment-left" => (SIDED_TRIANGLES, bank, 68.0, one(-1.5, -2.5)),
+        "embankment-man_made" => (SIDED_TRIANGLES, bank, 68.0, one(1.0, 2.0)),
+        "cutting" => (SIDED_TRIANGLES, bank, 68.0, [2.5, 1.5, -2.5, -1.5]),
+        "cutting-right" => (SIDED_TRIANGLES, bank, 68.0, one(2.5, 1.5)),
+        "cutting-left" => (SIDED_TRIANGLES, bank, 68.0, one(-2.5, -1.5)),
+        // natural, and any other
+        _ => (SIDED_TRIANGLES, grey, -1.0, one(0.0, 1.0)),
+    }
+}
+
+/// A line's one-way and sided markers, as segments ([`MARKER`])
+fn mesh_markers(line: &MapLine, (ox, oy): (f64, f64), mesh: &mut Vec<f32>) {
+    let mut pts: Vec<Point> = line
+        .points
+        .iter()
+        .map(|&(lon, lat)| {
+            let (x, y) = mercator(lon, lat);
+            [x - ox, y - oy]
+        })
+        .collect();
+    pts.dedup();
+    if pts.len() < 2 {
+        return;
+    }
+    // (the markers a road the lane layer draws are left to it, but with iD's map alone)
+    let only = if line.lanes_drawn { 1.0 } else { 0.0 };
+    let code = MARKER + only + 8.0 * line.features as f32;
+    let mut emit = |pts: &[Point], kind: f32, fill: Rgba, spacing: f32, outline: f32, shape: [f32; 4]| {
+        let mut along = 0.0;
+        for w in pts.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            mesh.extend([
+                a[0] as f32,
+                a[1] as f32,
+                b[0] as f32,
+                b[1] as f32,
+                along as f32,
+                kind,
+                code,
+                colour_bits(Some(fill)),
+                spacing,
+                outline,
+                shape[0],
+                shape[1],
+                shape[2],
+                shape[3],
+                NO_JOIN,
+                NO_JOIN,
+            ]);
+            along += (b[0] - a[0]).hypot(b[1] - a[1]);
+        }
+    };
+    if let Some((oneway, colour)) = line.oneway {
+        let kind = if oneway.both {
+            ONEWAY_BOTH
+        } else if oneway.backward {
+            ONEWAY_BACKWARD
+        } else {
+            ONEWAY
+        };
+        emit(&pts, kind, colour, 36.0, -1.0, [0.0; 4]);
+    }
+    if let Some(id) = line.sided {
+        let (kind, fill, outline, shape) = sided_marker(id);
+        emit(&pts, kind, fill, 30.0, outline, shape);
+    }
 }
 
 fn colour_bits(c: Option<Rgba>) -> f32 {
@@ -472,11 +602,13 @@ mod tests {
         assert_eq!(mesh.len() % LINE_WORDS, 0);
         // the stream (layer -1): a stroke but no casing in iD; the roads (layer 0): casings, then strokes, each as iD
         // draws it (with iD's map alone) and thinned over the lanes
-        let at = |layer: i32, casing: bool| groups[((layer + 10) * 2) as usize + usize::from(!casing)];
+        let at = |layer: i32, casing: bool| groups[((layer + 10) * 3) as usize + usize::from(!casing)];
         assert_eq!(at(-1, false), 2);
+        // and its flow arrows after its layer's strokes (a stream is one-way to iD)
+        assert_eq!(groups[(9 * 3 + 2) as usize], 2);
         assert_eq!((at(0, true), at(0, false)), (8, 8));
         let segments: Vec<&[f32]> = mesh.chunks(LINE_WORDS).collect();
-        let first_casing = groups[..20].iter().sum::<u32>() as usize;
+        let first_casing = groups[..30].iter().sum::<u32>() as usize;
         // the residential road's casing before the primary's; its end segments flagged
         let bytes = |w: f32| w.to_bits().to_le_bytes();
         let primary_stroke = segments[first_casing + 12];
@@ -564,5 +696,32 @@ mod tests {
             casing.map(|p| p[7].to_bits().to_le_bytes()),
             Some([0x82, 0xb5, 0xfe, 255])
         );
+    }
+
+    #[test]
+    fn markers_as_id_places_them() {
+        let mut store = Store::new();
+        line(&mut store, 1, 10, &[("highway", "residential"), ("oneway", "-1")]);
+        line(&mut store, 2, 20, &[("natural", "cliff")]);
+        line(
+            &mut store,
+            3,
+            30,
+            &[("barrier", "retaining_wall"), ("two_sided", "yes")],
+        );
+        let mut tiles = LineTiles::new();
+        tiles.set_style(&store, keys(), MapStyle::parse(&id_css()));
+        let (mesh, groups) = tiles.mesh(tile_of(-0.1, 51.5));
+        let markers: Vec<&[f32]> = mesh.chunks(LINE_WORDS).filter(|p| p[6] >= MARKER).collect();
+        assert_eq!(groups[10 * 3 + 2] as usize, markers.len());
+        // the road's arrows against its way (a road the lane layer draws: with iD's map alone), the cliff's triangles;
+        // a two-sided wall has none
+        let road: Vec<&&[f32]> = markers.iter().filter(|p| p[5] == ONEWAY_BACKWARD).collect();
+        assert_eq!(road.len(), 2);
+        assert_eq!(road[0][6] as u32 & 3, 1);
+        let cliff: Vec<&&[f32]> = markers.iter().filter(|p| p[5] == SIDED_TRIANGLES).collect();
+        assert_eq!(cliff.len(), 2);
+        assert_eq!((cliff[0][8], cliff[0][10], cliff[0][11]), (30.0, 0.0, 1.0));
+        assert_eq!(markers.len(), 4);
     }
 }

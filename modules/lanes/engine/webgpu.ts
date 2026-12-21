@@ -10,7 +10,7 @@ import {
     type LineStyle, type PickData, type AreaFill, type TileArea
 } from './gpu';
 import type { PatternAtlas } from './patterns';
-import { AREA_WORDS, LINE_GROUPS, LINE_WORDS } from './protocol';
+import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS } from './protocol';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
 
@@ -396,7 +396,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 }
             };
             // iD's lines under its areas (layers below 0, iD's `covered`)
-            lineDraws(0, LINE_GROUPS / 2 - 1);
+            lineDraws(0, LINE_COVERED_GROUPS);
             const areaDraws = (pipeline: GPURenderPipeline, shade: number) => {
                 for (const place of maps) draws.push({ pipeline, buffer: place.entry.map!, origin: place.origin, style: plain, instances: true, shade, patterned: true });
             };
@@ -422,7 +422,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             }
 
             // iD's lines over the lanes (layers 0 to 10), as Lane Studio draws them over its lanes
-            lineDraws(LINE_GROUPS / 2 - 1, LINE_GROUPS);
+            lineDraws(LINE_COVERED_GROUPS, LINE_GROUPS);
 
             // the labels over everything, placed so none overlap
             let labelVertices: Float32Array = new Float32Array();

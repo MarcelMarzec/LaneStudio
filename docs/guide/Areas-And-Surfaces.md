@@ -51,7 +51,9 @@ Data hides (or iD hides when there are too many, such as buildings) left out ali
 
 Its lines (roads, paths, railways, waterways, boundaries, power lines) are drawn on the GPU too, in iD's colours,
 widths and dashes, stacked by [`layer`](https://wiki.openstreetmap.org/wiki/Key:layer): lines under the ground
-(`layer` below 0) under the areas, the rest over the lanes. Roads whose lanes are drawn keep iD's thin line over them.
+(`layer` below 0) under the areas, the rest over the lanes, with iD's one-way arrows and the triangles of cliffs,
+walls, embankments and cuttings. Roads whose lanes are drawn keep iD's thin line over them (their lanes show the
+direction).
 
 Places mapped as areas ([`place=island`](https://wiki.openstreetmap.org/wiki/Tag:place=island), `islet`, `suburb`…) name a place and are no surface: iD's fill is left out (an
 island only partly loaded, such as Great Britain, would otherwise wash over the map), and their outline kept.

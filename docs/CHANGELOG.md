@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r22
+##### 2026-Dec-21
+
+#### Map
+* With the new engine (`#engine=lanes`), iD's one-way arrows (one-way paths, waterways, aerialways) and sided markers (cliffs, retaining walls, kerbs, guard rails, embankments, cuttings, coastlines) are drawn on the GPU in iD's shapes and colours; they keep their places along a line while you pan
+
+#### Behind the scenes
+* `npm run golden` compares the markers too (iD's clip widened so both measure them from a line's start): all 20 views within 2.0% of their pixels
+
 # 26.12.21r21
 ##### 2026-Dec-21
 

@@ -166,8 +166,8 @@ export interface EngineTile {
     map?: Float32Array;
     /** the lane layer: iD's lines, when the tile has any, as segments (`LINE_WORDS` each) in iD's drawing order */
     mapLines?: Float32Array;
-    /** how many of `mapLines`' segments are in each of their `LINE_GROUPS` groups (iD's layers -10 to 10, casings then
-     *  strokes) */
+    /** how many of `mapLines`' segments are in each of their `LINE_GROUPS` groups (iD's layers -10 to 10, casings,
+     *  strokes, then markers) */
     lineGroups?: number[];
 }
 
@@ -187,8 +187,10 @@ export const AREA_WORDS = 14;
  * zoom, its dash mark and gap in CSS pixels and at iD's low zoom, and the angles of its joins' bisectors at its start and end
  */
 export const LINE_WORDS = 16;
-/** iD's 21 layers (-10 to 10), each its casings then its strokes */
-export const LINE_GROUPS = 42;
+/** iD's 21 layers (-10 to 10), each its casings, its strokes, then its one-way and sided markers */
+export const LINE_GROUPS = 63;
+/** the groups of iD's lines under its areas: layers -10 to -1 (iD's `covered`) */
+export const LINE_COVERED_GROUPS = 30;
 
 /** from the worker */
 export type EngineReply =

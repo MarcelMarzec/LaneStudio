@@ -415,6 +415,118 @@ const SEMIPAVED: &[&str] = &[
     "wood",
 ];
 
+/// Tags that make a way one-way for iD's markers (`osmOneWayForwardTags`, `osmOneWayBackwardTags` and
+/// `osmOneWayBiDirectionalTags` in modules/osm/tags.ts)
+const ONEWAY_FORWARD: &[(&str, &[&str])] = &[
+    (
+        "aerialway",
+        &[
+            "chair_lift",
+            "drag_lift",
+            "j-bar",
+            "magic_carpet",
+            "mixed_lift",
+            "platter",
+            "rope_tow",
+            "t-bar",
+            "zip_line",
+        ],
+    ),
+    ("conveying", &["forward"]),
+    ("highway", &["motorway"]),
+    ("junction", &["circular", "roundabout"]),
+    ("man_made", &["goods_conveyor", "piste:halfpipe"]),
+    ("oneway", &["yes"]),
+    ("piste:type", &["downhill", "sled", "yes"]),
+    (
+        "seamark:type",
+        &[
+            "two-way_route",
+            "recommended_traffic_lane",
+            "separation_lane",
+            "separation_roundabout",
+        ],
+    ),
+    (
+        "waterway",
+        &[
+            "canal",
+            "ditch",
+            "drain",
+            "fish_pass",
+            "flowline",
+            "pressurised",
+            "river",
+            "spillway",
+            "stream",
+            "tidal_channel",
+        ],
+    ),
+];
+const ONEWAY_BACKWARD: &[(&str, &[&str])] = &[("conveying", &["backward"]), ("oneway", &["-1"])];
+const ONEWAY_BOTH: &[(&str, &[&str])] = &[
+    ("conveying", &["reversible"]),
+    ("oneway", &["alternating", "reversible"]),
+];
+
+/// How iD marks a way one-way: whether it does, and if so whether against the way's direction, or both ways
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Oneway {
+    pub backward: bool,
+    pub both: bool,
+}
+
+/// iD's one-way markers for a way's tags (`osmWay.isOneWay`, `isOneWayBackwards`, `isBiDirectional`)
+pub fn oneway_markers(tags: &Tags) -> Option<Oneway> {
+    if tag(tags, "oneway") == Some("no") {
+        return None;
+    }
+    let any = |dict: &[(&str, &[&str])]| {
+        tags.iter()
+            .any(|(k, v)| dict.iter().any(|(dk, values)| dk == k && values.contains(&v.as_str())))
+    };
+    let (backward, both) = (any(ONEWAY_BACKWARD), any(ONEWAY_BOTH));
+    (backward || both || any(ONEWAY_FORWARD)).then_some(Oneway { backward, both })
+}
+
+/// Tags that make a way sided, and the marker iD draws along it (`osmSidednessTags` in modules/osm/tags.ts; an empty
+/// marker is the key's own)
+const SIDED: &[(&str, &str, &str)] = &[
+    ("natural", "cliff", ""),
+    ("natural", "coastline", "coastline"),
+    ("barrier", "retaining_wall", ""),
+    ("barrier", "kerb", ""),
+    ("barrier", "guard_rail", "guard_rail"),
+    ("barrier", "city_wall", ""),
+    ("man_made", "embankment", "embankment-man_made"),
+    ("man_made", "quay", ""),
+    ("waterway", "weir", ""),
+    ("cutting", "yes", "cutting"),
+    ("cutting", "both", "cutting"),
+    ("cutting", "left", "cutting-left"),
+    ("cutting", "right", "cutting-right"),
+    ("embankment", "yes", "embankment"),
+    ("embankment", "dyke", "embankment"),
+    ("embankment", "both", "embankment"),
+    ("embankment", "left", "embankment-left"),
+    ("embankment", "right", "embankment-right"),
+];
+
+/// The sided marker iD draws along a way (`osmWay.sidednessIdentifier`, none when `isSided` is false): the first
+/// tag, lifecycle prefix aside, that makes it sided
+pub fn sidedness(tags: &Tags) -> Option<&'static str> {
+    if tag(tags, "two_sided") == Some("yes") {
+        return None;
+    }
+    tags.iter().find_map(|(k, v)| {
+        let key = without_lifecycle(k);
+        SIDED
+            .iter()
+            .find(|(sk, sv, _)| *sk == key && sv == v)
+            .map(|&(sk, _, marker)| if marker.is_empty() { sk } else { marker })
+    })
+}
+
 /// The pattern iD fills an area with, by its tags (iD's `svgTagPattern`, `modules/svg/tag_pattern.ts`): the name of
 /// one of iD's `ideditor-pattern-*` patterns, or none. Earlier keys and rules win; a building is never patterned.
 pub fn tag_pattern(tags: &Tags) -> Option<&'static str> {

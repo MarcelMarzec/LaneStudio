@@ -5,6 +5,11 @@
 // iD's single path paints them (an opaque line's need no cut, and are left whole). A segment is folded to nothing when iD hides every feature filter rule its line matches (`width` holds
 // the rules iD hides, as bits), when it is drawn only with iD's map alone and that isn't so (2^17 in `width`), or the
 // other way round, and a casing in iD's wireframe.
+//
+// A marker segment (2^21 in its code) carries iD's one-way arrows or sided triangles instead: one every so many CSS
+// pixels along its line (the first half that far from its start, as iD's `svgMarkerSegments`), each drawn by the segment
+// it falls on, turned its way, at iD's size (its markers are sized by their path's 6 px stroke). iD's wireframe hides
+// the arrows.
 
 struct Draw {
     // the tile's corner on the canvas, in CSS pixels
@@ -40,7 +45,18 @@ struct Varyings {
     @location(6) @interpolate(flat) caps: vec2<f32>,
     // the way its joins' bisectors face at its start and end, along and across it; none (0, 0) where it isn't cut
     @location(7) @interpolate(flat) joins: vec4<f32>,
+    // a marker segment's kind (0 for none), its spacing in CSS pixels, and its outline's grey level (-1 none)
+    @location(8) @interpolate(flat) marker: vec3<f32>,
+    // its shape, in marker units (MARKER in map_lines.rs)
+    @location(9) @interpolate(flat) shape: vec4<f32>,
 }
+
+// added to a marker segment's code
+const MARKER: u32 = 2097152u;
+// CSS pixels per unit of a sided marker (markerWidth 1.5 × the 6 px stroke, over its 2 unit view box)
+const SIDED_UNIT: f32 = 4.5;
+// how far a marker reaches from its place, in CSS pixels
+const MARKER_REACH: f32 = 14.0;
 
 // a join angle meaning no join (NO_JOIN in map_lines.rs)
 const NO_JOIN: f32 = 9.0;
@@ -79,6 +95,8 @@ fn vs(
     out.color = vec4(0.0, 0.0, 0.0, 0.0);
     out.caps = vec2(1.0, 1.0);
     out.joins = vec4(0.0, 0.0, 0.0, 0.0);
+    out.marker = vec3(0.0, 0.0, -1.0);
+    out.shape = vec4(0.0, 0.0, 0.0, 0.0);
 
     let coded = u32(code + 0.5);
     let flags = u32(draw.width + 0.5);
@@ -94,6 +112,30 @@ fn vs(
     let shade = u32(draw.shade + 0.5);
     let low = (shade & 1u) != 0u;
     let wire = (shade & 2u) != 0u;
+    if ((coded & MARKER) != 0u) {
+        // (iD's wireframe hides the one-way arrows, not the sided markers)
+        if (wire && (place.y < 2.5 || place.y > 4.5)) {
+            return out;
+        }
+        let ma = on_canvas(ab.xy);
+        let mb = on_canvas(ab.zw);
+        let mspan = distance(ma, mb);
+        let dir = select(vec2(1.0, 0.0), (mb - ma) / mspan, mspan > 0.0);
+        let across = vec2(-dir.y, dir.x);
+        let at_end = corner == 1u || corner >= 4u;
+        let side = select(-1.0, 1.0, corner == 2u || corner == 3u || corner == 5u);
+        let reach = MARKER_REACH + 1.0 / draw.pixel_ratio;
+        let out_along = select(-reach, reach, at_end);
+        out.position = clip(select(ma, mb, at_end) + dir * out_along + across * side * reach);
+        out.along = select(0.0, mspan, at_end) + out_along;
+        out.across = side * reach;
+        out.span = mspan;
+        out.dash = vec3(place.x * draw.scale, 0.0, 0.0);
+        out.color = vec4(line_color.rgb * line_color.a, line_color.a) * draw.color;
+        out.marker = vec3(place.y, widths.x, widths.y);
+        out.shape = dashes;
+        return out;
+    }
     let casing = (coded & 4u) != 0u;
     if (wire && casing) {
         return out;
@@ -143,8 +185,96 @@ fn vs(
     return out;
 }
 
+// signed distance to a box of these half sizes, centred on 0
+fn box_distance(p: vec2<f32>, half: vec2<f32>) -> f32 {
+    let d = abs(p) - half;
+    return length(max(d, vec2(0.0, 0.0))) + min(max(d.x, d.y), 0.0);
+}
+
+// signed distance to a triangle (negative inside)
+fn triangle_distance(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, c: vec2<f32>) -> f32 {
+    let e0 = b - a;
+    let e1 = c - b;
+    let e2 = a - c;
+    let v0 = p - a;
+    let v1 = p - b;
+    let v2 = p - c;
+    let pq0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0.0, 1.0);
+    let pq1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0.0, 1.0);
+    let pq2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0.0, 1.0);
+    let s = sign(e0.x * e2.y - e0.y * e2.x);
+    let d0 = vec2(dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x));
+    let d1 = vec2(dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x));
+    let d2 = vec2(dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x));
+    let d = min(min(d0, d1), d2);
+    return -sqrt(d.x) * sign(d.y);
+}
+
+// a sided marker's triangle: its base across the line at `base`, its tip at `tip` (marker units), centred on 0
+fn sided_triangle(p: vec2<f32>, base: f32, tip: f32) -> f32 {
+    let u = SIDED_UNIT;
+    return triangle_distance(p, vec2(-u, base * u), vec2(u, base * u), vec2(0.0, tip * u));
+}
+
+// signed distance to one marker, in its own terms: along the line from its place, and across (right positive)
+fn marker_distance(p: vec2<f32>, kind: f32, shape: vec4<f32>) -> f32 {
+    if (kind < 2.5 || kind > 4.5) {
+        // iD's one-way arrow (view box 10 by 5 at 1.2 px a unit, its point of reference 4, 2.5): a shaft and a head,
+        // turned back for a way one-way against its direction (kind 5)
+        let r = select(p, vec2(-p.x, p.y), kind > 4.5);
+        var d = min(box_distance(r - vec2(-1.2, 0.0), vec2(3.6, 0.6)),
+            triangle_distance(r, vec2(1.2, -3.0), vec2(7.2, 0.0), vec2(1.2, 3.0)));
+        if (kind > 1.5) {
+            let q = vec2(-p.x, p.y);
+            d = min(d, min(box_distance(q - vec2(-1.2, 0.0), vec2(3.6, 0.6)),
+                triangle_distance(q, vec2(1.2, -3.0), vec2(7.2, 0.0), vec2(1.2, 3.0))));
+        }
+        return d;
+    }
+    if (kind > 3.5) {
+        return length(p - shape.xy * SIDED_UNIT) - shape.z * SIDED_UNIT;
+    }
+    var d = sided_triangle(p, shape.x, shape.y);
+    if (shape.z != shape.w) {
+        d = min(d, sided_triangle(p, shape.z, shape.w));
+    }
+    return d;
+}
+
+// a marker segment's markers at this pixel: each one that falls on the segment, painted with an outline if it has one
+fn markers_at(v: Varyings) -> vec4<f32> {
+    let spacing = v.marker.y;
+    let start = v.dash.x;
+    let at = start + v.along;
+    var d = 1e9;
+    let k = floor(at / spacing - 0.5);
+    for (var i = 0; i < 2; i++) {
+        let n = k + f32(i);
+        let place = (n + 0.5) * spacing - start;
+        if (n >= 0.0 && place >= 0.0 && place < v.span) {
+            d = min(d, marker_distance(vec2(v.along - place, v.across), v.marker.x, v.shape));
+        }
+    }
+    let fill = clamp(0.5 - d * draw.pixel_ratio, 0.0, 1.0);
+    var out = v.color * fill;
+    if (v.marker.z >= 0.0) {
+        // (an outline 0.1 units wide)
+        let line = clamp(0.5 - (abs(d) - 0.05 * SIDED_UNIT) * draw.pixel_ratio, 0.0, 1.0);
+        let grey = v.marker.z / 255.0;
+        out = vec4(vec3(grey), 1.0) * line + out * (1.0 - line);
+    }
+    return out;
+}
+
 @fragment
 fn fs(v: Varyings) -> @location(0) vec4<f32> {
+    if (v.marker.x > 0.0) {
+        let painted = markers_at(v);
+        if (painted.a <= 0.0) {
+            discard;
+        }
+        return painted;
+    }
     // past a join's bisector the next segment paints (each pixel's centre on one side only)
     let here = vec2(v.along, v.across);
     let cut_end = any(v.joins.zw != vec2(0.0, 0.0)) && dot(here - vec2(v.span, 0.0), v.joins.zw) >= 0.0;

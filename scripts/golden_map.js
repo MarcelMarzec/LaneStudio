@@ -27,13 +27,11 @@ const args = parseArgs({
   }
 }).values;
 
-// iD's areas and lines alone: its points, vertices, labels, markers, shadows, touch targets and other data layers
-// hidden (Lane Studio's SVG lane layer is turned off, so iD's own look shows: no thinned roads, every fill)
+// iD's areas, lines and their markers alone: its points, vertices, labels, shadows, touch targets and other data
+// layers hidden (Lane Studio's SVG lane layer is turned off, so iD's own look shows: no thinned roads, every fill)
 const ID_MAP = `
   .main-map .lane-engine-canvas { display: none !important; }
-  .main-map svg.surface .layer-osm path.shadow, .main-map svg.surface .layer-osm .oneway-markers,
-  .main-map svg.surface .layer-osm .sided-markers, .main-map svg.surface .layer-osm g.onewaygroup,
-  .main-map svg.surface .layer-osm g.sidedgroup,
+  .main-map svg.surface .layer-osm path.shadow,
   .main-map svg.surface .layer-osm.points, .main-map svg.surface .layer-osm.vertices,
   .main-map svg.surface .layer-osm.labels, .main-map svg.surface .layer-touch, .main-map svg.surface .lanes-layer,
   .main-map svg.surface .data-layer:not(.osm) { display: none !important; }
@@ -121,6 +119,12 @@ async function main() {
           // (boundaries shown: iD hides them at first, but its map shows a boundary's untagged member ways or not by
           // the order it happened to read them in, where the engine hides them as iD means to)
           window.context.features().enable('boundaries');
+          // (iD measures its one-way and sided markers from where a line comes into view; clipped further out, it
+          // measures them from the start of every line that starts within 4000 px, as the engine does. Much further
+          // and iD hangs)
+          const [w, h] = window.context.map().dimensions();
+          window.context.projection.clipExtent([[-4000, -4000], [w + 4000, h + 4000]]);
+          window.context.map().center(window.context.map().center());
           document.querySelectorAll('.modal .close').forEach(button => button.click());
         });
         await page.waitForTimeout(3000);

@@ -157,8 +157,11 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   (`LaneStudio.engine.mapOnly`), which `npm run golden` compares with iD's own drawing.
 - **iD's lines** (step 7b, `map_lines.rs`, `map_lines.wgsl`): every line iD draws (roads, paths, railways, waterways,
   boundaries, power lines; a multipolygon's members are left to its area) is drawn on the GPU with iD's casing and stroke
-  as its CSS gives them, widths, dashes and caps in pixels, low-zoom widths below iD's low-zoom level. Lines are
-  grouped by `layer` (-10 to 10), casings before strokes and roads in iD's highway order within each group; covered
+  as its CSS gives them, widths, dashes and caps in pixels, low-zoom widths below iD's low-zoom level, and iD's one-way
+  arrows and sided markers (cliffs, walls, embankments, cuttings; `oneway_markers` and `sidedness`, as `osmWay`) as
+  marker segments: the shader puts one every 36 or 30 px along the line, the first half that far from its start (iD
+  measures from where the line comes into view), in iD's marker shapes. Lines are grouped by `layer` (-10 to 10),
+  casings, strokes, then markers, roads in iD's highway order within each group; covered
   groups (`layer` < 0) are drawn before the areas, the rest after the lanes and paint, before the labels. Roads the
   lane layer draws get iD's thin `lanes-drawn` look, and iD's own look with iD's map alone. A translucent line's
   segments are cut at the bisector of each join, so its joins aren't painted twice (iD strokes a line as one path).

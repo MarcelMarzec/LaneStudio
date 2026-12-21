@@ -11,7 +11,7 @@ import {
     type PickData, type TileArea
 } from './gpu';
 import type { PatternAtlas } from './patterns';
-import { AREA_WORDS, LINE_GROUPS, LINE_WORDS } from './protocol';
+import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS } from './protocol';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
 
@@ -333,7 +333,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                 // iD's lines under its areas (layers below 0, iD's `covered`), then iD's areas under everything else, as
                 // iD draws them (the lane layer's zooms only, where iD has its data): in partial fill each area's band
                 // is cut to it by the stencil, which its own pieces mark and unmark
-                drawMapLines(0, LINE_GROUPS / 2 - 1);
+                drawMapLines(0, LINE_COVERED_GROUPS);
                 if (tier !== null) {
                     const drawAreas = (shade: number) => {
                         for (const place of placed) {
@@ -393,7 +393,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                     }
                 }
                 // iD's lines over the lanes (layers 0 to 10), as Lane Studio draws them over its lanes
-                drawMapLines(LINE_GROUPS / 2 - 1, LINE_GROUPS);
+                drawMapLines(LINE_COVERED_GROUPS, LINE_GROUPS);
                 // the labels over everything, placed so none overlap
                 if (tier !== null && !style.mapOnly) {
                     const labelled: TileLabels[] = [];
