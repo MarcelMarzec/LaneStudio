@@ -11,6 +11,7 @@ import { uiCombobox } from '../../ui/combobox';
 import { utilGetSetValue, utilNoAuto } from '../../util';
 import { parseTurn, splitLaneValue, type LaneDirection } from '../model';
 import { turnArrowSymbol } from '../svg/defs';
+import { proposedValues } from '../core/proposed';
 import { fieldInfoPageName, fieldInfoUrl, type InfoTopic } from './field_info';
 
 type Selection = d3.Selection<any>;
@@ -214,6 +215,11 @@ export interface LaneFieldOptions extends FieldChrome {
     value: string | undefined;
     suggestions: { value: string; title?: string }[];
     /**
+     * the key it writes: its proposed values (core/proposed.ts) are offered after the suggestions, marked Proposed with
+     * their proposal's status (a lane key's are its base key's, as `turn` for `turn:lanes:forward`)
+     */
+    key?: string;
+    /**
      * only the suggestions can be picked, from a list that can't be typed in (as iD's fields with a fixed set of
      * values); the input shows each one's title, and an empty value is offered as `emptyTitle`
      */
@@ -256,12 +262,24 @@ export function laneField(context: iD.Context, parent: Selection, options: LaneF
     return field;
 }
 
+/** A key's proposed values not already among a field's suggestions, each titled `value · Proposed (status)` */
+export function proposedChoices(key: string | undefined, suggestions: { value: string }[]): { value: string; title: string }[] {
+    if (!key) return [];
+    const base = key.replace(/:(forward|backward|both_ways)$/, '').replace(/:lanes(:start|:end)?$/, '');
+    const keys = [...new Set([key, base])];
+    const label = (status: string) => t('_lanes.proposed.label', { status, default: `Proposed (${status})` });
+    return keys.flatMap(k => proposedValues(k))
+        .filter((p, i, all) => !suggestions.some(s => s.value === p.value) && all.findIndex(o => o.value === p.value) === i)
+        .map(p => ({ value: p.value, title: `${p.value} · ${label(p.proposed?.status ?? '')}` }));
+}
+
 /** The input of a lane field, with its combobox, in a wrap of iD's (a field's, or a row of a two-sided field's) */
 export function laneInput(context: iD.Context, wrap: Selection, options: Omit<LaneFieldOptions, 'label'>) {
     // in a strict field the input shows a choice's title, and the value written is the choice's
+    const offered = [...options.suggestions, ...proposedChoices(options.key, options.suggestions)];
     const choices = options.strict
-        ? [{ value: '', title: options.emptyTitle ?? '' }, ...options.suggestions].filter(c => c.value || c.title)
-        : options.suggestions;
+        ? [{ value: '', title: options.emptyTitle ?? '' }, ...offered].filter(c => c.value || c.title)
+        : offered;
     const shown = (value: string | undefined) =>
         options.strict && value ? choices.find(c => c.value === value)?.title ?? value : value ?? '';
     const valueOf = (text: string) => {

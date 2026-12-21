@@ -18,6 +18,7 @@ import { laneRoadHighways } from '../core/roads';
 import { futureFeature, serviceValues } from '../core/lifecycle';
 import { parseWidth, placementProblems } from '../geometry/layout';
 import { laneKindFromValues, setLaneKind, upgradeOldBusway } from '../model/kinds';
+import { proposalOf } from '../core/proposed';
 import {
     parseLanes, parseLaneTagKey, splitLaneValue, turnValues, laneOneway, laneRefsInWayOrder, parseTurn, serialiseLanes, fixConnectivitySyntax,
     type LaneDirection, type LaneModel
@@ -290,7 +291,8 @@ export const validationLaneTags: CreateValidator = () => {
         const turnSlots = Object.entries(tags)
             .filter(([key]) => parseLaneTagKey(key)?.base === 'turn' && !parseLaneTagKey(key)?.conditional)
             .flatMap(([, value]) => splitLaneValue(value).flatMap(slot => slot.split(';').map(v => v.trim())).filter(Boolean));
-        const unknown = [...new Set(turnSlots.filter(v => !knownTurns.has(v)))];
+        // (a value a proposal puts forward is known too: it is offered marked Proposed)
+        const unknown = [...new Set(turnSlots.filter(v => !knownTurns.has(v) && !proposalOf('turn', v)))];
         for (const value of unknown) {
             const replacement = turnSynonyms[value];
             issues.push(issue(entity, 'unknown_turn', { value, replacement: replacement ?? '' },

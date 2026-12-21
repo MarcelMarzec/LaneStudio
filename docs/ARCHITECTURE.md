@@ -75,7 +75,8 @@ and view are the same, layouts cached per way version (`cachedLayout`), and attr
   (`fieldInfoPages`); a test checks each has both.
 - **Proposed tags**: `offerProposedTags` (`core/proposed.ts`, from boot) wraps iD's taginfo service so the tag editor's
   key and value suggestions end with the proposed ones in `core/proposed_tags.ts` (written by the Tag coverage script),
-  each drawn as `value · Proposed (status)` with its proposal in the tooltip; taginfo unreachable, they come alone.
+  each drawn as `value · Proposed (status)` with its proposal in the tooltip; taginfo unreachable, they come alone. Lane Studio's own fields add them through `proposedChoices` (`ui/lane_fields.ts`, given the field's `key`), and
+  `validations/lane_tags.ts` accepts a proposed turn value (`proposalOf`).
 
 ## Tools
 

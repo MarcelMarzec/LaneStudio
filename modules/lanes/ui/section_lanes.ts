@@ -393,6 +393,7 @@ export function uiSectionLanes(context: iD.Context) {
             label,
             value: shared(key),
             suggestions: laneSuggestions(context, road, key),
+            key,
             disabled: readonly(key),
             disabledReason: t('_lanes.inspector.readonly', { key }),
             onChange: value => perform(wayID, m => setLaneValue(m, refs, key, value), 'value')

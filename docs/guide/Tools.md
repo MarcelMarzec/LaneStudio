@@ -25,7 +25,8 @@ The Map key pane (`G`) shows every colour, line, symbol and surface on the map b
 
 The Tags list's key and value suggestions end with the keys and values proposals put forward for things on or beside
 the street, after the documented ones, each marked **Proposed** with its proposal's status (draft, proposed, voting,
-inactive); the tooltip names the proposal and links to it. They are only suggestions: no preset adds a proposed tag.
+inactive); the tooltip names the proposal and links to it. They are only suggestions: no preset adds a proposed tag. Lane Studio's own lane and roadside drop-downs end with the
+same proposed values, and the Lane tags check doesn't call a proposed `turn:lanes` value unknown.
 The list is [Proposed tags](../tags/Tags-Proposed.md) (rendered and could be), rebuilt with Tag coverage.
 
 ## Why (the new engine, on the rework branch)

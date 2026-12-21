@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { offerProposedTags, proposalOf, proposedKeys, proposedValues, withProposed } from '../../../../modules/lanes/core/proposed';
 import { proposedTags } from '../../../../modules/lanes/core/proposed_tags';
+import { proposedChoices } from '../../../../modules/lanes/ui/lane_fields';
 
 // eslint-disable-next-line no-unused-vars -- a parameter name in a function type
 type Done = (...args: [unknown, { value: string }[]?]) => void;
@@ -39,5 +40,15 @@ describe('proposed tags in the tools', () => {
         expect(got.map(d => d.value)).toContain(value);
         taginfo.keys({ query: 'high' }, (_e, d) => { got = d ?? []; });
         expect(got[0].value).toBe('highway');
+    });
+
+    it('offers a field\'s proposed values after its own, each once and marked', () => {
+        const own = [{ value: 'disabled' }];
+        const choices = proposedChoices('access_aisle', own);
+        expect(choices.map(c => c.value)).toEqual(['accessible_van', 'motorcar', 'van']);
+        expect(choices[0].title).toMatch(/^accessible_van · .*draft/);
+        // a lane key's are its base key's
+        expect(proposedChoices('access_aisle:lanes:forward', own)).toEqual(choices);
+        expect(proposedChoices(undefined, own)).toEqual([]);
     });
 });

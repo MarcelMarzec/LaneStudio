@@ -266,11 +266,11 @@ export function openRoadsideMenu(context: iD.Context, options: RoadsideMenuOptio
         const info = featureInfo[item];
         const strict = (id: string, key: string, values: { value: string; title: string }[], redraw = false) => laneField(context, body, {
             id: `add-${id}`, label: t(`_lanes.add_menu.fields.${id}`), info, value: draft[key] ?? '', present: false, strict: true,
-            suggestions: values, onChange: value => set(key, value, redraw)
+            suggestions: values, key, onChange: value => set(key, value, redraw)
         });
         const combo = (id: string, key: string, values: { value: string; title?: string }[], placeholder?: string) => laneField(context, body, {
             id: `add-${id}`, label: t(`_lanes.add_menu.fields.${id}`), info, value: draft[key] ?? '', present: false,
-            suggestions: values, placeholder, onChange: value => set(key, value)
+            suggestions: values, key, placeholder, onChange: value => set(key, value)
         });
         const widths = (values: string[]) => values.map(value => ({ value, title: `${value} m` }));
         switch (item) {
