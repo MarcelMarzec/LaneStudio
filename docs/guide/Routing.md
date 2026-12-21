@@ -103,5 +103,5 @@ With the new engine on (`#engine=lanes`), a junction's lanes lead only into turn
   the map). **+ Add stop** adds up to ten stops between A and B, each moved, put earlier or later (↑ ↓) or taken
   away (×); **Best order** puts them in the quickest order, A first and B last. **Avoid** keeps off tolls
   ([`toll`](https://wiki.openstreetmap.org/wiki/Key:toll), `toll:hgv`…), ferries or motorways. The route is drawn
-  over the map; the panel lists each junction's step with its lanes (the ones to use filled) and the turns it
+  over the map lane by lane, bending across where it changes lane; the panel lists each junction's step with its lanes (the ones to use filled) and the turns it
   couldn't take, each with its tag or relation.

@@ -210,13 +210,18 @@ export interface RouteStep {
     refused: { way: number; why: string }[];
 }
 
-/** A route as the engine's router finds it (`route`, plan phase 6): `path` its points, `lanes` the lanes driven */
+/**
+ * A route as the engine's router finds it (`route`, plan phase 6): `path` its points, `lanes` the lanes driven and
+ * `lanePath` the route drawn along them, easing across in an S-bend at each lane change (both null where the lane
+ * graph doesn't lead the whole way)
+ */
 export interface EngineRoute {
     metres: number;
     seconds: number;
     ways: number[];
     path: [number, number][];
     lanes: { way: number; ref: string; link: string | null }[] | null;
+    lanePath: [number, number][] | null;
     steps: RouteStep[];
 }
 

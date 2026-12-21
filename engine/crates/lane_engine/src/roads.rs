@@ -145,6 +145,63 @@ impl Roads {
         self.shapes.get(&id)
     }
 
+    /// A lane's middle line over its way's nodes `span` (indexes into `way_nodes`, the way's own order), as the lane
+    /// layer lays it, in longitude and latitude, in the direction its traffic drives (a backward lane against the
+    /// way); empty where the lane isn't drawn there
+    pub fn lane_line(
+        &self,
+        way: Id,
+        way_nodes: &[Id],
+        span: (usize, usize),
+        lane: crate::tags::lanes::LaneRef,
+    ) -> Vec<(f64, f64)> {
+        let mut pieces: Vec<(usize, Vec<(f64, f64)>)> = vec![];
+        for &id in self.network.roads_of(way) {
+            let (Some(road), Some(shape)) = (self.network.road(id), self.shapes.get(&id)) else {
+                continue;
+            };
+            for (section, lines) in shape.sections.iter().zip(&shape.lanes) {
+                if section.way != way {
+                    continue;
+                }
+                // where the section lies along its way
+                let first = road.nodes[section.from];
+                let last = road.nodes[section.to];
+                let (Some(a), Some(b)) = (
+                    way_nodes.iter().position(|&n| n == first),
+                    way_nodes.iter().position(|&n| n == last),
+                ) else {
+                    continue;
+                };
+                let (a, b) = (a.min(b), a.max(b));
+                if a < span.0 || b > span.1 {
+                    continue;
+                }
+                let Some(k) = section.layout.refs.iter().position(|r| *r == lane) else {
+                    continue;
+                };
+                // its edges in the way's order, then the lane's middle between them
+                let edge = |e: usize| -> Vec<Point> {
+                    let i = if section.reversed { lines.edges.len() - 1 - e } else { e };
+                    let mut line = lines.edges.get(i).cloned().unwrap_or_default();
+                    if section.reversed {
+                        line.reverse();
+                    }
+                    line
+                };
+                let middle = middle_line(&edge(k), &edge(k + 1));
+                pieces.push((a, middle.iter().map(|p| shape.lon_lat(*p)).collect()));
+            }
+        }
+        pieces.sort_by_key(|(a, _)| *a);
+        let mut line: Vec<(f64, f64)> = pieces.into_iter().flat_map(|(_, p)| p).collect();
+        line.dedup();
+        if lane.direction == crate::tags::lanes::Direction::Backward {
+            line.reverse();
+        }
+        line
+    }
+
     pub fn count(&self) -> usize {
         self.shapes.len()
     }
@@ -664,6 +721,40 @@ fn shape(
         labels: lane_labels,
         shield,
     })
+}
+
+/// The line half way between two lines that run side by side (each taken at the same share of its length)
+pub fn middle_line(a: &[Point], b: &[Point]) -> Vec<Point> {
+    let n = a.len().max(b.len());
+    if n < 2 || a.len() < 2 || b.len() < 2 {
+        return vec![];
+    }
+    let at = |line: &[Point], f: f64| -> Point {
+        let lengths: Vec<f64> = line
+            .windows(2)
+            .map(|w| ((w[1][0] - w[0][0]).powi(2) + (w[1][1] - w[0][1]).powi(2)).sqrt())
+            .collect();
+        let total: f64 = lengths.iter().sum();
+        let mut d = f * total;
+        for (i, l) in lengths.iter().enumerate() {
+            if d <= *l || i == lengths.len() - 1 {
+                let t = if *l > 0.0 { (d / l).clamp(0.0, 1.0) } else { 0.0 };
+                return [
+                    line[i][0] + (line[i + 1][0] - line[i][0]) * t,
+                    line[i][1] + (line[i + 1][1] - line[i][1]) * t,
+                ];
+            }
+            d -= l;
+        }
+        line[line.len() - 1]
+    };
+    (0..n)
+        .map(|i| {
+            let f = i as f64 / (n - 1) as f64;
+            let (p, q) = (at(a, f), at(b, f));
+            [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0]
+        })
+        .collect()
 }
 
 #[cfg(test)]

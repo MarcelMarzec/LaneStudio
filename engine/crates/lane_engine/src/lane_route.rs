@@ -244,6 +244,88 @@ pub fn lanes_along(
     })
 }
 
+/// How much of a piece of road a lane change takes, as shares of its length: the route keeps to its lane before, eases
+/// across over the middle and keeps to the new lane after
+const CHANGE_FROM: f64 = 0.35;
+const CHANGE_TO: f64 = 0.65;
+
+/// The point a share `f` of the way along a line (longitude and latitude, short enough to measure flat)
+fn point_at(line: &[(f64, f64)], f: f64) -> (f64, f64) {
+    let lengths: Vec<f64> = line
+        .windows(2)
+        .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+        .collect();
+    let total: f64 = lengths.iter().sum();
+    let mut d = f.clamp(0.0, 1.0) * total;
+    for (i, l) in lengths.iter().enumerate() {
+        if d <= *l || i + 1 == lengths.len() {
+            let t = if *l > 0.0 { (d / l).clamp(0.0, 1.0) } else { 0.0 };
+            return (
+                line[i].0 + (line[i + 1].0 - line[i].0) * t,
+                line[i].1 + (line[i + 1].1 - line[i].1) * t,
+            );
+        }
+        d -= l;
+    }
+    line[line.len() - 1]
+}
+
+/// The part of a line between two shares of its length
+fn part(line: &[(f64, f64)], from: f64, to: f64) -> Vec<(f64, f64)> {
+    let lengths: Vec<f64> = line
+        .windows(2)
+        .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+        .collect();
+    let total: f64 = lengths.iter().sum::<f64>().max(1e-12);
+    let mut out = vec![point_at(line, from)];
+    let mut walked = 0.0;
+    for (i, l) in lengths.iter().enumerate() {
+        walked += l;
+        let f = walked / total;
+        if f > from && f < to {
+            out.push(line[i + 1]);
+        }
+    }
+    out.push(point_at(line, to));
+    out
+}
+
+/// A route drawn lane by lane (the Route tool's line): each lane's middle in turn, as the lane layer lays it, easing
+/// across in an S-bend over the middle of a piece where the route changes lane, and on across each junction from one
+/// lane's end to the next one's start; in longitude and latitude
+pub fn drawn(store: &Store, roads: &crate::roads::Roads, lg: &LaneGraph, lr: &LaneRoute) -> Vec<(f64, f64)> {
+    let mut pieces: Vec<Vec<(f64, f64)>> = vec![];
+    for (i, &l) in lr.lanes.iter().enumerate() {
+        let id = lg.lanes[l];
+        let Some(way) = store.way(id.way) else { continue };
+        let line = roads.lane_line(id.way, &way.nodes, lg.spans[l], id.lane);
+        if line.len() < 2 {
+            continue;
+        }
+        let changed = i > 0 && lr.links[i - 1] == Kind::Change;
+        match pieces.last_mut() {
+            Some(before) if changed && before.len() >= 2 => {
+                // (smoothstep across, the two lanes taken at the same share of the piece)
+                let mut bend = part(before, 0.0, CHANGE_FROM);
+                let steps = 12;
+                for s in 1..steps {
+                    let f = CHANGE_FROM + (CHANGE_TO - CHANGE_FROM) * s as f64 / steps as f64;
+                    let u = (s as f64 / steps as f64).clamp(0.0, 1.0);
+                    let w = u * u * (3.0 - 2.0 * u);
+                    let (p, q) = (point_at(before, f), point_at(&line, f));
+                    bend.push((p.0 + (q.0 - p.0) * w, p.1 + (q.1 - p.1) * w));
+                }
+                bend.extend(part(&line, CHANGE_TO, 1.0));
+                *before = bend;
+            }
+            _ => pieces.push(line),
+        }
+    }
+    let mut out: Vec<(f64, f64)> = pieces.into_iter().flatten().collect();
+    out.dedup();
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -377,6 +459,54 @@ mod tests {
         approach.push(("bus:lanes", "designated|"));
         approach.push(("motor_vehicle:lanes", "no|"));
         assert_eq!(drive(crossroads(TWO, &approach), None, 11, 3), None);
+    }
+
+    #[test]
+    fn a_route_is_drawn_lane_by_lane_with_an_s_bend_at_a_change() {
+        // from the right lane of way 9 into its left lane, then left at the junction
+        let mut s = crossroads(TWO, TURNS);
+        let mut roads = Roads::new();
+        let dirty = s.take_dirty();
+        roads.update(&s, &dirty);
+        let regions = Regions::solve(&s);
+        let junctions = solve(&s, &regions, &Weights::default());
+        let lanes = build(&s, &roads, &regions, &junctions);
+        let road = Graph::build(&s, Mode::CAR);
+        let at = s.node(3).map(|n| (n.lon, n.lat)).unwrap();
+        let route = road
+            .search(&Search {
+                starts: vec![(road.arc(9, 6, 2).unwrap(), 0.0)],
+                goals: vec![(road.arc(11, 1, 3).unwrap(), 0.0)],
+                goal_at: at,
+                within: None,
+                restrictions: true,
+            })
+            .unwrap();
+        let first = lanes
+            .lanes
+            .iter()
+            .position(|l| l.way == 9 && l.lane.direction == Direction::Forward && l.lane.index == 1);
+        let r = lanes_along(&s, &lanes, &regions, &road, &route, first).unwrap();
+        let line = drawn(&s, &roads, &lanes, &r);
+        assert!(line.len() > 10);
+        // way 9's two lanes: the line starts on the right one and leaves way 9 on the left one
+        let way = s.way(9).unwrap().nodes.clone();
+        let span = lanes.spans[first.unwrap()];
+        let lane = |k| {
+            roads.lane_line(
+                9,
+                &way,
+                span,
+                crate::tags::lanes::LaneRef {
+                    direction: Direction::Forward,
+                    index: k,
+                },
+            )
+        };
+        let (left, right) = (lane(0), lane(1));
+        let near = |p: (f64, f64), q: (f64, f64)| (p.0 - q.0).hypot(p.1 - q.1) < 1e-7;
+        assert!(near(line[0], right[0]), "{:?} {:?}", line[0], right[0]);
+        assert!(line.iter().any(|p| near(*p, *left.last().unwrap())));
     }
 
     #[test]

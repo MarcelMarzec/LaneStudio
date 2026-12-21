@@ -570,7 +570,8 @@ impl Engine {
     /// nearest road it may use, leaving at `departure` (`YYYY-MM-DDTHH:MM`, step 6d; empty: the map's time): as JSON `{ metres, seconds, ways, path, lanes, steps }` (`path` the route's
     /// points as longitude and latitude, from the first arc's start; `lanes` the lanes driven, each `{ way, ref, link }`
     /// with the link taken into it, step 6b, or `null` where the lane graph doesn't lead all the way; `steps` the guidance at
-    /// each junction, step 6e: `{ node, at, metres, seconds, turn, fromWay, way, road, destination, lanes, refused }`,
+    /// each junction, step 6e: `{ node, at, metres, seconds, turn, fromWay, way, road, destination, lanes, refused }`;
+    /// `lanePath` the route drawn lane by lane, S-bends at lane changes, or `null` with `lanes`
     /// lanes `{ index, arrows, destination, leadsOn, use }` and refused `{ way, why }`), or `null`. `avoid` lists what
     /// to keep off: `toll`, `ferry`, `motorway` (comma apart; empty for nothing)
     #[wasm_bindgen(js_name = route)]
@@ -659,6 +660,15 @@ impl Engine {
                     .collect(),
             )
         });
+        // the route drawn lane by lane, with an S-bend at each lane change
+        let lane_path = lane_route.as_ref().map(|lr| {
+            Json::Arr(
+                lane_engine::lane_route::drawn(&self.store, &self.roads, lane_graph, lr)
+                    .into_iter()
+                    .map(|(x, y)| Json::Arr(vec![Json::Num(x), Json::Num(y)]))
+                    .collect(),
+            )
+        });
         // guidance at each junction (step 6e)
         let with_lanes = Some((lane_graph, regions, lane_route.as_ref()));
         let steps = lane_engine::guidance::steps(&self.store, &g, &r, with_lanes)
@@ -671,6 +681,7 @@ impl Engine {
             ("ways", Some(Json::Arr(ways))),
             ("path", Some(Json::Arr(path))),
             ("lanes", Some(lanes.unwrap_or(Json::Null))),
+            ("lanePath", Some(lane_path.unwrap_or(Json::Null))),
             ("steps", Some(Json::Arr(steps))),
         ])
         .to_string()

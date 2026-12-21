@@ -77,6 +77,7 @@ export function joinLegs(legs: EngineRoute[]): EngineRoute {
         ways: legs.flatMap(leg => leg.ways),
         path: legs.flatMap(leg => leg.path),
         lanes: legs.every(leg => leg.lanes) ? legs.flatMap(leg => leg.lanes!) : null,
+        lanePath: legs.every(leg => leg.lanePath) ? legs.flatMap(leg => leg.lanePath!) : null,
         // (a step's distance and time are from the start: each leg's from the legs before it)
         steps: legs.flatMap((leg, i) => {
             const before = legs.slice(0, i);
@@ -252,7 +253,9 @@ export function routeAB(context: iD.Context) {
             return e;
         };
         if (route?.path.length) {
-            const d = route.path.map((p, i) => `${i ? 'L' : 'M'}${project(p).join(',')}`).join('');
+            // lane by lane where the lane graph leads the whole way (an S-bend at each lane change), else along the roads
+            const line = route.lanePath?.length ? route.lanePath : route.path;
+            const d = line.map((p, i) => `${i ? 'L' : 'M'}${project(p).join(',')}`).join('');
             el('path', 'route-ab-casing', { d });
             el('path', 'route-ab-line', { d });
             for (const step of route.steps) {

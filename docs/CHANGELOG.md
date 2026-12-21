@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r3
+##### 2026-Dec-21
+
+#### Routing tool
+* Route from A to B is drawn along the lanes it uses, bending across where it changes lane (City Road at Old Street), instead of along the middle of the road
+
 # 26.12.21r2
 ##### 2026-Dec-21
 

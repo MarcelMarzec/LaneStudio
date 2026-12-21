@@ -223,7 +223,9 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   destination, each gets its cost of carrying on: along and through connectors free, a lane that ends a second, and a
   lane change (only where the graph links neighbours, so never across a solid line) a couple of seconds plus more the
   shorter the room before the next junction, and none in its last 10 m. The cheapest lanes at each piece are the
-  lanes to use (`LaneRoute::to_use`); `route` hands the page the lanes driven.
+  lanes to use (`LaneRoute::to_use`); `route` hands the page the lanes driven. `lane_route::drawn` turns them into the
+  line the page draws: each lane's middle line on its piece of road (`Roads::lane_line`), easing across in an S-bend
+  over the middle of a piece where the route changes lane.
 - **Guidance** (step 6e, `guidance.rs`): a step at each junction where the route turns, changes road, or not every
   lane leads on (a junction region of several nodes is one step): the turn named by its angle, the road turned onto,
   where it leads (a `type=destination_sign` relation, else the exit's `destination`, else the lanes'

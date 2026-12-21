@@ -14,7 +14,7 @@ describe('Route from A to B with stops', () => {
     });
     it('joins the legs, each arrival but the last a stop', () => {
         const leg = (metres: number, ways: number[]): EngineRoute => ({
-            metres, seconds: metres / 10, ways, path: [[0, 0], [1, 1]], lanes: null,
+            metres, seconds: metres / 10, ways, path: [[0, 0], [1, 1]], lanes: null, lanePath: null,
             steps: [{ turn: 'arrive', metres, seconds: metres / 10 } as EngineRoute['steps'][number]]
         });
         const joined = joinLegs([leg(100, [1]), leg(50, [2, 3])]);
