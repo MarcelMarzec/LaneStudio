@@ -9,6 +9,7 @@ import {
     tileBytes, writeDraw, zoomOf, type LineRenderer, type LineStyle, type PickData, type TileArea
 } from './gpu';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
+import { engineLabelWords } from './words';
 
 // WebGPU's flags, as the spec numbers them (TypeScript's DOM types have its interfaces but not GPUBufferUsage,
 // GPUShaderStage and GPUTextureUsage)
@@ -222,7 +223,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 tile: tileArea(tile),
                 lines: upload(tile.segments, 4),
                 tiers: (tile.tiers ?? []).map(tier => ({
-                    fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: upload(tier.lines, PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: tier.labelText ?? []
+                    fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: upload(tier.lines, PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
                 pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
@@ -231,6 +232,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
 
         draw(view, style) {
             frame++;
+            textLayer.fading = false;
             const placed = placeTiles(tiles.values(), view, style.width);
             const zoom = zoomOf(view.k);
             const tier = tierAt(zoom);
@@ -260,9 +262,9 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 const labelled: TileLabels[] = [];
                 for (const place of placed) {
                     const t = place.entry.tiers[tier];
-                    if (t?.labels.length) labelled.push({ origin: place.origin, labels: t.labels, text: t.text });
+                    if (t?.labels.length) labelled.push({ origin: place.origin, labels: t.labels, text: t.text, key: place.entry.tile.key });
                 }
-                if (labelled.length) labelVertices = textLayer.frame(labelled, view, zoom);
+                labelVertices = textLayer.frame(labelled, view, zoom);
             }
             if (labelVertices.length) {
                 if (textLayer.atlas.dirty) {
@@ -319,7 +321,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             const near = Math.max(view.width, view.height);
             tiles.trim(new Set(placeTiles(tiles.values(), view, near).map(p => p.entry.tile.key)));
             recount();
-            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near) };
+            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading };
         },
 
         pick(view, x, y) {

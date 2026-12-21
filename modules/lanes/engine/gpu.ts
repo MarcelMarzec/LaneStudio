@@ -35,6 +35,8 @@ export interface Drawn {
     segments: number;
     triangles: number;
     wanted: number[];
+    /** whether a label is still fading: another frame is wanted soon */
+    fading?: boolean;
 }
 
 export interface LineRenderer {

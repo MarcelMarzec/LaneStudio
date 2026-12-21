@@ -150,8 +150,11 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   zoom 16, and only tiles in view are drawn.
 - **Labels** (step 4b, `labels.rs`, `text.ts`, `text.wgsl`): each tile's mesh carries its labels (a lane's
   destinations from zoom 19, a road's number as a shield in the profile's `[shield]` colours from 16) as points with
-  an angle, a priority and their words. Each frame `text.ts` places them on screen by priority so none overlap (the
-  same number shown again only 300 px away), keeps them upright, and makes triangles for a box and each glyph.
+  an angle, a priority and their words; a word to translate is written `{_lanes.labels.<key>}` (or `{…|<limit>}`)
+  and put in the reader's language when the tile arrives (`words.ts`). Each frame `text.ts` places them on screen by
+  priority so none overlap (the same number shown again only 300 px away), keeps them upright, fades a label in when
+  it is placed and out when it is left out (`FADE_MS`; the canvas draws again while one fades), and makes triangles
+  for a box and each glyph.
   Glyphs are signed-distance fields made on the main thread with a 2D canvas the first time a character is needed,
   from the system's sans-serif font (none is downloaded), packed into one 1024² atlas.
 - **Picking** (`gpu.ts`): `LaneStudio.engine.pick(x, y)` finds the lane under a point from the finest tier's

@@ -688,10 +688,16 @@ fn shape(
                 .refs()
                 .iter()
                 .map(|r| {
+                    let same_way = section.layout.model.lanes[r.direction.index()].len();
+                    let middle = (r.index == same_way.saturating_sub(1) / 2).then_some(match r.direction {
+                        crate::tags::lanes::Direction::Backward => "backward",
+                        _ => "forward",
+                    });
                     labels::lane_label(
                         &section.layout.model.lanes[r.direction.index()][r.index],
                         &tags,
                         one_way,
+                        middle,
                     )
                 })
                 .collect()

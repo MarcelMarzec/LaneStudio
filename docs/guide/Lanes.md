@@ -136,7 +136,11 @@ advised speed, [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:
 On the rework branch the new engine draws a lane's destinations (`destination:ref:lanes`, `destination:lanes`, in
 `destination:colour:lanes`) from zoom 19, along the lane behind its arrows, and each road's `ref` as a shield from zoom
 16 in Great Britain's sign colours (motorway white on blue, primary A road, `highway=trunk`, yellow on green, other A
-and B roads black on white). Labels never overlap: the more important is kept. The rest of today's label (speed limits, restrictions, symbols) comes later.
+and B roads black on white). A lane's label also carries what today's does: the sign's arrow and symbol, its
+`maxspeed:lanes`, lorry bans and crawler lanes (`hgv:lanes`), height, width and weight limits, tolls and payment, and
+on each direction's middle lane the road's lorry and advised limits and lorry overtaking ban. Labels never overlap:
+the more important is kept, and one left out fades away rather than vanishing. Lane conditions at times are not on
+the engine's labels yet.
 
 ## Lines between lanes (Highway Code)
 

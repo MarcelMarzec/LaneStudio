@@ -10,6 +10,7 @@ import {
     tileBytes, writeDraw, zoomOf, type LineRenderer, type PickData, type TileArea
 } from './gpu';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
+import { engineLabelWords } from './words';
 
 interface GlBuffer {
     buffer: WebGLBuffer;
@@ -198,7 +199,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                 tile: tileArea(tile),
                 lines: segmentBuffer(tile.segments),
                 tiers: (tile.tiers ?? []).map(tier => ({
-                    fills: fillBuffer(tier.fills), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: paintBuffer(tier.lines), labels: tier.labels ?? new Float32Array(), text: tier.labelText ?? []
+                    fills: fillBuffer(tier.fills), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: paintBuffer(tier.lines), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
                 pick: finest ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
@@ -207,6 +208,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
 
         draw(view, style) {
             frame++;
+            textLayer.fading = false;
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT);
@@ -251,9 +253,9 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                     const labelled: TileLabels[] = [];
                     for (const place of placed) {
                         const t = place.entry.tiers[tier];
-                        if (t?.labels.length) labelled.push({ origin: place.origin, labels: t.labels, text: t.text });
+                        if (t?.labels.length) labelled.push({ origin: place.origin, labels: t.labels, text: t.text, key: place.entry.tile.key });
                     }
-                    const vertices = labelled.length ? textLayer.frame(labelled, view, zoom) : new Float32Array();
+                    const vertices = textLayer.frame(labelled, view, zoom);
                     if (vertices.length) {
                         uploadAtlas();
                         gl.activeTexture(gl.TEXTURE0);
@@ -271,7 +273,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             const near = Math.max(view.width, view.height);
             tiles.trim(new Set(placeTiles(tiles.values(), view, near).map(p => p.entry.tile.key)));
             recount();
-            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near) };
+            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading };
         },
 
         pick(view, x, y) {

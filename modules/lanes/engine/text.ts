@@ -223,6 +223,8 @@ export interface TileLabels {
     origin: [number, number];
     labels: Float32Array;
     text: string[];
+    /** the tile's key, so a label can be followed from frame to frame as it fades */
+    key?: number;
 }
 
 /** A label placed on screen: its middle and angle (radians, clockwise on screen, kept upright), size and look */
@@ -236,7 +238,16 @@ export interface PlacedLabel {
     text: string;
     colour: number;
     background: number;
+    /** who it is from frame to frame (its tile, its place in it, its words), and where it is in its tile */
+    id?: string;
+    tile?: number;
+    at?: [number, number];
+    /** 0 to 1 as it fades in or out */
+    opacity?: number;
 }
+
+/** How long a label takes to fade in or out, in milliseconds (plan: labels left out fade rather than pop) */
+export const FADE_MS = 160;
 
 /** the width of a label's words at a text size, from the atlas's advances */
 export function textWidth(atlas: GlyphAtlas, text: string, size: number): number {
@@ -268,6 +279,9 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
             const across = width(words, kind.size) + 2 * kind.padX;
             const round = kind.min !== undefined ? Math.max(kind.min, across) : 0;
             wanted.push({
+                id: `${tile.key ?? ''}:${labels[o]}:${labels[o + 1]}:${labels[o + 3]}:${words}`,
+                tile: tile.key,
+                at: [labels[o], labels[o + 1]],
                 x: tile.origin[0] + labels[o] * view.k,
                 y: tile.origin[1] - labels[o + 1] * view.k,
                 angle,
@@ -311,7 +325,7 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
         if (label.kind === 1) shown.set(label.text, [...(same ?? []), [label.x, label.y]]);
         placed.push({
             x: label.x, y: label.y, angle: label.angle, width: label.width, height: label.height, kind: label.kind, text: label.text,
-            colour: label.colour, background: label.background
+            colour: label.colour, background: label.background, id: label.id, tile: label.tile, at: label.at
         });
     }
     return placed;
@@ -321,8 +335,11 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
 export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32Array {
     const out: number[] = [];
     const bits = new Float32Array(1);
+    // a colour's four bytes as one float, its alpha scaled by the label's opacity while it fades
+    let opacity = 1;
     const asFloat = (colour: number) => {
-        new Uint32Array(bits.buffer)[0] = colour;
+        const alpha = opacity < 1 ? Math.round((colour >>> 24) * opacity) : colour >>> 24;
+        new Uint32Array(bits.buffer)[0] = ((colour & 0xffffff) | (alpha << 24)) >>> 0;
         return bits[0];
     };
     const none = 0;
@@ -336,6 +353,7 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
         for (const p of [a, b, c]) out.push(p[0], p[1], su, sv, fill, none);
     };
     for (const label of placed) {
+        opacity = label.opacity ?? 1;
         const kind = KINDS[label.kind] ?? KINDS[0];
         const cos = Math.cos(label.angle), sin = Math.sin(label.angle);
         // a point in the label's own frame (x along it, y down, from its middle) on screen
@@ -397,13 +415,44 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
 /** The labels of a frame: placed, then as triangles; the atlas grows as new characters come */
 export class TextLayer {
     atlas: GlyphAtlas;
+    /** whether a label is still fading in or out after the last frame: the page draws again until none is */
+    fading = false;
+    private shown = new Map<string, PlacedLabel>();
+    private last = 0;
 
     constructor(atlas = new GlyphAtlas()) {
         this.atlas = atlas;
     }
 
-    frame(tiles: Iterable<TileLabels>, view: LineView, zoom: number): Float32Array {
-        const placed = placeLabels(tiles, view, zoom, (text, size) => textWidth(this.atlas, text, size));
-        return labelVertices(placed, this.atlas);
+    /**
+     * The frame's labels as triangles. A label newly placed fades in, and one no longer placed (left out where another
+     * now overlaps it, or gone at this zoom) fades out where it is, over `FADE_MS`
+     */
+    frame(tiles: Iterable<TileLabels>, view: LineView, zoom: number, now = performance.now()): Float32Array {
+        const list = [...tiles];
+        const placed = placeLabels(list, view, zoom, (text, size) => textWidth(this.atlas, text, size));
+        const step = this.last ? Math.min(1, Math.max(0, now - this.last) / FADE_MS) : 1;
+        this.last = now;
+        const origins = new Map(list.filter(t => t.key !== undefined).map(t => [t.key, t.origin]));
+        const next = new Map<string, PlacedLabel>();
+        const out: PlacedLabel[] = [];
+        for (const label of placed) {
+            const opacity = Math.min(1, (label.id ? this.shown.get(label.id)?.opacity ?? 0 : 1) + step);
+            const faded = { ...label, opacity };
+            if (label.id) next.set(label.id, faded);
+            out.push(faded);
+        }
+        for (const [id, label] of this.shown) {
+            const opacity = (label.opacity ?? 1) - step;
+            const origin = origins.get(label.tile);
+            if (next.has(id) || opacity <= 0 || !origin || !label.at) continue;
+            // where it is now, as the map moved
+            const faded = { ...label, opacity, x: origin[0] + label.at[0] * view.k, y: origin[1] - label.at[1] * view.k };
+            next.set(id, faded);
+            out.unshift(faded);
+        }
+        this.shown = next;
+        this.fading = out.some(l => (l.opacity ?? 1) < 1);
+        return labelVertices(out, this.atlas);
     }
 }

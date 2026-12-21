@@ -2,9 +2,13 @@
 //! sign colours. The words and where they go are worked out here; the renderer places them so none overlap, and draws
 //! them from signed-distance glyphs (`modules/lanes/engine/text.ts`).
 //!
-//! - A lane's label: its `destination:ref:lanes` and `destination:lanes` values (or, on a one-way road with no lane
-//!   values, the road's `destination:ref` and `destination`), in its sign's colour (`destination:colour:lanes`, or the
-//!   road's `destination:colour`). From zoom 19.
+//! - A lane's label (as today's `laneLabel`): its `destination:ref:lanes`, `destination:int_ref:lanes` and
+//!   `destination:lanes` (or `destination:street:lanes`) values with the sign's arrow, symbol and country (or, on a
+//!   one-way road with no lane values, the road's `destination:ref` and `destination` on its middle lane), in its sign's
+//!   colour (`destination:colour:lanes`, or the road's `destination:colour`); then its `maxspeed:lanes`, restrictions
+//!   (`hgv:lanes`, `maxheight:lanes`, `maxwidth:lanes`, `maxweight:lanes`) and payment (`toll:lanes`,
+//!   `payment:cash:lanes`, `payment:cards:lanes`), and on each direction's middle lane the road's lorry and advised
+//!   limits and lorry overtaking ban. Words are `{_lanes.labels.*}` keys the page translates. From zoom 19.
 //! - A road's shield: its `ref` (a list as `A1 / A2`), coloured by the profile's `[shield]` for its `highway=*`, or
 //!   black on white. From zoom 16.
 
@@ -69,24 +73,151 @@ fn destination_text(refs: Option<&str>, places: Option<&str>) -> Option<String> 
     (!parts.is_empty()).then(|| parts.join(" "))
 }
 
-/// A lane's label, or `None` where nothing is tagged for it. `road` is the road's own destination, for a one-way road
-/// whose lanes have none.
-pub fn lane_label(lane: &Lane, tags: &Tags, one_way: bool) -> Option<Label> {
+/// A word the page puts in the reader's language: `{key}` or `{key|limit}` (`modules/lanes/engine/words.ts` reads
+/// it from `_lanes.labels`)
+fn word(key: &str, limit: Option<&str>) -> String {
+    match limit {
+        Some(l) => format!("{{{key}|{l}}}"),
+        None => format!("{{{key}}}"),
+    }
+}
+
+/// The arrow a direction sign shows beside a lane's destination (`destination:arrow:lanes`), and its symbol
+/// (`destination:symbol:lanes`), as today's labels draw them
+fn sign_marks(lane: &Lane) -> String {
+    let first = |key: &str| lane.value(key).and_then(|v| items(v).first().copied());
+    let arrow = match first("destination:arrow:lanes") {
+        Some("left") => "←",
+        Some("right") => "→",
+        Some("through") => "↑",
+        Some("slight_left") => "↖",
+        Some("slight_right") => "↗",
+        Some("sharp_left") => "↙",
+        Some("sharp_right") => "↘",
+        Some("reverse") => "↶",
+        _ => "",
+    };
+    let symbol = match first("destination:symbol:lanes") {
+        Some("airport") => "✈",
+        Some("ferry") => "⛴",
+        Some("hospital") => "H",
+        Some("train_station" | "railway") => "⇌",
+        Some("parking") => "P",
+        Some("motorway") => "M",
+        Some("centre" | "city_centre") => "◎",
+        Some("industrial") => "⚙",
+        Some("services" | "fuel") => "⛽",
+        Some("tourism") => "✿",
+        _ => "",
+    };
+    [arrow, symbol]
+        .iter()
+        .filter(|s| !s.is_empty())
+        .copied()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// A lane's restrictions and payment as short words (as today's `laneRestrictions` and `lanePayment`): no lorries
+/// (`hgv:lanes=no`), a crawler lane (`designated`), its height, width and weight limits, a toll and how it is paid
+fn lane_notes(lane: &Lane) -> Vec<String> {
+    let v = |key: &str| lane.value(key).map(str::trim).filter(|v| !v.is_empty() && *v != "none");
+    let mut out = vec![];
+    match v("hgv:lanes") {
+        Some("no") => out.push(word("_lanes.labels.no_hgv", None)),
+        Some("designated") => out.push(word("_lanes.labels.hgv", None)),
+        _ => {}
+    }
+    if let Some(h) = v("maxheight:lanes") {
+        out.push(format!("↕ {h}"));
+    }
+    if let Some(w) = v("maxwidth:lanes") {
+        out.push(format!("↔ {w}"));
+    }
+    if let Some(w) = v("maxweight:lanes") {
+        let unit = if w.ends_with(|c: char| c.is_ascii_digit()) {
+            " t"
+        } else {
+            ""
+        };
+        out.push(format!("{w}{unit}"));
+    }
+    for (key, name) in [
+        ("toll:lanes", "_lanes.labels.toll"),
+        ("payment:cash:lanes", "_lanes.labels.cash"),
+        ("payment:cards:lanes", "_lanes.labels.cards"),
+    ] {
+        if v(key) == Some("yes") {
+            out.push(word(name, None));
+        }
+    }
+    out
+}
+
+/// The road's other limits, once per direction (on its middle lane): for lorries (`maxspeed:hgv`), advised
+/// (`maxspeed:advisory`), at times (`maxspeed:conditional`), and lorries not overtaking (`overtaking:hgv=no`)
+fn road_notes(tags: &Tags, direction: &str) -> Vec<String> {
+    let own = |key: &str| tag(tags, &format!("{key}:{direction}")).or_else(|| tag(tags, key));
+    let mut out = vec![];
+    if let Some(l) = own("maxspeed:hgv") {
+        out.push(word("_lanes.labels.hgv_limit", Some(l)));
+    }
+    if let Some(l) = own("maxspeed:advisory") {
+        out.push(word("_lanes.labels.advisory", Some(l)));
+    }
+    if let Some(c) = own("maxspeed:conditional") {
+        out.push(c.to_owned());
+    }
+    if tag(tags, "overtaking:hgv") == Some("no") {
+        out.push(word("_lanes.labels.no_hgv_overtaking", None));
+    }
+    out
+}
+
+/// A lane's label, or `None` where nothing is tagged for it (as today's `laneLabel`): its destinations (or, on a
+/// one-way road whose lanes have none, the road's), its sign's arrow and symbol, country and street, then its speed
+/// limit (`maxspeed:lanes`), restrictions and payment, joined by " · ". `middle` is the direction (`forward`,
+/// `backward`) when this is the middle lane of its direction, which also carries the road's other limits.
+pub fn lane_label(lane: &Lane, tags: &Tags, one_way: bool, middle: Option<&str>) -> Option<Label> {
     let v = |key: &str| lane.value(key).filter(|v| !v.trim().is_empty());
-    let (text, colour) = match destination_text(v("destination:ref:lanes"), v("destination:lanes")) {
-        Some(text) => (text, v("destination:colour:lanes")),
-        None if one_way => (
-            destination_text(tag(tags, "destination:ref"), tag(tags, "destination"))?,
+    let refs = [v("destination:ref:lanes"), v("destination:int_ref:lanes")]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(";");
+    let places = v("destination:lanes").or_else(|| v("destination:street:lanes"));
+    let (mut destination, colour) = match destination_text(Some(refs.as_str()), places) {
+        Some(text) => (Some(text), v("destination:colour:lanes")),
+        None if one_way && middle.is_some() => (
+            destination_text(tag(tags, "destination:ref"), tag(tags, "destination")),
             tag(tags, "destination:colour"),
         ),
-        None => return None,
+        None => (None, None),
     };
+    if let Some(d) = destination.as_mut() {
+        let marks = sign_marks(lane);
+        if !marks.is_empty() {
+            *d = format!("{marks} {d}");
+        }
+        if let Some(country) = v("destination:country:lanes").and_then(|c| items(c).first().copied()) {
+            d.push_str(&format!(" ({country})"));
+        }
+    }
+    let mut parts: Vec<String> = destination.into_iter().collect();
+    parts.extend(v("maxspeed:lanes").map(str::to_owned));
+    parts.extend(lane_notes(lane));
+    if let Some(direction) = middle {
+        parts.extend(road_notes(tags, direction));
+    }
+    if parts.is_empty() {
+        return None;
+    }
     let background = colour
         .and_then(|c| items(c).first().copied())
         .and_then(sign_colour)
         .unwrap_or(DARK);
     Some(Label {
-        text,
+        text: parts.join(" · "),
         background,
         colour: text_on(background),
     })
@@ -144,15 +275,53 @@ mod tests {
             ]),
             &road,
             false,
+            None,
         )
         .unwrap();
         assert_eq!(label.text, "A64 Leeds, York");
         assert_eq!(label.background, [0, 112, 60, 255]);
         assert_eq!(label.colour, WHITE);
         // nothing tagged: no label, unless a one-way road gives its own
-        assert!(lane_label(&lane(&[]), &road, false).is_none());
+        assert!(lane_label(&lane(&[]), &road, false, None).is_none());
         let one_way = tags(&[("highway", "primary"), ("destination", "Hull")]);
-        assert_eq!(lane_label(&lane(&[]), &one_way, true).unwrap().text, "Hull");
+        // (the road's own destination once, on the middle lane)
+        assert_eq!(
+            lane_label(&lane(&[]), &one_way, true, Some("forward")).unwrap().text,
+            "Hull"
+        );
+        assert!(lane_label(&lane(&[]), &one_way, true, None).is_none());
+    }
+
+    #[test]
+    fn a_lanes_label_carries_its_limits_restrictions_and_the_roads_notes() {
+        let road = tags(&[
+            ("highway", "motorway"),
+            ("maxspeed:hgv", "56 mph"),
+            ("overtaking:hgv", "no"),
+        ]);
+        let l = lane(&[
+            ("destination:lanes", "Leeds"),
+            ("destination:arrow:lanes", "left"),
+            ("destination:symbol:lanes", "airport"),
+            ("maxspeed:lanes", "50 mph"),
+            ("hgv:lanes", "no"),
+            ("maxheight:lanes", "4.5"),
+            ("toll:lanes", "yes"),
+        ]);
+        let middle = lane_label(&l, &road, true, Some("forward")).unwrap().text;
+        assert_eq!(
+            middle,
+            "← ✈ Leeds · 50 mph · {_lanes.labels.no_hgv} · ↕ 4.5 · {_lanes.labels.toll} · {_lanes.labels.hgv_limit|56 mph} · {_lanes.labels.no_hgv_overtaking}"
+        );
+        let side = lane_label(&l, &road, true, None).unwrap().text;
+        assert!(!side.contains("hgv_limit"));
+        // a limit alone is a label
+        assert_eq!(
+            lane_label(&lane(&[("maxweight:lanes", "7.5")]), &road, false, None)
+                .unwrap()
+                .text,
+            "7.5 t"
+        );
     }
 
     #[test]

@@ -1,6 +1,7 @@
 import type { LineView } from '../../../../modules/lanes/engine/gpu';
 import {
-    ATLAS_SIZE, GlyphAtlas, LABEL_WORDS, TEXT_WORDS, labelVertices, placeLabels, signedDistance, type Raster, type TileLabels
+    ATLAS_SIZE, FADE_MS, GlyphAtlas, LABEL_WORDS, TEXT_WORDS, TextLayer, labelVertices, placeLabels, signedDistance, type Raster,
+    type TileLabels
 } from '../../../../modules/lanes/engine/text';
 
 /** The lane layer's labels: glyph fields, the atlas, placement without overlaps and the triangles drawn */
@@ -89,5 +90,23 @@ describe('the lane layer\'s labels', () => {
         expect(vertices.length).toBe(3 * 6 * TEXT_WORDS);
         // the box samples the solid corner
         expect(vertices[2]).toBeCloseTo(atlas.solid[0]);
+    });
+
+    it('fades a label in when it is placed and out when another takes its place', () => {
+        const layer = new TextLayer(new GlyphAtlas(square));
+        // the fill's alpha byte of the first vertex
+        const alpha = (v: Float32Array) => new Uint32Array(v.buffer)[4] >>> 24;
+        const one = { ...tile([{ x: 100, y: 100, text: 'A1' }]), key: 7 };
+        layer.frame([one], view, 19, 1000);
+        // shown at once on the first frame; the next frame it is new to fades in
+        expect(layer.fading).toBe(false);
+        const both = { ...tile([{ x: 100, y: 100, text: 'A1' }, { x: 104, y: 100, text: 'B2', priority: 5 }]), key: 7 };
+        const v = layer.frame([both], view, 19, 1000 + FADE_MS / 2);
+        expect(layer.fading).toBe(true);
+        // A1 (fading out, drawn first) is half gone, B2 half in
+        expect(alpha(v)).toBeGreaterThan(100);
+        expect(alpha(v)).toBeLessThan(160);
+        layer.frame([both], view, 19, 1000 + 2 * FADE_MS);
+        expect(layer.fading).toBe(false);
     });
 });

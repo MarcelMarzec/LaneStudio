@@ -129,6 +129,8 @@ function frame() {
         stats.lastEditToFrameMs = performance.now() - editSentAt;
         editSentAt = undefined;
     }
+    // labels fading in or out: draw again next frame until they are done
+    if (drawn.fading) requestAnimationFrame(schedule);
 }
 
 /**

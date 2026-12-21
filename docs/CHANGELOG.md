@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r8
+##### 2026-Dec-21
+
+#### Lanes and junctions
+* A lane's label on the new engine carries what today's does: the sign's arrow and symbol, the lane's speed limit, lorry bans and crawler lanes, height, width and weight limits, tolls, and on the middle lane the road's lorry and advised limits (Cahill Expressway, Sydney)
+* Labels left out where another overlaps them fade away, and new ones fade in, instead of popping
+
 # 26.12.21r7
 ##### 2026-Dec-21
 
