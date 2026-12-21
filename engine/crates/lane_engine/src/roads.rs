@@ -19,7 +19,7 @@ use crate::paint::{self, Stroke};
 use crate::reference::{Point, ReferenceLine, reference_line};
 use crate::regions::Regions;
 use crate::store::{Id, Store, Tags};
-use crate::tags::lanes::{DriveSide, built_highway, parse_lanes};
+use crate::tags::lanes::{Direction, DriveSide, built_highway, parse_lanes};
 use crate::tags::profile::Profile;
 use crate::tags::{tag, units};
 
@@ -81,6 +81,9 @@ pub struct RoadShape {
     pub words: Vec<(Point, Point, crate::labels::Label)>,
     /// for each section, how long its lanes' turn arrows are, and their colour
     pub arrows: Vec<(f64, [u8; 4])>,
+    /// for each section, each lane's arrows (as `looks`): its `turn:lanes` value, else a vehicle's own
+    /// (`turn:bus:lanes`…), else the road's `turn` for its direction ([`lane_turn`])
+    pub turns: Vec<Vec<Option<String>>>,
     /// for each section, each lane's look, left to right along the road (as `section.refs()`)
     pub looks: Vec<Vec<paint::Look>>,
     /// for each section, each lane's label (as `looks`), and the road's number shield with its priority
@@ -111,6 +114,29 @@ fn bounds(points: impl Iterator<Item = (f64, f64)>) -> [f64; 4] {
 
 fn overlaps(a: &[f64; 4], b: &[f64; 4]) -> bool {
     a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
+}
+
+/// the lane keys a vehicle's own turns are in (wiki: Key:turn, its `turn:<vehicle>:lanes` forms), tried in this order
+const VEHICLE_TURNS: [&str; 4] = [
+    "turn:bus:lanes",
+    "turn:psv:lanes",
+    "turn:taxi:lanes",
+    "turn:bicycle:lanes",
+];
+
+/// A lane's turn arrows: its own `turn:lanes` value, else the first vehicle's own turns for it, else the whole road's
+/// `turn` (`turn:forward`, `turn:backward` on a two-way road; none for a lane used both ways). Blank and `none` draw
+/// no arrows.
+pub fn lane_turn(lane: &crate::tags::lanes::Lane, tags: &Tags, direction: Direction, oneway: bool) -> Option<String> {
+    let given = |v: Option<&str>| v.map(str::trim).filter(|v| !v.is_empty()).map(str::to_owned);
+    given(lane.value("turn:lanes"))
+        .or_else(|| VEHICLE_TURNS.iter().find_map(|id| given(lane.value(id))))
+        .or_else(|| match direction {
+            _ if oneway => given(tag(tags, "turn")),
+            Direction::Forward => given(tag(tags, "turn:forward")).or_else(|| given(tag(tags, "turn"))),
+            Direction::Backward => given(tag(tags, "turn:backward")).or_else(|| given(tag(tags, "turn"))),
+            Direction::BothWays => None,
+        })
 }
 
 /// A way's ring when it is a mapped carriageway area
@@ -719,6 +745,25 @@ fn shape(
             (paint::arrow_length(&tags, profile), paint::arrow_colour(profile))
         })
         .collect();
+    let turns = sections
+        .iter()
+        .map(|section| {
+            let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
+            section
+                .refs()
+                .iter()
+                .map(|r| {
+                    let model = &section.layout.model;
+                    lane_turn(
+                        &model.lanes[r.direction.index()][r.index],
+                        &tags,
+                        r.direction,
+                        model.oneway.is_some(),
+                    )
+                })
+                .collect()
+        })
+        .collect();
     let looks = sections
         .iter()
         .map(|section| {
@@ -784,6 +829,7 @@ fn shape(
         signs,
         words,
         arrows,
+        turns,
         looks,
         labels: lane_labels,
         shield,
@@ -1215,6 +1261,47 @@ mod tests {
             matches!(found, Some(("area_drift", p)) if p[0] > 34.0 && p[0] < 45.0),
             "{found:?}"
         );
+    }
+
+    #[test]
+    fn a_blank_lane_takes_a_vehicle_s_turns_then_the_road_s() {
+        let turns_of = |pairs: &[(&str, &str)]| {
+            let mut store = Store::new();
+            for (id, lon) in [(1, 0.0), (2, 0.001)] {
+                store.set_node(
+                    id,
+                    Node {
+                        lon,
+                        lat: 51.0,
+                        tags: Tags::new(),
+                    },
+                );
+            }
+            let mut all = vec![("highway", "primary"), ("oneway", "yes"), ("lanes", "2")];
+            all.extend_from_slice(pairs);
+            store.set_way(
+                10,
+                Way {
+                    nodes: vec![1, 2],
+                    tags: tags(&all),
+                },
+            );
+            let mut roads = Roads::new();
+            let dirty = store.take_dirty();
+            let changes = roads.update(&store, &dirty);
+            roads.shape(changes.added[0]).unwrap().turns[0].clone()
+        };
+        let some = |v: &str| Some(v.to_owned());
+        assert_eq!(turns_of(&[("turn", "left")]), vec![some("left"), some("left")]);
+        assert_eq!(
+            turns_of(&[("turn", "left"), ("turn:lanes", "through|")]),
+            vec![some("through"), some("left")]
+        );
+        assert_eq!(
+            turns_of(&[("turn:lanes", "through|"), ("turn:bus:lanes", "|right")]),
+            vec![some("through"), some("right")]
+        );
+        assert_eq!(turns_of(&[]), vec![None, None]);
     }
 
     #[test]

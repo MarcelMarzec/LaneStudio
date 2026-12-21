@@ -1,7 +1,7 @@
 # Tags: Annotations
 
 The wiki's keys and tags in its group "annotations", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-297 keys and tags: 6 rendered, 1 could be, 290 cannot be.
+297 keys and tags: 7 rendered, 0 could be, 290 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -146,7 +146,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`note:collection_times=*`](https://wiki.openstreetmap.org/wiki/Key:note:collection_times) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`note:deplacer4mE=*`](https://wiki.openstreetmap.org/wiki/Key:note:deplacer4mE) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`note:project_page=*`](https://wiki.openstreetmap.org/wiki/Key:note:project_page) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`oneway:type=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:type) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`oneway:type=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:type) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`operator:email=*`](https://wiki.openstreetmap.org/wiki/Key:operator:email) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator:facebook=*`](https://wiki.openstreetmap.org/wiki/Key:operator:facebook) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator:guid=*`](https://wiki.openstreetmap.org/wiki/Key:operator:guid) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

@@ -1,7 +1,7 @@
 # Tags: Public transport
 
 The wiki's keys and tags in its group "public transport", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-75 keys and tags: 30 rendered, 1 could be, 44 cannot be.
+75 keys and tags: 30 rendered, 0 could be, 45 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ The wiki's keys and tags in its group "public transport", and whether Lane Studi
 | [`public_transport=*`](https://wiki.openstreetmap.org/wiki/Key:public_transport) | approved | ✅ Rendered | Only `public_transport=platform`, `public_transport=station` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`public_transport=entrance`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=entrance) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`public_transport=fare_zone`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=fare_zone) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`public_transport=no`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=no) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`public_transport=no`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=no) | de facto | ❌ Cannot be rendered | Says there is no stop here: nothing to draw |
 | [`public_transport=pay_scale_area`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=pay_scale_area) | imported | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`public_transport=platform`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=platform) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`public_transport=platform_edge`](https://wiki.openstreetmap.org/wiki/Tag:public_transport=platform_edge) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |

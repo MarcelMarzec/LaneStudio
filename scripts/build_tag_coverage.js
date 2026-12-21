@@ -280,7 +280,7 @@ function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
                 // the rework's engine (Rust): `tag(tags, "key")`, `"value"` literals; tests left out
                 const text = fs.readFileSync(file, 'utf8').split('#[cfg(test)]')[0].replace(/\/\/[^\n]*/g, '');
                 const own = { keys: new Set(), values: new Set(), text: text.toLowerCase(), quote: '"' };
-                for (const m of text.matchAll(/\btag\(\s*&?[\w.]*,\s*"([a-z0-9_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
+                for (const m of text.matchAll(/\btag\(\s*&?[\w.]*,\s*"([a-z0-9_][A-Za-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
                 for (const m of text.matchAll(/\bk == "([a-z_][a-z0-9_:]*)"/g)) own.keys.add(m[1]);
                 // a closure reading the node's tags (`tag("stop")`)
                 for (const m of text.matchAll(/\btag\(\s*"([a-z_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
@@ -366,6 +366,17 @@ const reasons = {
     away: 'Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws',
     network: 'A utility network iD draws as lines and points'
 };
+// pages that are not one feature to draw: families of keys listed one by one, values saying nothing is there, values the
+// wiki doesn't document for their key, and buildings (iD's)
+const family = 'A family of keys: each of its keys is listed on its own';
+const settled = {
+    '*:lanes=*': family, '*:traffic=*': family, 'tactile_paving:*=*': family, 'railway:*=*': family,
+    'highway=no': 'Says there is no road here: nothing to draw', 'public_transport=no': 'Says there is no stop here: nothing to draw',
+    'oneway=false': 'Not a documented value of its key (the wiki\'s is `oneway=no`)', 'sidewalk=bad': 'Not a documented value of its key',
+    'surface=grass_paver:lanes': 'Not a value of its key: a `surface:lanes` list written as a surface',
+    'building=roundhouse': reasons.area
+};
+const settledWhy = (key, value) => settled[`${key}=${value ?? '*'}`];
 const street = 'On or beside the street: Lane Studio\'s street layer could draw it';
 
 /** Each wiki group's usual answer, for keys and tags not settled otherwise */
@@ -441,8 +452,7 @@ const directional = ['maxspeed:forward', 'maxspeed:backward', 'maxspeed:hgv:forw
     'bus:lanes:forward', 'bus:lanes:backward', 'psv:lanes:forward', 'psv:lanes:backward'];
 // values the code names near their key for something else (a path's kind, a prefix it reads past): not drawn
 const notDrawn = {
-    highway: ['no', 'ladder', 'proposed', 'priority', 'minor', 'stop_line'], junction: ['ramp'], construction: ['steps'], cycleway: ['proposed'],
-    footway: ['residential', 'service'], 'restriction:bicycle': ['stop'], 'lane_markings': []
+    highway: ['no', 'minor', 'stop_line'], junction: ['ramp'], construction: ['steps'], 'restriction:bicycle': ['stop'], 'lane_markings': []
 };
 // broad keys of which Lane Studio draws only these values (the rest of each key is iD's)
 const onlyValues = {
@@ -453,7 +463,9 @@ const onlyValues = {
     // and a service road's kinds drawn as one lane (engine tags/lanes.rs `SINGLE_LANE_SERVICES`)
     service: ['siding', 'spur', 'yard', 'crossover', 'driveway', 'alley', 'drive-through', 'fuel', 'emergency_access',
         // (and parking aisles and driveways never form a junction region: engine regions.rs)
-        'parking_aisle'], usage: ['tourism', 'main', 'branch', 'industrial', 'military', 'test'],
+        'parking_aisle',
+        // (and a service road's use, written on its board: engine facts.rs `road_words`)
+        'driveway_link', 'parking_access', 'slipway'], usage: ['tourism', 'main', 'branch', 'industrial', 'military', 'test'],
     // watercourses and what stands in them, from the lists in geometry/water.ts (`channelWidths`, `featureKinds`)
     waterway: ['river', 'stream', 'tidal_channel', 'canal', 'drain', 'ditch', 'pressurised', 'fish_pass', 'canoe_pass', 'weir', 'dam',
         'lock_gate', 'waterfall', 'rapids', 'sluice_gate', 'floodgate', 'security_lock', 'check_dam', 'debris_screen', 'dock', 'riverbank']
@@ -490,6 +502,8 @@ function sorter(code, groupOf) {
     const reads = key => code.keys.has(key) || everyPrefix.some(p => key.startsWith(p)) || routingKeys.has(key) || directional.includes(key) || families.some(f => key.startsWith(f));
     return title => {
         const [key, value] = split(title);
+        const why = settledWhy(key, value);
+        if (why) return [CANNOT, why];
         const top = key.split(':')[0];
         const only = onlyValues[key];
         const drawn = value === null || value === '*' || everyValue.has(key) || everyPrefix.some(p => key.startsWith(p)) ? true : patternValues[key] ? patternValues[key].test(value) :

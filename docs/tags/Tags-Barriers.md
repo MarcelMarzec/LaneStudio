@@ -1,7 +1,7 @@
 # Tags: Barriers
 
 The wiki's keys and tags in its group "barriers", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-100 keys and tags: 99 rendered, 1 could be, 0 cannot be.
+100 keys and tags: 100 rendered, 0 could be, 0 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ The wiki's keys and tags in its group "barriers", and whether Lane Studio draws 
 | [`barrier=fence`](https://wiki.openstreetmap.org/wiki/Tag:barrier=fence) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=fenced_wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=fenced_wall) | — | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=floating_boom`](https://wiki.openstreetmap.org/wiki/Tag:barrier=floating_boom) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`barrier=foldable_pie_slice`](https://wiki.openstreetmap.org/wiki/Tag:barrier=foldable_pie_slice) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`barrier=foldable_pie_slice`](https://wiki.openstreetmap.org/wiki/Tag:barrier=foldable_pie_slice) | — | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=full-height_turnstile`](https://wiki.openstreetmap.org/wiki/Tag:barrier=full-height_turnstile) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=gate`](https://wiki.openstreetmap.org/wiki/Tag:barrier=gate) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`barrier=guard_rail`](https://wiki.openstreetmap.org/wiki/Tag:barrier=guard_rail) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |

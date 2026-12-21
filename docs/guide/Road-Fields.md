@@ -109,8 +109,12 @@ What a road's tags say that its lanes don't show is written on a board at the mi
 | [`divider`](https://wiki.openstreetmap.org/wiki/Key:divider), `central_island:traversable` | what runs down the middle |
 | `oneway:bicycle`, `:motorcycle`, `:moped`, `:mofa`, `:taxi`, `:foot`, `:boat` | which vehicles go both ways or the other way |
 | `trolley_wire`, [`embedded_rails`](https://wiki.openstreetmap.org/wiki/Key:embedded_rails), `surface:middle`, `sett:style`, `surface:colour=rainbow` | overhead wires, rails in the road, the surface |
+| [`oneway:type`](https://wiki.openstreetmap.org/wiki/Key:oneway:type), [`traffic`](https://wiki.openstreetmap.org/wiki/Key:traffic), [`access_control`](https://wiki.openstreetmap.org/wiki/Key:access_control) (not a motorway's `full`), [`traffic_intervention`](https://wiki.openstreetmap.org/wiki/Key:traffic_intervention) | why it is one way, vehicles a day, access control, modal filter or school street |
+| [`access_sign`](https://wiki.openstreetmap.org/wiki/Key:access_sign) (`:cycling`, `:foot`), [`bicycle:physical`](https://wiki.openstreetmap.org/wiki/Key:bicycle:physical), `cycleway=proposed` | a landowner's sign, whether it can be cycled, a proposed cycle lane |
+| [`incline:across`](https://wiki.openstreetmap.org/wiki/Key:incline:across), [`surface:grade`](https://wiki.openstreetmap.org/wiki/Key:surface:grade), [`surface:material`](https://wiki.openstreetmap.org/wiki/Key:surface:material), `service=driveway_link`, `parking_access`, `slipway` | the slope across, the surface, the service road's use |
 | [`driving_side`](https://wiki.openstreetmap.org/wiki/Key:driving_side) | the side, which also lays the road's lanes out for that side |
 
-Paths say the same of themselves at their middle from zoom 19.
+Paths say the same of themselves at their middle from zoom 19, with what they are for ([`footway=residential`](https://wiki.openstreetmap.org/wiki/Tag:footway=residential),
+`footway=service`, [`bridleway=*`](https://wiki.openstreetmap.org/wiki/Key:bridleway), `path=climbing_access`, [`pedestrian=crossing`](https://wiki.openstreetmap.org/wiki/Key:pedestrian), [`bicycle:designated:type=mtb`](https://wiki.openstreetmap.org/wiki/Key:bicycle:designated:type)).
 
 On the OpenStreetMap wiki: [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed), [Key:maxspeed:type](https://wiki.openstreetmap.org/wiki/Key:maxspeed:type), [Key:overtaking](https://wiki.openstreetmap.org/wiki/Key:overtaking).

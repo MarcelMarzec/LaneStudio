@@ -1,11 +1,9 @@
-# Tags: Proposed, cannot be rendered (H–R)
+# Tags: Proposed, cannot be rendered (H–S)
 
-The [proposed](Tags-Proposed.md) keys and tags from H–R that Lane Studio's street layer could not draw, with the reason.
+The [proposed](Tags-Proposed.md) keys and tags from H–S that Lane Studio's street layer could not draw, with the reason.
 
 | Key or tag | Proposed in | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| `highyway=*` | [Cycle service area](https://wiki.openstreetmap.org/wiki/Proposal:Cycle_service_area) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `hiking_exposition=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:hiking_exposition) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `historic=artifact` | [Artifacts](https://wiki.openstreetmap.org/wiki/Proposal:Artifacts) (inactive) | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | `historic=ceremonial_gate` | [Historic=ceremonial gate](https://wiki.openstreetmap.org/wiki/Proposal:Historic=ceremonial_gate) (proposed) | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | `historic=defensive_works` | [Historic main tag for defensive works](https://wiki.openstreetmap.org/wiki/Proposal:Historic_main_tag_for_defensive_works) (proposed) | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
@@ -324,15 +322,6 @@ The [proposed](Tags-Proposed.md) keys and tags from H–R that Lane Studio's str
 | `memorial=pulpulak` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:memorial=pulpulak) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `memorial:subject=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:memorial:subject) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `men=*` | [Note suffix](https://wiki.openstreetmap.org/wiki/Proposal:Note_suffix) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `message=commercial` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `message=local` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `message=map` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `message=non_profit` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `message=opinions` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `message=political` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `message=religion` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `message=safety` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `message=showbiz` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `military=exclusion_zone` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:military=exclusion_zone) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `military_checkpoint=*` | [Advanced checkpoints](https://wiki.openstreetmap.org/wiki/Proposal:Advanced_checkpoints) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `military_checkpoint=border` | [Advanced checkpoints](https://wiki.openstreetmap.org/wiki/Proposal:Advanced_checkpoints) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -1004,3 +993,14 @@ The [proposed](Tags-Proposed.md) keys and tags from H–R that Lane Studio's str
 | `route_usage=connector` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `route_usage=main` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `route_usage=spur` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `route:variable=*` | [Simpler public transport route relations](https://wiki.openstreetmap.org/wiki/Proposal:Simpler_public_transport_route_relations) (draft) | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| `rsn_ref=*` | [Node Networks](https://wiki.openstreetmap.org/wiki/Proposal:Node_Networks) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `ruins=mosque` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:ruins=mosque) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `running_rail=*` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `sacred_tree:offerings=*` | [Votive sites and type of votive offering](https://wiki.openstreetmap.org/wiki/Proposal:Votive_sites_and_type_of_votive_offering) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `sail=*` | [Water bodies](https://wiki.openstreetmap.org/wiki/Proposal:Water_bodies) (inactive) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `sailing:tours=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:sailing:tours) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `sanctuary=*` | [Monastery](https://wiki.openstreetmap.org/wiki/Proposal:Monastery) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `sat=*` | [Note suffix](https://wiki.openstreetmap.org/wiki/Proposal:Note_suffix) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `schedule_type=*` | [Public transport schedules/Ferry route timetables](https://wiki.openstreetmap.org/wiki/Proposal:Public_transport_schedules/Ferry_route_timetables) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `schedule_type=interval` | [Public transport schedules/Ferry route timetables](https://wiki.openstreetmap.org/wiki/Proposal:Public_transport_schedules/Ferry_route_timetables) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

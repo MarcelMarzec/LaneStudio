@@ -1,7 +1,7 @@
 # Tags: Cycleways
 
 The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-65 keys and tags: 55 rendered, 1 could be, 9 cannot be.
+65 keys and tags: 56 rendered, 0 could be, 9 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws
 | [`cycleway=lane`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=lane) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=link`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=link) | in use | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=no`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=no) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
-| [`cycleway=proposed`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=proposed) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`cycleway=proposed`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=proposed) | — | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=separate`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=separate) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=share_busway`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=share_busway) | in use | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=shared_lane`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=shared_lane) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |

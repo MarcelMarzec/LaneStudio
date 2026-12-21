@@ -1,7 +1,7 @@
 # Tags: Other
 
 The wiki's keys and tags in its group "other", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-456 keys and tags: 38 rendered, 1 could be, 417 cannot be.
+456 keys and tags: 39 rendered, 0 could be, 417 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -326,7 +326,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`steps=*`](https://wiki.openstreetmap.org/wiki/Key:steps) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`stopsign=*`](https://wiki.openstreetmap.org/wiki/Key:stopsign) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`storage_area=*`](https://wiki.openstreetmap.org/wiki/Key:storage_area) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`street_lamp=*`](https://wiki.openstreetmap.org/wiki/Key:street_lamp) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`street_lamp=*`](https://wiki.openstreetmap.org/wiki/Key:street_lamp) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`street:name=*`](https://wiki.openstreetmap.org/wiki/Key:street:name) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`stroke=*`](https://wiki.openstreetmap.org/wiki/Key:stroke) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`studio=*`](https://wiki.openstreetmap.org/wiki/Key:studio) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

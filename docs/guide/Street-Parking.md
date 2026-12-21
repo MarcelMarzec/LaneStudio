@@ -70,7 +70,8 @@ Painted just inside the kerb where nobody parks on the road:
 
 On the rework branch the new engine draws parking spaces in layers, from one table of values
 (`engine/data/values.yaml`), so any list of [`parking_space=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space)
-values draws, in any order (from zoom 18; words from 19):
+values draws, in any order (from zoom 18; words from 19), with how it is driven in and out
+([`parking_space_IO`](https://wiki.openstreetmap.org/wiki/Key:parking_space_IO)) and its size (`parking_space:length`, `parking_space:width`) among the symbols:
 
 | Layer | Shows | Values |
 | --- | --- | --- |

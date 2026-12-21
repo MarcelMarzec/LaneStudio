@@ -55,7 +55,9 @@ pub fn structures(tags: &Tags) -> Vec<Structure> {
     if let Some((left, right)) = sides(tag(tags, "cutting")) {
         out.push(Structure::Cutting { left, right });
     }
-    if let Some((left, right)) = sides(tag(tags, "embankment")) {
+    // (a dyke, wiki: Tag:embankment=dyke, is an embankment both sides)
+    let dyke = (tag(tags, "embankment") == Some("dyke")).then_some((true, true));
+    if let Some((left, right)) = sides(tag(tags, "embankment")).or(dyke) {
         out.push(Structure::Embankment { left, right });
     }
     if set("ford") && !out.contains(&Structure::Ford) {

@@ -76,7 +76,11 @@ Traffic signals and crossings get a plate only when they say more than that they
 `:override_indicator`, `:operating_times`, `button_operated` and `flashing_lights`; a crossing's `crossing:bollard`,
 `:lit`, `:signed`, `:flags`, `:buffer_marking`, `:kerb_extension`, `:continuous`, `:markings:condition` and
 `tactile_paving:*`. `barrier:keypad`, `barrier:personnel`, `kerb:approach_aid`, `bench`, `bench:type` and `bin` are added
-to any plate they are on. Service areas and rest areas (`highway=services`, `rest_area`) mapped as points are plates.
+to any plate they are on. Plates too: [`highway=priority`](https://wiki.openstreetmap.org/wiki/Tag:highway=priority), [`junction=controlled`](https://wiki.openstreetmap.org/wiki/Tag:junction=controlled),
+`uncontrolled` and `spui`, [`barrier=foldable_pie_slice`](https://wiki.openstreetmap.org/wiki/Tag:barrier=foldable_pie_slice), `highway=street_lamp` (with `street_lamp=*`), `highway=ladder`,
+[`sign=*`](https://wiki.openstreetmap.org/wiki/Key:sign), [`access_sign=yes`](https://wiki.openstreetmap.org/wiki/Key:access_sign) (with `:cycling`, `:foot`) and [`turning_radius`](https://wiki.openstreetmap.org/wiki/Key:turning_radius); an entrance only with
+[`entrance:ramp`](https://wiki.openstreetmap.org/wiki/Key:entrance:ramp), traffic calming only with [`bicycle_bypass`](https://wiki.openstreetmap.org/wiki/Key:bicycle_bypass); `message`, `bicycle_parking:security_chain`
+added to their plates; a `traffic_sign=city_limit` with [`city_limit=begin|end`](https://wiki.openstreetmap.org/wiki/Key:city_limit) says which. Service areas and rest areas (`highway=services`, `rest_area`) mapped as points are plates.
 
 A bus stop with [`request_stop=yes`](https://wiki.openstreetmap.org/wiki/Key:request_stop), a [`pole`](https://wiki.openstreetmap.org/wiki/Key:pole), `flag=yes` or `elevator=yes` is a red plate saying so
 instead of the flag's disc; a platform or stop position for `train`, `subway`, `light_rail`, `trolleybus` or `jeepney`

@@ -1,7 +1,7 @@
 # Tags: Restrictions
 
 The wiki's keys and tags in its group "restrictions", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-428 keys and tags: 165 rendered, 5 could be, 258 cannot be.
+428 keys and tags: 169 rendered, 0 could be, 259 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -278,7 +278,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`oneway=*`](https://wiki.openstreetmap.org/wiki/Key:oneway) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway=-1`](https://wiki.openstreetmap.org/wiki/Tag:oneway=-1) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway=alternating`](https://wiki.openstreetmap.org/wiki/Tag:oneway=alternating) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
-| [`oneway=false`](https://wiki.openstreetmap.org/wiki/Tag:oneway=false) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`oneway=false`](https://wiki.openstreetmap.org/wiki/Tag:oneway=false) | — | ❌ Cannot be rendered | Not a documented value of its key (the wiki's is `oneway=no`) |
 | [`oneway=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway=no) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway=reversible`](https://wiki.openstreetmap.org/wiki/Tag:oneway=reversible) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`oneway=true`](https://wiki.openstreetmap.org/wiki/Tag:oneway=true) | — | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
@@ -397,10 +397,10 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`trailer=*`](https://wiki.openstreetmap.org/wiki/Key:trailer) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`trailer:rental=*`](https://wiki.openstreetmap.org/wiki/Key:trailer:rental) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`trapping=*`](https://wiki.openstreetmap.org/wiki/Key:trapping) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`turn:bicycle:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:turn:bicycle:lanes) | in use | 🟡 Could be rendered | A per-lane value: could be drawn on the lanes |
-| [`turn:bus:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:turn:bus:lanes) | in use | 🟡 Could be rendered | A per-lane value: could be drawn on the lanes |
-| [`turn:psv:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:turn:psv:lanes) | in use | 🟡 Could be rendered | A per-lane value: could be drawn on the lanes |
-| [`turn:taxi:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:turn:taxi:lanes) | in use | 🟡 Could be rendered | A per-lane value: could be drawn on the lanes |
+| [`turn:bicycle:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:turn:bicycle:lanes) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| [`turn:bus:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:turn:bus:lanes) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| [`turn:psv:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:turn:psv:lanes) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| [`turn:taxi:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:turn:taxi:lanes) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | [`type=restriction`](https://wiki.openstreetmap.org/wiki/Tag:type=restriction) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`unisex=*`](https://wiki.openstreetmap.org/wiki/Key:unisex) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`urban=*`](https://wiki.openstreetmap.org/wiki/Key:urban) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |

@@ -79,7 +79,8 @@ Making such a lane general traffic again opens its access too.
 ## Turn arrows and blank values
 
 - Arrows from `turn:lanes`. A lane with a blank value takes the road's plain key, as the wiki says: [`turn`](https://wiki.openstreetmap.org/wiki/Key:turn),
-  `turn:forward` or `turn:backward` (routing follows them too).
+  `turn:forward` or `turn:backward` (routing follows them too); with the new engine a blank lane first takes a vehicle's
+  own arrows (`turn:bus:lanes`, `turn:psv:lanes`, `turn:taxi:lanes`, `turn:bicycle:lanes`).
 - `merge_to_left` and `merge_to_right` mark the lane that ends; `slight_*` are not merges.
 - Rare values (under **More turn arrows**): `slide_left|right` (a lane shifting over: straight on, stepping
   sideways) and `next_left|right` (turn at the junction after next: straight on at this one).

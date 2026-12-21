@@ -243,6 +243,35 @@ railway:switch:lock:
 buffer_stop:
   "*": "detail | * |  | documented"
 
+# More points (21 December 2026, each from its key's or tag's wiki page). A "*" point row takes any value but no, its
+# word's * the value (left out for yes).
+highway:
+  priority: "plate | PRIORITY | #2c2f36 | documented"
+  street_lamp: "plate | LAMP | #5a6270 | documented"
+  ladder: "plate | LADDER | #5a6270 | documented"
+junction:
+  controlled: "plate | CONTROLLED | #2c2f36 | documented"
+  uncontrolled: "plate | UNCONTROLLED | #2c2f36 | documented"
+  spui: "plate | SPUI | #2c2f36 | documented"
+barrier:
+  foldable_pie_slice: "plate | FOLDING BARRIER | #c8102e | documented"
+access_sign:
+  "yes": "plate | ACCESS SIGN | #5a6270 | documented"
+sign:
+  "*": "plate | SIGN * | #5a6270 | documented"
+turning_radius:
+  "*": "plate | BEND RADIUS * M | #5a6270 | documented"
+street_lamp:
+  "*": "detail | * |  | documented"
+access_sign:cycling:
+  "*": "detail | CYCLING * |  | documented"
+access_sign:foot:
+  "*": "detail | WALKING * |  | documented"
+bicycle_parking:security_chain:
+  "*": "detail | CHAIN * |  | documented"
+message:
+  "*": "detail | * |  | documented"
+
 # Lines (step 5i): a way with one of these tags is drawn as a stroke, `line:<width>[:<mark>:<gap>]` in metres, in the
 # row's colour, from zoom 18. A later row that also matches gives its look (`wall=brick` on a wall); words are drawn at
 # the way's middle from zoom 19 only when such a row or a detail row adds to the first row's word.
@@ -265,6 +294,13 @@ natural:
 man_made:
   snow_fence: "line:0.1:1:0.5 | SNOW FENCE | #8a8f98 | documented"
   embankment: "line:0.8 | EMBANKMENT | #a89a7a | documented"
+highway:
+  via_ferrata: "line:0.3:1:1 | VIA FERRATA | #8a5a2b | documented"
+  ladder: "line:0.6:0.3:0.3 | LADDER | #8a8f98 | documented"
+  piste: "line:2:3:2 | PISTE | #7fa8d8 | in use"
+  proposed: "line:1:2:2 | PROPOSED ROAD | #9aa0a8 | documented"
+cycling:
+  pump_track: "line:2 | PUMP TRACK | #a0784a | documented"
 wall:
   brick: "line:0.3 | BRICK | #a0522d | documented"
   concrete: "line:0.3 | CONCRETE | #b8b8b0 | documented"
@@ -304,6 +340,14 @@ tank_trap:
 highway:
   traffic_signals: "badge | SIGNALS | #2c2f36 | documented"
   crossing: "badge | CROSSING | #2c2f36 | documented"
+entrance:
+  "*": "badge | ENTRANCE * | #2f6fb5 | documented"
+traffic_calming:
+  "*": "badge | CALMING * | #2c2f36 | documented"
+entrance:ramp:
+  "*": "detail | RAMP * |  | documented"
+bicycle_bypass:
+  "*": "detail | CYCLE BYPASS * |  | documented"
 traffic_signals:sound:
   "*": "detail | SOUND * |  | documented"
 traffic_signals:vibration:

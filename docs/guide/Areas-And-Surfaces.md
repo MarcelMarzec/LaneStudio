@@ -66,7 +66,7 @@ largest outer ring).
 | --- | --- |
 | [`bridge=*`](https://wiki.openstreetmap.org/wiki/Key:bridge) | Parapets along the outer edges, any kind of bridge (`viaduct`, `trestle`, `movable`, `boardwalk`…); `bridge=low_water_crossing` as a ford. The new engine puts a board at its middle with [`bridge:name`](https://wiki.openstreetmap.org/wiki/Key:bridge:name) (or its other names), its kind, [`bridge:structure`](https://wiki.openstreetmap.org/wiki/Key:bridge:structure), [`bridge:movable`](https://wiki.openstreetmap.org/wiki/Key:bridge:movable) and [`bridge:support`](https://wiki.openstreetmap.org/wiki/Key:bridge:support) |
 | [`tunnel=*`](https://wiki.openstreetmap.org/wiki/Key:tunnel), [`covered=yes`](https://wiki.openstreetmap.org/wiki/Tag:covered=yes) | Faded, with dashed walls |
-| [`cutting=*`](https://wiki.openstreetmap.org/wiki/Key:cutting), [`embankment=*`](https://wiki.openstreetmap.org/wiki/Key:embankment) (`yes`, `both`, `left`, `right`) | Slopes on that side (iD's triangles are hidden) |
+| [`cutting=*`](https://wiki.openstreetmap.org/wiki/Key:cutting), [`embankment=*`](https://wiki.openstreetmap.org/wiki/Key:embankment) (`yes`, `both`, `left`, `right`; `dyke` both sides) | Slopes on that side (iD's triangles are hidden) |
 | [`ford=*`](https://wiki.openstreetmap.org/wiki/Key:ford) | Water |
 
 ## Walls, fences and hedges
@@ -79,6 +79,7 @@ The new engine draws these lines from zoom 18 at their width, from the table in 
 | [`barrier=fence`](https://wiki.openstreetmap.org/wiki/Tag:barrier=fence), `guard_rail`, `cable_barrier`, `handrail`, `jersey_barrier` | A thin grey line (cable barriers dashed); [`fence_type=*`](https://wiki.openstreetmap.org/wiki/Key:fence_type) and `railing=*` written at the middle |
 | [`barrier=hedge`](https://wiki.openstreetmap.org/wiki/Tag:barrier=hedge), [`natural=tree_row`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_row) | A green band; a tree row in blocks; `hedge=*` written at the middle |
 | `barrier=avalanche_protection`, `floating_boom`, `vehicle_arresting`; `man_made=snow_fence`, `embankment` | Their own lines |
+| [`highway=via_ferrata`](https://wiki.openstreetmap.org/wiki/Tag:highway=via_ferrata), `ladder`, `piste`, [`highway=proposed`](https://wiki.openstreetmap.org/wiki/Tag:highway=proposed), `cycling=pump_track` | Their own lines (a proposed road dashed grey) |
 
 Platform edges (`railway=platform_edge`, `public_transport=platform_edge`) are a yellow line; a bridge or tunnel
 mapped as its own outline (`man_made=bridge`, `man_made=tunnel`) a grey line, dashed for a tunnel.

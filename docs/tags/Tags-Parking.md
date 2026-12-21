@@ -1,7 +1,7 @@
 # Tags: Parking
 
 The wiki's keys and tags in its group "parking", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-64 keys and tags: 53 rendered, 3 could be, 8 cannot be.
+64 keys and tags: 56 rendered, 0 could be, 8 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -41,9 +41,9 @@ The wiki's keys and tags in its group "parking", and whether Lane Studio draws t
 | [`parking_space=parent`](https://wiki.openstreetmap.org/wiki/Tag:parking_space=parent) | in use | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking_space=pregnant`](https://wiki.openstreetmap.org/wiki/Tag:parking_space=pregnant) | in use | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking_space=veteran`](https://wiki.openstreetmap.org/wiki/Tag:parking_space=veteran) | in use | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
-| [`parking_space_IO=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space_IO) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`parking_space:length=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space:length) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`parking_space:width=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space:width) | — | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`parking_space_IO=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space_IO) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`parking_space:length=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space:length) | — | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
+| [`parking_space:width=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space:width) | — | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking:both=*`](https://wiki.openstreetmap.org/wiki/Key:parking:both) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking:both=lane`](https://wiki.openstreetmap.org/wiki/Tag:parking:both=lane) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking:both=no`](https://wiki.openstreetmap.org/wiki/Tag:parking:both=no) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |

@@ -756,7 +756,8 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
         if zoom >= ARROW_ZOOM
             && let Some(&arrows) = shape.arrows.get(s)
         {
-            mesh_arrows(section, &lines.edges, arrows, &to_tile, mesh);
+            let turns = shape.turns.get(s).map_or(&[][..], Vec::as_slice);
+            mesh_arrows(section, turns, &lines.edges, arrows, &to_tile, mesh);
         }
         if zoom >= ARROW_ZOOM {
             for (k, label) in shape.labels.get(s).into_iter().flatten().enumerate() {
@@ -1722,9 +1723,11 @@ fn mesh_cycle_arrows(
     }
 }
 
-/// Adds each lane's turn arrows (its `turn:lanes` values) near the end it drives to
+/// Adds each lane's turn arrows (its `turn:lanes` values, or what stands for them: [`crate::roads::lane_turn`]) near
+/// the end it drives to
 fn mesh_arrows(
     section: &crate::fit::Section,
+    turns: &[Option<String>],
     edges: &[Vec<Point>],
     (length, colour): (f64, [u8; 4]),
     to_tile: &dyn Fn(&Point) -> [f64; 2],
@@ -1732,11 +1735,11 @@ fn mesh_arrows(
 ) {
     let bits = f32::from_bits(u32::from_le_bytes(colour));
     let refs = section.refs();
-    for (k, r) in refs.iter().enumerate() {
+    for k in 0..refs.len() {
         let Some(with) = section.with_road(k) else {
             continue;
         };
-        let Some(value) = section.layout.model.lanes[r.direction.index()][r.index].value("turn:lanes") else {
+        let Some(value) = turns.get(k).cloned().flatten() else {
             continue;
         };
         let (Some(left), Some(right)) = (edges.get(k), edges.get(k + 1)) else {
@@ -1762,7 +1765,7 @@ fn mesh_arrows(
                 foot[1] + right_hand[1] * p[0] + forward[1] * p[1],
             ]
         };
-        for v in crate::tags::lists::split_list(value) {
+        for v in crate::tags::lists::split_list(&value) {
             for triangle in arrow_triangles(v.trim(), length) {
                 for p in triangle {
                     let t = to_tile(&place(p));

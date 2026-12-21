@@ -340,6 +340,33 @@ fn path_words(tags: &Tags, highway: &str) -> Option<String> {
         Some("up/down") => words.push("up and down".to_owned()),
         Some(v) => words.push(format!("incline {v}")),
     }
+    // what the path is for (wiki: Key:footway, Key:bridleway, Key:path, Key:pedestrian, Key:bicycle:designated:type,
+    // Key:bicycle:physical)
+    match tag(tags, "footway") {
+        Some("residential") => words.push("home access".to_owned()),
+        Some("service") => words.push("service path".to_owned()),
+        _ => {}
+    }
+    match tag(tags, "bridleway") {
+        Some("crossing") => words.push("bridleway crossing".to_owned()),
+        Some("sidepath") => words.push("bridleway beside the road".to_owned()),
+        Some("link") => words.push("bridleway link".to_owned()),
+        _ => {}
+    }
+    if tag(tags, "path") == Some("climbing_access") {
+        words.push("climbing access".to_owned());
+    }
+    if tag(tags, "pedestrian") == Some("crossing") {
+        words.push("crossing".to_owned());
+    }
+    if tag(tags, "bicycle:designated:type") == Some("mtb") {
+        words.push("MTB".to_owned());
+    }
+    match tag(tags, "bicycle:physical") {
+        Some("no") => words.push("can't be cycled".to_owned()),
+        Some("carried") => words.push("cycles carried".to_owned()),
+        _ => {}
+    }
     // a cycleway beside a road (`cycleway=sidepath`)
     if tag(tags, "cycleway") == Some("sidepath") {
         words.push("beside the road".to_owned());

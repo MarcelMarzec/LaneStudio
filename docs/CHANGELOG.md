@@ -8,6 +8,26 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r15
+##### 2026-Dec-21
+
+#### Lanes and junctions
+* A lane with no turn:lanes value takes a vehicle's own arrows (turn:bus:lanes, turn:psv:lanes, turn:taxi:lanes, turn:bicycle:lanes), else the road's turn, turn:forward or turn:backward
+* Stop and give way lines follow stop:direction and give_way:direction
+
+#### Roads and signs
+* Road boards also say why a road is one way (oneway:type), its traffic, access control, modal filters and school streets, landowners' access signs, whether it can be cycled, its slope across and surface, and a service road's use
+* New plates: priority junctions, controlled and uncontrolled junctions, folding barriers, street lamps, ladders, signs, access signs and bend radii; entrances with ramps and traffic calming with a cycle bypass; city limit signs say begin or end
+
+#### Editing
+* Paths say what they are for (home access, bridleway crossings, climbing access, MTB, can't be cycled); parking spaces show how they are driven in and their size
+
+#### Railways
+* Austrian, Hungarian and Slovenian main and minor lines are written on the track (railway:track_type); dykes are drawn as embankments
+
+#### Website
+* Tag coverage: every tag once marked could be drawn is now drawn or says why not
+
 # 26.12.21r14
 ##### 2026-Dec-21
 

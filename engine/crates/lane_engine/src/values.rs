@@ -236,10 +236,22 @@ pub fn point(tags: &Tags) -> Option<Point> {
     if !tags.iter().any(|(k, _)| keys.contains(k)) {
         return None;
     }
+    // (a "*" row is any value but `no`, its word's * the value: left out for `yes`)
     let row = table().iter().find(|e| {
-        matches!(e.layer, Layer::Plate | Layer::Disc | Layer::Badge) && tag(tags, &e.key) == Some(e.value.as_str())
+        matches!(e.layer, Layer::Plate | Layer::Disc | Layer::Badge)
+            && tag(tags, &e.key).is_some_and(|v| v == e.value || (e.value == "*" && v != "no"))
     })?;
-    let mut word = row.word.clone();
+    let mut word = if row.value == "*" {
+        let v = tag(tags, &row.key).unwrap_or("");
+        let v = if v == "yes" {
+            String::new()
+        } else {
+            v.replace('_', " ").to_uppercase()
+        };
+        row.word.replace('*', &v).trim().to_owned()
+    } else {
+        row.word.clone()
+    };
     if row.layer != Layer::Disc {
         let extra = details(tags);
         if row.layer == Layer::Badge && extra.is_empty() {
@@ -307,6 +319,19 @@ pub fn parking_space(tags: &Tags) -> Space {
     {
         band = Some((e.word.clone(), e.colour.unwrap_or([240, 140, 30, 255])));
     }
+    // how it is driven in and out (wiki: Key:parking_space_IO), and its size (`parking_space:length`, `:width`)
+    match tag(tags, "parking_space_IO") {
+        Some("drive_through") => symbols.push("DRIVE THROUGH".to_owned()),
+        Some("back_in") => symbols.push("BACK IN".to_owned()),
+        Some("back_out") => symbols.push("BACK OUT".to_owned()),
+        _ => {}
+    }
+    match (tag(tags, "parking_space:length"), tag(tags, "parking_space:width")) {
+        (Some(l), Some(w)) => symbols.push(format!("{l} × {w} M")),
+        (Some(l), None) => symbols.push(format!("{l} M LONG")),
+        (None, Some(w)) => symbols.push(format!("{w} M WIDE")),
+        (None, None) => {}
+    }
     if symbols.len() > 2 {
         let more = symbols.len() - 2;
         symbols.truncate(2);
@@ -358,6 +383,8 @@ mod tests {
         let many = parking_space(&tags(&[("parking_space", "disabled;parent;taxi;valet")]));
         assert_eq!(many.symbols, ["♿", "PARENT", "+1"]);
         assert_eq!(many.unknown, ["valet"]);
+        let size = parking_space(&tags(&[("parking_space_IO", "back_in"), ("parking_space:length", "5")]));
+        assert_eq!(size.symbols, ["BACK IN", "5 M LONG"]);
     }
 
     #[test]
@@ -382,6 +409,22 @@ mod tests {
         ]))
         .unwrap();
         assert_eq!((sound.layer, sound.word.as_str()), (Layer::Plate, "SIGNALS SOUND"));
+        // a "*" point row: any value but no, the value in its word
+        assert_eq!(point(&tags(&[("sign", "notice")])).unwrap().word, "SIGN NOTICE");
+        assert_eq!(point(&tags(&[("sign", "yes")])).unwrap().word, "SIGN");
+        assert_eq!(point(&tags(&[("sign", "no")])), None);
+        assert_eq!(
+            point(&tags(&[("turning_radius", "15")])).unwrap().word,
+            "BEND RADIUS 15 M"
+        );
+        // a badge row for any value, drawn only with its details
+        assert_eq!(point(&tags(&[("entrance", "main")])), None);
+        assert_eq!(
+            point(&tags(&[("entrance", "main"), ("entrance:ramp", "yes")]))
+                .unwrap()
+                .word,
+            "ENTRANCE MAIN RAMP"
+        );
         // a line: a wall at its width, its kind as words
         let wall = line(&tags(&[("barrier", "wall"), ("wall", "dry_stone")])).unwrap();
         assert_eq!(wall.words.as_deref(), Some("WALL DRY STONE"));

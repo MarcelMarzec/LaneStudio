@@ -277,7 +277,13 @@ pub fn face(tags: &Tags) -> Option<Sign> {
     let value_or = |key: &str| if bracket.is_empty() { on_node(key) } else { bracket };
     let ring = |text: &str| sign(Face::Ring, text, RED, BLACK);
     let Some(gb) = code.strip_prefix("GB:") else {
-        // another country's sign, or a name such as city_limit: a plate with it
+        // another country's sign, or a name such as city_limit (with the way it faces, wiki: Key:city_limit): a plate
+        // with it
+        if code == "city_limit"
+            && let Some(side @ ("begin" | "end")) = tag(tags, "city_limit")
+        {
+            return Some(sign(Face::Plate, &format!("city_limit {side}"), WHITE, BLACK));
+        }
         return Some(sign(Face::Plate, code, WHITE, BLACK));
     };
     Some(match gb {

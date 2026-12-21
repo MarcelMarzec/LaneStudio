@@ -24,7 +24,7 @@ Edited like any feature in iD; Lane Studio draws them (wiki: [Key:railway](https
   [OpenRailwayMap/Tagging/Signal](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging/Signal) says): a plate
   with the `ref` and each `railway:signal:<kind>` as its kind and code, with its sub keys' values (`:states`,
   `:shape`, `:caption`…); a disc for a dwarf or low signal (`:height=dwarf|low`).
-- A track's facts are written at its middle from zoom 19: `railway:track_ref`, `railway:ref`, `usage`, `service`
+- A track's facts are written at its middle from zoom 19: `railway:track_ref`, `railway:ref`, `usage`, [`railway:track_type`](https://wiki.openstreetmap.org/wiki/Key:railway:track_type), `service`
   (siding, spur, yard, crossover), `highspeed`, train protection (`railway:etcs`, `railway:pzb`, `railway:lzb`,
   `railway:aws`, `railway:tpws` and the other systems), power (`voltage`, `frequency`, `electrified:contact_line`,
   `railway:maximum_current`), `maxspeed` and `maxspeed:freight`, `railway:bidirectional`,

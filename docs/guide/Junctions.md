@@ -99,7 +99,7 @@ The new engine paints the line across each approach by what its traffic stops fo
 
 | Tagged | Line (Great Britain) |
 | --- | --- |
-| [`highway=traffic_signals`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_signals) or [`highway=stop`](https://wiki.openstreetmap.org/wiki/Tag:highway=stop) up to 30 m back, facing the traffic (`traffic_signals:direction`, `direction`), or on the junction node | Stop line: continuous, 200 mm |
+| [`highway=traffic_signals`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_signals) or [`highway=stop`](https://wiki.openstreetmap.org/wiki/Tag:highway=stop) up to 30 m back, facing the traffic (`traffic_signals:direction`, `stop:direction`, `give_way:direction`, else `direction`), or on the junction node | Stop line: continuous, 200 mm |
 | [`highway=give_way`](https://wiki.openstreetmap.org/wiki/Tag:highway=give_way) the same way, a mini-roundabout, or entering a roundabout's ring | Give way: two broken lines, 600 mm marks, 300 mm gaps |
 | `highway=stop` with [`stop=minor`](https://wiki.openstreetmap.org/wiki/Key:stop) on the junction node | Stop lines on the lesser roads only |
 | Nothing | A thin guide where the lanes end, not paint |

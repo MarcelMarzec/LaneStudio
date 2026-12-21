@@ -1,7 +1,7 @@
 # Tags: Emergencies
 
 The wiki's keys and tags in its group "emergencies", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-110 keys and tags: 11 rendered, 0 could be, 99 cannot be.
+110 keys and tags: 12 rendered, 0 could be, 98 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ The wiki's keys and tags in its group "emergencies", and whether Lane Studio dra
 | [`emergency:staging_area=rescue`](https://wiki.openstreetmap.org/wiki/Tag:emergency:staging_area=rescue) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`emergency:waiting_area=*`](https://wiki.openstreetmap.org/wiki/Key:emergency:waiting_area) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
 | [`emergency:waiting_area=yes`](https://wiki.openstreetmap.org/wiki/Tag:emergency:waiting_area=yes) | approved | ❌ Cannot be rendered | A place, business or service, not part of the road: iD draws it as a point or area |
-| [`entrance=emergency`](https://wiki.openstreetmap.org/wiki/Tag:entrance=emergency) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`entrance=emergency`](https://wiki.openstreetmap.org/wiki/Tag:entrance=emergency) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`extinguishing:medium=*`](https://wiki.openstreetmap.org/wiki/Key:extinguishing:medium) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fire_class=*`](https://wiki.openstreetmap.org/wiki/Key:fire_class) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fire_hydrant:*=*`](https://wiki.openstreetmap.org/wiki/Key:fire_hydrant:*) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

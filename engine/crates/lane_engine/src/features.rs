@@ -401,6 +401,10 @@ pub fn rail_words(tags: &Tags) -> String {
     if let Some(u @ ("main" | "branch" | "industrial" | "military" | "test" | "tourism")) = tag(tags, "usage") {
         add(u.to_owned());
     }
+    // (Austria, Hungary and Slovenia's main and minor lines, wiki: Key:railway:track_type)
+    if let Some(t) = tag(tags, "railway:track_type") {
+        add(format!("{} line", t.replace('_', " ")));
+    }
     if let Some(s @ ("siding" | "spur" | "yard" | "crossover")) = tag(tags, "service") {
         add(s.to_owned());
     }

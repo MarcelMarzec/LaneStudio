@@ -532,7 +532,6 @@ The [proposed](Tags-Proposed.md) keys and tags from A–H that Lane Studio's str
 | `culvert=open_top` | [Culvert type](https://wiki.openstreetmap.org/wiki/Proposal:Culvert_type) (proposed) | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | `customer_service=*` | [Customer service](https://wiki.openstreetmap.org/wiki/Proposal:Customer_service) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `cycle_polo:type=*` | [Bicycle sports](https://wiki.openstreetmap.org/wiki/Proposal:Bicycle_sports) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `cycling=*` | [Bicycle sports](https://wiki.openstreetmap.org/wiki/Proposal:Bicycle_sports) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `cycling=cycle_speedway` | [Bicycle sports](https://wiki.openstreetmap.org/wiki/Proposal:Bicycle_sports) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `cycling=cyclo-cross` | [Bicycle sports](https://wiki.openstreetmap.org/wiki/Proposal:Bicycle_sports) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `cycling=dirtjump` | [Bicycle sports](https://wiki.openstreetmap.org/wiki/Proposal:Bicycle_sports) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -710,7 +709,6 @@ The [proposed](Tags-Proposed.md) keys and tags from A–H that Lane Studio's str
 | `emergency_phone=*` | [Snow chains](https://wiki.openstreetmap.org/wiki/Proposal:Snow_chains) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `emergency_ward=*` | [Emergency access & exits](https://wiki.openstreetmap.org/wiki/Proposal:Emergency_access_&_exits) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `enby=*` | [Add enby as counterpart to male and female](https://wiki.openstreetmap.org/wiki/Proposal:Add_enby_as_counterpart_to_male_and_female) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `entrance=fire-door` | [Entrance=fire-door](https://wiki.openstreetmap.org/wiki/Proposal:Entrance=fire-door) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `entrance_position=front` | [Entrance position](https://wiki.openstreetmap.org/wiki/Proposal:Entrance_position) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `entrance_position=middle` | [Entrance position](https://wiki.openstreetmap.org/wiki/Proposal:Entrance_position) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `entrance_position=rear` | [Entrance position](https://wiki.openstreetmap.org/wiki/Proposal:Entrance_position) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -1004,3 +1002,5 @@ The [proposed](Tags-Proposed.md) keys and tags from A–H that Lane Studio's str
 | `hierarchy=*` | [Cycleway hierarchy](https://wiki.openstreetmap.org/wiki/Proposal:Cycleway_hierarchy) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `hifi:repair=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:hifi:repair) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `high_water_mark=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:high_water_mark) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `highyway=*` | [Cycle service area](https://wiki.openstreetmap.org/wiki/Proposal:Cycle_service_area) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `hiking_exposition=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:hiking_exposition) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

@@ -1,7 +1,7 @@
 # Tags: Man made
 
 The wiki's keys and tags in its group "man made", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-358 keys and tags: 14 rendered, 0 could be, 344 cannot be.
+358 keys and tags: 27 rendered, 0 could be, 331 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -32,19 +32,19 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`disused:watermill=*`](https://wiki.openstreetmap.org/wiki/Key:disused:watermill) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`embankment:side=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:side) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`embankment:type=*`](https://wiki.openstreetmap.org/wiki/Key:embankment:type) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`entrance=*`](https://wiki.openstreetmap.org/wiki/Key:entrance) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=cellar`](https://wiki.openstreetmap.org/wiki/Tag:entrance=cellar) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=entrance`](https://wiki.openstreetmap.org/wiki/Tag:entrance=entrance) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=exit`](https://wiki.openstreetmap.org/wiki/Tag:entrance=exit) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=garage`](https://wiki.openstreetmap.org/wiki/Tag:entrance=garage) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=home`](https://wiki.openstreetmap.org/wiki/Tag:entrance=home) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=main`](https://wiki.openstreetmap.org/wiki/Tag:entrance=main) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=no`](https://wiki.openstreetmap.org/wiki/Tag:entrance=no) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=secondary`](https://wiki.openstreetmap.org/wiki/Tag:entrance=secondary) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=service`](https://wiki.openstreetmap.org/wiki/Tag:entrance=service) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=shop`](https://wiki.openstreetmap.org/wiki/Tag:entrance=shop) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=staircase`](https://wiki.openstreetmap.org/wiki/Tag:entrance=staircase) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`entrance=yes`](https://wiki.openstreetmap.org/wiki/Tag:entrance=yes) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`entrance=*`](https://wiki.openstreetmap.org/wiki/Key:entrance) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=cellar`](https://wiki.openstreetmap.org/wiki/Tag:entrance=cellar) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=entrance`](https://wiki.openstreetmap.org/wiki/Tag:entrance=entrance) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=exit`](https://wiki.openstreetmap.org/wiki/Tag:entrance=exit) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=garage`](https://wiki.openstreetmap.org/wiki/Tag:entrance=garage) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=home`](https://wiki.openstreetmap.org/wiki/Tag:entrance=home) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=main`](https://wiki.openstreetmap.org/wiki/Tag:entrance=main) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=no`](https://wiki.openstreetmap.org/wiki/Tag:entrance=no) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=secondary`](https://wiki.openstreetmap.org/wiki/Tag:entrance=secondary) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=service`](https://wiki.openstreetmap.org/wiki/Tag:entrance=service) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=shop`](https://wiki.openstreetmap.org/wiki/Tag:entrance=shop) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=staircase`](https://wiki.openstreetmap.org/wiki/Tag:entrance=staircase) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`entrance=yes`](https://wiki.openstreetmap.org/wiki/Tag:entrance=yes) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`entrance:door=*`](https://wiki.openstreetmap.org/wiki/Key:entrance:door) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`entrance:kerb:height=*`](https://wiki.openstreetmap.org/wiki/Key:entrance:kerb:height) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`entrance:step_count=*`](https://wiki.openstreetmap.org/wiki/Key:entrance:step_count) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

@@ -1,7 +1,7 @@
 # Tags: Advertising
 
 The wiki's keys and tags in its group "advertising", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-16 keys and tags: 15 rendered, 1 could be, 0 cannot be.
+16 keys and tags: 16 rendered, 0 could be, 0 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -20,4 +20,4 @@ The wiki's keys and tags in its group "advertising", and whether Lane Studio dra
 | [`animated=trivision_blades`](https://wiki.openstreetmap.org/wiki/Tag:animated=trivision_blades) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`animated=winding_posters`](https://wiki.openstreetmap.org/wiki/Tag:animated=winding_posters) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`luminous=*`](https://wiki.openstreetmap.org/wiki/Key:luminous) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`message=funding`](https://wiki.openstreetmap.org/wiki/Tag:message=funding) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`message=funding`](https://wiki.openstreetmap.org/wiki/Tag:message=funding) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |

@@ -124,6 +124,68 @@ pub fn road_words(tags: &Tags) -> Option<String> {
     if tag(tags, "dual_carriageway") == Some("no") {
         words.push("single carriageway".to_owned());
     }
+    // how and why it is one way (wiki: Key:oneway:type)
+    match tag(tags, "oneway:type") {
+        Some("sign") => words.push("one way by sign".to_owned()),
+        Some("entry_restriction") => words.push("no entry at one end".to_owned()),
+        Some("narrow") => words.push("too narrow to pass".to_owned()),
+        _ => {}
+    }
+    // vehicles a day (wiki: Key:traffic)
+    match tag(tags, "traffic") {
+        Some("trunk") => words.push("10,000+ vehicles a day".to_owned()),
+        Some("heavy") => words.push("under 10,000 vehicles a day".to_owned()),
+        Some("intermediate") => words.push("under 5,000 vehicles a day".to_owned()),
+        Some("low") => words.push("under 2,000 vehicles a day".to_owned()),
+        _ => {}
+    }
+    // cut off from what is beside it (wiki: Key:access_control; full is a motorway's own)
+    match tag(tags, "access_control") {
+        Some("full") if tag(tags, "highway") != Some("motorway") => words.push("access controlled".to_owned()),
+        Some("partial") => words.push("partly access controlled".to_owned()),
+        _ => {}
+    }
+    // a landowner's sign (wiki: Key:access_sign)
+    if tag(tags, "access_sign") == Some("yes") {
+        words.push("access sign".to_owned());
+    }
+    for (key, who) in [("access_sign:cycling", "cycling"), ("access_sign:foot", "walking")] {
+        if let Some(v) = tag(tags, key) {
+            words.push(format!("sign: {who} {}", v.replace('_', " ")));
+        }
+    }
+    // closed to through traffic (wiki: Key:traffic_intervention)
+    match tag(tags, "traffic_intervention") {
+        Some("modal_filter") => words.push("modal filter".to_owned()),
+        Some("diagonal_diverter") => words.push("diagonal diverter".to_owned()),
+        Some("school_street") => words.push("school street".to_owned()),
+        _ => {}
+    }
+    match tag(tags, "bicycle:physical") {
+        Some("no") => words.push("can't be cycled".to_owned()),
+        Some("carried") => words.push("cycles carried".to_owned()),
+        _ => {}
+    }
+    // its slope across, and its surface (wiki: Key:incline:across, Key:surface:grade, Key:surface:material)
+    if let Some(v) = tag(tags, "incline:across") {
+        words.push(format!("tilted {v}"));
+    }
+    if let Some(v) = tag(tags, "surface:grade") {
+        words.push(format!("surface grade {v} of 3"));
+    }
+    if let Some(v) = tag(tags, "surface:material") {
+        words.push(format!("{} surface", v.replace('_', " ")));
+    }
+    // a service road's use (wiki: Key:service)
+    match tag(tags, "service") {
+        Some("driveway_link") => words.push("driveway link".to_owned()),
+        Some("parking_access") => words.push("parking access".to_owned()),
+        Some("slipway") => words.push("slipway".to_owned()),
+        _ => {}
+    }
+    if tag(tags, "cycleway") == Some("proposed") {
+        words.push("cycle lane proposed".to_owned());
+    }
     if let Some(d) = tag(tags, "driving_side") {
         words.push(format!("drive on the {d}"));
     }
@@ -161,5 +223,22 @@ mod tests {
             .as_deref(),
             Some("grade 3 · bad")
         );
+    }
+
+    #[test]
+    fn how_a_road_is_used_and_cut_off_is_written() {
+        let w = |pairs: &[(&str, &str)]| road_words(&tags(pairs));
+        assert_eq!(w(&[("oneway:type", "narrow")]).as_deref(), Some("too narrow to pass"));
+        assert_eq!(
+            w(&[("traffic", "low"), ("traffic_intervention", "school_street")]).as_deref(),
+            Some("under 2,000 vehicles a day · school street")
+        );
+        // a motorway's full access control goes without saying
+        assert_eq!(w(&[("highway", "motorway"), ("access_control", "full")]), None);
+        assert_eq!(
+            w(&[("access_control", "partial")]).as_deref(),
+            Some("partly access controlled")
+        );
+        assert_eq!(w(&[("service", "slipway")]).as_deref(), Some("slipway"));
     }
 }

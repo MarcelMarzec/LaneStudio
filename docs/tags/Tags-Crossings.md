@@ -1,7 +1,7 @@
 # Tags: Crossings
 
 The wiki's keys and tags in its group "crossings", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-30 keys and tags: 29 rendered, 1 could be, 0 cannot be.
+30 keys and tags: 30 rendered, 0 could be, 0 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -32,6 +32,6 @@ The wiki's keys and tags in its group "crossings", and whether Lane Studio draws
 | [`footway=crossing`](https://wiki.openstreetmap.org/wiki/Tag:footway=crossing) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`highway=crossing`](https://wiki.openstreetmap.org/wiki/Tag:highway=crossing) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`path=crossing`](https://wiki.openstreetmap.org/wiki/Tag:path=crossing) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`pedestrian=crossing`](https://wiki.openstreetmap.org/wiki/Tag:pedestrian=crossing) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`pedestrian=crossing`](https://wiki.openstreetmap.org/wiki/Tag:pedestrian=crossing) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`railway=crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway=crossing) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway=level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway=level_crossing) | approved | ✅ Rendered | [Railways](../guide/Railways.md) |

@@ -1,20 +1,9 @@
-# Tags: Proposed, cannot be rendered (R–Y)
+# Tags: Proposed, cannot be rendered (S–Y)
 
-The [proposed](Tags-Proposed.md) keys and tags from R–Y that Lane Studio's street layer could not draw, with the reason.
+The [proposed](Tags-Proposed.md) keys and tags from S–Y that Lane Studio's street layer could not draw, with the reason.
 
 | Key or tag | Proposed in | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| `route:variable=*` | [Simpler public transport route relations](https://wiki.openstreetmap.org/wiki/Proposal:Simpler_public_transport_route_relations) (draft) | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| `rsn_ref=*` | [Node Networks](https://wiki.openstreetmap.org/wiki/Proposal:Node_Networks) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `ruins=mosque` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:ruins=mosque) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `running_rail=*` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `sacred_tree:offerings=*` | [Votive sites and type of votive offering](https://wiki.openstreetmap.org/wiki/Proposal:Votive_sites_and_type_of_votive_offering) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `sail=*` | [Water bodies](https://wiki.openstreetmap.org/wiki/Proposal:Water_bodies) (inactive) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `sailing:tours=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:sailing:tours) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `sanctuary=*` | [Monastery](https://wiki.openstreetmap.org/wiki/Proposal:Monastery) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `sat=*` | [Note suffix](https://wiki.openstreetmap.org/wiki/Proposal:Note_suffix) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `schedule_type=*` | [Public transport schedules/Ferry route timetables](https://wiki.openstreetmap.org/wiki/Proposal:Public_transport_schedules/Ferry_route_timetables) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `schedule_type=interval` | [Public transport schedules/Ferry route timetables](https://wiki.openstreetmap.org/wiki/Proposal:Public_transport_schedules/Ferry_route_timetables) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `schedule_type=none` | [Public transport schedules/Ferry route timetables](https://wiki.openstreetmap.org/wiki/Proposal:Public_transport_schedules/Ferry_route_timetables) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `schedule_type=on_demand` | [Public transport schedules/Ferry route timetables](https://wiki.openstreetmap.org/wiki/Proposal:Public_transport_schedules/Ferry_route_timetables) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `schedule_type=timetable` | [Public transport schedules/Ferry route timetables](https://wiki.openstreetmap.org/wiki/Proposal:Public_transport_schedules/Ferry_route_timetables) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

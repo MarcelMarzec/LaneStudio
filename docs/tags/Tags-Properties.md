@@ -1,7 +1,7 @@
 # Tags: Properties
 
 The wiki's keys and tags in its group "properties", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-1186 keys and tags: 151 rendered, 6 could be, 1029 cannot be.
+1186 keys and tags: 157 rendered, 0 could be, 1029 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -265,7 +265,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`electronics=*`](https://wiki.openstreetmap.org/wiki/Key:electronics) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`electronics:repair=*`](https://wiki.openstreetmap.org/wiki/Key:electronics:repair) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`embankment=*`](https://wiki.openstreetmap.org/wiki/Key:embankment) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`embankment=dyke`](https://wiki.openstreetmap.org/wiki/Tag:embankment=dyke) | de facto | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`embankment=dyke`](https://wiki.openstreetmap.org/wiki/Tag:embankment=dyke) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`embankment=left`](https://wiki.openstreetmap.org/wiki/Tag:embankment=left) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`embankment=right`](https://wiki.openstreetmap.org/wiki/Tag:embankment=right) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`embedded=*`](https://wiki.openstreetmap.org/wiki/Key:embedded) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
@@ -357,7 +357,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`incline=down`](https://wiki.openstreetmap.org/wiki/Tag:incline=down) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`incline=up`](https://wiki.openstreetmap.org/wiki/Tag:incline=up) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`incline=up/down`](https://wiki.openstreetmap.org/wiki/Tag:incline=up/down) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`incline:across=*`](https://wiki.openstreetmap.org/wiki/Key:incline:across) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`incline:across=*`](https://wiki.openstreetmap.org/wiki/Key:incline:across) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`indication:*=*`](https://wiki.openstreetmap.org/wiki/Key:indication:*) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`indoor=yes`](https://wiki.openstreetmap.org/wiki/Tag:indoor=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`indoor_seating=*`](https://wiki.openstreetmap.org/wiki/Key:indoor_seating) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -467,7 +467,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`material=wood;metal`](https://wiki.openstreetmap.org/wiki/Tag:material=wood;metal) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`membership=*`](https://wiki.openstreetmap.org/wiki/Key:membership) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`memorial=broken_column`](https://wiki.openstreetmap.org/wiki/Tag:memorial=broken_column) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`message=*`](https://wiki.openstreetmap.org/wiki/Key:message) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`message=*`](https://wiki.openstreetmap.org/wiki/Key:message) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`mobile_phone:repair=*`](https://wiki.openstreetmap.org/wiki/Key:mobile_phone:repair) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`mobile_phone:sales=*`](https://wiki.openstreetmap.org/wiki/Key:mobile_phone:sales) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`mobile_phone:type=*`](https://wiki.openstreetmap.org/wiki/Key:mobile_phone:type) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -909,7 +909,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`seats:separated=*`](https://wiki.openstreetmap.org/wiki/Key:seats:separated) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`self_service=*`](https://wiki.openstreetmap.org/wiki/Key:self_service) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`self_service=yes`](https://wiki.openstreetmap.org/wiki/Tag:self_service=yes) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`service=*`](https://wiki.openstreetmap.org/wiki/Key:service) | de facto | ✅ Rendered | Only `service=siding`, `service=spur`, `service=yard`, `service=crossover`, `service=driveway`, `service=alley`, `service=drive-through`, `service=fuel`, `service=emergency_access`, `service=parking_aisle`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`service=*`](https://wiki.openstreetmap.org/wiki/Key:service) | de facto | ✅ Rendered | Only `service=siding`, `service=spur`, `service=yard`, `service=crossover`, `service=driveway`, `service=alley`, `service=drive-through`, `service=fuel`, `service=emergency_access`, `service=parking_aisle`, `service=driveway_link`, `service=parking_access`, `service=slipway`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`service=drive-through`](https://wiki.openstreetmap.org/wiki/Tag:service=drive-through) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`service=fuel`](https://wiki.openstreetmap.org/wiki/Tag:service=fuel) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`service_times=*`](https://wiki.openstreetmap.org/wiki/Key:service_times) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -951,7 +951,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`side=*`](https://wiki.openstreetmap.org/wiki/Key:side) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sides=*`](https://wiki.openstreetmap.org/wiki/Key:sides) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`sidewalk_orientation=*`](https://wiki.openstreetmap.org/wiki/Key:sidewalk_orientation) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`sign=*`](https://wiki.openstreetmap.org/wiki/Key:sign) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`sign=*`](https://wiki.openstreetmap.org/wiki/Key:sign) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`signed_direction=*`](https://wiki.openstreetmap.org/wiki/Key:signed_direction) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`size=*`](https://wiki.openstreetmap.org/wiki/Key:size) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ski:rental=*`](https://wiki.openstreetmap.org/wiki/Key:ski:rental) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
@@ -1007,7 +1007,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`surface=glass`](https://wiki.openstreetmap.org/wiki/Tag:surface=glass) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`surface=grass`](https://wiki.openstreetmap.org/wiki/Tag:surface=grass) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`surface=grass_paver`](https://wiki.openstreetmap.org/wiki/Tag:surface=grass_paver) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`surface=grass_paver:lanes`](https://wiki.openstreetmap.org/wiki/Tag:surface=grass_paver:lanes) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`surface=grass_paver:lanes`](https://wiki.openstreetmap.org/wiki/Tag:surface=grass_paver:lanes) | in use | ❌ Cannot be rendered | Not a value of its key: a `surface:lanes` list written as a surface |
 | [`surface=gravel`](https://wiki.openstreetmap.org/wiki/Tag:surface=gravel) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`surface=ground`](https://wiki.openstreetmap.org/wiki/Tag:surface=ground) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`surface=hard`](https://wiki.openstreetmap.org/wiki/Tag:surface=hard) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
@@ -1042,8 +1042,8 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`surface=woodchips`](https://wiki.openstreetmap.org/wiki/Tag:surface=woodchips) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`surface:colour=*`](https://wiki.openstreetmap.org/wiki/Key:surface:colour) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`surface:colour=rainbow`](https://wiki.openstreetmap.org/wiki/Tag:surface:colour=rainbow) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`surface:grade=*`](https://wiki.openstreetmap.org/wiki/Key:surface:grade) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| [`surface:material=*`](https://wiki.openstreetmap.org/wiki/Key:surface:material) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`surface:grade=*`](https://wiki.openstreetmap.org/wiki/Key:surface:grade) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`surface:material=*`](https://wiki.openstreetmap.org/wiki/Key:surface:material) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`surface:middle=*`](https://wiki.openstreetmap.org/wiki/Key:surface:middle) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`surface:note=*`](https://wiki.openstreetmap.org/wiki/Key:surface:note) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`surplus=*`](https://wiki.openstreetmap.org/wiki/Key:surplus) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

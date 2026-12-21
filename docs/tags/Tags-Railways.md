@@ -1,7 +1,7 @@
 # Tags: Railways
 
 The wiki's keys and tags in its group "railways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-271 keys and tags: 258 rendered, 3 could be, 10 cannot be.
+271 keys and tags: 259 rendered, 0 could be, 12 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -9,7 +9,7 @@ The wiki's keys and tags in its group "railways", and whether Lane Studio draws 
 | [`abandoned:railway=rail`](https://wiki.openstreetmap.org/wiki/Tag:abandoned:railway=rail) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`abandoned:railway=station`](https://wiki.openstreetmap.org/wiki/Tag:abandoned:railway=station) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`buffer_stop=*`](https://wiki.openstreetmap.org/wiki/Key:buffer_stop) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`building=roundhouse`](https://wiki.openstreetmap.org/wiki/Tag:building=roundhouse) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`building=roundhouse`](https://wiki.openstreetmap.org/wiki/Tag:building=roundhouse) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`construction:railway=*`](https://wiki.openstreetmap.org/wiki/Key:construction:railway) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`crossing:activation=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:activation) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`crossing:barrier=*`](https://wiki.openstreetmap.org/wiki/Key:crossing:barrier) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
@@ -105,7 +105,7 @@ The wiki's keys and tags in its group "railways", and whether Lane Studio draws 
 | [`railway=water_tower`](https://wiki.openstreetmap.org/wiki/Tag:railway=water_tower) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway=workshop`](https://wiki.openstreetmap.org/wiki/Tag:railway=workshop) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway=yard`](https://wiki.openstreetmap.org/wiki/Tag:railway=yard) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
-| [`railway:*=*`](https://wiki.openstreetmap.org/wiki/Key:railway:*) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`railway:*=*`](https://wiki.openstreetmap.org/wiki/Key:railway:*) | in use | ❌ Cannot be rendered | A family of keys: each of its keys is listed on its own |
 | [`railway:acses=*`](https://wiki.openstreetmap.org/wiki/Key:railway:acses) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway:asfa=*`](https://wiki.openstreetmap.org/wiki/Key:railway:asfa) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway:atb=*`](https://wiki.openstreetmap.org/wiki/Key:railway:atb) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
@@ -252,7 +252,7 @@ The wiki's keys and tags in its group "railways", and whether Lane Studio draws 
 | [`railway:tpws=*`](https://wiki.openstreetmap.org/wiki/Key:railway:tpws) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway:track_class=*`](https://wiki.openstreetmap.org/wiki/Key:railway:track_class) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway:track_ref=*`](https://wiki.openstreetmap.org/wiki/Key:railway:track_ref) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
-| [`railway:track_type=*`](https://wiki.openstreetmap.org/wiki/Key:railway:track_type) | in use | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
+| [`railway:track_type=*`](https://wiki.openstreetmap.org/wiki/Key:railway:track_type) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway:traffic_mode=*`](https://wiki.openstreetmap.org/wiki/Key:railway:traffic_mode) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway:turnout_side=left`](https://wiki.openstreetmap.org/wiki/Tag:railway:turnout_side=left) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway:turnout_side=right`](https://wiki.openstreetmap.org/wiki/Tag:railway:turnout_side=right) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |

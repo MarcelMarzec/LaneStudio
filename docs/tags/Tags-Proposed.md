@@ -3,7 +3,7 @@
 Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them
 ([Tag coverage](../TAGS.md)): those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and
 `Tag:` pages with the status proposed. A proposal's tags can still change before it is approved.
-3037 keys and tags from 551 proposals: 380 rendered, 63 could be, 2594 cannot be.
+3037 keys and tags from 551 proposals: 393 rendered, 61 could be, 2583 cannot be.
 
 ## Could be rendered
 
@@ -52,8 +52,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `roadside=*` | [Footpath types and Sidewalk parts](https://wiki.openstreetmap.org/wiki/Proposal:Footpath_types_and_Sidewalk_parts) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `separation=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `separation=greenery` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `sign=hazard` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:sign=hazard) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `sign=notice` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:sign=notice) (proposed) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `stop_line=*` | [Street area](https://wiki.openstreetmap.org/wiki/Proposal:Street_area) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `stop_line=giveway` | [Street area](https://wiki.openstreetmap.org/wiki/Proposal:Street_area) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `stop_line=solid_line` | [Street area](https://wiki.openstreetmap.org/wiki/Proposal:Street_area) (inactive) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -172,6 +170,7 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `cycleway:tactile_paving:pattern=ribbed` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | `cycleway:traffic_mode:left=parking` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | `cycleway:traffic_mode:right=motor_vehicle` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
+| `cycling=*` | [Bicycle sports](https://wiki.openstreetmap.org/wiki/Proposal:Bicycle_sports) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `destination:access:motorhome=designated` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:accomodation=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:amenity=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
@@ -241,6 +240,7 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `elevator:length=*` | [Accessibility](https://wiki.openstreetmap.org/wiki/Proposal:Accessibility) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `elevator:motorcar=*` | [Mechanically-assisted, mechanized, automatic parking](https://wiki.openstreetmap.org/wiki/Proposal:Mechanically-assisted,_mechanized,_automatic_parking) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `elevator:motorcar=only` | [Mechanically-assisted, mechanized, automatic parking](https://wiki.openstreetmap.org/wiki/Proposal:Mechanically-assisted,_mechanized,_automatic_parking) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `entrance=fire-door` | [Entrance=fire-door](https://wiki.openstreetmap.org/wiki/Proposal:Entrance=fire-door) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `foot:lanes=*` | [Footpath types and Sidewalk parts](https://wiki.openstreetmap.org/wiki/Proposal:Footpath_types_and_Sidewalk_parts) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `footway=chemin_de_ronde` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:footway=chemin_de_ronde) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `footway:tactile_paving:pattern=corduroy` | [Detailed tactile paving](https://wiki.openstreetmap.org/wiki/Proposal:Detailed_tactile_paving) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
@@ -296,6 +296,15 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `junction:priority=*` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | ✅ Rendered | [Junctions](../guide/Junctions.md) |
 | `kerb=unknown` | [Kerb](https://wiki.openstreetmap.org/wiki/Proposal:Kerb) (proposed) | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | `markings:colour=*` | [Parking space markings](https://wiki.openstreetmap.org/wiki/Proposal:Parking_space_markings) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `message=commercial` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `message=local` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `message=map` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `message=non_profit` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `message=opinions` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `message=political` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `message=religion` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `message=safety` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `message=showbiz` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `motorcycle:parking=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:motorcycle:parking) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `motorcycle:storage=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:motorcycle:storage) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `parking_space=car_sharing` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
@@ -398,6 +407,8 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `sidewalk:left=integrated` | [Sidewalk tagging](https://wiki.openstreetmap.org/wiki/Proposal:Sidewalk_tagging) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | `sidewalk:left=separated` | [Sidewalk tagging](https://wiki.openstreetmap.org/wiki/Proposal:Sidewalk_tagging) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | `sidewalk:traffic_signals=*` | [Crosswalk clean-up](https://wiki.openstreetmap.org/wiki/Proposal:Crosswalk_clean-up) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
+| `sign=hazard` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:sign=hazard) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| `sign=notice` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:sign=notice) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `sign:type=*` | [Sign:type=projecting;wrapped](https://wiki.openstreetmap.org/wiki/Proposal:Sign:type=projecting;wrapped) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `sign:type=projecting` | [Sign:type=projecting;wrapped](https://wiki.openstreetmap.org/wiki/Proposal:Sign:type=projecting;wrapped) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `sign:type=wrapped` | [Sign:type=projecting;wrapped](https://wiki.openstreetmap.org/wiki/Proposal:Sign:type=projecting;wrapped) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
@@ -461,5 +472,5 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 ## Cannot be rendered
 
 - [A–H](Tags-Proposed-Cannot-A-H.md): 1000 keys and tags
-- [H–R](Tags-Proposed-Cannot-H-R.md): 1000 keys and tags
-- [R–Y](Tags-Proposed-Cannot-R-Y.md): 594 keys and tags
+- [H–S](Tags-Proposed-Cannot-H-S.md): 1000 keys and tags
+- [S–Y](Tags-Proposed-Cannot-S-Y.md): 583 keys and tags

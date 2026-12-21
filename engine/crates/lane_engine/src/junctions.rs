@@ -816,8 +816,25 @@ pub fn control(store: &Store, junction: &Junction, a: usize) -> Control {
         let facing = |key: &str| !matches!(tag(key), Some(d) if (d == "forward" || d == "backward") && d != travel);
         let control = match tag("highway") {
             Some("traffic_signals") if facing("traffic_signals:direction") => Control::Signals,
-            Some("stop") if facing("direction") => Control::Stop,
-            Some("give_way") if facing("direction") => Control::GiveWay,
+            // (the stop's or give way's own direction key first, wiki: Key:direction's `<feature>:direction` forms)
+            Some("stop")
+                if facing(if tag("stop:direction").is_some() {
+                    "stop:direction"
+                } else {
+                    "direction"
+                }) =>
+            {
+                Control::Stop
+            }
+            Some("give_way")
+                if facing(if tag("give_way:direction").is_some() {
+                    "give_way:direction"
+                } else {
+                    "direction"
+                }) =>
+            {
+                Control::GiveWay
+            }
             Some("mini_roundabout") if i == 0 => Control::GiveWay,
             _ => continue,
         };
@@ -1337,6 +1354,27 @@ mod tests {
         assert_eq!(
             control_of(&[("highway", "stop"), ("direction", "backward")], &[], "primary"),
             Control::Unknown
+        );
+        // and its own direction key before the plain one
+        assert_eq!(
+            control_of(
+                &[("highway", "give_way"), ("give_way:direction", "backward")],
+                &[],
+                "primary"
+            ),
+            Control::Unknown
+        );
+        assert_eq!(
+            control_of(
+                &[
+                    ("highway", "stop"),
+                    ("stop:direction", "forward"),
+                    ("direction", "backward")
+                ],
+                &[],
+                "primary"
+            ),
+            Control::Stop
         );
         assert_eq!(
             control_of(
