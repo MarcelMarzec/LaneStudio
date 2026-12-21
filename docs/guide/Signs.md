@@ -54,8 +54,10 @@ Drawn upright where they stand: street lamps ([`highway=street_lamp`](https://wi
 ([`highway=bus_stop`](https://wiki.openstreetmap.org/wiki/Tag:highway=bus_stop)) and their shelter (`shelter=yes`), traffic mirrors ([`highway=traffic_mirror`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_mirror)) and milestones
 ([`highway=milestone`](https://wiki.openstreetmap.org/wiki/Tag:highway=milestone), with [`distance`](https://wiki.openstreetmap.org/wiki/Key:distance) or [`inscription`](https://wiki.openstreetmap.org/wiki/Key:inscription)).
 
-The new engine draws points in the street from zoom 18 where they are mapped, even on a road's way, as a plate or disc
-with a word, from the table in `engine/data/values.yaml`:
+The new engine draws points in the street where they are mapped, even on a road's way, as a plate or disc with a word,
+from the table in `engine/data/values.yaml`. Barriers (bollards, gates) show from zoom 18, other street furniture from
+zoom 19; where they crowd, signs win over barriers and barriers over the rest, each keeps a little space round it, and
+the same word (BENCH) shows again only well away from the last:
 
 | Group | Points |
 | --- | --- |

@@ -256,9 +256,18 @@ export function textWidth(atlas: GlyphAtlas, text: string, size: number): number
     return width * size / GLYPH_PX;
 }
 
+/** Labels of this priority or under are street furniture (signs.rs `POINT_RANK`, `BARRIER_RANK`) */
+const MINOR_PRIORITY = 5;
+/** the same street furniture words again only this far apart on screen */
+const MINOR_REPEAT_PX = 160;
+/** Labels of this priority or under (points, barriers, fact boards, badges) keep `MARGIN_PX` clear round them */
+const BOARD_PRIORITY = 6;
+const MARGIN_PX = 6;
+
 /**
  * The labels to draw at a zoom: those shown at it, most important first, each kept only if its box (the box round it
- * as turned) overlaps none kept before it and it lies on the canvas; a road number shown again only `REPEAT_PX` on
+ * as turned) overlaps none kept before it and it lies on the canvas; a road number shown again only `REPEAT_PX` on,
+ * the same street furniture only `MINOR_REPEAT_PX` on, and points and boards with `MARGIN_PX` clear round them
  */
 export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: number, width: (text: string, size: number) => number): PlacedLabel[] {
     const wanted: (PlacedLabel & { priority: number })[] = [];
@@ -305,12 +314,16 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
     const shown = new Map<string, [number, number][]>();
     for (const label of wanted) {
         const same = shown.get(label.text);
-        if (label.kind === 1 && same?.some(([x, y]) => Math.hypot(x - label.x, y - label.y) < REPEAT_PX)) continue;
+        // street furniture (a bench, a bollard: priority 5 or under) shows the same words again only this far away
+        const repeat = label.kind === 1 ? REPEAT_PX : label.priority <= MINOR_PRIORITY ? MINOR_REPEAT_PX : 0;
+        if (repeat && same?.some(([x, y]) => Math.hypot(x - label.x, y - label.y) < repeat)) continue;
         const c = Math.abs(Math.cos(label.angle)), s = Math.abs(Math.sin(label.angle));
         const halfW = (label.width * c + label.height * s) / 2;
         const halfH = (label.width * s + label.height * c) / 2;
-        const box = [label.x - halfW, label.y - halfH, label.x + halfW, label.y + halfH];
-        if (box[2] < 0 || box[3] < 0 || box[0] > view.width || box[1] > view.height) continue;
+        if (label.x + halfW < 0 || label.y + halfH < 0 || label.x - halfW > view.width || label.y - halfH > view.height) continue;
+        // points and boards (priority 6 or under) keep a margin round them, so they don't sit edge to edge
+        const margin = label.priority <= BOARD_PRIORITY ? MARGIN_PX : 0;
+        const box = [label.x - halfW - margin, label.y - halfH - margin, label.x + halfW + margin, label.y + halfH + margin];
         const cells: number[] = [];
         for (let cx = Math.floor(box[0] / CELL); cx <= Math.floor(box[2] / CELL); cx++) {
             for (let cy = Math.floor(box[1] / CELL); cy <= Math.floor(box[3] / CELL); cy++) cells.push(cx * 100003 + cy);
@@ -322,7 +335,7 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
             if (list) list.push(box);
             else grid.set(cell, [box]);
         }
-        if (label.kind === 1) shown.set(label.text, [...(same ?? []), [label.x, label.y]]);
+        if (repeat) shown.set(label.text, [...(same ?? []), [label.x, label.y]]);
         placed.push({
             x: label.x, y: label.y, angle: label.angle, width: label.width, height: label.height, kind: label.kind, text: label.text,
             colour: label.colour, background: label.background, id: label.id, tile: label.tile, at: label.at

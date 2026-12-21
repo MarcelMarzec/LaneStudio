@@ -198,14 +198,14 @@ impl LaneTiles {
         }
         // signs off the roads, where they stand
         if zoom >= MARKING_DETAIL_ZOOM {
-            for (at, sign) in signs.in_tile(key) {
+            for (at, sign, rank) in signs.in_tile(key) {
                 let (x, y) = mercator(at[0], at[1]);
                 mesh.push_label(
                     [x - ox, y - oy],
                     0.0,
                     sign.face as u8 as f32,
-                    MARKING_DETAIL_ZOOM,
-                    SIGN_PRIORITY,
+                    rank.zoom.max(MARKING_DETAIL_ZOOM),
+                    rank.priority,
                     &sign.label,
                 );
             }

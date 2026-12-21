@@ -339,10 +339,43 @@ fn destination_signs(store: &Store) -> HashMap<Id, Sign> {
     out
 }
 
+/// How much a face matters when faces crowd: a sign wins over a barrier, a barrier over other street furniture
+/// (a bench, a bin, a camera), which also waits for zoom 19; the label layer keeps the one that matters most
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rank {
+    pub zoom: u32,
+    pub priority: f32,
+}
+
+/// a sign, a stop or a destination sign
+pub const SIGN_RANK: Rank = Rank {
+    zoom: 18,
+    priority: 8.0,
+};
+/// a barrier across the way (a bollard, a gate): it changes where traffic can go
+pub const BARRIER_RANK: Rank = Rank {
+    zoom: 18,
+    priority: 5.0,
+};
+/// any other point in the street
+pub const POINT_RANK: Rank = Rank {
+    zoom: 19,
+    priority: 4.0,
+};
+
+/// The rank of a point in the street by its tags
+pub fn point_rank(tags: &Tags) -> Rank {
+    if tag(tags, "barrier").is_some_and(|v| v != "no") {
+        BARRIER_RANK
+    } else {
+        POINT_RANK
+    }
+}
+
 /// Every sign node that stands off the roads, filed under its tile (those on a road are drawn with it)
 #[derive(Debug, Default)]
 pub struct SignTiles {
-    signs: HashMap<Id, (TileKey, [f64; 2], Sign)>,
+    signs: HashMap<Id, (TileKey, [f64; 2], Sign, Rank)>,
     by_tile: HashMap<TileKey, Vec<Id>>,
 }
 
@@ -360,7 +393,7 @@ impl SignTiles {
             destination_signs(store)
         };
         for id in nodes {
-            if let Some((tile, _, _)) = self.signs.remove(id) {
+            if let Some((tile, _, _, _)) = self.signs.remove(id) {
                 tiles.push(tile);
                 if let Some(ids) = self.by_tile.get_mut(&tile) {
                     ids.retain(|i| i != id);
@@ -375,19 +408,21 @@ impl SignTiles {
                 .ways_of(*id)
                 .iter()
                 .any(|w| store.way(*w).is_some_and(|w| tag(&w.tags, "highway").is_some()));
+            let point = || point_face(&node.tags).map(|f| (f, point_rank(&node.tags)));
             let found = if on_road {
-                (!is_sign(&node.tags)).then(|| point_face(&node.tags)).flatten()
+                (!is_sign(&node.tags)).then(point).flatten()
             } else {
                 face(&node.tags)
                     .or_else(|| destinations.get(id).cloned())
-                    .or_else(|| point_face(&node.tags))
+                    .map(|f| (f, SIGN_RANK))
+                    .or_else(point)
             };
-            let Some(sign) = found else {
+            let Some((sign, rank)) = found else {
                 continue;
             };
             let tile = tile_of(node.lon, node.lat);
             tiles.push(tile);
-            self.signs.insert(*id, (tile, [node.lon, node.lat], sign));
+            self.signs.insert(*id, (tile, [node.lon, node.lat], sign, rank));
             let ids = self.by_tile.entry(tile).or_default();
             ids.push(*id);
             ids.sort_unstable();
@@ -409,13 +444,13 @@ impl SignTiles {
         tiles
     }
 
-    /// The signs filed under a tile: where each stands (longitude, latitude) and its face
-    pub fn in_tile(&self, key: TileKey) -> Vec<(&[f64; 2], &Sign)> {
+    /// The signs filed under a tile: where each stands (longitude, latitude), its face and its rank
+    pub fn in_tile(&self, key: TileKey) -> Vec<(&[f64; 2], &Sign, Rank)> {
         self.by_tile
             .get(&key)
             .into_iter()
             .flatten()
-            .filter_map(|id| self.signs.get(id).map(|(_, at, s)| (at, s)))
+            .filter_map(|id| self.signs.get(id).map(|(_, at, s, r)| (at, s, *r)))
             .collect()
     }
 }
@@ -463,7 +498,7 @@ mod tests {
         let dirty = store.take_dirty_nodes();
         signs.update(&store, &dirty);
         let tile = signs.tiles()[0];
-        let (_, sign) = signs.in_tile(tile)[0];
+        let (_, sign, _) = signs.in_tile(tile)[0];
         assert_eq!(sign.label.text, "A16 Boston / Spilsby");
         assert_eq!(sign.label.colour, WHITE);
     }
@@ -496,12 +531,13 @@ mod tests {
                 signs
                     .in_tile(t)
                     .into_iter()
-                    .map(|(_, s)| (s.face, s.label.text.clone()))
+                    .map(|(_, s, r)| (s.face, s.label.text.clone(), r))
                     .collect::<Vec<_>>()
             })
             .collect();
-        assert!(faces.contains(&(Face::Plate, "BOLLARD".to_owned())));
-        assert!(faces.contains(&(Face::Disc, "H".to_owned())));
+        // a bollard changes where traffic goes, so it outranks the hydrant and shows from zoom 18
+        assert!(faces.contains(&(Face::Plate, "BOLLARD".to_owned(), BARRIER_RANK)));
+        assert!(faces.contains(&(Face::Disc, "H".to_owned(), POINT_RANK)));
         assert_eq!(faces.len(), 2);
     }
 

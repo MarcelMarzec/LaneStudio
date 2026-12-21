@@ -71,6 +71,24 @@ describe('the lane layer\'s labels', () => {
         expect(placeLabels([shields], view, 19, width).map(p => Math.round(p.x))).toEqual([100, 600]);
     });
 
+    it('keeps street furniture apart: the same words again only well away, and a margin round each', () => {
+        const benches = tile([
+            { x: 100, y: 100, text: 'BENCH', priority: 4 },
+            { x: 100, y: 150, text: 'BENCH', priority: 4 },
+            { x: 400, y: 100, text: 'BENCH', priority: 4 },
+            // a sign is never held back by a bench's words
+            { x: 100, y: 200, text: 'BENCH', priority: 8 }
+        ]);
+        expect(placeLabels([benches], view, 19, width).map(p => [Math.round(p.x), Math.round(p.y)])).toEqual([[100, 200], [100, 100], [400, 100]]);
+        // two boxes 4 px apart: plain labels both stay, points keep their margins and only the first stays
+        const close = (priority: number) => tile([
+            { x: 100, y: 100, text: 'CCTV', priority },
+            { x: 100, y: 120, text: 'BIN', priority }
+        ]);
+        expect(placeLabels([close(9)], view, 19, width)).toHaveLength(2);
+        expect(placeLabels([close(4)], view, 19, width)).toHaveLength(1);
+    });
+
     it('shows a label from its zoom, and none off the canvas', () => {
         const labels = tile([{ x: 100, y: 100, text: 'Leeds', zoom: 19 }, { x: -500, y: 100, text: 'Hull' }]);
         expect(placeLabels([labels], view, 18, width)).toEqual([]);

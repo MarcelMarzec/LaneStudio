@@ -153,7 +153,8 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   destinations from zoom 19, a road's number as a shield in the profile's `[shield]` colours from 16) as points with
   an angle, a priority and their words; a word to translate is written `{_lanes.labels.<key>}` (or `{…|<limit>}`)
   and put in the reader's language when the tile arrives (`words.ts`). Each frame `text.ts` places them on screen by
-  priority so none overlap (the same number shown again only 300 px away), keeps them upright, fades a label in when
+  priority so none overlap (the same number shown again only 300 px away; street furniture, ranked by `signs::Rank`,
+  keeps 6 px clear round it and its words again only 160 px away), keeps them upright, fades a label in when
   it is placed and out when it is left out (`FADE_MS`; the canvas draws again while one fades), and makes triangles
   for a box and each glyph.
   Glyphs are signed-distance fields made on the main thread with a 2D canvas the first time a character is needed,
