@@ -151,6 +151,13 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   features hidden in Map Data, are left out alike. Areas the lane layer draws itself (road areas, parking, water)
   keep only their outline, as Lane Studio hides iD's fill of them, except with iD's map alone
   (`LaneStudio.engine.mapOnly`), which `npm run golden` compares with iD's own drawing.
+- **iD's lines** (step 7b, `map_lines.rs`, `map_lines.wgsl`): every line iD draws (roads, paths, railways, waterways,
+  boundaries, power lines; a multipolygon's members are left to its area) is drawn on the GPU with iD's casing and stroke
+  as its CSS gives them, widths, dashes and caps in pixels, low-zoom widths below iD's low-zoom level. Lines are
+  grouped by `layer` (-10 to 10), casings before strokes and roads in iD's highway order within each group; covered
+  groups (`layer` < 0) are drawn before the areas, the rest after the lanes and paint, before the labels. Roads the
+  lane layer draws get iD's thin `lanes-drawn` look, and iD's own look with iD's map alone. iD's SVG lines are kept
+  for picking only.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
   as strips of triangles between their edges (coloured by each lane's type, `paint::lane_kind`, with a pattern over restricted, variable and HOV lanes), the lines painted along the edges, and a pick record per lane. Which
   line an edge gets (centre, lane, continuous, double, bus lane, edge line, or none) comes from the tags in

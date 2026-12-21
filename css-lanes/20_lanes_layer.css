@@ -593,10 +593,12 @@
 .ideditor.lane-studio .lanes-report-pin:focus-visible .shadow { stroke-opacity: 0.5; }
 .ideditor.lane-studio .lanes-report-pin.focused .shadow { stroke-opacity: 0.7; }
 
-/* the engine's canvas draws iD's areas (rework step 7a): iD's own fills and outlines are kept for picking but not
-   shown; their hover and selection shadows still are */
+/* the engine's canvas draws iD's areas and lines (rework steps 7a and 7b): iD's own fills, outlines, casings and
+   strokes are kept for picking but not shown; their hover and selection shadows still are */
 .ideditor.lane-studio.lanes-engine-map .layer-osm .area-fill path,
 .ideditor.lane-studio.lanes-engine-map .layer-osm .area-stroke path,
-.ideditor.lane-studio.lanes-engine-map .layer-osm path.relation.area.stroke {
+.ideditor.lane-studio.lanes-engine-map .layer-osm path.relation.area.stroke,
+.ideditor.lane-studio.lanes-engine-map .layer-osm path.line.casing,
+.ideditor.lane-studio.lanes-engine-map .layer-osm path.line.stroke {
     opacity: 0;
 }

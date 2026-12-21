@@ -162,16 +162,31 @@ export interface EngineTile {
     tiers?: LaneTier[];
     /** the lane layer: iD's areas, when the tile has any, as pieces (`AREA_WORDS` each), each area's in turn */
     map?: Float32Array;
+    /** the lane layer: iD's lines, when the tile has any, as segments (`LINE_WORDS` each) in iD's drawing order */
+    mapLines?: Float32Array;
+    /** how many of `mapLines`' segments are in each of their `LINE_GROUPS` groups (iD's layers -10 to 10, casings then
+     *  strokes) */
+    lineGroups?: number[];
 }
 
 /**
  * What one piece of iD's areas holds, in 32-bit words (engine/crates/lane_engine/src/areas.rs, AREA_WORDS): three
  * points x0, y0, x1, y1, x2, y2 (the tile's radians; an edge runs from the first to the second), its kind (0 a fill
- * triangle, 1 an edge, 2 a clear triangle), the fill's or band's four colour bytes and the outline's, the band's and
+ * triangle, 1 an edge, 2 a clear triangle; plus 4 for an area the lane layer fills, plus 8 × its feature filter rules), the fill's or band's four colour bytes and the outline's, the band's and
  * outline's widths in CSS pixels, how far along its line an edge starts (radians), and the outline's dash mark and gap
  * in CSS pixels
  */
 export const AREA_WORDS = 14;
+
+/**
+ * What one segment of iD's lines holds, in 32-bit words (engine/crates/lane_engine/src/map_lines.rs, LINE_WORDS): its
+ * ends x0, y0, x1, y1 (the tile's radians), how far along its line it starts (radians), its ends' caps, its code (who
+ * draws it, casing or stroke, feature filter rules), its four colour bytes, its width in CSS pixels and at iD's low
+ * zoom, and its dash mark and gap in CSS pixels and at iD's low zoom
+ */
+export const LINE_WORDS = 14;
+/** iD's 21 layers (-10 to 10), each its casings then its strokes */
+export const LINE_GROUPS = 42;
 
 /** from the worker */
 export type EngineReply =

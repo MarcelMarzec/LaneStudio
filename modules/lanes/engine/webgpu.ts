@@ -3,13 +3,13 @@
  * lane layer's mesh for each zoom tier), and each draw's uniforms sit at their own offset of one buffer, written once
  * a frame. Areas are drawn with 4× multisampling.
  */
-import { areas, fills, lines, paint, text } from '../../../engine/pkg/shaders.js';
+import { areas, fills, lines, map_lines as mapLinesShader, paint, text } from '../../../engine/pkg/shaders.js';
 import {
     areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
-    pickLane, placeTiles, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer, type LineStyle, type PickData,
-    type AreaFill, type TileArea
+    lineGroupRanges, lineShade, pickLane, placeTiles, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
+    type LineStyle, type PickData, type AreaFill, type TileArea
 } from './gpu';
-import { AREA_WORDS } from './protocol';
+import { AREA_WORDS, LINE_GROUPS, LINE_WORDS } from './protocol';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
 
@@ -32,6 +32,9 @@ interface GpuTile {
     tiers: { fills: GpuBuffer | null; over: number; lines: GpuBuffer | null; labels: Float32Array; text: string[] }[];
     /** iD's areas, a piece per instance */
     map: GpuBuffer | null;
+    /** iD's lines, a segment per instance, in groups (layers, casings then strokes) */
+    mapLines: GpuBuffer | null;
+    lineGroups: number[] | undefined;
     pick: PickData | null;
 }
 
@@ -166,6 +169,31 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             : NO_DEPTH,
         multisample: { count: SAMPLES }
     });
+    // iD's lines: a segment per instance
+    const mapLineModule = device.createShaderModule({ code: mapLinesShader.wgsl });
+    const mapLinePipeline = device.createRenderPipeline({
+        layout: pipelineLayout,
+        vertex: {
+            module: mapLineModule,
+            entryPoint: 'vs',
+            buffers: [{
+                arrayStride: LINE_WORDS * 4,
+                stepMode: 'instance',
+                attributes: [
+                    { shaderLocation: 0, offset: 0, format: 'float32x4' },
+                    { shaderLocation: 1, offset: 16, format: 'float32x2' },
+                    { shaderLocation: 2, offset: 24, format: 'float32' },
+                    { shaderLocation: 3, offset: 28, format: 'unorm8x4' },
+                    { shaderLocation: 4, offset: 32, format: 'float32x2' },
+                    { shaderLocation: 5, offset: 40, format: 'float32x4' }
+                ]
+            }]
+        },
+        fragment: { module: mapLineModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
+        primitive: { topology: 'triangle-list' },
+        depthStencil: NO_DEPTH,
+        multisample: { count: SAMPLES }
+    });
     const areaPartialPipeline = areaPipeline('partial');
     const areaFullPipeline = areaPipeline('full');
     const areaPlainPipeline = areaPipeline(null);
@@ -263,6 +291,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             tier.lines?.buffer.destroy();
         }
         tile.map?.buffer.destroy();
+        tile.mapLines?.buffer.destroy();
     });
     let frame = 0;
     const counts = { segments: 0, triangles: 0 };
@@ -286,6 +315,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 tile: tileArea(tile),
                 lines: upload(tile.segments, 4),
                 map: tile.map ? upload(tile.map, AREA_WORDS) : null,
+                mapLines: tile.mapLines ? upload(tile.mapLines, LINE_WORDS) : null,
+                lineGroups: tile.lineGroups,
                 tiers: (tile.tiers ?? []).map(tier => ({
                     fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: upload(tier.lines, PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
@@ -308,6 +339,20 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             // fills or partial fill's bands, cut to each area by the stencil; then their outlines
             const maps = tier === null ? [] : placed.filter(p => p.entry.map);
             const plain: LineStyle = { width: areaFlags(style), color: OPAQUE };
+            // iD's lines in groups from..to (iD's layers, casings then strokes), each group across every tile
+            const lineDraws = (from: number, to: number) => {
+                if (tier === null) return;
+                for (let k = from; k < to; k++) {
+                    for (const place of placed) {
+                        const buffer = place.entry.mapLines;
+                        const [range] = buffer ? lineGroupRanges(place.entry.lineGroups, k, k + 1) : [];
+                        if (!buffer || !range) continue;
+                        draws.push({ pipeline: mapLinePipeline, buffer, origin: place.origin, style: plain, instances: true, first: range[0], count: range[1], shade: lineShade(style) });
+                    }
+                }
+            };
+            // iD's lines under its areas (layers below 0, iD's `covered`)
+            lineDraws(0, LINE_GROUPS / 2 - 1);
             const areaDraws = (pipeline: GPURenderPipeline, shade: number) => {
                 for (const place of maps) draws.push({ pipeline, buffer: place.entry.map!, origin: place.origin, style: plain, instances: true, shade });
             };
@@ -331,6 +376,9 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 const edges = tier === null || zoom < LANE_LINES_ZOOM ? null : tiers[tier]?.lines;
                 if (edges) draws.push({ pipeline: paintPipeline, buffer: edges, origin: place.origin, style: { width: 0, color: OPAQUE }, instances: true });
             }
+
+            // iD's lines over the lanes (layers 0 to 10), as Lane Studio draws them over its lanes
+            lineDraws(LINE_GROUPS / 2 - 1, LINE_GROUPS);
 
             // the labels over everything, placed so none overlap
             let labelVertices: Float32Array = new Float32Array();
@@ -388,8 +436,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                     pass.setBindGroup(0, group, [i * stride]);
                     pass.setVertexBuffer(0, d.buffer.buffer);
                     if (d.instances) {
-                        pass.draw(6, d.buffer.count);
-                        segments += d.buffer.count;
+                        pass.draw(6, d.count ?? d.buffer.count, 0, d.first ?? 0);
+                        segments += d.count ?? d.buffer.count;
                     } else {
                         pass.draw(d.count ?? d.buffer.count, 1, d.first ?? 0);
                         triangles += (d.count ?? d.buffer.count) / 3;

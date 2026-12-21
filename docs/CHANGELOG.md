@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r19
+##### 2026-Dec-21
+
+#### Map
+* With the new engine (`#engine=lanes`), iD's lines (roads, paths, railways, waterways, boundaries, power lines) are drawn on the GPU in iD's colours, widths, dashes and casings, thinner when zoomed out as iD draws them, stacked by `layer`: tunnels and other lines below ground go under the areas, the rest over the lanes
+* Roads whose lanes are drawn keep iD's thin line over the lanes; with iD's map alone they get iD's full road look
+
+#### Behind the scenes
+* `npm run golden` now holds iD's lines as well as its areas: all 30 views within 2.5% of their pixels
+
 # 26.12.21r18
 ##### 2026-Dec-21
 

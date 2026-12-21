@@ -29,6 +29,7 @@ pub mod labels;
 pub mod lane_route;
 pub mod layout;
 pub mod limits;
+pub mod map_lines;
 pub mod markings;
 pub mod mesh;
 pub mod movements;

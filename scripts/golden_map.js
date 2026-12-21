@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
-// Golden screenshots of iD's map on the GPU (rework phase 7): at each place, iD's own drawing of its areas (SVG) and
-// the engine's canvas drawing them alone are taken from the same view, in each area fill setting, and compared pixel
+// Golden screenshots of iD's map on the GPU (rework phase 7): at each place, iD's own drawing of its areas and lines
+// (SVG) and the engine's canvas drawing them alone are taken from the same view, in each area fill setting, and compared pixel
 // by pixel. A view fails when more than `--threshold` of its pixels differ by more than `--tolerance` in a colour
 // channel. The pictures and their differences go to `--out` (test/golden/ by default), with results.json.
 //
@@ -27,23 +27,17 @@ const args = parseArgs({
   }
 }).values;
 
-// everything iD draws but its areas' fills and outlines (and a multipolygon's outline along its members) hidden, and
-// those Lane Studio hides because its lane layer draws them shown: iD's own look
-const ID_AREAS_ONLY = `
+// iD's areas and lines alone: its points, vertices, labels, markers, shadows, touch targets and other data layers
+// hidden (Lane Studio's SVG lane layer is turned off, so iD's own look shows: no thinned roads, every fill)
+const ID_MAP = `
   .main-map .lane-engine-canvas { display: none !important; }
-  .main-map svg.surface .layer-osm.areas .area-shadow,
+  .main-map svg.surface .layer-osm path.shadow, .main-map svg.surface .layer-osm .oneway-markers,
+  .main-map svg.surface .layer-osm .sided-markers, .main-map svg.surface .layer-osm g.onewaygroup,
+  .main-map svg.surface .layer-osm g.sidedgroup,
   .main-map svg.surface .layer-osm.points, .main-map svg.surface .layer-osm.vertices,
-  .main-map svg.surface .layer-osm.labels, .main-map svg.surface .layer-touch,
-  .main-map svg.surface .layer-osm.lines path:not(.relation.area.stroke),
-  .main-map svg.surface .layer-osm.covered path:not(.relation.area.stroke), .main-map svg.surface .lanes-layer,
-  .main-map svg.surface .layer-osm.lines .oneway-markers, .main-map svg.surface .layer-osm.lines .sided-markers,
+  .main-map svg.surface .layer-osm.labels, .main-map svg.surface .layer-touch, .main-map svg.surface .lanes-layer,
   .main-map svg.surface .data-layer:not(.osm) { display: none !important; }
-  .ideditor.lane-studio .layer-osm .area-fill path, .ideditor.lane-studio .layer-osm .area-stroke path,
-  .ideditor.lane-studio .layer-osm path.relation.area.stroke { opacity: 1 !important; }
-  .ideditor.lane-studio svg.surface:not(.fill-wireframe) .layer-osm.areas path.lanes-filled-area,
-  .ideditor.lane-studio .layer-osm.areas path.stroke.lanes-drawn-feature,
-  .ideditor.lane-studio svg.surface:not(.fill-wireframe) .layer-osm.areas path.fill.lanes-drawn-feature,
-  .ideditor.lane-studio .layer-osm.lines path.relation.area.stroke.lanes-drawn-feature { display: inline !important; }`;
+  .ideditor.lane-studio .layer-osm path { opacity: 1 !important; }`;
 // the canvas alone
 const CANVAS_ONLY = '.main-map svg.surface { visibility: hidden !important; } .main-map > :not(.supersurface), .map-footer, .top-toolbar, .map-controls { visibility: hidden !important; }';
 
@@ -123,13 +117,18 @@ async function main() {
         await page.waitForFunction(() => window.LaneStudio?.engine?.stats?.()?.canvas?.tiles > 0, null, { timeout: 60000 });
         await page.evaluate(() => {
           window.LaneStudio.engine.mapOnly(true);
+          window.context.layers().layer('lanes')?.enabled(false);
           document.querySelectorAll('.modal .close').forEach(button => button.click());
         });
         await page.waitForTimeout(3000);
         for (const fill of fills) {
-          await page.evaluate(f => window.context.map().activeAreaFill(f), fill);
+          // (the fill set, and the canvas drawn again for it)
+          await page.evaluate(f => {
+            window.context.map().activeAreaFill(f);
+            window.LaneStudio.engine.mapOnly(true);
+          }, fill);
           await page.waitForTimeout(800);
-          const svg = await shoot(page, ID_AREAS_ONLY);
+          const svg = await shoot(page, ID_MAP);
           const gpu = await shoot(page, CANVAS_ONLY);
           const { share, diff } = await differ(scratch, svg, gpu, tolerance);
           const name = `${place.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-z${zoom}-${fill}`;

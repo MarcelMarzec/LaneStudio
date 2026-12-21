@@ -94,6 +94,13 @@ function viewOf(context: coreContext) {
     return { k: t.k, x: t.x, y: t.y, width, height, pixelRatio: window.devicePixelRatio || 1 };
 }
 
+/** whether iD's map is at its low zoom, as iD's map works it out for its surface's `low-zoom` class: at or below zoom
+ *  17 near the poles' side of 60° and 18.5 at the equator, in between in proportion */
+function isLowZoom(context: coreContext): boolean {
+    const lat = Math.min(60, Math.abs(context.map().center()[1]));
+    return context.map().zoom() <= 18.5 - 1.5 * lat / 60;
+}
+
 function frame() {
     scheduled = false;
     const context = contextRef;
@@ -123,7 +130,7 @@ function frame() {
     context.container().classed(MAP_CLASS, stats.layer === 'lanes' && compareAt === null);
     const start = performance.now();
     const fill = context.map().activeAreaFill() as AreaFill;
-    const drawn = renderer.draw(viewOf(context), { ...STYLE, shade, fill, mapOnly, hiddenRules: hiddenRules(context.features().hidden()) });
+    const drawn = renderer.draw(viewOf(context), { ...STYLE, shade, fill, mapOnly, hiddenRules: hiddenRules(context.features().hidden()), lowZoom: isLowZoom(context) });
     const ms = performance.now() - start;
     // tiles the cache let go and the view needs again
     if (drawn.wanted.length) {

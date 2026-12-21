@@ -246,6 +246,21 @@ const LANDUSE_AMENITIES: &[&str] = &[
 /// The feature filter rules an area matches (`features.getMatches` for geometry `area`), as bits in
 /// [`FEATURE_RULES`] order; `others` only when no other rule matches
 pub fn feature_rules(tags: &Tags) -> u32 {
+    rules_for(tags, false)
+}
+
+/// The feature filter rules a line matches (`features.getMatches` for geometry `line`); a line matching none that
+/// belongs only to boundary relations takes theirs (`boundary_member`), as iD's does
+pub fn line_feature_rules(tags: &Tags, boundary_member: bool) -> u32 {
+    let bits = rules_for(tags, true);
+    if bits == 1 << 16 && boundary_member {
+        1 << 9
+    } else {
+        bits
+    }
+}
+
+fn rules_for(tags: &Tags, line: bool) -> u32 {
     let get = |k: &str| tag(tags, k);
     let is = |k: &str, v: &str| get(k) == Some(v);
     let highway = get("highway").unwrap_or("");
@@ -262,10 +277,11 @@ pub fn feature_rules(tags: &Tags) -> u32 {
             .iter()
             .any(|v| is("landuse", v));
     let pistes = get("piste:type").is_some_and(|v| !v.is_empty());
-    let landuse = (get("amenity").is_some_and(|a| LANDUSE_AMENITIES.contains(&a))
-        || ["landuse", "leisure", "natural"]
-            .iter()
-            .any(|k| get(k).is_some_and(|v| !v.is_empty())))
+    let landuse = !line
+        && (get("amenity").is_some_and(|a| LANDUSE_AMENITIES.contains(&a))
+            || ["landuse", "leisure", "natural"]
+                .iter()
+                .any(|k| get(k).is_some_and(|v| !v.is_empty())))
         && !buildings
         && !parts
         && !indoor
@@ -290,7 +306,11 @@ pub fn feature_rules(tags: &Tags) -> u32 {
         parts,
         indoor,
         landuse,
-        false, // boundaries: only lines and boundary relations
+        line && get("boundary").is_some_and(|v| !v.is_empty())
+            && !road
+            && !["waterway", "railway", "landuse", "natural", "building", "power"]
+                .iter()
+                .any(|k| get(k).is_some_and(|v| !v.is_empty())),
         water,
         rail,
         pistes,
@@ -519,6 +539,7 @@ enum Value {
     Number(f32),
     Dashes(Vec<f32>),
     Hidden,
+    Cap(Cap),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -534,6 +555,8 @@ struct Rule {
     target: Compound,
     /// the fill setting it needs, if any
     mode: Option<FillMode>,
+    /// whether it needs iD's low zoom (`.low-zoom`, below zoom 17 to 18.5 by latitude), or not (`svg:not(.low-zoom)`)
+    low: Option<bool>,
     /// how specific it is: classes (with `:not()`'s) and elements, as CSS counts them
     specificity: (u32, u32),
     declarations: Vec<Declaration>,
@@ -550,13 +573,24 @@ pub struct PathStyle {
     pub dash: Option<(f32, f32)>,
     /// `display: none`
     pub hidden: bool,
+    /// `stroke-linecap`
+    pub cap: Cap,
+}
+
+/// How a stroke's ends are drawn (`stroke-linecap`; SVG's default is butt)
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Cap {
+    #[default]
+    Butt,
+    Round,
+    Square,
 }
 
 /// iD's style rules for paths on the map, as the page loaded them
 #[derive(Debug, Default)]
 pub struct MapStyle {
     rules: Vec<Rule>,
-    resolved: RefCell<HashMap<(String, FillMode), PathStyle>>,
+    resolved: RefCell<HashMap<(String, FillMode, bool), PathStyle>>,
 }
 
 /// Classes on an element above the path that are always there while the map is drawn (iD's container, Lane
@@ -564,6 +598,9 @@ pub struct MapStyle {
 const ALWAYS_ABOVE: &[&str] = &[
     "ideditor",
     "lane-studio",
+    "surface",
+    // (Lane Studio's: its lane layer shown; only [`crate::map_lines`]' `lanes-drawn` variant matches its rules)
+    "lanes-visible",
     "layer-osm",
     "mode-browse",
     "mode-select",
@@ -580,6 +617,7 @@ const PROPERTIES: &[&str] = &[
     "fill-opacity",
     "stroke-opacity",
     "display",
+    "stroke-linecap",
 ];
 
 /// How a declaration ranks in the cascade: `!important`, then specificity (classes, elements), then order
@@ -602,10 +640,11 @@ impl MapStyle {
                 continue;
             }
             for selector in split_top(selectors, ',') {
-                if let Some((target, mode, specificity)) = parse_selector(selector.trim()) {
+                if let Some((target, mode, low, specificity)) = parse_selector(selector.trim()) {
                     rules.push(Rule {
                         target,
                         mode,
+                        low,
                         specificity,
                         declarations: declarations.clone(),
                     });
@@ -625,7 +664,12 @@ impl MapStyle {
 
     /// The style of a path with these classes, under a fill setting
     pub fn resolve(&self, classes: &[&str], mode: FillMode) -> PathStyle {
-        let key = (classes.join(" "), mode);
+        self.resolve_at(classes, mode, false)
+    }
+
+    /// The style of a path with these classes, under a fill setting, at iD's low zoom or not
+    pub fn resolve_at(&self, classes: &[&str], mode: FillMode, low: bool) -> PathStyle {
+        let key = (classes.join(" "), mode, low);
         if let Some(style) = self.resolved.borrow().get(&key) {
             return *style;
         }
@@ -633,7 +677,7 @@ impl MapStyle {
         // the winner for each property: (important, specificity, order)
         let mut won: HashMap<&'static str, (Precedence, &Value)> = HashMap::new();
         for (order, rule) in self.rules.iter().enumerate() {
-            if rule.mode.is_some_and(|m| m != mode) {
+            if rule.mode.is_some_and(|m| m != mode) || rule.low.is_some_and(|l| l != low) {
                 continue;
             }
             let t = &rule.target;
@@ -677,6 +721,10 @@ impl MapStyle {
             stroke_width: number("stroke-width").unwrap_or(1.0).max(0.0),
             dash,
             hidden: matches!(won.get("display").map(|(_, v)| *v), Some(Value::Hidden)),
+            cap: match won.get("stroke-linecap").map(|(_, v)| *v) {
+                Some(Value::Cap(c)) => *c,
+                _ => Cap::Butt,
+            },
         };
         self.resolved.borrow_mut().insert(key, style);
         style
@@ -714,8 +762,12 @@ fn split_top(text: &str, at: char) -> Vec<&str> {
     parts
 }
 
-/// A selector's path part, the fill setting it needs and its specificity; none for a rule not for the map's paths
-fn parse_selector(selector: &str) -> Option<(Compound, Option<FillMode>, (u32, u32))> {
+/// A selector's path part, the fill setting and low zoom it needs and its specificity; none for a rule not for the
+/// map's paths
+/// A parsed selector: its target, the fill mode and low-zoom state it needs, and its specificity.
+type Selector = (Compound, Option<FillMode>, Option<bool>, (u32, u32));
+
+fn parse_selector(selector: &str) -> Option<Selector> {
     let parts: Vec<&str> = selector
         .split(|c: char| c.is_whitespace() || c == '>')
         .filter(|p| !p.is_empty())
@@ -726,6 +778,7 @@ fn parse_selector(selector: &str) -> Option<(Compound, Option<FillMode>, (u32, u
         return None;
     }
     let mut mode = None;
+    let mut low = None;
     let mut specificity = (0, 0);
     let mut count = |c: &Compound| {
         specificity.0 += (c.classes.len() + c.not.len()) as u32;
@@ -738,9 +791,12 @@ fn parse_selector(selector: &str) -> Option<(Compound, Option<FillMode>, (u32, u
         if c.element.as_deref().is_some_and(|e| e != "svg") {
             return None;
         }
-        // `svg:not(.low-zoom)`: the engine draws from zoom 16, where iD's map is never low zoom
+        // `svg:not(.low-zoom)`
         if c.not.iter().any(|n| n != "low-zoom") {
             return None;
+        }
+        if !c.not.is_empty() {
+            low = Some(false);
         }
         for class in &c.classes {
             let fill = [FillMode::Wireframe, FillMode::Partial, FillMode::Full]
@@ -748,12 +804,14 @@ fn parse_selector(selector: &str) -> Option<(Compound, Option<FillMode>, (u32, u
                 .find(|m| m.class() == class);
             if let Some(m) = fill {
                 mode = Some(m);
+            } else if class == "low-zoom" {
+                low = Some(true);
             } else if !ALWAYS_ABOVE.contains(&class.as_str()) {
                 return None;
             }
         }
     }
-    Some((target, mode, specificity))
+    Some((target, mode, low, specificity))
 }
 
 /// One compound selector (`path.area.fill.tag-building:not(.tag-building-no)`), or none for one with parts the
@@ -828,6 +886,12 @@ fn parse_declarations(body: &str) -> Vec<Declaration> {
                         .map(Value::Dashes)
                 }
             }
+            "stroke-linecap" => match value {
+                "round" => Some(Value::Cap(Cap::Round)),
+                "square" => Some(Value::Cap(Cap::Square)),
+                "butt" => Some(Value::Cap(Cap::Butt)),
+                _ => None,
+            },
             "display" => Some(if value == "none" {
                 Value::Hidden
             } else {

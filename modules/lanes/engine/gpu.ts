@@ -29,8 +29,10 @@ export interface LineStyle {
     fill?: AreaFill;
     /** the lane layer: iD's map alone, without the lanes and what goes with them */
     mapOnly?: boolean;
-    /** the lane layer: the feature filter rules iD hides ([`hiddenRules`]): their areas aren't drawn */
+    /** the lane layer: the feature filter rules iD hides ([`hiddenRules`]): their areas and lines aren't drawn */
     hiddenRules?: number;
+    /** the lane layer: iD's map is at its low zoom (its surface's `low-zoom` class): iD's lines are drawn thinner */
+    lowZoom?: boolean;
 }
 
 /** iD's feature filter rules (`context.features().keys()`), in its order: FEATURE_RULES in the engine's id_style.rs */
@@ -123,6 +125,7 @@ export function tileBytes(tile: EngineTile): number {
     const finest = tile.tiers?.[tile.tiers.length - 1];
     if (finest) bytes += finest.fills.byteLength + finest.picks.byteLength;
     if (tile.map) bytes += tile.map.byteLength;
+    if (tile.mapLines) bytes += tile.mapLines.byteLength;
     return bytes;
 }
 
@@ -291,7 +294,24 @@ export function writeDraw(out: Float32Array, offset: number, origin: [number, nu
     out.set([origin[0], origin[1], view.k, style.width, view.width, view.height, view.pixelRatio, shade ?? (style.shade ? 1 : 0), ...style.color], offset);
 }
 
-/** whether a tile has anything to draw: the ways' lines, the lane layer's finest tier, or iD's areas */
+/** whether a tile has anything to draw: the ways' lines, the lane layer's finest tier, or iD's areas or lines */
 export function tileHasDrawing(tile: EngineTile): boolean {
-    return !!tile.segments.length || !!tile.tiers?.[tile.tiers.length - 1]?.fills.length || !!tile.map?.length;
+    return !!tile.segments.length || !!tile.tiers?.[tile.tiers.length - 1]?.fills.length || !!tile.map?.length || !!tile.mapLines?.length;
+}
+
+/** what map_lines.wgsl reads in a draw's `shade`: iD's low zoom, and its wireframe */
+export function lineShade(style: LineStyle): number {
+    return (style.lowZoom ? 1 : 0) + (style.fill === 'wireframe' ? 2 : 0);
+}
+
+/** The first segment of each of a tile's line groups, and how many it has; groups `from` to `to` (exclusive) */
+export function lineGroupRanges(groups: number[] | undefined, from: number, to: number): [number, number][] {
+    const out: [number, number][] = [];
+    if (!groups) return out;
+    let first = 0;
+    for (let k = 0; k < groups.length; k++) {
+        if (k >= from && k < to && groups[k]) out.push([first, groups[k]]);
+        first += groups[k];
+    }
+    return out;
 }
