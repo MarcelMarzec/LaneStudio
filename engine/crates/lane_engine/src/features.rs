@@ -187,6 +187,7 @@ fn line(points: Vec<(f64, f64)>, band: f64, colour: [u8; 4], lines: Vec<(Stroke,
         detail_only: false,
         band,
         under,
+        holes: vec![],
     }
 }
 
@@ -245,6 +246,7 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
                 detail_only: true,
                 band: 0.0,
                 under: true,
+                holes: vec![],
             });
         }
         let width = metres(tags, "width")

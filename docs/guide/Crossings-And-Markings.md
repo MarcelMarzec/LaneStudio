@@ -106,8 +106,11 @@ marking: `pattern=zigzag`, `reason=bus_stop`). `reason=*` says why a restriction
 
 On the rework branch the new engine draws mapped lines, arrows and area outlines from zoom 16 and the patterns and
 arrows from zoom 18, with the region's sizes where the tags give none (a lane divider without `stroke` is the region's
-lane line; Great Britain's hatching is 200 mm stripes 3 m apart at 45°). Not drawn by it yet: `pattern=zigzag` and
-`chessboard`, multipolygons, `dasharray`, crossed-out banned arrows, and text, symbol and sign nodes.
+lane line; Great Britain's hatching is 200 mm stripes 3 m apart at 45°). It draws `pattern=zigzag` as zigzag stripes
+and `chessboard` as 0.5 m squares (symbols: the wiki gives no sizes), multipolygons with their holes left out,
+`dasharray`, banned arrows crossed out, and words painted at a road's nodes (`inscription`, a symbol's name, a painted
+speed limit's number) from zoom 18, read along the road. Not drawn by it yet: pictogram symbols (a bicycle, a
+wheelchair).
 
 From zoom 18 the new engine also paints crossing nodes on the road as today's renderer does: the band, its
 [`crossing:markings`](https://wiki.openstreetmap.org/wiki/Key:crossing:markings) (or `crossing`/`crossing_ref` when

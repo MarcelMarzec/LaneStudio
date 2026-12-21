@@ -3,12 +3,16 @@
 //! where the tags say none.
 //!
 //! - Lines: `lane_divider`, `edge_line`, `stop_line` and `crossing_edge` ways, by `stroke=solid|dashed|double_solid|
-//!   double_dashed|sharks_teeth|zigzag` (or `stroke:left` and `stroke:right`, seen along the way), `width` and
-//!   `colour`. With no `stroke`, a lane divider is the region's lane line and the rest are continuous.
+//!   double_dashed|sharks_teeth|zigzag` (or `stroke:left` and `stroke:right`, seen along the way), `width`,
+//!   `colour` and `dasharray` (dash and gap in metres, as today's renderer reads it). With no `stroke`, a lane divider is the region's lane line and the rest are continuous.
 //! - Areas: `restriction` and `crossing` closed ways, outlined by `stroke` (continuous where untagged, as the wiki's
 //!   example assumes) and filled by `pattern=stripes|crosshatch|x|chevron|solid` (a restriction area with none:
-//!   stripes). `pattern=zigzag|chessboard` is not drawn yet.
-//! - Arrows: `arrow` ways from the arrow's base along its direction, one arrow per `arrow=*` value, as long as the way.
+//!   stripes; `zigzag` draws the stripes as zigzags, `chessboard` fills every other square, as symbols). A
+//!   multipolygon relation tagged as a marking or a street feature is drawn as each outer ring with its inner rings as
+//!   holes.
+//! - Arrows: `arrow` ways from the arrow's base along its direction, one arrow per `arrow=*` value, as long as the way;
+//!   a turn ban's icon (`no_right_turn`, `no_left_turn`, `no_straight_on`, `no_u_turn`, as `restriction=*` names them)
+//!   is its arrow crossed out.
 //!
 //! Sharks' teeth point to the right of the way, as the wiki says. Zigzags and teeth are drawn as symbols, not to a
 //! diagram's drawing.
@@ -19,13 +23,13 @@
 //! (`amenity=parking_space`) in the layers of [`crate::values`], and street parking areas (`amenity=parking` with
 //! `parking=street_side|lane|layby|on_kerb|half_on_kerb|shoulder`, with today's badge), kerbs (`barrier=kerb`), and gantries over the road (`man_made=gantry`, step 5c).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::labels::Label;
 use crate::paint::Stroke;
 use crate::regions::tag;
 use crate::roadside;
-use crate::store::{Id, Store, Tags};
+use crate::store::{Id, MemberKind, Relation, Store, Tags};
 use crate::tags::lists::split_list;
 use crate::tags::profile::{Dash, Profile};
 use crate::tags::units;
@@ -50,6 +54,10 @@ pub enum Fill {
     X,
     Chevron,
     Solid,
+    /// stripes drawn as zigzags
+    Zigzag,
+    /// squares of a chessboard, every other one filled
+    Chessboard,
 }
 
 /// A mapped marking, ready to mesh
@@ -74,6 +82,8 @@ pub struct Marking {
     pub band: f64,
     /// drawn under the roads (a road area, a pavement, an island), not painted over them
     pub under: bool,
+    /// an area's holes: a multipolygon relation's inner rings inside its outer one, each closed
+    pub holes: Vec<Vec<(f64, f64)>>,
 }
 
 /// A colour from `colour=*`: a few names and `#rrggbb`; white is the region's paint
@@ -150,6 +160,7 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
                 detail_only: false,
                 band: 0.0,
                 under: false,
+                holes: vec![],
             });
         }
         _ => return None,
@@ -158,10 +169,22 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         .and_then(|v| units::parse_value("width", v))
         .and_then(|v| v.number())
         .filter(|w| *w > 0.0 && *w <= 2.0);
-    let dash = Dash {
+    // `dasharray=<mark>,<gap>` in metres, as today's renderer reads it, gives the dashes
+    let array: Vec<f64> = tag(tags, "dasharray")
+        .map(|v| {
+            v.split([',', ';', ' '])
+                .filter_map(|n| n.trim().parse().ok())
+                .filter(|n: &f64| *n > 0.0)
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut dash = Dash {
         width: width.unwrap_or(base.width),
         ..base
     };
+    if let [mark, gap, ..] = array[..] {
+        (dash.mark, dash.gap) = (mark, gap);
+    }
     // continuous unless the tags (or, for a lane divider, the region's lane line) say otherwise
     let continuous = Dash { gap: 0.0, ..dash };
     let dashed = if dash.gap > 0.0 {
@@ -211,6 +234,8 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         (true, Some("x")) => Fill::X,
         (true, Some("chevron")) => Fill::Chevron,
         (true, Some("solid")) => Fill::Solid,
+        (true, Some("zigzag")) => Fill::Zigzag,
+        (true, Some("chessboard")) => Fill::Chessboard,
         (true, None) if kind == "restriction" => Fill::Stripes,
         (true, _) => Fill::None,
     };
@@ -227,6 +252,7 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         detail_only: false,
         band: 0.0,
         under: false,
+        holes: vec![],
     })
 }
 
@@ -435,6 +461,7 @@ fn road_area(kind: AreaKind, points: Vec<(f64, f64)>, profile: Option<&Profile>)
         detail_only: kind != AreaKind::Carriageway,
         band: 0.0,
         under,
+        holes: vec![],
     }
 }
 
@@ -466,6 +493,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             detail_only: true,
             band: GANTRY_M,
             under: false,
+            holes: vec![],
         });
     }
     let plain = |width: f64, gap: f64, colour: [u8; 4]| Stroke {
@@ -489,6 +517,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         detail_only: true,
         band: 0.0,
         under: false,
+        holes: vec![],
     };
     match tag(tags, "amenity") {
         Some("parking_space") if closed => {
@@ -558,6 +587,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             detail_only: true,
             band: 0.0,
             under: false,
+            holes: vec![],
         });
     }
     // a wall, fence, hedge or other line feature from the table of values (step 5i)
@@ -590,6 +620,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             detail_only: true,
             band: 0.0,
             under: false,
+            holes: vec![],
         });
     }
     // a path at its width: a crossing is left to its road's crossing markings (step 5b), an area to iD
@@ -711,6 +742,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         detail_only: true,
         band: width,
         under: false,
+        holes: vec![],
     })
 }
 
@@ -728,6 +760,8 @@ const GANTRY_M: f64 = 1.2;
 pub struct MarkingTiles {
     markings: HashMap<Id, (TileKey, Marking)>,
     by_tile: HashMap<TileKey, Vec<Id>>,
+    /// multipolygon relations drawn as markings or street features: each outer ring's, with its tile
+    areas: HashMap<Id, Vec<(TileKey, Marking)>>,
 }
 
 impl MarkingTiles {
@@ -772,6 +806,58 @@ impl MarkingTiles {
                 ids.sort_unstable();
             }
         }
+        // multipolygons: any with a changed member (a relation's own change marks its members) read again, and those
+        // gone or no longer drawn dropped
+        let changed: HashSet<Id> = ways.iter().copied().collect();
+        let mut again: Vec<Id> = self
+            .areas
+            .keys()
+            .filter(|id| store.relation(**id).is_none_or(|r| !is_drawn_multipolygon(r)))
+            .copied()
+            .collect();
+        again.extend(
+            store
+                .relations()
+                .filter(|(_, r)| is_drawn_multipolygon(r))
+                .filter(|(_, r)| {
+                    r.members
+                        .iter()
+                        .any(|m| m.kind == MemberKind::Way && changed.contains(&m.id))
+                })
+                .map(|(id, _)| id),
+        );
+        for id in again {
+            for (tile, _) in self.areas.remove(&id).unwrap_or_default() {
+                tiles.push(tile);
+            }
+            let Some(relation) = store.relation(id).filter(|r| is_drawn_multipolygon(r)) else {
+                continue;
+            };
+            let profile = relation
+                .members
+                .iter()
+                .find(|m| m.kind == MemberKind::Way)
+                .and_then(|m| store.profile(m.id));
+            let (outers, inners) = rings(store, relation);
+            let mut drawn = vec![];
+            for outer in outers {
+                let Some(&(lon, lat)) = outer.first() else { continue };
+                let holes: Vec<Vec<(f64, f64)>> = inners
+                    .iter()
+                    .filter(|inner| inner.first().is_some_and(|p| inside_lonlat(*p, &outer)))
+                    .cloned()
+                    .collect();
+                if let Some(mut m) = street_feature(&relation.tags, outer, profile) {
+                    m.holes = holes;
+                    let tile = tile_of(lon, lat);
+                    tiles.push(tile);
+                    drawn.push((tile, m));
+                }
+            }
+            if !drawn.is_empty() {
+                self.areas.insert(id, drawn);
+            }
+        }
         tiles.sort_unstable();
         tiles.dedup();
         tiles
@@ -780,12 +866,15 @@ impl MarkingTiles {
     pub fn clear(&mut self) {
         self.markings.clear();
         self.by_tile.clear();
+        self.areas.clear();
     }
 
     /// Every tile with a marking
     pub fn tiles(&self) -> Vec<TileKey> {
         let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
+        tiles.extend(self.areas.values().flatten().map(|(t, _)| *t));
         tiles.sort_unstable();
+        tiles.dedup();
         tiles
     }
 
@@ -796,8 +885,73 @@ impl MarkingTiles {
             .into_iter()
             .flatten()
             .filter_map(|id| self.markings.get(id).map(|(_, m)| m))
+            .chain(self.areas.values().flatten().filter(|(t, _)| *t == key).map(|(_, m)| m))
             .collect()
     }
+}
+
+/// A `type=multipolygon` relation tagged as a marking or a street feature (wiki: Key:road_marking allows them)
+fn is_drawn_multipolygon(relation: &Relation) -> bool {
+    tag(&relation.tags, "type") == Some("multipolygon") && is_street_feature(&relation.tags)
+}
+
+/// A closed ring of longitudes and latitudes
+type Ring = Vec<(f64, f64)>;
+
+/// A multipolygon's outer and inner rings, its member ways joined end to end (a ring that doesn't close is left out),
+/// longitude and latitude, each closed
+fn rings(store: &Store, relation: &Relation) -> (Vec<Ring>, Vec<Ring>) {
+    let join = |inner: bool| -> Vec<Ring> {
+        let mut pieces: Vec<Vec<Id>> = relation
+            .members
+            .iter()
+            .filter(|m| m.kind == MemberKind::Way && (m.role == "inner") == inner)
+            .filter_map(|m| store.way(m.id))
+            .filter(|w| w.nodes.len() >= 2)
+            .map(|w| w.nodes.clone())
+            .collect();
+        let mut out = vec![];
+        while let Some(mut ring) = pieces.pop() {
+            while ring.first() != ring.last() {
+                let end = *ring.last().unwrap_or(&0);
+                let Some(k) = pieces
+                    .iter()
+                    .position(|p| p.first() == Some(&end) || p.last() == Some(&end))
+                else {
+                    break;
+                };
+                let mut next = pieces.swap_remove(k);
+                if next.first() != Some(&end) {
+                    next.reverse();
+                }
+                ring.extend(next.into_iter().skip(1));
+            }
+            if ring.len() > 3 && ring.first() == ring.last() {
+                let points: Vec<(f64, f64)> = ring
+                    .iter()
+                    .filter_map(|n| store.node(*n))
+                    .map(|n| (n.lon, n.lat))
+                    .collect();
+                if points.len() == ring.len() {
+                    out.push(points);
+                }
+            }
+        }
+        out
+    };
+    (join(false), join(true))
+}
+
+/// Whether a point is inside a closed ring of longitudes and latitudes (even-odd)
+fn inside_lonlat(p: (f64, f64), ring: &[(f64, f64)]) -> bool {
+    let mut odd = false;
+    for w in ring.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        if (a.1 > p.1) != (b.1 > p.1) && p.0 < a.0 + (p.1 - a.1) / (b.1 - a.1) * (b.0 - a.0) {
+            odd = !odd;
+        }
+    }
+    odd
 }
 
 #[cfg(test)]
@@ -838,6 +992,9 @@ mod tests {
         let yellow = m(&[("road_marking", "edge_line"), ("width", "0.3"), ("colour", "yellow")]);
         assert!((yellow.lines[0].0.dash.width - 0.3).abs() < 1e-9);
         assert_eq!(&yellow.colour[..3], &[255, 204, 0]);
+        // dashes as `dasharray` gives them
+        let array = m(&[("road_marking", "lane_divider"), ("dasharray", "2,4")]);
+        assert_eq!((array.lines[0].0.dash.mark, array.lines[0].0.dash.gap), (2.0, 4.0));
         // unknown markings and nodes' values are left to others
         assert!(marking(&tags(&[("road_marking", "text")]), LINE.to_vec(), gb).is_none());
     }
@@ -870,6 +1027,66 @@ mod tests {
         assert_eq!(gore.fill, Fill::Chevron);
         let left = marking(&tags(&[("road_marking", "left")]), LINE.to_vec(), gb).unwrap();
         assert_eq!(left.arrows, vec!["left"]);
+    }
+
+    #[test]
+    fn a_multipolygon_marking_is_drawn_with_its_holes() {
+        use crate::store::{Member, Node, Way};
+        const M: f64 = 1.0 / 111_195.0;
+        let mut store = Store::new();
+        // an outer square of two halves (20 m) and an inner square (10 m)
+        let corners = [
+            (0.0, 0.0),
+            (20.0, 0.0),
+            (20.0, 20.0),
+            (0.0, 20.0),
+            (5.0, 5.0),
+            (15.0, 5.0),
+            (15.0, 15.0),
+            (5.0, 15.0),
+        ];
+        for (k, (x, y)) in corners.iter().enumerate() {
+            store.set_node(
+                k as Id + 1,
+                Node {
+                    lon: 0.1 + x * M,
+                    lat: 51.5 + y * M,
+                    tags: vec![],
+                },
+            );
+        }
+        for (id, nodes) in [(10, vec![1, 2, 3]), (11, vec![3, 4, 1]), (12, vec![5, 6, 7, 8, 5])] {
+            store.set_way(id, Way { nodes, tags: vec![] });
+        }
+        let member = |id: Id, role: &str| Member {
+            kind: MemberKind::Way,
+            id,
+            role: role.to_owned(),
+        };
+        store.set_relation(
+            20,
+            Relation {
+                members: vec![member(10, "outer"), member(11, "outer"), member(12, "inner")],
+                tags: tags(&[
+                    ("type", "multipolygon"),
+                    ("road_marking", "restriction"),
+                    ("pattern", "chessboard"),
+                ]),
+            },
+        );
+        let mut tiles = MarkingTiles::new();
+        let dirty = store.take_dirty();
+        let changed = tiles.update(&store, &dirty);
+        assert_eq!(changed, vec![tile_of(0.1, 51.5)]);
+        let drawn = tiles.in_tile(changed[0]);
+        assert_eq!(drawn.len(), 1);
+        assert!(drawn[0].area && drawn[0].fill == Fill::Chessboard);
+        assert_eq!((drawn[0].points.len(), drawn[0].holes.len()), (5, 1));
+        // the relation deleted: nothing left
+        store.delete_relation(20);
+        let dirty = store.take_dirty();
+        assert_eq!(tiles.update(&store, &dirty), changed);
+        assert!(tiles.tiles().is_empty());
     }
 
     #[test]

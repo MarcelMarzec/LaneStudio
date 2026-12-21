@@ -52,7 +52,7 @@ With the new engine (`#engine=lanes`) a road's lanes share its mapped carriagewa
 along its outline and the lanes between keep their tagged shares, measured every 4 m and smoothed over the area's
 corners. It fits only inside the area, where the area is 0.6 to 2.5 times the lanes' width and no further off than
 half of it (else it is a junction or a plaza), and never on a way with `placement`. The engine reads areas mapped as
-closed ways; multipolygons are not read yet. **Trace road area** ([Junctions](Junctions.md#along-the-road)) maps one
+closed ways for the fit; multipolygon areas are drawn (with their holes) but roads are not fitted into them yet. **Trace road area** ([Junctions](Junctions.md#along-the-road)) maps one
 from the drawing.
 
 A road mapped as a routable area ([`area=yes`](https://wiki.openstreetmap.org/wiki/Tag:area=yes) + [`highway=*`](https://wiki.openstreetmap.org/wiki/Key:highway)) is a plaza or service area: ways inside it draw only

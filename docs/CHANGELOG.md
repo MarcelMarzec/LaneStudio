@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r7
+##### 2026-Dec-21
+
+#### Roads and signs
+* Painted areas tagged pattern=zigzag or chessboard are drawn, and painted areas, road areas and pavements mapped as multipolygons are drawn with their holes left out (Haudagain Roundabout)
+* Painted arrows for a banned turn (arrow=no_right_turn, no_u_turn) are drawn crossed out, and dasharray sets a painted line's dashes
+* Words painted on the road at a node (road_marking=text with inscription, a symbol's name, a painted speed limit) are drawn along the road
+
 # 26.12.21r6
 ##### 2026-Dec-21
 

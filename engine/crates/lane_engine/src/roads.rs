@@ -76,6 +76,9 @@ pub struct RoadShape {
     pub structures: Vec<Vec<crate::structures::Structure>>,
     /// the signs on its nodes, beside the road ([`crate::signs`])
     pub signs: Vec<(Point, crate::signs::Sign)>,
+    /// words painted on it at its nodes (`road_marking=text`, a symbol's name, a painted speed limit): where, a point
+    /// a metre further the way they are read, and the words in the paint's colour
+    pub words: Vec<(Point, Point, crate::labels::Label)>,
     /// for each section, how long its lanes' turn arrows are, and their colour
     pub arrows: Vec<(f64, [u8; 4])>,
     /// for each section, each lane's look, left to right along the road (as `section.refs()`)
@@ -638,6 +641,7 @@ fn shape(
             },
         ));
     }
+    let words = painted_words(store, &road.nodes, &points, &sections);
     let roadside = sections
         .iter()
         .map(|section| {
@@ -716,11 +720,96 @@ fn shape(
         marks,
         structures,
         signs,
+        words,
         arrows,
         looks,
         labels: lane_labels,
         shield,
     })
+}
+
+/// The words painted on a road node (as today's `nodeWords`): `inscription` (or `road_marking:text`), a symbol's name
+/// (`road_marking=symbol` + `symbol=bus`: BUS), or a painted speed limit's number (`road_marking=traffic_sign` with
+/// `traffic_sign=GB:670[30]` or `maxspeed=30 mph`). Pictogram symbols (a bicycle, a wheelchair) are not words.
+pub fn node_words(tags: &crate::store::Tags) -> Option<String> {
+    use crate::regions::tag;
+    let kind = tag(tags, "road_marking")?;
+    if let Some(text) = tag(tags, "inscription").or_else(|| tag(tags, "road_marking:text")) {
+        return Some(text.to_owned());
+    }
+    const PICTOGRAMS: [&str; 10] = [
+        "bicycle",
+        "cycle",
+        "cyclist",
+        "bicycle_lane",
+        "pedestrian",
+        "wheelchair",
+        "hov",
+        "airport",
+        "motorway",
+        "",
+    ];
+    match kind {
+        "symbol" => tag(tags, "symbol")
+            .filter(|s| !PICTOGRAMS.contains(s))
+            .map(|s| s.replace('_', " ").to_uppercase()),
+        "traffic_sign" => {
+            let sign = tag(tags, "traffic_sign").unwrap_or("");
+            let bracketed = sign
+                .split_once('[')
+                .and_then(|(_, r)| r.split_once(']'))
+                .map(|(n, _)| n);
+            let digits = |v: &str| -> Option<String> {
+                let d: String = v.chars().take_while(char::is_ascii_digit).collect();
+                (!d.is_empty()).then_some(d)
+            };
+            bracketed
+                .and_then(digits)
+                .or_else(|| tag(tags, "maxspeed").and_then(digits))
+        }
+        _ => None,
+    }
+}
+
+/// Words painted on a road's nodes ([`node_words`]), each read the way its way runs (against it with
+/// `direction=backward`)
+fn painted_words(
+    store: &Store,
+    nodes: &[Id],
+    points: &[Point],
+    sections: &[Section],
+) -> Vec<(Point, Point, crate::labels::Label)> {
+    let mut out = vec![];
+    for (i, &id) in nodes.iter().enumerate() {
+        let Some(node) = store.node(id) else { continue };
+        let Some(text) = node_words(&node.tags) else { continue };
+        let Some(section) = sections.iter().find(|s| s.from <= i && i <= s.to) else {
+            continue;
+        };
+        let (before, after) = (points[i.saturating_sub(1)], points[(i + 1).min(points.len() - 1)]);
+        let d = crate::reference::sub(after, before);
+        let l = crate::reference::len(d);
+        if l < 1e-9 {
+            continue;
+        }
+        let backward = crate::regions::tag(&node.tags, "direction") == Some("backward");
+        let sign = if section.reversed != backward { -1.0 } else { 1.0 };
+        let p = points[i];
+        let white = store
+            .profile(section.way)
+            .and_then(|p| p.paint.as_ref())
+            .map_or([255; 4], |p| p.colour);
+        out.push((
+            p,
+            [p[0] + sign * d[0] / l, p[1] + sign * d[1] / l],
+            crate::labels::Label {
+                text,
+                background: [0, 0, 0, 0],
+                colour: crate::markings::read_colour(crate::regions::tag(&node.tags, "colour"), white),
+            },
+        ));
+    }
+    out
 }
 
 /// The line half way between two lines that run side by side (each taken at the same share of its length)
@@ -764,6 +853,30 @@ mod tests {
 
     fn tags(pairs: &[(&str, &str)]) -> Tags {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn words_painted_on_the_road_are_read_from_their_node() {
+        let t = |pairs: &[(&str, &str)]| -> crate::store::Tags {
+            pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+        };
+        assert_eq!(
+            node_words(&t(&[("road_marking", "text"), ("inscription", "SLOW")])).as_deref(),
+            Some("SLOW")
+        );
+        assert_eq!(
+            node_words(&t(&[("road_marking", "symbol"), ("symbol", "bus_stop")])).as_deref(),
+            Some("BUS STOP")
+        );
+        assert_eq!(
+            node_words(&t(&[("road_marking", "symbol"), ("symbol", "bicycle")])),
+            None
+        );
+        let sign = t(&[("road_marking", "traffic_sign"), ("traffic_sign", "GB:670[30]")]);
+        assert_eq!(node_words(&sign).as_deref(), Some("30"));
+        let limit = t(&[("road_marking", "traffic_sign"), ("maxspeed", "20 mph")]);
+        assert_eq!(node_words(&limit).as_deref(), Some("20"));
+        assert_eq!(node_words(&t(&[("inscription", "SLOW")])), None);
     }
 
     #[test]
