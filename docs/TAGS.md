@@ -1,6 +1,6 @@
 # Tag coverage
 
-Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10068 in all, 1384 rendered, 62 could be, 8622 cannot be. One page per wiki group.
+Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10068 in all, 1389 rendered, 62 could be, 8617 cannot be. One page per wiki group.
 
 | Lane Studio | Means |
 | --- | --- |
@@ -69,7 +69,7 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Police](tags/Tags-Police.md) | 15 | 0 | 0 | 15 |
 | [Power](tags/Tags-Power.md) | 224 | 21 | 0 | 203 |
 | [Products](tags/Tags-Products.md) | 8 | 0 | 0 | 8 |
-| [Properties](tags/Tags-Properties.md) | 1186 | 146 | 6 | 1034 |
+| [Properties](tags/Tags-Properties.md) | 1186 | 151 | 6 | 1029 |
 | [Public transport](tags/Tags-Public-Transport.md) | 75 | 30 | 1 | 44 |
 | [Railways](tags/Tags-Railways.md) | 271 | 258 | 3 | 10 |
 | [References](tags/Tags-References.md) | 490 | 1 | 0 | 489 |

@@ -353,6 +353,9 @@ pub struct SectionLines {
     pub ends: [Vec<f64>; 2],
     /// the roadside strips' outer lines on the road's left and right, kerb outwards ([`Section::road_strips`])
     pub sides: [Vec<Vec<Point>>; 2],
+    /// where a mapped carriageway area disagrees with the section ([`disagreement`]): `area_narrow` or `area_drift`,
+    /// and the first place it does
+    pub disagrees: Option<(&'static str, Point)>,
 }
 
 /// Where each road node lies along the reference line, in metres from its start, found in order
@@ -448,7 +451,7 @@ pub fn lay(
     line: &ReferenceLine,
     nodes: &[Point],
     trim: (f64, f64),
-    areas: &[Vec<Point>],
+    areas: &[Vec<Vec<Point>>],
 ) -> Vec<SectionLines> {
     let (s_line, s_node) = node_positions(&line.points, nodes);
     let total = *s_line.last().unwrap_or(&0.0);
@@ -535,22 +538,33 @@ pub fn lay(
     // the road's outline where mapped carriageway areas hold it, measured along the whole road so sections fitted
     // to one area meet at their joins
     let mut raw = vec![];
+    let mut disagrees: Vec<Option<(&'static str, Point)>> = vec![None; sections.len()];
     if !areas.is_empty() {
-        for (k, sec) in sections.iter().enumerate().filter(|(_, sec)| !sec.placed) {
+        for (k, sec) in sections.iter().enumerate() {
             let mine: Vec<&Ease> = eases.iter().filter(|e| e.sections.contains(&k)).collect();
             let (s0, s1) = (s_node[sec.from], s_node[sec.to]);
             // (on one grid along the whole road, so a join between sections is no different from anywhere else)
             let mut s = (s0 / AREA_STEP_M).ceil() * AREA_STEP_M;
+            let mut measured = vec![];
             while s <= s1 {
                 let offs = offsets_at(sec, &mine, &s_node, s);
-                // (an edge further out than the line's tightest arc would fold round it)
-                let hit = area_hit(&offs, &line.points, &s_line, &line.cusps, s.clamp(0.0, total), areas)
-                    .filter(|&(left, right)| (-left).max(right) < 0.9 * line.tightest);
-                if let Some(hit) = hit {
-                    raw.push((s, hit.0, hit.1));
+                let at = s.clamp(0.0, total);
+                let measure = area_measure(&offs, &line.points, &s_line, &line.cusps, at, areas);
+                // (an edge further out than the line's tightest arc would fold round it; a placed section keeps its
+                // place, but is still checked against the area)
+                if let Measure::Holds(left, right) = measure
+                    && !sec.placed
+                    && (-left).max(right) < 0.9 * line.tightest
+                {
+                    raw.push((s, left, right));
                 }
+                measured.push((at, measure));
                 s += AREA_STEP_M;
             }
+            disagrees[k] = disagreement(&measured).and_then(|(code, at)| {
+                let &(p, _) = frames(&line.points, &s_line, &line.cusps, at).first()?;
+                Some((code, p))
+            });
         }
     }
     let fits = smoothed(&raw);
@@ -626,6 +640,7 @@ pub fn lay(
                 // (fitted as at the drawn ends, where the junction's mouth meets them)
                 ends: [fitted(from, offsets(s0)), fitted(to, offsets(s1))],
                 sides,
+                disagrees: disagrees[k],
             }
         })
         .collect()
@@ -694,24 +709,50 @@ pub fn inside(p: Point, ring: &[Point]) -> bool {
     odd
 }
 
+/// Whether a point is inside an area of one or more rings: a way's, or a multipolygon's outer rings less its inner
+/// ones (even-odd over them all)
+pub fn inside_area(p: Point, rings: &[Vec<Point>]) -> bool {
+    rings.iter().filter(|ring| inside(p, ring)).count() % 2 == 1
+}
+
+/// What a mapped carriageway area says of the road at a point
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Measure {
+    /// no area there
+    Outside,
+    /// its outline straight across: the nearest edge to the left and to the right, in the lanes' offsets
+    Holds(f64, f64),
+    /// narrower than 0.6 times the lanes: they don't fit in it
+    Narrow,
+    /// its middle further off the lanes' than half their width (at least 1.5 m): it drifts away from the way
+    Off,
+    /// wider than 2.5 times the lanes: a junction, a plaza or another road's area, which says nothing of this road
+    Wide,
+}
+
 /// Where a mapped carriageway area (`area:highway=<road>`, wiki: Key:area:highway) holds the road at a point, its
-/// outline straight across: the nearest edge to the left and to the right, in the lanes' offsets. It counts only inside
-/// the area, where the area is between 0.6 and 2.5 times the lanes' width and its middle no further off than half of it
-/// (else it is a junction, a plaza or another road's area).
-fn area_hit(
+/// outline straight across. It counts only inside the area, where the area is between 0.6 and 2.5 times the lanes'
+/// width and its middle no further off than half of it.
+fn area_measure(
     offs: &[f64],
     line: &[Point],
     s_line: &[f64],
     cusps: &[usize],
     s: f64,
-    areas: &[Vec<Point>],
-) -> Option<(f64, f64)> {
-    let (&first, &last) = (offs.first()?, offs.last()?);
+    areas: &[Vec<Vec<Point>>],
+) -> Measure {
+    let (Some(&first), Some(&last)) = (offs.first(), offs.last()) else {
+        return Measure::Outside;
+    };
     let band = last - first;
-    let &(p, normal) = frames(line, s_line, cusps, s).first()?;
-    let ring = areas.iter().find(|ring| inside(p, ring))?;
+    let Some(&(p, normal)) = frames(line, s_line, cusps, s).first() else {
+        return Measure::Outside;
+    };
+    let Some(rings) = areas.iter().find(|rings| inside_area(p, rings)) else {
+        return Measure::Outside;
+    };
     let (mut left, mut right) = (f64::NEG_INFINITY, f64::INFINITY);
-    for w in ring.windows(2) {
+    for w in rings.iter().flat_map(|ring| ring.windows(2)) {
         let (a, e) = (w[0], sub(w[1], w[0]));
         let denom = normal[0] * e[1] - normal[1] * e[0];
         if denom.abs() < 1e-9 {
@@ -730,13 +771,50 @@ fn area_hit(
         }
     }
     let width = right - left;
-    if !width.is_finite() || band <= 0.0 || width < band * 0.6 || width > band * 2.5 {
-        return None;
+    if !width.is_finite() || band <= 0.0 || width > band * 2.5 {
+        return Measure::Wide;
+    }
+    if width < band * 0.6 {
+        return Measure::Narrow;
     }
     if ((left + right) / 2.0 - (first + last) / 2.0).abs() > (band / 2.0).max(1.5) {
-        return None;
+        return Measure::Off;
     }
-    Some((left, right))
+    Measure::Holds(left, right)
+}
+
+/// How many measures in a row (every [`AREA_STEP_M`]) make a disagreement, so a corner of the area or a kink in the
+/// way isn't one
+const DISAGREE_RUN: usize = 3;
+
+/// Whether a carriageway area disagrees with a section measured along it (plan step 5f's check): `area_narrow` where
+/// the lanes don't fit in it, `area_drift` where it drifts away from the way (off its middle, or the way leaving it
+/// between places it holds the road), each for [`DISAGREE_RUN`] measures in a row, with where the run starts. A
+/// section the area never reaches is none of its business.
+pub fn disagreement(measured: &[(f64, Measure)]) -> Option<(&'static str, f64)> {
+    let holds = |m: &Measure| matches!(m, Measure::Holds(..) | Measure::Narrow | Measure::Off);
+    let first_hold = measured.iter().position(|(_, m)| holds(m))?;
+    let last_hold = measured.iter().rposition(|(_, m)| holds(m))?;
+    let mut run: Option<(usize, &'static str)> = None;
+    for (i, (_, m)) in measured.iter().enumerate() {
+        let code = match m {
+            Measure::Narrow => Some("area_narrow"),
+            Measure::Off => Some("area_drift"),
+            Measure::Outside if i > first_hold && i < last_hold => Some("area_drift"),
+            _ => None,
+        };
+        run = match (run, code) {
+            (Some((start, was)), Some(code)) if was == code => Some((start, was)),
+            (_, Some(code)) => Some((i, code)),
+            (_, None) => None,
+        };
+        if let Some((start, code)) = run
+            && i + 1 - start >= DISAGREE_RUN
+        {
+            return Some((code, measured[start].0));
+        }
+    }
+    None
 }
 
 /// Measured outlines smoothed so the area's corners don't kink the lanes: a running median of five drops a corner's

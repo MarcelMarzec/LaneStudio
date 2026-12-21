@@ -2,8 +2,8 @@
 
 Water is drawn under the roads, faded with the Lane surface opacity setting (and hidden in wireframe, `W`).
 The new engine (`#engine=lanes`) draws watercourses at the same widths (culverts and pipes faded with dashed walls,
-water that dries up paler with dashed banks) and weirs, dams, lock gates, sluice gates and waterfalls mapped as lines;
-water areas are left to iD there.
+water that dries up paler with dashed banks), weirs, dams, lock gates, sluice gates and waterfalls mapped as lines,
+and water areas (closed ways and multipolygons, islands left dry), filled with a bank line round them.
 
 ## Watercourses
 
@@ -30,7 +30,8 @@ A [`waterway=*`](https://wiki.openstreetmap.org/wiki/Key:waterway) line is drawn
 [`natural=water`](https://wiki.openstreetmap.org/wiki/Tag:natural=water) with any [`water=*`](https://wiki.openstreetmap.org/wiki/Key:water)
 (river, pond, lake, reservoir, basin, canal, lock, ditch, drain…), and [`waterway=dock`](https://wiki.openstreetmap.org/wiki/Tag:waterway=dock):
 water, its edge drawn faintly; wastewater tanks grey-green. The replaced `waterway=riverbank`, `landuse=reservoir` and
-`landuse=basin` are read as water. Hide natural features (`natural=water`) or Hide land use hides them.
+`landuse=basin` are read as water. Dry part of the year (`intermittent=yes`, `seasonal`): paler, dashed bank; covered
+([`covered=yes`](https://wiki.openstreetmap.org/wiki/Key:covered), `location=underground`): faint. Hide natural features (`natural=water`) or Hide land use hides them.
 
 ## In the water
 

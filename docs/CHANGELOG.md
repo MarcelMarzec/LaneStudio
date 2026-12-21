@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.21r14
+##### 2026-Dec-21
+
+#### Lanes and junctions
+* Roads are fitted into carriageway areas mapped as multipolygons (area:highway), as into closed ways
+* Issues flags a carriageway area that disagrees with its way: the lanes don't fit in it, or it drifts away from the way (area_narrow, area_drift)
+
+#### Water
+* Water areas are drawn with the new engine: natural=water with any water=*, and the legacy landuse=reservoir, landuse=basin and waterway=riverbank, islands left dry; dry and covered water paler
+
+#### Performance
+* Large areas such as lakes fill in a moment rather than holding up the map
+
 # 26.12.21r13
 ##### 2026-Dec-21
 

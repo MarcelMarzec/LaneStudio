@@ -57,6 +57,8 @@ loads, when Issues is set to show everything).
 | Nothing leads into a lane at a junction | The arrows of the lanes arriving there |
 | A `type=connectivity` relation leads lanes into a turn that can't be made | Its `to` way, and the restrictions and one-way roads at its via |
 | A way's lanes line up with the roads either side only if it runs off the middle of the road | The imagery: if the way line is drawn there, **Add** the suggested [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement) tag |
+| A way's lanes don't fit in the carriageway area mapped round it (the area under 0.6 times their width for 8 m or more) | The area's outline ([`area:highway`](https://wiki.openstreetmap.org/wiki/Key:area:highway)), the lanes and `width` against the imagery |
+| A carriageway area drifts away from its way: off its middle, or the way leaves it, for 8 m or more | Which of the two is drawn in the wrong place |
 
 Lanes used both ways, roads inside a junction, and lanes ending at a dead end or the edge of the loaded data are not
 checked.

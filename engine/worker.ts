@@ -161,7 +161,9 @@ scope.onmessage = event => {
             // (and where the fit suggests a placement)
             const placements = (JSON.parse(engine.placementSuggestions()) as { way: number; key: string; value: string }[])
                 .map(p => ({ code: 'placement_suggest', ...p }));
-            scope.postMessage({ kind: 'checks', checks: [...graph.checks, ...placements], ms: performance.now() - start });
+            // (and where a mapped carriageway area disagrees with its way)
+            const areas = JSON.parse(engine.areaChecks()) as LaneGraphCheck[];
+            scope.postMessage({ kind: 'checks', checks: [...graph.checks, ...placements, ...areas], ms: performance.now() - start });
             return;
         }
         const { seq, batch } = request;

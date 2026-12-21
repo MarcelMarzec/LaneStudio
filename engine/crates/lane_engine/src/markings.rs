@@ -942,11 +942,11 @@ fn is_drawn_multipolygon(relation: &Relation) -> bool {
 }
 
 /// A closed ring of longitudes and latitudes
-type Ring = Vec<(f64, f64)>;
+pub(crate) type Ring = Vec<(f64, f64)>;
 
 /// A multipolygon's outer and inner rings, its member ways joined end to end (a ring that doesn't close is left out),
 /// longitude and latitude, each closed
-fn rings(store: &Store, relation: &Relation) -> (Vec<Ring>, Vec<Ring>) {
+pub(crate) fn rings(store: &Store, relation: &Relation) -> (Vec<Ring>, Vec<Ring>) {
     let join = |inner: bool| -> Vec<Ring> {
         let mut pieces: Vec<Vec<Id>> = relation
             .members

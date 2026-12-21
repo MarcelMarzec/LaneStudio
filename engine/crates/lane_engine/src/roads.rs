@@ -93,12 +93,14 @@ pub struct RoadShape {
 pub struct Roads {
     pub network: Network,
     shapes: HashMap<RoadId, RoadShape>,
-    /// mapped carriageway areas (`area:highway=<road>`): their bounds and rings, longitude and latitude
+    /// mapped carriageway areas (`area:highway=<road>`): their bounds and rings, longitude and latitude; closed ways
+    /// by way id, multipolygon relations by relation id
     areas: HashMap<Id, Area>,
+    multipolygons: HashMap<Id, Area>,
 }
 
 /// A carriageway area's bounds (west, south, east, north) and ring
-type Area = ([f64; 4], Vec<(f64, f64)>);
+type Area = ([f64; 4], Vec<Vec<(f64, f64)>>);
 
 fn bounds(points: impl Iterator<Item = (f64, f64)>) -> [f64; 4] {
     points.fold(
@@ -125,7 +127,23 @@ fn carriageway(store: &Store, id: Id) -> Option<Area> {
         .iter()
         .filter_map(|n| store.node(*n).map(|n| (n.lon, n.lat)))
         .collect();
-    Some((bounds(ring.iter().copied()), ring))
+    Some((bounds(ring.iter().copied()), vec![ring]))
+}
+
+/// A multipolygon relation's rings, outer and inner, when it is a mapped carriageway area (wiki: Key:area:highway
+/// allows them)
+fn carriageway_multipolygon(store: &Store, relation: &crate::store::Relation) -> Option<Area> {
+    if tag(&relation.tags, "type") != Some("multipolygon")
+        || crate::markings::area_kind(&relation.tags) != Some(crate::markings::AreaKind::Carriageway)
+    {
+        return None;
+    }
+    let (outers, inners) = crate::markings::rings(store, relation);
+    if outers.is_empty() {
+        return None;
+    }
+    let rings: Vec<Vec<(f64, f64)>> = outers.into_iter().chain(inners).collect();
+    Some((bounds(rings.iter().flatten().copied()), rings))
 }
 
 impl Default for Roads {
@@ -141,6 +159,7 @@ impl Roads {
             network: Network::new(),
             shapes: HashMap::new(),
             areas: HashMap::new(),
+            multipolygons: HashMap::new(),
         }
     }
 
@@ -240,6 +259,37 @@ impl Roads {
                 self.areas.insert(id, area);
             }
         }
+        // and multipolygons with a changed member (a relation's own change marks its members), or gone
+        let changed: std::collections::HashSet<Id> = dirty.iter().copied().collect();
+        let mut again: Vec<Id> = self
+            .multipolygons
+            .keys()
+            .filter(|id| {
+                store
+                    .relation(**id)
+                    .is_none_or(|r| carriageway_multipolygon(store, r).is_none())
+            })
+            .copied()
+            .collect();
+        again.extend(
+            store
+                .relations()
+                .filter(|(_, r)| {
+                    r.members
+                        .iter()
+                        .any(|m| m.kind == crate::store::MemberKind::Way && changed.contains(&m.id))
+                })
+                .map(|(id, _)| id),
+        );
+        for id in again {
+            if let Some((b, _)) = self.multipolygons.remove(&id) {
+                touched.push(b);
+            }
+            if let Some(area) = store.relation(id).and_then(|r| carriageway_multipolygon(store, r)) {
+                touched.push(area.0);
+                self.multipolygons.insert(id, area);
+            }
+        }
         if !touched.is_empty() {
             for road in self.network.roads() {
                 let b = bounds(road.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat)));
@@ -256,9 +306,10 @@ impl Roads {
             if let Some(road) = self.network.road(id) {
                 let trim = trims.get(&id).copied().unwrap_or((0.0, 0.0));
                 let b = bounds(road.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat)));
-                let areas: Vec<&Vec<(f64, f64)>> = self
+                let areas: Vec<&Vec<Vec<(f64, f64)>>> = self
                     .areas
                     .values()
+                    .chain(self.multipolygons.values())
                     .filter(|(a, _)| overlaps(a, &b))
                     .map(|(_, ring)| ring)
                     .collect();
@@ -539,7 +590,7 @@ fn shape(
     road: &Road,
     widths: &mut HashMap<Id, f64>,
     trim: (f64, f64),
-    areas: &[&Vec<(f64, f64)>],
+    areas: &[&Vec<Vec<(f64, f64)>>],
 ) -> Option<RoadShape> {
     let first = store.node(*road.nodes.first()?)?;
     let origin = (first.lon, first.lat);
@@ -577,11 +628,16 @@ fn shape(
         }
     }
     let line = reference_line(&points, &segment_widths);
-    let rings: Vec<Vec<Point>> = areas
+    let rings: Vec<Vec<Vec<Point>>> = areas
         .iter()
-        .map(|ring| {
-            ring.iter()
-                .map(|(lon, lat)| [(lon - origin.0) * east, (lat - origin.1) * metres_per_degree])
+        .map(|rings| {
+            rings
+                .iter()
+                .map(|ring| {
+                    ring.iter()
+                        .map(|(lon, lat)| [(lon - origin.0) * east, (lat - origin.1) * metres_per_degree])
+                        .collect()
+                })
                 .collect()
         })
         .collect();
@@ -1040,6 +1096,125 @@ mod tests {
         let shape = roads.shape(changes.reshaped[0]).unwrap();
         let left = shape.lanes[0].edges[0][mid][1];
         assert!((left - 4.5).abs() < 0.05, "{left}");
+    }
+
+    /// A store with a two-lane way 100 m east along y = 0 at 51° N, and a carriageway area round it from `ring`
+    /// (x, y in metres), as a closed way or a multipolygon of two halves; and the road it makes
+    fn road_in_area(ring: &[(f64, f64)], multipolygon: bool) -> (Store, Roads, RoadId) {
+        use crate::store::{Member, MemberKind, Relation};
+        let mut store = Store::new();
+        let m = EARTH_RADIUS_M.to_radians();
+        let east = m * 51.0_f64.to_radians().cos();
+        let at = |x: f64, y: f64| Node {
+            lon: x / east,
+            lat: 51.0 + y / m,
+            tags: Tags::new(),
+        };
+        store.set_node(1, at(0.0, 0.0));
+        store.set_node(2, at(100.0, 0.0));
+        store.set_way(
+            10,
+            Way {
+                nodes: vec![1, 2],
+                tags: tags(&[("highway", "unclassified"), ("lanes", "2")]),
+            },
+        );
+        let ids: Vec<Id> = (0..ring.len() as Id).map(|i| 100 + i).collect();
+        for (&id, &(x, y)) in ids.iter().zip(ring) {
+            store.set_node(id, at(x, y));
+        }
+        let mut closed = ids.clone();
+        closed.push(ids[0]);
+        let area = tags(&[("area:highway", "unclassified")]);
+        if multipolygon {
+            let half = closed.len() / 2;
+            store.set_way(
+                20,
+                Way {
+                    nodes: closed[..=half].to_vec(),
+                    tags: Tags::new(),
+                },
+            );
+            store.set_way(
+                21,
+                Way {
+                    nodes: closed[half..].to_vec(),
+                    tags: Tags::new(),
+                },
+            );
+            let tags = tags(&[("area:highway", "unclassified"), ("type", "multipolygon")]);
+            let member = |id| Member {
+                kind: MemberKind::Way,
+                id,
+                role: "outer".into(),
+            };
+            store.set_relation(
+                30,
+                Relation {
+                    members: vec![member(20), member(21)],
+                    tags,
+                },
+            );
+        } else {
+            store.set_way(
+                20,
+                Way {
+                    nodes: closed,
+                    tags: area,
+                },
+            );
+        }
+        let mut roads = Roads::new();
+        let dirty = store.take_dirty();
+        let changes = roads.update(&store, &dirty);
+        let id = changes.added[0];
+        (store, roads, id)
+    }
+
+    #[test]
+    fn a_multipolygon_carriageway_area_holds_the_road_as_a_way_would() {
+        let ring = [(10.0, -3.5), (90.0, -3.5), (90.0, 5.5), (10.0, 5.5)];
+        let (_, roads, id) = road_in_area(&ring, true);
+        let edges = &roads.shape(id).unwrap().lanes[0].edges;
+        let mid = edges[0].iter().position(|p| (p[0] - 50.0).abs() < 2.1).unwrap();
+        let (left, right) = (edges[0][mid][1], edges[edges.len() - 1][mid][1]);
+        assert!(
+            (left - 5.5).abs() < 0.05 && (right + 3.5).abs() < 0.05,
+            "{left} {right}"
+        );
+        assert_eq!(roads.shape(id).unwrap().lanes[0].disagrees, None);
+    }
+
+    #[test]
+    fn an_area_that_disagrees_with_its_way_is_flagged() {
+        // too narrow for two lanes along its whole length
+        let (_, roads, id) = road_in_area(&[(10.0, -1.0), (90.0, -1.0), (90.0, 1.5), (10.0, 1.5)], false);
+        let found = roads.shape(id).unwrap().lanes[0].disagrees;
+        assert!(
+            matches!(found, Some(("area_narrow", p)) if (p[0] - 12.0).abs() < 0.1),
+            "{found:?}"
+        );
+        // holding the road at both ends but bending 12 m north in the middle, where the way leaves it
+        let bent = [
+            (10.0, -3.5),
+            (35.0, -3.5),
+            (40.0, 8.5),
+            (60.0, 8.5),
+            (65.0, -3.5),
+            (90.0, -3.5),
+            (90.0, 3.5),
+            (65.0, 3.5),
+            (60.0, 15.5),
+            (40.0, 15.5),
+            (35.0, 3.5),
+            (10.0, 3.5),
+        ];
+        let (_, roads, id) = road_in_area(&bent, false);
+        let found = roads.shape(id).unwrap().lanes[0].disagrees;
+        assert!(
+            matches!(found, Some(("area_drift", p)) if p[0] > 34.0 && p[0] < 45.0),
+            "{found:?}"
+        );
     }
 
     #[test]

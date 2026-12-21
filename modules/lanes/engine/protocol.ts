@@ -109,6 +109,8 @@ export interface LaneGraphCheck {
     /** `placement_suggest`: the placement tag that puts the way line where the fit moved it */
     key?: string;
     value?: string;
+    /** `area_narrow`, `area_drift`: where the carriageway area first disagrees with the way, `[lon, lat]` */
+    loc?: [number, number];
 }
 
 /** one reason a lane is drawn as it is (engine/crates/lane_engine/src/why.rs) */

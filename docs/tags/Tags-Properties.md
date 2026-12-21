@@ -1,7 +1,7 @@
 # Tags: Properties
 
 The wiki's keys and tags in its group "properties", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-1186 keys and tags: 146 rendered, 6 could be, 1034 cannot be.
+1186 keys and tags: 151 rendered, 6 could be, 1029 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -406,19 +406,19 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`lit_by_led=*`](https://wiki.openstreetmap.org/wiki/Key:lit_by_led) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`lit:perceived=*`](https://wiki.openstreetmap.org/wiki/Key:lit:perceived) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`live_music=*`](https://wiki.openstreetmap.org/wiki/Key:live_music) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`location=*`](https://wiki.openstreetmap.org/wiki/Key:location) | approved | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
-| [`location=bridge`](https://wiki.openstreetmap.org/wiki/Tag:location=bridge) | — | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
+| [`location=*`](https://wiki.openstreetmap.org/wiki/Key:location) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`location=bridge`](https://wiki.openstreetmap.org/wiki/Tag:location=bridge) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=cave`](https://wiki.openstreetmap.org/wiki/Tag:location=cave) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location=indoor`](https://wiki.openstreetmap.org/wiki/Tag:location=indoor) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location=outdoor`](https://wiki.openstreetmap.org/wiki/Tag:location=outdoor) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location=overground`](https://wiki.openstreetmap.org/wiki/Tag:location=overground) | de facto | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location=overhead`](https://wiki.openstreetmap.org/wiki/Tag:location=overhead) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
-| [`location=platform`](https://wiki.openstreetmap.org/wiki/Tag:location=platform) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
+| [`location=platform`](https://wiki.openstreetmap.org/wiki/Tag:location=platform) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=roof`](https://wiki.openstreetmap.org/wiki/Tag:location=roof) | de facto | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location=rooftop`](https://wiki.openstreetmap.org/wiki/Tag:location=rooftop) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location=surface`](https://wiki.openstreetmap.org/wiki/Tag:location=surface) | de facto | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
-| [`location=tunnel`](https://wiki.openstreetmap.org/wiki/Tag:location=tunnel) | — | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
-| [`location=underground`](https://wiki.openstreetmap.org/wiki/Tag:location=underground) | de facto | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
+| [`location=tunnel`](https://wiki.openstreetmap.org/wiki/Tag:location=tunnel) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`location=underground`](https://wiki.openstreetmap.org/wiki/Tag:location=underground) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=underwater`](https://wiki.openstreetmap.org/wiki/Tag:location=underwater) | de facto | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location=wall_mounted`](https://wiki.openstreetmap.org/wiki/Tag:location=wall_mounted) | — | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location:accuracy=*`](https://wiki.openstreetmap.org/wiki/Key:location:accuracy) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

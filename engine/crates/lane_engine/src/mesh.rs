@@ -1506,32 +1506,45 @@ fn ear_clip(ring: &[Point]) -> Vec<[Point; 3]> {
         idx.reverse();
     }
     let cross = |a: Point, b: Point, c: Point| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    let mut out = vec![];
-    let mut guard = 0;
-    while idx.len() > 3 && guard < ring.len() * ring.len() {
-        guard += 1;
+    // only a corner that isn't convex can lie inside an ear (and a corner only turns convex as ears are cut), so those
+    // are all an ear is tested against: a lake's thousands of nodes clip in a moment
+    let turn = |idx: &[usize], k: usize| {
         let n = idx.len();
-        let mut cut = false;
-        for i in 0..n {
-            let (a, b, c) = (ring[idx[(i + n - 1) % n]], ring[idx[i]], ring[idx[(i + 1) % n]]);
-            if cross(a, b, c) <= 0.0 {
-                continue;
-            }
-            let inside = idx.iter().any(|&j| {
+        cross(ring[idx[(k + n - 1) % n]], ring[idx[k]], ring[idx[(k + 1) % n]])
+    };
+    let mut blocking: Vec<usize> = (0..idx.len())
+        .filter(|&k| turn(&idx, k) <= 0.0)
+        .map(|k| idx[k])
+        .collect();
+    let mut out = vec![];
+    let (mut k, mut misses) = (0, 0);
+    while idx.len() > 3 && misses < idx.len() {
+        let n = idx.len();
+        k %= n;
+        let (a, b, c) = (ring[idx[(k + n - 1) % n]], ring[idx[k]], ring[idx[(k + 1) % n]]);
+        let ear = cross(a, b, c) > 0.0
+            && !blocking.iter().any(|&j| {
                 let p = ring[j];
                 p != a && p != b && p != c && cross(a, b, p) >= 0.0 && cross(b, c, p) >= 0.0 && cross(c, a, p) >= 0.0
             });
-            if inside {
-                continue;
-            }
-            out.push([a, b, c]);
-            idx.remove(i);
-            cut = true;
-            break;
+        if !ear {
+            k += 1;
+            misses += 1;
+            continue;
         }
-        if !cut {
-            break;
-        }
+        out.push([a, b, c]);
+        let cut = idx.remove(k);
+        // the corners either side may have turned convex
+        let n = idx.len();
+        let (before, after) = ((k + n - 1) % n, k % n);
+        let convex: Vec<usize> = [before, after]
+            .into_iter()
+            .filter(|&q| turn(&idx, q) > 0.0)
+            .map(|q| idx[q])
+            .collect();
+        blocking.retain(|&j| j != cut && !convex.contains(&j));
+        k = before;
+        misses = 0;
     }
     if idx.len() == 3 {
         out.push([ring[idx[0]], ring[idx[1]], ring[idx[2]]]);
@@ -2207,6 +2220,35 @@ mod tests {
             .map(|[a, b, c]| ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs() / 2.0)
             .sum();
         assert!((area - 3.0).abs() < 1e-9, "{area}");
+    }
+
+    #[test]
+    fn a_lake_of_thousands_of_nodes_is_filled_whole_and_quickly() {
+        // a star of 4000 corners, every other one dented in (half of them not convex)
+        let n = 4000;
+        let ring: Vec<Point> = (0..n)
+            .map(|k| {
+                let a = k as f64 / n as f64 * std::f64::consts::TAU;
+                let r = if k % 2 == 0 { 1000.0 } else { 990.0 };
+                [r * a.cos(), r * a.sin()]
+            })
+            .collect();
+        let shoelace: f64 = (0..n)
+            .map(|k| {
+                let (a, b) = (ring[k], ring[(k + 1) % n]);
+                a[0] * b[1] - b[0] * a[1]
+            })
+            .sum::<f64>()
+            / 2.0;
+        let start = std::time::Instant::now();
+        let triangles = ear_clip(&ring);
+        assert_eq!(triangles.len(), n - 2);
+        let area: f64 = triangles
+            .iter()
+            .map(|[a, b, c]| ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs() / 2.0)
+            .sum();
+        assert!((area - shoelace).abs() < 1e-6 * shoelace, "{area} {shoelace}");
+        assert!(start.elapsed().as_secs_f64() < 2.0, "{:?}", start.elapsed());
     }
 
     #[test]

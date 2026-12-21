@@ -811,6 +811,31 @@ impl Engine {
         Json::Arr(out).to_string()
     }
 
+    /// Where a mapped carriageway area disagrees with the way it was mapped for (plan step 5f): its lanes don't fit in
+    /// it (`area_narrow`), or it drifts away from the way (`area_drift`), as JSON: `[{code, way, loc: [lon, lat]}]`,
+    /// once per way and code, at the first place it does
+    #[wasm_bindgen(js_name = areaChecks)]
+    pub fn area_checks(&self) -> String {
+        let mut out = vec![];
+        let mut seen = std::collections::HashSet::new();
+        for id in self.roads.ids() {
+            let Some(shape) = self.roads.shape(id) else { continue };
+            for (section, lines) in shape.sections.iter().zip(&shape.lanes) {
+                let Some((code, p)) = lines.disagrees else { continue };
+                if !seen.insert((section.way, code)) {
+                    continue;
+                }
+                let (lon, lat) = shape.lon_lat(p);
+                out.push(Json::obj([
+                    ("code", Some(Json::Str(code.to_owned()))),
+                    ("way", Some(Json::Num(section.way as f64))),
+                    ("loc", Some(Json::Arr(vec![Json::Num(lon), Json::Num(lat)]))),
+                ]));
+            }
+        }
+        Json::Arr(out).to_string()
+    }
+
     /// The junction a node is in, for the lane connector (plan step 3e), as JSON, or `null`: `{nodes, arms: [{way,
     /// node, next, forward, shared, out}], laneEnds: [{arm, lane, leaving, point}], connectors: [{from: [arm, lane], to: [arm,
     /// lane], guessed, flagged, line}], refused: [[approach arm, exit arm, reason]], restrictions: [[from arm, to arm,

@@ -51,5 +51,13 @@ describe('lane_graph validation', () => {
         expect(local.entity('w1').tags.placement).toBe('left_of:1');
         expect(validationLaneGraph(context)(local.entity('w1'), local.graph())).toEqual([]);
     });
+
+    it('flags a carriageway area that disagrees with its way, where it first does', () => {
+        laneEngineReceiveChecks([{ code: 'area_drift', way: 1, loc: [0.0004, 0.0001] }]);
+        const [issue] = validate();
+        expect(issue.subtype).toBe('area_drift');
+        expect(issue.entityIds).toEqual(['w1']);
+        expect(issue.loc).toEqual([0.0004, 0.0001]);
+    });
 });
 

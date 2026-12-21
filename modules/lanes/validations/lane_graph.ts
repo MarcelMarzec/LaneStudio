@@ -11,14 +11,15 @@ import { laneOneway } from '../model';
 /**
  * The checks of the engine's lane graph (step 3d of the rework, engine/crates/lane_engine/src/graph.rs), on the ways and
  * relations they are about: a lane's arrow that points to no road the lane can take at the junction, a lane that leads
- * nowhere there or that nothing leads into, and a connectivity relation whose turn can't be made. The engine works them
+ * nowhere there or that nothing leads into, a connectivity relation whose turn can't be made, and a mapped carriageway
+ * area that disagrees with its way (its lanes don't fit, or it drifts away from the way). The engine works them
  * out in its worker once edits stop for a moment, and the rule is run again on those features when they arrive
  * (`revalidateRule`). Broken connectivity values and lane numbers, and arrows at a dead end, are the Lane tags rule's
  * (lane_tags.ts), so they are not repeated here.
  */
 export const validationLaneGraph: CreateValidator = () => {
     const type = 'lane_graph';
-    const shown = new Set(['arrow_nowhere', 'lane_nowhere', 'lane_from_nowhere', 'connectivity_banned', 'placement_suggest']);
+    const shown = new Set(['arrow_nowhere', 'lane_nowhere', 'lane_from_nowhere', 'connectivity_banned', 'placement_suggest', 'area_narrow', 'area_drift']);
 
     const laneName = (entity: OsmEntity, check: LaneGraphCheck) => {
         const n = (check.index ?? 0) + 1;
@@ -51,8 +52,8 @@ export const validationLaneGraph: CreateValidator = () => {
                         .call(t.append(`_lanes.lane_graph.${check.code}_reference`));
                 },
                 entityIds: node ? [entity.id, node.id] : [entity.id],
-                loc: node?.type === 'node' ? node.loc : undefined,
-                hash: [check.direction, check.index, check.node, check.arrow, check.key, check.value].join(),
+                loc: node?.type === 'node' ? node.loc : check.loc,
+                hash: [check.code, check.direction, check.index, check.node, check.arrow, check.key, check.value].join(),
                 dynamicFixes: () => !suggested ? [] : [new validationIssueFix({
                     icon: 'iD-icon-apply',
                     title: t.append('_lanes.lane_graph.fix_placement', params),

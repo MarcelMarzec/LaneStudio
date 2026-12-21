@@ -51,8 +51,9 @@ island only partly loaded, such as Great Britain, would otherwise wash over the 
 With the new engine (`#engine=lanes`) a road's lanes share its mapped carriageway area's width: the outer lanes run
 along its outline and the lanes between keep their tagged shares, measured every 4 m and smoothed over the area's
 corners. It fits only inside the area, where the area is 0.6 to 2.5 times the lanes' width and no further off than
-half of it (else it is a junction or a plaza), and never on a way with `placement`. The engine reads areas mapped as
-closed ways for the fit; multipolygon areas are drawn (with their holes) but roads are not fitted into them yet. **Trace road area** ([Junctions](Junctions.md#along-the-road)) maps one
+half of it (else it is a junction or a plaza), and never on a way with `placement`. Areas mapped as closed ways and as
+multipolygons (inner rings left out) are read alike. Where an area disagrees with its way for 8 m or more (too narrow for
+the lanes, off their middle, or the way leaving it), the Lane graph check says so ([Checks](Checks.md#lane-graph-the-new-engine-on-the-rework-branch)). **Trace road area** ([Junctions](Junctions.md#along-the-road)) maps one
 from the drawing.
 
 A road mapped as a routable area ([`area=yes`](https://wiki.openstreetmap.org/wiki/Tag:area=yes) + [`highway=*`](https://wiki.openstreetmap.org/wiki/Key:highway)) is a plaza or service area: ways inside it draw only

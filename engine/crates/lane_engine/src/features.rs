@@ -13,6 +13,11 @@
 //!   1.5, a canal 12, a drain 2, a ditch 1); in a culvert or tunnel, or a pressurised pipe, as dashed walls; dry part of
 //!   the year (`intermittent=yes`, `seasonal`) paler, with dashed banks. Weirs, dams, lock gates, sluice gates and
 //!   waterfalls mapped as lines across the water as bands.
+//! - Water areas (wiki: Key:water, Tag:natural=water): `natural=water` with any `water=*` (its 20 documented values),
+//!   and the legacy `landuse=reservoir`, `landuse=basin`, `waterway=riverbank` and `waterway=dock` read as water, filled
+//!   with a bank line round them; `water=wastewater` murkier; dry part of the year (`intermittent=yes`, `seasonal`, the
+//!   obsolete `water=intermittent`) paler with a dashed bank; covered (`covered=yes`, `location=underground`) faint, its
+//!   bank dashed. A multipolygon's inner rings (islands) are left dry.
 //! - Platforms (`railway=platform`, `public_transport=platform` as an area, or a line at its `width`, else 3 m): paved,
 //!   with a yellow line along the edge.
 
@@ -45,6 +50,7 @@ const WEEDY: [u8; 4] = [128, 136, 104, 200];
 const TIMBER: [u8; 4] = [128, 88, 48, 255];
 const WATER: [u8; 4] = [84, 146, 214, 220];
 const BANK: [u8; 4] = [60, 110, 170, 255];
+const WASTEWATER: [u8; 4] = [110, 128, 104, 220];
 const PLATFORM: [u8; 4] = [196, 190, 178, 235];
 const PLATFORM_EDGE: [u8; 4] = [236, 200, 60, 255];
 
@@ -54,6 +60,71 @@ pub fn is_feature(tags: &Tags) -> bool {
         || channel_width(tag(tags, "waterway").unwrap_or("")).is_some()
         || barrier(tag(tags, "waterway").unwrap_or("")).is_some()
         || is_platform(tags)
+        || is_water_area(tags)
+}
+
+/// Key:water's documented values (read 21 December 2026), each drawn as water
+const WATER_VALUES: [&str; 20] = [
+    "cenote",
+    "lagoon",
+    "lake",
+    "oxbow",
+    "rapids",
+    "river",
+    "stream",
+    "stream_pool",
+    "basin",
+    "canal",
+    "ditch",
+    "drain",
+    "fish_pass",
+    "harbour",
+    "lock",
+    "moat",
+    "pond",
+    "reflecting_pool",
+    "reservoir",
+    "wastewater",
+];
+
+/// An area of water: `natural=water` (with or without `water=*`), or a legacy tag for one
+fn is_water_area(tags: &Tags) -> bool {
+    tag(tags, "natural") == Some("water")
+        || matches!(tag(tags, "landuse"), Some("reservoir" | "basin"))
+        || matches!(tag(tags, "waterway"), Some("riverbank" | "dock"))
+}
+
+/// A water area's fill and bank
+fn water_area(tags: &Tags, points: Vec<(f64, f64)>) -> Marking {
+    let kind = tag(tags, "water").unwrap_or("");
+    let dry = tag(tags, "intermittent") == Some("yes") || !no(tag(tags, "seasonal")) || kind == "intermittent";
+    let hidden = tag(tags, "covered") == Some("yes") || tag(tags, "location") == Some("underground");
+    let base = if kind == "wastewater" && WATER_VALUES.contains(&kind) {
+        WASTEWATER
+    } else {
+        WATER
+    };
+    let (colour, bank) = if hidden {
+        (faded(base, 0.35), dashed(0.0, 0.3, 2.0, 2.0, BANK))
+    } else if dry {
+        (faded(base, 0.5), dashed(0.0, 0.3, 2.0, 1.5, BANK))
+    } else {
+        (base, solid(0.0, 0.3, BANK))
+    };
+    Marking {
+        points,
+        area: true,
+        lines: vec![bank],
+        fill: Fill::Solid,
+        hatch: (0.0, 0.0, 0.0),
+        colour,
+        arrows: vec![],
+        words: vec![],
+        detail_only: false,
+        band: 0.0,
+        under: true,
+        holes: vec![],
+    }
 }
 
 fn is_platform(tags: &Tags) -> bool {
@@ -204,6 +275,10 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
     }
     if let Some((kind, status)) = track(tags) {
         return Some(rail(tags, kind, status, points));
+    }
+    if is_water_area(tags) {
+        let closed = points.len() > 3 && points.first() == points.last();
+        return closed.then(|| water_area(tags, points));
     }
     let waterway = tag(tags, "waterway").unwrap_or("");
     if let Some(usual) = channel_width(waterway) {
@@ -593,6 +668,31 @@ mod tests {
                 .words
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn water_areas_are_filled_with_a_bank_round_them() {
+        let ring = vec![(0.0, 0.0), (0.001, 0.0), (0.001, 0.001), (0.0, 0.001), (0.0, 0.0)];
+        let lake = feature(&tags(&[("natural", "water"), ("water", "lake")]), ring.clone()).unwrap();
+        assert!(lake.area && lake.under && !lake.detail_only && lake.colour == WATER);
+        assert_eq!(lake.lines[0].0.dash.mark, 0.0);
+        let sewage = feature(&tags(&[("natural", "water"), ("water", "wastewater")]), ring.clone()).unwrap();
+        assert_eq!(sewage.colour, WASTEWATER);
+        let pond = feature(&tags(&[("natural", "water"), ("intermittent", "yes")]), ring.clone()).unwrap();
+        assert!(pond.colour[3] < WATER[3] && pond.lines[0].0.dash.mark > 0.0);
+        // legacy tags read, never written
+        for (k, v) in [
+            ("landuse", "reservoir"),
+            ("landuse", "basin"),
+            ("waterway", "riverbank"),
+        ] {
+            assert!(
+                feature(&tags(&[(k, v)]), ring.clone()).is_some_and(|m| m.area),
+                "{k}={v}"
+            );
+        }
+        // an open way tagged as water is no area
+        assert!(feature(&tags(&[("natural", "water")]), line_points()).is_none());
     }
 
     #[test]
