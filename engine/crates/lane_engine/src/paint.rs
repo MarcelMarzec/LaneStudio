@@ -48,6 +48,10 @@ pub enum Line {
     /// a double line: continuous on the left side (looking along the road) when `true`, and on the right when its
     /// second is `true`; broken on a side that may cross
     Double(bool, bool),
+    /// the warning and double lines between the two directions (as `Warning` and `Double`), in the centre line's
+    /// colour where the region paints it apart from lane lines (yellow in the United States)
+    CentreWarning,
+    CentreDouble(bool, bool),
     Bus,
     Edge,
 }
@@ -119,9 +123,9 @@ pub fn line_at(section: &Section, tags: &Tags, k: usize, edge_line: bool) -> Lin
         let banned_left = overtaking_banned(tags, way_direction(left));
         let banned_right = overtaking_banned(tags, way_direction(right));
         return match (banned_left, banned_right) {
-            (false, false) if tag(tags, "overtaking") == Some("caution") => Line::Warning,
+            (false, false) if tag(tags, "overtaking") == Some("caution") => Line::CentreWarning,
             (false, false) => Line::Centre,
-            (l, r) => Line::Double(l, r),
+            (l, r) => Line::CentreDouble(l, r),
         };
     }
     if is_bus(section, k - 1) != is_bus(section, k) {
@@ -161,18 +165,36 @@ pub fn strokes(line: Line, tags: &Tags, profile: Option<&Profile>) -> Vec<Stroke
     };
     let fast = fast(tags, paint);
     let pick = |slow: Dash, quick: Dash| if fast { quick } else { slow };
-    let one = |dash: Dash| {
+    let in_colour = |dash: Dash, colour: [u8; 4]| {
         vec![Stroke {
             offset: 0.0,
             dash,
-            colour: paint.colour,
+            colour,
         }]
+    };
+    let one = |dash: Dash| in_colour(dash, paint.colour);
+    let double = |left: bool, right: bool, colour: [u8; 4]| {
+        let apart = (paint.double.width + paint.double_spacing) / 2.0;
+        let side = |continuous: bool, offset: f64| Stroke {
+            offset,
+            dash: if continuous {
+                Dash {
+                    gap: 0.0,
+                    ..paint.double
+                }
+            } else {
+                paint.double
+            },
+            colour,
+        };
+        vec![side(left, -apart), side(right, apart)]
     };
     match line {
         Line::None => vec![],
         Line::Lane => one(pick(paint.lane, paint.lane_fast)),
-        Line::Centre => one(pick(paint.centre, paint.centre_fast)),
+        Line::Centre => in_colour(pick(paint.centre, paint.centre_fast), paint.centre_colour),
         Line::Warning => one(pick(paint.warning, paint.warning_fast)),
+        Line::CentreWarning => in_colour(pick(paint.warning, paint.warning_fast), paint.centre_colour),
         Line::Solid => one(paint.solid),
         Line::Bus => one(paint.bus),
         Line::Edge => {
@@ -183,22 +205,8 @@ pub fn strokes(line: Line, tags: &Tags, profile: Option<&Profile>) -> Vec<Stroke
                 colour: paint.edge_colour,
             }]
         }
-        Line::Double(left, right) => {
-            let apart = (paint.double.width + paint.double_spacing) / 2.0;
-            let side = |continuous: bool, offset: f64| Stroke {
-                offset,
-                dash: if continuous {
-                    Dash {
-                        gap: 0.0,
-                        ..paint.double
-                    }
-                } else {
-                    paint.double
-                },
-                colour: paint.colour,
-            };
-            vec![side(left, -apart), side(right, apart)]
-        }
+        Line::Double(left, right) => double(left, right, paint.colour),
+        Line::CentreDouble(left, right) => double(left, right, paint.centre_colour),
     }
 }
 
@@ -638,23 +646,23 @@ mod tests {
         use Line::*;
         assert_eq!(
             lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking", "no")]),
-            vec![None, Double(true, true), None]
+            vec![None, CentreDouble(true, true), None]
         );
         // the continuous line beside the forward lane, whichever side traffic keeps to here
         let (s, _) = section(&[("highway", "primary"), ("lanes", "2")]);
         let forward_left = s.with_road(0) == Some(true);
         assert_eq!(
             lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking:forward", "no")]),
-            vec![None, Double(forward_left, !forward_left), None]
+            vec![None, CentreDouble(forward_left, !forward_left), None]
         );
         assert_eq!(
             lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking", "forward")]),
-            vec![None, Double(!forward_left, forward_left), None]
+            vec![None, CentreDouble(!forward_left, forward_left), None]
         );
         // a warning line where overtaking needs caution
         assert_eq!(
             lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking", "caution")]),
-            vec![None, Warning, None]
+            vec![None, CentreWarning, None]
         );
         let gb = Profile::for_country("GB");
         let warning = strokes(Warning, &tags(&[("highway", "primary")]), gb);
@@ -797,5 +805,26 @@ mod tests {
             .and_then(|e| e.colour)
             .unwrap();
         assert!(lines[1].iter().any(|s| s.colour[..3] == stones[..3]));
+    }
+
+    #[test]
+    fn the_us_profile_paints_the_lines_between_directions_yellow() {
+        let us = Profile::for_country("US");
+        let paint = us.unwrap().paint.clone().unwrap();
+        let primary = tags(&[("highway", "primary")]);
+        assert_eq!(strokes(Line::Centre, &primary, us)[0].colour, paint.centre_colour);
+        assert!(
+            strokes(Line::CentreDouble(true, true), &primary, us)
+                .iter()
+                .all(|s| s.colour == paint.centre_colour)
+        );
+        assert_eq!(strokes(Line::Lane, &primary, us)[0].colour, [255, 255, 255, 255]);
+        assert_ne!(paint.centre_colour, paint.colour);
+        // a double line between lanes of one direction stays white
+        assert!(
+            strokes(Line::Double(true, false), &primary, us)
+                .iter()
+                .all(|s| s.colour == paint.colour)
+        );
     }
 }

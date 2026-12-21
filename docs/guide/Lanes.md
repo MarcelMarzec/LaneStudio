@@ -186,7 +186,9 @@ stop lines and a single broken Wartelinie; in France lane lines are 3 m marks an
 cédez-le-passage line and hatching sloped 2 along for 1 across; in Austria 3 m and 3 m in towns and 6 m and 12 m on motorways; in Spain 2 m and 5.5 m in towns and 5 m and 12 m on
 autopistas, with 400 mm stop and give-way lines; in Italy 3 m and 3 m up to 50 km/h and 4.5 m and 7.5 m on motorways,
 its give-way line a row of triangles pointing at the traffic (from zoom 18); in Belgium 2.5 m marks and 10 m gaps,
-150 mm wide (200 mm on motorways), with give-way triangles too. Road numbers take their country's colours where
+150 mm wide (200 mm on motorways), with give-way triangles too; in the United States (the MUTCD) lines between the
+two directions are yellow and lane lines white, 10 ft marks and 30 ft gaps, 4 in wide (6 in on freeways), with
+12 in stop lines and yield triangles. Road numbers take their country's colours where
 they are sourced: Germany's Autobahn white on blue and Bundesstraßen black on yellow, Italy's autostrade white on
 green and other numbered roads white on blue, Spain's motorways white on blue, Austria's B roads white on blue;
 elsewhere (and France and Belgium for now) black on white.

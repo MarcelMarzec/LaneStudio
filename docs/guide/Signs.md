@@ -33,7 +33,7 @@ On the rework branch:
 - Other countries' tables: Germany's weight and size signs (`DE:262` to `266`, and `DE:253,1052-35`), France's
   (`FR:B10a` to `B13a`; its weight sign is `maxweightrating`), Belgium's (`BE:C21` to `C29`: weight, coaches, goods
   vehicles, dangerous goods, length, width, height, as the OSM wiki's Belgian sign pages tag them), Ireland's
-  `IE:RUS-053`, and the United States'
+  `IE:RUS-053` and `IE:RUS-015` (`maxweightrating:hgv=3.5`), and the United States'
   (`US:R12-1` to `R12-3` in short tons and pounds, `US:W12-2` heights), as [Key:maxweight](https://wiki.openstreetmap.org/wiki/Key:maxweight) gives them.
 - The number comes from the sign (`GB:670[30]`, or the node's own key such as `maxweightrating=3`), the national limit
   from the road (`dual_carriageway=yes`, `highway=motorway`). **Write from the sign on** splits the way where the sign

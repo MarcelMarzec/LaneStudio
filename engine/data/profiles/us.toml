@@ -1,6 +1,6 @@
-# Region profile: the United States (US), read over the world default. So far only its weight and height signs, from
-# the OSM wiki (Key:maxweight, Key:maxheight; MUTCD sign codes): weights in short tons (st) or pounds (lbs), never
-# tonnes; heights in feet and inches.
+# Region profile: the United States (US), read over the world default: its line paint from the MUTCD, and its weight
+# and height signs from the OSM wiki (Key:maxweight, Key:maxheight; MUTCD sign codes): weights in short tons (st) or
+# pounds (lbs), never tonnes; heights in feet and inches.
 
 [profile]
 country = "US"
@@ -12,8 +12,38 @@ drive_side = "right"
 [source]
 drive_side = "Uniform Vehicle Code: traffic keeps right"
 lane_width = "None sourced yet: the world default's 3 m"
-paint = "None yet: the world default's plain lines (centre lines are yellow in the US, which a profile can't paint yet)"
+paint = "MUTCD 11th edition (December 2023), Part 3: sections 3A.04 (widths and patterns), 3B.01, 3B.06, 3B.09 (colours), 3B.10 (edge lines), 3B.19 (stop and yield lines), read 21 December 2026"
 sign = "OSM wiki Key:maxweight (MUTCD R12-1 to R12-3) and Key:maxheight (W12-2), read 18 December 2026"
+
+[paint]
+# lane lines and right edge lines white (3B.06, 3B.09); lines between the two directions yellow (3B.01)
+colour = "#ffffff"
+centre_colour = "#f5c400"
+fast_roads = "motorway motorway_link trunk trunk_link"
+# a normal line is 4 to 6 inches wide (3A.04): 4 in drawn on most roads, 6 in on freeways and expressways (the manual
+# says wider lines help there, 3A.04 and 3B.09, without requiring them); broken lines 10 ft marks, 30 ft gaps (3A.04)
+lane = "0.1 3.05 9.14"
+lane_fast = "0.15 3.05 9.14"
+centre = "0.1 3.05 9.14"
+centre_fast = "0.15 3.05 9.14"
+solid = "0.1"
+# a double line: two normal lines, the gap at most twice one line (3A.04), drawn as one line's width
+double = "0.1 3.05 9.14"
+double_spacing = 0.1
+# preferential lanes: a wide line, at least twice a normal one (3A.04; chapter 3E's details not read)
+bus = "0.2"
+# edge lines required on freeways and expressways (3B.10), solid, normal width; the left edge's yellow (3B.09) is not
+# told apart from the right edge's white yet
+edge = "0.1"
+edge_motorway = "0.15"
+edge_roads = "motorway motorway_link trunk trunk_link"
+# stop line: solid white, 12 to 24 in (3B.19): the narrow end. Yield line: triangles pointing at the traffic, 12 to
+# 24 in base, 1.5 times as high, 3 to 12 in apart (3B.19): drawn with an 18 in base, 27 in high, 6 in apart
+stop = "0.3"
+give_way = "0.68 0.45 0.15"
+give_way_lines = 1
+give_way_shape = "teeth"
+# turn arrows: sized in the Standard Highway Signs book (3B.20), not read; the world default's lengths
 
 # Restriction signs: code = "name | tags | unit", as gb.toml writes them
 [sign]

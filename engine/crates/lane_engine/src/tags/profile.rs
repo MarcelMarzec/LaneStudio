@@ -94,6 +94,8 @@ impl Dash {
 pub struct Paint {
     /// red, green, blue and alpha
     pub colour: [u8; 4],
+    /// the lines between the two directions (centre, warning and double lines): `centre_colour`, else `colour`
+    pub centre_colour: [u8; 4],
     /// lines take their faster form on roads whose `maxspeed` is over this; with none tagged, on `fast_roads`
     pub fast_over_kmh: f64,
     pub fast_roads: Vec<String>,
@@ -466,6 +468,7 @@ impl Profile {
                 let colour = read_colour(&text("paint", "colour").unwrap_or_else(|| "#ffffff".to_owned()))?;
                 Some(Paint {
                     colour,
+                    centre_colour: text("paint", "centre_colour").map_or(Ok(colour), |t| read_colour(&t))?,
                     fast_over_kmh: number("paint", "fast_over_kmh")
                         .or_else(|| number("paint", "fast_over_mph").map(|mph| mph * 1.609_344))
                         .unwrap_or(f64::INFINITY),
