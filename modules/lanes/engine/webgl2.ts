@@ -4,14 +4,15 @@
  * layer's mesh for each zoom tier (triangles, and its painted lines). Each draw's uniforms are written to one
  * uniform buffer just before it.
  */
-import { areas, fills, lines, map_lines as mapLinesShader, paint, text } from '../../../engine/pkg/shaders.js';
+import { areas, fills, lines, map_lines as mapLinesShader, map_points as mapPointsShader, paint, text } from '../../../engine/pkg/shaders.js';
 import {
     areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
-    lineGroupRanges, lineShade, pickLane, placeTiles, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
+    lineGroupRanges, lineShade, pickLane, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
     type PickData, type TileArea
 } from './gpu';
 import type { PatternAtlas } from './patterns';
-import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS } from './protocol';
+import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS } from './protocol';
+import type { SpriteAtlas } from './sprites';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
 
@@ -32,6 +33,9 @@ interface GlTile {
     /** iD's lines, a segment per instance, in groups (layers, casings then strokes) */
     mapLines: GlBuffer | null;
     lineGroups: number[] | undefined;
+    /** iD's points and vertices, a record per instance, in groups (vertices, then points) */
+    mapPoints: GlBuffer | null;
+    pointGroups: number[] | undefined;
     pick: PickData | null;
 }
 
@@ -76,7 +80,8 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
     const textProgram = link(gl, text);
     const areaProgram = link(gl, areas);
     const mapLineProgram = link(gl, mapLinesShader);
-    if (!lineProgram || !fillProgram || !paintProgram || !textProgram || !areaProgram || !mapLineProgram) return null;
+    const pointProgram = link(gl, mapPointsShader);
+    if (!lineProgram || !fillProgram || !paintProgram || !textProgram || !areaProgram || !mapLineProgram || !pointProgram) return null;
 
     // the labels: their glyphs' atlas, and one buffer of triangles made again each frame
     const textLayer = new TextLayer();
@@ -108,6 +113,22 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
     };
     uploadPatterns({ size: 1, layers: 1, data: new Uint8Array(4) });
+    // iD's pins, cones and icons, a layer each (a transparent pixel until their pictures come), bound to unit 0 while
+    // the points are drawn
+    const spriteTexture = gl.createTexture();
+    const uploadSprites = (atlas: SpriteAtlas) => {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, spriteTexture);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, atlas.size, atlas.size, atlas.layers, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlas.data);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        // (the patterns are on unit 0 again for the areas)
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, patternTexture);
+    };
+    uploadSprites({ size: 1, layers: 1, data: new Uint8Array(4) });
     const textVao = gl.createVertexArray();
     const textBuffer = gl.createBuffer();
     gl.bindVertexArray(textVao);
@@ -233,6 +254,30 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.bindVertexArray(null);
         return b;
     };
+    /** iD's points' records as instances: node, kind and sprite; angle, flags and rules. Pointed at a group's first
+     *  record as it is drawn */
+    const pointMapPoints = (b: GlBuffer, first: number) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.buffer);
+        const stride = POINT_WORDS * 4;
+        gl.vertexAttribPointer(0, 4, gl.FLOAT, false, stride, first * stride);
+        gl.vertexAttribPointer(1, 4, gl.FLOAT, false, stride, first * stride + 16);
+    };
+    const pointBuffer = (data: Float32Array): GlBuffer | null => {
+        if (!data.length) return null;
+        const vao = gl.createVertexArray();
+        const buffer = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        for (const location of [0, 1]) {
+            gl.enableVertexAttribArray(location);
+            gl.vertexAttribDivisor(location, 1);
+        }
+        const b = { buffer, vao, count: data.length / POINT_WORDS };
+        pointMapPoints(b, 0);
+        gl.bindVertexArray(null);
+        return b;
+    };
     const freeBuffer = (b: GlBuffer | null) => {
         if (!b) return;
         gl.deleteBuffer(b.buffer);
@@ -246,6 +291,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         }
         freeBuffer(tile.map);
         freeBuffer(tile.mapLines);
+        freeBuffer(tile.mapPoints);
     });
     let frame = 0;
     const counts = { segments: 0, triangles: 0 };
@@ -273,6 +319,10 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             uploadPatterns(atlas);
         },
 
+        setSprites(atlas) {
+            uploadSprites(atlas);
+        },
+
         setTile(tile) {
             tiles.delete(tile.key);
             const finest = tile.tiers?.[tile.tiers.length - 1];
@@ -283,6 +333,8 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                 map: tile.map ? areaBuffer(tile.map) : null,
                 mapLines: tile.mapLines ? mapLineBuffer(tile.mapLines) : null,
                 lineGroups: tile.lineGroups,
+                mapPoints: tile.mapPoints ? pointBuffer(tile.mapPoints) : null,
+                pointGroups: tile.pointGroups,
                 tiers: (tile.tiers ?? []).map(tier => ({
                     fills: fillBuffer(tier.fills), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: paintBuffer(tier.lines), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
@@ -394,6 +446,29 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                 }
                 // iD's lines over the lanes (layers 0 to 10), as Lane Studio draws them over its lanes
                 drawMapLines(LINE_COVERED_GROUPS, LINE_GROUPS);
+                // iD's vertices, then its points, each group across every tile (and tiles just out of view, whose pins
+                // may reach into it)
+                if (tier !== null) {
+                    const reached = placeTiles(tiles.values(), view, POINT_REACH).filter(p => p.entry.mapPoints);
+                    gl.useProgram(pointProgram);
+                    gl.activeTexture(gl.TEXTURE0);
+                    gl.bindTexture(gl.TEXTURE_2D_ARRAY, spriteTexture);
+                    for (let k = 0; k < POINT_GROUPS; k++) {
+                        for (const place of reached) {
+                            const b = place.entry.mapPoints!;
+                            const [range] = lineGroupRanges(place.entry.pointGroups, k, k + 1);
+                            if (!range) continue;
+                            writeDraw(draw, 0, place.origin, view, { width: areaFlags(style), color: OPAQUE }, lineShade(style));
+                            gl.bufferSubData(gl.UNIFORM_BUFFER, 0, draw);
+                            gl.bindVertexArray(b.vao);
+                            pointMapPoints(b, range[0]);
+                            gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, range[1]);
+                            segments += range[1];
+                        }
+                    }
+                    gl.bindVertexArray(null);
+                    gl.bindTexture(gl.TEXTURE_2D_ARRAY, patternTexture);
+                }
                 // the labels over everything, placed so none overlap
                 if (tier !== null && !style.mapOnly) {
                     const labelled: TileLabels[] = [];
@@ -439,7 +514,9 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             gl.deleteProgram(paintProgram);
             gl.deleteProgram(textProgram);
             gl.deleteProgram(areaProgram);
-        gl.deleteProgram(mapLineProgram);
+            gl.deleteProgram(mapLineProgram);
+            gl.deleteProgram(pointProgram);
+            gl.deleteTexture(spriteTexture);
             gl.deleteTexture(atlas);
             gl.deleteTexture(patternTexture);
             gl.deleteBuffer(textBuffer);

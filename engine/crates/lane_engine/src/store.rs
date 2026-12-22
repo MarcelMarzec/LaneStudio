@@ -336,6 +336,8 @@ impl Store {
             return;
         };
         for node in &old.nodes {
+            // (a node taken off a way may now be drawn as a point, or not at all)
+            self.dirty_nodes.insert(*node);
             if let Some(ways) = self.node_ways.get_mut(node) {
                 ways.retain(|&w| w != way);
                 if ways.is_empty() {

@@ -9,7 +9,7 @@
 import init, { Engine, engineVersion, regionRules, tileOrigin } from './pkg/lane_engine.js';
 import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
-import { AREA_WORDS, LINE_GROUPS, LINE_WORDS } from '../modules/lanes/engine/protocol';
+import { AREA_WORDS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS } from '../modules/lanes/engine/protocol';
 
 const scope = globalThis as unknown as {
     postMessage(message: EngineReply, transfer?: Transferable[]): void;
@@ -74,12 +74,17 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
             const mapLines = linesAndGroups.subarray(0, linesAndGroups.length - LINE_GROUPS).slice();
             const lineGroups = Array.from(linesAndGroups.subarray(linesAndGroups.length - LINE_GROUPS));
             growSegments(box, mapLines);
+            const pointsAndGroups = engine.mapPoints(key);
+            const mapPoints = pointsAndGroups.subarray(0, pointsAndGroups.length - POINT_GROUPS).slice();
+            const pointGroups = Array.from(pointsAndGroups.subarray(pointsAndGroups.length - POINT_GROUPS));
+            grow(box, mapPoints, POINT_WORDS);
             const noLanes = !tiers[tierCount - 1]?.fills.length;
-            const noMap = !map.length && !mapLines.length;
+            const noMap = !map.length && !mapLines.length && !mapPoints.length;
             return {
                 key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers: noLanes && noMap ? [] : tiers,
                 ...(map.length ? { map } : {}),
-                ...(mapLines.length ? { mapLines, lineGroups } : {})
+                ...(mapLines.length ? { mapLines, lineGroups } : {}),
+                ...(mapPoints.length ? { mapPoints, pointGroups } : {})
             };
         }
         const segments = engine.tileLines(key);
@@ -98,6 +103,7 @@ function sendTiles(engine: Engine, keys: ArrayLike<number>, seq?: number) {
         for (const tier of tile.tiers ?? []) buffers.push(tier.fills.buffer, tier.lines.buffer, tier.picks.buffer, tier.labels.buffer);
         if (tile.map) buffers.push(tile.map.buffer);
         if (tile.mapLines) buffers.push(tile.mapLines.buffer);
+        if (tile.mapPoints) buffers.push(tile.mapPoints.buffer);
     }
     scope.postMessage({ kind: 'tiles', seq, tiles: meshed, meshMs: performance.now() - start }, buffers);
 }

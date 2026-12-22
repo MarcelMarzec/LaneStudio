@@ -47,7 +47,7 @@ last frame is more than 10% slower than the first. `--browser <path>` drives ano
 ## Golden screenshots
 
 ```sh
-npm run golden                                   # iD's areas, lines and markers against the GPU's, at the speed harness's places
+npm run golden                                   # iD's areas, lines, markers, points and vertices against the GPU's, at the speed harness's places
 npm run golden -- --places 1 --zooms 18 --fills partial,wireframe,full
 ```
 

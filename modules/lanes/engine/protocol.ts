@@ -169,6 +169,11 @@ export interface EngineTile {
     /** how many of `mapLines`' segments are in each of their `LINE_GROUPS` groups (iD's layers -10 to 10, casings,
      *  strokes, then markers) */
     lineGroups?: number[];
+    /** the lane layer: iD's points and vertices, when the tile has any, as records (`POINT_WORDS` each): its vertices
+     *  group, then its points group */
+    mapPoints?: Float32Array;
+    /** how many of `mapPoints`' records are in each of their `POINT_GROUPS` groups */
+    pointGroups?: number[];
 }
 
 /**
@@ -191,6 +196,16 @@ export const LINE_WORDS = 16;
 export const LINE_GROUPS = 63;
 /** the groups of iD's lines under its areas: layers -10 to -1 (iD's `covered`) */
 export const LINE_COVERED_GROUPS = 30;
+
+/**
+ * What one record of iD's points and vertices holds, in 32-bit words (engine/crates/lane_engine/src/map_points.rs,
+ * POINT_WORDS): where its node is x, y (the tile's radians), its kind (0 a vertex, 1 a pin, 2 a direction cone), its
+ * sprite (its icon; a cone's picture), a cone's angle in degrees, its node's flags, the feature filter rules that hide
+ * it, and one spare
+ */
+export const POINT_WORDS = 8;
+/** a tile's vertices, then its points */
+export const POINT_GROUPS = 2;
 
 /** from the worker */
 export type EngineReply =

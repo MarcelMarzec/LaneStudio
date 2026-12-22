@@ -246,7 +246,49 @@ const LANDUSE_AMENITIES: &[&str] = &[
 /// The feature filter rules an area matches (`features.getMatches` for geometry `area`), as bits in
 /// [`FEATURE_RULES`] order; `others` only when no other rule matches
 pub fn feature_rules(tags: &Tags) -> u32 {
-    rules_for(tags, false)
+    rules_for(tags, Geometry::Area)
+}
+
+/// The feature filter rules a point matches (`features.getMatches` for geometry `point`): `address_points` or
+/// `points`, and any other rule its tags match (a point always matches one, so never `others`)
+pub fn point_feature_rules(tags: &Tags) -> u32 {
+    let own = rules_for(tags, Geometry::Point) & !(1 << 16);
+    own | if is_address_point(tags) { 1 } else { 2 }
+}
+
+/// Whether iD draws a point as an address (`isAddressPoint`): its only primary keys are `addr:*`
+pub fn is_address_point(tags: &Tags) -> bool {
+    const NON_PRIMARY: &[&str] = &[
+        "building:flats",
+        "check_date",
+        "fixme",
+        "layer",
+        "level",
+        "note",
+        "start_date",
+        "ele",
+    ];
+    // (`/^(ref|survey|note|([^:]+:|old_|alt_)addr):/`)
+    let non_primary_prefix = |k: &str| {
+        ["ref:", "survey:", "note:", "old_addr:", "alt_addr:"]
+            .iter()
+            .any(|p| k.starts_with(p))
+            || k.split_once(':').is_some_and(|(_, rest)| rest.starts_with("addr:"))
+    };
+    let mut keys = tags
+        .iter()
+        .map(|(k, _)| k.as_str())
+        .filter(|k| is_interesting_key(k) && !NON_PRIMARY.contains(k) && !non_primary_prefix(k))
+        .peekable();
+    keys.peek().is_some() && keys.all(|k| k.starts_with("addr:"))
+}
+
+/// The geometry a feature filter rule is matched for
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Geometry {
+    Point,
+    Line,
+    Area,
 }
 
 /// The feature filter rules a line matches (`features.getMatches` for geometry `line`); a line matching none that
@@ -254,7 +296,7 @@ pub fn feature_rules(tags: &Tags) -> u32 {
 /// when it happened to read the relation before the way, so it sometimes shows such a way while it hides boundaries,
 /// as it does at first; `npm run golden` shows boundaries on both sides)
 pub fn line_feature_rules(tags: &Tags, boundary_member: bool) -> u32 {
-    let bits = rules_for(tags, true);
+    let bits = rules_for(tags, Geometry::Line);
     if bits == 1 << 16 && boundary_member {
         1 << 9
     } else {
@@ -262,7 +304,8 @@ pub fn line_feature_rules(tags: &Tags, boundary_member: bool) -> u32 {
     }
 }
 
-fn rules_for(tags: &Tags, line: bool) -> u32 {
+fn rules_for(tags: &Tags, geometry: Geometry) -> u32 {
+    let line = geometry == Geometry::Line;
     let get = |k: &str| tag(tags, k);
     let is = |k: &str, v: &str| get(k) == Some(v);
     let highway = get("highway").unwrap_or("");
@@ -279,7 +322,7 @@ fn rules_for(tags: &Tags, line: bool) -> u32 {
             .iter()
             .any(|v| is("landuse", v));
     let pistes = get("piste:type").is_some_and(|v| !v.is_empty());
-    let landuse = !line
+    let landuse = geometry == Geometry::Area
         && (get("amenity").is_some_and(|a| LANDUSE_AMENITIES.contains(&a))
             || ["landuse", "leisure", "natural"]
                 .iter()

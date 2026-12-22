@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22
+##### 2026-Dec-22
+
+#### Map
+* With the new engine (`#engine=lanes`), iD's points and vertices are drawn on the GPU: pins, the vertices iD shows without a selection (sized by zoom, those of fences and other minor ways from zoom 18), preset icons and, from zoom 18, the cones of nodes with a `direction`; in wireframe every point is a vertex, and Map Data's filters hide them as iD does
+* Signs, signals and crossings the lanes draw show no icon over them, and iD's one-way arrows and sided markers are no longer drawn twice with the new engine on
+
+#### Behind the scenes
+* `npm run golden` compares iD's points and vertices too: all 20 views within 1.6% of their pixels, wireframe within 0.9%
+
 # 26.12.21r22
 ##### 2026-Dec-21
 

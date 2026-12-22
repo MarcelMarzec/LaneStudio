@@ -160,6 +160,8 @@ export function svgPoints(projection, context) {
             .classed('retagged', function(d) {
                 return base.entities[d.id] && !deepEqual(graph.entities[d.id].tags, base.entities[d.id].tags);
             })
+            // Lane Studio hook: address points are told apart (the GPU map draws the other points itself)
+            .classed('address', d => isAddressPoint(d.tags))
             .call(svgTagClasses());
 
         // Highlighted vertices with a radius/diameter get a circle

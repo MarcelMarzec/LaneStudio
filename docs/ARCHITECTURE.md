@@ -166,6 +166,15 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   lane layer draws get iD's thin `lanes-drawn` look, and iD's own look with iD's map alone. A translucent line's
   segments are cut at the bisector of each join, so its joins aren't painted twice (iD strokes a line as one path).
   iD's SVG lines are kept for picking only.
+- **iD's points and vertices** (step 7b, `map_points.rs`, `map_points.wgsl`, `sprites.ts`): every point (its pin) and
+  every vertex iD shows without a selection (tagged; the end of a way; where ways meet, as Lane Studio's
+  `vertexImportance`), with its preset icon and its direction cones (`osmNode.directions`, ported). A tile's nodes are
+  two groups of records, vertices then points, north to south; the shader decides what the view shows: radii by zoom,
+  icons from 17, cones and minor ways' vertices from 18, every point as a vertex in wireframe, the feature filters
+  (a vertex hidden when all its ways are). The page matches each tagged node's preset as iD does and numbers its icon
+  in the batch (`iconNodes`, `setNodeIcons`); `sprites.ts` draws each icon from iD's sprite sheets, and iD's pin and
+  cones, into one atlas at the screen's pixel ratio. Address points stay iD's (they are labels, step 7c), and so do a
+  selected way's vertices. A node the lane layer draws itself (signs, signals, crossings) keeps no icon there.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
   as strips of triangles between their edges (coloured by each lane's type, `paint::lane_kind`, with a pattern over restricted, variable and HOV lanes), the lines painted along the edges, and a pick record per lane. Which
   line an edge gets (centre, lane, continuous, double, bus lane, edge line, or none) comes from the tags in

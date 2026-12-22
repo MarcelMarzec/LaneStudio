@@ -11,6 +11,7 @@ use lane_engine::json::Json;
 use lane_engine::junctions;
 use lane_engine::layout::{self, way_layout};
 use lane_engine::map_lines::LineTiles;
+use lane_engine::map_points::PointTiles;
 use lane_engine::markings::MarkingTiles;
 use lane_engine::mesh::{JunctionTiles, LaneTiles, TIER_ZOOMS, TileMesh};
 use lane_engine::movements::{self, Weights};
@@ -42,6 +43,8 @@ pub struct Engine {
     /// iD's areas, in iD's look (step 7a)
     area_tiles: AreaTiles,
     line_tiles: LineTiles,
+    /// iD's points and vertices (step 7b)
+    point_tiles: PointTiles,
 
     changed_lane_tiles: Vec<TileKey>,
     /// the mesh last made, handed over a part at a time
@@ -998,6 +1001,8 @@ impl Engine {
         nodes.dedup();
         let tiles = self.sign_tiles.update(&self.store, &nodes);
         self.changed_lane_tiles.extend(tiles);
+        let tiles = self.point_tiles.update(&self.store, &nodes);
+        self.changed_lane_tiles.extend(tiles);
         (changes.added.len() + changes.reshaped.len()) as u32
     }
 
@@ -1019,6 +1024,7 @@ impl Engine {
         tiles.extend(self.sign_tiles.tiles());
         tiles.extend(self.area_tiles.tiles());
         tiles.extend(self.line_tiles.tiles());
+        tiles.extend(self.point_tiles.tiles());
         tiles.sort_unstable();
         tiles.dedup();
         tiles.into_iter().map(f64::from).collect()
@@ -1059,6 +1065,8 @@ impl Engine {
             .line_tiles
             .set_style(&self.store, AreaKeys::parse(area_keys), MapStyle::parse(css));
         self.changed_lane_tiles.extend(tiles);
+        let tiles = self.point_tiles.set_keys(&self.store, AreaKeys::parse(area_keys));
+        self.changed_lane_tiles.extend(tiles);
         rules
     }
 
@@ -1096,6 +1104,30 @@ impl Engine {
     #[wasm_bindgen(js_name = mapLines)]
     pub fn map_lines(&self, key: f64) -> Vec<f32> {
         let (mut mesh, groups) = self.line_tiles.mesh(key as TileKey);
+        mesh.extend(groups.into_iter().map(|g| g as f32));
+        mesh
+    }
+
+    /// Sets nodes' preset icons, as the page matches iD's presets: each node's sprite in the renderer's atlas
+    /// (`map_points::FIRST_ICON` onwards; 0 for none). They are drawn with them once the roads are next updated.
+    #[wasm_bindgen(js_name = setNodeIcons)]
+    pub fn set_node_icons(&mut self, ids: &[f64], icons: &[f64]) {
+        let ids: Vec<Id> = ids.iter().map(|&id| id as Id).collect();
+        let icons: Vec<u32> = icons.iter().map(|&i| i as u32).collect();
+        self.point_tiles.set_icons(&ids, &icons);
+    }
+
+    /// How many points and vertices of iD's map the engine draws
+    #[wasm_bindgen(js_name = pointCount)]
+    pub fn point_count(&self) -> u32 {
+        self.point_tiles.count() as u32
+    }
+
+    /// A tile's points and vertices of iD's map, as records (`POINT_WORDS` each; see `map_points.rs`): its vertices
+    /// group, then its points group; then how many records each group has
+    #[wasm_bindgen(js_name = mapPoints)]
+    pub fn map_points(&self, key: f64) -> Vec<f32> {
+        let (mut mesh, groups) = self.point_tiles.mesh(key as TileKey);
         mesh.extend(groups.into_iter().map(|g| g as f32));
         mesh
     }

@@ -3,14 +3,15 @@
  * lane layer's mesh for each zoom tier), and each draw's uniforms sit at their own offset of one buffer, written once
  * a frame. Areas are drawn with 4× multisampling.
  */
-import { areas, fills, lines, map_lines as mapLinesShader, paint, text } from '../../../engine/pkg/shaders.js';
+import { areas, fills, lines, map_lines as mapLinesShader, map_points as mapPointsShader, paint, text } from '../../../engine/pkg/shaders.js';
 import {
     areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
-    lineGroupRanges, lineShade, pickLane, placeTiles, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
+    lineGroupRanges, lineShade, pickLane, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
     type LineStyle, type PickData, type AreaFill, type TileArea
 } from './gpu';
 import type { PatternAtlas } from './patterns';
-import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS } from './protocol';
+import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS } from './protocol';
+import type { SpriteAtlas } from './sprites';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
 
@@ -36,6 +37,9 @@ interface GpuTile {
     /** iD's lines, a segment per instance, in groups (layers, casings then strokes) */
     mapLines: GpuBuffer | null;
     lineGroups: number[] | undefined;
+    /** iD's points and vertices, a record per instance, in groups (vertices, then points) */
+    mapPoints: GpuBuffer | null;
+    pointGroups: number[] | undefined;
     pick: PickData | null;
 }
 
@@ -234,6 +238,58 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         depthStencil: NO_DEPTH,
         multisample: { count: SAMPLES }
     });
+    // iD's points and vertices: a record per instance, its pictures from the sprite atlas (a transparent pixel until
+    // they come), each sampled once at the screen's pixel ratio
+    const pointModule = device.createShaderModule({ code: mapPointsShader.wgsl });
+    const spriteSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
+    let spriteTexture: GPUTexture | null = null;
+    let spriteGroup: { uniforms: GPUBuffer; group: GPUBindGroup } | null = null;
+    const uploadSprites = (atlas: SpriteAtlas) => {
+        spriteTexture?.destroy();
+        spriteTexture = device.createTexture({
+            size: [atlas.size, atlas.size, atlas.layers],
+            format: 'rgba8unorm',
+            usage: TEXTURE.TEXTURE_BINDING | TEXTURE.COPY_DST
+        });
+        device.queue.writeTexture({ texture: spriteTexture }, atlas.data, { bytesPerRow: atlas.size * 4, rowsPerImage: atlas.size }, [atlas.size, atlas.size, atlas.layers]);
+        spriteGroup = null;
+    };
+    uploadSprites({ size: 1, layers: 1, data: new Uint8Array(4) });
+    const spriteBindGroup = (buffer: GPUBuffer) => {
+        if (spriteGroup?.uniforms !== buffer) {
+            spriteGroup = {
+                uniforms: buffer,
+                group: device.createBindGroup({
+                    layout: areaLayout,
+                    entries: [
+                        { binding: 0, resource: { buffer, size: DRAW_FLOATS * 4 } },
+                        { binding: 1, resource: spriteTexture!.createView({ dimension: '2d-array' }) },
+                        { binding: 2, resource: spriteSampler }
+                    ]
+                })
+            };
+        }
+        return spriteGroup.group;
+    };
+    const pointPipeline = device.createRenderPipeline({
+        layout: device.createPipelineLayout({ bindGroupLayouts: [areaLayout] }),
+        vertex: {
+            module: pointModule,
+            entryPoint: 'vs',
+            buffers: [{
+                arrayStride: POINT_WORDS * 4,
+                stepMode: 'instance',
+                attributes: [
+                    { shaderLocation: 0, offset: 0, format: 'float32x4' },
+                    { shaderLocation: 1, offset: 16, format: 'float32x4' }
+                ]
+            }]
+        },
+        fragment: { module: pointModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
+        primitive: { topology: 'triangle-list' },
+        depthStencil: NO_DEPTH,
+        multisample: { count: SAMPLES }
+    });
     const areaPartialPipeline = areaPipeline('partial');
     const areaFullPipeline = areaPipeline('full');
     const areaPlainPipeline = areaPipeline(null);
@@ -332,6 +388,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         }
         tile.map?.buffer.destroy();
         tile.mapLines?.buffer.destroy();
+        tile.mapPoints?.buffer.destroy();
     });
     let frame = 0;
     const counts = { segments: 0, triangles: 0 };
@@ -351,6 +408,10 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             uploadPatterns(atlas);
         },
 
+        setSprites(atlas) {
+            uploadSprites(atlas);
+        },
+
         setTile(tile) {
             tiles.delete(tile.key);
             const finest = tile.tiers?.[tile.tiers.length - 1];
@@ -361,6 +422,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 map: tile.map ? upload(tile.map, AREA_WORDS) : null,
                 mapLines: tile.mapLines ? upload(tile.mapLines, LINE_WORDS) : null,
                 lineGroups: tile.lineGroups,
+                mapPoints: tile.mapPoints ? upload(tile.mapPoints, POINT_WORDS) : null,
+                pointGroups: tile.pointGroups,
                 tiers: (tile.tiers ?? []).map(tier => ({
                     fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: upload(tier.lines, PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
@@ -376,7 +439,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             const zoom = zoomOf(view.k);
             const tier = tierAt(zoom);
             // the draws, in order: the lanes first, then every edge over them
-            const draws: { pipeline: GPURenderPipeline; buffer: GpuBuffer; origin: [number, number]; style: LineStyle; instances: boolean; first?: number; count?: number; shade?: number; patterned?: boolean }[] = [];
+            const draws: { pipeline: GPURenderPipeline; buffer: GpuBuffer; origin: [number, number]; style: LineStyle; instances: boolean; first?: number; count?: number; shade?: number; textures?: 'patterns' | 'sprites' }[] = [];
             for (const place of placed) tiles.touch(place.entry.tile.key, frame);
             const areaFill = style.fill ?? 'partial';
             // iD's areas under everything, as iD draws them (the lane layer's zooms only, where iD has its data): their
@@ -398,7 +461,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             // iD's lines under its areas (layers below 0, iD's `covered`)
             lineDraws(0, LINE_COVERED_GROUPS);
             const areaDraws = (pipeline: GPURenderPipeline, shade: number) => {
-                for (const place of maps) draws.push({ pipeline, buffer: place.entry.map!, origin: place.origin, style: plain, instances: true, shade, patterned: true });
+                for (const place of maps) draws.push({ pipeline, buffer: place.entry.map!, origin: place.origin, style: plain, instances: true, shade, textures: 'patterns' });
             };
             if (areaFill === 'partial') areaDraws(areaPartialPipeline, AREAS_PARTIAL);
             else if (areaFill === 'full') areaDraws(areaFullPipeline, AREAS_FULL);
@@ -423,6 +486,17 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
 
             // iD's lines over the lanes (layers 0 to 10), as Lane Studio draws them over its lanes
             lineDraws(LINE_COVERED_GROUPS, LINE_GROUPS);
+            // iD's vertices, then its points, each group across every tile (and tiles just out of view, whose pins may
+            // reach into it)
+            if (tier !== null) {
+                const reached = placeTiles(tiles.values(), view, POINT_REACH).filter(p => p.entry.mapPoints);
+                for (let k = 0; k < POINT_GROUPS; k++) {
+                    for (const place of reached) {
+                        const [range] = lineGroupRanges(place.entry.pointGroups, k, k + 1);
+                        if (range) draws.push({ pipeline: pointPipeline, buffer: place.entry.mapPoints!, origin: place.origin, style: plain, instances: true, first: range[0], count: range[1], shade: lineShade(style), textures: 'sprites' });
+                    }
+                }
+            }
 
             // the labels over everything, placed so none overlap
             let labelVertices: Float32Array = new Float32Array();
@@ -477,7 +551,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 device.queue.writeBuffer(buffer, 0, data);
                 draws.forEach((d, i) => {
                     pass.setPipeline(d.pipeline);
-                    pass.setBindGroup(0, d.patterned ? areaBindGroup(buffer) : group, [i * stride]);
+                    const bound = d.textures === 'patterns' ? areaBindGroup(buffer) : d.textures === 'sprites' ? spriteBindGroup(buffer) : group;
+                    pass.setBindGroup(0, bound, [i * stride]);
                     pass.setVertexBuffer(0, d.buffer.buffer);
                     if (d.instances) {
                         pass.draw(6, d.count ?? d.buffer.count, 0, d.first ?? 0);
@@ -519,6 +594,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             depth?.destroy();
             textBuffer?.destroy();
             atlas.destroy();
+            patternTexture?.destroy();
+            spriteTexture?.destroy();
             context.unconfigure();
             device.destroy();
         }

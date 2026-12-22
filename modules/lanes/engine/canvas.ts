@@ -18,6 +18,7 @@ import { laneEngineConnection, type EngineTilesReply } from './bridge';
 import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
 import type { EngineLayer } from './protocol';
 import { mapPatternNames, mapPatterns, patternAtlas } from './patterns';
+import { Sprites } from './sprites';
 import { webGl2Lines } from './webgl2';
 import { webGpuLines } from './webgpu';
 
@@ -123,6 +124,31 @@ function loadPatterns(made: LineRenderer) {
         .catch(error => console.warn(`Lane Studio's engine: iD's patterns did not load: ${error}`));
 }
 
+/** iD's pins, cones and icons for the renderer, drawn as they are numbered */
+let sprites: { renderer: LineRenderer; atlas: Sprites } | null = null;
+
+/**
+ * Draws the sprites numbered since the last frame (icons of nodes the engine has just been sent; an icon whose sheet
+ * hasn't loaded is tried again), then hands the atlas to the renderer and draws the map again
+ */
+function loadSprites(made: LineRenderer, pixelRatio: number) {
+    if (sprites?.renderer !== made || sprites.atlas.pixelRatio !== pixelRatio) sprites = { renderer: made, atlas: new Sprites(pixelRatio) };
+    const atlas = sprites.atlas;
+    if (!atlas.pending) return;
+    atlas.update()
+        .then(drawn => {
+            if (renderer !== made || sprites?.atlas !== atlas) return;
+            if (drawn) {
+                made.setSprites(drawn);
+                schedule();
+            } else if (atlas.pending) {
+                // (iD's sprite sheets still loading: try again shortly)
+                setTimeout(schedule, 500);
+            }
+        })
+        .catch(error => console.warn(`Lane Studio's engine: iD's icons did not draw: ${error}`));
+}
+
 function frame() {
     scheduled = false;
     const context = contextRef;
@@ -147,6 +173,7 @@ function frame() {
     canvas.style.transform = x || y || scale !== 1 ? `translate3d(${-x / scale}px, ${-y / scale}px, 0) scale(${1 / scale})` : '';
 
     loadPatterns(renderer);
+    loadSprites(renderer, pixelRatio);
     applyCompare(context, width);
     // iD's areas are the canvas's in the lane layer: iD's own are kept for picking but not shown (except left of
     // Compare's divider, which shows today's drawing)

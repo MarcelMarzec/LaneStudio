@@ -55,6 +55,10 @@ widths and dashes, stacked by [`layer`](https://wiki.openstreetmap.org/wiki/Key:
 walls, embankments and cuttings. Roads whose lanes are drawn keep iD's thin line over them (their lanes show the
 direction).
 
+Its points (pins) and vertices are drawn on the GPU as well, with their preset icons and, from zoom 18, the cones of
+those with a [`direction`](https://wiki.openstreetmap.org/wiki/Key:direction). A node the lanes draw as what it is
+(a sign, signals, a crossing) shows no icon over it. Address points are still iD's own.
+
 Places mapped as areas ([`place=island`](https://wiki.openstreetmap.org/wiki/Tag:place=island), `islet`, `suburb`…) name a place and are no surface: iD's fill is left out (an
 island only partly loaded, such as Great Britain, would otherwise wash over the map), and their outline kept.
 

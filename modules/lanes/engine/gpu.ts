@@ -5,6 +5,7 @@
  * translated for WebGL2 when the engine is built; canvas.ts picks one.
  */
 import type { PatternAtlas } from './patterns';
+import type { SpriteAtlas } from './sprites';
 import type { EngineTile } from './protocol';
 
 /** what the map shows: iD's projection and the canvas */
@@ -84,6 +85,8 @@ export interface LineRenderer {
     setTile(tile: EngineTile): void;
     /** iD's fill patterns' pictures, a layer each, numbered as the engine numbers them (`patterns.ts`) */
     setPatterns(atlas: PatternAtlas): void;
+    /** iD's pins, cones and preset icons, a layer each, numbered as the page numbers them (`sprites.ts`) */
+    setSprites(atlas: SpriteAtlas): void;
     /** draws the tiles in view, clearing the canvas first: the ways' lines in `style`, or the lane layer */
     draw(view: LineView, style: LineStyle): Drawn;
     /** the lane under a point on the map, in CSS pixels, as the last frame drew it */
@@ -129,6 +132,7 @@ export function tileBytes(tile: EngineTile): number {
     if (finest) bytes += finest.fills.byteLength + finest.picks.byteLength;
     if (tile.map) bytes += tile.map.byteLength;
     if (tile.mapLines) bytes += tile.mapLines.byteLength;
+    if (tile.mapPoints) bytes += tile.mapPoints.byteLength;
     return bytes;
 }
 
@@ -299,8 +303,12 @@ export function writeDraw(out: Float32Array, offset: number, origin: [number, nu
 
 /** whether a tile has anything to draw: the ways' lines, the lane layer's finest tier, or iD's areas or lines */
 export function tileHasDrawing(tile: EngineTile): boolean {
-    return !!tile.segments.length || !!tile.tiers?.[tile.tiers.length - 1]?.fills.length || !!tile.map?.length || !!tile.mapLines?.length;
+    return !!tile.segments.length || !!tile.tiers?.[tile.tiers.length - 1]?.fills.length || !!tile.map?.length || !!tile.mapLines?.length ||
+        !!tile.mapPoints?.length;
 }
+
+/** iD's points and vertices reach this far from their nodes, in CSS pixels: a tile is drawn for them this far out */
+export const POINT_REACH = 32;
 
 /** what map_lines.wgsl reads in a draw's `shade`: iD's low zoom, and its wireframe */
 export function lineShade(style: LineStyle): number {

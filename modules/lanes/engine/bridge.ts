@@ -18,6 +18,7 @@ import { laneStudioVersion } from '../version';
 import { lanePlace } from '../core/drive_side';
 
 import { batchBuffers, encodeBatch } from './encode';
+import { spriteNumber } from './sprites';
 import { prefs } from '../../core/preferences';
 import { osmAreaKeys } from '../../osm/tags';
 import { presetManager } from '../../presets';
@@ -428,8 +429,9 @@ export function laneEngine(context: coreContext) {
             if (entity) present.push(entity);
             else gone.push(id);
         }
-        // where each way is (its side of the road and its country, which picks its region profile)
-        const batch = encodeBatch(present, gone, reset, way => lanePlace(way, graph));
+        // where each way is (its side of the road and its country, which picks its region profile), and each tagged
+        // node's preset icon, as iD's map shows it
+        const batch = encodeBatch(present, gone, reset, way => lanePlace(way, graph), node => spriteNumber(presetManager.match(node, graph)?.icon));
         const request: EngineRequest = { kind: 'batch', seq: ++seq, batch };
         const time = performance.now();
         sent.set(seq, { time, edit });
