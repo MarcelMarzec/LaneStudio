@@ -53,6 +53,11 @@ const PAN_PX = 400;
  * not as the machine's speed has it, and the median jumps between the two
  */
 const PAUSE = 800;
+/**
+ * Frames of the canvas alone drawn in each pause: a frame takes a few milliseconds, and any one may take three times
+ * that when the machine is busy, so one a pan is too few to tell two checkouts apart
+ */
+const CANVAS_FRAMES = 3;
 const CACHE = 'test/speed/cache';
 
 /** the middle value (the mean of the two middle ones for an even count), or null for none */
@@ -61,6 +66,15 @@ export function median(values) {
   if (!sorted.length) return null;
   const middle = sorted.length >> 1;
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/**
+ * The time a quarter of the timings are within, or null for none: for frames of a few milliseconds, where the machine's
+ * own work only ever adds to some of them. Slower drawing slows the quick frames as well.
+ */
+export function quickQuarter(values) {
+  const sorted = values.filter(value => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b);
+  return sorted.length ? sorted[Math.ceil(sorted.length / 4) - 1] : null;
 }
 
 /**
@@ -115,15 +129,28 @@ export async function routeRequests(page) {
   });
 }
 
-/** times PANS redraws in the page, panning back and forth, with the lanes layer on or off */
+/**
+ * times PANS redraws in the page, panning back and forth, with the lanes layer on or off; with it on, the canvas is
+ * drawn on its own a few more times where each pan ends (`canvasMs` lists them all)
+ */
 function timePans(page, lanes) {
-  return page.evaluate(async ({ pans, px, pause, lanes }) => {
+  return page.evaluate(async ({ pans, px, pause, lanes, frames }) => {
     const map = window.context.map();
     window.context.layers().layer('lanes')?.enabled(lanes);
     const engine = window.LaneStudio?.engine;
     const nextFrame = () => new Promise(resolve => {
       requestAnimationFrame(() => resolve(performance.now()));
     });
+    const wait = time => new Promise(resolve => {
+      setTimeout(resolve, time);
+    });
+    const lastFrame = () => {
+      const canvas = engine?.stats?.()?.canvas;
+      return canvas?.on ? canvas.lastFrameMs : null;
+    };
+    // what draws the canvas when the map moves (modules/lanes/engine/canvas.ts), without iD's own redraw
+    const drawCanvas = map.on('move.lane-engine-canvas');
+    const extra = lanes && drawCanvas ? frames : 0;
     const rows = [];
     for (let i = 0; i < pans; i++) {
       // frames already asked for (the lanes layer's after data loaded, say) run first, so the next one is the pan's
@@ -136,15 +163,18 @@ function timePans(page, lanes) {
       const panMs = performance.now() - start;
       const frameEnd = nextFrame();
       const [a, b] = await Promise.all([frameStart, frameEnd]);
-      const canvas = engine?.stats?.()?.canvas;
-      rows.push({ redrawMs: panMs + b - a, canvasMs: canvas?.on ? canvas.lastFrameMs : null });
-      await new Promise(resolve => {
-        setTimeout(resolve, pause);
-      });
+      const canvasMs = [lastFrame()];
+      await wait(pause);
+      for (let j = 0; j < extra; j++) {
+        drawCanvas();
+        await nextFrame();
+        canvasMs.push(lastFrame());
+      }
+      rows.push({ redrawMs: panMs + b - a, canvasMs });
     }
     window.context.layers().layer('lanes')?.enabled(true);
     return rows;
-  }, { pans: PANS, px: PAN_PX, pause: PAUSE, lanes });
+  }, { pans: PANS, px: PAN_PX, pause: PAUSE, lanes, frames: CANVAS_FRAMES });
 }
 
 /**
@@ -185,7 +215,7 @@ async function measure(browser, baseUrl, place, zoom, cpu) {
     return {
       redrawMs: median(rows.map(row => row.redrawMs)),
       noLanesMs: median(noLanes.map(row => row.redrawMs)),
-      canvasMs: median(rows.map(row => row.canvasMs)),
+      canvasMs: quickQuarter(rows.flatMap(row => row.canvasMs)),
       features,
       backend
     };
@@ -281,7 +311,7 @@ async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
         heap: performance.memory?.usedJSHeapSize ?? null
       }));
       const row = {
-        place: place.id, canvasMs: median(pans.map(r => r.canvasMs)), redrawMs: median(pans.map(r => r.redrawMs)),
+        place: place.id, canvasMs: quickQuarter(pans.flatMap(r => r.canvasMs)), redrawMs: median(pans.map(r => r.redrawMs)),
         tiles: stats.canvas.tiles, mb: stats.canvas.bytes / 1024 / 1024, refetched: stats.canvas.refetched,
         heapMb: stats.heap === null ? null : stats.heap / 1024 / 1024,
         dataTiles: stats.memory.tiles, features: stats.memory.entities, letGo: stats.memory.forgottenTiles
@@ -340,7 +370,7 @@ async function main() {
   const results = checkouts.map(() => ({}));
 
   try {
-    console.log(`Timing a redraw after a ${PAN_PX} px pan, median of ${PANS}, CPU slowdown ${cpu}×`);
+    console.log(`Timing a redraw after a ${PAN_PX} px pan, median of ${PANS} (the canvas: the quick quarter of ${PANS * (1 + CANVAS_FRAMES)} frames), CPU slowdown ${cpu}×`);
     let turn = 0;
     for (const place of chosen) {
       for (const zoom of zooms) {

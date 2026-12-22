@@ -1,4 +1,4 @@
-import { compare, measures, median, places, zooms } from '../../../scripts/speed_harness.js';
+import { compare, measures, median, places, quickQuarter, zooms } from '../../../scripts/speed_harness.js';
 
 /** The speed harness (scripts/speed_harness.js): what it times, and when it fails a checkout */
 describe('the speed harness', () => {
@@ -13,6 +13,17 @@ describe('the speed harness', () => {
         expect(median([4, 1, 3, 2])).toBe(2.5);
         expect(median([null, 2, undefined])).toBe(2);
         expect(median([])).toBeNull();
+    });
+
+    it('times the canvas by its quick quarter, which a busy machine does not move and slower drawing does', () => {
+        // two runs at Clerkenwell, zoom 18, of builds whose canvas is the same: their medians are 15% apart
+        const quiet = [7.2, 6.1, 5.5, 5.6, 4.9, 8.5, 5.9, 7.9, 6.3, 8.2, 7.9, 9.7];
+        const busy = [11.5, 8.1, 5.5, 6.5, 5.5, 7.1, 5.8, 7.4, 8.4, 9.3, 15.7, 12.4];
+        expect(quickQuarter(quiet)).toBe(5.6);
+        expect(quickQuarter(busy)).toBe(5.8);
+        expect(quickQuarter(quiet.map(ms => ms * 1.2))).toBeCloseTo(6.72);
+        expect(quickQuarter([null, 3, undefined])).toBe(3);
+        expect(quickQuarter([])).toBeNull();
     });
 
     const view = (redrawMs: number, noLanesMs: number, canvasMs: number | null = null) => ({ redrawMs, noLanesMs, canvasMs });
