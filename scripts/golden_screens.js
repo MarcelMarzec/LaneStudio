@@ -8,6 +8,7 @@
 //   npm run golden:screens -- --out test/golden/before       # keep a set to compare with
 //   npm run golden:screens -- --against test/golden/before   # what changed since; fails when a screen did
 //   npm run golden:screens -- --only road,layers --themes dark
+//   npm run golden:screens -- --scale 2                     # sharp pictures, to show someone
 //
 // OpenStreetMap's data comes through the speed harness's cache (test/speed/cache), so a second run needs no network.
 import fs from 'node:fs';
@@ -21,6 +22,7 @@ const args = parseArgs({
     against: { type: 'string' },
     only: { type: 'string' },
     themes: { type: 'string', default: 'light,dark' },
+    scale: { type: 'string', default: '1' },
     threshold: { type: 'string', default: '0.002' },
     browser: { type: 'string' },
     chromium: { type: 'boolean', default: true }
@@ -47,6 +49,42 @@ const select = find => async page => {
 };
 const road = entities => entities.find(d => d.type === 'way' && /^(primary|secondary|tertiary|trunk)$/.test(d.tags.highway) && +d.tags.lanes >= 2);
 
+/** the feature found, with more tags on it (undone after the picture), and the sidebar scrolled to a field of it */
+const tagged = (find, tags, field) => async page => {
+  await select(find)(page);
+  await page.evaluate(tags => {
+    const context = window.context;
+    const [id] = context.selectedIDs();
+    context.perform(window.iD.actionChangeTags(id, { ...context.entity(id).tags, ...tags }), 'golden');
+  }, tags);
+  await page.waitForTimeout(900);
+  await page.locator(field).first().evaluate(node => node.scrollIntoView({ block: 'center' }));
+};
+/** the middle of the longest stretch in view of a road with lanes, on the page */
+const onRoad = page => page.evaluate(() => {
+  const context = window.context;
+  const box = document.querySelector('.main-map').getBoundingClientRect();
+  let best = { length: 0, at: [0, 0] };
+  for (const way of context.history().intersects(context.map().extent())) {
+    if (way.type !== 'way' || !/^(primary|secondary|tertiary|trunk)$/.test(way.tags.highway)) continue;
+    const points = way.nodes.map(id => context.projection(context.entity(id).loc));
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1], points[i]];
+      const at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (at[0] < 150 || at[0] > box.width - 400 || at[1] < 100 || at[1] > box.height - 350) continue;
+      const length = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (length > best.length) best = { length, at };
+    }
+  }
+  return [best.at[0] + box.left + 6, best.at[1] + box.top + 6];
+});
+const palette = typed => async page => {
+  await page.keyboard.press('Control+k');
+  await page.waitForTimeout(300);
+  await page.keyboard.type(typed);
+  await page.waitForTimeout(1500);
+};
+
 /** each screen: its name and what opens it on a freshly loaded page */
 const screens = {
   browse: () => {},
@@ -72,8 +110,23 @@ const screens = {
   },
   edit_menu: async page => {
     await select(entities => entities.find(d => d.tags.building && d.tags.name))(page);
-    await page.mouse.click(820, 480, { button: 'right' });
+    await page.keyboard.press('Shift+F10');
   },
+  lane: async page => {
+    await page.mouse.click(...await onRoad(page));
+    await page.waitForTimeout(700);
+  },
+  lane_menu: async page => {
+    await page.mouse.click(...await onRoad(page), { button: 'right' });
+  },
+  palette: palette('split'),
+  palette_tag: palette('turn:lanes'),
+  opening_hours: tagged(entities => entities.find(d => d.tags.building && d.tags.name),
+    { amenity: 'pub', opening_hours: 'Mo-Fr 08:00-18:00; Sa 22:00-03:00; PH off' }, '.lanes-hours'),
+  conditions: tagged(road, { motor_vehicle: 'no', 'motor_vehicle:conditional': 'yes @ (Mo-Sa 08:00-10:00); delivery @ (weight>7.5)' },
+    '.lanes-access-conditional'),
+  direction_sign: tagged(road, { 'destination:forward': 'Boston;Spilsby;Hospital', 'destination:ref:forward': 'A16', 'destination:symbol:forward': ';;hospital' },
+    '.lanes-sign-builder'),
   // Lane Studio's modes, each with a tool of its second row picked where it has one that stays on
   ...Object.fromEntries(Object.entries({
     draw: 'D', lanes: 'L2', roadside: 'K1', markings: 'M1', signs: 'G1', speed: 'S2', limits: 'H1', access: 'A2', connect: 'C', route: 'R', transit: 'T',
@@ -92,8 +145,17 @@ const screens = {
   },
   layers: pane('lanes-layers'),
   settings: pane('lane-studio'),
+  server_menu: page => page.click('.lanes-chip-server button'),
+  server: async page => {
+    await pane('lane-studio')(page);
+    await page.evaluate(() => document.querySelector('.lanes-server-other-button').click());
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { document.querySelector('.lane-studio-pane .pane-content').scrollTop = 0; });
+  },
   map_key: pane('lanes-key'),
   why: pane('lanes-why'),
+  region: pane('lanes-region'),
+  route: pane('lanes-route'),
   report: pane('lanes-report'),
   issues: pane('issues'),
   help: pane('help'),
@@ -102,6 +164,13 @@ const screens = {
     await page.keyboard.press('Shift+Slash');
   },
   info_panels: page => page.evaluate(() => { for (const id of ['location', 'measurement']) window.context.ui().info.toggle(id); }),
+  // (the next loads the page again, which ends it)
+  walkthrough: async page => {
+    await pane('help')(page);
+    await page.locator('.help-pane .walkthrough button, .help-pane button.walkthrough, .help-pane .walkthrough').first().click();
+    await page.waitForSelector('.curtain-tooltip.in .button-section button', { timeout: 30000 });
+    await page.waitForTimeout(1500);
+  },
   // (last: it opens on the first visit, so the page is loaded again as new)
   welcome: async page => {
     await page.evaluate(() => { localStorage.clear(); });
@@ -140,7 +209,10 @@ async function reset(page) {
   await page.evaluate(view => {
     const context = window.context;
     document.activeElement?.blur();
+    // (iD opens a feature where its sidebar was last scrolled to)
+    document.querySelectorAll('.inspector-body').forEach(node => { node.scrollTop = 0; });
     document.querySelectorAll('.shaded').forEach(node => node.remove());
+    document.querySelector('.lanes-command-palette-shade')?.dispatchEvent(new PointerEvent('pointerdown'));
     document.querySelectorAll('.info-panels .panel-container .close, .info-panels button.close').forEach(node => node.click());
     context.ui().togglePanes();
     context.ui().closeEditMenu();
@@ -159,7 +231,7 @@ async function reset(page) {
 
 async function shootTheme(browser, base, theme, names) {
   const changed = [];
-  const context = await browser.newContext({ viewport: { width: 1360, height: 860 }, colorScheme: theme });
+  const context = await browser.newContext({ viewport: { width: 1360, height: 860 }, colorScheme: theme, deviceScaleFactor: Number(args.scale) });
   await context.addInitScript(() => {
     for (const key of ['sawSplash', 'lanes-sawWelcome', 'lanes-sawReportIntro']) localStorage.setItem(`lanes_${key}`, 'true');
     localStorage.setItem('lanes_sawPrivacyVersion', '99');

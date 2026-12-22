@@ -63,7 +63,7 @@ npm run golden:screens -- --against test/golden/before   # after a change or an 
 ```
 
 The restyle reaches iD's components by their classes, so a screen that changed shows markup iD moved. `--only
-road,layers` and `--themes dark` take fewer.
+road,layers` and `--themes dark` take fewer; `--scale 2` takes sharp ones to show someone.
 
 ## Yardstick
 

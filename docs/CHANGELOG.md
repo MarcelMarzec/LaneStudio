@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r17
+##### 2026-Dec-22
+
+#### Editing
+* The editor no longer shifts up, hiding the top of the modes, when a pane scrolls to one of its fields
+
+#### Behind the scenes
+* The golden screens also take a selected lane, the right-click menu, the command palette, opening hours, conditions, direction signs, the Server settings, the Region and Route panes and the walkthrough; `--scale 2` takes sharp ones
+
 # 26.12.22r16
 ##### 2026-Dec-22
 

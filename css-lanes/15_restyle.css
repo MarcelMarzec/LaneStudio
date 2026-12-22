@@ -406,3 +406,9 @@
 .ideditor.lane-studio .add-row button:hover {
     background: var(--passive-bg-color);
 }
+
+/* ---- the page itself never scrolls: showing a field in a pane (scrollIntoView, a focus) would shift the whole editor ---- */
+.ideditor.lane-studio .main-content,
+.ideditor.lane-studio .over-map {
+    overflow: clip;
+}
