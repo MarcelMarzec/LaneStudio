@@ -1,0 +1,9 @@
+<includeonly><code class="ls-tag">[https://wiki.openstreetmap.org/wiki/Key:{{urlencode:{{{on|{{{1}}}}}}|WIKI}} {{{1}}}]={{#if:{{{page|}}}|[https://wiki.openstreetmap.org/wiki/Tag:{{urlencode:{{{1}}}|WIKI}}={{urlencode:{{{2}}}|WIKI}} {{{2}}}]|{{{2}}}}}</code></includeonly><noinclude>
+A tag, linked to the OpenStreetMap wiki. <code><nowiki>{{Tag|1=highway|2=primary|page=yes}}</nowiki></code> makes {{Tag|1=highway|2=primary|page=yes}}.
+
+* <code>1</code>, <code>2</code>: the key and the value.
+* <code>page=yes</code>: the value has a page of its own to link to.
+* <code>on</code>: the key whose page describes this one (<code>turn:lanes</code> for <code>turn:lanes:forward</code>).
+
+Pages get this from the tags in the repository's <code>docs/</code> by themselves.
+[[Category:Templates]]</noinclude>

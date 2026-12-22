@@ -1,0 +1,3 @@
+<includeonly><div class="ls-picture{{#if:{{{dark|}}}|&#32;ls-pair}}"><span class="ls-light">[[File:{{{1}}}|frameless|{{{size|900px}}}|alt={{{alt|}}}|class=ls-shot]]</span>{{#if:{{{dark|}}}|<span class="ls-dark">[[File:{{{dark}}}|frameless|{{{size|900px}}}|alt={{{alt|}}}|class=ls-shot]]</span>}}{{#if:{{{caption|}}}|<div class="ls-caption">{{{caption}}}</div>}}</div></includeonly><noinclude>
+A picture, with the one shown to readers in dark mode: <code><nowiki>{{Picture|A light.webp|dark=A dark.webp|alt=…|caption=…}}</nowiki></code>.
+[[Category:Templates]]</noinclude>

@@ -229,7 +229,7 @@ const ms = value => (value === null || value === undefined ? '–' : value.toFix
 /* ---------- the long session ---------- */
 
 /** The yardstick's junctions with their data as OpenStreetMap's API gives it (JSON), in the list's order */
-function yardstickPlaces() {
+export function yardstickPlaces() {
   const list = JSON.parse(fs.readFileSync('test/yardstick/junctions.json', 'utf8'));
   const junctions = Array.isArray(list) ? list : list.junctions;
   const data = {};
@@ -252,7 +252,7 @@ function yardstickPlaces() {
 
 /** OpenStreetMap's API answered from the yardstick (the junctions near the box asked for), iD's presets from its
  * own package, the page's files served, and everything else blocked */
-async function routeYardstick(page, junctions) {
+export async function routeYardstick(page, junctions) {
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1') return route.continue();

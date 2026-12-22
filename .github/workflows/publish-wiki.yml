@@ -1,0 +1,49 @@
+name: Publish the wiki
+
+# Publishes docs/ to Lane Studio's wiki, lanestudio.marcelmarzec.com/wiki (scripts/build_mediawiki.js): only the pages and
+# pictures that changed are sent, by the account LaneStudioBot. Runs on every change to docs/ on the main branch, and by
+# hand. Needs the secret WIKI_BOT_PASSWORD, which wiki/setup.php prints when the wiki is set up; without it the pages are
+# still built and checked, and nothing is sent.
+
+on:
+  push:
+    branches: [mm/lane-studio-main]
+    paths: ['docs/**', 'wiki/pages/**', 'scripts/*wiki*', 'scripts/tag_diagrams.js', '.github/workflows/publish-wiki.yml']
+  workflow_dispatch:
+  # from the Deploy LaneStudio to server workflow
+  workflow_call:
+    secrets:
+      WIKI_BOT_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish docs/
+    runs-on: ubuntu-latest
+    env:
+      WIKI_BOT_PASSWORD: ${{ secrets.WIKI_BOT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: mm/lane-studio-main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install pandoc, and Chromium to draw the diagrams
+        run: |
+          sudo apt-get update && sudo apt-get install -y pandoc
+          npx playwright-core install --with-deps chromium
+      - name: Build and check every page
+        run: node scripts/build_mediawiki.js --out "$RUNNER_TEMP/wiki"
+      - name: Publish what changed
+        if: env.WIKI_BOT_PASSWORD != ''
+        run: node scripts/build_mediawiki.js --publish

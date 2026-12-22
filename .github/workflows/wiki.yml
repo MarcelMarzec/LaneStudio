@@ -1,13 +1,13 @@
-name: Sync docs to the wiki
+name: Point the GitHub wiki at the new one
 
-# The GitHub wiki is a copy of docs/: on every change to docs/ on the main branch, the pages are rebuilt
-# (scripts/build_wiki.js) and pushed to the wiki's repository. Edit the documents in docs/, not on the wiki.
-# The wiki must be turned on (Settings → Features → Wikis) and have one page made by hand before the first run.
+# Lane Studio's wiki is at lanestudio.marcelmarzec.com/wiki (published from docs/ by publish-wiki.yml). GitHub's wiki can't
+# redirect, so each of its pages is a signpost to the page's new address (scripts/build_wiki.js), written again when a
+# document is added, renamed or removed. The GitHub wiki must stay turned on (Settings → Features → Wikis).
 
 on:
   push:
     branches: [mm/lane-studio-main]
-    paths: ['docs/**', 'scripts/build_wiki.js', '.github/workflows/wiki.yml']
+    paths: ['docs/**', 'scripts/build_wiki.js', 'scripts/wiki_tree.js', '.github/workflows/wiki.yml']
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   wiki:
-    name: Copy docs/ to the wiki
+    name: Write the signposts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +30,8 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: git clone "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
-      - name: Write the pages
-        run: node scripts/build_wiki.js wiki "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_REF_NAME}"
+      - name: Write the signposts
+        run: node scripts/build_wiki.js wiki
       - name: Push the wiki
         working-directory: wiki
         run: |
@@ -41,7 +41,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "The wiki is up to date"
           else
-            git commit -m "Docs from ${GITHUB_SHA::8}"
+            git commit -m "Signposts from ${GITHUB_SHA::8}"
             # (GitHub's wiki sometimes answers a push with a server error: tried again, up to four times)
             for wait in 5 15 30 0; do
               if git push; then exit 0; fi

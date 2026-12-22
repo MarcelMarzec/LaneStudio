@@ -1,4 +1,4 @@
-# Speed and Limits modes
+# Speed and limits
 
 ## Speed
 

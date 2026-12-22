@@ -93,8 +93,5 @@ cargo install wasm-bindgen-cli --version 0.2.130 --locked
 
 ## Trying the wiki
 
-```sh
-node scripts/build_wiki.js <folder>
-```
-
-writes the wiki's pages from `docs/` into a folder (see [Releasing](../RELEASING.md#the-wiki)).
+`node scripts/build_mediawiki.js --out <folder>` writes the wiki's pages from `docs/` into a folder and lists what is wrong
+with them ([The wiki](Wiki.md#try-it)). It needs pandoc.

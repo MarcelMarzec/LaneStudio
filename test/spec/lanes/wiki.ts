@@ -1,43 +1,75 @@
 import fs from 'node:fs';
 import { load } from 'js-yaml';
 
-import { listDocs, sidebar, wikiText } from '../../../scripts/build_wiki.js';
+import { knownTags, tagIn, tagTemplate } from '../../../scripts/build_mediawiki.js';
+import { signposts } from '../../../scripts/build_wiki.js';
+import { drawTags, readTags } from '../../../scripts/tag_diagrams.js';
+import { listDocs, slug, wikiAddress, wikiTree } from '../../../scripts/wiki_tree.js';
+import { laneKindFromValues } from '../../../modules/lanes/model/kinds';
+import { laneAt, laneRefsInWayOrder } from '../../../modules/lanes/model/order';
+import { parseLanes } from '../../../modules/lanes/model/parse';
 import { laneStudioHelpPages } from '../../../modules/lanes/ui/help';
 import { lanesIntroChapters } from '../../../modules/lanes/ui/intro';
 
+interface WikiPage { file: string; title: string; parent: string | null; heading: string }
+const tree = wikiTree() as Map<string, WikiPage>;
+
 describe('the wiki', () => {
-    const docs = listDocs() as { file: string; page: string }[];
-    const pages = docs.map(d => d.page);
-
-    it('has a unique page name for every document, in every folder', () => {
-        expect(new Set(pages).size).toBe(pages.length);
-        expect(docs.some(d => d.file.startsWith('guide/'))).toBe(true);
-        expect(docs.some(d => d.file.startsWith('develop/'))).toBe(true);
+    it('has a page of its own for every document, each under one other', () => {
+        expect([...tree.keys()].sort()).toEqual((listDocs() as string[]).sort());
+        for (const page of tree.values()) {
+            expect(page.file === 'HOME.md' ? page.parent === null : tree.has(page.parent!), page.file).toBe(true);
+        }
+        expect(tree.get('guide/Lanes.md')).toMatchObject({ title: 'Guide/Lanes', parent: 'LANES.md' });
+        expect(tree.get('develop/Code-Map.md')!.title).toBe('Developers/Code map');
+        expect(tree.get('tags/Tags-Highways.md')!.title).toBe('Tags/Highways');
+        expect(wikiAddress('Developers/Code map', 'iD hooks')).toBe('https://lanestudio.marcelmarzec.com/wiki/Developers/Code_map#iD_hooks');
     });
 
-    it('makes links between documents in any folder into wiki page links', () => {
-        expect(wikiText('[a](Lanes.md#widths) [b](../FAQ.md) [c](../img/x.png)', pages, 'guide/Roadside.md'))
-            .toBe('[a](Lanes#widths) [b](FAQ) [c](img/x.png)');
-        expect(wikiText('[a](guide/Lanes.md) [b](../CLAUDE.md)', pages, 'LANES.md'))
-            .toBe('[a](Lanes) [b](https://github.com/MarcelMarzec/LaneStudio/blob/mm/lane-studio-main/CLAUDE.md)');
+    it('gives headings the ids GitHub does', () => {
+        expect(slug('Where the way is on the road (placement)')).toBe('where-the-way-is-on-the-road-placement');
+        expect(slug('Right-click menu & search')).toBe('right-click-menu--search');
     });
 
-    it('lists sub pages under their main page, in the order it links them', () => {
-        const text = sidebar(docs, (file: string) => fs.readFileSync(`docs/${file}`, 'utf8')) as string;
-        const lines = text.split('\n');
-        const guide = lines.indexOf('* [Guide](LANES)');
-        expect(lines[guide + 1]).toBe('  * [Getting started](Getting-Started)');
-        expect(lines.filter(l => l.startsWith('  * ')).length).toBe(docs.filter(d => d.file.includes('/')).length);
+    it('writes tags as templates that link to the OSM wiki', () => {
+        const known = knownTags();
+        const template = (text: string) => {
+            const tag = tagIn(text, known);
+            return tag && tagTemplate(tag as { key: string; value: string }, known);
+        };
+        expect(template('highway=primary')).toBe('{{Tag|1=highway|2=primary|page=yes}}');
+        expect(template('lanes')).toBe('{{Key|1=lanes}}');
+        // no page of its own for the value, or for this form of the key
+        expect(template('lanes=3')).toBe('{{Tag|1=lanes|2=3}}');
+        expect(template('turn:lanes:forward=left|through')).toMatch(/^\{\{Tag\|1=turn:lanes:forward\|2=left\{\{!\}\}through\|on=turn:lanes/);
+        // not tags
+        for (const text of ['npm run lint', 'modules/lanes/version.ts', '⇧K', 'cycleway:<side>=lane', 'W']) expect(template(text), text).toBeNull();
+    });
+
+    it('draws the road an example\'s tags make', async () => {
+        const { svg, alt } = await drawTags(readTags('lanes=3\nlanes:forward=2\nlanes:backward=1\nturn:lanes:forward=left|through\nplacement:forward=right_of:1'), 'light', 'left', { parseLanes, laneRefsInWayOrder, laneAt, laneKindFromValues });
+        expect(alt).toBe('A road seen along its way, left to right: lane 1 forward, turn: left; lane 2 forward, turn: through; lane 3 backward');
+        expect(svg).toContain('The orange line is where the way is drawn');
+    });
+
+    it('points every old GitHub wiki address at its page now', () => {
+        const files = signposts(tree, ['Lanes.md', 'Tags-Proposed-Cannot-A-K.md', 'Gone.md', '_Sidebar.md']) as Map<string, string>;
+        expect(files.get('Lanes.md')).toContain('](https://lanestudio.marcelmarzec.com/wiki/Guide/Lanes)');
+        expect(files.get('LANES.md')).toContain('](https://lanestudio.marcelmarzec.com/wiki/Guide)');
+        expect(files.get('Gone.md')).toContain('/wiki/Main_Page)');
+        expect(files.get('Tags-Proposed-Cannot-A-K.md')).toContain('/wiki/Tags/Proposed');
+        for (const name of ['Home.md', '_Sidebar.md', '_Footer.md']) expect(files.get(name)).toContain('/wiki/Main_Page');
+        for (const file of (listDocs() as string[]).filter(f => f !== 'HOME.md')) expect(files.has(file.split('/').pop()!), file).toBe(true);
     });
 
     it('has every relative link pointing at a document that exists', () => {
-        for (const doc of docs.filter(d => d.file !== 'CHANGELOG.md')) {
-            const text = fs.readFileSync(`docs/${doc.file}`, 'utf8');
-            const dir = doc.file.includes('/') ? doc.file.split('/')[0] + '/' : '';
+        for (const file of (listDocs() as string[]).filter(f => f !== 'CHANGELOG.md')) {
+            const text = fs.readFileSync(`docs/${file}`, 'utf8');
+            const dir = file.includes('/') ? file.split('/')[0] + '/' : '';
             for (const [, target] of text.matchAll(/\]\(([^)\s#]+\.md)(#[^)]*)?\)/g)) {
                 if (/^https?:/.test(target)) continue;
                 const path = new URL(target, `file:///docs/${dir}`).pathname.replace(/^\//, '');
-                expect(fs.existsSync(path), `${doc.file} → ${target}`).toBe(true);
+                expect(fs.existsSync(path), `${file} → ${target}`).toBe(true);
             }
         }
     });
@@ -54,9 +86,11 @@ describe('walkthrough and help', () => {
     });
 
     it('links help pages to wiki pages that exist', () => {
-        const pages = (listDocs() as { page: string }[]).map(d => d.page);
+        const addresses = [...tree.values()].map(page => wikiAddress(page.title));
         for (const page of laneStudioHelpPages) {
-            for (const [, wiki] of strings.help[page].text.matchAll(/LaneStudio\/wiki\/([\w-]+)/g)) expect(pages, page).toContain(wiki);
+            const links = [...strings.help[page].text.matchAll(/\]\((https:\/\/[^)]*\/wiki(?:\/[^)#]*)?)[^)]*\)/g)].map(m => m[1])
+                .filter(link => !link.startsWith('https://wiki.openstreetmap.org/'));
+            for (const link of links) expect(addresses, page).toContain(link);
         }
     });
 

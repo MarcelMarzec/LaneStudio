@@ -7,10 +7,12 @@ on:
         description: What to deploy
         type: choice
         options:
+          - editor, website and wiki
           - editor and website
           - editor
           - website
-        default: editor and website
+          - wiki
+        default: editor, website and wiki
 
 permissions:
   contents: read
@@ -18,6 +20,7 @@ permissions:
 jobs:
   deploy:
     name: Build and Deploy to Server
+    if: inputs.deploy != 'wiki'
     runs-on: ubuntu-latest
 
     env:
@@ -39,6 +42,11 @@ jobs:
       - name: Copy the changelog into the website
         if: env.WEBSITE == 'true'
         run: cp docs/CHANGELOG.md LanesWebsite/includes/changelog.md
+
+      # the sitemap lists the wiki's pages
+      - name: List the wiki's pages for the sitemap
+        if: env.WEBSITE == 'true'
+        run: node scripts/wiki_tree.js > LanesWebsite/includes/wiki_pages.txt
 
       # the editor: dist-lanes/, in /editor/
       - name: Set up Node.js
@@ -106,3 +114,12 @@ jobs:
             includes/report/config.php
             includes/report/limits.json
             data/**
+
+  # docs/ to lanestudio.marcelmarzec.com/wiki, after the editor it describes
+  wiki:
+    name: Publish the wiki
+    needs: deploy
+    if: ${{ !cancelled() && !failure() && (inputs.deploy == 'wiki' || inputs.deploy == 'editor, website and wiki') }}
+    uses: ./.github/workflows/publish-wiki.yml
+    secrets: inherit
+

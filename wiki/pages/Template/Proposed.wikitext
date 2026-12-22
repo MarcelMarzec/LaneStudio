@@ -1,0 +1,3 @@
+<includeonly><span class="ls-proposed">[https://wiki.openstreetmap.org/wiki/{{urlencode:{{{1}}}|WIKI}} Proposed]{{#if:{{{2|}}}|&#32;({{{2}}})}}</span></includeonly><noinclude>
+Marks a proposed tag, with its proposal and how it stands. <code><nowiki>{{Proposed|1=Proposal:Placement|2=voting}}</nowiki></code> makes {{Proposed|1=Proposal:Placement|2=voting}}.
+[[Category:Templates]]</noinclude>

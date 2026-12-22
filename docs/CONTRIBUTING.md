@@ -29,7 +29,7 @@ your way with the [Code map](develop/Code-Map.md) and [Architecture](ARCHITECTUR
 | Lane Studio features | `modules/lanes/` (TypeScript), styles `css-lanes/`, strings `data/lanes.yaml`, tests `test/spec/lanes/` |
 | The engine (the rework) | `engine/` (Rust, with its tests), the page's side in `modules/lanes/engine/`, tests `test/spec/lanes/engine/` |
 | The rework's test junctions and checks | `test/yardstick/`, `scripts/yardstick_junctions.js` ([Yardstick](develop/Yardstick.md)) |
-| Documents | `docs/` (the wiki is copied from it); README, CLAUDE and LICENSE stay at the root |
+| Documents | `docs/` ([the wiki](develop/Wiki.md) is written from it); README, CLAUDE and LICENSE stay at the root |
 | Website | `LanesWebsite/` |
 | iD | Only small hooks that keep iD's behaviour by default |
 

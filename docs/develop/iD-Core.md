@@ -13,7 +13,7 @@ Lane Studio runs on iD's core. This is the short version; iD's own
 | `iD.coreDifference` | What changed between two graphs, to redraw |
 | `iD.coreTree` | An R-tree of what is in view |
 
-![](../img/graph-history.png)
+![The history as a stack of graphs, one per edit](../img/graph-history.png)
 
 ## Editing
 

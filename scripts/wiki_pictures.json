@@ -1,0 +1,13 @@
+{
+  "home": { "at": "audit-old-street-london", "zoom": 18.6, "clip": "all" },
+  "lanes": { "at": "audit-hanger-lane-gyratory-london", "zoom": 19.5 },
+  "road-fields": { "at": "audit-old-street-london", "zoom": 19, "do": [["select", { "highway": "primary", "lanes": "*" }]], "clip": "all" },
+  "roadside": { "at": "audit-the-plain-oxford", "zoom": 20 },
+  "street-parking": { "at": "uk-crossroads-signals-n27229354", "zoom": 20 },
+  "junctions": { "at": "audit-magic-roundabout-swindon", "zoom": 19 },
+  "crossings": { "at": "uk-crossroads-signals-n1752401059", "zoom": 20.5 },
+  "railways": { "at": "audit-haymarket-edinburgh", "zoom": 19.5 },
+  "water": { "at": "audit-gravelly-hill-interchange-birmingham", "zoom": 18 },
+  "limits": { "at": "uk-crossroads-signals-n4490388059", "zoom": 18, "do": [["keys", "Shift+H"]], "clip": "all" },
+  "transit": { "at": "audit-elephant-castle-london", "zoom": 18, "do": [["keys", "Shift+T"]], "clip": "all" }
+}

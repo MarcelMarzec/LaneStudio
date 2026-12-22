@@ -9,6 +9,7 @@ $path        = '/privacy_policy';
 
 $navLinks = [
     ['label' => 'Overview', 'href' => '/'],
+    ['label' => 'Wiki', 'href' => $site['wiki']],
     ['label' => 'Statistics', 'href' => '/statistics'],
     ['label' => 'Changelog', 'href' => '/changelog'],
     ['label' => 'Contact', 'href' => $site['contact']],

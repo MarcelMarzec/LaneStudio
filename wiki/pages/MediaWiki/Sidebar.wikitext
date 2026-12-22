@@ -1,0 +1,13 @@
+* navigation
+** mainpage|Main Page
+** Guide|Guide
+** Tags|Tag coverage
+** FAQ|FAQ
+** Changelog|Changelog
+** Developers|Developers
+* Lane Studio
+** https://lanestudio.marcelmarzec.com/editor/|Open the editor
+** https://lanestudio.marcelmarzec.com/|Website
+** https://github.com/MarcelMarzec/LaneStudio|GitHub
+* SEARCH
+* TOOLBOX

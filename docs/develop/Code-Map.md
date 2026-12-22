@@ -58,7 +58,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 Elsewhere: styles `css-lanes/` (built into `dist/lanes.css`): the look's tokens `05_theme.css` and iD's interface
 restyled with them `15_restyle.css`, the font in `css-lanes/fonts/`; strings `data/lanes.yaml` (read as `t('_lanes.…')`),
 the logo `docs/img/lane-studio-logo.svg`, site packaging `scripts/build_lanes_site.js`, the wiki
-`scripts/build_wiki.js`, the tag coverage pages `scripts/build_tag_coverage.js`, tests `test/spec/lanes/`, the rework's
+([The wiki](Wiki.md)) `scripts/build_mediawiki.js`, `scripts/wiki_tree.js` and `wiki/`, the tag coverage pages `scripts/build_tag_coverage.js`, tests `test/spec/lanes/`, the rework's
 test junctions and their checks `test/yardstick/` and `scripts/yardstick_junctions.js` ([Yardstick](Yardstick.md)); the engine's lanes as a drawing for the checks `test/yardstick/engine.ts`.
 
 The website is `LanesWebsite/`; its statistics' collector and page parts are in `LanesWebsite/includes/statistics/`,

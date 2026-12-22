@@ -1,4 +1,4 @@
-# Right-click menu and search
+# Menu and search
 
 ## Right-click menu
 

@@ -8,6 +8,20 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r30
+##### 2026-Dec-22
+
+#### Website
+* Lane Studio has a wiki of its own at https://lanestudio.marcelmarzec.com/wiki/ once this version is deployed: the guide, tag coverage, changelog and developer pages, with a search, light and dark, and talk pages. It is in the website's menu, footer and sitemap
+* Every page of the old GitHub wiki points to the page's new address
+
+#### Editing
+* The Help pages link to the new wiki
+
+#### Behind the scenes
+* MediaWiki is set up and updated on the web host by one script (`wiki/setup.php`), and `docs/` is published to it by a bot that sends only what changed (`scripts/build_mediawiki.js`)
+* The deploy can publish the wiki too, and the checks build every page of it
+
 # 26.12.22r27
 ##### 2026-Dec-22
 

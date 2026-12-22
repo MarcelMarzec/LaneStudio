@@ -1,6 +1,7 @@
 <?php
 // The XML sitemap, served at /sitemap.xml (see .htaccess and router.php) and
-// named in robots.txt. Lists the website's pages and the editor. Each page's
+// named in robots.txt. Lists the website's pages, the editor and the wiki's pages
+// (from includes/wiki_pages.txt, which the deploy writes). Each page's
 // lastmod is when its file last changed; the changelog's is the newer of the
 // page and the copy of docs/CHANGELOG.md the deploy puts in includes/.
 require_once __DIR__ . '/includes/config.php';
@@ -20,6 +21,9 @@ $urls = [
     ['loc' => '/changelog',      'lastmod' => $mtime('changelog.php', 'includes/changelog.md')],
     ['loc' => '/privacy_policy', 'lastmod' => $mtime('privacy_policy.php')],
 ];
+foreach (@file(__DIR__ . '/includes/wiki_pages.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: ['/wiki/Main_Page'] as $page) {
+    $urls[] = ['loc' => $page, 'lastmod' => null];
+}
 
 echo '<?xml version="1.0" encoding="UTF-8"?>', "\n";
 ?>

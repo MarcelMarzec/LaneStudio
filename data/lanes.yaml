@@ -84,7 +84,7 @@ en:
         - **Footer**: the map you edit, the country whose rules are drawn, the time shown and how many lane counts are guessed. Click one to change it.
         - **Checks** of lane tags in the Issues pane.
 
-        Tag what is on the ground, not what makes the drawing look right. The walkthrough (below) shows it all in a few minutes; the full guide is on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki).
+        Tag what is on the ground, not what makes the drawing look right. The walkthrough (below) shows it all in a few minutes; the full guide is on the [wiki](https://lanestudio.marcelmarzec.com/wiki/Main_Page).
     modes:
       title: Modes
       text: |
@@ -103,7 +103,7 @@ en:
         - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view. **Show lines** draws the routes side by side, as a transit map does; click a line's number to open it. A relation's **Members** can be dragged, sorted, checked for gaps and added on the map.
         - Transit's **New route** makes a bus, tram or train route: click its stops in order, and the ways between are added.
 
-        **Click to apply**: in Lanes, Roadside, Speed, Limits and Access, pick a value, then click one road or lane after another. Each click is one undo step. More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Modes).
+        **Click to apply**: in Lanes, Roadside, Speed, Limits and Access, pick a value, then click one road or lane after another. Each click is one undo step. More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/Guide/Modes).
     lanes:
       title: Lanes and road fields
       text: |
@@ -117,7 +117,7 @@ en:
         - **Direction sign**: what the sign says, top to bottom.
         - `width` is kerb to kerb: parking and cycle lanes on the road are part of it.
 
-        More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Lanes).
+        More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/Guide/Lanes).
     roadside:
       title: Roadside and parking
       text: |
@@ -127,7 +127,7 @@ en:
         - A side's **cycle lane** and **parking** details fold under their fields.
         - Old tags (`parking:lane`, `cycleway=opposite_lane`, `busway=lane`) have an **Upgrade** button.
 
-        More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Roadside).
+        More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/Guide/Roadside).
     tools:
       title: Tools in every mode
       text: |
@@ -140,7 +140,7 @@ en:
         - **Tags**: copy tags (`⌘⇧C`) and paste them (`⌘⇧V`), and the to-do list, for features to go through one at a time.
         - **Snapping guides**: what you draw settles square, parallel and in line. Hold `Alt` to draw freely.
 
-        On Windows and Linux, `⌘` is Ctrl. More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Shape-Tools).
+        On Windows and Linux, `⌘` is Ctrl. More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/Guide/Shape_tools).
     find:
       title: Finding things
       text: |
@@ -152,7 +152,7 @@ en:
         - **Layers** (`B`): what the map shows, how much of each is in view, and ready-made views.
         - **Links**: the page's address names the lanes selected, so a link opens with them picked.
 
-        More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Menu-And-Search).
+        More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/Guide/Menu_and_search).
     servers:
       title: Other servers
       text: |
@@ -162,7 +162,7 @@ en:
         - **OpenGeofiction** is an invented world: it has its own backgrounds and search, and no aerial imagery or street photos. *Draw roads as in* picks whose lane widths, paint and signs to use.
         - **Saving** needs a client ID registered on that server. The Server section says how where one is missing.
 
-        More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Servers).
+        More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/Guide/Servers).
     report:
       title: Reporting a problem
       text: |
@@ -188,7 +188,7 @@ en:
         - **Railways and water** at their width, with level crossings, signals, weirs, dams and lock gates.
         - **Works**: construction sites, scaffolding, roadworks cones.
 
-        Each has a preset in Add Feature, tagged as the OpenStreetMap wiki documents it. The Tags list also suggests proposed tags, marked Proposed. The **Map key** (`K`) explains every colour; the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/TAGS) lists every tag.
+        Each has a preset in Add Feature, tagged as the OpenStreetMap wiki documents it. The Tags list also suggests proposed tags, marked Proposed. The **Map key** (`K`) explains every colour; the [wiki](https://lanestudio.marcelmarzec.com/wiki/Tags) lists every tag.
   section:
     title: Lanes
     summary:

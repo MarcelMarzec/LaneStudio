@@ -1,4 +1,4 @@
-# Car parks, docks and rows
+# Micromapping
 
 In the **Draw** and **Arrange** menus at the right of the tool row, in every [mode](Modes.md). They add features: roads
 and lanes never move. Each edit is one undo step.

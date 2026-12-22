@@ -29,6 +29,8 @@ transifex.auth
 
 # copied from docs/CHANGELOG.md by the website's deploy workflow
 /LanesWebsite/includes/changelog.md
+# the wiki's pages for the sitemap, written by the same workflow
+/LanesWebsite/includes/wiki_pages.txt
 
 # the website's statistics: settings and database on the server only, data files written by the collector
 /LanesWebsite/includes/statistics/config.php
