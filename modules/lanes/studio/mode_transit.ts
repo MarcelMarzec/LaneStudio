@@ -6,8 +6,9 @@ import { modePanel } from './panel';
 import { relationList, relationsInView } from './relations_panel';
 import type { StudioMode } from './studio';
 import { studioTool } from './tools';
+import { transitTools } from './transit_tools';
 
-/** Transit (⇧T): the map cleared for public transport, and the lines and stops in view listed to open and edit */
+/** Transit (⇧T): the map cleared for public transport, and the lines and stops in view listed to open and edit, with the tools that make them (`transit_tools.ts`) */
 export function transitMode(context: iD.Context): StudioMode {
     const view = mapViews.find(v => v.id === 'transit')!;
     const shown = () => currentMapView(context)?.id === 'transit';
@@ -48,7 +49,8 @@ export function transitMode(context: iD.Context): StudioMode {
                     else setMapView(context, mapViews[0]);
                     listener();
                 }
-            })
+            }),
+            ...transitTools(context)
         ]
     };
 }

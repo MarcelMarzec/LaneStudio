@@ -12,7 +12,7 @@ import { uiFieldLanesOsmc } from '../ui/osmc_field';
 import { countryAt } from './speed_unit';
 
 /*
- * The fields of a route's relation (rework step 9c): every key of the wiki's table (Relation:route#Tags) that iD's
+ * The fields of a route's relation (rework step 9c), and of the stops it calls at (9d): every key of the wiki's table (Relation:route#Tags) that iD's
  * route presets leave out, in iD's own field types. iD's route types keep the fields they have; the rest are in
  * "Add field", and shown when tagged.
  */
@@ -31,7 +31,12 @@ export const routeFields: Record<string, RouteField> = {
     state: { key: 'state', type: 'combo', info: 'route_state', options: ['proposed', 'alternate', 'temporary', 'connection'] },
     tourism: { key: 'tourism', type: 'combo', info: 'route_tourism', options: ['yes', 'only'] },
     version: { key: 'public_transport:version', type: 'combo', info: 'route_version', options: ['1', '2'] },
-    network_road: { key: 'network', type: 'lanes_road_network', info: 'route_network', options: Object.keys(networkNames) }
+    network_road: { key: 'network', type: 'lanes_road_network', info: 'route_network', options: Object.keys(networkNames) },
+    gtfs_route: { key: 'gtfs:route_id', type: 'text', info: 'gtfs_route' },
+    gtfs_trip: { key: 'gtfs:trip_id:sample', type: 'text', info: 'gtfs_trip' },
+    stop_routes: { key: 'route_ref', type: 'text', info: 'stop_routes' },
+    stop_layout: { key: 'bus_stop:type', type: 'combo', info: 'stop_layout', options: ['bay', 'bulb', 'lane', 'parking_lane', 'terminal'] },
+    stop_gtfs: { key: 'gtfs:stop_id', type: 'text', info: 'stop_gtfs' }
 };
 const own = (id: string) => `lanes/route/${id}`;
 
@@ -59,19 +64,27 @@ export function fieldsForRoute(tags: Tags): { fields: string[]; more: string[] }
     const transit = !!route && transitRoutes.includes(route);
     const walked = !!route && recreationalRoutes.includes(route);
     const line = ['colour', 'distance', 'duration', 'roundtrip', own('state')];
-    if (tags.type === 'route_master') return { fields: [], more: ['duration', own('tourism')] };
+    if (tags.type === 'route_master') return { fields: [], more: ['duration', own('tourism'), own('gtfs_route')] };
     return {
         fields: walked ? [own('osmc_symbol')] : [],
         more: [
             ...line, ...(walked ? [own('symbol'), 'ascent', 'descent'] : []), own('tourism'),
-            ...(transit ? ['interval', own('version')] : []),
+            ...(transit ? ['interval', own('version'), own('gtfs_route'), own('gtfs_trip')] : []),
             // (a route of any kind picked by its own value: every field of the table)
             ...(route ? [] : ['from', 'to', 'via', own('osmc_symbol'), own('symbol'), 'ascent', 'descent', 'interval', own('version')])
         ]
     };
 }
 
-/** Adds them to iD's route types */
+/** Which a stop, a platform or a stop area has in "Add field" */
+export function fieldsForStop(tags: Tags): string[] {
+    const platform = tags.public_transport === 'platform' || tags.highway === 'bus_stop';
+    if (!platform && !['stop_position', 'stop_area'].includes(tags.public_transport)) return [];
+    const bus = tags.highway === 'bus_stop' || tags.bus === 'yes' || tags.trolleybus === 'yes';
+    return [...(platform ? [own('stop_routes')] : []), ...(platform && bus ? [own('stop_layout')] : []), own('stop_gtfs')];
+}
+
+/** Adds them to iD's route types and stops */
 export function laneStudioRouteFields() {
     (uiFields as any).lanes_osmc = uiFieldLanesOsmc;
     (uiFields as any).lanes_road_network = uiFieldLanesRoadNetwork;
@@ -92,6 +105,9 @@ export function laneStudioRouteFields() {
         }
         for (const preset of presetManager.collection as any[]) {
             const { tags, originalFields, originalMoreFields } = preset;
+            if (tags && originalMoreFields && !preset.suggestion) {
+                for (const id of fieldsForStop(tags)) if (!originalMoreFields.includes(id)) originalMoreFields.push(id);
+            }
             if (!['route', 'route_master', 'superroute'].includes(tags?.type) || !originalFields || preset.suggestion) continue;
             const { fields, more } = fieldsForRoute(tags);
             // (iD's walking route's fields are its hiking route's: `{type/route/hiking}`)

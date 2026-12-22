@@ -16,7 +16,8 @@ a wood with a hole in it. Open one by clicking it in the **Relations** mode (`�
 | Other | [Site](https://wiki.openstreetmap.org/wiki/Relation:site), [river or stream](https://wiki.openstreetmap.org/wiki/Relation:waterway), or **Another type…** picked in the sidebar |
 
 - A greyed out one says what to select first. For a turn, select the road from, then the road to.
-- A route or stop area can start empty: click its members on the map, `Esc` when done.
+- A route or stop area can start empty: click its members on the map, `Esc` when done. For public transport, use the
+  [Transit mode](Transit.md).
 - Types the wiki doubts or only proposes (`street`, `building`, `bridge`…) can be edited, but aren't offered.
 
 What is wrong with a relation is listed in Issues: [Checks](Checks.md#relations).

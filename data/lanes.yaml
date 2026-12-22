@@ -101,6 +101,7 @@ en:
         - **Connect** (`⇧C`): which lane leads into which, and turn restrictions. Blue is worked out, orange tagged, dashed needs a lane change.
         - **Route** (`⇧R`): every route from the lane under the pointer, for the vehicle you pick.
         - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view. A relation's **Members** can be dragged, sorted, checked for gaps and added on the map.
+        - Transit's **New route** makes a bus, tram or train route: click its stops in order, and the ways between are added.
 
         **Click to apply**: in Lanes, Roadside, Speed, Limits and Access, pick a value, then click one road or lane after another. Each click is one undo step. More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Modes).
     lanes:
@@ -1859,6 +1860,10 @@ en:
     same_as_previous: Copied the lanes of the previous ring section.
     join_sections: Joined a roundabout's sections.
     sort_members: Sorted a relation's members.
+    add_stop: Added a stop to a route.
+    add_ways: "Carried a route on ({n} ways)."
+    route_master: "Put {n} routes in a route master."
+    stop_area: "Put {n} stops in a stop area."
     fix_relation: Fixed a relation.
     new_relation: Made a relation.
     reset_junction: Reset a junction's lane connections to the tags.
@@ -2237,6 +2242,13 @@ en:
       avoid: Avoid
       guidance: Guidance
       show_lines: Show lines
+      new_route: New route
+      add_stops: Add stops
+      add_ways: Add ways
+      sort_route: Sort
+      check_route: Check
+      route_master: Route master
+      stop_area: Stop area
       new_relation: New relation
       new_other_relation: Another type…
       add_selected: Add selected
@@ -2356,6 +2368,13 @@ en:
       avoid: What the route keeps off
       guidance: List the turns and the lanes to use
       show_lines: Hide buildings, nature and land use, to see the streets the lines run on
+      new_route: Make a route, one for each direction, by clicking its stops in order
+      add_stops: Click stops in the order they are served, or an empty place for a new one; the route follows the roads or tracks between them
+      add_ways: Click a road or track to carry the route on to it, by those between. Shift-click adds only the one clicked
+      sort_route: Put the open route's stops and ways in the order they are gone past
+      check_route: Check the open route against the wiki's rules for public transport
+      route_master: "Put the open route and the line's others (same number, network and operator), or the routes selected, in one route master"
+      stop_area: Put the stops selected, or the one selected and those of its name near by, in one stop area
       new_relation: Make a relation, of the selected features or with members added on the map
       new_other_relation: Pick the relation's type in the sidebar
       add_selected: Put the selected features in the open relation, each in its place in the order
@@ -2483,6 +2502,18 @@ en:
     access_for: Colours for
     access_in_view: Access tags in view
     transit_hint: Click a line or stop to open it in the sidebar; pointing at one lights it up.
+    transit:
+      open_route: Open a public transport route first, or make one
+      select_stop: Select a stop or platform first
+      no_way_to_stop: "Added the stop, but found no way there the route's vehicle may use: Add ways carries it on"
+      no_way_there: No way there from the route's end that its vehicle may use. Shift-click adds only this one
+      cannot_run: "A {route} can't run on this. Shift-click adds it all the same"
+      sorted: "Moved {n} members"
+      in_order: Its members are in order
+      problems: "{n} to look at"
+      no_problems: It is as the wiki asks
+      not_version_2: "Nothing found. Routes tagged public_transport:version=2 are checked further"
+      area_has: "{area}: {n} stops"
     no_lines: No public transport lines or stops in view
     relations_hint: Click a relation to open it in the sidebar; pointing at one lights it up.
     no_relations_in_view: No relations in view
@@ -3139,6 +3170,11 @@ en:
     route_state: "For a route that isn't the usual one (state=*): proposed, an alternative, temporary such as a diversion, or a connection between two routes."
     route_symbol: "The route's waymark in words (symbol=*), such as red cross on white ground."
     route_tourism: "Whether the route is run for tourists (tourism=yes), or for them only (tourism=only)."
+    gtfs_route: "The route's route_id in the operator's timetable data (gtfs:route_id), exactly as it is there. gtfs:feed says whose data."
+    gtfs_trip: "The trip_id of one trip that runs this way, as an example, exactly as it is in the timetable data (gtfs:trip_id:sample)."
+    stop_routes: "The lines that call here, as the stop's sign has them, with semicolons between: 10;U10 (route_ref)."
+    stop_layout: "Where the bus stands (bus_stop:type). A draft proposal, not yet voted on: a bay off the road, a bulb where the pavement comes out to it, in the lane, among parked cars, or a bus station's stand."
+    stop_gtfs: "The stop's stop_id in the operator's timetable data (gtfs:stop_id), exactly as it is there. gtfs:feed says whose data."
     route_version: "The scheme the route is mapped by (public_transport:version). Version 2 has one relation per direction, stops listed before the ways."
     advisory: "The speed advised on a plate below a warning sign (maxspeed:advisory), such as on a bend: not a limit. In mph where signs are in mph, else km/h (a bare number). Type a number for any other speed."
     practical: "The speed the road can really be driven at (maxspeed:practical), where it is far below the limit, as on a narrow mountain road or a desert track: not a limit, and no higher than it. The wiki says its verifiability is disputed: map it only where it is clear."
@@ -3360,6 +3396,28 @@ en:
       two_areas: "{relation} has a stop that is also in the stop area {area}"
       route_gap: "{relation} has ways that don't meet"
       route_roles_mixed: "{relation} has both direction roles and the role \"{role}\""
+      route_fixme: "{relation} is marked as having its members out of order"
+      route_twice: "{relation} has the same members as {other}"
+      area_no_stops: "{relation} has no stop or platform"
+      pt_direction_role: "{relation} has the role \"{role}\", which routes of one direction don't have"
+      pt_role: "{relation} has a {to} whose role is \"{role}\""
+      pt_not_a_stop: "{relation} has a stop that isn't tagged as one"
+      pt_stops_after_ways: "{relation} has stops listed after its ways"
+      pt_stop_order: "{relation} has stops out of order"
+      pt_way: "{relation} uses ways a {route} can't run on"
+      pt_construction: "{relation} uses ways that are being built"
+      pt_oneway: "{relation} goes the wrong way along a one-way road"
+      pt_no_stops: "{relation} has no stops"
+      pt_stop_off_way: "{relation} has a stop position that isn't on a road or track"
+      pt_platform_on_way: "{relation} has a platform that is a point of the road or track"
+      pt_route_ref: "{relation} calls at a stop whose route_ref doesn't have {ref}"
+      pt_not_served: "{relation} has stops it doesn't pass"
+      pt_from: "{relation} says it starts at {said}, but starts at {name}"
+      pt_to: "{relation} says it ends at {said}, but ends at {name}"
+      pt_split_first: "{relation} starts before its first stop"
+      pt_split_last: "{relation} goes on past its last stop"
+      pt_first_stop: "{relation} has a first stop that isn't on its first way"
+      pt_last_stop: "{relation} has a last stop that isn't on its last way"
       route_time: "{relation} has {key}={value}, which isn't a time"
       route_interval: "{relation} has an interval, but isn't public transport"
       route_length: "{relation} has distance={value}, which isn't a length"
@@ -3412,6 +3470,28 @@ en:
       two_areas: Each stop and platform is in one stop area.
       route_gap: "A route's ways are listed in the order they are followed, each joined to the next. A way may be missing, or out of order."
       route_roles_mixed: "Ways with forward or backward and ways that are an alternative, excursion, approach or connection don't go in one route: the second kind get a route of their own, and both go in a parent relation."
+      route_fixme: Someone tagged it fixme:relation=order members. Sorting puts them in order and takes the tag off.
+      route_twice: One of the two is likely a copy. A path with two waymarks has a route for each, with different tags.
+      area_no_stops: A stop area groups the stops and platforms of one place with what serves them.
+      pt_direction_role: "A route with public_transport:version=2 is one direction, so the order of its ways says which way it goes along each."
+      pt_role: "Stop positions have the role stop and platforms and bus stops the role platform, with _entry_only or _exit_only where they are only that."
+      pt_not_a_stop: "Stops are tagged public_transport=stop_position on the road or track, or public_transport=platform or highway=bus_stop beside it."
+      pt_stops_after_ways: The stops and platforms come first, in the order they are served, and then the ways.
+      pt_stop_order: The stops are listed in the order the route passes them.
+      pt_way: The way may be tagged wrong, or the route may go another way.
+      pt_construction: A route isn't on a way until it is open.
+      pt_oneway: Either the route goes another way, or its vehicles may go against the traffic, which oneway:bus=no or oneway:psv=no says.
+      pt_no_stops: A public transport route needs the stops and platforms it calls at, before its ways.
+      pt_stop_off_way: "A stop position is where the vehicle stops, a point of the road or track. Where people wait is a platform."
+      pt_platform_on_way: "Where the vehicle stops, on the road or track, is a stop position. A platform is where people wait, beside it."
+      pt_route_ref: "The stop says which lines call there: {refs}."
+      pt_not_served: The stop is too far from the route's ways. Either it is not one of its stops, or a way is missing.
+      pt_from: The route is one direction, and from is its first stop. It may be the other direction's.
+      pt_to: The route is one direction, and to is its last stop. It may be the other direction's.
+      pt_split_first: The first way is split at the first stop, and the route has only the part after it.
+      pt_split_last: The last way is split at the last stop, and the route has only the part before it.
+      pt_first_stop: The ways start where the first stop is.
+      pt_last_stop: The ways end where the last stop is.
       route_time: "Times are written HH:MM, HH:MM:SS, or in minutes: 1:30, 00:12:30 or 90."
       route_interval: The interval is the time between departures, which only public transport has.
       route_length: "Lengths are in kilometres, with a dot, or have their unit after a space: 12.5 or 7.8 mi."
@@ -3439,6 +3519,12 @@ en:
       tag_to_outline: "Move {tag} to the outline"
       tag_member: "Tag it {tag}"
       show_member: Show it in the relation
+      add_way: Add the way between them
+      clear_roles: Take those roles off
+      make_stop_position: Make it a stop position
+      add_route_ref: "Add {ref} to the stop"
+      split_at_stop: Split the way at the stop
+      remove_way: Take the extra way out
     groups:
       areas: Areas
       routes: Routes
@@ -3606,6 +3692,27 @@ en:
         options:
           "1": "1: both directions in one relation"
           "2": "2: a relation for each direction"
+      gtfs_route:
+        label: Timetable Route ID
+        terms: gtfs:route_id, GTFS, timetable data
+      gtfs_trip:
+        label: Timetable Trip ID
+        terms: gtfs:trip_id:sample, GTFS, timetable data
+      stop_routes:
+        label: Lines on the Sign
+        terms: route_ref, bus lines, services
+      stop_layout:
+        label: Stop Layout
+        terms: bus_stop:type, bus bay, lay-by, bus bulb
+        options:
+          bay: Bay off the road
+          bulb: Bulb (pavement comes out)
+          lane: In the lane
+          parking_lane: Among parked cars
+          terminal: Stand in a bus station
+      stop_gtfs:
+        label: Timetable Stop ID
+        terms: gtfs:stop_id, GTFS, timetable data
       network_road:
         label: Network
         terms: road network, route system

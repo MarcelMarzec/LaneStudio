@@ -475,7 +475,7 @@ export interface Pass { along: number; distance: number; side: 'left' | 'right' 
 /** how far from the line a stop or platform can be and still be on it, in metres */
 const NEAR = 60;
 
-export function passes(line: RouteLine, loc: Vec2): Pass[] {
+export function passes(line: RouteLine, loc: Vec2, near = NEAR): Pass[] {
     const p = line.frame.toMetres(loc);
     const out: Pass[] = [];
     let current: Pass | null = null;
@@ -486,14 +486,14 @@ export function passes(line: RouteLine, loc: Vec2): Pass[] {
         const t = l ? Math.max(0, Math.min(1, dot(sub(p, a), d) / (l * l))) : 0;
         const foot: Vec2 = [a[0] + d[0] * t, a[1] + d[1] * t];
         const distance = len(sub(p, foot));
-        if (line.breaks.has(i) || distance > NEAR) {
+        if (line.breaks.has(i) || distance > near) {
             if (current) out.push(current);
             current = null;
             continue;
         }
         const cross = d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0]);
         const pass: Pass = { along: line.along[i - 1] + l * t, distance, side: cross > 0 ? 'left' : 'right' };
-        if (current && pass.along - current.along > 2 * NEAR) {
+        if (current && pass.along - current.along > 2 * near) {
             // (a road that turns back on itself within reach passes twice)
             out.push(current);
             current = pass;
@@ -698,7 +698,9 @@ export function placeFor(graph: coreGraph, relation: osmRelation, member: Relati
             const there = memberLoc(graph, m.id);
             const pass = there && passes(line, there)[0];
             if (!pass) continue;
-            const pair = Math.abs(pass.along - own.along) < PLATFORM_BACK && isPlatformRole(m.role) !== isPlatformRole(member.role);
+            const names = [m, member].map(one => graph.hasEntity(one.id)?.tags.name);
+            const pair = Math.abs(pass.along - own.along) < PLATFORM_BACK && isPlatformRole(m.role) !== isPlatformRole(member.role) &&
+                (!names[0] || !names[1] || names[0] === names[1]);
             if (pair ? lead < 0 : pass.along > own.along) return i;
         }
         return after;

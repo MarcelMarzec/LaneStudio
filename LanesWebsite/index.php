@@ -218,6 +218,7 @@ require __DIR__ . '/includes/head.php';
           <li>Widths too narrow, unmarked bus lanes, old values, <code>placement</code> the wiki doesn't describe</li>
           <li>Turn arrows at dead ends, endless merges</li>
           <li>Broken relations: open edges, wrong roles, missing members</li>
+          <li>Bus, tram and train routes: stops out of order, gaps, wrong-way streets</li>
           <li>Construction tagging mistakes</li>
           <li>One-click fixes where the answer is certain</li>
         </ul>

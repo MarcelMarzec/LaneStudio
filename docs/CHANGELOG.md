@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r23
+##### 2026-Dec-22
+
+#### Public transport
+* The Transit mode makes routes: click the stops in order, and the route follows the roads or tracks its vehicle may use between them, splitting a road where it turns off
+* Add ways carries a route on to a road you click, Sort and Check put it right, and Route master and Stop area group the line's routes and a place's stops
+* Routes of version 2 are checked as the wiki and PT_Assistant do: stops missed, out of order or with the wrong role, streets a bus can't use or goes the wrong way along, ways that go on past the last stop. A gap one road would close offers it
+* Stops have fields for the lines on their sign, their layout and their timetable ID; routes for their timetable IDs
+
 # 26.12.22r22
 ##### 2026-Dec-22
 

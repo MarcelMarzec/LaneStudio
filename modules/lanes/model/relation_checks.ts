@@ -1,4 +1,3 @@
-import { actionChangeMember } from '../../actions/change_member';
 import { actionChangeTags } from '../../actions/change_tags';
 import type { coreGraph } from '../../core/graph';
 import { geoPolygonContainsPolygon } from '../../geo';
@@ -9,11 +8,15 @@ import type { osmNode } from '../../osm/node';
 import type { osmRelation, RelationMember } from '../../osm/relation';
 import { osmTagSuggestingArea } from '../../osm/tags';
 import type { osmWay } from '../../osm/way';
+import type { WayId } from '../../osm';
+import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionSortMembers, sortOptions } from '../actions/relation_members';
 import { memberKind, roleFor } from '../osm/member_role';
 import { routeSteps, sortMembers, type Sorted } from '../osm/route_order';
-import { isKnownRole, relationType, type MemberKind, type RelationType } from './relation_types';
+import { withoutMembers, withRole, withTags, type CheckContext, type CheckMember, type RelationProblem } from './relation_problem';
+import { isKnownRole, recreationalRoutes, relationType, type MemberKind } from './relation_types';
 import { routeTagProblems } from './route_tags';
+import { isStation, missingWay, stopRole, stopRoleProblems, transitProblems } from './transit_checks';
 
 /*
  * What is wrong with a relation, by the wiki's page on its type (rework step 9b): its tags, its members' roles, kinds
@@ -21,53 +24,6 @@ import { routeTagProblems } from './route_tags';
  * and `_lanes.relations.why`, and the edits that would put it right. Only what is loaded is judged: a member that
  * isn't can't be told to be wrong.
  */
-
-type Action = (graph: coreGraph) => coreGraph;
-
-export interface RelationFix {
-    /** its words, in `_lanes.relations.fixes` */
-    id: string;
-    values?: Record<string, string | number>;
-    action: Action;
-    /** whether it would help, where that takes working out: asked only once the issue is opened */
-    when?: () => boolean;
-}
-
-export interface RelationProblem {
-    code: string;
-    values?: Record<string, string | number>;
-    /** the members it is about, by their place in the order */
-    members?: number[];
-    /** where it is, when it is at a place */
-    at?: Vec2;
-    /** tells it from others of its code */
-    key?: string;
-    fixes?: RelationFix[];
-}
-
-/** A relation as the checks see it: its type, and each member with the feature it is, when that is loaded */
-export interface CheckContext {
-    graph: coreGraph;
-    relation: osmRelation;
-    type: RelationType;
-    members: CheckMember[];
-    /** every member is loaded */
-    complete: boolean;
-}
-export interface CheckMember extends RelationMember { index: number; entity: osmNode | osmWay | osmRelation | undefined; kind: MemberKind | null }
-
-export const withTags = (relation: osmRelation, change: Record<string, string | undefined>): Action => {
-    const tags: Tags = { ...relation.tags };
-    for (const [key, value] of Object.entries(change)) {
-        if (value === undefined) delete tags[key];
-        else tags[key] = value;
-    }
-    return actionChangeTags(relation.id, tags);
-};
-export const withRole = (relation: osmRelation, index: number, role: string): Action =>
-    actionChangeMember(relation.id, { ...relation.members[index], role }, index);
-export const withoutMembers = (relation: osmRelation, indices: number[]): Action => graph =>
-    graph.replace(relation.update({ members: relation.members.filter((_, i) => !indices.includes(i)) }));
 
 /** The key that says what a relation of a type is, which its page makes mandatory */
 const mainKeys: Record<string, string[]> = {
@@ -250,6 +206,14 @@ function ownTagProblems({ relation }: CheckContext): RelationProblem[] {
     }));
 }
 
+/** Another walking, cycling or riding route of the same kind with the very same members (PT_Assistant's test 31) */
+function sameRoute({ graph, relation, members }: CheckContext): osmRelation | undefined {
+    const [first] = members;
+    if (!first?.entity || !recreationalRoutes.includes(relation.tags.route)) return undefined;
+    return (graph.parentRelations(first.entity) as osmRelation[]).find(other => other.id !== relation.id && other.tags.type === 'route' && other.tags.route === relation.tags.route &&
+        other.members.length === members.length && other.members.every((m, i) => m.id === members[i].id && m.role === members[i].role));
+}
+
 /** Roles that say what part of the route a way is, and those that say which way along it is followed */
 const partRoles = ['alternative', 'excursion', 'approach', 'connection'];
 const directionRoles = ['forward', 'backward'];
@@ -264,16 +228,29 @@ function routeProblems(c: CheckContext): RelationProblem[] {
     }
     // (every way has to be here to tell a gap from a way not loaded)
     if (members.some(m => m.type === 'way' && !m.entity)) return out;
-    const gaps = routeSteps(graph, relation).filter(step => step.gap);
+    const steps = routeSteps(graph, relation);
+    const gaps = steps.filter(step => step.gap);
     if (gaps.length) {
+        const [gap] = gaps;
+        // (one gap at a time, the first: the next is offered once this one is closed)
+        let missing: WayId | null | undefined;
+        const way = () => (missing === undefined ? missing = missingWay(graph, relation, steps[steps.indexOf(gap) - 1], gap) : missing);
         let sorted: Sorted | undefined;
         const sort = () => (sorted ??= sortMembers(graph, relation, sortOptions(graph, relation)));
         const at = graph.hasEntity(gaps[0].from[0]) as osmNode | undefined;
         out.push({
             code: 'route_gap', members: gaps.map(step => step.index), at: at?.loc as Vec2 | undefined, values: { n: gaps.length },
-            fixes: [{ id: 'sort_members', when: () => sort().after < sort().before, action: actionSortMembers(relation.id) }]
+            fixes: [{ id: 'sort_members', when: () => sort().after < sort().before, action: actionSortMembers(relation.id) }, {
+                id: 'add_way', when: () => !!way(), action: g => g.replace(relation.addMember({ id: way()!, type: 'way', role: '' }, gap.index))
+            }]
         });
     }
+    // (PT_Assistant's test 18)
+    if (relation.tags['fixme:relation'] === 'order members') {
+        out.push({ code: 'route_fixme', fixes: [{ id: 'sort_members', action: g => withTags(g.entity(relation.id) as osmRelation, { 'fixme:relation': undefined })(actionSortMembers(relation.id)(g)) }] });
+    }
+    const same = sameRoute(c);
+    if (same) out.push({ code: 'route_twice', values: { other: utilDisplayLabel(same, graph) } });
     return out;
 }
 
@@ -386,7 +363,9 @@ function stopAreaProblems({ graph, relation, members }: CheckContext): RelationP
         return others.length ? [{ code: 'group_not_area', members: others.map(m => m.index), values: { n: others.length } }] : [];
     }
     if (kind !== 'stop_area') return [];
-    const out: RelationProblem[] = [];
+    const out: RelationProblem[] = stopRoleProblems(relation, members);
+    // (PT_Assistant's tests 14 and 15 want both; the wiki asks for each where it applies)
+    if (!members.some(m => /stop|platform/.test(m.role) || (m.entity ? stopRole(m.type, m.entity.tags) || isStation(m.entity.tags) : true))) out.push({ code: 'area_no_stops' });
     for (const m of members) {
         if (!m.entity || !['stop', 'platform'].includes(m.role)) continue;
         const other = (graph.parentRelations(m.entity) as osmRelation[]).find(r => r.id !== relation.id && r.tags.public_transport === 'stop_area');
@@ -402,7 +381,7 @@ function stopAreaProblems({ graph, relation, members }: CheckContext): RelationP
 
 /** What each type is checked for besides its tags and roles */
 const checksByType: Record<string, (c: CheckContext) => RelationProblem[]> = {
-    route: routeProblems,
+    route: c => [...routeProblems(c), ...transitProblems(c)],
     multipolygon: c => [...ringProblems(c), ...outerTagProblems(c)],
     boundary: boundaryProblems,
     route_master: c => [...ownTagProblems(c), ...routeGroupProblems(c)],

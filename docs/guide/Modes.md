@@ -16,7 +16,7 @@ window is too narrow, the rest wait under **More**.
 | Access | `⇧A` | [Who may use a road](Access.md#access-mode) | No motor vehicles, No lorries, Buses only, Private, Destination, Delivery, Permissive, Split here |
 | Connect | `⇧C` | [Which lane leads into which](Connectivity.md) | Lane connections, Turn restrictions, Via ways, Remove U-turns, Remove all, Reset |
 | Route | `⇧R` | [Testing routes](Routing.md) | From a lane, Start, Via, End, Vehicle, Avoid, Guidance |
-| Transit | `⇧T` | Public transport lines and stops in view: point at one to light it up, click to open it | Show lines, New relation |
+| Transit | `⇧T` | [Public transport](Transit.md): the lines and stops in view, and making routes | Show lines, New route ▾, Add stops, Add ways, Sort, Check, Route master, Stop area |
 | Relations | `⇧O` | Every relation in view, grouped by type ([Relations](Relations.md)) | New relation ▾ (one of each type), Add selected, Add on map, Members, Check gaps |
 
 - **The mode's key again**, or `Esc`, goes back to Select. `Esc` lets go of a picked tool or value first.

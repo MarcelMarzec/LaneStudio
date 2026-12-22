@@ -143,7 +143,7 @@ const nodeOf = (graph: coreGraph, id: string) => graph.entity(id as NodeId) as o
 const closedValues = new Set(['no', 'private', 'military', 'agricultural', 'forestry']);
 
 /** Whether a road is open to the vehicle: its access tags, most specific first, and roads it may not use */
-function roadOpen(tags: Tags, profile: Profile): boolean {
+export function roadOpen(tags: Tags, profile: Profile): boolean {
     if (profile.banned.has(tags.highway ?? '')) return false;
     // a motorroad (wiki: Key:motorroad) is for motor vehicles only
     if (tags.motorroad === 'yes' && profile === routingProfiles.bicycle) return false;

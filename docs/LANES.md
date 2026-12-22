@@ -31,6 +31,7 @@ features) works as in iD.
 | [Railways](guide/Railways.md) | Track, level crossings, platforms, signals |
 | [Water](guide/Water.md) | Rivers, streams, drains and ditches at their width, water areas, weirs, dams, lock gates |
 | [Relations](guide/Relations.md) | Members, their roles and order, gaps, Sort, adding members on the map |
+| [Transit](guide/Transit.md) | Making a public transport route by its stops, route masters, stop areas, its checks |
 | [Routing](guide/Routing.md) | Where traffic in a lane can go, for each vehicle |
 | [Connectivity](guide/Connectivity.md) | How lanes connect through junctions, and `type=connectivity` relations |
 | [Modes](guide/Modes.md) | The top bar's thirteen modes, their keys and tools |

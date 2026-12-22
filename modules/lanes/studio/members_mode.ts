@@ -1,3 +1,4 @@
+import type { Vec2 } from '../../geo/vector';
 import { behaviorHover } from '../../behavior/hover';
 import { t } from '../../core/localizer';
 import { modeBrowse } from '../../modes/browse';
@@ -21,9 +22,13 @@ interface MembersMode {
 
 export interface AddOptions {
     /** what a click on a feature that isn't a member does, in place of adding it alone */
-    add?: (relation: osmRelation, id: string, shift: boolean) => void;
+    add?: (relation: osmRelation, id: string, shift: boolean, loc: Vec2) => void;
+    /** what a click where there is no feature does */
+    empty?: (relation: osmRelation, loc: Vec2) => void;
     /** which features it takes; clicks on others do nothing */
     takes?: (entity: OsmEntity) => boolean;
+    /** what a click on one it doesn't take means instead: a feature close by that it does */
+    instead?: (loc: Vec2) => string | null;
     /** which tool started it, for the row */
     tool?: string;
 }
@@ -58,10 +63,16 @@ function modeMembers(context: iD.Context, id: RelationId) {
 
     function click(event: MouseEvent) {
         const datum = svgEventDatum(event) as any;
-        const entity = (datum?.properties?.entity ?? datum) as OsmEntity | undefined;
+        let entity = (datum?.properties?.entity ?? datum) as OsmEntity | undefined;
         const now = relation();
+        const { add, empty, instead, takes } = optionsNow.get(context) ?? {};
+        const loc = context.map().mouseCoordinates() as Vec2;
+        if (instead && !(entity?.id && context.hasEntity(entity.id) && takes?.(entity))) {
+            const other = instead(loc);
+            if (other) entity = context.entity(other as EntityId);
+        }
+        if (now && empty && !entity) empty(now, loc);
         if (!now || !entity?.id || !context.hasEntity(entity.id) || entity.id === id) return;
-        const { add, takes } = optionsNow.get(context) ?? {};
         const isMember = now.members.some(member => member.id === entity.id);
         // (Shift adds one that is a member again: a road used there and back)
         if (isMember && !event.shiftKey) {
@@ -69,7 +80,7 @@ function modeMembers(context: iD.Context, id: RelationId) {
         } else if (takes && !takes(entity)) {
             return;
         } else if (add) {
-            add(now, entity.id, event.shiftKey);
+            add(now, entity.id, event.shiftKey, loc);
         } else {
             context.perform(actionAddMembers(id, [entity.id]), t('operations.add_member.annotation', { n: 1 }));
         }

@@ -22,8 +22,11 @@ export function newRelation(context: iD.Context, ids: string[]) {
     context.enter((modeSelect(context, [relation.id]) as any).newFeature(true));
 }
 
-/** New relation ▾: one of each type that is offered, of the features selected; and one whose type is picked in the sidebar */
-export function templateTools(context: iD.Context, ids?: string[]): StudioTool[] {
+/**
+ * New relation ▾: one of each type that is offered, of the features selected; and one whose type is picked in the
+ * sidebar. Or only some types (`ids`), with their own way of adding to one that starts empty.
+ */
+export function templateTools(context: iD.Context, ids?: string[], start = (id: osmRelation['id']) => addMembersOnMap(context, id)): StudioTool[] {
     let group = '';
     const selected = () => context.selectedIDs() as EntityId[];
     return [
@@ -31,7 +34,7 @@ export function templateTools(context: iD.Context, ids?: string[]): StudioTool[]
             const heading = template.group === group ? undefined : t(`_lanes.relations.groups.${template.group}`);
             group = template.group;
             return studioTool(`new_${template.id}`, {
-                label: t(`_lanes.relations.templates.${template.id}`), tip: t(`_lanes.relations.template_tips.${template.id}`), heading,
+                label: t(`_lanes.relations.templates.${template.id}`), tip: t(`_lanes.relations.template_tips.${template.id}`), heading: ids ? undefined : heading,
                 disabled: () => {
                     const problem = templateProblem(template, context.graph(), selected());
                     return problem && t(`_lanes.relations.needs.${problem}`);
@@ -42,7 +45,7 @@ export function templateTools(context: iD.Context, ids?: string[]): StudioTool[]
                     context.perform(made.action, t('_lanes.annotation.new_relation'));
                     context.enter(modeSelect(context, [made.relation.id]));
                     // (one with nothing in it yet waits for its members)
-                    if (!(context.entity(made.relation.id) as osmRelation).members.length) addMembersOnMap(context, made.relation.id);
+                    if (!(context.entity(made.relation.id) as osmRelation).members.length) start(made.relation.id);
                 }
             });
         }),

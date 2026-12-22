@@ -29,18 +29,20 @@ const nodes: Record<string, Tags> = {
 };
 const relations: Record<string, Tags> = {
     bus1: { type: 'route', route: 'bus', ref: '1' }, bus2: { type: 'route', route: 'bus', ref: '2' }, tram1: { type: 'route', route: 'tram', ref: '1' },
-    area: { type: 'public_transport', public_transport: 'stop_area', name: 'Market Place' }, wood: { type: 'multipolygon', landuse: 'forest' }
+    copy: { type: 'route', route: 'hiking' }, area: { type: 'public_transport', public_transport: 'stop_area', name: 'Market Place' }, wood: { type: 'multipolygon', landuse: 'forest' }
 };
 const map = new iD.coreGraph([
     ...Object.entries(places).map(([id, [x, y]]) => new iD.osmNode({ id: `n${id}` as any, loc: [x * 0.0014, y * 0.0009] })),
-    ...Object.entries(nodes).map(([id, tags]) => new iD.osmNode({ id: `n${id}` as any, loc: [0.03, 0.001], tags })),
+    ...Object.entries(nodes).map(([id, tags]) => new iD.osmNode({ id: `n${id}` as any, loc: [0.029, 0.0003], tags })),
     ...Object.entries(ways).map(([id, [list, tags]]) => new iD.osmWay({ id: `w${id}` as any, nodes: list.split(' ').map(n => `n${n}`) as any, tags: tags ?? {} })),
-    ...Object.entries(relations).map(([id, tags]) => new iD.osmRelation({ id: `r${id}` as any, tags }))
+    ...Object.entries(relations).map(([id, tags]) => new iD.osmRelation({
+        id: `r${id}` as any, tags, members: id === 'copy' ? ['win', 'woff'].map(way => ({ id: way as any, type: 'way' as const, role: '' })) : []
+    }))
 ]);
 const kinds = { n: 'node', w: 'way', r: 'relation' } as const;
 /** `wab/outer wbc/outer`, with the tags as `type=route route=bus` */
 const relation = (tags: string, members: string) => new iD.osmRelation({
-    id: 'rtest' as any, tags: Object.fromEntries(tags.split(' ').map(tag => tag.split('='))) as any,
+    id: 'rtest' as any, tags: Object.fromEntries(tags.split(' ').map(tag => tag.replace('order_members', 'order members').split('='))) as any,
     members: members.split(' ').filter(Boolean).map(m => {
         const [id, role = ''] = m.split('/');
         return { id: id as any, type: kinds[id[0] as 'n'], role };
@@ -52,6 +54,7 @@ const problems = (r: iD.OsmRelation, graph = map) => relationProblems(graph.repl
 const examples: Record<string, { good: [string, string]; bad: [string, string]; fixed?: true }> = {
     admin_level_missing: { good: ['type=boundary boundary=administrative admin_level=8', 'wbig/outer'], bad: ['type=boundary boundary=administrative', 'wbig/outer'] },
     admin_level_value: { good: ['type=boundary boundary=administrative admin_level=10', 'wbig/outer'], bad: ['type=boundary boundary=administrative admin_level=district', 'wbig/outer'] },
+    area_no_stops: { good: ['type=public_transport public_transport=stop_area', 'nwait/platform'], bad: ['type=public_transport public_transport=stop_area', 'win'] },
     area_untagged: { good: ['type=multipolygon natural=wood', 'wbig/outer whole/inner'], bad: ['type=multipolygon', 'wbig/outer whole/inner'] },
     bridge_tag: { good: ['type=bridge', 'win/across wspan/outline'], bad: ['type=bridge man_made=bridge', 'win/across wspan/outline'], fixed: true },
     building_outline: { good: ['type=building', 'whouse/outline wtower/part'], bad: ['type=building', 'wspan/outline wtower/part'] },
@@ -88,12 +91,14 @@ const examples: Record<string, { good: [string, string]; bad: [string, string]; 
     route_access: { good: ['type=route route=road', 'win won'], bad: ['type=route route=road access=private', 'win won'] },
     route_climb: { good: ['type=route route=hiking ascent=850', 'win won'], bad: ['type=route route=hiking ascent=850m', 'win won'], fixed: true },
     route_colour: { good: ['type=route route=bus colour=#008080', 'win won'], bad: ['type=route route=bus colour=008080', 'win won'], fixed: true },
+    route_fixme: { good: ['type=route route=road', 'win won'], bad: ['type=route route=road fixme:relation=order_members', 'win won'], fixed: true },
     route_gap: { good: ['type=route route=road', 'win won'], bad: ['type=route route=road', 'win wab'] },
     route_interval: { good: ['type=route route=bus interval=10', 'win won'], bad: ['type=route route=hiking interval=10', 'win won'] },
     route_length: { good: ['type=route route=hiking distance=12.5', 'win won'], bad: ['type=route route=hiking distance=12,5km', 'win won'], fixed: true },
     route_roles_mixed: { good: ['type=route route=hiking', 'win won woff/alternative'], bad: ['type=route route=hiking', 'win/forward won woff/alternative'] },
     route_scope: { good: ['type=route route=hiking network=rwn', 'win won'], bad: ['type=route route=hiking network=rcn', 'win won'], fixed: true },
     route_time: { good: ['type=route route=bus duration=00:42', 'win won'], bad: ['type=route route=bus duration=42min', 'win won'], fixed: true },
+    route_twice: { good: ['type=route route=hiking', 'win won'], bad: ['type=route route=hiking', 'win woff'] },
     site_tag: { good: ['type=site power=plant', 'nwait'], bad: ['type=site name=Fen', 'nwait'] },
     street_name: { good: ['type=street name=Mill_Lane', 'win/street'], bad: ['type=street name=Mill_Road', 'wmill/street'] },
     tag_missing: { good: ['type=route route=road', 'win won'], bad: ['type=route', 'win won'] },

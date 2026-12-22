@@ -6,7 +6,8 @@ import type { OsmEntity } from '../../osm';
 import type { osmRelation } from '../../osm/relation';
 import { modeSelect } from '../../modes/select';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
-import { relationProblems, type RelationProblem } from '../model/relation_checks';
+import { relationProblems } from '../model/relation_checks';
+import type { RelationProblem } from '../model/relation_problem';
 import { openSection } from '../studio/panes';
 
 const type = 'relations';
