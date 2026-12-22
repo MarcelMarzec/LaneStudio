@@ -3,6 +3,8 @@
 **[Lane Studio](https://lanestudio.marcelmarzec.com/)** is a road and lane editor for OpenStreetMap, built on iD. It
 draws every road lane by lane at its real width over the imagery, and you edit lanes where they are drawn.
 
+![The editor at Old Street in London: the roads in view listed in the sidebar, the lanes drawn on the map](img/guide/home-light.webp)
+
 **[Open the editor](https://lanestudio.marcelmarzec.com/editor/)**, or start with
 [Getting started](guide/Getting-Started.md).
 

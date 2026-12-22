@@ -1,17 +1,17 @@
 # Tags: Water
 
-The wiki's keys and tags in its group "water", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "water", and whether Lane Studio draws them.
 27 keys and tags: 24 rendered, 0 could be, 3 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
 | [`aquaculture=fish`](https://wiki.openstreetmap.org/wiki/Tag:aquaculture=fish) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`basin=irrigation_reservoir`](https://wiki.openstreetmap.org/wiki/Tag:basin=irrigation_reservoir) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=gulf`](https://wiki.openstreetmap.org/wiki/Tag:natural=gulf) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`playground=splash_pad`](https://wiki.openstreetmap.org/wiki/Tag:playground=splash_pad) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`playground=water_cannon`](https://wiki.openstreetmap.org/wiki/Tag:playground=water_cannon) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`playground=water_sprayer`](https://wiki.openstreetmap.org/wiki/Tag:playground=water_sprayer) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`playground=water_wheel`](https://wiki.openstreetmap.org/wiki/Tag:playground=water_wheel) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=gulf`](https://wiki.openstreetmap.org/wiki/Tag:natural=gulf) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`playground=splash_pad`](https://wiki.openstreetmap.org/wiki/Tag:playground=splash_pad) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`playground=water_cannon`](https://wiki.openstreetmap.org/wiki/Tag:playground=water_cannon) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`playground=water_sprayer`](https://wiki.openstreetmap.org/wiki/Tag:playground=water_sprayer) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`playground=water_wheel`](https://wiki.openstreetmap.org/wiki/Tag:playground=water_wheel) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`water=*`](https://wiki.openstreetmap.org/wiki/Key:water) | approved | ✅ Rendered | [Water](../guide/Water.md) |
 | [`water=ditch`](https://wiki.openstreetmap.org/wiki/Tag:water=ditch) | de facto | ✅ Rendered | [Water](../guide/Water.md) |
 | [`water=drain`](https://wiki.openstreetmap.org/wiki/Tag:water=drain) | de facto | ✅ Rendered | [Water](../guide/Water.md) |

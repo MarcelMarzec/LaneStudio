@@ -19,7 +19,7 @@ In this order, leaving out a heading only where there is nothing to say under it
 2. A picture.
 3. `## How to use`: numbered steps, naming the tool and its key.
 4. `## What's drawn`: each thing drawn, and the tag that draws it.
-5. `## Tags`: a table of the tags, whether each is documented or proposed, and what Lane Studio does with it.
+5. `## Tags`: a table of the tags, the status of each (Documented, Proposed or Deprecated), and what Lane Studio does with it.
 6. `## Not drawn yet`.
 7. `## See also`.
 
@@ -46,7 +46,9 @@ and `wiki` (its pages on the OpenStreetMap wiki).
 ## Pictures
 
 - Pictures of the editor are taken by `npm run wiki:pictures`, never by hand: add one to `scripts/wiki_pictures.json`, with
-  a junction of the yardstick to stand at. They are saved in `docs/img/guide/`, in light and dark where the two differ.
+  a junction of the yardstick to stand at. They are saved in `docs/img/guide/`: `name.webp` for the map alone, or
+  `name-light.webp` and `name-dark.webp` for a picture with the sidebar or a pane (`"themes": true`). A page shows the light
+  one, and the wiki swaps in the other for readers in the dark.
 - Every picture has alt text that says what it shows.
 - A flow or a structure is a `mermaid` block, whose first line is `%% alt: ` and what it shows.
 

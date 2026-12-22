@@ -52,7 +52,7 @@ after. On the rework, a change to the engine is also measured with `npm run yard
    [CLAUDE.md](../CLAUDE.md)).
 2. Make the change with tests, and check it in the browser (light and dark themes for the sidebar).
 3. Update every document, the walkthrough, the help pages and the website that no longer describe it accurately
-   ([CLAUDE.md](../CLAUDE.md) lists what each covers). Keep them short.
+   ([CLAUDE.md](../CLAUDE.md) lists what each covers), as [Writing the docs](develop/Writing-Docs.md) says.
 4. Keep the sidebar one menu with iD's ([CLAUDE.md](../CLAUDE.md) § One sidebar).
 5. Give the commit its version and changelog section ([Releasing](RELEASING.md)).
 6. Open a pull request against the branch you started from.

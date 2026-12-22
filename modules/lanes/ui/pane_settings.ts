@@ -207,7 +207,7 @@ function uiSectionLaneAbout(context: iD.Context) {
             });
 
         const links = enter.append('ul').attr('class', 'lanes-about-links');
-        for (const key of ['website', 'wiki', 'forum', 'github', 'privacy', 'contact'] as const) {
+        for (const key of ['website', 'guide', 'wiki', 'forum', 'github', 'privacy', 'contact'] as const) {
             links.append('li').append('a')
                 .attr('href', laneStudioLinks[key]).attr('target', '_blank').attr('rel', 'noopener')
                 .call(svgIcon('#iD-icon-out-link', 'inline') as any)

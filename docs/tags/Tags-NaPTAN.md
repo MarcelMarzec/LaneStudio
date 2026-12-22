@@ -1,6 +1,6 @@
 # Tags: NaPTAN
 
-The wiki's keys and tags in its group "NaPTAN", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "NaPTAN", and whether Lane Studio draws them.
 24 keys and tags: 0 rendered, 0 could be, 24 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |

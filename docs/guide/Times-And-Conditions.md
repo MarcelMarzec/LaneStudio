@@ -1,6 +1,22 @@
+---
+keys: opening_hours, maxspeed:conditional, access:conditional
+wiki: Key:opening hours, Conditional restrictions
+---
+
 # Times and conditions
 
-## Opening hours
+Opening hours as a week you drag, and any value that holds only at times or in conditions.
+
+![A speed limit at times, edited as a list of rules in the sidebar](../img/guide/times-light.webp)
+
+## How to use
+
+1. For opening hours, open the field and drag along a day. Drag a bar or its ends to change it.
+2. For a value at times, press **At times…** in the speed limit field, or add **At times or in conditions** from Add field.
+3. Pick the value, then **add a condition**: a time, a vehicle, a purpose, the weather…
+4. Order the rules: where two match, the later one wins.
+
+### Opening hours
 
 Every field for times ([`opening_hours`](https://wiki.openstreetmap.org/wiki/Key:opening_hours), `service_times`,
 `collection_times`, a kitchen's or pharmacy's own hours in **Add field**) is a week to work on:
@@ -19,12 +35,12 @@ Every field for times ([`opening_hours`](https://wiki.openstreetmap.org/wiki/Key
 - What the week can't show (sunset, week numbers, comments) stays exactly as tagged, on a row of its own.
 - **Still correct today** writes [`check_date:opening_hours`](https://wiki.openstreetmap.org/wiki/Key:check_date).
 
-## At times or in conditions
+### At times or in conditions
 
 Any `*:conditional` tag ([Conditional restrictions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions)) is a list
 of rules: a value, then when it holds.
 
-- **At times…** in the speed limit field, **+ Add access type** in [Allowed Access](Access.md), the parking and lane fields, and
+- **At times…** in the speed limit field, **+ Add access type** in Allowed Access, the parking and lane fields, and
   **At times or in conditions** in Add field (height, weight, one way, fees, turn restrictions…) all open it.
 - **Conditions** are added by kind: time (the week above), vehicle (`weight>7.5`), purpose (`delivery`), user (`disabled`), stay
   (`stay<2 hours`), weather (`wet`), season (`winter`), dangerous goods. Several on a rule must all hold (`AND`).
@@ -32,4 +48,21 @@ of rules: a value, then when it holds.
   reorders rules itself.
 - The tag that holds the rest of the time is named above the rules, and mistakes the wiki warns of are named under them.
 
-Checks: [Checks](Checks.md). At a time of day on the map: **Now ▾** in the footer ([Access](Access.md)).
+## What's drawn
+
+The map is drawn as it is at one moment, now unless you pick another with **Now ▾** in the footer. Lane types, access
+colours and limits all follow the rules that hold then.
+
+## Tags
+
+| Tag | Status | Lane Studio |
+| --- | --- | --- |
+| [`opening_hours`](https://wiki.openstreetmap.org/wiki/Key:opening_hours), [`service_times`](https://wiki.openstreetmap.org/wiki/Key:service_times), [`collection_times`](https://wiki.openstreetmap.org/wiki/Key:collection_times) | Documented | The week |
+| [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:conditional), [`access:conditional`](https://wiki.openstreetmap.org/wiki/Key:access:conditional), [`hgv:conditional`](https://wiki.openstreetmap.org/wiki/Key:hgv:conditional) | Documented | Rules: `value @ (condition)` |
+| `restriction:conditional` | Documented | A turn banned at times |
+| [`check_date`](https://wiki.openstreetmap.org/wiki/Key:check_date) | Documented | Written for the hours by **Still correct today**, as `check_date:opening_hours` |
+
+## Not drawn yet
+
+- Sunset, week numbers and comments in opening hours can't be dragged: they stay as tagged, on a row of their own.
+- Public holidays are known for the United Kingdom only.

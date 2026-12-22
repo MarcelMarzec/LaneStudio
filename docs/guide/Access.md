@@ -1,20 +1,36 @@
+---
+mode: Access (⇧A)
+keys: access, motor_vehicle, hgv, bicycle, foot
+wiki: Key:access, Conditional restrictions, OSM tags for routing/Access restrictions
+---
+
 # Access
 
-Who may use a road, path, gate or car park (wiki: [Key:access](https://wiki.openstreetmap.org/wiki/Key:access)): [`access=*`](https://wiki.openstreetmap.org/wiki/Key:access) for everyone, overridden by a key per
-transport mode. Lane Studio edits it in the Allowed Access field and in the Access mode, which colours the roads by it as the Route mode does.
+Who may use a road, path, gate or car park: `access=*` for everyone, overridden by a key for each kind of transport.
 
-## How it is read
+![The Access mode: roads coloured by who may use them, with the key in the sidebar](../img/guide/access-light.webp)
 
-| Rule | Example |
+## How to use
+
+1. Press `⇧A` for the Access mode. Roads take the colour of the access the vehicle picked in the sidebar has there.
+2. Pick what the sign says (`1` to `9`), then click each road it is on.
+3. For one road in detail, select it and use its **Allowed Access** field.
+
+### The mode's tools
+
+| Tool | Writes |
 | --- | --- |
-| A mode's own key wins over the one above it | [`hgv`](https://wiki.openstreetmap.org/wiki/Key:hgv) over [`motor_vehicle`](https://wiki.openstreetmap.org/wiki/Key:motor_vehicle) over [`vehicle`](https://wiki.openstreetmap.org/wiki/Key:vehicle) over [`access`](https://wiki.openstreetmap.org/wiki/Key:access) |
-| [`goods`](https://wiki.openstreetmap.org/wiki/Key:goods) and `hgv` are separate modes | `goods=no` (vans) says nothing of lorries |
-| A direction's key wins for traffic going that way | `hgv:forward=no`: lorries may not go the way the line is drawn |
-| A lane's own key wins over the road's | `bus:lanes=designated` on a bus lane |
-| `:conditional` changes it at times or for some vehicles | `hgv:conditional=no @ (Mo-Fr 07:00-19:00)` ([Times and conditions](Times-And-Conditions.md)) |
-| Nothing tagged: the kind of road decides | a motorway implies [`foot=no`](https://wiki.openstreetmap.org/wiki/Tag:foot=no) (wiki: [OSM tags for routing/Access restrictions](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions)) |
+| No motor vehicles | `motor_vehicle=no` |
+| No lorries | `hgv=no` |
+| Buses only | `access=no` + `bus=yes` |
+| Private, Permissive | `access=private`, `access=permissive` |
+| Destination, Delivery | `motor_vehicle=destination`, `motor_vehicle=delivery` |
+| Clear access (More) | Takes every access tag off |
 
-## Allowed Access field
+Any other vehicle and value: **Who** and **May they use it** in the sidebar. For one direction, one lane or at times, see
+[Speed and Limits](Speed-And-Limits.md#for-part-of-a-road-or-part-of-the-day).
+
+### Allowed Access field
 
 iD's Allowed Access field (on roads, paths, gates, car parks…), with every land transport mode and value the wiki
 lists:
@@ -35,24 +51,9 @@ lists:
   | HGVs: Backward | `hgv:backward` | Only traffic going against the way the line is drawn |
   | HGVs: Conditional | [`hgv:conditional`](https://wiki.openstreetmap.org/wiki/Key:hgv:conditional) | At times or for some vehicles: `no @ (Mo-Fr 07:00-19:00)`, `destination @ (weight>7.5)` |
 
-## Access mode
+## What's drawn
 
-**Access** (`⇧A`, [Modes](Modes.md)) colours roads as below for the vehicle picked in the sidebar, and sets access by
-clicking. Pick what a sign says, then click roads:
-
-| Tool | Writes |
-| --- | --- |
-| No motor vehicles | `motor_vehicle=no` |
-| No lorries | `hgv=no` |
-| Buses only | `access=no` + `bus=yes` |
-| Private, Permissive | `access=private`, `access=permissive` |
-| Destination, Delivery | `motor_vehicle=destination`, `motor_vehicle=delivery` |
-| Clear access (More) | Takes every access tag off |
-
-Any other vehicle and value: **Who** and **May they use it** in the sidebar. For one direction, one lane or at times, see
-[Speed and Limits](Speed-And-Limits.md#for-part-of-a-road-or-part-of-the-day).
-
-## On the map (Access and Route)
+### On the map (Access and Route)
 
 In the Access and [Route](Routing.md) modes, each lane takes the colour of the access the vehicle picked has there, from
 its most specific key tagged:
@@ -75,16 +76,38 @@ conditional restriction's times hold then (`no @ (Mo-Fr 07:00-19:00)` on a weekd
 a condition the time alone can't tell (a public holiday, sunset, a vehicle's weight) leaves the base value. Nothing tagged: the usual surface. Road areas take their own tags, else
 their road's; for a bicycle, paths are coloured too. The panel's key counts the roads in view of each.
 
-## At a time (the new engine, on the rework branch)
+### At a time
 
-The new engine answers who may use a road, a direction or a lane at a time, by the wiki's order: a narrower mode beats
-a wider one (`bus` over `psv` over `motor_vehicle`), a direction beats none (`hgv:forward` over `hgv`), a
-`:conditional` beats its base when one of its rules holds (the last that holds wins), lanes beat the road, and
-conditional lanes beat lanes. Times are read in opening hours syntax; weight, size and purpose conditions need the
-vehicle, and an answer that turned on something not given says so.
+Lanes are shown as they are at the map's time: `bus:lanes:conditional=designated @ (Mo-Fr 07:00-10:00)|` is a bus lane on a
+weekday morning only. Pick another time with **Now ▾** in the footer, or `engine_time=2026-12-14T08:00` in the address.
 
-The lane layer shows lanes as they are at the map's time: `bus:lanes:conditional=designated @ (Mo-Fr 07:00-10:00)|`
-is a bus lane on a weekday morning only. Pick another time with **Now ▾** in the footer (a date and time field, and
-Now to go back), or `engine_time=2026-12-14T08:00` in the address.
+Who may use a road then is worked out in the wiki's order: a narrower mode beats a wider one (`bus` over `psv` over
+`motor_vehicle`), a direction beats none, a `:conditional` beats its base when one of its rules holds (the last that holds
+wins), and lanes beat the road.
 
-On the OpenStreetMap wiki: [Key:access](https://wiki.openstreetmap.org/wiki/Key:access), [Conditional restrictions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions), [OSM tags for routing/Access restrictions](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions), [Forward & backward, left & right](https://wiki.openstreetmap.org/wiki/Forward_%26_backward,_left_%26_right).
+### How it is read
+
+| Rule | Example |
+| --- | --- |
+| A mode's own key wins over the one above it | [`hgv`](https://wiki.openstreetmap.org/wiki/Key:hgv) over [`motor_vehicle`](https://wiki.openstreetmap.org/wiki/Key:motor_vehicle) over [`vehicle`](https://wiki.openstreetmap.org/wiki/Key:vehicle) over [`access`](https://wiki.openstreetmap.org/wiki/Key:access) |
+| [`goods`](https://wiki.openstreetmap.org/wiki/Key:goods) and `hgv` are separate modes | `goods=no` (vans) says nothing of lorries |
+| A direction's key wins for traffic going that way | `hgv:forward=no`: lorries may not go the way the line is drawn |
+| A lane's own key wins over the road's | `bus:lanes=designated` on a bus lane |
+| `:conditional` changes it at times or for some vehicles | `hgv:conditional=no @ (Mo-Fr 07:00-19:00)` ([Times and conditions](Times-And-Conditions.md)) |
+| Nothing tagged: the kind of road decides | a motorway implies [`foot=no`](https://wiki.openstreetmap.org/wiki/Tag:foot=no) (wiki: [OSM tags for routing/Access restrictions](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions)) |
+
+## Tags
+
+| Tag | Status | Lane Studio |
+| --- | --- | --- |
+| [`access`](https://wiki.openstreetmap.org/wiki/Key:access) | Documented | Everyone, unless a narrower key says otherwise |
+| [`vehicle`](https://wiki.openstreetmap.org/wiki/Key:vehicle), [`motor_vehicle`](https://wiki.openstreetmap.org/wiki/Key:motor_vehicle), [`hgv`](https://wiki.openstreetmap.org/wiki/Key:hgv), [`goods`](https://wiki.openstreetmap.org/wiki/Key:goods), [`psv`](https://wiki.openstreetmap.org/wiki/Key:psv), [`bus`](https://wiki.openstreetmap.org/wiki/Key:bus) | Documented | Vehicles, from the widest group to one kind |
+| [`bicycle`](https://wiki.openstreetmap.org/wiki/Key:bicycle), [`foot`](https://wiki.openstreetmap.org/wiki/Key:foot), [`horse`](https://wiki.openstreetmap.org/wiki/Key:horse) | Documented | Cycling, walking and riding |
+| [`motor_vehicle:conditional`](https://wiki.openstreetmap.org/wiki/Key:motor_vehicle:conditional), [`hgv:conditional`](https://wiki.openstreetmap.org/wiki/Key:hgv:conditional) | Documented | At times, or for some vehicles |
+| [`bus:lanes`](https://wiki.openstreetmap.org/wiki/Key:bus:lanes), `access:lanes` | Documented | One lane's access, which also gives its type |
+
+## See also
+
+- [Routing](Routing.md)
+- [Speed and limits](Speed-And-Limits.md)
+- [Times and conditions](Times-And-Conditions.md)

@@ -1,6 +1,6 @@
 # Tags: Maritime
 
-The wiki's keys and tags in its group "maritime", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "maritime", and whether Lane Studio draws them.
 52 keys and tags: 1 rendered, 0 could be, 51 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
@@ -55,5 +55,5 @@ The wiki's keys and tags in its group "maritime", and whether Lane Studio draws 
 | [`seamark:small_craft_facility:category=toilets`](https://wiki.openstreetmap.org/wiki/Tag:seamark:small_craft_facility:category=toilets) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`seamark:small_craft_facility:category=visitor_berth`](https://wiki.openstreetmap.org/wiki/Tag:seamark:small_craft_facility:category=visitor_berth) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
 | [`seamark:small_craft_facility:category=water_tap`](https://wiki.openstreetmap.org/wiki/Tag:seamark:small_craft_facility:category=water_tap) | — | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |
-| [`seamark:type=platform`](https://wiki.openstreetmap.org/wiki/Tag:seamark:type=platform) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`seamark:type=platform`](https://wiki.openstreetmap.org/wiki/Tag:seamark:type=platform) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`seamark:wreck:category=*`](https://wiki.openstreetmap.org/wiki/Key:seamark:wreck:category) | in use | ❌ Cannot be rendered | Away from roads, paths and railways (airfields, pistes, the sea): outside the street Lane Studio draws |

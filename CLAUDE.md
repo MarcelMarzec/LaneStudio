@@ -89,12 +89,14 @@ accurate, in the same commit.** A feature isn't finished while a document still 
 behaviour, leaves the new one out, or names files, settings or steps that no longer exist.
 
 The documents are in `docs/`: main pages at its top, the user guide's pages in `docs/guide/`, developer pages in
-`docs/develop/` and the tag coverage tables in `docs/tags/` (sub pages under the Guide, Developers and Tag coverage
-pages on the wiki). Only [README.md](README.md), this file
+`docs/develop/` and the tag coverage tables in `docs/tags/`. Only [README.md](README.md), this file
 and [LICENSE.md](LICENSE.md) stay at the root, where GitHub and Claude Code look for them; links between documents are
-relative to where each one is, and page file names are unique across the folders. The GitHub wiki is a copy of
-`docs/`, rebuilt on every push by the **Sync docs to the wiki** workflow (`scripts/build_wiki.js`): edit the documents
-here, never on the wiki.
+relative to where each one is, and page file names are unique across the folders.
+
+They are also Lane Studio's wiki, a MediaWiki at https://lanestudio.marcelmarzec.com/wiki (each document a page: Guide,
+Developers and Tag coverage with theirs under them). The **Publish the wiki** workflow writes it from `docs/` on every
+push to main that changes them: edit the documents here, never on the wiki. How it is made and set up is in
+[The wiki](docs/develop/Wiki.md). The old GitHub wiki holds only pointers to it (`scripts/build_wiki.js`).
 
 Before committing, look at what the change touches and check the documents that cover it:
 
@@ -102,11 +104,11 @@ Before committing, look at what the change touches and check the documents that 
 | --- | --- | --- |
 | [README.md](README.md) | What Lane Studio is and does, getting started, putting it online | A feature users would notice is added or removed, or setup changes |
 | [LANES.md](docs/LANES.md) | The guide's front page: what Lane Studio is, and the guide's pages | A guide page is added, renamed or removed |
-| `docs/guide/` | The user guide, a page per area: getting started, lanes, road fields, access, roadside, street parking, junctions, crossings and markings, areas and surfaces, signs, railways, routing, tools, checks; tags link to their OSM wiki pages | Anything users see or do, or any tag Lane Studio reads, changes |
+| `docs/guide/` | The user guide, a page per area, listed in [LANES.md](docs/LANES.md), each with a picture | Anything users see or do, or any tag Lane Studio reads, changes |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code fits together: modules, how a frame is drawn, editing, tools, caching | The structure, the drawing steps or a module's job changes |
-| `docs/develop/` | Running locally, the code map (where each part lives, iD's hooks), iD's core, customising, iD's accessibility | A file, folder, setup step or iD hook is added, moved or removed |
+| `docs/develop/` | Running locally, the code map (where each part lives, iD's hooks), the wiki and how its pages are written, iD's core, customising, iD's accessibility | A file, folder, setup step or iD hook is added, moved or removed |
 | Walkthrough and help (`modules/lanes/ui/intro.ts`, `modules/lanes/ui/help.ts`, `_lanes.intro` and `_lanes.help` in `data/lanes.yaml`) | Lane Studio's walkthrough chapters and Help pane pages | A feature users would notice is added, changed or removed, or a part of the screen they point at moves |
-| [TAGS.md](docs/TAGS.md) and `docs/tags/` | Every key and tag on the OSM wiki, and those its open proposals propose (`Tags-Proposed.md`), and whether Lane Studio draws it, could, or cannot (and why) | Lane Studio draws a key or value it did not: run `node scripts/build_tag_coverage.js` (needs network) |
+| [TAGS.md](docs/TAGS.md) and `docs/tags/` | Every key and tag on the OSM wiki, and those its open proposals propose (`Tags-Proposed.md`), and whether Lane Studio draws it, could, or cannot (and why); split by letter to stay under 100 KB | Lane Studio draws a key or value it did not: run `node scripts/build_tag_coverage.js` (needs network) |
 | [API.md](docs/API.md) | Starting Lane Studio on a page, files it serves, URL parameters, build settings | `LaneStudio.init`, served files, URL parameters or environment variables change |
 | [FAQ.md](docs/FAQ.md) | Common questions | A change answers, changes or raises a common question |
 | [PRIVACY.md](docs/PRIVACY.md) | What is stored, sent and to whom | Anything new is stored in the browser or sent anywhere (add a line to its changelog) |
@@ -126,13 +128,18 @@ Before committing, look at what the change touches and check the documents that 
 ## Keep the wiki, walkthrough and help short
 
 People skim; nobody reads a wall of text. **Every change to a document, the walkthrough or the help pages keeps them
-short and to the point**:
+short and to the point**. [Writing the docs](docs/develop/Writing-Docs.md) has the rules, and `test/spec/lanes/docs.ts`
+checks them:
 
 - **One page per area.** Put new material on the guide or developer page that covers it, or a new page in
   `docs/guide/` or `docs/develop/` (linked from its main page's table) when no page does. Never let one page grow
   into a manual: split it when it covers more than one thing.
 - **Lead with what to do or what is drawn**, then the tags. Prefer a table or a short list to a paragraph, one fact
   per line; cut history, repetition and asides. Link to another page rather than repeating it.
+- **One layout for guide pages**: a sentence, a picture, How to use, What's drawn, Tags, Not drawn yet, See also.
+- **Links go down or across**, never to the page above, and no two pages link to each other.
+- **Pictures are taken by `npm run wiki:pictures`** (`scripts/wiki_pictures.json`), never by hand: take a page's again when
+  what it shows changes.
 - **The walkthrough** (`ui/intro.ts`) shows what is different from iD, a few steps per chapter, each one or two
   sentences; a step points at something on screen (it scrolls it into view), and only the action asked for is in
   `**bold**`. Check it in the browser when a part of the screen it points at changes.

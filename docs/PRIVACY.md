@@ -22,6 +22,21 @@ site's database and shown on the map and leaderboard. To be left off the leaderb
 use the [contact form](https://marcelmarzec.com/contact). If you interact with the project on GitHub, you do so under
 [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
+### The wiki
+
+The wiki at lanestudio.marcelmarzec.com/wiki is on the same server and loads nothing from elsewhere. You can read it without
+an account. Its cookies are a technical one that lasts ten seconds, one with the text size, width and colours you pick, and
+the one that keeps you logged in; your browser also keeps a copy of its scripts. It stores:
+
+- **If you make an account** (only needed for talk pages): your username, your password as a hash, and an email address
+  if you give one, used only for password resets and the notices you ask for.
+- **If you write on a talk page**: what you write, with your username and the time, for anyone to see and in the page's
+  history for good.
+- For up to 90 days, the IP address each edit was made from, which only the server's administrator can see, to deal
+  with spam.
+
+To have an account closed or a page's text removed, ask as [Contact](#contact) says.
+
 ### Storage in your browser
 
 Lane Studio does not set tracking cookies and does not collect analytics. It stores some information
@@ -131,6 +146,7 @@ law, or want to ask about it, open an issue at
 
 ### Changelog
 
+* _2026-Dec-22_ - Lane Studio has a wiki: what it stores about readers, accounts and talk pages is listed under The wiki.
 * _2026-Dec-22_ - Whether transit lines, and walking and cycling routes, are drawn on the map (Layers pane) is stored with your settings.
 * _2026-Dec-22_ - Lane Studio can edit OpenGeofiction, OpenStreetMap's dev server or a server you give: the one picked is contacted in place of OpenStreetMap, and what is stored for each is listed under Other servers.
 * _2026-Dec-22_ - The command palette searches Nominatim only when Search worldwide is picked; what you type, the to-do list and measurements stay in the page and aren't stored.

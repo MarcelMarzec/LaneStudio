@@ -1,6 +1,6 @@
 # Tags: Hiking
 
-The wiki's keys and tags in its group "hiking", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "hiking", and whether Lane Studio draws them.
 7 keys and tags: 0 rendered, 0 could be, 7 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |

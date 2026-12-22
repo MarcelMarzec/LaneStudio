@@ -8,6 +8,22 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r32
+##### 2026-Dec-22
+
+#### Website
+* Every page of the guide is rewritten in one short layout: what it is, a picture, how to use it, what is drawn, its tags with their status on the OpenStreetMap wiki, and what isn't drawn yet
+* Each has a picture of the editor, in light and dark, with a description for screen readers
+* Tag coverage is read afresh from the OpenStreetMap wiki, and its long pages (`Properties`, `Proposed`, `Marine navigation`) are split by letter so they open quickly
+
+#### Editing
+* The Preferences pane and the command palette link to the guide
+
+#### Behind the scenes
+* The guide's pictures are taken by a script (`npm run wiki:pictures`)
+* Tests check the documents' links, layout, pictures, tag status, examples and size, and that every changelog line can be read by the what's new menu
+* The rules say where the wiki is, how it is written and published, and the privacy policy what it stores
+
 # 26.12.22r30
 ##### 2026-Dec-22
 

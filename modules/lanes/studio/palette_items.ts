@@ -144,6 +144,7 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
         }),
         one('sidebar', t('sidebar.tooltip').replace(/\.$/, ''), () => ui.sidebar.toggle(), { key: t('sidebar.key') }),
         { id: 'website', label: t('_lanes.settings.website'), detail: say('kinds.link'), href: laneStudioLinks.website },
+        { id: 'guide', label: t('_lanes.settings.guide'), detail: say('kinds.link'), href: laneStudioLinks.guide },
         { id: 'wiki', label: t('_lanes.settings.wiki'), detail: say('kinds.link'), href: laneStudioLinks.wiki }
     ];
     const settingItems: Command[] = [

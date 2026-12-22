@@ -1,7 +1,21 @@
+---
+mode: Every mode
+wiki: Lanes, Relation:connectivity
+---
+
 # Checks
 
-The **Lane tags** rule in iD's Issues pane checks roads and lane connections everywhere on the map. A fix is offered only where the answer
-is certain.
+What Lane Studio finds wrong with tags, lanes and relations, listed in iD's Issues pane with a fix where the answer is certain.
+
+![The Issues pane, listing what is wrong with the roads in view](../img/guide/checks-light.webp)
+
+## How to use
+
+1. Open the **Issues** pane, or select a feature: its issues are at the top of the sidebar.
+2. Click an issue to go to it. **i** says why it matters.
+3. Pick a fix where one is offered. Check the ground or the imagery first: each fix is one undo step.
+
+### Lane tags
 
 | Check | Fix |
 | --- | --- |
@@ -29,7 +43,7 @@ is certain.
 | A `connectivity` value against the wiki's syntax | One statement per from lane, for `1,2:1` (to `1:1\|2:1`) or a from lane listed twice |
 | A `connectivity` lane the from or to road does not have | — |
 
-On the rework branch it also checks speed and vehicle limits, as [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed),
+Speed and vehicle limits are checked too, as [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed),
 [Key:maxweight](https://wiki.openstreetmap.org/wiki/Key:maxweight) and [Key:maxheight](https://wiki.openstreetmap.org/wiki/Key:maxheight) list their mistakes:
 
 | Check | Fix |
@@ -44,10 +58,10 @@ On the rework branch it also checks speed and vehicle limits, as [Key:maxspeed](
 
 The dead end and merge checks need the roads around, so they run only where the map data at the road's ends is loaded.
 
-## Lane graph (the new engine, on the rework branch)
+### Lane graph
 
-The **Lane graph** rule shows what the new engine's lane graph finds: every lane linked to the next along its road,
-into its neighbours, and across each junction. It is worked out a moment after you stop editing (and after new data
+The **Lane graph** rule links every lane to the next along its road, into its neighbours and across each junction, and
+shows what doesn't join up. It is worked out a moment after you stop editing (and after new data
 loads, when Issues is set to show everything).
 
 | Check | What to look at |
@@ -63,17 +77,15 @@ loads, when Issues is set to show everything).
 Lanes used both ways, roads inside a junction, and lanes ending at a dead end or the edge of the loaded data are not
 checked.
 
-More on lane connections: [Connectivity](Connectivity.md).
-
-## Car park capacity
+### Car park capacity
 
 | Check | Fix |
 | --- | --- |
 | [`capacity`](https://wiki.openstreetmap.org/wiki/Key:capacity) on a car park disagrees with the parking spaces mapped in it: more are mapped, or fewer once at least three quarters are | Set `capacity` to the count, and `capacity:disabled` and the other kinds |
 
-## Relations
+### Relations
 
-The **Relations** rule checks each [relation](Relations.md) against its type's wiki page. What needs a member that isn't
+The **Relations** rule checks each relation against its type's wiki page. What needs a member that isn't
 loaded isn't checked.
 
 | Check | Fix |
@@ -87,7 +99,7 @@ loaded isn't checked.
 | Boundary: an `admin_level` that isn't 2 to 12 | — |
 | Route master, superroute or network: a member that isn't a route, is another kind of route or has another number | Take it out, where it isn't a route |
 | Route: ways that don't meet (all its ways loaded) | Sort, where that joins them; for public transport also the one way between them |
-| Public transport route: its stops, roles, ways and ends | [Transit](Transit.md#checks) |
+| Public transport route: its stops, roles, ways and ends | Its own list: [Transit](Transit.md#checks) |
 | Walking, cycle or riding route with the very same members as another | — |
 | Route: `forward` or `backward` ways in one with `alternative`, `excursion`, `approach` or `connection` ways | — |
 | Route: `duration`, `interval`, `distance`, `ascent`, `descent` or `colour` written wrong; `interval` where it isn't public transport | The wiki's form, where that is sure; — |
@@ -102,11 +114,9 @@ loaded isn't checked.
 | Camera: something enforced the wiki doesn't list, a limit it doesn't enforce, no `from`, no `to` where the camera isn't on the road, `from` or `to` off the road | — |
 | Waterway, building, bridge, street, multilinestring, mirror: members not tagged as such | The tag, where that is sure |
 
-## Layers and building parts
+### Layers and building parts
 
 | Check | Fix |
 | --- | --- |
 | A [`building:part`](https://wiki.openstreetmap.org/wiki/Key:building:part) outside every building outline and in no [`type=building`](https://wiki.openstreetmap.org/wiki/Relation:building) relation ([Simple 3D Buildings](https://wiki.openstreetmap.org/wiki/Simple_3D_Buildings)) | — |
 | [`layer`](https://wiki.openstreetmap.org/wiki/Key:layer) on land use, an embankment (`embankment=yes`, `man_made=embankment`) or an indoor feature (floors are [`level`](https://wiki.openstreetmap.org/wiki/Key:level)) | Remove the layer tag |
-
-On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Relation:connectivity](https://wiki.openstreetmap.org/wiki/Relation:connectivity).

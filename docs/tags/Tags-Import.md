@@ -1,6 +1,6 @@
 # Tags: Import
 
-The wiki's keys and tags in its group "import", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "import", and whether Lane Studio draws them.
 20 keys and tags: 0 rendered, 0 could be, 20 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |

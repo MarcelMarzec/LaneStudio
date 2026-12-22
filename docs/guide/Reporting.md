@@ -1,10 +1,17 @@
+---
+mode: Every mode (Alt+K)
+wiki: Tagging for the renderer
+---
+
 # Reporting
 
-Something drawn or routed wrongly? Report it from the **Report** pane: the flag button at the top right, above the zoom
-buttons, or `Alt+K`. Don't change correct tags to make the drawing look right
-([Tagging for the renderer](https://wiki.openstreetmap.org/wiki/Tagging_for_the_renderer)): report the drawing.
+Something drawn or routed wrongly? Report it from the Report pane, and leave correct tags as they are.
 
-## Sending a report
+![The Report pane, with the kinds of problem to pick from](../img/guide/reporting-light.webp)
+
+## How to use
+
+Open the pane with the flag button at the top right, above the zoom buttons, or `Alt+K`. No GitHub account is needed.
 
 1. **What kind of problem?** Pick one:
 
@@ -14,11 +21,11 @@ buttons, or `Alt+K`. Don't change correct tags to make the drawing look right
    | Tagged wrong, drawn wrong | The tags are wrong too, and you're not sure how to fix them |
    | Tags Lane Studio doesn't draw yet | A tag on the wiki Lane Studio leaves out |
    | Drawing suggestion | It could be drawn better or more clearly |
-   | Routes or lane connections wrong | The [Routing](Routing.md) or [Connectivity](Connectivity.md) tool shows a wrong route |
+   | Routes or lane connections wrong | The [Routing](Routing.md) or [Connectivity](Connectivity.md) mode shows a wrong route |
    | Something else | Anything else on the map |
 
 2. **Features**: select the roads, points or lanes on the map, then **Add**. Lanes are sent as in the address
-   (`id=w108897351&lane=1,2`, as in [Lanes](Lanes.md)); a way with no lane picked is the whole way. Another lane of a
+   (`id=w108897351&lane=1,2`); a way with no lane picked is the whole way. Another lane of a
    road already added joins its lanes (lanes 1,3). While the pane is open, what you add is outlined in red on the map.
 3. **What is wrong?**, **What should it look like?** and **Photos and links**: say what you see, and how it is on the
    ground.
@@ -28,7 +35,7 @@ buttons, or `Alt+K`. Don't change correct tags to make the drawing look right
 Sent with it: a link to the map with the first feature selected, Lane Studio's version, the imagery shown and your
 browser.
 
-## Your GitHub username
+### Your GitHub username
 
 Add it in the Preferences pane (`P`) → **Reports** → **GitHub username**, or when the walkthrough asks. The reports you
 send then name you and GitHub tells you when they change:
@@ -46,7 +53,7 @@ If the report can't be sent (the server not answering), **Open it on GitHub your
 filled in, to send from your own account. On a copy of Lane Studio on another site, the button is **Open the report
 on GitHub**.
 
-## Reports already made
+### Reports already made
 
 | Where | What |
 | --- | --- |
@@ -56,7 +63,7 @@ on GitHub**.
 Check them before sending, so the same problem isn't reported twice. **All reports on GitHub** lists every one.
 **Show reports on the map** in the Preferences pane → **Reports** turns the pins off.
 
-## Ground truth
+### Ground truth
 
 For Lane Studio's tests: a junction whose lanes you have checked on the ground.
 
@@ -67,9 +74,9 @@ For Lane Studio's tests: a junction whose lanes you have checked on the ground.
    selected in the box above: press ⌘C or Ctrl+C.
 
 The line has the node's link, where it is and the changeset that last changed it. The tests hide those turn tags and
-score how well Lane Studio guesses them ([Yardstick](../develop/Yardstick.md)). Edits not yet uploaded can't be copied.
+score how well Lane Studio guesses them (the yardstick). Edits not yet uploaded can't be copied.
 
-## Walkthrough
+### Walkthrough
 
 The walkthrough's **Reporting** chapter shows the pane step by step (Help → Start the walkthrough), and ends asking
 for your GitHub username (**Skip** leaves it out). After the update that added it, Lane Studio offers it once.

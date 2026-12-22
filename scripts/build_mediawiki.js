@@ -563,8 +563,9 @@ export async function publish({ pages, pictures }, { address, password, summary,
   changed.sort(([a], [b]) => order(a) - order(b));
   for (const [title, text] of changed) await wiki.edit(title, text, summary);
   for (const title of gone) await wiki.remove(title, `Not in docs/ any more (${summary})`);
-  // pages written before one they link to still show the link in red: drawn again once everything is there
-  if (changed.some(([title]) => !there.has(title))) {
+  // pages written before one they link to still show the link in red, and pages with a template that changed are as they
+  // were: drawn again once everything is there
+  if (changed.some(([title]) => !there.has(title) || title.startsWith('Template:'))) {
     const titles = [...pages.keys()].filter(title => !/^(MediaWiki|Template|Category):/.test(title));
     for (let i = 0; i < titles.length; i += 50) await wiki.call({ action: 'purge', titles: titles.slice(i, i + 50).join('|') });
   }

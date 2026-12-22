@@ -2,22 +2,19 @@
 {| class="ls-feature"
 |-
 ! colspan="2" class="ls-feature-name" | {{{name}}}
-{{#if:{{{picture|}}}|{{!}}-
-{{!}} colspan="2" {{!}} {{Picture|{{{picture}}}|dark={{{dark|}}}|size=300px|alt={{{alt|{{{name}}} in Lane Studio}}}}}
-}}{{#if:{{{mode|}}}|{{!}}-
-! Mode
-{{!}} {{{mode}}}
-}}{{#if:{{{zoom|}}}|{{!}}-
-! Drawn from
-{{!}} zoom {{{zoom}}}
-}}{{#if:{{{keys|}}}|{{!}}-
-! Main keys
-{{!}} {{{keys}}}
-}}{{#if:{{{wiki|}}}|{{!}}-
-! OSM wiki
-{{!}} {{{wiki}}}
-}}
+|-
+{{#if:{{{mode|}}}|! Mode
+{{!}} {{{mode}}}}}
+|-
+{{#if:{{{zoom|}}}|! Drawn from
+{{!}} zoom {{{zoom}}}}}
+|-
+{{#if:{{{keys|}}}|! Main keys
+{{!}} {{{keys}}}}}
+|-
+{{#if:{{{wiki|}}}|! OSM wiki
+{{!}} {{{wiki}}}}}
 |}
 </includeonly><noinclude>
-The box at the top right of each feature's page in the guide: <code>name</code>, <code>picture</code> and <code>dark</code>, <code>mode</code>, <code>zoom</code>, <code>keys</code>, <code>wiki</code>. It is written from the lines between the <code>---</code> marks at the top of the page's file.
+The box at the top right of a feature's page in the guide: <code>name</code>, <code>mode</code>, <code>zoom</code>, <code>keys</code>, <code>wiki</code>. It is written from the lines between the <code>---</code> marks at the top of the page's file.
 [[Category:Templates]]</noinclude>

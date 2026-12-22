@@ -76,6 +76,24 @@ describe('Lane Studio version', () => {
         }
     });
 
+    it('is written so the app, the website and the wiki can read every line', () => {
+        const known = ['Website', 'Routing tool', 'Lanes and junctions', 'Junctions', 'Roads and signs', 'Railways', 'Water', 'Public transport',
+            'Relations', 'Map', 'Map key', 'Editing', 'Reporting', 'Performance', 'Behind the scenes'];
+        for (const section of changelog.split(/^# /m).slice(2)) {
+            const [version, , ...lines] = section.trim().split('\n');
+            // from the version these rules came with: older sections are never edited
+            if (parseVersion(version)!.sort < parseVersion('26.12.22r30')!.sort) break;
+            for (const line of lines.filter(l => l.trim())) {
+                const said = `${version}: ${line}`;
+                // a known group, a bullet, or a long one carried on, indented
+                expect(known.some(group => line === `#### ${group}`) || /^(\* \S| {2,}[^\s*-])/.test(line), said).toBe(true);
+                // `code`, **bold** and links with a full address; nothing else, as it would show as plain text
+                const plain = line.replace(/^\* /, '').replace(/`[^`]+`/g, '').replace(/\*\*[^*]+\*\*/g, '').replace(/\[[^\]]+\]\(https:\/\/[^)\s]+\)/g, '');
+                expect(plain, said).not.toMatch(/[`*|]|\]\(|!\[|<\w+/);
+            }
+        }
+    });
+
     it('leaves package.json with iD\'s version', () => {
         const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')) as { version: string };
         expect(pkg.version).not.toBe(laneStudioVersion);

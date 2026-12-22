@@ -6,8 +6,9 @@ import { parseArgs } from 'node:util';
 import { launchOptions, routeYardstick, staticServer, yardstickPlaces } from './speed_harness.js';
 
 // Takes the guide's pictures, so nobody has to and they never go stale: the editor on the yardstick's pinned junctions
-// (their data is in test/yardstick/data, so no network is needed), each picture in light and dark at twice its size,
-// written to docs/img/guide/ as name-light.webp and name-dark.webp. A picture that looks the same as before is left as it is.
+// (their data is in test/yardstick/data, so no network is needed), each picture at twice its size, written
+// to docs/img/guide/: name.webp for the map alone, which looks the same in both themes, or name-light.webp and
+// name-dark.webp (`themes`). A picture that looks the same as before is left as it is.
 //
 //   npm run wiki:pictures                          # all of them; needs a built checkout (npm run build)
 //   npm run wiki:pictures -- --only lanes,signs    # some of them
@@ -73,7 +74,28 @@ const tagged = (tags, field) => async page => {
 
 /** each picture: the yardstick junction (or place) it is of, the zoom, what is done first, and the part kept */
 const pictures = JSON.parse(fs.readFileSync('scripts/wiki_pictures.json', 'utf8'));
-const steps = { keys, pane, select, tagged };
+const click = where => async page => {
+  await page.locator(where).first().click();
+  await pause(page);
+};
+/** opens one of the menus at the right of the tool row */
+const menu = name => async page => {
+  await page.locator('.lanes-tool-row-shared .lanes-tool', { hasText: name }).first().click();
+  await pause(page);
+};
+const point = (x, y) => async page => {
+  await page.mouse.move(x, y, { steps: 4 });
+  await pause(page, 1200);
+};
+const press = (x, y, button = 'left') => async page => {
+  await page.mouse.click(x, y, { button });
+  await pause(page, 1200);
+};
+const type = text => async page => {
+  await page.keyboard.type(text, { delay: 40 });
+  await pause(page);
+};
+const steps = { keys, pane, select, tagged, click, menu, point, press, type };
 
 /** the map at rest: its data read and the canvas's triangles no longer changing */
 async function settled(page) {
@@ -128,7 +150,7 @@ async function asWebp(page, png, before) {
         share = count / (now.length / 4);
       }
     }
-    return [canvas.toDataURL('image/webp', 0.82).split(',')[1], share];
+    return [canvas.toDataURL('image/webp', 0.7).split(',')[1], share];
   }, { png: png.toString('base64'), before: before?.toString('base64') });
   return [Buffer.from(data, 'base64'), differing];
 }
@@ -159,9 +181,14 @@ async function shoot(browser, base, theme, names, places) {
       await settled(page);
       for (const [step, ...given] of picture.do ?? []) await steps[step](...given)(page);
       await pause(page, 700);
+      // the map alone, without what floats over it
+      await page.evaluate(shown => {
+        const levels = document.querySelector('.lanes-level-picker');
+        if (levels) levels.style.visibility = shown ? '' : 'hidden';
+      }, picture.clip === 'all');
       const clip = picture.clip === 'all' ? ALL : picture.clip ? { x: picture.clip[0], y: picture.clip[1], width: picture.clip[2], height: picture.clip[3] } : MAP;
       const png = await page.screenshot({ animations: 'disabled', clip });
-      const file = path.join(args.out, `${name}-${theme}.webp`);
+      const file = path.join(args.out, `${name}${picture.themes ? `-${theme}` : ''}.webp`);
       const before = fs.existsSync(file) ? fs.readFileSync(file) : null;
       const [webp, differing] = await asWebp(scratch, png, before);
       if (differing > 0.002) fs.writeFileSync(file, webp);
@@ -188,7 +215,10 @@ let failed;
 try {
   const base = `http://127.0.0.1:${server.address().port}`;
   const places = yardstickPlaces();
-  failed = (await Promise.all(args.themes.split(',').map(theme => shoot(browser, base, theme, names, places)))).flat();
+  // the yardstick keeps no routes: the Transit picture's own
+  const routes = JSON.parse(fs.readFileSync('scripts/wiki_pictures_routes.json', 'utf8'));
+  places.find(place => place.id === routes.at).elements.push(...routes.elements);
+  failed = (await Promise.all(args.themes.split(',').map(theme => shoot(browser, base, theme, names.filter(name => theme === 'light' || pictures[name].themes), places)))).flat();
 } finally {
   await browser.close();
   server.close();

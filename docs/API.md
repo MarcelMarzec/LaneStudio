@@ -48,7 +48,7 @@ In the hash: `#map=19/52.9740/-0.0276&background=EsriWorldImagery`, percent-enco
 | `id` | Selects a feature (`n123`, `w123`, `r123`, `note/1`) and centres on it | `id=n1207480649` |
 | `lane` | With `id` of one way: selects its lanes, numbered from 1 left to right looking along the way as drawn (as in **Lanes along the road**); kept up to date as lanes are picked, and left out for the whole way | `id=w108897351&lane=1,2` |
 | `background` | An imagery id from iD's list, or `custom:<tile url>` | `background=custom:https://tile.openstreetmap.org/{zoom}/{x}/{y}.png` |
-| `server` | The map to edit: `osm`, `ogf` (OpenGeofiction), `dev` (OSM's dev server) or the address of the server set up in Preferences. With `map` or `id` and no `server`, it is the build's own; with neither, the one used last ([Servers](guide/Servers.md)) | `server=ogf` |
+| `server` | The map to edit: `osm`, `ogf` (OpenGeofiction), `dev` (OSM's dev server) or the address of the server set up in Preferences. With `map` or `id` and no `server`, it is the build's own; with neither, the one used last | `server=ogf` |
 | `offset` | Imagery offset in metres, `east,north` | `offset=-10,5` |
 | `engine` | `lines` draws the rework's engine's copy of every way on the GPU canvas, under iD's drawing (compare with iD's wireframe, `W`); `lanes` draws its lane layer there, from zoom 16 | `engine=lanes` |
 | `engine_gpu` | With `engine`: `webgpu` or `webgl2` rather than the best the browser has | `engine_gpu=webgl2` |
@@ -74,7 +74,7 @@ Environment variables, or a git-ignored `.env`:
 | Variable | Sets |
 | --- | --- |
 | `ID_API_CONNECTION_URL`, `ID_API_CONNECTION_API_URL`, `ID_API_CONNECTION_CLIENT_ID` | A custom OSM server and its OAuth 2 application (the API URL defaults to the first). The deploy workflow sets them from `OSM_CLIENT_ID` |
-| `ID_API_CONNECTION` | `live` (default) or `dev`: the build's own server, first in the list of [servers](guide/Servers.md) |
+| `ID_API_CONNECTION` | `live` (default) or `dev`: the build's own server, first in the list of servers |
 | `ID_OGF_CLIENT_ID`, `ID_DEV_CLIENT_ID` | The client IDs of Lane Studio's OAuth 2 applications on OpenGeofiction and OSM's dev server. Without one, people can give their own in Preferences to save there. The deploy workflow sets them from `OGF_CLIENT_ID` and `OSM_DEV_CLIENT_ID` |
 | `ID_PRESETS_CDN_URL` | Where to fetch presets (a schema-builder build) |
 | `ENV__ID_OCI_CDN_URL`, `ENV__ID_NSI_CDN_URL`, `ENV__ID_WMF_SITEMATRIX_CDN_URL` | Hosted osm-community-index, name-suggestion-index, wmf-sitematrix |

@@ -1,6 +1,6 @@
 # Tags: Government
 
-The wiki's keys and tags in its group "government", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "government", and whether Lane Studio draws them.
 4 keys and tags: 0 rendered, 0 could be, 4 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |

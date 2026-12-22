@@ -1,6 +1,6 @@
 # Tags: Annotations
 
-The wiki's keys and tags in its group "annotations", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "annotations", and whether Lane Studio draws them.
 298 keys and tags: 10 rendered, 0 could be, 288 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
@@ -20,7 +20,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`check_date=*`](https://wiki.openstreetmap.org/wiki/Key:check_date) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`check_date:*=*`](https://wiki.openstreetmap.org/wiki/Key:check_date:*) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`check_date:poi=*`](https://wiki.openstreetmap.org/wiki/Key:check_date:poi) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`colour=*`](https://wiki.openstreetmap.org/wiki/Key:colour) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`colour=*`](https://wiki.openstreetmap.org/wiki/Key:colour) | de facto | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | [`comment=*`](https://wiki.openstreetmap.org/wiki/Key:comment) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`construction_date=*`](https://wiki.openstreetmap.org/wiki/Key:construction_date) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`contact:*=*`](https://wiki.openstreetmap.org/wiki/Key:contact:*) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -66,7 +66,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`flag:type=organisation`](https://wiki.openstreetmap.org/wiki/Tag:flag:type=organisation) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`flag:type=regional`](https://wiki.openstreetmap.org/wiki/Tag:flag:type=regional) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`flag:type=religious`](https://wiki.openstreetmap.org/wiki/Tag:flag:type=religious) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`flag:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:flag:wikidata) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`flag:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:flag:wikidata) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`genus:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:genus:wikidata) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heritage:operator=BLfD`](https://wiki.openstreetmap.org/wiki/Tag:heritage:operator=BLfD) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heritage:operator=jccm`](https://wiki.openstreetmap.org/wiki/Tag:heritage:operator=jccm) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -76,7 +76,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`image=*`](https://wiki.openstreetmap.org/wiki/Key:image) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`image:streetsign=*`](https://wiki.openstreetmap.org/wiki/Key:image:streetsign) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`import=*`](https://wiki.openstreetmap.org/wiki/Key:import) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`inscription=*`](https://wiki.openstreetmap.org/wiki/Key:inscription) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`inscription=*`](https://wiki.openstreetmap.org/wiki/Key:inscription) | de facto | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | [`inscription:language=*`](https://wiki.openstreetmap.org/wiki/Key:inscription:language) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`inscription:language=bg`](https://wiki.openstreetmap.org/wiki/Tag:inscription:language=bg) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`inscription:language=bo`](https://wiki.openstreetmap.org/wiki/Tag:inscription:language=bo) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -127,7 +127,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`localwiki=*`](https://wiki.openstreetmap.org/wiki/Key:localwiki) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`manufacturer:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:manufacturer:wikidata) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`manufacturer:wikipedia=*`](https://wiki.openstreetmap.org/wiki/Key:manufacturer:wikipedia) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`maxspeed:type=*`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:type) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`maxspeed:type=*`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:type) | in use | ✅ Rendered | [Road fields](../guide/Road-Fields.md) |
 | [`maybe:*=*`](https://wiki.openstreetmap.org/wiki/Key:maybe:*) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`mobile=*`](https://wiki.openstreetmap.org/wiki/Key:mobile) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`model:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:model:wikidata) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -146,13 +146,13 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`note:collection_times=*`](https://wiki.openstreetmap.org/wiki/Key:note:collection_times) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`note:deplacer4mE=*`](https://wiki.openstreetmap.org/wiki/Key:note:deplacer4mE) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`note:project_page=*`](https://wiki.openstreetmap.org/wiki/Key:note:project_page) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`oneway:type=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:type) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`oneway:type=*`](https://wiki.openstreetmap.org/wiki/Key:oneway:type) | in use | ✅ Rendered | [Road fields](../guide/Road-Fields.md) |
 | [`operator:email=*`](https://wiki.openstreetmap.org/wiki/Key:operator:email) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator:facebook=*`](https://wiki.openstreetmap.org/wiki/Key:operator:facebook) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator:guid=*`](https://wiki.openstreetmap.org/wiki/Key:operator:guid) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator:instagram=*`](https://wiki.openstreetmap.org/wiki/Key:operator:instagram) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator:website=*`](https://wiki.openstreetmap.org/wiki/Key:operator:website) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`operator:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:operator:wikidata) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`operator:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:operator:wikidata) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`operator:wikipedia=*`](https://wiki.openstreetmap.org/wiki/Key:operator:wikipedia) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`period=*`](https://wiki.openstreetmap.org/wiki/Key:period) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`phone=*`](https://wiki.openstreetmap.org/wiki/Key:phone) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -250,13 +250,13 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`source:imagery=*`](https://wiki.openstreetmap.org/wiki/Key:source:imagery) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:source:lanes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:loc=*`](https://wiki.openstreetmap.org/wiki/Key:source:loc) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`source:maxspeed=*`](https://wiki.openstreetmap.org/wiki/Key:source:maxspeed) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`source:maxspeed=*`](https://wiki.openstreetmap.org/wiki/Key:source:maxspeed) | in use | ✅ Rendered | [Road fields](../guide/Road-Fields.md) |
 | [`source:maxspeed=BE-BRU:urban`](https://wiki.openstreetmap.org/wiki/Tag:source:maxspeed=BE-BRU:urban) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:maxspeed=BE-VLG:rural`](https://wiki.openstreetmap.org/wiki/Tag:source:maxspeed=BE-VLG:rural) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:maxspeed=BE-VLG:urban`](https://wiki.openstreetmap.org/wiki/Tag:source:maxspeed=BE-VLG:urban) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:maxspeed=BE-WAL:rural`](https://wiki.openstreetmap.org/wiki/Tag:source:maxspeed=BE-WAL:rural) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:maxspeed=BE-WAL:urban`](https://wiki.openstreetmap.org/wiki/Tag:source:maxspeed=BE-WAL:urban) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`source:maxspeed=implicit`](https://wiki.openstreetmap.org/wiki/Tag:source:maxspeed=implicit) | in use | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
+| [`source:maxspeed=implicit`](https://wiki.openstreetmap.org/wiki/Tag:source:maxspeed=implicit) | in use | ✅ Rendered | [Road fields](../guide/Road-Fields.md) |
 | [`source:maxspeed=RU:urban`](https://wiki.openstreetmap.org/wiki/Tag:source:maxspeed=RU:urban) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:name=*`](https://wiki.openstreetmap.org/wiki/Key:source:name) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:name=GNS`](https://wiki.openstreetmap.org/wiki/Tag:source:name=GNS) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -298,7 +298,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`website:regulation=*`](https://wiki.openstreetmap.org/wiki/Key:website:regulation) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`website:reservation=*`](https://wiki.openstreetmap.org/wiki/Key:website:reservation) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`website:stock=*`](https://wiki.openstreetmap.org/wiki/Key:website:stock) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:wikidata) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:wikidata) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`wikimedia_commons=*`](https://wiki.openstreetmap.org/wiki/Key:wikimedia_commons) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`wikimedia_commons:path=*`](https://wiki.openstreetmap.org/wiki/Key:wikimedia_commons:path) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`wikipedia=*`](https://wiki.openstreetmap.org/wiki/Key:wikipedia) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

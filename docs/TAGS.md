@@ -1,6 +1,6 @@
 # Tag coverage
 
-Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10062 in all, 3741 rendered, 0 could be, 6321 cannot be. One page per wiki group.
+Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10063 in all, 3741 rendered, 0 could be, 6322 cannot be. One page per wiki group.
 
 | Lane Studio | Means |
 | --- | --- |
@@ -13,7 +13,7 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Accessibility](tags/Tags-Accessibility.md) | 42 | 12 | 0 | 30 |
 | [Addresses](tags/Tags-Addresses.md) | 218 | 4 | 0 | 214 |
 | [Advertising](tags/Tags-Advertising.md) | 16 | 16 | 0 | 0 |
-| [Aerialways](tags/Tags-Aerialways.md) | 25 | 15 | 0 | 10 |
+| [Aerialways](tags/Tags-Aerialways.md) | 26 | 15 | 0 | 11 |
 | [Aeroways](tags/Tags-Aeroways.md) | 93 | 32 | 0 | 61 |
 | [Agriculture](tags/Tags-Agriculture.md) | 33 | 0 | 0 | 33 |
 | [Amenities](tags/Tags-Amenities.md) | 245 | 198 | 0 | 47 |
@@ -54,12 +54,12 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Lifecycle](tags/Tags-Lifecycle.md) | 57 | 14 | 0 | 43 |
 | [Man made](tags/Tags-Man-Made.md) | 358 | 215 | 0 | 143 |
 | [Marine](tags/Tags-Marine.md) | 14 | 1 | 0 | 13 |
-| [Marine navigation](tags/Tags-Marine-Navigation.md) | 410 | 73 | 0 | 337 |
+| [Marine navigation](tags/Tags-Marine-Navigation-M.md) (M, [S 1](tags/Tags-Marine-Navigation-S-1.md), [S 2](tags/Tags-Marine-Navigation-S-2.md), [V](tags/Tags-Marine-Navigation-V.md)) | 410 | 73 | 0 | 337 |
 | [Maritime](tags/Tags-Maritime.md) | 52 | 1 | 0 | 51 |
 | [Mechanics](tags/Tags-Mechanics.md) | 8 | 0 | 0 | 8 |
 | [Military](tags/Tags-Military.md) | 45 | 14 | 0 | 31 |
 | [Motorcycles](tags/Tags-Motorcycles.md) | 1 | 1 | 0 | 0 |
-| [Names](tags/Tags-Names.md) | 519 | 2 | 0 | 517 |
+| [Names](tags/Tags-Names-0-R.md) (0–R, [S–W](tags/Tags-Names-S-W.md)) | 519 | 2 | 0 | 517 |
 | [NaPTAN](tags/Tags-NaPTAN.md) | 24 | 0 | 0 | 24 |
 | [Natural](tags/Tags-Natural.md) | 203 | 90 | 0 | 113 |
 | [Offices](tags/Tags-Offices.md) | 140 | 86 | 0 | 54 |
@@ -69,10 +69,10 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Police](tags/Tags-Police.md) | 15 | 1 | 0 | 14 |
 | [Power](tags/Tags-Power.md) | 224 | 53 | 0 | 171 |
 | [Products](tags/Tags-Products.md) | 8 | 0 | 0 | 8 |
-| [Properties](tags/Tags-Properties.md) | 1187 | 180 | 0 | 1007 |
+| [Properties](tags/Tags-Properties-0-M.md) (0–M, [N–R](tags/Tags-Properties-N-R.md), [S–Y](tags/Tags-Properties-S-Y.md)) | 1187 | 180 | 0 | 1007 |
 | [Public transport](tags/Tags-Public-Transport.md) | 75 | 34 | 0 | 41 |
 | [Railways](tags/Tags-Railways.md) | 271 | 261 | 0 | 10 |
-| [References](tags/Tags-References.md) | 490 | 1 | 0 | 489 |
+| [References](tags/Tags-References-0-R.md) (0–R, [S–V](tags/Tags-References-S-V.md)) | 490 | 1 | 0 | 489 |
 | [Religion](tags/Tags-Religion.md) | 58 | 15 | 0 | 43 |
 | [Restrictions](tags/Tags-Restrictions.md) | 428 | 173 | 0 | 255 |
 | [Riding](tags/Tags-Riding.md) | 1 | 1 | 0 | 0 |
