@@ -100,7 +100,7 @@ en:
         - **Access** (`⇧A`): roads coloured by who may use them.
         - **Connect** (`⇧C`): which lane leads into which, and turn restrictions. Blue is worked out, orange tagged, dashed needs a lane change.
         - **Route** (`⇧R`): every route from the lane under the pointer, for the vehicle you pick.
-        - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view.
+        - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view. A relation's **Members** can be dragged, sorted, checked for gaps and added on the map.
 
         **Click to apply**: in Lanes, Roadside, Speed, Limits and Access, pick a value, then click one road or lane after another. Each click is one undo step. More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Modes).
     lanes:
@@ -1834,6 +1834,7 @@ en:
     section_roundabout: Sectioned a roundabout.
     same_as_previous: Copied the lanes of the previous ring section.
     join_sections: Joined a roundabout's sections.
+    sort_members: Sorted a relation's members.
     reset_junction: Reset a junction's lane connections to the tags.
     no_u_turns: Banned U-turns at a junction.
     remove_all_junction: Removed every lane connection and turn restriction at a junction.
@@ -1925,6 +1926,7 @@ en:
     last_member: Already its last member
     route_remove: Remove from it
     route_gaps: Check gaps
+    add_to_relation: Add to the open relation
     gaps: "The route is in {n} pieces: the map is at the first gap."
     no_gaps: "No gaps (ways in it: {n})."
     gaps_missing: "Members not loaded: {n}."
@@ -2210,6 +2212,10 @@ en:
       guidance: Guidance
       show_lines: Show lines
       new_relation: New relation
+      add_selected: Add selected
+      add_on_map: Add on map
+      members: Members
+      check_gaps: Check gaps
       shared_draw: Draw
       shared_shape: Shape
       shared_split: Split
@@ -2324,6 +2330,10 @@ en:
       guidance: List the turns and the lanes to use
       show_lines: Hide buildings, nature and land use, to see the streets the lines run on
       new_relation: Make a relation of the selected features
+      add_selected: Put the selected features in the open relation, each in its place in the order
+      add_on_map: Click features to put them in the open relation, or members to take them out
+      members: Open the relation last worked on at its members, with their roles and order
+      check_gaps: Say whether the open route is in one piece, and go to its first gap
       shared_draw: Add a feature
       shared_shape: Change the selection's shape
       shared_split: Split, join and detach what is selected
@@ -2359,6 +2369,9 @@ en:
     needs_engine_map: Needs the new engine's map
     select_feature: Select a feature first
     select_features: Select features first
+    open_relation_first: Open a relation first
+    already_members: "Already in {relation}"
+    not_a_route: Only routes have gaps to check
     select_road: Select a road first
     todo: To-do list
     todo_empty: The to-do list is empty
@@ -3173,3 +3186,103 @@ en:
     turn: "The arrows painted on the lane (turn:lanes): left, through, right, slight and sharp turns, U-turn and merges, several per lane separated by semicolons."
     variable_speed: "Signs can lower the speed limit (maxspeed:variable=*); the limit tagged is the highest it can be. The reasons, if known, are listed in the value."
     width: "The lane's width in metres (width:lanes); drawn with the usual UK widths until tagged."
+  members:
+    tools:
+      add: Add on map
+      done: Done
+      sort: Sort
+      next_gap: "Next gap ({n})"
+      load: "Load members ({n})"
+      apply: Apply order
+      cancel: Cancel
+    tips:
+      add: Click features on the map to add them, each in its place; click a member to take it out (Shift adds it again)
+      done: Stop adding (Esc)
+      sort: Put the ways end to end and the stops in the order the route passes them; the new order is shown first
+      next_gap: Go to the next place where a way doesn't join the one before it
+      load: Load the members that aren't on the map yet
+      apply: Keep the order shown, as one step to undo
+      cancel: Go back to the order there was
+    in_order: Already in order
+    sort_needs_all: Load every member first
+    loading: Loading…
+    preview: "New order: {n} of the members move."
+    preview_gaps: "Gaps: {before} before, {after} after."
+    adding: Click features on the map to add them, or members to take them out. Esc when done.
+    missing: "Members not loaded: {n}. Gaps and Sort need them all."
+    gaps: "Gaps between its {ways} ways: {n}."
+    breaks: "Breaks in the order: {n}. Its {ways} ways all meet, so Sort may mend them."
+    no_gaps: "No gaps between its {ways} ways."
+    gap: "Gap of {distance}"
+    not_joined: Doesn't follow the way before
+    midway: Meets the way before part way along; split it there
+    metres: "{n} m"
+    km: "{n} km"
+    more: "Show {n} more of {of}"
+    drag: Drag to move, or Alt with the up and down arrows
+    no_role: no role
+    roles:
+      none: Part of it, with no role of its own
+      outer: Outside edge
+      inner: Edge of a hole
+      admin_centre: Capital or seat of the area
+      label: Where its name goes
+      subarea: An area inside it
+      forward: Followed only the way it is drawn
+      backward: Followed only against the way it is drawn
+      north: Carries the northbound direction
+      south: Carries the southbound direction
+      east: Carries the eastbound direction
+      west: Carries the westbound direction
+      stop: Where the vehicle stops
+      stop_entry_only: Stop to get on only
+      stop_exit_only: Stop to get off only
+      platform: Where people wait
+      platform_entry_only: Platform to get on only
+      platform_exit_only: Platform to get off only
+      hail_and_ride: Stops anywhere along it when hailed
+      reverse: Driven in reverse
+      link: Joins the route to the network
+      main: The main route
+      alternative: Another way that joins the main route again
+      excursion: A side trip that comes back to the same place
+      approach: The way to the route from transport or parking
+      connection: Leads to another route
+      shortcut: A shorter way
+      variant: Another way
+      guidepost: Signpost on the route
+      milestone: Milestone on the route
+      information: Map or board on the route
+      station: Exercise station
+      start: Where it starts
+      start_stop: Where it starts and ends
+      line: A line of the network
+      substation: A substation of the network
+      from: Where the movement comes from
+      via: Where it goes through
+      to: Where it leads
+      intersection: Where the turn is made
+      sign: Where the sign is
+      device: The camera or other device
+      section: The stretch measured
+      force: The light or barrier that enforces it
+      mirror: The mirror
+      visible: A road seen in the mirror
+      entrance: Way in or out
+      perimeter: Edge of the site
+      main_stream: The main course
+      side_stream: A side channel
+      spring: Where it rises
+      mouth: Where it ends
+      outline: Outside edge
+      part: Part of the building
+      ridge: Roof ridge
+      edge: Edge
+      street: The street
+      house: An address on the street
+      address: An address on the street
+      associated: Belongs to the street
+      across: Goes over it
+      under: Goes under it
+      on_bridge: Is on it
+      through: Goes through it

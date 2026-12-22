@@ -30,6 +30,14 @@ export function uiEntityEditorAddSection(factory, options) {
     (options && options.afterFields ? _extraSectionFactoriesAfterFields : _extraSectionFactories).push(factory);
 }
 
+// The section that lists a relation's members: iD's, unless an app built on iD has its own
+let _memberSection = uiSectionRawMemberEditor;
+
+/** Replaces the section that lists a relation's members; call before the editor first renders */
+export function uiEntityEditorSetMemberSection(factory) {
+    _memberSection = factory;
+}
+
 
 export function uiEntityEditor(context) {
     var dispatch = d3_dispatch('choose');
@@ -111,7 +119,7 @@ export function uiEntityEditor(context) {
                 uiSectionPresetFields(context).on('change', changeTags).on('revert', revertTags),
                 ..._extraSectionFactoriesAfterFields.map(factory => factory(context)),
                 uiSectionRawTagEditor('raw-tag-editor', context).on('change', changeTags),
-                uiSectionRawMemberEditor(context),
+                _memberSection(context),
                 uiSectionRawMembershipEditor(context)
             ];
         }

@@ -4,7 +4,7 @@ import { fileFetcher } from '../../core/file_fetcher';
 import { coreValidatorAddRule } from '../../core/validator';
 import { rendererBackgroundSource } from '../../renderer/background_source';
 import { prefs } from '../../core/preferences';
-import { uiEntityEditorAddSection } from '../../ui/entity_editor';
+import { uiEntityEditorAddSection, uiEntityEditorSetMemberSection } from '../../ui/entity_editor';
 import { uiSectionPresetFieldsSetFilter } from '../../ui/sections/preset_fields';
 import { uiFeatureListSetIdle } from '../../ui/feature_list';
 import { uiInitAddFooterItem, uiInitAddPane, uiInitHidePane, uiInitSetEditMenu, uiInitSetSidebarHeader } from '../../ui/init';
@@ -53,6 +53,7 @@ import { uiSectionLookAhead, uiSectionRoundabout } from '../ui/section_road';
 import { laneStudioTimeFields } from '../ui/hours_field';
 import { laneStudioRoadFields } from '../ui/road_fields';
 import { laneStudioSignFields } from '../ui/sign_builder';
+import { uiSectionMembers } from '../ui/section_members';
 import { uiSectionSign } from '../ui/section_sign';
 import { uiSectionStreetFeature } from '../ui/section_street_feature';
 import { laneStudioSplash } from '../ui/splash';
@@ -60,9 +61,11 @@ import { uiPaneLaneStudio } from '../ui/pane_settings';
 import { uiPaneLaneLayers } from '../ui/pane_layers';
 import { uiPaneReport } from '../ui/pane_report';
 import { setReportEndpoint } from './lane_reports';
+import { svgRelationMembers } from '../svg/members';
 import { svgLaneReports } from '../svg/reports';
 import { laneStudioReportIntro } from '../ui/report_intro';
 import { laneStudioModes } from '../studio';
+import { trackOpenRelation } from '../studio/open_relation';
 import { uiChipAreaFill, uiChipGuesses, uiChipRegion, uiChipTodo } from '../studio/chips';
 import { uiLaneEditMenu } from '../studio/edit_menu';
 import { uiToolPalette } from '../studio/palette';
@@ -145,6 +148,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiEntityEditorAddSection(uiSectionLookAhead, { afterFields: true });
     uiEntityEditorAddSection(uiSectionJunction, { afterFields: true });
     uiEntityEditorAddSection(uiSectionLaneControl, { afterFields: true });
+    // a relation's members, with their order, gaps and roles, in place of iD's list of them
+    uiEntityEditorSetMemberSection(uiSectionMembers);
     uiSectionPresetFieldsSetFilter(laneStudioFieldFilter);
     laneStudioRoadFields();
     laneStudioTimeFields();
@@ -219,6 +224,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     const unknownLink = (name: string) => (context.ui() as any).flash.duration(8000).label(t.append('_lanes.server.unknown', { server: name }))();
     context.init();
     laneStudioModes(context);
+    trackOpenRelation(context);
     checkCarParksWithSpaces(context);
     // (read before the welcome screen marks Lane Studio as used)
     const usedBefore = !!prefs('lanes-sawWelcome');
@@ -302,7 +308,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // the lanes layer, drawn under iD's own data
     context.layers().add([{ id: 'lanes', layer: svgLanes(context.projection, context) }]);
-    // the reports already made, as markers, and the features of the report being written, outlined in red
+    // the numbers of the open relation's members, then the reports already made, as markers, and the features of the report being written, outlined in red
+    context.layers().add([{ id: 'lanes-members', layer: svgRelationMembers(context.projection, context) }]);
     context.layers().add([{ id: 'lanes-reports', layer: svgLaneReports(context.projection, context) }]);
 
     // Delete removes selected lanes, [ and ] step between lanes

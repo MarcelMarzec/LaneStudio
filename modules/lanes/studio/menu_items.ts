@@ -52,6 +52,7 @@ import { traceRoadArea } from './mode_draw';
 import { rowLimits } from './mode_speed';
 import { openPane, openSection } from './panes';
 import { pressOnMap } from './press_on_map';
+import { addSelected, addTarget, relationName } from './relation_tools';
 import { applyRule } from './rule_panel';
 import { shape, type ToolID } from './shape_tools';
 import { copyTags, operationProblem, pasteTags, plainWords, runOperation, tagsCopied, type IDOperation } from './shared';
@@ -188,6 +189,7 @@ export function menuFor(context: iD.Context, click: MenuClick): MenuTarget | nul
         }
         groups.push(routeItems(context, entity));
     }
+    groups.push(openRelationItems(context, ids));
 
     // the rest: iD's own operations, then what is the same everywhere (deleting comes last)
     const remove = take('delete');
@@ -464,6 +466,16 @@ function several(context: iD.Context, ids: EntityId[], tool: (id: ToolID, more?:
             items: () => (['gaps', 'middles'] as Spread[]).map(by => ({ id: `distribute-${by}`, label: t(`_lanes.shape.align.spreads.${by}`), run: arrange('none', by) }))
         }
     ];
+}
+
+/** Adding what was clicked to the relation that is open, unless it is in it already */
+function openRelationItems(context: iD.Context, ids: EntityId[]): () => Command[] {
+    const target = ids.length ? addTarget(context) : null;
+    if (!target?.ids.length) return () => [];
+    return () => [{
+        id: 'add-to-relation', label: say('add_to_relation'), detail: relationName(target.relation),
+        lit: on => utilHighlightEntities([target.relation.id], on, context), run: () => addSelected(context)
+    }];
 }
 
 /** For a member of a route: the route, its place in it, and whether the route is in one piece */

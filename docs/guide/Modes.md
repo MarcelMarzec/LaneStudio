@@ -17,7 +17,7 @@ window is too narrow, the rest wait under **More**.
 | Connect | `⇧C` | [Which lane leads into which](Connectivity.md) | Lane connections, Turn restrictions, Via ways, Remove U-turns, Remove all, Reset |
 | Route | `⇧R` | [Testing routes](Routing.md) | From a lane, Start, Via, End, Vehicle, Avoid, Guidance |
 | Transit | `⇧T` | Public transport lines and stops in view: point at one to light it up, click to open it | Show lines, New relation |
-| Relations | `⇧O` | Every relation in view, grouped by type | New relation |
+| Relations | `⇧O` | Every relation in view, grouped by type ([Relations](Relations.md)) | New relation, Add selected, Add on map, Members, Check gaps |
 
 - **The mode's key again**, or `Esc`, goes back to Select. `Esc` lets go of a picked tool or value first.
 - **`1` to `9`** pick the row's tools, left to right; a tool's key is on its button. In Select, `1`, `2` and `3` add a

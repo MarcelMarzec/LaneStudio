@@ -30,6 +30,7 @@ features) works as in iD.
 | [Times and conditions](guide/Times-And-Conditions.md) | Opening hours as a week to drag, and values at times or in conditions |
 | [Railways](guide/Railways.md) | Track, level crossings, platforms, signals |
 | [Water](guide/Water.md) | Rivers, streams, drains and ditches at their width, water areas, weirs, dams, lock gates |
+| [Relations](guide/Relations.md) | Members, their roles and order, gaps, Sort, adding members on the map |
 | [Routing](guide/Routing.md) | Where traffic in a lane can go, for each vehicle |
 | [Connectivity](guide/Connectivity.md) | How lanes connect through junctions, and `type=connectivity` relations |
 | [Modes](guide/Modes.md) | The top bar's thirteen modes, their keys and tools |

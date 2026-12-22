@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r20
+##### 2026-Dec-22
+
+#### Editing
+* A relation's Members are a table of number, role and name, with the same numbers on the map. The roles the wiki gives that type of relation are offered first, each with what it is for
+* A route's gaps are marked in its Members, with how far apart the two ways are; Next gap goes to each
+* Sort puts a route's ways end to end and its stops in the order it passes them, and the rings of an area and a river's ways in order. The new order is shown before it is applied, and a relation already in order isn't touched
+* Add on map (Relations mode, and a relation's Members) adds the features you click, each in its place in the order; Add selected and the right-click menu's Add to the open relation do the same for what is selected
+
 # 26.12.22r19
 ##### 2026-Dec-22
 

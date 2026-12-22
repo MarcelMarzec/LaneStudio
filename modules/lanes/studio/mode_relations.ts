@@ -2,9 +2,14 @@ import { actionAddEntity } from '../../actions/add_entity';
 import { t } from '../../core/localizer';
 import { modeSelect } from '../../modes/select';
 import { osmRelation } from '../../osm/relation';
+import { addingWith, addMembersOnMap } from './members_mode';
+import { checkGaps } from './menu_items';
+import { openRelation } from './open_relation';
 import { modePanel } from './panel';
+import { openSection } from './panes';
+import { addProblem, addSelected } from './relation_tools';
 import { relationList, relationsInView } from './relations_panel';
-import type { StudioMode } from './studio';
+import type { StudioMode, StudioTool } from './studio';
 import { studioTool } from './tools';
 
 /** A relation of the features given, in the order given, with no type yet: its preset or type is picked in the sidebar */
@@ -13,6 +18,26 @@ export function newRelation(context: iD.Context, ids: string[]) {
     const relation = new osmRelation({ members } as any);
     context.perform(actionAddEntity(relation), t('operations.add.annotation.relation'));
     context.enter((modeSelect(context, [relation.id]) as any).newFeature(true));
+}
+
+/** What Relations and Transit share: adding to the relation that is open, opening it, and going to its gaps */
+export function memberTools(context: iD.Context): StudioTool[] {
+    const open = () => openRelation(context);
+    const needsOpen = () => (open() ? null : t('_lanes.studio.open_relation_first'));
+    const adding = () => addingWith(context) === 'add';
+    return [
+        studioTool('add_selected', { disabled: () => addProblem(context), run: () => addSelected(context) }),
+        studioTool('add_on_map', { active: adding, disabled: needsOpen, run: () => addMembersOnMap(context, adding() ? null : open()!.id) }),
+        studioTool('members', {
+            disabled: needsOpen, run: () => {
+                context.enter(modeSelect(context, [open()!.id]));
+                openSection(context, 'raw-member-editor');
+            }
+        }),
+        studioTool('check_gaps', {
+            disabled: () => needsOpen() ?? (open()!.tags.type === 'route' ? null : t('_lanes.studio.not_a_route')), run: () => checkGaps(context, open()!.id)
+        })
+    ];
 }
 
 /** Relations (⇧O): the relations in view listed to open, and a new one made of the features selected */
@@ -28,7 +53,8 @@ export function relationsMode(context: iD.Context): StudioMode {
             studioTool('new_relation', {
                 disabled: () => (context.selectedIDs().length ? null : t('_lanes.studio.select_features')),
                 run: () => newRelation(context, context.selectedIDs())
-            })
+            }),
+            ...memberTools(context)
         ]
     };
 }

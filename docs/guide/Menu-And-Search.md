@@ -15,6 +15,7 @@ can't be used is greyed and says why.
 | A car park, aisle or space | Fill with spaces, Row of spaces along here, Count into capacity |
 | Several features | Duplicate in a row, Align, Distribute |
 | A route's member | Select the route, Move up or down in it, Remove from it, Check gaps |
+| Anything, with a relation open | Add to the open relation ([Relations](Relations.md)) |
 | Empty map | Add point, line or area here, Building here, Paste, Measure from here, Copy coordinates, Open here on OpenStreetMap |
 
 iD's other operations follow, on iD's keys, then Copy tags, Paste tags, Add to to-do and Delete.

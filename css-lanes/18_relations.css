@@ -1,0 +1,175 @@
+/*
+ * Relations (rework phase 9): the member editor in the sidebar, in place of iD's Members, and the members' numbers on
+ * the map. Colours are iD's variables, as set in 05_theme.css.
+ */
+.ideditor.lane-studio .lanes-members-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.ideditor.lane-studio .lanes-members-tools button {
+    height: 28px;
+    padding: 0 10px;
+}
+.ideditor.lane-studio .lanes-members-tools button.active,
+.ideditor.lane-studio .lanes-members-tools button.lanes-members-apply:not(.disabled) {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .lanes-members-note {
+    margin-bottom: 6px;
+    color: var(--passive-text-color);
+    font-size: 12px;
+    line-height: 1.35;
+}
+.ideditor.lane-studio .lanes-members-note.preview {
+    color: var(--text-color);
+    font-weight: 600;
+}
+.ideditor.lane-studio .lanes-members .member-list {
+    padding-top: 0;
+}
+.ideditor.lane-studio .lanes-members .member-list li.member-row {
+    padding-bottom: 3px;
+}
+.ideditor.lane-studio .lanes-members .member-line {
+    display: flex;
+    align-items: stretch;
+    height: 30px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius-small);
+    background: var(--bg-color);
+}
+.ideditor.lane-studio .lanes-members .member-row.dragging {
+    z-index: 2;
+    opacity: 0.85;
+}
+.ideditor.lane-studio .lanes-members .member-moved .member-line {
+    border-color: var(--ls-accent);
+    background: var(--ls-accent-soft);
+}
+.ideditor.lane-studio .lanes-members .member-line button {
+    height: 100%;
+    border-radius: 0;
+    background: none;
+}
+.ideditor.lane-studio .lanes-members .member-line button:hover {
+    background: var(--active-bg-color);
+}
+.ideditor.lane-studio .lanes-members .member-number {
+    flex: 0 0 34px;
+    color: var(--passive-text-color);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    cursor: grab;
+}
+.ideditor.lane-studio .lanes-members .member-number:active {
+    cursor: grabbing;
+}
+.ideditor.lane-studio .lanes-members .preview .member-number {
+    cursor: default;
+}
+.ideditor.lane-studio .lanes-members input.member-role {
+    flex: 0 0 96px;
+    width: 96px;
+    height: 100%;
+    padding: 0 18px 0 6px;
+    border: 0;
+    border-inline: 1px solid var(--border-color);
+    border-radius: 0;
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-members .member-line .combobox-caret {
+    flex: 0 0 18px;
+    align-self: center;
+    width: 18px;
+    margin-inline-start: -18px;
+}
+.ideditor.lane-studio .lanes-members .member-label {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 8px;
+    overflow: hidden;
+    font-weight: normal;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ideditor.lane-studio .lanes-members .member-entity-type {
+    color: var(--passive-text-color);
+    font-size: 11px;
+}
+.ideditor.lane-studio .lanes-members .member-entity-name {
+    padding-inline: 0 6px;
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-members .member-entity-name:empty {
+    display: none;
+}
+.ideditor.lane-studio .lanes-members .member-incomplete .member-label {
+    font-style: italic;
+}
+.ideditor.lane-studio .lanes-members .member-action,
+.ideditor.lane-studio .lanes-members .member-delete {
+    flex: 0 0 28px;
+}
+.ideditor.lane-studio .lanes-members .member-gap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    height: 24px;
+    padding: 0 8px;
+    background: none;
+    color: var(--link-color);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: start;
+}
+.ideditor.lane-studio .lanes-members .member-gap.hide {
+    display: none;
+}
+.ideditor.lane-studio .lanes-members .member-gap:hover {
+    text-decoration: underline;
+}
+.ideditor.lane-studio .lanes-members-more {
+    width: 100%;
+    height: 28px;
+    margin-top: 6px;
+}
+/* (iD makes the list as wide as the input, which is narrow here) */
+.ideditor.lane-studio .combobox-member-role {
+    width: 300px !important;
+}
+.ideditor.lane-studio .combobox .member-role-title {
+    margin-inline-start: 8px;
+    color: var(--passive-text-color);
+    font-size: 11px;
+}
+
+/* ---------- numbers on the map ---------- */
+.ideditor.lane-studio .data-layer.lanes-members {
+    pointer-events: none;
+}
+.ideditor.lane-studio .lanes-member-number rect {
+    fill: var(--ls-accent);
+    stroke: var(--ls-accent-ink);
+    stroke-width: 1px;
+}
+.ideditor.lane-studio .lanes-member-number.stop rect {
+    fill: var(--bg-color);
+}
+.ideditor.lane-studio .lanes-member-number text {
+    fill: var(--ls-accent-ink);
+    font-size: 11px;
+    font-weight: 700;
+    text-anchor: middle;
+}
+.ideditor.lane-studio .lanes-member-number.stop text {
+    fill: var(--text-color);
+}
+.ideditor.lane-studio.lanes-adding-members .surface {
+    cursor: copy;
+}

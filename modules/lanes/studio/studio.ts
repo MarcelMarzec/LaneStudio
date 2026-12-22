@@ -108,8 +108,8 @@ export function laneStudio(context: iD.Context): Studio {
         if (!sidebar) return;
         if (_panel && _panel !== wanted) {
             _panel.remove?.();
-            // (selecting a feature has already put the inspector in its place)
-            if (!wanted && !['select', 'save'].includes(iDs)) sidebar.hide();
+            // (selecting a feature, or adding to a relation, has already put the inspector in its place)
+            if (!wanted && !['select', 'save', 'lanes-members'].includes(iDs)) sidebar.hide();
         }
         if (wanted && (wanted !== _panel || container().select('.sidebar-component').empty())) sidebar.show(wanted.render);
         _panel = wanted;

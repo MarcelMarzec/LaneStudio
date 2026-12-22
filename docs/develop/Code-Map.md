@@ -31,6 +31,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Speed mode | `studio/mode_speed.ts`, `core/lane_speed.ts`, `ui/speed_panel.ts`, `ui/speed_roundels.ts`, `model/speed_limits.ts` |
 | Connect mode | `studio/mode_connect.ts`, `geometry/connectivity.ts` (connections at a node, relations read and checked), `actions/connect_lanes.ts`, `core/lane_connectivity.ts`, `core/mode_connectivity.ts`, `ui/connectivity_panel.ts`, `svg/connectivity.ts`, `css-lanes/45_connectivity.css` |
 | Opening hours and conditions | `ui/hours_editor.ts`, `ui/conditional_editor.ts`, their words (`ui/hours_words.ts`) and values (`ui/conditional_values.ts`), iD's fields that use them (`ui/hours_field.ts`), `core/holidays.ts` (holidays where a feature is), `css-lanes/16_times.css` |
+| Relations: the member editor, order, gaps and Sort | `ui/section_members.ts` (the Members section), `osm/route_order.ts` (how each way joins the one before, sorting, where a new member goes), `model/relation_types.ts` (every type of the wiki and its roles), `actions/relation_members.ts`, `studio/members_mode.ts` (adding on the map), `studio/open_relation.ts`, `studio/relation_tools.ts`, `svg/members.ts` (the numbers on the map), `css-lanes/18_relations.css` |
 | Direction signs | `ui/sign_builder.ts` (whose sign it is: the road's field, the Signs mode, the junction panel, the relation's field), `ui/sign_editor.ts` (its rows), `ui/sign_preview.ts` (the sign as drawn), `actions/destination_sign.ts` (approaches and the relation), `css-lanes/16_times.css` |
 | Railways | `geometry/railway.ts`, `geometry/rail_features.ts`, `svg/railway.ts` |
 | Water | `geometry/water.ts` (watercourses at width, water areas, weirs, dams, gates), `svg/water.ts` |
@@ -114,6 +115,7 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `svgTagPrimaries`, the keys of iD's primary tag class, exported | `modules/svg/tag_classes.ts` | inside `svgTagClasses` |
 | `uiInitSetSidebarHeader()`, a header above the sidebar | `modules/ui/init.js` | none |
 | `uiInitAddFooterItem()`, extra items in the map footer's list (the map time, the status bar's chips) | `modules/ui/init.js` | none |
+| `uiEntityEditorSetMemberSection()`, the section that lists a relation's members | `modules/ui/entity_editor.js` | iD's `uiSectionRawMemberEditor` |
 | `uiInitSetEditMenu()`, the right-click menu in place of iD's, also on the empty map | `modules/ui/init.js`; `drawAuxiliaryGeometry` exported from `modules/ui/edit_menu.js` | `uiEditMenu` |
 | `uiShortcutsAddTab()`, a tab of the shortcuts list | `modules/ui/shortcuts.js` | none |
 | `uiFeatureListSetIdle()`, what the search shows before anything is typed | `modules/ui/feature_list.js` | nothing |
