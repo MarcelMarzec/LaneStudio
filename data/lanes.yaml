@@ -922,10 +922,10 @@ en:
     options:
       lanes: Draw the new engine's lanes
       shade: Shade guesses
-      compare: Compare with today's drawing
+      compare: Compare with the old drawing
       place: Place the way on the map (with a road selected)
       connect: Connect lanes on the map (with a junction node selected)
-    compare_divider: Today's drawing on the left, the new engine's on the right
+    compare_divider: The old drawing on the left, the new engine's on the right
     off: Turn on the new engine's lanes to see where each one came from.
     point: Point at a lane on the map to see where it came from.
     lane: "{way}: {direction} lane {number}"
@@ -2721,7 +2721,7 @@ en:
       dead_end: road ends
       blocked: no way on
     ab:
-      title: Route from A to B (new engine)
+      title: Route from A to B
       modes:
         car: Car
         motorcycle: Motorcycle

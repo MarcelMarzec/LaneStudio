@@ -41,7 +41,7 @@ function ensureIcon(id: keyof typeof icons) {
     svg.append('symbol').attr('id', `lanes-icon-${id}`).attr('viewBox', '0 0 20 20').html(icons[id]);
 }
 
-/** "The new engine": draw its lanes, shade its guesses, compare it with today's drawing */
+/** "The new engine": draw its lanes, shade its guesses, compare it with the old drawing */
 function uiSectionWhyEngine(context: iD.Context, redraw: () => void) {
     const section = (uiSection('lanes-why-engine', context) as any)
         .label(() => t.append('_lanes.why.sections.engine'))

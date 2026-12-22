@@ -295,7 +295,7 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   read, the region's default, the road joining it, or the fit's guess) and its other lane tags. The worker answers the
   Why pane (`ui/pane_why.ts`) for the lane under the pointer. Each mesh vertex carries its lane's guess flag, and guess
   shading tints those lanes amber in the shader. The old drawing of the lanes
-  (`svg/lanes.ts`) is made only for Compare, `engine=off` and a browser the engine can't start in; Compare clips iD's SVG, today's lanes in it, left of a
+  (`svg/lanes.ts`) is made only for Compare, `engine=off` and a browser the engine can't start in; Compare clips iD's SVG, the old lanes in it, left of a
   divider and the canvas right of it (`canvas.ts`). Lanes › Place (`ui/place_on_map.ts`) draws main's placement handle across the selected road on the
   map and writes through `ui/placement.ts`, as the Position of the way field does.
 - **Junction regions** (step 3a, `regions.rs`): which junction nodes make one junction, solved from the roads'

@@ -114,7 +114,7 @@ export function kerbsCrossing(lines: Vec[][], a: Vec, b: Vec): number[] {
 
 /**
  * Paint and Width on the model (plan step 3f), while the new engine draws lanes. Paint: a click paints the lane the
- * engine draws under the pointer (the lane layer's pick), not today's drawing under it. Width: handles across the
+ * engine draws under the pointer (the lane layer's pick), not the old drawing under it. Width: handles across the
  * selected way half way along it, on each lane edge where the engine draws it; drag one (or focus it and use the arrow
  * keys) to trade width between the lanes either side, or drag a kerb to widen or narrow its lane, the other kerb
  * staying put and snapping to mapped kerbs. It writes `width:lanes`, and `placement` where the way line now sits on
