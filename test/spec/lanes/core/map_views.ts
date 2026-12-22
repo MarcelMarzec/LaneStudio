@@ -11,6 +11,7 @@ describe('map views', () => {
         d3_select(document.createElement('div')).attr('class', 'main-map').call(context.map() as any);
         localStorage.removeItem('lanes-hide-landuse');
         localStorage.removeItem('lanes-hide-natural');
+        localStorage.removeItem('lanes-transit-lines');
     });
 
     it('names only iD feature groups', () => {
@@ -35,5 +36,15 @@ describe('map views', () => {
         expect((context.features() as any).disabled()).toEqual([]);
         expect(laneSettings(context).hideLanduse()).toBe(false);
         expect(currentMapView(context)?.id).toBe('everything');
+    });
+
+    it('draws the transit lines in the Transit view alone', () => {
+        const settings = laneSettings(context);
+        setMapView(context, mapViews.find(view => view.id === 'transit')!);
+        expect(settings.showTransitLines()).toBe(true);
+        settings.setShowTransitLines(false);
+        expect(currentMapView(context)).toBeUndefined();
+        setMapView(context, mapViews.find(view => view.id === 'streets')!);
+        expect(settings.showTransitLines()).toBe(false);
     });
 });

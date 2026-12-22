@@ -3,7 +3,7 @@
 Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them
 ([Tag coverage](../TAGS.md)): those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and
 `Tag:` pages with the status proposed. A proposal's tags can still change before it is approved.
-3037 keys and tags from 550 proposals: 635 rendered, 61 could be, 2341 cannot be.
+3037 keys and tags from 550 proposals: 639 rendered, 61 could be, 2337 cannot be.
 
 ## Could be rendered
 
@@ -265,6 +265,8 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `destination:accomodation=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:amenity=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:amenity=bar` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
+| `destination:amenity=bus_station` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
+| `destination:amenity=ferry_terminal` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:amenity=parking` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:amenity=phone` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:atm=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
@@ -315,6 +317,7 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `destination:to=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:tourism=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:tourism=camp_site` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
+| `destination:tourism=information` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:traffic_sign=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:traffic_sign:id=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
 | `destination:train=*` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ✅ Rendered | [Signs](../guide/Signs.md) |
@@ -507,6 +510,7 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 | `office=temporary_work_agency` | [Temporary work agency](https://wiki.openstreetmap.org/wiki/Proposal:Temporary_work_agency) (proposed) | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | `office=tourist_accommodation` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:office=tourist_accommodation) (proposed) | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | `office=utility` | [Offices of utility providers](https://wiki.openstreetmap.org/wiki/Proposal:Offices_of_utility_providers) (inactive) | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| `opening_hours:workshop=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:opening_hours:workshop) (proposed) | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | `parking_space=car_sharing` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | `parking_space=caravan` | [Parking spots cleanup](https://wiki.openstreetmap.org/wiki/Proposal:Parking_spots_cleanup) (draft) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | `parking_space=collection` | [Parking space=collection](https://wiki.openstreetmap.org/wiki/Proposal:Parking_space=collection) (proposed) | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
@@ -713,6 +717,6 @@ Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whe
 
 ## Cannot be rendered
 
-- [A–I](Tags-Proposed-Cannot-A-I.md): 1000 keys and tags
-- [J–S](Tags-Proposed-Cannot-J-S.md): 1000 keys and tags
-- [S–Y](Tags-Proposed-Cannot-S-Y.md): 341 keys and tags
+- [A–K](Tags-Proposed-Cannot-A-K.md): 1000 keys and tags
+- [K–S](Tags-Proposed-Cannot-K-S.md): 1000 keys and tags
+- [S–Y](Tags-Proposed-Cannot-S-Y.md): 337 keys and tags

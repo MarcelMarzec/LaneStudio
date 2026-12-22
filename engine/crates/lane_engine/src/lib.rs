@@ -43,6 +43,7 @@ pub mod regions;
 pub mod roads;
 pub mod roadside;
 pub mod route;
+pub mod route_lines;
 pub mod signs;
 pub mod store;
 pub mod structures;

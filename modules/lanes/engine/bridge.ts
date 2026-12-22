@@ -28,7 +28,7 @@ import { spriteNumber } from './sprites';
 import { prefs } from '../../core/preferences';
 import { osmAreaKeys } from '../../osm/tags';
 import { presetManager } from '../../presets';
-import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, HoursState, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, WayEdges } from './protocol';
+import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, HoursState, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, RouteLines, WayEdges } from './protocol';
 
 /**
  * The icon iD's map shows in the middle of an area (`svgLabels`), as a sprite: none for what isn't an area, or whose
@@ -179,6 +179,26 @@ export function laneEngineWayOutline(way: string): Promise<[number, number][][]>
     return new Promise(resolve => {
         askedOutline.set(id, resolve);
     });
+}
+
+type RouteLinesAnswer = (lines: RouteLines) => void;
+const askedRouteLines = new Map<number, RouteLinesAnswer>();
+
+/** The routes loaded drawn as lines (plan step 9f; `EngineRequest`'s `routeLines`): null without the engine */
+export function laneEngineRouteLines(grouped: string[], single: string[], also: number[]): Promise<RouteLines | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'routeLines', id, grouped, single, also });
+    return new Promise(resolve => {
+        askedRouteLines.set(id, resolve);
+    });
+}
+
+let appliedListener: (() => void) | null = null;
+
+/** Calls `listener` each time the engine has taken in changes to the map: an edit, or data loaded or let go */
+export function laneEngineOnApplied(listener: (() => void) | null) {
+    appliedListener = listener;
 }
 
 type RouteAnswer = (route: EngineRoute | null) => void;
@@ -428,6 +448,7 @@ export function laneEngine(context: coreContext) {
             // (after an edit, or after new data when Issues shows everything's issues: iD checks only edits by
             // default, and checking every load keeps the worker busy while the map is drawn)
             if (batch?.edit || prefs('validate-what') === 'all') askForChecks();
+            appliedListener?.();
         } else if (reply.kind === 'tiles') {
             connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
         } else if (reply.kind === 'hours') {
@@ -451,6 +472,9 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'routeTimes') {
             askedTimes.get(reply.id)?.(reply.times);
             askedTimes.delete(reply.id);
+        } else if (reply.kind === 'routeLines') {
+            askedRouteLines.get(reply.id)?.(reply.lines);
+            askedRouteLines.delete(reply.id);
         } else if (reply.kind === 'outline') {
             askedOutline.get(reply.id)?.(reply.rings);
             askedOutline.delete(reply.id);

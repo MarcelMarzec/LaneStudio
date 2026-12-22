@@ -153,6 +153,8 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
         toggle('natural', t('_lanes.layers.natural'), () => !settings.hideNatural(), on => settings.setHideNatural(!on)),
         toggle('landuse', t('_lanes.layers.landuse'), () => !settings.hideLanduse(), on => settings.setHideLanduse(!on)),
         toggle('gone', t('_lanes.layers.gone'), settings.showGone, settings.setShowGone),
+        toggle('transit-lines', t('_lanes.layers.transit_lines'), settings.showTransitLines, settings.setShowTransitLines),
+        toggle('trail-lines', t('_lanes.layers.trail_lines'), settings.showTrailLines, settings.setShowTrailLines),
         toggle('originals', t('_lanes.layers.originals'), settings.hideOriginals, settings.setHideOriginals, { key: uiCmd('⇧W') }),
         ...(['wireframe', 'partial', 'full'] as const).map(fill => toggle(`fill-${fill}`, say('fill', { fill: t(`area_fill.${fill}.description`) }),
             () => map.activeAreaFill() === fill, () => setAreaFill(fill), fill === 'wireframe' ? { key: t('area_fill.wireframe.key') } : {})),

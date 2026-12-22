@@ -1,7 +1,7 @@
 # Tags: Properties
 
 The wiki's keys and tags in its group "properties", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-1186 keys and tags: 180 rendered, 0 could be, 1006 cannot be.
+1187 keys and tags: 180 rendered, 0 could be, 1007 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -56,6 +56,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`backrest:material=*`](https://wiki.openstreetmap.org/wiki/Key:backrest:material) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`backup_generator=*`](https://wiki.openstreetmap.org/wiki/Key:backup_generator) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`bar=*`](https://wiki.openstreetmap.org/wiki/Key:bar) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`barefoot=*`](https://wiki.openstreetmap.org/wiki/Key:barefoot) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`barrier:keypad=*`](https://wiki.openstreetmap.org/wiki/Key:barrier:keypad) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`beacon:type=*`](https://wiki.openstreetmap.org/wiki/Key:beacon:type) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`beacon:type=bluetooth`](https://wiki.openstreetmap.org/wiki/Tag:beacon:type=bluetooth) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -800,7 +801,7 @@ The wiki's keys and tags in its group "properties", and whether Lane Studio draw
 | [`organic=*`](https://wiki.openstreetmap.org/wiki/Key:organic) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`orientation=*`](https://wiki.openstreetmap.org/wiki/Key:orientation) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`osmc:status=*`](https://wiki.openstreetmap.org/wiki/Key:osmc:status) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`osmc:symbol=*`](https://wiki.openstreetmap.org/wiki/Key:osmc:symbol) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`osmc:symbol=*`](https://wiki.openstreetmap.org/wiki/Key:osmc:symbol) | de facto | ✅ Rendered | On walking and cycling routes: the line's colour and its waymark; [Relations](../guide/Relations.md) |
 | [`outdoor=*`](https://wiki.openstreetmap.org/wiki/Key:outdoor) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`outdoor=yes`](https://wiki.openstreetmap.org/wiki/Tag:outdoor=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`outdoor_seating=*`](https://wiki.openstreetmap.org/wiki/Key:outdoor_seating) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

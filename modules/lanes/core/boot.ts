@@ -65,6 +65,7 @@ import { uiPaneLaneLayers } from '../ui/pane_layers';
 import { uiPaneReport } from '../ui/pane_report';
 import { setReportEndpoint } from './lane_reports';
 import { svgRelationMembers } from '../svg/members';
+import { svgRouteLines } from '../svg/route_lines';
 import { svgLaneReports } from '../svg/reports';
 import { laneStudioReportIntro } from '../ui/report_intro';
 import { laneStudioModes } from '../studio';
@@ -317,6 +318,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // the lanes layer, drawn under iD's own data
     context.layers().add([{ id: 'lanes', layer: svgLanes(context.projection, context) }]);
+    // bus, tram, train and trail routes as lines side by side
+    context.layers().add([{ id: 'lanes-route-lines', layer: svgRouteLines(context.projection, context) }]);
     // the numbers of the open relation's members, then the reports already made, as markers, and the features of the report being written, outlined in red
     context.layers().add([{ id: 'lanes-members', layer: svgRelationMembers(context.projection, context) }]);
     context.layers().add([{ id: 'lanes-reports', layer: svgLaneReports(context.projection, context) }]);

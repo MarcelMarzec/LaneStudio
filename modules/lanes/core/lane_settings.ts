@@ -31,6 +31,12 @@ export interface LaneSettings {
     /** show things gone (demolished, removed, razed, destroyed, dismantled, `was:`): off unless turned on */
     showGone(): boolean;
     setShowGone(value: boolean): void;
+    /** draw public transport routes as lines side by side (off unless turned on; the Transit view turns them on) */
+    showTransitLines(): boolean;
+    setShowTransitLines(value: boolean): void;
+    /** draw walking, cycling and riding routes as lines, with their waymarks (off unless turned on) */
+    showTrailLines(): boolean;
+    setShowTrailLines(value: boolean): void;
     /** show brands' logos from Wikidata in place of iD's markers (on unless turned off) */
     showLogos(): boolean;
     setShowLogos(value: boolean): void;
@@ -65,6 +71,8 @@ export function laneSettings(context: iD.Context): LaneSettings {
     let _hideLanduse = prefs('lanes-hide-landuse') === 'true';
     let _hideNatural = prefs('lanes-hide-natural') === 'true';
     let _showGone = prefs('lanes-show-gone') === 'true';
+    let _showTransitLines = prefs('lanes-transit-lines') === 'true';
+    let _showTrailLines = prefs('lanes-trail-lines') === 'true';
     let _showLogos = prefs('lanes-brand-logos') !== 'false';
     let _showZoomedOutMap = prefs('lanes-zoomed-out-map') !== 'false';
     const storedWidth = parseFloat(prefs('lanes-width-scale') ?? '');
@@ -139,6 +147,20 @@ export function laneSettings(context: iD.Context): LaneSettings {
             if (value === _showGone) return;
             _showGone = value;
             prefs('lanes-show-gone', value ? 'true' : null);
+            dispatch.call('change', settings);
+        },
+        showTransitLines: () => _showTransitLines,
+        setShowTransitLines(value) {
+            if (value === _showTransitLines) return;
+            _showTransitLines = value;
+            prefs('lanes-transit-lines', value ? 'true' : null);
+            dispatch.call('change', settings);
+        },
+        showTrailLines: () => _showTrailLines,
+        setShowTrailLines(value) {
+            if (value === _showTrailLines) return;
+            _showTrailLines = value;
+            prefs('lanes-trail-lines', value ? 'true' : null);
             dispatch.call('change', settings);
         },
         showLogos: () => _showLogos,

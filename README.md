@@ -79,6 +79,8 @@ The website is Lane Studio only; iD's own page is still in the repository for de
 * **Modes**: a top bar of thirteen modes, one a job (draw, lanes, roadside, markings, signs, speed, limits, access,
   connect, route, transit, relations), each with its own row of tools and a key; click to apply a value to one road
   after another. iD's keys stay as they are.
+* **Transit lines**: bus, tram, train and ferry routes drawn side by side where they share a street, ordered to cross
+  as little as possible, and walking and cycling routes with their waymarks
 * **Right-click menu** that knows a lane from a road, a junction, a building or a route's member, and a **command
   palette** (`⌘K`) that finds any tool, setting, feature type or place and looks up any OpenStreetMap tag.
 * **Shape tools** in every mode: buildings from two corners, arcs, circles and smooth curves, rounded corners, extruded

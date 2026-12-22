@@ -3,6 +3,19 @@
 The **Transit** mode (`⇧T`) lists the [public transport](https://wiki.openstreetmap.org/wiki/Public_transport) lines in
 view and makes new ones. Click a line to open it; the tools work on the one open.
 
+## Lines on the map
+
+**Show lines**, or **Transit lines** in the [Layers pane](Getting-Started.md#layers-pane-b), draws every bus, tram, train
+and ferry route ([`type=route`](https://wiki.openstreetmap.org/wiki/Relation:route)) as a transit map does:
+
+- Lines sharing a street run side by side, in the order that makes them cross least where they part.
+- Both directions and all variants of a number are one line: the routes of one `type=route_master`, or with the same
+  `ref` and `network` (else `operator`).
+- A line has its route's [`colour`](https://wiki.openstreetmap.org/wiki/Key:colour), or its kind's where none is tagged.
+- A white bar crosses the lines that call at a stop.
+- Badges give each line's `ref`, where it ends and along the way. Click one to open the line.
+- The route that is open is drawn even with the layer off, over the others; a route master shows all its routes.
+
 ## Making a route
 
 A route is one direction of a line ([version 2](https://wiki.openstreetmap.org/wiki/Public_transport#Service_routes)):
@@ -15,7 +28,7 @@ its stops in order, then the ways it runs along. Make one for each direction.
 
 | Tool | What it does |
 | --- | --- |
-| Show lines | Hides buildings, nature and land use |
+| Show lines | Draws the lines, dims the rest of the map, and hides buildings, nature and land use |
 | Add stops | Click a stop, or an empty place for a new one (`public_transport=platform`, with `highway=bus_stop` for buses). Click a stop in the route to take it out |
 | Add ways | Click a road or track further on: the route goes there by those between. `Shift` adds only the one clicked |
 | Sort | Stops first, in the order they are passed, then the ways end to end |

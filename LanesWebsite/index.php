@@ -211,6 +211,17 @@ require __DIR__ . '/includes/head.php';
       </article>
 
       <article class="feature-card">
+        <div class="feature-icon"><?php icon_route(); ?></div>
+        <h3>Routes as a transit map</h3>
+        <ul>
+          <li>Bus, tram, train and ferry lines side by side, ordered so they cross as little as possible</li>
+          <li>Numbers on the lines, bars across those that call at a stop</li>
+          <li>Walking and cycling routes with their waymarks</li>
+          <li>New routes made by clicking their stops in order</li>
+        </ul>
+      </article>
+
+      <article class="feature-card">
         <div class="feature-icon"><?php icon_checks(); ?></div>
         <h3>Checks before upload</h3>
         <ul>

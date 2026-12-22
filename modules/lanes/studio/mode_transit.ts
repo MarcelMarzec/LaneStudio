@@ -20,7 +20,8 @@ export function transitMode(context: iD.Context): StudioMode {
         const settings = laneSettings(context);
         before = {
             id: 'transit', hidden: [...(context.features() as any).disabled()],
-            natural: settings.hideNatural(), landuse: settings.hideLanduse(), gone: settings.showGone()
+            natural: settings.hideNatural(), landuse: settings.hideLanduse(), gone: settings.showGone(),
+            lines: settings.showTransitLines()
         };
         setMapView(context, view);
     };

@@ -369,6 +369,15 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   panel asks for each leg between its stops in turn, each leaving when the last arrives, joins them (`joinLegs`),
   draws the route over the map and lists the steps; its Best order asks for the times between every pair of points
   (`routeTimes`, `laneEngineRouteTimes`) and orders the stops by Held and Karp's dynamic programme (`bestOrder`).
+- **Route lines** (step 9f, `route_lines.rs`): the routes the page asks for (the worker's `routeLines` request, sent
+  again 200 ms after the data last changed) are gathered into lines (a route master's routes, or those with the same
+  `route`, `ref` and `network`) and their ways cut into stretches with the same lines all along. Each line is placed
+  among the others on all its stretches at once, where it crosses the fewest (a dynamic programme along the line),
+  then taken out and placed again until nothing improves. Two lines cross where they swap sides between stretches,
+  or part with the one on the left turning right; `crossings` compares the total with the fewest every two lines need
+  alone. `geometry/route_lines.ts` lays the answer out in pixels at every redraw (thinner where many share a street,
+  a curve at each junction, bars at stops, badges where there is room), and `svg/route_lines.ts` draws it over the
+  canvas, so panning and zooming never ask the engine again.
 - **Connecting lanes** (step 3e, `connect.rs`): what dropping one lane onto another at a junction writes, worked out
   on the model before anything is written (`connectPlan`, asked through `laneEngineConnectPlan` in `bridge.ts`). The
   lane gains the turn's arrow when the arrows then lead it there (every lane given arrows where none had any, tried on

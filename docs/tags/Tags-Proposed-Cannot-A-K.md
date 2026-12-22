@@ -1,6 +1,6 @@
-# Tags: Proposed, cannot be rendered (A–I)
+# Tags: Proposed, cannot be rendered (A–K)
 
-The [proposed](Tags-Proposed.md) keys and tags from A–I that Lane Studio's street layer could not draw, with the reason.
+The [proposed](Tags-Proposed.md) keys and tags from A–K that Lane Studio's street layer could not draw, with the reason.
 
 | Key or tag | Proposed in | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -464,14 +464,12 @@ The [proposed](Tags-Proposed.md) keys and tags from A–I that Lane Studio's str
 | `destination:aerialway=cable_car` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:aeroway=aerodrome` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=atm` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `destination:amenity=bus_station` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=cafe` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=car_pooling` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=car_repair` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=car_sharing` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=charging_station` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=drinking_water` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `destination:amenity=ferry_terminal` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=fuel` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=hospital` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:amenity=none;none;none;none;none;hospital;none;none` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -517,7 +515,6 @@ The [proposed](Tags-Proposed.md) keys and tags from A–I that Lane Studio's str
 | `destination:tourism=guest_house` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:tourism=hostel` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:tourism=hotel` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `destination:tourism=information` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:tourism=museum` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:tourism=picnic_site` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `destination:tourism=viewpoint` | [Generalized directions](https://wiki.openstreetmap.org/wiki/Proposal:Generalized_directions) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -1004,3 +1001,6 @@ The [proposed](Tags-Proposed.md) keys and tags from A–I that Lane Studio's str
 | `issuer:phone=*` | [Admission](https://wiki.openstreetmap.org/wiki/Proposal:Admission) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `issuer:roaming=*` | [Admission](https://wiki.openstreetmap.org/wiki/Proposal:Admission) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `issuer:website=*` | [Admission](https://wiki.openstreetmap.org/wiki/Proposal:Admission) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `junction_ref=*` | [Relation:tmc/TMC Points](https://wiki.openstreetmap.org/wiki/Proposal:Relation:tmc/TMC_Points) (inactive) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `kindergarten=*` | [Comprehensive Childcare](https://wiki.openstreetmap.org/wiki/Proposal:Comprehensive_Childcare) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `kindergarten:capacity=*` | [Comprehensive Childcare](https://wiki.openstreetmap.org/wiki/Proposal:Comprehensive_Childcare) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

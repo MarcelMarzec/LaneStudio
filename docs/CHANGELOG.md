@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r25
+##### 2026-Dec-22
+
+#### Public transport
+* Transit lines: bus, tram, train and ferry routes drawn in their colours, side by side where they share a street, in the order that crosses least, with their numbers and a bar at each stop. Show lines in the Transit mode, or the Layers pane
+* Both directions and every variant of a number are one line; click its number to open it. A route or route master that is open is drawn over the rest
+
+#### Relations
+* Walking and cycling routes can be drawn too (Layers pane), in the colour of their waymark, with the waymark on a badge
+
+#### Behind the scenes
+* The tag coverage tables no longer count a tag as drawn because a field or check reads it
+
 # 26.12.22r24
 ##### 2026-Dec-22
 

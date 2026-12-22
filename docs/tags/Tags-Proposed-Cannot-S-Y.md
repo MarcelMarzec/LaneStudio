@@ -4,10 +4,6 @@ The [proposed](Tags-Proposed.md) keys and tags from S–Y that Lane Studio's str
 
 | Key or tag | Proposed in | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| `supports:maglev:primary=*` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `supports:maglev:primary=track` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `supports:maglev:primary=vehicle` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `supports:rollway=*` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `supports:rollway=guide_rail` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `supports:rollway=pad` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `supports:rollway=roadway` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

@@ -1,12 +1,9 @@
-# Tags: Proposed, cannot be rendered (J–S)
+# Tags: Proposed, cannot be rendered (K–S)
 
-The [proposed](Tags-Proposed.md) keys and tags from J–S that Lane Studio's street layer could not draw, with the reason.
+The [proposed](Tags-Proposed.md) keys and tags from K–S that Lane Studio's street layer could not draw, with the reason.
 
 | Key or tag | Proposed in | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| `junction_ref=*` | [Relation:tmc/TMC Points](https://wiki.openstreetmap.org/wiki/Proposal:Relation:tmc/TMC_Points) (inactive) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `kindergarten=*` | [Comprehensive Childcare](https://wiki.openstreetmap.org/wiki/Proposal:Comprehensive_Childcare) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `kindergarten:capacity=*` | [Comprehensive Childcare](https://wiki.openstreetmap.org/wiki/Proposal:Comprehensive_Childcare) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `kitchen_hours=*` | [Kitchen hours](https://wiki.openstreetmap.org/wiki/Proposal:Kitchen_hours) (inactive) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `kons:criteria=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:kons:criteria) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `lamp:light=*` | [Key:light source](https://wiki.openstreetmap.org/wiki/Proposal:Key:light_source) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -380,7 +377,6 @@ The [proposed](Tags-Proposed.md) keys and tags from J–S that Lane Studio's str
 | `openfire:seasonal=dry_season` | [Extended Camp Site](https://wiki.openstreetmap.org/wiki/Proposal:Extended_Camp_Site) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `opening_hours=appointment` | [Opening hours: standard appointment syntax](https://wiki.openstreetmap.org/wiki/Proposal:Opening_hours:_standard_appointment_syntax) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `opening_hours:extended=*` | [Comprehensive Childcare](https://wiki.openstreetmap.org/wiki/Proposal:Comprehensive_Childcare) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| `opening_hours:workshop=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:opening_hours:workshop) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `opensource=*` | [Wiki page](https://wiki.openstreetmap.org/wiki/Key:opensource) (proposed) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `operating_season=*` | [Brickkiln](https://wiki.openstreetmap.org/wiki/Proposal:Brickkiln) (inactive) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `orchard=meadow` | [Meadow orchard compromise](https://wiki.openstreetmap.org/wiki/Proposal:Meadow_orchard_compromise) (draft) | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
@@ -1004,3 +1000,7 @@ The [proposed](Tags-Proposed.md) keys and tags from J–S that Lane Studio's str
 | `supports:maglev=electrodynamic_suspension` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `supports:maglev=electromagnetic_rail` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | `supports:maglev=electromagnetic_suspension` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `supports:maglev:primary=*` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `supports:maglev:primary=track` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `supports:maglev:primary=vehicle` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| `supports:rollway=*` | [Unconventional railway details](https://wiki.openstreetmap.org/wiki/Proposal:Unconventional_railway_details) (draft) | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

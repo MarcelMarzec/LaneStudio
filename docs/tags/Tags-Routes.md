@@ -1,7 +1,7 @@
 # Tags: Routes
 
 The wiki's keys and tags in its group "routes", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-152 keys and tags: 11 rendered, 0 could be, 141 cannot be.
+152 keys and tags: 23 rendered, 0 could be, 129 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -115,40 +115,40 @@ The wiki's keys and tags in its group "routes", and whether Lane Studio draws th
 | [`pilgrimage=*`](https://wiki.openstreetmap.org/wiki/Key:pilgrimage) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`proposed:route=*`](https://wiki.openstreetmap.org/wiki/Key:proposed:route) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`roundtrip=*`](https://wiki.openstreetmap.org/wiki/Key:roundtrip) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=*`](https://wiki.openstreetmap.org/wiki/Key:route) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`route=*`](https://wiki.openstreetmap.org/wiki/Key:route) | de facto | ✅ Rendered | Public transport, walking and cycling routes are drawn as lines; [Transit](../guide/Transit.md) |
 | [`route=atv`](https://wiki.openstreetmap.org/wiki/Tag:route=atv) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=bicycle`](https://wiki.openstreetmap.org/wiki/Tag:route=bicycle) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`route=bicycle`](https://wiki.openstreetmap.org/wiki/Tag:route=bicycle) | de facto | ✅ Rendered | Drawn as a line: Walking and cycling routes in the Layers pane; [Relations](../guide/Relations.md) |
 | [`route=boat`](https://wiki.openstreetmap.org/wiki/Tag:route=boat) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=bus`](https://wiki.openstreetmap.org/wiki/Tag:route=bus) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`route=canoe`](https://wiki.openstreetmap.org/wiki/Tag:route=canoe) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=bus`](https://wiki.openstreetmap.org/wiki/Tag:route=bus) | de facto | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
+| [`route=canoe`](https://wiki.openstreetmap.org/wiki/Tag:route=canoe) | in use | ✅ Rendered | Drawn as a line: Walking and cycling routes in the Layers pane; [Relations](../guide/Relations.md) |
 | [`route=detour`](https://wiki.openstreetmap.org/wiki/Tag:route=detour) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=evacuation`](https://wiki.openstreetmap.org/wiki/Tag:route=evacuation) | approved | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=ferry`](https://wiki.openstreetmap.org/wiki/Tag:route=ferry) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`route=ferry`](https://wiki.openstreetmap.org/wiki/Tag:route=ferry) | de facto | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
 | [`route=fitness_trail`](https://wiki.openstreetmap.org/wiki/Tag:route=fitness_trail) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=foot`](https://wiki.openstreetmap.org/wiki/Tag:route=foot) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`route=funicular`](https://wiki.openstreetmap.org/wiki/Tag:route=funicular) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=foot`](https://wiki.openstreetmap.org/wiki/Tag:route=foot) | de facto | ✅ Rendered | Drawn as a line: Walking and cycling routes in the Layers pane; [Relations](../guide/Relations.md) |
+| [`route=funicular`](https://wiki.openstreetmap.org/wiki/Tag:route=funicular) | de facto | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
 | [`route=historic`](https://wiki.openstreetmap.org/wiki/Tag:route=historic) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=horse`](https://wiki.openstreetmap.org/wiki/Tag:route=horse) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`route=inline_skates`](https://wiki.openstreetmap.org/wiki/Tag:route=inline_skates) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=minibus`](https://wiki.openstreetmap.org/wiki/Tag:route=minibus) | — | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=horse`](https://wiki.openstreetmap.org/wiki/Tag:route=horse) | de facto | ✅ Rendered | Drawn as a line: Walking and cycling routes in the Layers pane; [Relations](../guide/Relations.md) |
+| [`route=inline_skates`](https://wiki.openstreetmap.org/wiki/Tag:route=inline_skates) | in use | ✅ Rendered | Drawn as a line: Walking and cycling routes in the Layers pane; [Relations](../guide/Relations.md) |
+| [`route=minibus`](https://wiki.openstreetmap.org/wiki/Tag:route=minibus) | — | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
 | [`route=mobility_scooter`](https://wiki.openstreetmap.org/wiki/Tag:route=mobility_scooter) | — | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=monorail`](https://wiki.openstreetmap.org/wiki/Tag:route=monorail) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=monorail`](https://wiki.openstreetmap.org/wiki/Tag:route=monorail) | in use | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
 | [`route=motorboat`](https://wiki.openstreetmap.org/wiki/Tag:route=motorboat) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=mtb`](https://wiki.openstreetmap.org/wiki/Tag:route=mtb) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=nordic_walking`](https://wiki.openstreetmap.org/wiki/Tag:route=nordic_walking) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=mtb`](https://wiki.openstreetmap.org/wiki/Tag:route=mtb) | de facto | ✅ Rendered | Drawn as a line: Walking and cycling routes in the Layers pane; [Relations](../guide/Relations.md) |
+| [`route=nordic_walking`](https://wiki.openstreetmap.org/wiki/Tag:route=nordic_walking) | in use | ✅ Rendered | Drawn as a line: Walking and cycling routes in the Layers pane; [Relations](../guide/Relations.md) |
 | [`route=pipeline`](https://wiki.openstreetmap.org/wiki/Tag:route=pipeline) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=portage`](https://wiki.openstreetmap.org/wiki/Tag:route=portage) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=road`](https://wiki.openstreetmap.org/wiki/Tag:route=road) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`route=running`](https://wiki.openstreetmap.org/wiki/Tag:route=running) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=road`](https://wiki.openstreetmap.org/wiki/Tag:route=road) | de facto | ✅ Rendered | [Transit](../guide/Transit.md) |
+| [`route=running`](https://wiki.openstreetmap.org/wiki/Tag:route=running) | in use | ✅ Rendered | Drawn as a line: Walking and cycling routes in the Layers pane; [Relations](../guide/Relations.md) |
 | [`route=safari`](https://wiki.openstreetmap.org/wiki/Tag:route=safari) | approved | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=share_taxi`](https://wiki.openstreetmap.org/wiki/Tag:route=share_taxi) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=share_taxi`](https://wiki.openstreetmap.org/wiki/Tag:route=share_taxi) | in use | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
 | [`route=shuttle_train`](https://wiki.openstreetmap.org/wiki/Tag:route=shuttle_train) | — | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=snowmobile`](https://wiki.openstreetmap.org/wiki/Tag:route=snowmobile) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=train`](https://wiki.openstreetmap.org/wiki/Tag:route=train) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=train`](https://wiki.openstreetmap.org/wiki/Tag:route=train) | de facto | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
 | [`route=transhumance`](https://wiki.openstreetmap.org/wiki/Tag:route=transhumance) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=trolleybus`](https://wiki.openstreetmap.org/wiki/Tag:route=trolleybus) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=via_ferrata`](https://wiki.openstreetmap.org/wiki/Tag:route=via_ferrata) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=waterway`](https://wiki.openstreetmap.org/wiki/Tag:route=waterway) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`route=trolleybus`](https://wiki.openstreetmap.org/wiki/Tag:route=trolleybus) | in use | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
+| [`route=via_ferrata`](https://wiki.openstreetmap.org/wiki/Tag:route=via_ferrata) | in use | ✅ Rendered | Drawn as a line: Walking and cycling routes in the Layers pane; [Relations](../guide/Relations.md) |
+| [`route=waterway`](https://wiki.openstreetmap.org/wiki/Tag:route=waterway) | in use | ✅ Rendered | [Transit](../guide/Transit.md) |
 | [`route=wheelchair`](https://wiki.openstreetmap.org/wiki/Tag:route=wheelchair) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`routing:entrance=*`](https://wiki.openstreetmap.org/wiki/Key:routing:entrance) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`state=*`](https://wiki.openstreetmap.org/wiki/Key:state) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |

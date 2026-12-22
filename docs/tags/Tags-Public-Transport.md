@@ -1,7 +1,7 @@
 # Tags: Public transport
 
 The wiki's keys and tags in its group "public transport", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-75 keys and tags: 31 rendered, 0 could be, 44 cannot be.
+75 keys and tags: 34 rendered, 0 could be, 41 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -61,9 +61,9 @@ The wiki's keys and tags in its group "public transport", and whether Lane Studi
 | [`public_transport:version=*`](https://wiki.openstreetmap.org/wiki/Key:public_transport:version) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ref:SE:rikshållplats=*`](https://wiki.openstreetmap.org/wiki/Key:ref:SE:riksh%C3%A5llplats) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`request_stop=yes`](https://wiki.openstreetmap.org/wiki/Tag:request_stop=yes) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`route=subway`](https://wiki.openstreetmap.org/wiki/Tag:route=subway) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=tram`](https://wiki.openstreetmap.org/wiki/Tag:route=tram) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route_master=*`](https://wiki.openstreetmap.org/wiki/Key:route_master) | approved | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=subway`](https://wiki.openstreetmap.org/wiki/Tag:route=subway) | de facto | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
+| [`route=tram`](https://wiki.openstreetmap.org/wiki/Tag:route=tram) | de facto | ✅ Rendered | Drawn as a line: Transit lines in the Layers pane; [Transit](../guide/Transit.md) |
+| [`route_master=*`](https://wiki.openstreetmap.org/wiki/Key:route_master) | approved | ✅ Rendered | Its routes are drawn as one line; [Transit](../guide/Transit.md) |
 | [`route_ref=*`](https://wiki.openstreetmap.org/wiki/Key:route_ref) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`shelter_type=public_transport`](https://wiki.openstreetmap.org/wiki/Tag:shelter_type=public_transport) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`sl_stop_id=*`](https://wiki.openstreetmap.org/wiki/Key:sl_stop_id) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

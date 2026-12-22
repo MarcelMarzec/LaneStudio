@@ -394,3 +394,36 @@
     border: 1px dashed var(--ls-accent);
     background: var(--ls-accent-soft);
 }
+
+/* routes as lines side by side (Transit lines, Walking and cycling routes, and the open route): each line on its casing, stops as bars across the lines that call, numbers and waymarks on badges */
+.ideditor.lane-studio .layer-lanes-route-lines { pointer-events: none; }
+.ideditor.lane-studio .route-casing,
+.ideditor.lane-studio .route-line,
+.ideditor.lane-studio .route-stops path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.ideditor.lane-studio .route-casing { stroke: #fff; }
+.ideditor.lane-studio .route-casing.light { stroke: #3c4043; }
+.ideditor.lane-studio .route-casing.picked { stroke: var(--ls-accent); }
+.ideditor.lane-studio .has-picked .route-line:not(.picked),
+.ideditor.lane-studio .has-picked .route-casing:not(.picked) { opacity: 0.35; }
+.ideditor.lane-studio .route-stop-edge { stroke: #202124; }
+.ideditor.lane-studio .route-stop-bar { stroke: #fff; }
+.ideditor.lane-studio .route-badge { cursor: pointer; pointer-events: all; }
+.ideditor.lane-studio .route-badge.more { cursor: default; }
+.ideditor.lane-studio .route-badge rect {
+    stroke: #fff;
+    stroke-width: 1px;
+}
+.ideditor.lane-studio .route-badge rect:not([fill]) { fill: #fff; }
+.ideditor.lane-studio .route-badge text {
+    font-size: 11px;
+    font-weight: 700;
+    text-anchor: middle;
+}
+.ideditor.lane-studio .route-badge .waymark-text { font-size: 8px; }
+.ideditor.lane-studio .route-badge.more text { fill: #202124; }
+/* the Transit view: the rest of the map stands back under its lines */
+.ideditor.lane-studio.lanes-transit-view canvas.lane-engine-canvas { opacity: 0.55; }

@@ -71,6 +71,9 @@ those seldom used are in **Add field**.
 - **Waymark** ([`osmc:symbol`](https://wiki.openstreetmap.org/wiki/Key:osmc:symbol), walking, cycle and riding routes):
   pick the background, one or two figures and a text of up to three letters from pictures. The line's colour on maps
   follows the waymark until you pick another.
+- **Walking and cycling routes** in the [Layers pane](Getting-Started.md#layers-pane-b) draws these routes on the map as lines in that
+  colour, side by side where they share a path, with their waymark (or `ref`) on a badge. Click a badge to open the route. The
+  route that is open is always drawn.
 - **Network** on a road route ([`network`](https://wiki.openstreetmap.org/wiki/Key:network)) lists the country's own networks first.
 - An `alternative`, `excursion`, `approach`, `connection` or `link` way can leave the route anywhere: it isn't a gap, and Sort leaves it
   where it is.

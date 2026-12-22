@@ -1,6 +1,6 @@
 # Tag coverage
 
-Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10061 in all, 3723 rendered, 0 could be, 6338 cannot be. One page per wiki group.
+Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10062 in all, 3741 rendered, 0 could be, 6321 cannot be. One page per wiki group.
 
 | Lane Studio | Means |
 | --- | --- |
@@ -69,14 +69,14 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 | [Police](tags/Tags-Police.md) | 15 | 1 | 0 | 14 |
 | [Power](tags/Tags-Power.md) | 224 | 53 | 0 | 171 |
 | [Products](tags/Tags-Products.md) | 8 | 0 | 0 | 8 |
-| [Properties](tags/Tags-Properties.md) | 1186 | 180 | 0 | 1006 |
-| [Public transport](tags/Tags-Public-Transport.md) | 75 | 31 | 0 | 44 |
-| [Railways](tags/Tags-Railways.md) | 271 | 260 | 0 | 11 |
+| [Properties](tags/Tags-Properties.md) | 1187 | 180 | 0 | 1007 |
+| [Public transport](tags/Tags-Public-Transport.md) | 75 | 34 | 0 | 41 |
+| [Railways](tags/Tags-Railways.md) | 271 | 261 | 0 | 10 |
 | [References](tags/Tags-References.md) | 490 | 1 | 0 | 489 |
 | [Religion](tags/Tags-Religion.md) | 58 | 15 | 0 | 43 |
-| [Restrictions](tags/Tags-Restrictions.md) | 428 | 171 | 0 | 257 |
+| [Restrictions](tags/Tags-Restrictions.md) | 428 | 173 | 0 | 255 |
 | [Riding](tags/Tags-Riding.md) | 1 | 1 | 0 | 0 |
-| [Routes](tags/Tags-Routes.md) | 152 | 11 | 0 | 141 |
+| [Routes](tags/Tags-Routes.md) | 152 | 23 | 0 | 129 |
 | [Shops](tags/Tags-Shops.md) | 362 | 288 | 0 | 74 |
 | [Social facilities](tags/Tags-Social-Facilities.md) | 20 | 10 | 0 | 10 |
 | [Social networks](tags/Tags-Social-Networks.md) | 7 | 0 | 0 | 7 |
@@ -93,7 +93,7 @@ Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draw
 
 ## Proposed tags
 
-[Proposed tags](tags/Tags-Proposed.md): 3037 keys and tags proposed on the wiki and not documented yet, from 550 open proposals and `Key:` and `Tag:` pages with the status proposed: 635 rendered, 61 could be, 2341 cannot be.
+[Proposed tags](tags/Tags-Proposed.md): 3037 keys and tags proposed on the wiki and not documented yet, from 550 open proposals and `Key:` and `Tag:` pages with the status proposed: 639 rendered, 61 could be, 2337 cannot be.
 
 ## How it is made
 

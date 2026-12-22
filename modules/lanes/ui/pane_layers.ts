@@ -127,6 +127,10 @@ function uiSectionLaneLayers(context: iD.Context) {
     const options: LayerOption[] = [
         { id: 'originals', label: '_lanes.layers.originals', tip: '_lanes.layers.originals_tip', keys: [hideOriginalsKey()],
             checked: () => !settings.hideOriginals(), set: on => settings.setHideOriginals(!on) },
+        { id: 'transit-lines', label: '_lanes.layers.transit_lines', tip: '_lanes.layers.transit_lines_tip',
+            checked: () => settings.showTransitLines(), set: on => settings.setShowTransitLines(on) },
+        { id: 'trail-lines', label: '_lanes.layers.trail_lines', tip: '_lanes.layers.trail_lines_tip',
+            checked: () => settings.showTrailLines(), set: on => settings.setShowTrailLines(on) },
         { id: 'brand-logos', label: '_lanes.layers.brand_logos', tip: '_lanes.layers.brand_logos_tip',
             checked: () => settings.showLogos(), set: on => settings.setShowLogos(on) },
         { id: 'zoomed-out-map', label: '_lanes.layers.zoomed_out_map', tip: '_lanes.layers.zoomed_out_map_tip',

@@ -100,7 +100,7 @@ en:
         - **Access** (`⇧A`): roads coloured by who may use them.
         - **Connect** (`⇧C`): which lane leads into which, and turn restrictions. Blue is worked out, orange tagged, dashed needs a lane change.
         - **Route** (`⇧R`): every route from the lane under the pointer, for the vehicle you pick.
-        - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view. A relation's **Members** can be dragged, sorted, checked for gaps and added on the map.
+        - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view. **Show lines** draws the routes side by side, as a transit map does; click a line's number to open it. A relation's **Members** can be dragged, sorted, checked for gaps and added on the map.
         - Transit's **New route** makes a bus, tram or train route: click its stops in order, and the ways between are added.
 
         **Click to apply**: in Lanes, Roadside, Speed, Limits and Access, pick a value, then click one road or lane after another. Each click is one undo step. More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Modes).
@@ -1470,7 +1470,7 @@ en:
       streets: Streets
       streets_tip: "The streets and what is on them: nature, land use, power lines and boundaries hidden."
       transit: Transit
-      transit_tip: "Streets with buildings, indoor features, pistes and aerialways hidden too."
+      transit_tip: "Bus, tram, train and ferry routes drawn as lines over the streets, the rest of the map dimmed, and buildings, indoor features, pistes and aerialways hidden."
       rail_water: Rail and water
       rail_water_tip: "Railways, water and the roads traffic uses, alone."
       past_future: Past and future
@@ -1485,6 +1485,10 @@ en:
     lane_studio: Lane Studio
     originals: iD's lines and points under lanes
     originals_tip: "iD's own way lines, vertices, points and direction cones for roads, paths, markings and areas Lane Studio draws. Hidden, they can still be clicked. Shift+W shows and hides them."
+    transit_lines: Transit lines
+    transit_lines_tip: "Bus, tram, train and ferry routes (type=route) as coloured lines, side by side where they share a street, with their numbers and stops."
+    trail_lines: Walking and cycling routes
+    trail_lines_tip: "Hiking, cycling and riding routes (type=route) as lines in their colour, with the waymarks seen on the ground (osmc:symbol)."
     brand_logos: Brand logos
     brand_logos_tip: "The logo of a shop, restaurant or other brand (brand:wikidata=*) in place of its marker, looked up on Wikidata and Wikimedia Commons."
     zoomed_out_map: OpenStreetMap map when zoomed out
@@ -2370,7 +2374,7 @@ en:
       route_end: Click the map where the route ends
       avoid: What the route keeps off
       guidance: List the turns and the lanes to use
-      show_lines: Hide buildings, nature and land use, to see the streets the lines run on
+      show_lines: Draw the bus, tram, train and ferry routes side by side over a dimmed map, with buildings, nature and land use hidden
       new_route: Make a route, one for each direction, by clicking its stops in order
       add_stops: Click stops in the order they are served, or an empty place for a new one; the route follows the roads or tracks between them
       add_ways: Click a road or track to carry the route on to it, by those between. Shift-click adds only the one clicked

@@ -268,6 +268,11 @@ async function resolvePages(proposals) {
 
 /* ---------- what Lane Studio reads ---------- */
 
+// code that edits, checks or explains tags rather than drawing them: a key it reads isn't drawn for that
+const editsOnly = new RegExp(`modules/lanes/(studio/|osm/|validations/relations|core/(route_fields|holidays|servers|server_|territory|tag_lookup)|${
+    ''}model/(relation_|route_tags|road_networks|transit_checks|junction_checks|osmc_symbol|opening_hours|hours|holidays|car_park)|${
+    ''}ui/(junction_relations|role_rows|osmc_field|section_members|hours_|conditional_|sign_)|actions/(destination_sign|add_docks)|svg/(members|route_lines))|route_lines\\.rs$`);
+
 function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
     const keys = new Set();
     // the values each file names, and the keys it reads: a value counts for a key where one file has both
@@ -276,6 +281,7 @@ function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
             const file = path.join(dir, entry.name);
             if (entry.isDirectory()) walk(file);
+            else if (editsOnly.test(file.split(path.sep).join('/'))) continue;
             else if (entry.name.endsWith('.rs')) {
                 // the rework's engine (Rust): `tag(tags, "key")`, `"value"` literals; tests left out
                 const text = fs.readFileSync(file, 'utf8').split('#[cfg(test)]')[0].replace(/\/\/[^\n]*/g, '');
@@ -293,7 +299,7 @@ function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
             } else if (entry.name.endsWith('.ts')) {
                 const text = fs.readFileSync(file, 'utf8').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
                 const own = { keys: new Set(), values: new Set(), text: text.toLowerCase(), quote: '\'' };
-                for (const m of text.matchAll(/tags\??\.([a-z_][a-z0-9_]*)/g)) own.keys.add(m[1]);
+                for (const m of text.matchAll(/tags\??\.([a-z_][a-z0-9_]*)\b(?!\()/g)) own.keys.add(m[1]);
                 for (const m of text.matchAll(/(?:tags|values|next)\??\[\s*['"]([a-z_:0-9]+)['"]\s*\]/g)) own.keys.add(m[1]);
                 // a key matched by name (`key === 'placement'`)
                 for (const m of text.matchAll(/\bkey === '([a-z_][a-z0-9_:]*)'/g)) own.keys.add(m[1]);
@@ -522,6 +528,21 @@ const patternValues = Object.fromEntries(['placement', 'placement:forward', 'pla
 const builtKeys = ['highway', 'railway', 'building', 'amenity', 'leisure', 'shop', 'tourism', 'man_made', 'power', 'aeroway', 'waterway',
     'office', 'craft', 'healthcare', 'emergency', 'public_transport', 'barrier', 'sport', 'historic', 'military'];
 
+// routes drawn as lines (svg/route_lines.ts), from the lists the map asks the engine for
+const listIn = (file, name) => [...(new RegExp(`export const ${name} = \\[([^\\]]*)\\]`).exec(fs.readFileSync(file, 'utf8'))?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map(m => m[1]);
+const transitLines = listIn('modules/lanes/model/relation_kinds.ts', 'transitRoutes');
+const trailLines = listIn('modules/lanes/model/relation_types.ts', 'recreationalRoutes');
+/** How a route's key or value is drawn on its line, or null when it isn't */
+function onRouteLine(key, value) {
+    const any = value === null || value === '*';
+    if (key === 'osmc:symbol') return 'On walking and cycling routes: the line\'s colour and its waymark';
+    if (key === 'route_master' && (any || transitLines.includes(value))) return 'Its routes are drawn as one line';
+    if (key !== 'route') return null;
+    if (any) return 'Public transport, walking and cycling routes are drawn as lines';
+    if (transitLines.includes(value)) return 'Drawn as a line: Transit lines in the Layers pane';
+    return trailLines.includes(value) ? 'Drawn as a line: Walking and cycling routes in the Layers pane' : null;
+}
+
 /** A page's key and value, with the underscores the wiki's titles show as spaces (free text values keep theirs) */
 const split = title => {
     const underscores = text => (/["+]/.test(text) ? text : text.replace(/ /g, '_'));
@@ -535,9 +556,11 @@ function sorter(code, groupOf, id = readIdDrawing()) {
     const street = streetSorter(code, groupOf);
     // (what the street layer can't draw, iD's map on the GPU draws as iD does, when iD draws it; settled answers stand)
     return title => {
+        const [key, value] = split(title);
+        const line = onRouteLine(key, value);
+        if (line) return [RENDERED, line];
         const answer = street(title);
         if (answer[0] !== CANNOT) return answer;
-        const [key, value] = split(title);
         if (settledWhy(key, value) || !id.draws(key, value)) return answer;
         return [RENDERED, asId];
     };
@@ -597,6 +620,8 @@ function guidePage(key, value) {
     const top = key.split(':')[0];
     const is = (k, values) => key === k && (!values || values.includes(value));
     if (top === 'restriction' || ['except', 'maxheight', 'maxweight'].includes(key)) return 'Routing';
+    if (key === 'osmc:symbol' || is('route', trailLines)) return 'Relations';
+    if (top === 'route' || top === 'route_master') return 'Transit';
     if (top === 'connectivity' || is('type', ['connectivity'])) return 'Connectivity';
     if (routingKeys.has(key)) return 'Access';
     if (top === 'railway' || /:railway$/.test(key) || ['electrified', 'gauge', 'tracks', 'usage'].includes(key) || is('power', ['catenary_mast'])) {

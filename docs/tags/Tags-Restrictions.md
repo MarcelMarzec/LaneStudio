@@ -1,7 +1,7 @@
 # Tags: Restrictions
 
 The wiki's keys and tags in its group "restrictions", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-428 keys and tags: 171 rendered, 0 could be, 257 cannot be.
+428 keys and tags: 173 rendered, 0 could be, 255 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`fishing=*`](https://wiki.openstreetmap.org/wiki/Key:fishing) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`foot=*`](https://wiki.openstreetmap.org/wiki/Key:foot) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`foot=designated`](https://wiki.openstreetmap.org/wiki/Tag:foot=designated) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
-| [`foot=destination`](https://wiki.openstreetmap.org/wiki/Tag:foot=destination) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`foot=destination`](https://wiki.openstreetmap.org/wiki/Tag:foot=destination) | in use | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`foot=no`](https://wiki.openstreetmap.org/wiki/Tag:foot=no) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`foot=permissive`](https://wiki.openstreetmap.org/wiki/Tag:foot=permissive) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`foot=private`](https://wiki.openstreetmap.org/wiki/Tag:foot=private) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
@@ -232,7 +232,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`maxweightrating=*`](https://wiki.openstreetmap.org/wiki/Key:maxweightrating) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`maxweightrating:hgv=*`](https://wiki.openstreetmap.org/wiki/Key:maxweightrating:hgv) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`maxwidth=*`](https://wiki.openstreetmap.org/wiki/Key:maxwidth) | de facto | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
-| [`maxwidth:physical=*`](https://wiki.openstreetmap.org/wiki/Key:maxwidth:physical) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`maxwidth:physical=*`](https://wiki.openstreetmap.org/wiki/Key:maxwidth:physical) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`microcar=*`](https://wiki.openstreetmap.org/wiki/Key:microcar) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`min_age=*`](https://wiki.openstreetmap.org/wiki/Key:min_age) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`min_age:advisory=*`](https://wiki.openstreetmap.org/wiki/Key:min_age:advisory) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

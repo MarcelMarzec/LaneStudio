@@ -208,7 +208,7 @@ The wiki's keys and tags in its group "buildings", and whether Lane Studio draws
 | [`building:part=column`](https://wiki.openstreetmap.org/wiki/Tag:building:part=column) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`building:part=corridor`](https://wiki.openstreetmap.org/wiki/Tag:building:part=corridor) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`building:part=porch`](https://wiki.openstreetmap.org/wiki/Tag:building:part=porch) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`building:part=roof`](https://wiki.openstreetmap.org/wiki/Tag:building:part=roof) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`building:part=roof`](https://wiki.openstreetmap.org/wiki/Tag:building:part=roof) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`building:part=steps`](https://wiki.openstreetmap.org/wiki/Tag:building:part=steps) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`building:part=yes`](https://wiki.openstreetmap.org/wiki/Tag:building:part=yes) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`building:place=*`](https://wiki.openstreetmap.org/wiki/Key:building:place) | in use | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |

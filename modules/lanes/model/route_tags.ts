@@ -35,7 +35,7 @@ function fixLength(value: string, units: string): string | undefined {
 }
 
 /** CSS's names for colours aren't all listed: a name is letters only, and the browser knows whether it is one */
-const isColour = (value: string) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) || (/^[a-z]+$/i.test(value) && (typeof CSS === 'undefined' || !CSS.supports || CSS.supports('color', value)));
+export const isColour = (value: string) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) || (/^[a-z]+$/i.test(value) && (typeof CSS === 'undefined' || !CSS.supports || CSS.supports('color', value)));
 
 /** The letters a scope ends in, by what the route is for: `ncn` a national cycling network (wiki: Key:network) */
 const scopeFor: Record<string, string> = { hiking: 'wn', foot: 'wn', walking: 'wn', bicycle: 'cn', mtb: 'cn', horse: 'hn', canoe: 'pn' };

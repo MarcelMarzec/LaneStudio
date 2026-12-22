@@ -780,6 +780,21 @@ impl Engine {
         .to_string()
     }
 
+    /// The routes drawn as lines (plan step 9f), side by side and ordered to cross as little as possible, as JSON
+    /// (`RouteLines` in `engine/protocol.ts`): `grouped` and `single` are `route=*` values parted by `|`, whose routes
+    /// are drawn a line per number or each on its own; `also` routes drawn whatever their kind
+    #[wasm_bindgen(js_name = routeLines)]
+    pub fn route_lines(&self, grouped: &str, single: &str, also: &[f64]) -> String {
+        let wanted = lane_engine::route_lines::Wanted {
+            grouped: grouped.split('|').collect(),
+            single: single.split('|').collect(),
+            also: also.iter().map(|&id| id as Id).collect(),
+        };
+        lane_engine::route_lines::build(&self.store, &wanted)
+            .json(&self.store)
+            .to_string()
+    }
+
     /// A way's carriageway outline as the lane layer lays it (plan step 5f, Trace road area), as JSON: one ring of
     /// `[lon, lat]` per stretch of the way between junctions, closed; `[]` for a way with no lanes drawn
     #[wasm_bindgen(js_name = wayOutline)]

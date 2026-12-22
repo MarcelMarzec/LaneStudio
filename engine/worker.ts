@@ -7,7 +7,7 @@
  * what they draw, and any tile the canvas asks for again.
  */
 import init, { Engine, engineVersion, openingHoursState, regionRules, tileOrigin } from './pkg/lane_engine.js';
-import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, HoursState, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
+import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, HoursState, LaneGraphCheck, LaneTier, RouteLines } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
 import { AREA_WORDS, LINE_GROUPS, LINE_WORDS, MAP_LABEL_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from '../modules/lanes/engine/protocol';
 
@@ -228,6 +228,12 @@ scope.onmessage = event => {
             const { points, mode, departure, avoid } = request;
             const times = JSON.parse(engine.routeTimes(JSON.stringify(points), mode, departure, avoid)) as (number | null)[][] | null;
             scope.postMessage({ kind: 'routeTimes', id: request.id, times });
+            return;
+        }
+        if (request.kind === 'routeLines') {
+            const { grouped, single, also } = request;
+            const lines = JSON.parse(engine.routeLines(grouped.join('|'), single.join('|'), Float64Array.from(also))) as RouteLines;
+            scope.postMessage({ kind: 'routeLines', id: request.id, lines });
             return;
         }
         if (request.kind === 'outline') {

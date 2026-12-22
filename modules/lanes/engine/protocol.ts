@@ -43,6 +43,11 @@ export type EngineRequest =
     | { kind: 'road'; id: number; way: number }
     | { kind: 'edges'; id: number; way: number }
     | { kind: 'outline'; id: number; way: number }
+    /**
+     * the routes drawn as lines (plan step 9f): `route=*` values whose routes are a line per number (`grouped`) or each
+     * a line of its own (`single`), and routes drawn whatever their kind (`also`)
+     */
+    | { kind: 'routeLines'; id: number; grouped: string[]; single: string[]; also: number[] }
     /** the junction a node is in, for the lane connector's nodes, rings and connections */
     | { kind: 'junction'; id: number; node: number }
     /** a country's region profile as read, for the Region rules section (plan step 4c) */
@@ -281,11 +286,32 @@ export type EngineReply =
     | { kind: 'road'; id: number; ways: { way: number; reversed: boolean }[] }
     | { kind: 'edges'; id: number; edges: WayEdges | null }
     | { kind: 'outline'; id: number; rings: [number, number][][] }
+    | { kind: 'routeLines'; id: number; lines: RouteLines }
     | { kind: 'rules'; id: number; rules: RegionRules }
     | { kind: 'hours'; id: number; state: HoursState | null }
     | { kind: 'route'; id: number; route: EngineRoute | null }
     | { kind: 'routeTimes'; id: number; times: (number | null)[][] | null }
     | { kind: 'error'; seq?: number; message: string };
+
+/** An end of a stretch: its place in `segments`, and whether it is its last point's (`true`) or its first's */
+export type SegmentEnd = [segment: number, last: boolean];
+
+/**
+ * Routes as lines side by side (plan step 9f; engine/crates/lane_engine/src/route_lines.rs). A line is a place in
+ * `lines`; a stretch has the same lines all along it, ordered so that they cross as little as possible
+ */
+export interface RouteLines {
+    /** the route relations of each line: both directions and every variant */
+    lines: number[][];
+    /** the stretches: their points (`[lon, lat]`), and the lines on each from left to right with the routes using it */
+    segments: { points: [number, number][]; lines: [line: number, routes: number[]][] }[];
+    /** where lines go on from one stretch to another */
+    joins: [from: SegmentEnd, to: SegmentEnd, lines: number[]][];
+    /** the stops: how many metres along a stretch each is, and the lines that call there */
+    calls: [segment: number, metres: number, lines: number[]][];
+    /** where each line starts and ends */
+    termini: [line: number, at: SegmentEnd][];
+}
 
 /** A lane of a guidance step's approach, left to right driving in (engine/crates/lane_engine/src/guidance.rs) */
 export interface GuideLane { index: number; arrows: string; destination: string; leadsOn: boolean; use: boolean }
