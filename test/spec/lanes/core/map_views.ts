@@ -38,6 +38,18 @@ describe('map views', () => {
         expect(currentMapView(context)?.id).toBe('everything');
     });
 
+    it('changes every setting of a view at once, so the map is drawn again once for them', () => {
+        const settings = laneSettings(context);
+        setMapView(context, mapViews.find(view => view.id === 'everything')!);
+        const told = vi.fn();
+        settings.on('change.test', told);
+        setMapView(context, mapViews.find(view => view.id === 'transit')!);
+        expect(told).toHaveBeenCalledTimes(1);
+        setMapView(context, mapViews.find(view => view.id === 'transit')!);
+        expect(told).toHaveBeenCalledTimes(1);
+        settings.on('change.test', null);
+    });
+
     it('draws the transit lines in the Transit view alone', () => {
         const settings = laneSettings(context);
         setMapView(context, mapViews.find(view => view.id === 'transit')!);

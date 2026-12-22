@@ -48,9 +48,11 @@ export function currentMapView(context: iD.Context): MapView | undefined {
 /** Shows the map as a view: its groups hidden and the rest shown, in one redraw */
 export function setMapView(context: iD.Context, view: MapView) {
     const settings = laneSettings(context);
-    settings.setHideNatural(view.natural);
-    settings.setHideLanduse(view.landuse);
-    settings.setShowGone(view.gone);
-    settings.setShowTransitLines(view.lines);
+    settings.together(() => {
+        settings.setHideNatural(view.natural);
+        settings.setHideLanduse(view.landuse);
+        settings.setShowGone(view.gone);
+        settings.setShowTransitLines(view.lines);
+    });
     (context.features() as any).setDisabled(view.hidden);
 }

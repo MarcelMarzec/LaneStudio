@@ -52,6 +52,8 @@ export interface LaneSettings {
     /** the language of the map's labels: yours (falling back to English, then the local name), English or local */
     labelLanguage(): LabelLanguage;
     setLabelLanguage(value: LabelLanguage): void;
+    /** makes several changes that are told of as one, so the map is drawn again once */
+    together(change: () => void): void;
     /** has the map drawn again with every setting as it is, when something its layouts are made with has changed */
     redraw(): void;
     on(type: `change${string}`, listener: (() => void) | null): LaneSettings;
@@ -108,6 +110,14 @@ export function laneSettings(context: iD.Context): LaneSettings {
         container.classed('lanes-hide-natural', _hideNatural);
     }
 
+    // (settings changed together are told of once)
+    let _together = false;
+    let _changed = false;
+    function changed() {
+        if (_together) _changed = true;
+        else dispatch.call('change', settings);
+    }
+
     const settings: LaneSettings = {
         surfaceOpacity: () => _opacity,
         setSurfaceOpacity(value) {
@@ -116,7 +126,7 @@ export function laneSettings(context: iD.Context): LaneSettings {
             _opacity = next;
             prefs('lanes-surface-alpha', next === defaultSurfaceOpacity ? null : String(next));
             apply();
-            dispatch.call('change', settings);
+            changed();
         },
         hideOriginals: () => _hide,
         setHideOriginals(value) {
@@ -124,7 +134,7 @@ export function laneSettings(context: iD.Context): LaneSettings {
             _hide = value;
             prefs('lanes-hide-originals', value ? 'true' : null);
             apply();
-            dispatch.call('change', settings);
+            changed();
         },
         hideLanduse: () => _hideLanduse,
         setHideLanduse(value) {
@@ -132,7 +142,7 @@ export function laneSettings(context: iD.Context): LaneSettings {
             _hideLanduse = value;
             prefs('lanes-hide-landuse', value ? 'true' : null);
             apply();
-            dispatch.call('change', settings);
+            changed();
         },
         hideNatural: () => _hideNatural,
         setHideNatural(value) {
@@ -140,42 +150,42 @@ export function laneSettings(context: iD.Context): LaneSettings {
             _hideNatural = value;
             prefs('lanes-hide-natural', value ? 'true' : null);
             apply();
-            dispatch.call('change', settings);
+            changed();
         },
         showGone: () => _showGone,
         setShowGone(value) {
             if (value === _showGone) return;
             _showGone = value;
             prefs('lanes-show-gone', value ? 'true' : null);
-            dispatch.call('change', settings);
+            changed();
         },
         showTransitLines: () => _showTransitLines,
         setShowTransitLines(value) {
             if (value === _showTransitLines) return;
             _showTransitLines = value;
             prefs('lanes-transit-lines', value ? 'true' : null);
-            dispatch.call('change', settings);
+            changed();
         },
         showTrailLines: () => _showTrailLines,
         setShowTrailLines(value) {
             if (value === _showTrailLines) return;
             _showTrailLines = value;
             prefs('lanes-trail-lines', value ? 'true' : null);
-            dispatch.call('change', settings);
+            changed();
         },
         showLogos: () => _showLogos,
         setShowLogos(value) {
             if (value === _showLogos) return;
             _showLogos = value;
             prefs('lanes-brand-logos', value ? null : 'false');
-            dispatch.call('change', settings);
+            changed();
         },
         showZoomedOutMap: () => _showZoomedOutMap,
         setShowZoomedOutMap(value) {
             if (value === _showZoomedOutMap) return;
             _showZoomedOutMap = value;
             prefs('lanes-zoomed-out-map', value ? null : 'false');
-            dispatch.call('change', settings);
+            changed();
         },
         laneWidth: laneWidthScale,
         setLaneWidth(value) {
@@ -184,7 +194,7 @@ export function laneSettings(context: iD.Context): LaneSettings {
             const next = laneWidthScale();
             if (next === before) return;
             prefs('lanes-width-scale', next === 1 ? null : String(next));
-            dispatch.call('change', settings);
+            changed();
             // every lane is drawn again at its new width
             context.map().pan([0, 0]);
         },
@@ -192,7 +202,7 @@ export function laneSettings(context: iD.Context): LaneSettings {
         setSpeedUnit(value) {
             if (value === speedUnitSetting()) return;
             setSpeedUnitSetting(value);
-            dispatch.call('change', settings);
+            changed();
             // the sidebar's fields and the Speed Limit tool's colours follow the unit
             context.map().pan([0, 0]);
             const selected = context.selectedIDs();
@@ -202,12 +212,22 @@ export function laneSettings(context: iD.Context): LaneSettings {
         setLabelLanguage(value) {
             if (value === labelLanguageSetting()) return;
             setLabelLanguageSetting(value);
-            dispatch.call('change', settings);
+            changed();
             // iD's labels are placed again with their new words
             context.map().pan([0, 0]);
         },
+        together(change) {
+            _together = true;
+            _changed = false;
+            try {
+                change();
+            } finally {
+                _together = false;
+            }
+            if (_changed) changed();
+        },
         redraw() {
-            dispatch.call('change', settings);
+            changed();
             context.map().pan([0, 0]);
             const selected = context.selectedIDs();
             if (context.mode()?.id === 'select' && selected.length) context.enter(modeSelect(context, selected));

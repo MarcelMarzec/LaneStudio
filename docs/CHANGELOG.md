@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r26
+##### 2026-Dec-22
+
+#### Performance
+* Switching the map view (Streets, Transit…) draws the map again once instead of up to four times
+
+#### Relations
+* The bins in a relation's member list, and black colours and figures in the waymark builder, can be seen in the dark theme
+
 # 26.12.22r25
 ##### 2026-Dec-22
 

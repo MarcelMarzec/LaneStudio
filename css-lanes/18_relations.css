@@ -114,7 +114,9 @@
 .ideditor.lane-studio .lanes-members .member-action,
 .ideditor.lane-studio .lanes-members .member-delete {
     flex: 0 0 28px;
+    color: var(--text-color);
 }
+.ideditor.lane-studio .lanes-members .member-delete .icon { fill: currentcolor; }
 .ideditor.lane-studio .lanes-members .member-gap {
     display: flex;
     align-items: center;
@@ -179,6 +181,11 @@
     padding: 8px;
 }
 .ideditor.lane-studio .lanes-waymark { display: block; }
+.ideditor.lane-studio .lanes-waymark-choices .lanes-waymark,
+.ideditor.lane-studio .combobox[class*="combobox-lane-compact-osmc"] .lanes-waymark {
+    border-radius: 3px;
+    background: #b9b4aa;
+}
 .ideditor.lane-studio .lanes-waymark-head {
     display: flex;
     align-items: center;
@@ -249,7 +256,7 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    box-shadow: 0 0 0 1px var(--border-color);
+    box-shadow: 0 0 0 1px var(--passive-text-color);
 }
 .ideditor.lane-studio .combobox[class*="combobox-lane-compact-osmc"] { width: 190px !important; }
 
