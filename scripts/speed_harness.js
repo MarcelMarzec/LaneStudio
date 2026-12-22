@@ -21,7 +21,8 @@
 //
 // A redraw is timed from the pan (iD redraws at once, its layers with it) to the end of the animation frame after it,
 // where the lanes layer finishes; once with the lanes layer and once without it, as the plan measured. With the
-// engine's canvas showing the lane layer (`#engine=lanes`), its frame time too. The median of six pans is kept.
+// engine's canvas showing the lane layer (`#engine=lanes`), its frame time too. The median of six pans is kept. Timing
+// starts once iD has read all of the view's data.
 // OpenStreetMap's data and iD's presets (from its CDN) are fetched once and kept in test/speed/cache/, so every run,
 // and both checkouts, draw the same data; everything else from outside (imagery, taginfo) is blocked.
 import crypto from 'node:crypto';
@@ -146,6 +147,22 @@ function timePans(page, lanes) {
   }, { pans: PANS, px: PAN_PX, pause: PAUSE, lanes });
 }
 
+/**
+ * Waits until iD has all the view's data: it reads OpenStreetMap's tiles a few at a time after they arrive, so a page
+ * whose network is quiet may hold a quarter of the map, and pans timed then measure how much had been read
+ */
+export async function settled(page) {
+  await page.waitForTimeout(800);
+  await page.evaluate(() => { window.speedSettled = null; });
+  await page.waitForFunction(() => {
+    const [entities, triangles] = [Object.keys(window.context.graph().base().entities).length, window.LaneStudio?.engine?.stats?.()?.canvas?.triangles ?? 0];
+    const last = window.speedSettled;
+    const quiet = last && last.entities === entities && last.triangles === triangles ? last.quiet + 1 : 0;
+    window.speedSettled = { entities, triangles, quiet };
+    return quiet >= 3;
+  }, null, { timeout: 120000, polling: 700 });
+}
+
 async function measure(browser, baseUrl, place, zoom, cpu) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
@@ -153,11 +170,11 @@ async function measure(browser, baseUrl, place, zoom, cpu) {
     await page.goto(`${baseUrl}/lanes.html#map=${zoom}.00/${place.lat}/${place.lon}&engine=lanes`);
     await page.waitForFunction(() => window.context?.history().intersects(window.context.map().extent()).length > 20, null, { timeout: 60000 });
     // once there and back, so both views' data is loaded before timing
+    await settled(page);
     await page.evaluate(() => window.context.map().pan([400, 0]));
-    await page.waitForLoadState('networkidle');
+    await settled(page);
     await page.evaluate(() => window.context.map().pan([-400, 0]));
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(500);
+    await settled(page);
 
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
