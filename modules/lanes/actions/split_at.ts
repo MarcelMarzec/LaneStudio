@@ -3,7 +3,7 @@ import { actionSplit } from '../../actions/split';
 import type { coreGraph } from '../../core/graph';
 import type { Action } from '../../core/history';
 import { osmNode } from '../../osm/node';
-import type { osmWay } from '../../osm/way';
+import { osmWay } from '../../osm/way';
 import type { NodeId, WayId } from '../../osm';
 import type { Vec2 } from '../../geo/vector';
 import { cumulativeLengths, metricFrame, pointAlong } from '../geometry/frame';
@@ -36,4 +36,33 @@ export function actionSplitAt(graph: coreGraph, wayID: WayId, loc: Vec2, newWayI
     const node = new osmNode({});
     const add = actionAddMidpoint({ loc: frame.toLoc(pointAlong(points, along).point), edge: [way.nodes[after - 1], way.nodes[after]] }, node);
     return { action: g => split(node.id)(add(g)), nodeID: node.id };
+}
+
+/** A stretch of a road shorter than this is not split out, in metres */
+export const STRETCH_MIN_M = 3;
+
+/**
+ * Splits a road at both ends of the stretch between two places on it (at one, where the other is the road's end), and
+ * says which way is the stretch then; null where it is too short to split out. The whole road is its own stretch.
+ */
+export function actionSplitStretch(graph: coreGraph, wayID: WayId, from: Vec2, to: Vec2): { action: Action; stretchID: WayId } | null {
+    const way = graph.entity(wayID) as osmWay;
+    const along = (loc: Vec2) => offsetFromWay(way, graph, loc).along;
+    const [a, b] = along(from) <= along(to) ? [from, to] : [to, from];
+    if (along(b) - along(a) < STRETCH_MIN_M) return null;
+    const steps: Action[] = [];
+    let stretchID = wayID;
+    let g = graph;
+    const splitAt = (loc: Vec2) => {
+        const next = new osmWay({}).id;
+        const split = actionSplitAt(g, stretchID, loc, next);
+        if (!split) return null;
+        steps.push(split.action);
+        g = split.action(g);
+        return next;
+    };
+    // (the first part keeps the id: past the first split, the stretch is the new way)
+    stretchID = splitAt(a) ?? stretchID;
+    splitAt(b);
+    return { action: start => steps.reduce((now, step) => step(now), start), stretchID };
 }

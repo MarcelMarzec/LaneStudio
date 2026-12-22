@@ -72,21 +72,34 @@ export function applyTarget(context: iD.Context, event: MouseEvent): ApplyTarget
 
 const toolByContext = new WeakMap<iD.Context, ApplyTool>();
 
-/** The pick clicks apply now, or null while they select */
-export const applying = (context: iD.Context): ApplyTool | null =>
-    (context.mode()?.id === 'lanes-apply' ? toolByContext.get(context) ?? null : null);
+/** iD's mode while a shape tool is in use: it holds the pick that was on, to hand back to or to give a stretch */
+export interface HoldingMode {
+    id: string;
+    held?: ApplyTool | null;
+    /** takes another pick without letting go of the tool, where the tool has a use for one */
+    hold?: (tool: ApplyTool) => boolean;
+}
+
+/** The pick clicks apply now (or will again once the shape tool in use is done), or null while they select */
+export const applying = (context: iD.Context): ApplyTool | null => {
+    const mode = context.mode() as HoldingMode | undefined;
+    return mode?.id === 'lanes-apply' ? toolByContext.get(context) ?? null : mode?.held ?? null;
+};
 
 /** Starts applying a pick with clicks, or (null) goes back to selecting */
 export function applyWithClicks(context: iD.Context, tool: ApplyTool | null) {
+    const mode = context.mode() as HoldingMode | undefined;
     if (tool) {
+        if (mode?.hold?.(tool)) return;
         toolByContext.set(context, tool);
         if (context.mode()?.id !== 'lanes-apply') context.enter(modeLaneApply(context) as any);
-    } else if (context.mode()?.id === 'lanes-apply') {
+    } else if (mode?.id === 'lanes-apply' || mode?.held) {
         context.enter(modeBrowse(context) as any);
     }
 }
 
-function flash(context: iD.Context, text: string) {
+/** Says something in iD's footer for a moment: why an edit wasn't made */
+export function flash(context: iD.Context, text: string) {
     (context.ui() as any).flash.iconName('#iD-icon-no').label(() => text)();
 }
 

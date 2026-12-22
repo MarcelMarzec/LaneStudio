@@ -5,6 +5,7 @@ import type { EntityId } from '../../osm';
 import { uiCmd } from '../../ui/cmd';
 import { actionPasteTags } from '../actions/paste_tags';
 import { drawMode } from './mode_draw';
+import { shape } from './shape_tools';
 import type { StudioTool } from './studio';
 import { studioTool } from './tools';
 
@@ -80,15 +81,23 @@ export function sharedTools(context: iD.Context): StudioTool[] {
     const operation = (id: keyof typeof operations) => operationTool(context, id);
     return [
         studioTool('shared_draw', {
-            items: () => (drawMode(context).tools?.() ?? []).filter(tool => !tool.items && !tool.more).map(tool => ({ ...tool, key: tool.key || undefined }))
+            items: () => (drawMode(context).tools?.() ?? []).filter(tool => !tool.items && !tool.more)
         }),
-        studioTool('shared_shape', { items: () => [operation('orthogonalize'), operation('circularize'), operation('straighten')] }),
+        studioTool('shared_shape', {
+            items: () => [
+                shape(context, 'improve_way'), shape(context, 'fillet'), shape(context, 'extrude'),
+                operation('orthogonalize'), operation('circularize'), operation('straighten')
+            ]
+        }),
         studioTool('shared_split', {
-            items: () => [operation('split'), operation('disconnect'), operation('merge'), operation('extract')]
+            items: () => [
+                shape(context, 'split_here'), shape(context, 'terrace'), shape(context, 'create_junction'),
+                operation('split'), operation('disconnect'), operation('merge'), operation('extract')
+            ]
         }),
         studioTool('shared_arrange', {
             items: () => [
-                operation('move'), operation('rotate'), operation('reflect-long'), operation('reflect-short'), operation('reverse'), operation('continue')
+                operation('move'), operation('rotate'), shape(context, 'scale'), operation('reflect-long'), operation('reflect-short'), operation('reverse'), operation('continue')
             ]
         }),
         studioTool('shared_tags', {

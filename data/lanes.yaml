@@ -97,6 +97,7 @@ en:
       text: |
         - **Modes** are in the top bar and their tools under them. A mode's key is Shift and a letter; `1` to `9` pick its tools, and `Esc` lets go, then goes back to Select. iD's own keys are unchanged.
         - **Click to apply**: in Roadside, Speed, Limits, Access and Lanes, pick a value, then click roads or lanes. Each click is one undo step.
+        - **Shape tools**, in every mode, in the menus at the right of the tools: Building (`⇧B`), Arc, Circle, Smooth curve, Improve way (`⇧I`), Fillet corner (`⇧F`), Extrude, Split here (`⇧X`: drag along a road to put a limit on that stretch alone), Terrace, Create junction and Scale. The sidebar says what the next click does.
         - **Route** (`⇧R`): hover a lane to see every route from it for a car, motorcycle, van, lorry, bus, taxi or bicycle; click to pin. Hover a footway for routes on foot. Roads are coloured by their access for the vehicle picked (red no, green yes, yellow discouraged, blue destination, orange private), keyed in the panel.
         - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red. Pick a limit, click a road to set it, shift-click a lane.
         - **Limits** (`⇧H`): roads coloured by whether a lorry, van, bus or caravan fits their weight, height, width and length limits. Pick the country's sign, then click roads.
@@ -1710,6 +1711,17 @@ en:
     lanes_along_road: Set lanes along a road.
     trace_road_area: Traced a road area.
     lane_section: Split a road where its lanes change.
+    building: Added a building.
+    arc: Added an arc.
+    circle: Added a circle.
+    curve: Added a smooth curve.
+    improve_way: Improved a way.
+    fillet: Rounded a corner.
+    extrude: Extruded a side.
+    split_stretch: Split out a stretch of a road.
+    terrace: "Cut a building into {n}."
+    scale: Scaled the selection.
+    create_junction: "Joined ways where they cross ({n})."
     limit: Changed a road's limits.
     access: Changed who may use a road.
     paste_tags: Pasted tags.
@@ -1762,6 +1774,16 @@ en:
       line: Line
       area: Area
       building: Building
+      arc: Arc
+      circle: Circle
+      curve: Smooth curve
+      improve_way: Improve way
+      fillet: Fillet corner
+      extrude: Extrude
+      split_here: Split here
+      terrace: Terrace
+      create_junction: Create junction
+      scale: Scale
       note: Note
       recent: Recent
       trace_area: Trace road area
@@ -1866,7 +1888,17 @@ en:
       point: Click the map to add a point
       line: Click the map to draw a line
       area: Click the map to draw an area
-      building: "Draw a building (building=yes)"
+      building: "Two clicks at opposite corners; it lines up with the nearest road or building (building=yes)"
+      arc: Click the start and the end, then bend it
+      circle: Click the centre, then the edge
+      curve: Click the points the curve passes through; drag from one to set how it leaves it
+      improve_way: "Click to move the selected way's nearest node; Ctrl adds a node, Ctrl and Alt take one away"
+      fillet: Drag a corner inward to round it
+      extrude: Drag a side out into an L or in as a notch; Ctrl moves it, Alt makes a new way
+      split_here: Drag along a road to split out a stretch, which takes the value picked; click to split it once
+      terrace: Cut a building with four corners into 2 to 50 strips, numbered if you like
+      create_junction: Join the selected ways where they cross without a shared node
+      scale: Resize the selection about its centre
       note: Leave a note for other mappers
       recent: The presets you used last
       trace_area: "Add the selected road's surface as an area (area:highway=*)"
@@ -2062,6 +2094,43 @@ en:
     no_relations_in_view: No relations in view
     no_type: No type
     members: "{n} members"
+  shape:
+    close: Let go of the tool
+    nodes: Number of nodes
+    radius: "radius {length}"
+    keep_node: "That node stays: it has tags, joins another way, or is one of the way's last."
+    too_short: Too short a stretch to split out
+    has_it: That stretch has this value already
+    needs_way: Select a way first
+    needs_two_ways: Select the ways that cross
+    no_crossing: They cross nowhere without a shared node (bridges, tunnels and other layers are left alone)
+    needs_four_corners: Select a building or area with four corners
+    terrace:
+      count: Number of strips
+      first: First house number
+      step: Numbers go up by
+      reversed: Number from the other end
+      apply: Cut
+    hint:
+      building_from: Click a corner of the building.
+      building_to: Click the opposite corner. It lines up with the nearest road or building; hold Alt for north, Shift to turn it yourself.
+      building_turn: Move to turn the building, then click.
+      circle_from: Click the centre of the circle.
+      circle_to: "Click the edge. {n} nodes: the wheel, [ and ] change it."
+      arc_from: Click where the arc starts.
+      arc_to: Click where the arc ends.
+      arc_bend: Move to bend the arc, then click.
+      curve_from: Click where the curve starts.
+      curve_next: Click the next point, or drag from it to set how the curve leaves it.
+      curve_more: Click more points. Click the last one again (or press Enter) to finish, the first to close it.
+      improve: Click to move the nearest node here. Ctrl adds a node, Ctrl and Alt take the nearest away, Shift keeps the same one.
+      fillet: Drag a corner inward to round it.
+      extrude: "Drag a side: near a corner, the part from the corner to there; from the middle, all of it. Ctrl moves the side, Alt makes a new way."
+      split: Drag along a road to split out that stretch, or click to split it there.
+      split_value: Drag along a road to put it on that stretch alone
+      terrace: "{n} strips: the wheel, [ and ] change it. Press Enter to cut."
+      terrace_spaces: "{n} parking spaces inside the car park: the wheel, [ and ] change it. Press Enter to cut."
+      scale: Move to resize the selection, then click. Shift goes in steps of 5%.
   brand:
     tooltip: Lane Studio, a lane editor for OpenStreetMap
   speed_tool:

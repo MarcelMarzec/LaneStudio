@@ -12,6 +12,7 @@ import { speedMode } from './mode_speed';
 import { transitMode } from './mode_transit';
 import { uiCmd } from '../../ui/cmd';
 import { studioKeybinding } from './keys';
+import { pressShape, shapeLetters, type ShapeToolID } from './shape_tools';
 import { copyTags, pasteTags } from './shared';
 import { laneStudio } from './studio';
 
@@ -22,7 +23,10 @@ export function laneStudioModes(context: iD.Context) {
         drawMode, lanesMode, roadsideMode, markingsMode, signsMode, speedMode, limitsMode, accessMode, connectMode, routeMode, transitMode, relationsMode
     ]) studio.register(mode(context));
     const selected = () => context.selectedIDs().length > 0;
+    const shapes = Object.fromEntries((Object.entries(shapeLetters) as [ShapeToolID, string][])
+        .map(([id, letter]) => [`shape.${id}`, { key: `⇧${letter}`, run: () => pressShape(context, id) }]));
     studioKeybinding(context, {
+        ...shapes,
         copy_tags: { key: uiCmd('⌘⇧C'), when: selected, run: () => copyTags(context) },
         paste_tags: { key: uiCmd('⌘⇧V'), when: selected, run: () => pasteTags(context) }
     });

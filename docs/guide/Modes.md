@@ -5,15 +5,15 @@ window is too narrow, the rest wait under **More**.
 
 | Mode | Key | For | Tools |
 | --- | --- | --- | --- |
-| Select | `Esc` | Selecting and editing, as in iD | [The selection's](#selects-tools) |
-| Draw | `⇧D` | Adding features | Point, Line, Area, Building, Note, Recent; Trace road area, Traffic island |
-| Lanes | `⇧L` | [Lanes](Lanes.md#lanes-mode) | Paint, Width, Place, Add lane, Remove lane, Lane section here |
+| Select | `Esc` | Selecting and editing, as in iD | The [shared menus](#in-every-mode) |
+| Draw | `⇧D` | Adding features | Point, Line, Area, [Building, Arc, Circle, Smooth curve](Shape-Tools.md#drawing), Note, Recent; Trace road area, Traffic island |
+| Lanes | `⇧L` | [Lanes](Lanes.md#lanes-mode) | Paint, Width, Place, Add lane, Remove lane, Lane section here, Improve way, Fillet corner |
 | Roadside | `⇧K` | [Pavements, cycleways, parking](Roadside.md#roadside-mode) | Pavement, Cycle lane, Cycle track, Separation, Parking, No waiting, Bus bay, Hard shoulder, Verge; Kerb, Median |
 | Markings | `⇧M` | [Crossings and markings](Crossings-And-Markings.md) | Crossing, Stop line, Give way, Signals, Calming, Tactile paving, Arrow, Text, Symbol; Hatching, Chevrons, Box junction |
 | Signs | `⇧G` | [Signs](Signs.md) | Sign, cameras, Message sign, gantries, Street lamp, Milestone, Mirror |
-| Speed | `⇧S` | [Speed limits](Speed-And-Limits.md#speed) | The country's limits; limit types, variable, advisory, minimum |
-| Limits | `⇧H` | [Weight, height, width and length](Speed-And-Limits.md#limits) | The country's restriction signs, Except |
-| Access | `⇧A` | [Who may use a road](Access.md#access-mode) | No motor vehicles, No lorries, Buses only, Private, Destination, Delivery, Permissive |
+| Speed | `⇧S` | [Speed limits](Speed-And-Limits.md#speed) | The country's limits, [Split here](Shape-Tools.md#editing); limit types, variable, advisory, minimum |
+| Limits | `⇧H` | [Weight, height, width and length](Speed-And-Limits.md#limits) | The country's restriction signs, Except, Split here |
+| Access | `⇧A` | [Who may use a road](Access.md#access-mode) | No motor vehicles, No lorries, Buses only, Private, Destination, Delivery, Permissive, Split here |
 | Connect | `⇧C` | [Which lane leads into which](Connectivity.md) | Lane connections, Turn restrictions, Via ways, Remove U-turns, Remove all, Reset |
 | Route | `⇧R` | [Testing routes](Routing.md) | From a lane, Start, Via, End, Vehicle, Avoid, Guidance |
 | Transit | `⇧T` | Public transport lines and stops in view: point at one to light it up, click to open it | Show lines, New relation |
@@ -28,15 +28,18 @@ window is too narrow, the rest wait under **More**.
 - A greyed tool's tooltip says what it needs. The footer says which mode and tool are on.
 - A mode's settings, colours and lists are in the sidebar while nothing is selected.
 
-## Select's tools
+## In every mode
+
+At the right of the tool row, whatever the mode ([Shape tools](Shape-Tools.md) are Lane Studio's, the rest iD's own
+operations on iD's keys):
 
 | Menu | Has |
 | --- | --- |
-| Draw | Point, line, area, note |
-| Shape | Square, make a circle, straighten |
-| Split | Split, join, disconnect, extract |
-| Arrange | Move, rotate, reflect, reverse |
+| Draw | Point, line, area, building, arc, circle, smooth curve, note |
+| Shape | Improve way, fillet corner, extrude; square, make a circle, straighten |
+| Split | Split here, terrace, create junction; split, join, disconnect, extract |
+| Arrange | Move, rotate, scale, reflect, reverse |
 | Tags | **Copy tags** (`⌘⇧C`, Ctrl on Windows and Linux) from the selected feature and **Paste tags** (`⌘⇧V`) onto others |
 
-They are iD's own operations, on iD's keys. Pasting onto roads leaves each road its own `oneway`, cycleway and parking
+Pasting onto roads leaves each road its own `oneway`, cycleway and parking
 tags, which depend on which way it was drawn.

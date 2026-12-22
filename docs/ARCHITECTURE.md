@@ -95,6 +95,9 @@ its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accen
   language in use to Alt as well.
 - **Apply by clicking** (`studio/apply.ts`, iD mode `lanes-apply`): a click finds the lane under it (the engine's pick
   on the GPU map, the SVG layer's target else) and runs the pick's action once; Speed, Limits, Access, Roadside and Paint use it.
+- **Shape tools** (`studio/shape_mode.ts`, iD mode `lanes-shape`): a tool is a gesture, told of the pointer, keys and
+  wheel, that says what to sketch over the map and performs one action. The mode remembers the pick or selection there
+  was and hands back to it; Split here runs the pick's own apply on the stretch, composed with the split.
 - **Colours for a mode** (`core/lane_look.ts`): a class for each lane from Speed, Limits, Access or Route; the SVG lanes
   take it as a class, the engine as the colours sent by the bridge (`lane_colours.rs`).
 - **Speed**: `laneSpeed` holds the measure and pick; lanes are coloured by `speedClassOf`.

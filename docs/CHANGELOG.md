@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r11
+##### 2026-Dec-22
+
+#### Editing
+* Shape tools in every mode, in the menus at the right of the tool row: Building (`⇧B`), Arc (`⇧V`), Circle (`⇧Q`), Smooth curve (`⇧N`), Improve way (`⇧I`), Fillet corner (`⇧F`), Extrude (`⇧E`), Split here (`⇧X`), Terrace (`⇧Y`), Create junction (`⇧Z`) and Scale (`⌥⇧P`)
+* Building lines up with the nearest road or building; Terrace numbers its houses with `addr:housenumber`, and cuts a car park into `amenity=parking_space` strips
+* Each is one undo step, and what is edited keeps its ids, tags and places in relations
+
+#### Roads and signs
+* Split here: drag along a road in Speed, Limits or Access, and the value picked goes on that stretch alone, split out at both ends
+
 # 26.12.22r10
 ##### 2026-Dec-22
 

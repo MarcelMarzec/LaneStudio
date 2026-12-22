@@ -10,6 +10,7 @@ import {
 } from '../ui/speed_roundels';
 import { speedPanel } from '../ui/speed_panel';
 import { applying, applyWithClicks, type ApplyTarget, type Applied } from './apply';
+import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, studioTool, tagsChange } from './tools';
 
@@ -92,6 +93,7 @@ export function speedMode(context: iD.Context): StudioMode {
             return [
                 ...rowLimits(unit, country).map(n => pickTool({ kind: 'speed', n, unit },
                     { label: String(n), tip: t('_lanes.studio.tips.speed', { speed: speedText(n, unit) }) })),
+                shape(context, 'split_here'),
                 ...speedTypesFor(country?.toUpperCase()).map((type, i) => pickTool({ kind: 'type', type }, {
                     more: true, tip: `maxspeed:type=${type}`, heading: i ? undefined : t('_lanes.studio.speed_types')
                 })),

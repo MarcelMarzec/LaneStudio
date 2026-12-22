@@ -2,6 +2,10 @@ import fs from 'node:fs';
 import { load as loadYaml } from 'js-yaml';
 import { select as d3_select } from 'd3-selection';
 
+import { applying } from '../../../../modules/lanes/studio/apply';
+import { shaping, useShapeTool } from '../../../../modules/lanes/studio/shape_mode';
+import { buildingGesture } from '../../../../modules/lanes/studio/shapes_draw';
+import { splitGesture } from '../../../../modules/lanes/studio/shapes_edit';
 import { laneStudioModes } from '../../../../modules/lanes/studio';
 import { freeKey, idKeyStrings, modeLetters, numbered, studioKeys } from '../../../../modules/lanes/studio/keys';
 import { uiToolStudioModes, modesThatFit } from '../../../../modules/lanes/studio/row_modes';
@@ -127,6 +131,40 @@ describe('Lane Studio\'s modes', () => {
         }
         sharedTools(context).forEach(tool => check('shared', tool));
         expect(missing).toEqual([]);
+    });
+
+    it('keeps the value picked while a shape tool is used, and hands back to it', () => {
+        const studio = laneStudio(context);
+        studio.setMode('speed');
+        press('2');
+        const pick = applying(context);
+        expect(pick?.id).toBe('speed');
+        useShapeTool(context, 'split_here', splitGesture);
+        expect(shaping(context)?.tool).toBe('split_here');
+        expect(applying(context)).toBe(pick);
+        // another limit picked meanwhile is the one the stretch takes
+        press('3');
+        expect(shaping(context)?.tool).toBe('split_here');
+        expect(applying(context)).not.toBeNull();
+        press('Escape');
+        expect(context.mode()!.id).toBe('lanes-apply');
+        expect(applying(context)?.id).toBe('speed');
+        expect(studio.mode()).toBe('speed');
+    });
+
+    it('draws a building with two clicks as one undo step, and selects it', () => {
+        useShapeTool(context, 'building', buildingGesture);
+        const { gesture } = shaping(context)!;
+        const at = (loc: [number, number]) => ({ loc, px: [0, 0] as [number, number], shift: false, alt: false, ctrl: false });
+        gesture.click!(at([0, 0]));
+        gesture.move!(at([0.0002, 0.0001]));
+        expect(gesture.sketch().length).toBeGreaterThan(1);
+        gesture.click!(at([0.0002, 0.0001]));
+        const made = context.selectedIDs();
+        expect(context.mode()!.id).toBe('select');
+        expect(context.entity(made[0]).tags).toEqual({ building: 'yes' });
+        context.undo();
+        expect(context.history().hasChanges()).toBe(false);
     });
 
     it('greys a shared tool that doesn\'t fit what is selected, saying why', () => {

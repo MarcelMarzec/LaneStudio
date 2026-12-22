@@ -91,11 +91,17 @@ export function laneStudio(context: iD.Context): Studio {
 
     const container = () => context.container();
     const current = () => modes.get(_mode)!;
+    /** the shape tool in use, as iD's mode (`shape_mode.ts`) */
+    const shapeMode = () => {
+        const mode = context.mode() as { id: string; panel?: StudioMode['panel']; escape?: () => void } | undefined;
+        return mode?.id === 'lanes-shape' ? mode : null;
+    };
 
     /** the mode's panel in the sidebar while nothing is selected or drawn; iD's own otherwise */
     function showPanel() {
         const iDs = context.mode()?.id ?? '';
-        const wanted = ['browse', 'lanes-apply', 'lanes-routing', 'lanes-connectivity'].includes(iDs) ? current().panel : undefined;
+        // (a shape tool with choices of its own has them there)
+        const wanted = iDs === 'lanes-shape' ? shapeMode()?.panel ?? current().panel : ['browse', 'lanes-apply', 'lanes-routing', 'lanes-connectivity'].includes(iDs) ? current().panel : undefined;
         const sidebar = (context.ui() as any)?.sidebar;
         if (!sidebar) return;
         if (_panel && _panel !== wanted) {
@@ -138,6 +144,12 @@ export function laneStudio(context: iD.Context): Studio {
         },
         escape() {
             if (utilIsDrawing(context.mode()?.id ?? '')) return false;
+            const shape = shapeMode();
+            if (shape) {
+                shape.escape?.();
+                studio.changed();
+                return true;
+            }
             if (current().escape?.()) {
                 studio.changed();
                 return true;

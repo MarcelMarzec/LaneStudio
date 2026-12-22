@@ -13,6 +13,7 @@ import { fieldNote, laneField, laneSuggestions } from '../ui/lane_fields';
 import { applying, applyWithClicks } from './apply';
 import { selectedRoad } from './mode_draw';
 import { modePanel } from './panel';
+import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, studioTool } from './tools';
 
@@ -139,7 +140,10 @@ export function lanesMode(context: iD.Context): StudioMode {
                     action: split.action, annotation: t('_lanes.annotation.lane_section'),
                     select: g => g.parentWays(g.entity(split.nodeID)).find(w => w.first() === split.nodeID)?.id
                 } : { refused: t('_lanes.studio.at_the_end') };
-            })
+            }),
+            shape(context, 'improve_way'),
+            shape(context, 'fillet'),
+            shape(context, 'split_here', { more: true })
         ]
     };
 }

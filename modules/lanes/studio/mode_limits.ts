@@ -11,6 +11,7 @@ import { applying, applyWithClicks } from './apply';
 import { colourKey, modePanel, panelSection, roadLabel, roadsInView } from './panel';
 import { mapCountry, onRegionSigns, regionSigns } from './region_signs';
 import { applyRule, scopeFields, scopeTools, type RuleScope } from './rule_panel';
+import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, studioTool } from './tools';
 
@@ -196,6 +197,7 @@ export function limitsMode(context: iD.Context): StudioMode {
                     key: '', label: t(scope.except ? `_lanes.studio.tools.except_${scope.except}` : '_lanes.studio.tools.except'),
                     active: () => !!scope.except, items: () => [undefined, 'destination', 'delivery'].map(value => exceptTool(value as ExceptPlate | undefined))
                 }),
+                shape(context, 'split_here'),
                 ...more.map((rule, i) => signTool(rule, { more: true, label: rule.name || limitLabel(rule), heading: i ? undefined : t('_lanes.studio.more_signs') })),
                 ...scopeTools(scope, changed, () => {
                     context.container().select<HTMLInputElement>('.lanes-mode-panel #lane-field-rule-times').node()?.focus();

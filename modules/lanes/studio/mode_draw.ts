@@ -7,6 +7,7 @@ import type { WayId } from '../../osm';
 import { actionTraceRoadArea } from '../actions/trace_road_area';
 import { isLaneRoad } from '../core/roads';
 import { laneEngineRunning, laneEngineWayOutline } from '../engine/bridge';
+import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { drawTool, studioTool } from './tools';
 
@@ -52,7 +53,10 @@ export function drawMode(context: iD.Context): StudioMode {
             drawTool(context, 'point', 'point', 'point', { key: '1' }),
             drawTool(context, 'line', 'line', 'line', { key: '2' }),
             drawTool(context, 'area', 'area', 'area', { key: '3' }),
-            drawTool(context, 'building', 'building', 'area', { key: '' }),
+            shape(context, 'building'),
+            shape(context, 'arc'),
+            shape(context, 'circle'),
+            shape(context, 'curve'),
             studioTool('note', {
                 key: t('modes.add_note.key'),
                 active: () => context.mode()?.id === 'add-note',
@@ -64,6 +68,7 @@ export function drawMode(context: iD.Context): StudioMode {
                 items: () => presetTools(context),
                 disabled: () => (presetTools(context).length ? null : t('_lanes.studio.no_recent'))
             }),
+            shape(context, 'terrace', { more: true }),
             studioTool('trace_area', {
                 more: true,
                 disabled: () => (!laneEngineRunning() ? t('_lanes.studio.needs_engine') : selectedRoad(context) ? null : t('_lanes.studio.select_road')),

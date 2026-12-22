@@ -220,3 +220,59 @@
     white-space: nowrap;
     font-weight: 600;
 }
+
+/* the shape tools (step 8c): what is being drawn, over the map */
+.ideditor.lane-studio.lanes-shaping .main-map .supersurface,
+.ideditor.lane-studio.lanes-shaping .main-map .surface,
+.ideditor.lane-studio.lanes-shaping .main-map .surface * {
+    cursor: crosshair;
+}
+.ideditor.lane-studio .lanes-shape-casing {
+    fill: none;
+    stroke: rgba(0, 0, 0, 0.7);
+    stroke-width: 5;
+    stroke-linejoin: round;
+}
+.ideditor.lane-studio .lanes-shape-line {
+    fill: none;
+    stroke: var(--ls-accent);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+}
+.ideditor.lane-studio .lanes-shape-line.fill {
+    fill: rgba(245, 158, 31, 0.25);
+}
+.ideditor.lane-studio .lanes-shape-line.guide {
+    stroke: #fff;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
+}
+.ideditor.lane-studio .lanes-shape-dot {
+    fill: #fff;
+    stroke: rgba(0, 0, 0, 0.7);
+    stroke-width: 1;
+}
+.ideditor.lane-studio .lanes-shape-dot.target {
+    fill: none;
+    stroke: var(--ls-accent);
+    stroke-width: 3;
+}
+.ideditor.lane-studio .lanes-shape-label {
+    fill: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: rgba(0, 0, 0, 0.8);
+    stroke-width: 3px;
+}
+.ideditor.lane-studio .lanes-shape-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+}
+.ideditor.lane-studio .lanes-shape-apply {
+    width: 100%;
+}

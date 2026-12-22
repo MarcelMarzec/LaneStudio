@@ -14,7 +14,7 @@
   right up to a node it rounds the corner rather than turning on the spot. Where the junction draws a lane's guide
   line through it, the route follows that line, lane for lane (Mytnaya Street into Apakov Passage, Moscow).
 - Hover a footway or pavement to see the streets reachable on foot and the crossings used.
-- The roads take the colour of their access for the vehicle picked: see [Access](Access.md#on-the-map-routing).
+- The roads take the colour of their access for the vehicle picked: see [Access](Access.md#on-the-map-access-and-route).
 
 ## Vehicles
 

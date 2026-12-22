@@ -79,6 +79,8 @@ The website is Lane Studio only; iD's own page is still in the repository for de
 * **Modes**: a top bar of thirteen modes, one a job (draw, lanes, roadside, markings, signs, speed, limits, access,
   connect, route, transit, relations), each with its own row of tools and a key; click to apply a value to one road
   after another. iD's keys stay as they are.
+* **Shape tools** in every mode: buildings from two corners, arcs, circles and smooth curves, rounded corners, extruded
+  sides, terraces cut and numbered, a stretch of road split out with its new limit in one drag, and more.
 * **Weight, height, width and length limits**: roads coloured by whether a lorry, van, bus or caravan fits, and the
   country's restriction signs to click onto them, for a direction, a lane or some hours too.
 * **Speed limits**: the Speed mode colours every lane by its limit, with roads missing one in
