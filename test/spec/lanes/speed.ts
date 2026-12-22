@@ -1,4 +1,4 @@
-import { compare, measures, median, places, quickQuarter, zooms } from '../../../scripts/speed_harness.js';
+import { compare, measures, median, places, quickQuarter, turnsOf, zooms } from '../../../scripts/speed_harness.js';
 
 /** The speed harness (scripts/speed_harness.js): what it times, and when it fails a checkout */
 describe('the speed harness', () => {
@@ -24,6 +24,12 @@ describe('the speed harness', () => {
         expect(quickQuarter(quiet.map(ms => ms * 1.2))).toBeCloseTo(6.72);
         expect(quickQuarter([null, 3, undefined])).toBe(3);
         expect(quickQuarter([])).toBeNull();
+    });
+
+    it('times both checkouts in short turns, each going first as often as the other', () => {
+        expect(turnsOf(2, 4)).toEqual([0, 1, 1, 0, 0, 1, 1, 0]);
+        expect(turnsOf(2, 2, 1)).toEqual([1, 0, 0, 1]);
+        expect(turnsOf(1, 3)).toEqual([0, 0, 0]);
     });
 
     const view = (redrawMs: number, noLanesMs: number, canvasMs: number | null = null) => ({ redrawMs, noLanesMs, canvasMs });

@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r38
+##### 2026-Dec-22
+
+#### Behind the scenes
+* The speed check times both versions of a view side by side in short turns, so a busy spell on the machine no longer counts against one of them
+
 # 26.12.22r34
 ##### 2026-Dec-22
 
