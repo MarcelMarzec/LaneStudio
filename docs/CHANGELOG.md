@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r9
+##### 2026-Dec-22
+
+#### Look
+* Lane Studio has the website's look, on the rework branch: near-black surfaces, rounded cards, one orange accent and Google Sans, with a light theme in the same style. The sidebar, fields, panes, map controls, windows, menus and footer are all iD's own, restyled
+* The way line under Lanes along the road is orange
+
+#### Behind the scenes
+* `npm run golden:screens` takes every screen in both themes and compares them with an earlier set, to catch what an iD update moves
+
 # 26.12.22r8
 ##### 2026-Dec-22
 

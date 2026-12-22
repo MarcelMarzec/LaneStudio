@@ -40,7 +40,8 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | The language of the map's labels (your language, English or local names), which iD's labels follow too | `core/label_language.ts` |
 | Report pane | `core/report.ts` (the report's text and links, issues read back), `core/lane_reports.ts` (the report being written, the reports read, sending), `svg/reports.ts` (pins on the map, the red outline), `ui/pane_report.ts` (the pane and its settings), `ui/report_intro.ts` (the one-time walkthrough offer), the Reporting chapter in `ui/intro.ts`, `LanesWebsite/report.php`, `.github/ISSUE_TEMPLATE/rendering_report.yaml` ([Reports](Reports.md)); its Ground truth line `core/ground_truth.ts` ([Yardstick](Yardstick.md)) |
 
-Elsewhere: styles `css-lanes/` (built into `dist/lanes.css`), strings `data/lanes.yaml` (read as `t('_lanes.…')`),
+Elsewhere: styles `css-lanes/` (built into `dist/lanes.css`): the look's tokens `05_theme.css` and iD's interface
+restyled with them `15_restyle.css`, the font in `css-lanes/fonts/`; strings `data/lanes.yaml` (read as `t('_lanes.…')`),
 the logo `docs/img/lane-studio-logo.svg`, site packaging `scripts/build_lanes_site.js`, the wiki
 `scripts/build_wiki.js`, the tag coverage pages `scripts/build_tag_coverage.js`, tests `test/spec/lanes/`, the rework's
 test junctions and their checks `test/yardstick/` and `scripts/yardstick_junctions.js` ([Yardstick](Yardstick.md)); the engine's lanes as a drawing for the checks `test/yardstick/engine.ts`.
@@ -72,7 +73,8 @@ Its tests in the page's language are in `test/spec/lanes/engine/` (they load `en
 in `.github/actions/setup-engine/`, used by the **Check the rework** and deploy workflows. The speed harness is
 `scripts/speed_harness.js` (`npm run speed`, and the long session `--memory`; its own tests in `test/spec/lanes/speed.ts`); it keeps the data it fetches
 and its results in `test/speed/` (git-ignored). The golden screenshots of iD's map on the GPU (phase 7) are
-`scripts/golden_map.js` (`npm run golden`), into `test/golden/` (git-ignored).
+`scripts/golden_map.js` (`npm run golden`), into `test/golden/` (git-ignored); those of every screen of the interface,
+to compare before and after an iD update, `scripts/golden_screens.js` (`npm run golden:screens`).
 
 ## iD hooks
 

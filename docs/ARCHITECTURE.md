@@ -64,6 +64,14 @@ Work is skipped when nothing changed: at most one redraw a frame (`drawWhenChang
 and view are the same, layouts cached per way version (`cachedLayout`), and attributes written only when they change
 (`attrChanged`).
 
+## The look
+
+iD's interface in the website's look, in both themes: `css-lanes/05_theme.css` sets iD's own CSS variables (and a few
+of Lane Studio's, `--ls-*`) to near-black or light surfaces, one orange accent and Google Sans, and
+`css-lanes/15_restyle.css` shapes iD's components by the classes they already have. No markup or file of iD's is copied, so
+its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accent-ink` on it; as text it is
+`--link-color`, darker on the light theme.
+
 ## Editing and the sidebar
 
 - Clicking a lane selects it in `laneState`; the Lanes section edits the road's model and `actionChangeLanes` writes it

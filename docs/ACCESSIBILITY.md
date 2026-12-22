@@ -9,7 +9,7 @@ support is in [iD accessibility](develop/iD-Accessibility.md).
 
 |   | Feature | Notes |
 |---|---|---|
-| ✅ | Light and dark themes | Lane Studio's panes, sidebar sections and Routing panel follow iD's themes and your system's setting |
+| ✅ | Light and dark themes | Lane Studio's panes, sidebar sections and Routing panel follow your system's setting. Text and what is on the orange accent have a contrast of at least 4.5:1 on every surface in both, which a test checks (`test/spec/lanes/theme.ts`); what has the keyboard's focus is outlined in orange |
 | ✅ | Lane Studio's fields | Built as iD's own fields, many of them inside iD's Fields section: usable with a keyboard and screen readers like iD's, including the dropdowns (lane type, roadside, parking and the tools' pickers), with iD's placeholders. Each has iD's bin and undo buttons and an i button (named for screen readers) that opens a written overview and a link to the wiki page; the overview stays open until it is closed again |
 | ✅ | Centre line and parking choices | Parking's orientations are buttons with their meaning in words for screen readers and in their tooltip, the tagged one pressed (`aria-pressed`) |
 | ✅ | Allowed Access | iD's access field: each row a text input named by its mode, with iD's combobox of values (each value's meaning in words under it); **+ Add access type** is a combobox too, typed by a mode's name or key (`hgv`, `hgv:forward`), Return adds the row and moves to it; a direction row (HGVs: Forward) is explained in words in the list (going the way the line is drawn) |

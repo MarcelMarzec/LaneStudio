@@ -96,7 +96,7 @@ Making such a lane general traffic again opens its access too.
 ## Where the way is on the road (placement)
 
 The road is drawn round its way line: down the middle, unless [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement)
-says otherwise. The blue line across **Lanes along the road** (Lanes section) shows where the way runs (dashed: no tag).
+says otherwise. The orange line across **Lanes along the road** (Lanes section) shows where the way runs (dashed: no tag).
 
 - **Drag its handle** under the lanes, or click the rail: it snaps to each lane's edges and middle and writes the tag.
   Arrow keys, Home and End move it; Delete takes the tag off.

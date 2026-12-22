@@ -70,4 +70,5 @@ the first run; try it with `node scripts/build_wiki.js <folder>`.
 
 Merge the iD release tag (or `develop`) into a branch off `mm/lane-studio-main`, resolve conflicts in the hooked files
 ([Code map](develop/Code-Map.md#id-hooks)), run `npm ci` and `npm run all`, run the checks, and look at a few junctions
-and roundabouts before merging.
+and roundabouts before merging. On the rework, take `npm run golden:screens -- --out test/golden/before` first and compare
+with `--against` after: a screen that changed shows markup of iD's that moved under the restyle.

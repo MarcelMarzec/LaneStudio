@@ -1,0 +1,408 @@
+/*
+ * iD's interface in Lane Studio's look (rework step 8a). This sheet shapes iD's components by the classes they already
+ * have, with the tokens of 05_theme.css: no markup of iD's is copied or changed, so its fixes keep arriving.
+ * `npm run golden:screens` shows what an iD update moved.
+ */
+
+/* ---- controls ---- */
+.ideditor.lane-studio button,
+.ideditor.lane-studio kbd {
+    font-family: inherit;
+}
+/* (raw tags and values stay monospaced) */
+.ideditor.lane-studio textarea:where(:not(.tag-text)),
+.ideditor.lane-studio input:where(:not(.raw-value, .key, .value)) {
+    font-family: inherit;
+}
+.ideditor.lane-studio button.active,
+.ideditor.lane-studio button.active:hover {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio button.action {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+    border-radius: var(--ls-radius);
+    font-weight: 600;
+}
+.ideditor.lane-studio button.action:focus,
+.ideditor.lane-studio button.action:active,
+.ideditor.lane-studio button.action:hover {
+    background: var(--ls-accent-hover);
+}
+.ideditor.lane-studio button.secondary-action {
+    border-radius: var(--ls-radius);
+    font-weight: 600;
+}
+.ideditor.lane-studio button.action.disabled,
+.ideditor.lane-studio button[disabled].action {
+    background: var(--passive-bg-color);
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio button:focus-visible,
+.ideditor.lane-studio a:focus-visible,
+.ideditor.lane-studio summary:focus-visible {
+    outline: 2px solid var(--ls-accent);
+    outline-offset: -2px;
+}
+.ideditor.lane-studio input[type="checkbox"],
+.ideditor.lane-studio input[type="radio"],
+.ideditor.lane-studio input[type="range"] {
+    accent-color: var(--ls-accent);
+}
+.ideditor.lane-studio h2 { font-size: 20px; letter-spacing: -0.01em; }
+.ideditor.lane-studio h3 { font-size: 15px; }
+.ideditor.lane-studio kbd {
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    background: var(--bg-color-3);
+    color: var(--text-color);
+    box-shadow: none;
+}
+
+/* ---- the top bar: one band with the brand above the sidebar ---- */
+.ideditor.lane-studio .top-toolbar-wrap {
+    background: var(--ls-page);
+    border-bottom: 1px solid var(--ls-card-border);
+}
+.ideditor.lane-studio .top-toolbar {
+    height: 47px;
+    padding: 6px 0;
+    align-items: center;
+}
+.ideditor.lane-studio .top-toolbar .toolbar-item .item-content {
+    height: 35px;
+    margin: 0 3px;
+}
+.ideditor.lane-studio .top-toolbar .toolbar-item .item-label {
+    display: none;
+}
+.ideditor.lane-studio .top-toolbar button.bar-button {
+    background: transparent;
+    border-radius: var(--ls-radius);
+    border: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+.ideditor.lane-studio .top-toolbar button.bar-button:not(.disabled):hover {
+    background: var(--bg-color-3);
+}
+.ideditor.lane-studio .top-toolbar button.bar-button.active,
+.ideditor.lane-studio .top-toolbar button.bar-button.active:hover {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .top-toolbar .joined {
+    gap: 2px;
+}
+.ideditor.lane-studio .top-toolbar button.save:not(.disabled) {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .sidebar .lanes-brand {
+    background: var(--ls-page);
+    border-bottom-color: var(--ls-card-border);
+}
+
+/* ---- the sidebar: fields in cards ---- */
+.ideditor.lane-studio .sidebar {
+    background: var(--ls-page);
+    border-color: var(--ls-card-border);
+}
+.ideditor.lane-studio .sidebar .header {
+    background: transparent;
+    padding: 14px 44px;
+    border-bottom-color: var(--ls-card-border);
+}
+.ideditor.lane-studio .sidebar .header button {
+    background: transparent;
+}
+.ideditor.lane-studio .sidebar .header button:hover {
+    background: var(--bg-color-3);
+}
+.ideditor.lane-studio .entity-editor {
+    padding: 16px;
+}
+.ideditor.lane-studio .entity-editor > .section:not(:last-child),
+.ideditor.lane-studio .map-pane .section {
+    margin-bottom: 18px;
+}
+.ideditor.lane-studio summary.hide-toggle {
+    color: var(--text-color);
+    font-size: 14px;
+    font-weight: 700;
+}
+.ideditor.lane-studio summary.hide-toggle .icon {
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .section .grouped-items-area {
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid var(--ls-card-border);
+    border-radius: var(--ls-radius-card);
+    background: var(--ls-card);
+}
+.ideditor.lane-studio .sidebar .search-header input {
+    height: 44px;
+    font-size: 15px;
+    font-weight: 500;
+    background: var(--ls-page);
+}
+.ideditor.lane-studio .footer {
+    background: var(--ls-page);
+    border-top-color: var(--ls-card-border);
+}
+
+/* a field: its name above its input, both in one rounded box */
+.ideditor.lane-studio .field-label {
+    background: var(--active-bg-color);
+    border-radius: var(--ls-radius) var(--ls-radius) 0 0;
+    font-weight: 600;
+}
+.ideditor.lane-studio .field-label button {
+    border-left-color: transparent;
+    border-right-color: transparent;
+}
+.ideditor.lane-studio .form-field-input-wrap,
+.ideditor.lane-studio .form-field-input-wrap > textarea,
+.ideditor.lane-studio .form-field ul.rows,
+.ideditor.lane-studio .structure-extras-wrap,
+.ideditor.lane-studio .form-field-input-combo > input:only-of-type,
+.ideditor.lane-studio .form-field-input-multicombo ul.chiplist,
+.ideditor.lane-studio .form-field-input-text > input:only-child,
+.ideditor.lane-studio .form-field-input-tel > input:only-of-type,
+.ideditor.lane-studio .form-field-input-email > input:only-of-type,
+.ideditor.lane-studio .form-field-input-url > input:only-child,
+.ideditor.lane-studio .form-field-input-radio > label:last-child,
+.ideditor.lane-studio .form-field-input-check,
+.ideditor.lane-studio .form-field-input-restrictions,
+.ideditor.lane-studio .form-field-input-restrictions .restriction-controls-container,
+.ideditor.lane-studio .localized-multilingual .entry .localized-value {
+    border-radius: 0 0 var(--ls-radius) var(--ls-radius);
+}
+.ideditor.lane-studio .form-field-input-wrap > :first-child {
+    border-end-start-radius: var(--ls-radius);
+}
+.ideditor.lane-studio .form-field-input-wrap > :last-child {
+    border-end-end-radius: var(--ls-radius);
+}
+.ideditor.lane-studio input[type],
+.ideditor.lane-studio textarea,
+.ideditor.lane-studio .add-row button,
+.ideditor.lane-studio .add-relation {
+    border-color: var(--border-color);
+}
+.ideditor.lane-studio textarea:focus,
+.ideditor.lane-studio input:not([type="checkbox"]):not([type="radio"]):focus {
+    box-shadow: inset 0 0 0 1px var(--ls-accent);
+}
+.ideditor.lane-studio .preset-list-button-wrap,
+.ideditor.lane-studio .more-fields input,
+.ideditor.lane-studio .add-relation,
+.ideditor.lane-studio .layer-list,
+.ideditor.lane-studio .controls-list,
+.ideditor.lane-studio .section-issues-status .box,
+.ideditor.lane-studio .section-entity-issues .issue-container .issue,
+.ideditor.lane-studio .changeset-list,
+.ideditor.lane-studio .field-help-body {
+    border-radius: var(--ls-radius);
+}
+.ideditor.lane-studio .preset-list-button-wrap {
+    overflow: hidden;
+}
+.ideditor.lane-studio .section-feature-type .preset-list-button-wrap {
+    border-color: var(--ls-card-border);
+}
+.ideditor.lane-studio .form-field-input-multicombo li.chip {
+    border-radius: var(--ls-radius-small);
+}
+.ideditor.lane-studio div.combobox {
+    border-radius: 0 0 var(--ls-radius) var(--ls-radius);
+    box-shadow: var(--ls-shadow);
+}
+.ideditor.lane-studio .combobox a.selected,
+.ideditor.lane-studio .combobox a:active,
+.ideditor.lane-studio .combobox a:focus,
+.ideditor.lane-studio .combobox a:hover {
+    background: var(--ls-accent-soft);
+}
+.ideditor.lane-studio .layer-list > li {
+    color: var(--text-color);
+}
+.ideditor.lane-studio .layer-list > li:first-child { border-start-start-radius: var(--ls-radius); border-start-end-radius: var(--ls-radius); }
+.ideditor.lane-studio .layer-list > li:last-child { border-end-start-radius: var(--ls-radius); border-end-end-radius: var(--ls-radius); }
+.ideditor.lane-studio .layer-list li.active button,
+.ideditor.lane-studio .layer-list li.active {
+    background: var(--ls-accent-soft);
+}
+/* (a list of tick boxes says which are on by itself) */
+.ideditor.lane-studio .layer-list li.active:has(input[type="checkbox"]) {
+    background: var(--bg-color);
+}
+.ideditor.lane-studio .layer-list li.active button {
+    color: var(--text-color);
+}
+.ideditor.lane-studio button.raw-tag-option.selected {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+
+/* ---- map controls and panes ---- */
+.ideditor.lane-studio .map-controls {
+    width: 46px;
+}
+.ideditor.lane-studio .map-control > button {
+    width: 38px;
+    height: 38px;
+    background: var(--transparent-bg-color);
+    color: var(--text-color);
+}
+.ideditor.lane-studio .map-control > button:not(.disabled):hover,
+.ideditor.lane-studio .map-control > button:not(.disabled):focus,
+.ideditor.lane-studio .map-control > button:not(.disabled):active {
+    background: var(--bg-color-3);
+}
+.ideditor.lane-studio .map-control > button.active,
+.ideditor.lane-studio .map-control > button.active:hover {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .map-control > button.disabled .icon {
+    color: var(--muted-text-color);
+}
+.ideditor.lane-studio .map-pane {
+    border-inline-start: 1px solid var(--ls-card-border);
+    background: var(--ls-page);
+}
+.ideditor.lane-studio .pane-heading {
+    border-bottom-color: var(--ls-card-border);
+}
+.ideditor.lane-studio .pane-heading button {
+    background: transparent;
+}
+.ideditor.lane-studio .map-pane .disclosure-wrap > .disclosure-content,
+.ideditor.lane-studio .map-pane .section > .section-content {
+    color: var(--text-color);
+}
+.ideditor.lane-studio .help-pane .nav a,
+.ideditor.lane-studio .help-pane .toc li a {
+    border-color: var(--ls-card-border);
+}
+
+/* ---- the footer, notices and info panels ---- */
+.ideditor.lane-studio .map-footer-bar {
+    background: var(--ls-page);
+    border-top: 1px solid var(--ls-card-border);
+    color: var(--text-color);
+}
+.ideditor.lane-studio .map-footer-list a.chip {
+    border-radius: var(--ls-radius-small);
+}
+.ideditor.lane-studio .panel-container {
+    border-radius: var(--ls-radius-card);
+    border: 1px solid var(--ls-card-border);
+    background: var(--transparent-bg-color);
+    color: var(--text-color);
+    margin: 0 8px 8px 0;
+    overflow: hidden;
+}
+.ideditor.lane-studio .panel-container h1,
+.ideditor.lane-studio .panel-container h2,
+.ideditor.lane-studio .panel-container h3 {
+    color: var(--text-color);
+}
+.ideditor.lane-studio .panel-container .panel-title {
+    background: transparent;
+    border-bottom: 1px solid var(--ls-card-border);
+}
+.ideditor.lane-studio .panel-title button.close {
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .panel-content .button {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+    border-radius: var(--ls-radius-small);
+}
+.ideditor.lane-studio .notice .zoom-to {
+    border-radius: var(--ls-radius);
+}
+
+/* ---- windows, menus and tooltips ---- */
+.ideditor.lane-studio .modal {
+    border: 1px solid var(--ls-card-border);
+    border-radius: 18px;
+    background: var(--ls-card);
+    box-shadow: var(--ls-shadow);
+}
+.ideditor.lane-studio .modal > button {
+    background: transparent;
+}
+.ideditor.lane-studio .edit-menu,
+.ideditor.lane-studio .popover:not(.tooltip) .popover-inner {
+    border-radius: 12px;
+    box-shadow: var(--ls-shadow);
+}
+.ideditor.lane-studio .edit-menu {
+    background: var(--ls-card);
+}
+.ideditor.lane-studio .edit-menu-item {
+    background: transparent;
+}
+.ideditor.lane-studio .edit-menu-item:not(.disabled):hover {
+    background: var(--ls-accent-soft);
+}
+.ideditor.lane-studio .tooltip .popover-inner {
+    border-radius: var(--ls-radius);
+    box-shadow: var(--ls-shadow);
+}
+
+/* ---- iD's white-on-dark parts, which follow the theme here ---- */
+.ideditor.lane-studio .top-toolbar.fillD,
+.ideditor.lane-studio .map-footer-bar.fillD,
+.ideditor.lane-studio .panel-container.fillD2,
+.ideditor.lane-studio .panel-title.fillD2,
+.ideditor.lane-studio .notice.fillD {
+    background: transparent;
+    color: var(--text-color);
+}
+.ideditor.lane-studio .panel-container.fillD2,
+.ideditor.lane-studio .notice .zoom-to.fillD {
+    background: var(--transparent-bg-color);
+}
+.ideditor.lane-studio .map-footer-bar.fillD {
+    background: var(--ls-page);
+}
+.ideditor.lane-studio .map-controls .icon.light,
+.ideditor.lane-studio .panel-container .icon.light,
+.ideditor.lane-studio .map-footer .icon.light,
+.ideditor.lane-studio .notice .icon.light,
+.ideditor.lane-studio .top-toolbar .icon.light {
+    color: inherit;
+}
+.ideditor.lane-studio .scale-block .scale-text {
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .scale-block .scale path {
+    stroke: var(--passive-text-color);
+}
+.ideditor.lane-studio .map-footer-list a.chip {
+    color: var(--text-color);
+}
+.ideditor.lane-studio .feature-warning a.chip {
+    background: var(--ls-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--ls-accent-line);
+}
+.ideditor[dir='ltr'].lane-studio .map-footer-list li:not(:last-child) {
+    border-right-color: var(--ls-card-border);
+}
+.ideditor[dir='rtl'].lane-studio .map-footer-list li:not(:last-child) {
+    border-left-color: var(--ls-card-border);
+}
+.ideditor.lane-studio .add-row button,
+.ideditor.lane-studio .add-row button:hover {
+    border-radius: var(--ls-radius);
+    background: var(--bg-color-3);
+}
+.ideditor.lane-studio .add-row button:hover {
+    background: var(--passive-bg-color);
+}

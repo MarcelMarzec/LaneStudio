@@ -34,7 +34,7 @@ copy('land.html');
 for (const file of ['iD.css', 'lanes.css', 'lanes.min.js', 'lanes-changelog.md', 'lane_engine_worker.js', 'lane_engine_bg.wasm']) {
   if (!copy(path.join('dist', file))) throw new Error(`dist/${file} is missing: run npm run all first`);
 }
-for (const dir of ['img', 'locales', 'data', 'mapillary-js', 'pannellum']) {
+for (const dir of ['img', 'fonts', 'locales', 'data', 'mapillary-js', 'pannellum']) {
   if (!copy(path.join('dist', dir))) throw new Error(`dist/${dir} is missing: run npm run all first`);
 }
 // the icon sprites are built by npm run dist; without them every button is blank
@@ -49,6 +49,7 @@ fs.writeFileSync(path.join(out, '.htaccess'), `# Lane Studio
 AddType application/json .json
 AddType image/svg+xml .svg
 AddType application/wasm .wasm
+AddType font/woff2 .woff2
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml application/wasm
 </IfModule>
@@ -58,7 +59,7 @@ AddType application/wasm .wasm
   <FilesMatch "\\.(html)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "\\.(js|css|json|svg|png|gif|wasm)$">
+  <FilesMatch "\\.(js|css|json|svg|png|gif|wasm|woff2)$">
     Header set Cache-Control "max-age=3600"
   </FilesMatch>
 </IfModule>

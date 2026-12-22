@@ -111,9 +111,9 @@
     color: var(--text-color);
 }
 .ideditor.lane-studio .connectivity-change.active {
-    background: var(--link-color);
-    border-color: var(--link-color);
-    color: var(--bg-color);
+    background: var(--ls-accent);
+    border-color: var(--ls-accent);
+    color: var(--ls-accent-ink);
 }
 .ideditor.lane-studio .connectivity-remove {
     flex: 0 0 24px;

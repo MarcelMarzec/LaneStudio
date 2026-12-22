@@ -85,8 +85,8 @@
     font-size: 12px;
 }
 .ideditor.lane-studio .lane-buttons button.active {
-    background: var(--link-color);
-    color: #fff;
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
 }
 .ideditor.lane-studio .lane-check {
     display: inline-flex;
@@ -157,7 +157,7 @@
     color: var(--text-color, #333);
 }
 .ideditor.lane-studio .turn-grid button.active,
-.ideditor.lane-studio .change-buttons button.active { color: #fff; }
+.ideditor.lane-studio .change-buttons button.active { color: var(--ls-accent-ink); }
 .ideditor.lane-studio .turn-grid button .lane-arrow-icon { color: currentColor; }
 .ideditor.lane-studio .change-buttons button.mixed { opacity: 0.7; }
 .ideditor.lane-studio .lanes-suggestion {
@@ -466,8 +466,8 @@
     padding: 0 16px;
     height: 32px;
     border-radius: 4px;
-    background: var(--link-color);
-    color: var(--bg-color, #fff);
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
     font-weight: bold;
 }
 
@@ -598,9 +598,9 @@
     align-items: center;
 }
 .ideditor.lane-studio .lane-choice-buttons button.active {
-    color: #fff;
-    background: var(--link-color);
-    border-color: var(--link-color);
+    color: var(--ls-accent-ink);
+    background: var(--ls-accent);
+    border-color: var(--ls-accent);
 }
 .ideditor.lane-studio .lane-choice-buttons button:disabled { opacity: 0.45; }
 
@@ -713,7 +713,7 @@
     border-top: 1px solid var(--border-color);
 }
 .ideditor.lane-studio .lanes-roadside-menu-foot button { height: auto; padding: 5px 14px; }
-.ideditor.lane-studio .lanes-roadside-menu-apply { color: #fff; background: var(--link-color); font-weight: bold; }
+.ideditor.lane-studio .lanes-roadside-menu-apply { color: var(--ls-accent-ink); background: var(--ls-accent); font-weight: bold; }
 .ideditor.lane-studio .lanes-roadside-menu-apply:disabled { opacity: 0.5; }
 
 /* a field inside one of iD's (a side's parking details in Parking): its own bin and undo, not the outer field's */
@@ -977,7 +977,7 @@
     overflow: visible; pointer-events: none;
 }
 .ideditor.lane-studio .placement-overlay-line {
-    stroke: var(--link-color); stroke-width: 3; stroke-linecap: round;
+    stroke: var(--ls-accent); stroke-width: 3; stroke-linecap: round;
     filter: drop-shadow(0 0 1px var(--bg-color));
 }
 .ideditor.lane-studio .placement-overlay-line.untagged { stroke-dasharray: 5 4; stroke-width: 2; }
@@ -995,9 +995,9 @@
 .ideditor.lane-studio .placement-rail-tick.edge { width: 2px; height: 10px; margin: -5px 0 0 -1px; border-radius: 1px; }
 .ideditor.lane-studio .placement-rail-handle {
     position: absolute; top: 50%; width: 16px; height: 16px; transform: translate(-50%, -50%);
-    border-radius: 50%; background: var(--link-color); border: 2px solid var(--bg-color);
-    box-shadow: 0 0 0 1px var(--link-color);
-    color: #fff; font-size: 9px; font-weight: bold; line-height: 12px; text-align: center;
+    border-radius: 50%; background: var(--ls-accent); border: 2px solid var(--bg-color);
+    box-shadow: 0 0 0 1px var(--ls-accent);
+    color: var(--ls-accent-ink); font-size: 9px; font-weight: bold; line-height: 12px; text-align: center;
     cursor: grab;
 }
 .ideditor.lane-studio .placement-rail-handle.untagged { background: var(--bg-color); color: var(--link-color); }
@@ -1069,4 +1069,4 @@
 /* (as iD's map control buttons) */
 .ideditor.lane-studio .lanes-level-picker button:hover,
 .ideditor.lane-studio .lanes-level-picker button:focus { background: rgba(0, 0, 0, .8); }
-.ideditor.lane-studio .lanes-level-picker button.active { background: var(--link-color); }
+.ideditor.lane-studio .lanes-level-picker button.active { background: var(--ls-accent); color: var(--ls-accent-ink); }

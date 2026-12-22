@@ -13,6 +13,7 @@ transifex.auth
 /dist/*.map
 /dist/data/
 /dist/img/*.svg
+/dist/fonts/
 /dist/locales/en.min.json
 /dist/locales/lanes/
 /dist-lanes/

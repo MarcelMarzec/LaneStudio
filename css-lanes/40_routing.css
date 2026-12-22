@@ -119,8 +119,8 @@
     border-radius: 0 4px 4px 0;
 }
 .ideditor.lane-studio .lanes-routing-sidebar .routing-vehicles button.active {
-    border-color: var(--link-color);
-    color: var(--bg-color);
+    border-color: var(--ls-accent);
+    color: var(--ls-accent-ink);
 }
 .ideditor.lane-studio .lanes-routing-sidebar .routing-hint {
     color: var(--passive-text-color);
@@ -418,9 +418,9 @@
 }
 .ideditor.lane-studio .lanes-routing-sidebar .route-ab-lane.use {
     opacity: 1;
-    border-color: var(--link-color);
-    background: var(--link-color);
-    color: var(--bg-color);
+    border-color: var(--ls-accent);
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
 }
 .ideditor.lane-studio .lanes-routing-sidebar .route-ab-refused {
     margin: 2px 0 0 1em;

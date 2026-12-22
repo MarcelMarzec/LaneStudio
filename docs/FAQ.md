@@ -96,8 +96,8 @@ Bing: Bing Maps → Feedback → Report a map problem. Esri: the
 [Imagery Map Feedback tool](https://www.arcgis.com/home/item.html?id=ebdfa4146680410bb952c7d532ea5407).
 
 **Can I change the colours?**
-The Lane Studio pane sets lane opacity and hides iD's lines; the theme follows your system. It is all CSS, so
-restyling extensions work.
+The Lane Studio pane sets lane opacity and hides iD's lines; the theme follows your system. The rest is CSS
+variables (`css-lanes/05_theme.css`), so restyling extensions work.
 
 **Can I use it offline, or with my own OSM server?**
 Not offline. Your own server: build with `ID_API_CONNECTION_URL`, `ID_API_CONNECTION_API_URL` and

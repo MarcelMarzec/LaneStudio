@@ -1,0 +1,104 @@
+/*
+ * Lane Studio's look (rework step 8a): the website's near-black surfaces, rounded cards, Google Sans and one orange
+ * accent, as values of iD's own CSS variables (css/10_colors.css), with a light theme made from the same tokens.
+ * Colours are set here and nowhere else; 15_restyle.css shapes iD's components with them. No gradients.
+ *
+ * `--ls-accent` fills (the tool that is on, the main button) and always carries `--ls-accent-ink` on top;
+ * `--link-color` is the accent as text, darker on the light theme so it stays readable (4.5:1 or more).
+ */
+
+/* Google Sans (SIL Open Font License, fonts/OFL.txt), served with the editor so opening it asks Google for nothing */
+@font-face {
+    font-family: 'Google Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url(fonts/google-sans-latin.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'Google Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url(fonts/google-sans-latin-ext.woff2) format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+.ideditor.lane-studio {
+    /* the same in both themes */
+    --ls-accent: #ff922b;
+    --ls-accent-hover: #ffa550;
+    --ls-accent-ink: #1c0e02;
+    --ls-radius-card: 14px;
+    --ls-radius: 8px;
+    --ls-radius-small: 6px;
+    --ls-font: 'Google Sans', Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+    /* light */
+    --ls-accent-soft: #fff0e0;
+    --ls-accent-line: #f3c79a;
+    --ls-page: #f4f4f3;
+    --ls-card: #ffffff;
+    --ls-card-border: #e2e2df;
+    --ls-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.12);
+
+    --bg-color: #ffffff;
+    --bg-color-2: #f4f4f3;
+    --bg-color-3: #e9e9e7;
+    --active-bg-color: #eeeeec;
+    --passive-bg-color: #d6d6d3;
+    --transparent-bg-color: #fffffff0;
+    --border-color: #d6d6d3;
+    --border-color-2: #e2e2df;
+    --transparent-border-color: #d6d6d394;
+    --shadow-color: #c4c4c0;
+    --text-color: #1b1b1a;
+    --passive-text-color: #62625e;
+    --muted-text-color: #767671;
+    --link-color: #9f4700;
+    --link-focus-color: #7a3600;
+    --widget-bg-color: #e9e9e7;
+    --nested-bg-color: #eeeeec;
+    --nested-highlight-color: #e2e2df;
+    --nested-border-color: #d6d6d3;
+    --selected-bg-color: #fff0e0;
+    --dark-tooltip-bg-color: #1b1b1a;
+
+    font-family: var(--ls-font);
+    font-optical-sizing: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+    .ideditor.lane-studio {
+        --ls-accent-soft: #2a1808;
+        --ls-accent-line: #6b4119;
+        --ls-page: #0b0b0b;
+        --ls-card: #181818;
+        --ls-card-border: #2a2a2a;
+        --ls-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.6);
+
+        --bg-color: #141414;
+        --bg-color-2: #0e0e0e;
+        --bg-color-3: #242424;
+        --active-bg-color: #202020;
+        --passive-bg-color: #333333;
+        --transparent-bg-color: #0e0e0ef0;
+        --border-color: #303030;
+        --border-color-2: #262626;
+        --transparent-border-color: #30303094;
+        --outset-color: #4a4a4a;
+        --shadow-color: #000000;
+        --text-color: #f3f3f2;
+        --passive-text-color: #a5a5a1;
+        --muted-text-color: #8a8a86;
+        --link-color: #ffa04a;
+        --link-focus-color: #ffbc80;
+        --widget-bg-color: #2a2a2a;
+        --nested-bg-color: #1d1d1d;
+        --nested-highlight-color: #282828;
+        --nested-border-color: #333333;
+        --selected-bg-color: #2a1808;
+        --dark-tooltip-bg-color: #000000;
+    }
+}

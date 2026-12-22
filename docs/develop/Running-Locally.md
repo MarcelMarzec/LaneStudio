@@ -57,6 +57,14 @@ alone (`LaneStudio.engine.mapOnly`, its labels left out with `labels(false)`, as
 (`--threshold`, `--tolerance`). The pictures, their differences and `results.json` go to `test/golden/`
 (git-ignored). It reads the speed harness's data cache, and takes `--browser <path>` as it does.
 
+```sh
+npm run golden:screens -- --out test/golden/before       # every pane, window and sidebar state, light and dark
+npm run golden:screens -- --against test/golden/before   # after a change or an iD merge: which screens moved
+```
+
+The restyle reaches iD's components by their classes, so a screen that changed shows markup iD moved. `--only
+road,layers` and `--themes dark` take fewer.
+
 ## Yardstick
 
 ```sh

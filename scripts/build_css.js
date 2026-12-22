@@ -27,6 +27,8 @@ export function buildCSS() {
     Promise.resolve()
       .then(() => buildBundle('css/**/*.css', 'dist/iD.css'))
       .then(() => buildBundle('css-lanes/**/*.css', 'dist/lanes.css'))
+      // Lane Studio's font, which lanes.css loads
+      .then(() => fs.cpSync('css-lanes/fonts', 'dist/fonts', { recursive: true }))
       .then(() => {
         console.timeEnd(END);
         console.log('');
