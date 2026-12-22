@@ -162,12 +162,19 @@ export function coreValidator(context) {
   // Lane Studio: reruns one rule on the given entities, for a rule whose answers arrive later than the edit
   // (the engine's lane graph checks, modules/lanes/validations/lane_graph.ts)
   //
-  validator.revalidateRule = (type, entityIDs) => {
+  // The rule's issues on other entities go, unless `{ keepOthers: true }`: then only those given are looked at again.
+  //
+  validator.revalidateRule = (type, entityIDs, options) => {
     const rule = _rules[type];
     if (typeof rule !== 'function') return;
     [_headCache, _baseCache].forEach(cache => {
       if (!cache.graph) return;
-      cache.uncacheIssuesOfType(type);
+      if (options?.keepOthers) {
+        const ids = new Set(entityIDs);
+        cache.uncacheIssues(Object.values(cache.issuesByIssueID).filter(issue => issue.type === type && ids.has(issue.entityIds?.[0])));
+      } else {
+        cache.uncacheIssuesOfType(type);
+      }
       entityIDs.forEach(entityID => {
         const entity = cache.graph.hasEntity(entityID);
         if (entity) cache.cacheIssues(rule(entity, cache.graph));

@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r21
+##### 2026-Dec-22
+
+#### Relations
+* New relation is a menu with one of each type: areas, routes, stop areas, turn restrictions, cameras, sites, rivers and more. It gives what is selected the tags and roles the wiki does
+* A new Relations check in Issues finds what is wrong with a relation of any type: edges that don't close, holes outside the area, unknown or missing roles, members that don't belong, tags left on an edge. Where the answer is certain it offers the fix
+* Less common relations (superroute, network, traffic mirror, building, street, bridge, tunnel) have a name in the sidebar
+
 # 26.12.22r20
 ##### 2026-Dec-22
 

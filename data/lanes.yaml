@@ -576,6 +576,30 @@ en:
     railway_traverser:
       name: Traverser
       terms: traverser, transfer table, sliding track, railway
+    relation_superroute:
+      name: Superroute
+      terms: superroute, long-distance route, route of routes, stages
+    relation_traffic_mirror:
+      name: Traffic Mirror Relation
+      terms: traffic mirror, blind corner, convex mirror, visible road
+    relation_network:
+      name: Network of Routes
+      terms: network, node network, routes
+    relation_building:
+      name: Building in Parts
+      terms: 3d building, building parts, outline
+    relation_multilinestring:
+      name: Broken Line
+      terms: multilinestring, lines
+    relation_street:
+      name: Street
+      terms: street, addresses
+    relation_bridge:
+      name: Bridge (proposed)
+      terms: bridge
+    relation_tunnel:
+      name: Tunnel (proposed)
+      terms: tunnel
     waterway_pressurised:
       name: Pressurised waterway
       terms: pressurised waterway, penstock, siphon, pressure pipe, water pipe, hydropower, waterway
@@ -1835,6 +1859,8 @@ en:
     same_as_previous: Copied the lanes of the previous ring section.
     join_sections: Joined a roundabout's sections.
     sort_members: Sorted a relation's members.
+    fix_relation: Fixed a relation.
+    new_relation: Made a relation.
     reset_junction: Reset a junction's lane connections to the tags.
     no_u_turns: Banned U-turns at a junction.
     remove_all_junction: Removed every lane connection and turn restriction at a junction.
@@ -2212,6 +2238,7 @@ en:
       guidance: Guidance
       show_lines: Show lines
       new_relation: New relation
+      new_other_relation: Another type…
       add_selected: Add selected
       add_on_map: Add on map
       members: Members
@@ -2329,7 +2356,8 @@ en:
       avoid: What the route keeps off
       guidance: List the turns and the lanes to use
       show_lines: Hide buildings, nature and land use, to see the streets the lines run on
-      new_relation: Make a relation of the selected features
+      new_relation: Make a relation, of the selected features or with members added on the map
+      new_other_relation: Pick the relation's type in the sidebar
       add_selected: Put the selected features in the open relation, each in its place in the order
       add_on_map: Click features to put them in the open relation, or members to take them out
       members: Open the relation last worked on at its members, with their roles and order
@@ -3286,3 +3314,150 @@ en:
       under: Goes under it
       on_bridge: Is on it
       through: Goes through it
+  relations:
+    title: Relations
+    tip: Find relations whose tags, roles or members are not as the wiki has them for their type
+    problems:
+      empty: "{relation} has no members"
+      tag_missing: "{relation} has no {key} tag"
+      site_tag: "{relation} doesn't say what kind of site it is"
+      role_unknown: "{relation} has members with the unknown role \"{role}\""
+      role_none: "{relation} has members with no role"
+      role_kind: "{relation} has the role \"{role}\" on the wrong kind of member"
+      member_kind: "{relation} has members of a kind it can't have"
+      role_missing: "{relation} has no member with the role \"{role}\""
+      member_missing: "{relation} has no member it needs"
+      role_many: "{relation} has {n} members with the role \"{role}\""
+      member_twice: "{relation} has a member more than once"
+      ring_open: "{relation} has an edge that doesn't close"
+      inner_outside: "{relation} has a hole that is outside it"
+      outer_inside: "{relation} has an outside edge that is inside it"
+      tags_twice: "{relation} and its edge are both tagged {tag}"
+      area_untagged: "{relation} doesn't say what kind of area it is"
+      tags_on_outer: "{relation} has its tags on its edge"
+      admin_level_missing: "{relation} has no admin_level"
+      admin_level_value: "{relation} has the admin_level {value}"
+      master_not_route: "{relation} has members that aren't routes"
+      group_not_route: "{relation} has members that aren't routes"
+      group_other_kind: "{relation} is a {kind} line with a {route} route in it"
+      master_other_ref: "{relation} has a route with another number, {ref}"
+      network_not_route: "{relation} has relations in it that aren't routes"
+      waterway_way: "{relation} has ways that aren't waterways"
+      building_outline: "{relation} has an outline that isn't a building"
+      building_part: "{relation} has parts not tagged as building parts"
+      bridge_tag: "{relation} has {tag}, which belongs on its outline"
+      line_closed: "{relation} has closed ways"
+      street_name: "{relation} has a street with another name, {other}"
+      mirror_visible: "{relation} doesn't say what is seen in the mirror"
+      mirror_tag: "{relation} has a mirror not tagged as one"
+      group_not_area: "{relation} has members that aren't stop areas"
+      two_areas: "{relation} has a stop that is also in the stop area {area}"
+    why:
+      empty: A relation says how its members belong together, so it needs some.
+      tag_missing: "A type={type} relation needs {key} to say what it is."
+      site_tag: The relation itself carries the tag of what the site is, like power=plant or amenity=university.
+      role_unknown: "The wiki doesn't have this role for type={type}. Apps leave out members whose role they don't know."
+      role_none: "Every member of a type={type} relation needs a role."
+      role_kind: "In a type={type} relation, this role is for another kind of member: a point, a line or an area."
+      member_kind: "A type={type} relation can't have this kind of member."
+      role_missing: "A type={type} relation doesn't work without one."
+      member_missing: "A type={type} relation doesn't work without it."
+      role_many: "There can be {max}."
+      member_twice: Each member of this type of relation is in it once.
+      ring_open: The ways of an area's edge have to join end to end all the way round, or it can't be drawn.
+      inner_outside: A hole (role inner) lies inside an outside edge (role outer).
+      outer_inside: What lies inside an outside edge is a hole, with the role inner. A piece of the area inside a hole is outer again.
+      tags_twice: The tags of the area go on the relation alone. On its edge too, the area is there twice, once without its holes.
+      area_untagged: The relation itself carries the tags of the area, like landuse=forest.
+      tags_on_outer: The tags of the area go on the relation, not on the way round it.
+      admin_level_missing: boundary=administrative needs an admin_level, whose meaning is each country's own.
+      admin_level_value: It is a whole number from 2, a country, up to 12.
+      master_not_route: A route master holds the routes of one line, a relation for each direction and variant, and nothing else.
+      group_not_route: A superroute is made of routes that follow one another.
+      group_other_kind: The routes of one line are all of its kind.
+      master_other_ref: The routes of a route master are the directions and variants of one line, with one number.
+      network_not_route: A network holds routes, route masters and the network's own points.
+      waterway_way: Each way of a waterway relation is tagged waterway itself.
+      building_outline: The outline is the building, tagged building.
+      building_part: Each part is tagged building:part.
+      bridge_tag: The relation only groups what makes up the structure; its outline is what it is.
+      line_closed: This type is for lines that don't close. For an area, use a multipolygon.
+      street_name: "The relation is called {name}. All of a street's ways share its name."
+      mirror_visible: Add the roads seen in it with the role visible, or a description of what is seen.
+      mirror_tag: The mirror is a point tagged highway=traffic_mirror.
+      group_not_area: A stop area group is made of stop areas.
+      two_areas: Each stop and platform is in one stop area.
+    fixes:
+      set_role: "Give them the role \"{role}\""
+      clear_role: Take their role off
+      remove_again: Take the second one out
+      remove_members: "Take them out ({n})"
+      tags_off_way: Take those tags off the edge
+      tags_to_relation: Move the tags to the relation
+      tag_to_outline: "Move {tag} to the outline"
+      tag_member: "Tag it {tag}"
+      show_member: Show it in the relation
+    groups:
+      areas: Areas
+      routes: Routes
+      stops: Stops
+      junctions: Junctions and signs
+      other: Other
+    templates:
+      multipolygon: Area with holes or pieces
+      boundary: Boundary
+      bus: Bus route
+      tram: Tram route
+      subway: Underground route
+      train: Train route
+      ferry: Ferry route
+      hiking: Walking route
+      bicycle: Cycle route
+      mtb: Mountain bike route
+      horse: Riding route
+      road: Road route
+      route_master: Route master
+      superroute: Superroute
+      stop_area: Stop area
+      stop_area_group: Stop area group
+      restriction: Turn restriction
+      connectivity: Lane connections
+      destination_sign: Direction sign
+      enforcement: Speed or signal camera
+      traffic_mirror: Traffic mirror
+      site: Site
+      waterway: River or stream
+    template_tips:
+      multipolygon: "type=multipolygon of the selected outlines: those inside another become holes, and the area's tags move to it"
+      boundary: type=boundary of the selected ways
+      bus: One direction of a bus line (type=route, route=bus)
+      tram: One direction of a tram line (type=route, route=tram)
+      subway: One direction of an underground line (type=route, route=subway)
+      train: One direction of a train service (type=route, route=train)
+      ferry: One direction of a ferry service (type=route, route=ferry)
+      hiking: A signed walking route (type=route, route=hiking)
+      bicycle: A signed cycle route (type=route, route=bicycle)
+      mtb: A signed mountain bike route (type=route, route=mtb)
+      horse: A signed riding route (type=route, route=horse)
+      road: A numbered road (type=route, route=road)
+      route_master: One line, of the selected routes for each direction and variant (type=route_master)
+      superroute: One long route of the selected ones, end to end (type=superroute)
+      stop_area: The stops, platforms and shelters of one stop (public_transport=stop_area)
+      stop_area_group: An interchange, of the selected stop areas (public_transport=stop_area_group)
+      restriction: "type=restriction: select the road from, then the road to; a road or point between them is the via"
+      connectivity: "type=connectivity: select the road from, then the road to; Connect mode sets the lanes"
+      destination_sign: "type=destination_sign: select the road the sign is seen from, then the road it points along"
+      enforcement: type=enforcement of the selected camera
+      traffic_mirror: type=traffic_mirror of the selected mirror and the roads seen in it
+      site: Things spread out that are one feature, like a wind farm (type=site)
+      waterway: One river, of the selected ways (type=waterway)
+    needs:
+      features: Select features first
+      ways: Select the ways of its edge first
+      routes: Select its routes first
+      stop_areas: Select its stop areas first
+      from_via_to: Select the road from, then the road to
+      meet: Those roads don't meet
+      camera: Select the camera first
+      mirror: Select the mirror first, then the roads seen in it
+      waterways: Select the river's ways first

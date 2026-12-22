@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import {
     gapsIn, movedMembers, placeFor, routeLine, routeSteps, sortMembers, stopsOutOfOrder, isStopRole
 } from '../../../../modules/lanes/osm/route_order';
-import { actionAddMembers, actionRemoveMembers, actionSortMembers, roleFor } from '../../../../modules/lanes/actions/relation_members';
+import { actionAddMembers, actionRemoveMembers, actionSortMembers } from '../../../../modules/lanes/actions/relation_members';
+import { roleFor } from '../../../../modules/lanes/osm/member_role';
 
 type Loc = [number, number];
 /** places on a grid of about 100 m */

@@ -1,0 +1,187 @@
+import fs from 'node:fs';
+import { load as loadYaml } from 'js-yaml';
+
+import { relationProblems } from '../../../../modules/lanes/model/relation_checks';
+import { relationTypes } from '../../../../modules/lanes/model/relation_types';
+import { fromTemplate, relationTemplates, templateProblem, turnBetween } from '../../../../modules/lanes/studio/relation_templates';
+
+const strings = (loadYaml(fs.readFileSync('data/lanes.yaml', 'utf8')) as any).en.relations;
+
+/*
+ * The map the examples are on, places about 100 m apart:
+ *   a square a b c d with a smaller one p q r s in it and a third t u v w in that; a road x1 x2 x3 with one off it, x2 y
+ */
+const places: Record<string, [number, number]> = {
+    a: [0, 0], b: [10, 0], c: [10, 10], d: [0, 10], p: [2, 2], q: [8, 2], r: [8, 8], s: [2, 8], t: [4, 4], u: [6, 4], v: [6, 6], w: [4, 6],
+    x1: [20, 0], x2: [21, 0], x3: [22, 0], y: [21, 1], z: [21, -1]
+};
+type Way = [nodes: string, tags?: Tags];
+const road: Tags = { highway: 'residential' };
+const ways: Record<string, Way> = {
+    ab: ['a b'], bcd: ['b c d'], da: ['d a'], big: ['a b c d a'], hole: ['p q r s p'], island: ['t u v w t'],
+    wood: ['a b c d a', { landuse: 'forest', name: 'Old Wood' }], in: ['x1 x2', road], on: ['x2 x3', road], off: ['x2 y', road], down: ['x2 z', road], up: ['y x2', road],
+    stream: ['x1 x2', { waterway: 'stream', name: 'Fen Drain' }], house: ['p q r s p', { building: 'church' }], tower: ['t u v w t', { 'building:part': 'yes' }],
+    mill: ['x1 x2', { highway: 'residential', name: 'Mill Lane' }], span: ['p q r s p', { area: 'yes' }]
+};
+const nodes: Record<string, Tags> = {
+    town: { place: 'town' }, mirror: { highway: 'traffic_mirror' }, pole: { highway: 'street_lamp' }, camera: { highway: 'speed_camera', maxspeed: '30 mph' },
+    halt: { public_transport: 'stop_position', bus: 'yes' }, wait: { public_transport: 'platform', highway: 'bus_stop' }, spring: { natural: 'spring' }
+};
+const relations: Record<string, Tags> = {
+    bus1: { type: 'route', route: 'bus', ref: '1' }, bus2: { type: 'route', route: 'bus', ref: '2' }, tram1: { type: 'route', route: 'tram', ref: '1' },
+    area: { type: 'public_transport', public_transport: 'stop_area', name: 'Market Place' }, wood: { type: 'multipolygon', landuse: 'forest' }
+};
+const map = new iD.coreGraph([
+    ...Object.entries(places).map(([id, [x, y]]) => new iD.osmNode({ id: `n${id}` as any, loc: [x * 0.0014, y * 0.0009] })),
+    ...Object.entries(nodes).map(([id, tags]) => new iD.osmNode({ id: `n${id}` as any, loc: [0.03, 0.001], tags })),
+    ...Object.entries(ways).map(([id, [list, tags]]) => new iD.osmWay({ id: `w${id}` as any, nodes: list.split(' ').map(n => `n${n}`) as any, tags: tags ?? {} })),
+    ...Object.entries(relations).map(([id, tags]) => new iD.osmRelation({ id: `r${id}` as any, tags }))
+]);
+const kinds = { n: 'node', w: 'way', r: 'relation' } as const;
+/** `wab/outer wbc/outer`, with the tags as `type=route route=bus` */
+const relation = (tags: string, members: string) => new iD.osmRelation({
+    id: 'rtest' as any, tags: Object.fromEntries(tags.split(' ').map(tag => tag.replace(/_/g, m => m).split('='))) as any,
+    members: members.split(' ').filter(Boolean).map(m => {
+        const [id, role = ''] = m.split('/');
+        return { id: id as any, type: kinds[id[0] as 'n'], role };
+    })
+});
+const problems = (r: iD.OsmRelation, graph = map) => relationProblems(graph.replace(r), r as any);
+
+/** each check: what is right, and the same thing gone wrong; and what is left of it once its first fix is used */
+const examples: Record<string, { good: [string, string]; bad: [string, string]; fixed?: true }> = {
+    empty: { good: ['type=site amenity=university', 'nwait'], bad: ['type=site amenity=university', ''] },
+    tag_missing: { good: ['type=route route=road', 'win won'], bad: ['type=route', 'win won'] },
+    site_tag: { good: ['type=site power=plant', 'nwait'], bad: ['type=site name=Fen', 'nwait'] },
+    role_unknown: { good: ['type=route route=bus', 'nwait/platform win'], bad: ['type=route route=bus', 'nwait/bus_stop win'], fixed: true },
+    role_none: { good: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible'], bad: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible win'] },
+    role_kind: { good: ['type=route route=hiking', 'win won/forward'], bad: ['type=route route=hiking', 'win nx2/forward'] },
+    member_kind: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'rbus1 win'] },
+    role_missing: { good: ['type=associatedStreet', 'win/street nwait/house'], bad: ['type=associatedStreet', 'nwait/house'] },
+    member_missing: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'win'] },
+    role_many: { good: ['type=boundary boundary=place', 'wbig/outer ntown/admin_centre'], bad: ['type=boundary boundary=place', 'wbig/outer ntown/admin_centre nwait/admin_centre'] },
+    member_twice: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'rbus1 rbus1'], fixed: true },
+    ring_open: { good: ['type=multipolygon landuse=grass', 'wab/outer wbcd/outer wda/outer'], bad: ['type=multipolygon landuse=grass', 'wab/outer wbcd/outer'] },
+    inner_outside: { good: ['type=multipolygon landuse=grass', 'wbig/outer whole/inner'], bad: ['type=multipolygon landuse=grass', 'wisland/outer whole/inner'], fixed: true },
+    outer_inside: { good: ['type=multipolygon landuse=grass', 'wbig/outer whole/inner wisland/outer'], bad: ['type=multipolygon landuse=grass', 'wbig/outer whole/outer'], fixed: true },
+    tags_twice: { good: ['type=multipolygon landuse=forest', 'wbig/outer whole/inner'], bad: ['type=multipolygon landuse=forest', 'wwood/outer whole/inner'], fixed: true },
+    area_untagged: { good: ['type=multipolygon natural=wood', 'wbig/outer whole/inner'], bad: ['type=multipolygon', 'wbig/outer whole/inner'] },
+    tags_on_outer: { good: ['type=multipolygon landuse=forest', 'wbig/outer whole/inner'], bad: ['type=multipolygon', 'wwood/outer whole/inner'], fixed: true },
+    admin_level_missing: { good: ['type=boundary boundary=administrative admin_level=8', 'wbig/outer'], bad: ['type=boundary boundary=administrative', 'wbig/outer'] },
+    admin_level_value: { good: ['type=boundary boundary=administrative admin_level=10', 'wbig/outer'], bad: ['type=boundary boundary=administrative admin_level=district', 'wbig/outer'] },
+    master_not_route: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'rbus1 rarea'], fixed: true },
+    group_not_route: { good: ['type=superroute route=bus', 'rbus1 rbus2'], bad: ['type=superroute route=bus', 'rbus1 rwood'], fixed: true },
+    group_other_kind: { good: ['type=route_master route_master=tram', 'rtram1'], bad: ['type=route_master route_master=tram', 'rtram1 rbus1'] },
+    master_other_ref: { good: ['type=route_master route_master=bus ref=1', 'rbus1'], bad: ['type=route_master route_master=bus ref=1', 'rbus1 rbus2'] },
+    network_not_route: { good: ['type=network network=rcn', 'rbus1 nx1'], bad: ['type=network network=rcn', 'rbus1 rwood'] },
+    group_not_area: { good: ['type=public_transport public_transport=stop_area_group', 'rarea'], bad: ['type=public_transport public_transport=stop_area_group', 'rarea rbus1'] },
+    waterway_way: { good: ['type=waterway waterway=stream', 'wstream nspring/spring'], bad: ['type=waterway waterway=stream', 'wstream won'] },
+    building_outline: { good: ['type=building', 'whouse/outline wtower/part'], bad: ['type=building', 'wspan/outline wtower/part'] },
+    building_part: { good: ['type=building', 'whouse/outline wtower/part'], bad: ['type=building', 'whouse/outline wspan/part'] },
+    bridge_tag: { good: ['type=bridge', 'win/across wspan/outline'], bad: ['type=bridge man_made=bridge', 'win/across wspan/outline'], fixed: true },
+    line_closed: { good: ['type=multilinestring name=Rows', 'wab wbcd'], bad: ['type=multilinestring name=Rows', 'wab whole'] },
+    street_name: { good: ['type=street name=Mill_Lane', 'win/street'], bad: ['type=street name=Mill_Road', 'wmill/street'] },
+    mirror_visible: { good: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible'], bad: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to'] },
+    mirror_tag: { good: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible'], bad: ['type=traffic_mirror', 'npole/mirror nx1/from nx2/to won/visible'], fixed: true }
+};
+
+/** which tags make an area, as iD's presets say once loaded */
+const areaKeys = () => {
+    const { osmAreaKeys } = iD as any;
+    beforeAll(() => { (iD as any).osmSetAreaKeys({ landuse: {}, natural: {}, building: {} }); });
+    afterAll(() => { (iD as any).osmSetAreaKeys(osmAreaKeys); });
+};
+
+describe('the relation checks', () => {
+    areaKeys();
+
+    it.each(Object.entries(examples))('%s: flags the bad example and not the good one', (code, { good, bad, fixed }) => {
+        expect(problems(relation(...good))).toEqual([]);
+        const wrong = relation(...bad);
+        const found = problems(wrong);
+        expect(found.map(p => p.code)).toContain(code);
+        const fix = found.find(p => p.code === code)!.fixes?.[0];
+        expect(!!fix).toBe(!!fixed);
+        if (!fix) return;
+        const after = fix.action(map.replace(wrong));
+
+        expect(relationProblems(after, after.entity('rtest' as any) as any).map(p => p.code)).not.toContain(code);
+    });
+
+    it('flags a stop that is in two stop areas, and not one in its own', () => {
+        const own = relation('type=public_transport public_transport=stop_area', 'nhalt/stop nwait/platform');
+        expect(problems(own)).toEqual([]);
+        const other = new iD.osmRelation({ id: 'rother' as any, tags: { type: 'public_transport', public_transport: 'stop_area', name: 'Quay' }, members: [{ id: 'nhalt' as any, type: 'node', role: 'stop' }] });
+        const found = problems(own, map.replace(other));
+        expect(found.map(p => [p.code, p.members, p.values!.area])).toEqual([['two_areas', [0], 'Quay']]);
+    });
+
+    it('says nothing of members that aren\'t loaded, or of types the wiki has no page for', () => {
+        expect(problems(relation('type=multipolygon landuse=grass', 'wab/outer wmissing/outer'))).toEqual([]);
+        expect(problems(relation('type=route_master route_master=bus', 'rmissing'))).toEqual([]);
+        expect(problems(relation('type=theatre', 'wab/stage'))).toEqual([]);
+    });
+
+    it('has words for every problem, its reason and its fixes', () => {
+        const source = fs.readFileSync('modules/lanes/model/relation_checks.ts', 'utf8');
+        const codes = new Set([...source.matchAll(/code: (?:[^,}]*\? )?'([a-z_]+)'(?: : '([a-z_]+)')?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean));
+        expect(codes.size).toBeGreaterThan(25);
+        for (const code of codes) {
+            expect(strings.problems[code], code).toBeTruthy();
+            expect(strings.why[code], code).toBeTruthy();
+            expect(code in examples || code === 'two_areas', `${code} has an example`).toBe(true);
+        }
+        for (const [, id] of source.matchAll(/\{ id: (?:to \? )?'([a-z_]+)'/g)) expect(strings.fixes[id], id).toBeTruthy();
+    });
+});
+
+describe('relation templates', () => {
+    areaKeys();
+
+    const template = (id: string) => relationTemplates.find(item => item.id === id)!;
+    const made = (id: string, ids: string) => {
+        const result = fromTemplate(template(id), map, ids.split(' ').filter(Boolean) as any)!;
+        const graph = result.action(map);
+        const r = graph.entity(result.relation.id) as any;
+        return { graph, tags: r.tags as Tags, members: r.members.map((m: any) => `${m.id}${m.role ? `/${m.role}` : ''}`).join(' '), problems: relationProblems(graph, r).map(p => p.code) };
+    };
+
+    it('makes one of each type that is offered, and none of the others', () => {
+        const offered = relationTypes.filter(type => type.use === 'offered').map(type => type.type).sort();
+        expect([...new Set(relationTemplates.map(item => item.tags.type))].sort()).toEqual(offered);
+        for (const { id, group } of relationTemplates) {
+            expect(strings.templates[id], id).toBeTruthy();
+            expect(strings.template_tips[id], id).toBeTruthy();
+            expect(strings.groups[group], group).toBeTruthy();
+        }
+    });
+
+    it('makes each of what is selected, with nothing the checks find wrong', () => {
+        expect(made('multipolygon', 'whole wwood')).toMatchObject({ tags: { type: 'multipolygon', landuse: 'forest', name: 'Old Wood' }, members: 'wwood/outer whole/inner', problems: [] });
+        expect(made('multipolygon', 'whole wwood').graph.entity('wwood' as any).tags).toEqual({});
+        expect(made('bus', 'nwait win won')).toMatchObject({ tags: { type: 'route', route: 'bus', 'public_transport:version': '2' }, members: 'nwait/platform win won', problems: [] });
+        expect(made('route_master', 'rbus1')).toMatchObject({ tags: { type: 'route_master', route_master: 'bus', ref: '1' }, members: 'rbus1', problems: [] });
+        expect(made('stop_area', 'nhalt nwait')).toMatchObject({ members: 'nhalt/stop nwait/platform', problems: [] });
+        expect(made('restriction', 'win woff')).toMatchObject({ tags: { type: 'restriction', restriction: 'no_left_turn' }, members: 'win/from nx2/via woff/to' });
+        expect(made('restriction', 'win won woff').members).toBe('win/from won/via woff/to');
+        expect(made('destination_sign', 'win won').members).toBe('win/from nx2/intersection won/to');
+        expect(made('enforcement', 'ncamera')).toMatchObject({ tags: { type: 'enforcement', enforcement: 'maxspeed', maxspeed: '30 mph' }, members: 'ncamera/device' });
+        expect(made('traffic_mirror', 'nmirror won').members).toBe('nmirror/mirror won/visible');
+        expect(made('waterway', 'wstream')).toMatchObject({ tags: { type: 'waterway', waterway: 'stream', name: 'Fen Drain' }, members: 'wstream', problems: [] });
+    });
+
+    it('says what to select first', () => {
+        const problem = (id: string, ids: string) => templateProblem(template(id), map, ids.split(' ').filter(Boolean) as any);
+        expect([problem('bus', ''), problem('restriction', 'win'), problem('restriction', 'win wab'), problem('restriction', 'win wmill')]).toEqual([null, 'from_via_to', 'from_via_to', null]);
+        const selections = ['', 'nwait', 'win', 'win wab', 'rarea'];
+        for (const [id, ids] of relationTemplates.flatMap(item => selections.map(ids => [item.id, ids]))) {
+            const says = problem(id, ids);
+            expect(says === null || !!strings.needs[says], `${id} ${says}`).toBe(true);
+        }
+    });
+
+    it('names each turn as it is on the ground', () => {
+        const turn = (from: string, to: string) => turnBetween(map, [{ id: from as any, type: 'way', role: 'from' }, { id: 'nx2' as any, type: 'node', role: 'via' }, { id: to as any, type: 'way', role: 'to' }]);
+        expect([turn('win', 'won'), turn('win', 'woff'), turn('win', 'wdown'), turn('win', 'win'), turn('wup', 'win')]).toEqual(['straight_on', 'left_turn', 'right_turn', 'u_turn', 'right_turn']);
+    });
+});

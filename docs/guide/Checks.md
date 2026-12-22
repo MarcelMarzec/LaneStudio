@@ -71,6 +71,24 @@ More on lane connections: [Connectivity](Connectivity.md).
 | --- | --- |
 | [`capacity`](https://wiki.openstreetmap.org/wiki/Key:capacity) on a car park disagrees with the parking spaces mapped in it: more are mapped, or fewer once at least three quarters are | Set `capacity` to the count, and `capacity:disabled` and the other kinds |
 
+## Relations
+
+The **Relations** rule checks each [relation](Relations.md) against its type's wiki page. What needs a member that isn't
+loaded isn't checked.
+
+| Check | Fix |
+| --- | --- |
+| No members; a member in it twice where that means nothing | —; take the second out |
+| The tag that says what it is missing (`route`, `route_master`, `admin_level`, a site's own tag) | — |
+| A role its type doesn't have, no role where one is needed, a role on the wrong kind of member, or too many of one | The role from the member's own tags, where that is sure |
+| A member it can't have, or none of one it needs | — |
+| Multipolygon or boundary: an edge that doesn't close; a hole outside it, or an outside edge inside it | —; the right role |
+| Multipolygon: its tags on its edge, or on both; no tags at all | Move them to the relation, or take them off the edge; — |
+| Boundary: an `admin_level` that isn't 2 to 12 | — |
+| Route master, superroute or network: a member that isn't a route, is another kind of route or has another number | Take it out, where it isn't a route |
+| Stop area group: a member that isn't a stop area; a stop in two stop areas | — |
+| Waterway, building, bridge, street, multilinestring, mirror: members not tagged as such | The tag, where that is sure |
+
 ## Layers and building parts
 
 | Check | Fix |

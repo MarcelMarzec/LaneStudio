@@ -3,6 +3,24 @@
 A [relation](https://wiki.openstreetmap.org/wiki/Relation) ties features together: a bus route, a turn ban, the edge of
 a wood with a hole in it. Open one by clicking it in the **Relations** mode (`⇧O`) or the sidebar's *Relations* section.
 
+## New relations
+
+**New relation ▾** in the Relations mode makes one of what is selected, with the tags and roles the wiki gives its type:
+
+| Group | Types |
+| --- | --- |
+| Areas | [Area with holes or pieces](https://wiki.openstreetmap.org/wiki/Relation:multipolygon) (an outline inside another becomes a hole, and the area's tags move to the relation), [boundary](https://wiki.openstreetmap.org/wiki/Relation:boundary) |
+| Routes | [Bus, tram, underground, train, ferry, walking, cycle, mountain bike, riding and road routes](https://wiki.openstreetmap.org/wiki/Relation:route), [route master](https://wiki.openstreetmap.org/wiki/Relation:route_master), [superroute](https://wiki.openstreetmap.org/wiki/Relation:superroute) |
+| Stops | [Stop area](https://wiki.openstreetmap.org/wiki/Tag:public_transport=stop_area), [stop area group](https://wiki.openstreetmap.org/wiki/Tag:public_transport=stop_area_group) |
+| Junctions and signs | [Turn restriction](https://wiki.openstreetmap.org/wiki/Relation:restriction), [lane connections](https://wiki.openstreetmap.org/wiki/Relation:connectivity), [direction sign](https://wiki.openstreetmap.org/wiki/Relation:destination_sign), [camera](https://wiki.openstreetmap.org/wiki/Relation:enforcement), [traffic mirror](https://wiki.openstreetmap.org/wiki/Relation:traffic_mirror) |
+| Other | [Site](https://wiki.openstreetmap.org/wiki/Relation:site), [river or stream](https://wiki.openstreetmap.org/wiki/Relation:waterway), or **Another type…** picked in the sidebar |
+
+- A greyed out one says what to select first. For a turn, select the road from, then the road to.
+- A route or stop area can start empty: click its members on the map, `Esc` when done.
+- Types the wiki doubts or only proposes (`street`, `building`, `bridge`…) can be edited, but aren't offered.
+
+What is wrong with a relation is listed in Issues: [Checks](Checks.md#relations).
+
 ## Members
 
 The sidebar's **Members** section lists what is in the relation, in order, with each member's role and name. The same

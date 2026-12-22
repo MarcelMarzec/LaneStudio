@@ -23,6 +23,7 @@ interface FeaturePreset extends Omit<MarkingPreset, 'icon'> {
     /** iD's preset whose fields (and icon, unless `icon` is given) it shows */
     like: string;
     icon?: string;
+    searchable?: boolean;
 }
 
 // an area painted on the road: a closed way is an area by `area=yes` (iD reads `road_marking` as a line)
@@ -154,6 +155,18 @@ export const featurePresets: Record<string, FeaturePreset> = Object.fromEntries(
     ['lanes/railway/traverser', { strings: 'railway_traverser', tags: { railway: 'traverser' }, geometry: ['area'], like: 'railway/turntable' }]
 ]);
 
+/** `searchable: false`: named where it is mapped, but not offered (`use` in model/relation_types.ts) */
+const relation = (type: string, icon: string, like = 'type/site', searchable = true) =>
+    [`lanes/type/${type}`, { strings: `relation_${type}`, tags: { type }, geometry: ['relation'], like, icon, searchable }] as [string, FeaturePreset];
+
+/** Presets for the wiki's relation types that iD has none for (wiki: Key:type), so each is named and can be found */
+export const relationPresets: Record<string, FeaturePreset> = Object.fromEntries([
+    relation('superroute', 'iD-route-master', 'type/route'), relation('traffic_mirror', 'maki-circle-stroked'), relation('network', 'iD-route', 'type/site', false),
+    relation('building', 'maki-building', 'type/site', false), relation('multilinestring', 'iD-other-line', 'type/site', false),
+    relation('street', 'iD-highway-residential', 'type/associatedStreet', false), relation('bridge', 'temaki-bridge', 'type/site', false),
+    relation('tunnel', 'temaki-tunnel', 'type/site', false)
+]);
+
 /** iD's presets for features the wiki documents and Lane Studio draws that iD leaves out of search */
 export const unhiddenPresets = ['highway/crossing/informal', 'highway/footway/crossing/informal', 'barrier/planter'];
 
@@ -172,9 +185,9 @@ function addPaintedAreaPreset() {
             ...Object.fromEntries(Object.entries(markingPresets).map(([id, p]) => [id, {
                 tags: p.tags, addTags: p.addTags ?? p.tags, geometry: p.geometry, icon: p.icon, fields: []
             }])),
-            ...Object.fromEntries(Object.entries(featurePresets).map(([id, p]) => {
+            ...Object.fromEntries(Object.entries({ ...featurePresets, ...relationPresets }).map(([id, p]) => {
                 const like = fieldsOf(p.like);
-                return [id, { tags: p.tags, addTags: p.addTags ?? p.tags, geometry: p.geometry, icon: p.icon ?? like.icon, fields: like.fields, moreFields: like.moreFields }];
+                return [id, { tags: p.tags, addTags: p.addTags ?? p.tags, geometry: p.geometry, icon: p.icon ?? like.icon, fields: like.fields, moreFields: like.moreFields, searchable: p.searchable }];
             }))
         }
     } as any);
@@ -182,7 +195,7 @@ function addPaintedAreaPreset() {
         const preset = presetManager.item(id) as any;
         if (preset) preset.searchable = true;
     }
-    const all = { ...markingPresets, ...featurePresets };
+    const all = { ...markingPresets, ...featurePresets, ...relationPresets };
     localizer.mergeStrings('tagging', 'en', {
         presets: {
             presets: Object.fromEntries(Object.entries(all).map(([id, p]) => [id, {

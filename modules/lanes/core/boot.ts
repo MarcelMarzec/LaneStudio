@@ -43,6 +43,7 @@ import { validationLaneTags } from '../validations/lane_tags';
 import { validationLaneGraph } from '../validations/lane_graph';
 import { validationLaneDepth } from '../validations/depth';
 import { checkCarParksWithSpaces, validationCarPark } from '../validations/car_park';
+import { checkRelationsWithMembers, validationRelations } from '../validations/relations';
 import { uiSectionLanes } from '../ui/section_lanes';
 import { laneStudioCrossingSignals, laneStudioPresetFields } from './preset_fields';
 import { laneStudioFieldFilter } from '../ui/field_filter';
@@ -129,6 +130,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     coreValidatorAddRule(validationLaneGraph);
     coreValidatorAddRule(validationLaneDepth);
     coreValidatorAddRule(validationCarPark);
+    // relations against the wiki's page on their type
+    coreValidatorAddRule(validationRelations);
 
     const context = coreContext.call({})
         .assetPath(options.assetPath ?? 'dist/')
@@ -226,6 +229,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     laneStudioModes(context);
     trackOpenRelation(context);
     checkCarParksWithSpaces(context);
+    checkRelationsWithMembers(context);
     // (read before the welcome screen marks Lane Studio as used)
     const usedBefore = !!prefs('lanes-sawWelcome');
     // after init (it needs the UI), but before iD's UI renders and decides on its own splash
@@ -248,7 +252,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
                 lane_tags: { title: t('_lanes.validation.title'), tip: t('_lanes.validation.tip') },
                 lane_graph: { title: t('_lanes.lane_graph.title'), tip: t('_lanes.lane_graph.tip') },
                 lane_depth: { title: t('_lanes.depth.title'), tip: t('_lanes.depth.tip') },
-                car_park: { title: t('_lanes.car_park.title'), tip: t('_lanes.car_park.tip') }
+                car_park: { title: t('_lanes.car_park.title'), tip: t('_lanes.car_park.tip') },
+                relations: { title: t('_lanes.relations.title'), tip: t('_lanes.relations.tip') }
             }
         });
     }).catch(() => { /* without strings the rule still runs, unnamed */ });
