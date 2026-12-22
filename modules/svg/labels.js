@@ -15,6 +15,7 @@ import {
     utilArrayDifference, utilArrayUniq, utilDisplayName, utilDisplayNameForPath, utilEntitySelector,
     utilUnicodeCharsCount, utilUnicodeCharsTruncated
 } from '../util';
+import { svgPick } from './pick';
 
 
 
@@ -227,6 +228,13 @@ export function svgLabels(projection, context) {
 
 
     function drawLabels(selection, graph, entities, filter, dimensions, fullRedraw) {
+        // Lane Studio hook: while iD's SVG is drawless, the canvas places and draws the labels (svg/pick.ts)
+        if (svgPick.drawless) {
+            selection.selectAll('.layer-osm.labels .labels-group > *').remove();
+            _rdrawn.clear();
+            _rskipped.clear();
+            return;
+        }
         var wireframe = context.surface().classed('fill-wireframe');
         var zoom = geoScaleToZoom(projection.scale());
 
@@ -702,6 +710,7 @@ export function svgLabels(projection, context) {
 
 
     function filterLabels(selection) {
+        if (svgPick.drawless) return;   // (Lane Studio: no labels of iD's own to hide)
         var drawLayer = selection.selectAll('.layer-osm.labels');
         var layers = drawLayer.selectAll('.labels-group.halo, .labels-group.label');
 

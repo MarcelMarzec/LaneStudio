@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r7
+##### 2026-Dec-22
+
+#### Performance
+* With the new engine drawing the map (`#engine=lanes`), iD no longer builds its own hidden copy of the map: a redraw after panning at Hyde Park Corner takes 56 ms instead of 227 ms at zoom 17. Hovering, selecting, dragging and drawing work as before, and the highlights of what you hover or select are still iD's own
+
+#### Behind the scenes
+* `LaneStudio.engine.keepSvg(true)` keeps iD's copy of the map under the canvas, as the golden screenshots compare it
+
 # 26.12.22r6
 ##### 2026-Dec-22
 

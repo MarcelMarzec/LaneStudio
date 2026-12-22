@@ -9,6 +9,7 @@ import { geoExtent } from '../geo/extent';
 import type { coreGraph } from '../core';
 import type { osmNode as OsmNode } from '../osm/node';
 import type { EntityId as EntityID } from '../osm';
+import { svgPick } from '../svg/pick';
 
 
 export function utilSplitAtSemicolon(s: TagValue | undefined | null) {
@@ -202,6 +203,8 @@ export function utilDeepMemberSelector(ids: EntityID[], graph: coreGraph, skipMu
 
 // Adds or removes highlight styling for the specified entities
 export function utilHighlightEntities(ids: EntityID[], highlighted: boolean, context: iD.Context): void {
+    // Lane Studio hook: while iD's SVG is drawless (svg/pick.ts), they are drawn first, so they can be classed
+    svgPick.show('highlight', utilEntityAndDeepMemberIDs(ids, context.graph()), highlighted);
     context.surface()
         .selectAll(utilEntityOrDeepMemberSelector(ids, context.graph()))
         .classed('highlighted', highlighted);

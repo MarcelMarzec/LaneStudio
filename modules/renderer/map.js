@@ -408,7 +408,25 @@ export function rendererMap(context) {
         drawAreas = svgAreas(projection, context);
         drawMidpoints = svgMidpoints(projection, context);
         drawLabels = svgLabels(projection, context);
+        svgPick.onShown(drawShown);
     };
+
+    // Lane Studio hook: while iD's SVG is drawless (svg/pick.ts), the features that start or stop being hovered,
+    // selected or highlighted are drawn again at once, alone, so their classes can be set on them
+    function drawShown(ids) {
+        if (surface.empty() || !_redrawEnabled || _isTransformed || !map.editableDataEnabled()) return;
+        var graph = context.graph();
+        var set = new Set(ids);
+        var data = context.features().filter(ids.map(function(id) { return context.hasEntity(id); }).filter(Boolean), graph);
+        var filter = function(d) { return set.has(d.id); };
+        surface
+            .call(drawLines, graph, data, filter)
+            .call(drawAreas, graph, data, filter)
+            .call(drawPoints, graph, data, filter);
+        if (data.some(function(entity) { return entity.geometry(graph) === 'vertex'; })) {
+            surface.call(drawVertices, graph, data, filter, map.extent(), false);
+        }
+    }
 
     function editOff() {
         context.features().resetStats();

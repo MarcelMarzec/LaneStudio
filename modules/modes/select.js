@@ -25,8 +25,9 @@ import { uiCmd } from '../ui/cmd';
 import {
     utilArrayIntersection, utilArrayUnion, utilDeepMemberSelector, utilEntityOrDeepMemberSelector,
     utilEntitySelector, utilKeybinding, utilTotalExtent, utilGetAllNodes,
-    utilArrayUniq
+    utilArrayUniq, utilEntityAndDeepMemberIDs
 } from '../util';
+import { svgPick } from '../svg/pick';
 
 
 export function modeSelect(context, selectedIDs) {
@@ -472,6 +473,14 @@ export function modeSelect(context, selectedIDs) {
 
             // reload `_focusedParentWayId` based on the current selection
             checkFocusedParent();
+
+            // Lane Studio hook: while iD's SVG is drawless (svg/pick.ts), the selection, its members and its focused
+            // parent are drawn first, so they can be classed
+            if (svgPick.drawless) {
+                var shown = context.map().withinEditableZoom() ? utilEntityAndDeepMemberIDs(selectedIDs, context.graph()) : [];
+                if (_focusedParentWayId) shown.push(_focusedParentWayId);
+                svgPick.show('select', shown);
+            }
             if (_focusedParentWayId) {
                 surface.selectAll(utilEntitySelector([_focusedParentWayId]))
                     .classed('related', true);
@@ -689,6 +698,8 @@ export function modeSelect(context, selectedIDs) {
         surface
             .selectAll('.related')
             .classed('related', false);
+        svgPick.show('select', []);   // Lane Studio hook: no longer drawn while iD's SVG is drawless
+        svgPick.show('highlight', []);
 
         context.map().on('drawn.select', null);
         context.ui().sidebar.hide();

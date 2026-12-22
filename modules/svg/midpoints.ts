@@ -40,7 +40,7 @@ export function svgMidpoints(projection: Projection, context: iD.Context) {
 
         var targets = selection.selectAll<SVGCircleElement, Feature>('.midpoint.target')
             .filter(function(d) { return filter(d.properties!.entity); })
-            .data(data, function key(d) { return d.id!; });
+            .data(svgPick.drawless ? [] : data, function key(d) { return d.id!; });   // (Lane Studio: none while drawless)
 
         // exit
         targets.exit()

@@ -80,6 +80,8 @@ let mapOnly = false;
 let pointerTimer = 0;
 // iD's labels on the canvas (off for golden screenshots, whose iD side hides its own)
 let labels = true;
+// iD's own SVG of the map kept under the canvas, hidden (golden screenshots show it); else iD makes none (step 7h)
+let keepSvg = false;
 // Compare: where the divider is, as a share of the map's width (today's drawing left of it, the engine's right)
 let compareAt: number | null = null;
 let divider: HTMLDivElement | null = null;
@@ -468,17 +470,36 @@ function pickContext(context: coreContext): PickContext {
  * its behaviours ask it what is under the pointer. iD's map is drawn again in full to file them all.
  */
 function pickFor(context: coreContext, on: boolean) {
-    if (on === svgPick.enabled && on === svgPick.active) return;
+    if (on === svgPick.enabled && on === svgPick.active && (!on || svgPick.drawless === !keepSvg)) return;
     if (!on) {
+        const drawless = svgPick.drawless;
         svgPick.activate(false);
         svgPick.enable(null);
+        svgPick.setDrawless(false);
+        // (iD's SVG made again in full: today's drawing, or Compare's left of its divider)
+        if (drawless) context.map().pan([0, 0]);
         return;
     }
     svgPick.enable(pickContext(context));
     svgPick.activate(true);
+    // iD makes no SVG for what the canvas draws, only its highlights (svg/pick.ts `drawless`)
+    svgPick.setDrawless(!keepSvg);
     // (iD's touch targets are drawn afresh, so the pick step stacks them as the SVG does)
     context.surface().selectAll('.layer-touch:not(.markers) *').remove();
     context.map().pan([0, 0]);
+}
+
+/**
+ * Keeps iD's own SVG of the map under the canvas (hidden, as the golden screenshots compare it), or makes none of it
+ * but the hover's and selection's highlights (the default)
+ */
+export function laneEngineKeepSvg(on: boolean) {
+    keepSvg = on;
+    if (contextRef && svgPick.active) {
+        svgPick.setDrawless(!on);
+        contextRef.surface().selectAll('.layer-touch:not(.markers) *').remove();
+        contextRef.map().pan([0, 0]);
+    }
 }
 
 /** What iD's pick step finds at a point of the map (CSS pixels from its top left): the datum and its classes */

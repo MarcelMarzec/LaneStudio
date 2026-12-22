@@ -71,7 +71,7 @@ export function svgPoints(projection, context) {
 
         var targets = selection.selectAll('.point.target')
             .filter(d => filter(d.properties.entity))
-            .data(data, d => fastEntityKey(d.properties.entity));
+            .data(svgPick.drawless ? [] : data, d => fastEntityKey(d.properties.entity));   // (Lane Studio: none while drawless)
 
         // exit
         targets.exit()
@@ -119,9 +119,11 @@ export function svgPoints(projection, context) {
         var touchLayer = selection.selectAll('.layer-touch.points');
 
         // Draw points..
+        // (Lane Studio hook: while iD's SVG is drawless, only the points hovered, selected or highlighted, for their
+        // shadows: the canvas draws the rest; svg/pick.ts)
         var groups = drawLayer.selectAll('g.point')
             .filter(filter)
-            .data(points, fastEntityKey);
+            .data(svgPick.drawless ? points.filter(d => svgPick.keeps(d.id)) : points, fastEntityKey);
 
         groups.exit()
             .remove();

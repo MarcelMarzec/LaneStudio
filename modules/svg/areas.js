@@ -40,7 +40,7 @@ export function svgAreas(projection, context) {
         var targetData = data.targets.filter(getPath);
         var targets = selection.selectAll('.area.target-allowed')
             .filter(function(d) { return filter(d.properties.entity); })
-            .data(targetData, function key(d) { return d.id; });
+            .data(svgPick.drawless ? [] : targetData, function key(d) { return d.id; });   // (Lane Studio: none while drawless)
 
         // exit
         targets.exit()
@@ -74,7 +74,7 @@ export function svgAreas(projection, context) {
         var nopeData = data.nopes.filter(getPath);
         var nopes = selection.selectAll('.area.target-nope')
             .filter(function(d) { return filter(d.properties.entity); })
-            .data(nopeData, function key(d) { return d.id; });
+            .data(svgPick.drawless ? [] : nopeData, function key(d) { return d.id; });
 
         // exit
         nopes.exit()
@@ -121,9 +121,15 @@ export function svgAreas(projection, context) {
             fill: fills
         };
 
+        // Lane Studio hook: while iD's SVG is drawless, only the shadows of features hovered, selected or
+        // highlighted: the canvas draws the rest (svg/pick.ts)
+        var shown = !svgPick.drawless ? data : {
+            clip: [], fill: [], stroke: [], shadow: strokes.filter(function(area) { return svgPick.keeps(area.id); })
+        };
+
         var clipPaths = context.surface().selectAll('defs').selectAll('.clipPath-osm')
            .filter(filter)
-           .data(data.clip, osmIdManager.key);
+           .data(shown.clip, osmIdManager.key);
 
         clipPaths.exit()
            .remove();
@@ -157,7 +163,7 @@ export function svgAreas(projection, context) {
         var paths = areagroup
             .selectAll('path')
             .filter(filter)
-            .data(function(layer) { return data[layer]; }, osmIdManager.key);
+            .data(function(layer) { return shown[layer]; }, osmIdManager.key);
 
         paths.exit()
             .remove();

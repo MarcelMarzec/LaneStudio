@@ -217,6 +217,18 @@ export function behaviorHover(context) {
 
             var suppressed = _altDisables && d3_event && d3_event.altKey;
 
+            // Lane Studio hook: while iD's SVG is drawless (svg/pick.ts), the features hovered are drawn first, so
+            // their shadows can be classed
+            if (svgPick.drawless) {
+                var hovered = [];
+                targets.forEach(function(datum) {
+                    if (!(datum instanceof OsmAbstractEntity)) return;
+                    hovered.push(datum.id);
+                    if (datum.type === 'relation') datum.members.forEach(function(member) { hovered.push(member.id); });
+                });
+                svgPick.show('hover', hovered);
+            }
+
             if (selector.trim().length) {
                 // remove the first comma
                 selector = selector.slice(1);
@@ -232,6 +244,7 @@ export function behaviorHover(context) {
     behavior.off = function(selection) {
         selection.selectAll('.hover')
             .classed('hover', false);
+        svgPick.show('hover', []);   // Lane Studio hook
         selection.selectAll('.hover-suppressed')
             .classed('hover-suppressed', false);
         selection

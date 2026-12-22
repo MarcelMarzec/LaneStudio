@@ -165,7 +165,7 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   groups (`layer` < 0) are drawn before the areas, the rest after the lanes and paint, before the labels. Roads the
   lane layer draws get iD's thin `lanes-drawn` look, and iD's own look with iD's map alone. A translucent line's
   segments are cut at the bisector of each join, so its joins aren't painted twice (iD strokes a line as one path).
-  iD's SVG lines are kept for picking only.
+  iD makes no SVG lines of its own meanwhile (see iD's SVG, drawless, below).
 - **iD's points and vertices** (step 7b, `map_points.rs`, `map_points.wgsl`, `sprites.ts`): every point (its pin) and
   every vertex iD shows without a selection (tagged; the end of a way; where ways meet, as Lane Studio's
   `vertexImportance`), with its preset icon and its direction cones (`osmNode.directions`, ported). A tile's nodes are
@@ -224,6 +224,15 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   18. Fills Lane Studio hides (those its lane layer fills or draws, places) are left to its own targets
   (`lanesHideIdFill`). Checked against `elementFromPoint` on 32,000 points (Clerkenwell, Manchester; partial, full,
   wireframe, a selection): they agree on every one.
+- **iD's SVG, drawless** (step 7h, `svgPick.drawless`): while the canvas shows iD's map, iD's drawing makes no SVG
+  for OSM data: no fills, strokes, casings, markers, labels, touch targets, or points and vertices the canvas draws.
+  It still files every target in the pick step, and makes the shadows of what is hovered, selected (with its
+  members) or highlighted from the sidebar, and the selection's vertices and midpoints, so iD's CSS styles them:
+  behaviour hover, mode select and `utilHighlightEntities` name those features first (`svgPick.show`) and the map
+  draws them again alone (`drawShown` in `renderer/map.js`). iD's redraw after a 400 px pan at Hyde Park Corner went
+  from 227 to 56 ms at zoom 17 (129 to 26 ms at 18). Compare, and the map without the canvas, make iD's SVG in full
+  again; `LaneStudio.engine.keepSvg(true)` keeps it under the canvas, hidden (the golden screenshots compare it).
+  iD's photo, note, QA and custom data layers stay SVG above the canvas, as iD draws them.
 - **A tile cache with a budget** (`gpu.ts`, `TileCache`): tiles not drawn lately are let go once the cache passes its
   budget (300 MB, or `engine_budget` in the address), never those in view or a screen around it, and asked of the
   engine again when they come back into view. `npm run speed -- --memory` checks it over a long session.

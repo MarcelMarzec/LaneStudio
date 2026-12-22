@@ -102,9 +102,25 @@ export function svgVertices(projection, context) {
 
         vertices.sort(sortY);
 
+        // Lane Studio hook: while iD's SVG is drawless (svg/pick.ts), only the selection's and the hover's vertices
+        // and those highlighted: the canvas draws the rest. Their shadows' radii, which size the pick step's targets,
+        // are worked out all the same
+        var shownVertices = vertices;
+        if (svgPick.drawless) {
+            vertices.forEach(function(entity) {
+                var i = z && getIcon(entity);
+                var r = radiuses.shadow[i ? 3 : z];
+                if (entity.id !== activeID && entity.isEndpoint(graph) && !entity.isConnected(graph)) r += 1.5;
+                _radii[entity.id] = r;
+            });
+            shownVertices = vertices.filter(function(d) {
+                return d.id in sets.selected || d.id in sets.hovered || svgPick.keeps(d.id);
+            });
+        }
+
         var groups = selection.selectAll('g.vertex')
             .filter(filter)
-            .data(vertices, fastEntityKey);
+            .data(shownVertices, fastEntityKey);
 
         // exit
         groups.exit()
@@ -288,7 +304,7 @@ export function svgVertices(projection, context) {
         // Targets allow hover and vertex snapping
         var targets = selection.selectAll('.vertex.target-allowed')
             .filter(function(d) { return filter(d.properties.entity); })
-            .data(data.targets, function key(d) { return d.id; });
+            .data(svgPick.drawless ? [] : data.targets, function key(d) { return d.id; });   // (Lane Studio: none while drawless)
 
         // exit
         targets.exit()
@@ -317,7 +333,7 @@ export function svgVertices(projection, context) {
         // NOPE
         var nopes = selection.selectAll('.vertex.target-nope')
             .filter(function(d) { return filter(d.properties.entity); })
-            .data(data.nopes, function key(d) { return d.id; });
+            .data(svgPick.drawless ? [] : data.nopes, function key(d) { return d.id; });
 
         // exit
         nopes.exit()

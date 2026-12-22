@@ -61,7 +61,7 @@ export function svgLines(projection, context) {
         var targetData = data.targets.filter(getPath);
         var targets = selection.selectAll('.line.target-allowed')
             .filter(function(d) { return filter(d.properties.entity); })
-            .data(targetData, function key(d) { return d.id; });
+            .data(svgPick.drawless ? [] : targetData, function key(d) { return d.id; });   // (Lane Studio: none while drawless)
 
         // exit
         targets.exit()
@@ -97,7 +97,7 @@ export function svgLines(projection, context) {
         var nopeData = data.nopes.filter(getPath);
         var nopes = selection.selectAll('.line.target-nope')
             .filter(function(d) { return filter(d.properties.entity); })
-            .data(nopeData, function key(d) { return d.id; });
+            .data(svgPick.drawless ? [] : nopeData, function key(d) { return d.id; });
 
         // exit
         nopes.exit()
@@ -140,7 +140,7 @@ export function svgLines(projection, context) {
             var lines = selection
                 .selectAll('path')
                 .filter(filter)
-                .data(getPathData(isSelected), osmIdManager.key);
+                .data(getPathData(isSelected, klass), osmIdManager.key);
 
             lines.exit()
                 .remove();
@@ -196,10 +196,15 @@ export function svgLines(projection, context) {
         }
 
 
-        function getPathData(isSelected) {
+        // (Lane Studio hook: while iD's SVG is drawless, only the shadows of features hovered, selected or
+        // highlighted: the canvas draws the rest; svg/pick.ts)
+        function getPathData(isSelected, klass) {
             return function() {
                 var layer = this.parentNode.__data__;
                 var data = pathdata[layer] || [];
+                if (svgPick.drawless) {
+                    data = klass === 'shadow' ? data.filter(function(d) { return svgPick.keeps(d.id); }) : [];
+                }
                 return data.filter(function(d) {
                     if (isSelected) {
                         return context.selectedIDs().indexOf(d.id) !== -1;
@@ -224,7 +229,7 @@ export function svgLines(projection, context) {
                 .selectAll('path')
                 .filter(filter)
                 .data(
-                    function data() { return groupdata[this.parentNode.__data__] || []; },
+                    function data() { return svgPick.drawless ? [] : groupdata[this.parentNode.__data__] || []; },
                     function key(d) { return [d.id, d.index]; }
                 );
 

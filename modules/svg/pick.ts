@@ -395,6 +395,11 @@ export function svgFillRings(entity: any, graph: coreGraph): Loc[][] {
 let _context: PickContext | null = null;
 let _enabled = false;
 let _active = false;
+let _drawless = false;
+// the features whose SVG is still made while drawless, by why: hovered, selected (with members and the focused
+// parent), highlighted from the sidebar
+const _shown: Record<'hover' | 'select' | 'highlight', Set<string>> = { hover: new Set(), select: new Set(), highlight: new Set() };
+let _onShown: ((ids: string[]) => void) | null = null;
 
 /** The pick step: iD's drawing files its targets here once it is enabled, and behaviours ask it while it is active */
 export const svgPick = {
@@ -416,6 +421,53 @@ export const svgPick = {
     /** behaviours ask the pick step (iD's map on the GPU), or the DOM again */
     activate(on: boolean) {
         _active = on;
+    },
+    /**
+     * Lane Studio (rework step 7h): whether iD's drawing makes SVG for OSM data. While drawless (the canvas draws
+     * iD's map and the pick step answers alone) it makes none, but for the shadows of the features hovered,
+     * selected or highlighted (`keeps`), and the selection's vertices and midpoints; its targets are filed all the
+     * same. iD's map must be drawn again in full after a change.
+     */
+    get drawless() {
+        return _enabled && _active && _drawless;
+    },
+    setDrawless(on: boolean) {
+        _drawless = on;
+    },
+    /** whether iD's drawing makes SVG for this feature: always, unless drawless and it is not hovered, selected or highlighted */
+    keeps(id: string) {
+        return !svgPick.drawless || _shown.hover.has(id) || _shown.select.has(id) || _shown.highlight.has(id);
+    },
+    /**
+     * The features hovered, selected or highlighted (`add` true or false adds or removes `ids`, else they replace
+     * the set): while drawless, those that come or go are drawn again at once (`onShown`), so their classes can be
+     * set on them
+     */
+    show(why: 'hover' | 'select' | 'highlight', ids: string[], add?: boolean) {
+        const set = _shown[why];
+        const changed = new Set<string>();
+        if (add === undefined) {
+            const next = new Set(ids);
+            for (const id of set) {
+                if (!next.has(id)) {
+                    changed.add(id);
+                    set.delete(id);
+                }
+            }
+        }
+        for (const id of ids) {
+            if (add === false) {
+                if (set.delete(id)) changed.add(id);
+            } else if (!set.has(id)) {
+                set.add(id);
+                changed.add(id);
+            }
+        }
+        if (changed.size && svgPick.drawless && _onShown) _onShown([...changed]);
+    },
+    /** what draws iD's map again for features that start or stop being kept (renderer/map.js) */
+    onShown(listener: ((ids: string[]) => void) | null) {
+        _onShown = listener;
     },
     /** files a draw's targets, while enabled (`PickIndex.join`) */
     join<T>(selector: string, group: PickGroup, data: T[], key: (d: T) => string,
