@@ -83,6 +83,8 @@ en:
         - **Lines between lanes**: click one to cycle it (dashed, solid, crossable one way); click a side of the centre line to ban or allow overtaking.
         - **Road fields** in iD's Fields: Number of lanes, Centre line, Speed limit (roundels in mph or km/h, as the country's signs, and its limit types; or type a number or nsl), Minimum speed, Advisory and Practical speed, Structure, Active traffic management.
         - **Allowed Access**: All, HGVs, Cars, Bicycles and Pedestrians, biggest first, and a row per other mode tagged; **+ Add access type** adds any mode the wiki lists (HGVs, vans, buses…), one direction of it, or times and conditions.
+        - **Opening hours** are a week to drag, and anything that changes **at times or in conditions** (`:conditional`) a list of rules: the later one wins.
+        - **Direction sign**: what the signs for a road say, top to bottom; the Signs mode (`⇧G`) has the sign over each lane too.
         - `width` is kerb to kerb: parking and cycle lanes on the road are part of it.
         - **Position of the way** (`placement`): drag the orange way line's handle under Lanes along the road to put the way on a lane's edge or middle, or split it for each end; the field in Add field also has `transition`, joining the roads either side.
     roadside:
@@ -258,7 +260,6 @@ en:
     hgv_label: Speed limit for lorries
     hgv_none: Same as the road
     conditional_label: Speed limit at times
-    conditional_placeholder: "value @ (condition), e.g. 30 @ (Mo-Fr 08:00-09:30)"
     advisory_speed: "{speed} advised"
     advisory_none: No advisory limit
     min_none: No minimum speed
@@ -300,7 +301,6 @@ en:
     access_conditional: Access at times
     maxspeed_conditional: Speed limit at times
     more_turns: More turn arrows
-    conditional_placeholder: "value @ (condition), e.g. no @ (Mo-Fr 07:00-10:00)"
   issue:
     count_mismatch: "{key} has {actual} values for {expected} lanes."
     direction_counts_mismatch: "Forward, backward and centre lanes add up to {actual}, but lanes is {expected}."
@@ -1559,8 +1559,6 @@ en:
   access_field:
     add: Add access type
     add_placeholder: "+ Add access type: HGVs, buses, deliveries…"
-    conditional_placeholder: "value @ (condition), e.g. no @ (Mo-Fr 07:00-19:00)"
-    conditional_example: "An example: the value, then when or for what it applies"
     suffix:
       forward: "{mode}: Forward"
       backward: "{mode}: Backward"
@@ -1692,7 +1690,70 @@ en:
     joined: "Joined to {road} with a layby."
     joined_lane: Part of the carriageway of {road}.
     not_joined: No road with lanes nearby to join to.
+  sign_builder:
+    title: Direction sign
+    hint: Click the road a sign points along, just after the junction. Shift-click a lane for the sign over it.
+    junction: Signs to each road
+    edit: Edit
+    close: Close
+    reads: "Sign: {sign}"
+    blank: Blank sign
+    onward: "to {places}"
+    whole_road: Road
+    whole_road_tip: What the signs say for the whole road, tagged on the road after the junction (destination)
+    lane: "Lane {n}"
+    lane_tip: "The sign over lane {n} from the left, tagged on the road before the junction (destination:lanes)"
+    by_lane: Lane by lane…
+    by_lane_tip: The signs over each lane before a junction (destination:lanes), in Signs mode
+    who: For
+    everyone: Everyone
+    undirected: "{key} says nothing of which way it is for on this two-way road."
+    seen_from: "Seen from {road}"
+    seen_from_all: Seen from every road
+    from_one: From one approach…
+    from_one_tip: A sign only one of the roads into the junction has, as a type=destination_sign relation
+    from_which: "Which road is the sign seen from?"
+    stands_at: "Where does it stand?"
+    add_place: Add a place
+    place_n: "Place {n}"
+    symbol_n: "Symbols beside place {n}"
+    move_place: "Move place {n}"
+    remove_place: Remove this place
+    remove_place_n: "Remove place {n}"
+    whole: for the whole sign
+    other_language: Another language
+    language_code: "The language's code, such as cy or ga"
+    columns:
+      place: Place
+      symbol: Symbol
+      colour: Colour
+      arrow: Arrow
+      country: Country
+      wikidata: Wikidata
+      lang: "Place ({code})"
+      of_lang: "{name} ({code})"
+      ref: Road numbers
+      int_ref: European numbers
+      street: Street
+      ref_to: Roads further on
+      street_to: Streets further on
+      to: Places further on
+      distance: Distance
+      time: Time
+      colour_back: Sign colour
+      colour_insert: Panel colour
+      colour_text: Text colour
+      colour_arrow: Border colour
+      osmc_symbol: Route waymark
+    examples:
+      ref: "A16; A52"
+      int_ref: E 15
+      street: High Street
+      ref_to: M1
+      osmc_symbol: "red:white:red_bar"
   annotation:
+    destination: Changed what a road's signs say.
+    destination_sign: Changed a direction sign.
     structure: Changed the road's structure.
     priority: Changed which way has priority.
     motorroad: Changed whether the road is a motorroad.
@@ -2013,6 +2074,7 @@ en:
       box_junction: Box junction
       stop_line: Stop line as a line
       sign: Sign
+      destination_sign: Direction sign
       camera: Speed camera
       red_light_camera: Red light camera
       message_sign: Message sign
@@ -2131,6 +2193,7 @@ en:
       box_junction: "Draw a box junction (road_marking=restriction)"
       stop_line: "Draw the line across the lanes (road_marking=stop_line)"
       sign: Pick one of the country's signs, then click the lane it faces
+      destination_sign: "Click a road to say what its direction signs read (destination, destination:lanes, type=destination_sign)"
       camera: "Click the lane it watches (highway=speed_camera)"
       red_light_camera: "Click the lane it watches (enforcement=traffic_signals)"
       message_sign: "Click the lane it faces (traffic_sign=variable_message)"
@@ -2541,6 +2604,224 @@ en:
         sharp_right: Turn sharp right
         reverse: Turn back
         arrive: Arrive
+  hours:
+    text: The hours as tagged
+    placeholder: "Mo-Fr 08:00-18:00; Sa 09:00-13:00"
+    placeholder_points: "Mo-Fr 17:30; Sa 12:00"
+    days:
+      Mo: Monday
+      Tu: Tuesday
+      We: Wednesday
+      Th: Thursday
+      Fr: Friday
+      Sa: Saturday
+      Su: Sunday
+      PH: public holidays
+      SH: school holidays
+    and: "{a} and {b}"
+    to: "{from} to {to}"
+    to_more: "{from} to {to} or later"
+    from: "from {from}"
+    every_day: every day
+    all_day: all day
+    always: Always, day and night
+    closed: Closed
+    closed_when: "not on {when}"
+    unknown_when: "perhaps {when}"
+    otherwise: other days
+    or_else: "otherwise {rule}"
+    not_said: No hours tagged
+    as_weekday: As on that weekday
+    now:
+      open: Open now
+      closed: Closed now
+      unsure: Can't tell if it is open now
+      until: "closes {when}"
+      from: "opens {when}"
+    holds:
+      open: Holds now
+      closed: Doesn't hold now
+      unsure: Can't tell if it holds now
+      until: "until {when}"
+      from: "from {when}"
+    holidays: "bank holidays ({nation})"
+    nations:
+      england: England
+      wales: Wales
+      scotland: Scotland
+      northern_ireland: Northern Ireland
+    unreadable: "Can't be read from character {n}: {text}"
+    fix: "The wiki would write this as {value}"
+    tidy: "Tidier, and the same hours: {value}"
+    use: Use it
+    rule: A rule for dates or certain days
+    rule_note: "Dates first, then days and times: Dec 25 off, Apr-Oct: Sa,Su 10:00-16:00, Su[1] 09:00-12:00 (the first Sunday)."
+    rule_unreadable: Not opening hours syntax
+    remove_rule: Remove this rule
+    from_label: From
+    to_label: To
+    or_later: or later
+    remove_span: Remove these hours
+    add_span: Add hours
+    add_time: Add a time
+    all_day_button: All day
+    not_then: Not then
+    ph_off: Closed on public holidays
+    ph_not: Not on public holidays
+    add_dates: Add dates…
+    hint: "Drag on a day to add hours, and a bar or its ends to change them; days with the same hours change together (Alt: one day). Click a day to type its hours."
+    hint_points: "Drag on a day to add a time. Click a day to type its times."
+    still_correct: Still correct today
+    still_correct_tip: "You checked them: writes check_date:opening_hours with today's date"
+    checked: "Last checked {date}"
+    parts:
+      kitchen: Kitchen hours
+      happy_hours: Happy hours
+      smoking_hours: Smoking hours
+      pharmacy: Pharmacy hours
+      atm: Cash machine hours
+      reception: Reception hours
+      workshop: Workshop hours
+      store: Shop hours
+      office: Office hours
+      lifeguard: Lifeguard hours
+  conditional:
+    title: At times or in conditions
+    at_times: At times…
+    base: "Otherwise: {tag}"
+    no_base: "No {key} tagged: tag what holds the rest of the time too."
+    empty: Pick what changes at times or for some traffic.
+    add_rule: Add a rule
+    later_wins: Where two rules match, the later one wins. Drag a number to reorder, or use the arrow keys on it.
+    text: The rules as tagged
+    text_placeholder: "value @ (condition); …"
+    value: Value
+    value_of: "Value of rule {n}"
+    move: Drag to reorder, or press the up and down arrow keys
+    move_rule: "Move rule {n}"
+    remove_rule: Remove this rule
+    remove_condition: Remove this condition
+    add: "+"
+    reads: "{value}: {when}"
+    tidy: "As the wiki writes it, meaning the same: {value}"
+    kinds:
+      time: time
+      vehicle: vehicle
+      purpose: purpose
+      user: user
+      stay: stay
+      weather: weather
+      season: season
+      hazmat: dangerous goods
+    property: What is measured
+    op: Compared
+    amount: Amount
+    properties:
+      weight: weight
+      weightrating: weight rating
+      axleload: axle load
+      length: length
+      width: width
+      height: height
+      draught: draught
+      wheels: wheels
+      axles: axles
+      occupants: people on board
+      stay: stay
+    units:
+      weight: t
+      weightrating: t
+      axleload: t
+      length: m
+      width: m
+      height: m
+      draught: m
+    ops:
+      over: over
+      at_least: at least
+      under: under
+      at_most: at most
+      exactly: exactly
+    compare:
+      over: "{property} over {amount}"
+      at_least: "{property} at least {amount}"
+      under: "{property} under {amount}"
+      at_most: "{property} at most {amount}"
+      exactly: "{property} exactly {amount}"
+    purposes:
+      destination: to get to somewhere on it
+      delivery: deliveries
+      customers: customers
+      private: with the owner's permission
+      permit: permit holders
+      agricultural: farm use
+      forestry: forestry use
+    users:
+      disabled: Blue Badge holders and other disabled people
+      residents: residents
+      emergency: emergency vehicles
+      doctor: doctors
+      trailer: with a trailer
+      articulated: articulated vehicles
+      female: women
+      male: men
+    weather:
+      wet: when wet
+      snow: in snow
+    seasons:
+      winter: in winter
+      summer: in summer
+    hazmat: dangerous goods
+    hazmat_category: "dangerous goods, tunnel category {category}"
+    keys:
+      maxspeed: Speed limit
+      maxspeed_hgv: Speed limit, lorries
+      minspeed: Minimum speed
+      oneway: One way
+      maxweight: Weight limit
+      maxweightrating: Weight rating limit
+      maxweightrating_hgv: Weight rating limit, lorries
+      maxaxleload: Axle load limit
+      maxheight: Height limit
+      maxwidth: Width limit
+      maxlength: Length limit
+      overtaking: Overtaking
+      overtaking_hgv: Overtaking, lorries
+      fee: Fee
+      maxstay: Longest stay
+      charge: Charge
+      restriction: Turn restriction
+    oneway:
+      "yes": One way
+      "no": Both ways
+      reverse: One way, against the line
+    yes_no:
+      "yes": "Yes"
+      "no": "No"
+    no_limit: No limit
+    restriction:
+      no_left_turn: No left turn
+      no_right_turn: No right turn
+      no_straight_on: No straight on
+      no_u_turn: No U-turn
+      only_left_turn: Left turn only
+      only_right_turn: Right turn only
+      only_straight_on: Straight on only
+      no_entry: No entry
+      no_exit: No exit
+      none: No restriction
+    problems:
+      no_condition: "Rule {n} has no @ and condition."
+      empty_value: "Rule {n} has no value."
+      bracketed_value: "Rule {n}'s value is in brackets: only conditions are."
+      unbracketed_semicolon: "Rule {n}'s condition has a ; and needs brackets round it."
+      lower_case_and: "Rule {n}: AND is written in capitals."
+      unknown_condition: "Rule {n}: “{text}” isn't a condition the wiki lists."
+      bad_time: "Rule {n}: “{text}” isn't opening hours syntax."
+      bad_number: "Rule {n}: “{text}” has no number."
+      unbalanced_brackets: The brackets don't match, so the rules can't be told apart.
+      time_left_out: "Rule {n} holds at all times: repeat the times of the rule before it if it is meant for them."
+      purpose_pointless: "Rule {n}: “{text}” means nothing here; it is for access and limits."
   centre_line:
     title: Centre line
     oneway: "A one-way road has no centre line: its lanes all go the same way."
@@ -2729,11 +3010,12 @@ en:
     destination: "Where a lane goes, as the signs say (destination:lanes); several places are separated by semicolons. Lanes with none take the road's destination:forward or destination:backward (destination on a one-way road)."
     destination_ref: "The road numbers on the signs for a lane (destination:ref:lanes), such as M6 or A38."
     maxspeed_hgv: "The speed limit for lorries (maxspeed:hgv), where signs set one lower than the road's."
-    maxspeed_conditional: "Speed limits at times or in conditions (maxspeed:conditional), as value @ (condition): 30 @ (Mo-Fr 07:00-17:00), 50 mph @ (wet). Several are separated by semicolons."
+    maxspeed_conditional: "Speed limits at times or in conditions (maxspeed:conditional), as value @ (condition): 30 @ (Mo-Fr 07:00-17:00), 50 mph @ (wet). Where several rules match, the later one wins."
     priority: "On a stretch too narrow for traffic both ways, which way has priority (priority=forward or backward), as the signs at each end say: the other way gives way."
     placement: "Where the way is drawn on the road, where it is not down the middle: along a lane (middle_of:<n>) or one of its edges (left_of:<n>, right_of:<n>), lanes counted from 1 on the left looking along the way; on a two-way road placement:forward or placement:backward, counting that direction's lanes looking the way it goes. transition: the way moves across the road between the roads either side, and the road is drawn joining their edges in straight lines. placement:start and placement:end give each end. Also set by dragging the blue way line across Lanes along the road."
     junction_shape: "What part of a junction the road is (junction=*): a roundabout's ring, a circular road with no priority to the ring, or a jughandle. Values put forward by proposals come after, marked Proposed: junction=intersection for a road inside an intersection (the new engine makes its ends one junction), and slip roads, ramps and loops from Proposal:Junction. A roundabout can also take roundabout:shape (proposed)."
     motorroad: "A road for motor vehicles only (motorroad=yes), with no cycles, walkers or slow vehicles, such as a road signed with the car symbol. Cycle routes keep off it."
+    destination_sign: "What the direction signs for this road say, top to bottom as on the sign: places (destination), road numbers (destination:ref), symbols and the like. It is tagged on the road after the junction: on a two-way road with :forward or :backward. Tag a colour only where it isn't the usual one. A sign seen from one approach alone is a type=destination_sign relation."
     destination_street: "The street a lane leads to, as the signs name it (destination:street:lanes)."
     destination_int_ref: "The European road numbers on the signs for a lane (destination:int_ref:lanes), such as E15."
     destination_arrow: "Which way the arrow on the sign for a lane points (destination:arrow:lanes): left, right, through and the like."
@@ -2742,7 +3024,7 @@ en:
     width_start_end: "A lane that widens or narrows along the road: its width where the way starts (width:lanes:start) and where it ends (width:lanes:end). The lane is drawn changing evenly between them."
     toll: "Whether a lane is tolled (toll:lanes=yes|no), as at a toll plaza."
     payment: "How a lane's toll is paid (payment:cash:lanes, payment:cards:lanes = yes or no per lane)."
-    conditional: "A lane's value at certain times or for certain vehicles, as value @ (condition) (wiki: Conditional restrictions), such as no @ (Mo-Fr 07:00-10:00) or 50 mph @ (wet). Several are separated by semicolons. Written into the road's access:lanes:conditional or maxspeed:lanes:conditional, one list per condition."
+    conditional: "What changes at certain times, for certain vehicles or in certain weather, as value @ (condition), such as no @ (Mo-Fr 07:00-10:00) or 50 mph @ (wet). Where several rules match, the later one wins. The tag without :conditional is what holds the rest of the time. A lane's go into the road's access:lanes:conditional or maxspeed:lanes:conditional."
     direction: "Which way the lane's traffic goes: forward (along the way's drawing direction), backward, or both ways for a centre turn lane (lanes:forward, lanes:backward, lanes:both_ways)."
     island_surface: "A traffic island mapped as an area (area:highway=traffic_island). Its surface sets its colour; untagged islands are drawn as concrete."
     kerb: "The kerb round the island (barrier=kerb with kerb=raised, lowered, flush or rolled)."

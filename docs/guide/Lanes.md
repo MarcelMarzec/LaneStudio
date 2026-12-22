@@ -13,7 +13,7 @@
   country and symbol (`destination:ref|street|int_ref|arrow|country|symbol:lanes`); width limit, height, weight,
   surface; width at the way's start and end (`width:lanes:start|end`, drawn widening or narrowing evenly); toll and
   payment (`toll:lanes`, `payment:cash:lanes`, `payment:cards:lanes`); more turn arrows.
-- **Access at times** and **Speed limit at times**: the lane's `:conditional` values as `value @ (condition)`
+- **Access at times** and **Speed limit at times**: the lane's `:conditional` values as rules ([Times and conditions](Times-And-Conditions.md)), `value @ (condition)`
   (`no @ (Mo-Fr 07:00-10:00)`), several separated by semicolons; written into `access:lanes:conditional` or
   `maxspeed:lanes:conditional`, one list per condition.
 - Click a line between two lanes to cycle it: dashed, solid, crossable one way, the other way (`change:lanes`).

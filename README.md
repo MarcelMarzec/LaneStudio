@@ -88,6 +88,9 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   line up what you draw.
 * **Weight, height, width and length limits**: roads coloured by whether a lorry, van, bus or caravan fits, and the
   country's restriction signs to click onto them, for a direction, a lane or some hours too.
+* **Opening hours and conditions**: hours as a week to drag, with the UK's bank holidays; anything that changes at times,
+  for some vehicles or in some weather as rules to add and put in order.
+* **Direction signs**: what each sign says, drawn as it reads while you type, for a road, a lane or one approach.
 * **Speed limits**: the Speed mode colours every lane by its limit, with roads missing one in
   red; pick a limit (roundels in mph or km/h, as the country's signs) and click roads or lanes to set it.
   Minimum speeds work the same way, and limit types (the UK's national, motorway and restricted road

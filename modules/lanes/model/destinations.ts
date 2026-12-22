@@ -30,6 +30,8 @@ function rank(part: string, previous: string | undefined): number {
     if (part === 'lanes') return 5;
     if (part === 'lang' || previous === 'lang') return 4;
     if (part === 'to') return 3;
+    // (the part of the sign a colour is for: `destination:colour:text`)
+    if (previous === 'colour' && ['ref', 'int_ref', 'arrow', 'back', 'text'].includes(part)) return 2;
     if (subkeys.has(part)) return 2;
     if (/^[a-z]{2,3}(-[A-Za-z]+)?$/.test(part) && !['hgv', 'bus'].includes(part)) return 4;
     return 1;

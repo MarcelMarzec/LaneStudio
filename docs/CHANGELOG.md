@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r14
+##### 2026-Dec-22
+
+#### Editing
+* Opening hours are a week to drag: bars for each day, public and school holidays, days picked together, and whether it is open now, with the bank holidays of England, Wales, Scotland and Northern Ireland (`opening_hours`, `service_times`, `opening_hours:kitchen`…); what the week cannot show stays as tagged
+* Conditions editor for every `:conditional` tag: rules with a value and conditions for times, vehicles, purposes, users, stays, weather, seasons and dangerous goods, put in order by dragging, as the later rule wins; At times… in the speed limit field opens it, and At times or in conditions adds it for heights, weights, one way, fees and turn restrictions
+* Still correct today, under opening hours, writes `check_date:opening_hours`
+
+#### Roads and signs
+* Direction signs: say what a sign reads, drawn as you type in the colours of the country (A16 yellow on green, places, symbols, a second language), for a road (`destination`, `destination:forward`), over each lane (`destination:lanes`) or for lorries or bicycles (`destination:hgv`); in the road's fields, the Signs mode and the junction panel
+* From one approach… makes a `type=destination_sign` relation for a sign only one road sees, round a roundabout too, and route guidance reads it there
+* Reversing a road no longer turns the arrows its signs show (`destination:arrow=left`); `destination:forward` and `:backward` swap as before
+
 # 26.12.22r13
 ##### 2026-Dec-22
 

@@ -11,7 +11,7 @@ transport mode. Lane Studio edits it in the Allowed Access field and in the Acce
 | [`goods`](https://wiki.openstreetmap.org/wiki/Key:goods) and `hgv` are separate modes | `goods=no` (vans) says nothing of lorries |
 | A direction's key wins for traffic going that way | `hgv:forward=no`: lorries may not go the way the line is drawn |
 | A lane's own key wins over the road's | `bus:lanes=designated` on a bus lane |
-| `:conditional` changes it at times or for some vehicles | `hgv:conditional=no @ (Mo-Fr 07:00-19:00)` (wiki: [Conditional restrictions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions)) |
+| `:conditional` changes it at times or for some vehicles | `hgv:conditional=no @ (Mo-Fr 07:00-19:00)` ([Times and conditions](Times-And-Conditions.md)) |
 | Nothing tagged: the kind of road decides | a motorway implies [`foot=no`](https://wiki.openstreetmap.org/wiki/Tag:foot=no) (wiki: [OSM tags for routing/Access restrictions](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions)) |
 
 ## Allowed Access field

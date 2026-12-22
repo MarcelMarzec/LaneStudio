@@ -1,3 +1,4 @@
+import { splitOutside } from './conditional';
 import { laneRefsInWayOrder } from './order';
 import type { LaneModel, LaneRef } from './types';
 
@@ -12,29 +13,10 @@ export interface LaneRule {
     condition: string;
 }
 
-/** Splits on `;` outside parentheses */
-function splitRules(value: string): string[] {
-    const out: string[] = [];
-    let depth = 0;
-    let current = '';
-    for (const ch of value) {
-        if (ch === '(') depth++;
-        if (ch === ')') depth = Math.max(0, depth - 1);
-        if (ch === ';' && depth === 0) {
-            out.push(current);
-            current = '';
-        } else {
-            current += ch;
-        }
-    }
-    out.push(current);
-    return out.map(rule => rule.trim()).filter(Boolean);
-}
-
 /** `100|60 @ (wet); 80|40 @ (22:00-06:00)` as its rules; null when a rule has no condition */
 export function parseLaneConditional(value: string): LaneRule[] | null {
     const rules: LaneRule[] = [];
-    for (const rule of splitRules(value)) {
+    for (const rule of splitOutside(value, ';').parts.map(part => part.trim()).filter(Boolean)) {
         const at = rule.indexOf('@');
         if (at < 0) return null;
         const condition = rule.slice(at + 1).trim().replace(/^\((.*)\)$/s, '$1').trim();

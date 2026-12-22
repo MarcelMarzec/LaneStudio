@@ -8,7 +8,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | --- | --- |
 | Entry point and boot | `index.ts`, `core/boot.ts`, `lanes.html` |
 | Proposed keys and values offered in the tag editor's suggestions, marked Proposed (`core/proposed.ts`), from the list Tag coverage writes (`core/proposed_tags.ts`, generated) | `core/` |
-| Lane model: parse, edit and write `*:lanes` tags; lane types; markings; connectivity; street features and the centre line; street parking (`parking.ts`); a region's sign table read as rules (`sign_rules.ts`); speed and vehicle limits' mistakes (`limits.ts`); destinations' and destination signs' mistakes (`destinations.ts`); access keys, their hierarchy and values (`access.ts`); active traffic management | `model/` |
+| Lane model: parse, edit and write `*:lanes` tags; lane types; markings; connectivity; street features and the centre line; street parking (`parking.ts`); a region's sign table read as rules (`sign_rules.ts`); speed and vehicle limits' mistakes (`limits.ts`); destinations' and destination signs' mistakes (`destinations.ts`), what a sign says row by row (`destination_sign.ts`); opening hours read, written and asked (`opening_hours.ts`, `hours.ts`), the UK's bank holidays by rule (`holidays.ts`) and `:conditional` values (`conditional.ts`); access keys, their hierarchy and values (`access.ts`); active traffic management | `model/` |
 | Actions (lanes, markings, signs, copy, connect; on the rework, connect on the engine's model: `connect_on_model.ts`, and Section roundabout: `section_roundabout.ts`; the Paint tool's value on a lane: `paint_lane.ts`; what a sign means written on its road: `apply_sign.ts`; a road's drawn carriageway as an area:highway area: `trace_road_area.ts`), each one undo step | `actions/` |
 | State: selected lanes, tools, keyboard, settings, roadside detection, what's new, links; fields, a preset for every road marking (`markingPresets`) and for the other features iD has none for (`featurePresets`) added to iD's presets (`preset_fields.ts`) | `core/` |
 | Geometry in metres: lane layout, roads and junctions, street features (crossings, UK crossings, tactile paving, advanced stop lines, multipolygon areas), road markings, symbols along lanes, parking, parking spaces, railways, water, building work, signs, routing | `geometry/` |
@@ -30,6 +30,8 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Limits and Access modes | `studio/mode_limits.ts`, `studio/mode_access.ts`, `studio/rule_panel.ts`, `studio/region_signs.ts` (the country's signs), `model/vehicle_limits.ts`, `model/road_limits.ts`, `model/access_picks.ts`, `svg/limit_signs.ts` |
 | Speed mode | `studio/mode_speed.ts`, `core/lane_speed.ts`, `ui/speed_panel.ts`, `ui/speed_roundels.ts`, `model/speed_limits.ts` |
 | Connect mode | `studio/mode_connect.ts`, `geometry/connectivity.ts` (connections at a node, relations read and checked), `actions/connect_lanes.ts`, `core/lane_connectivity.ts`, `core/mode_connectivity.ts`, `ui/connectivity_panel.ts`, `svg/connectivity.ts`, `css-lanes/45_connectivity.css` |
+| Opening hours and conditions | `ui/hours_editor.ts`, `ui/conditional_editor.ts`, their words (`ui/hours_words.ts`) and values (`ui/conditional_values.ts`), iD's fields that use them (`ui/hours_field.ts`), `core/holidays.ts` (holidays where a feature is), `css-lanes/16_times.css` |
+| Direction signs | `ui/sign_builder.ts` (whose sign it is: the road's field, the Signs mode, the junction panel, the relation's field), `ui/sign_editor.ts` (its rows), `ui/sign_preview.ts` (the sign as drawn), `actions/destination_sign.ts` (approaches and the relation), `css-lanes/16_times.css` |
 | Railways | `geometry/railway.ts`, `geometry/rail_features.ts`, `svg/railway.ts` |
 | Water | `geometry/water.ts` (watercourses at width, water areas, weirs, dams, gates), `svg/water.ts` |
 | Building work | `core/lifecycle.ts` (what is being built, the two mistakes read as meant), `geometry/works.ts` (sites, scaffolding, works areas, roadworks cones), `svg/works.ts`; the fixes in `validations/lane_tags.ts` |
@@ -122,6 +124,7 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | An `address` class on address points, which the golden screenshots leave out with the labels | `modules/svg/points.js` | unused |
 | `utilSetMapLabelLocaleCodes()`: the map's labels read names in the language chosen in the Preferences pane | `modules/util/util.ts` | iD's locale |
 | Search finds a feature by its `alt_name`, `old_name`, `official_name` or `short_name` too | `modules/ui/feature_list.js` | always on |
+| Reversing a way leaves what `destination*` tags say as signed (`destination:arrow=left`); their `:forward` and `:backward` swap as iD's rules do | `modules/actions/reverse.ts` | always on |
 | A second esbuild entry, CSS bundle and strings file | `config/`, `scripts/` | iD unchanged |
 | `fas-tools` always in the icon sprite, for report pins | `scripts/build_data.js` | iD's icons |
 | English always loaded as the last fallback, so a string a complete language lacks shows in English | `modules/core/localizer.ts` | up to the first complete language |

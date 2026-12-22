@@ -1,5 +1,5 @@
 import {
-    formatConditional, hasOldParkingTags, kerbMarking, parkingBadgeParts, parkingUse, parkingValue, parseConditional, shortDuration,
+    hasOldParkingTags, kerbMarking, parkingBadgeParts, parkingUse, parkingValue, shortDuration,
     upgradeOldParking, withoutParkingSide, withParkingValue
 } from '../../../../modules/lanes/model/parking';
 import { centreLine, withCentreLine, withOvertaking } from '../../../../modules/lanes/model/street_features';
@@ -27,13 +27,6 @@ describe('street parking (wiki: Street parking)', () => {
         expect(tags['parking:right:maxstay']).toBe('2 hours');
         expect(withoutParkingSide({ 'parking:both': 'lane', 'parking:both:fee': 'yes' }, 'left'))
             .toEqual({ 'parking:right': 'lane', 'parking:right:fee': 'yes' });
-    });
-
-    it('reads and writes values at times', () => {
-        expect(parseConditional('no_parking @ (Mo-Sa 08:00-18:30)')).toEqual([{ value: 'no_parking', condition: 'Mo-Sa 08:00-18:30' }]);
-        expect(parseConditional('no_parking @ (Mo-Fr 07:00-09:00; Sa 10:00-12:00); none @ (Su)')).toHaveLength(2);
-        expect(parseConditional('not conditional')).toBeNull();
-        expect(formatConditional([{ value: 'no', condition: 'Mo-Fr 20:00-24:00; Su' }])).toBe('no @ (Mo-Fr 20:00-24:00; Su)');
     });
 
     it('paints yellow and red lines as UK no-waiting lines, only where nobody parks on the road', () => {

@@ -148,6 +148,8 @@ require __DIR__ . '/includes/head.php';
           <li><strong>i</strong> button: short overview and wiki link</li>
           <li>Rarely needed fields wait under “Add field”</li>
           <li>Access for every transport mode, direction and time</li>
+          <li>Opening hours as a week to drag; rules for times, vehicles and weather</li>
+          <li>Direction signs drawn as they read while you type</li>
         </ul>
       </article>
 

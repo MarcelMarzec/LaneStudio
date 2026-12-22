@@ -28,7 +28,7 @@ import { spriteNumber } from './sprites';
 import { prefs } from '../../core/preferences';
 import { osmAreaKeys } from '../../osm/tags';
 import { presetManager } from '../../presets';
-import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, WayEdges } from './protocol';
+import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, HoursState, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, WayEdges } from './protocol';
 
 /**
  * The icon iD's map shows in the middle of an area (`svgLabels`), as a sprite: none for what isn't an area, or whose
@@ -224,6 +224,9 @@ export function laneEngineRunning(): boolean {
 type RulesAnswer = (rules: RegionRules | null) => void;
 const askedRules = new Map<number, RulesAnswer>();
 
+type HoursAnswer = (state: HoursState | null) => void;
+const askedHours = new Map<number, HoursAnswer>();
+
 /** A time as the engine reads it: `YYYY-MM-DDTHH:MM`, in the page's local time */
 export function localTime(date: Date): string {
     const two = (n: number) => String(n).padStart(2, '0');
@@ -268,6 +271,16 @@ export function laneEngineRegionRules(country: string): Promise<RegionRules | nu
     connection.send({ kind: 'rules', id, country });
     return new Promise(resolve => {
         askedRules.set(id, resolve);
+    });
+}
+
+/** Whether opening hours are open at a local time, by the engine's full reading; null without the engine, or unread */
+export function laneEngineHours(value: string, at: string, holidays: string[]): Promise<HoursState | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'hours', id, value, at, holidays });
+    return new Promise(resolve => {
+        askedHours.set(id, resolve);
     });
 }
 
@@ -413,6 +426,9 @@ export function laneEngine(context: coreContext) {
             if (batch?.edit || prefs('validate-what') === 'all') askForChecks();
         } else if (reply.kind === 'tiles') {
             connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
+        } else if (reply.kind === 'hours') {
+            askedHours.get(reply.id)?.(reply.state);
+            askedHours.delete(reply.id);
         } else if (reply.kind === 'rules') {
             askedRules.get(reply.id)?.(reply.rules);
             askedRules.delete(reply.id);

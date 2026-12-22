@@ -3,8 +3,9 @@ import { actionAddSign } from '../actions/add_sign';
 import { ukSignCodes, type SignChoice } from '../model/signs';
 import { isSpeedLimit } from '../geometry/signs';
 import { drawFace } from '../svg/signs';
+import { lookAtSign, pickSignRoad, signBuilder, signRoad } from '../ui/sign_builder';
 import { applying } from './apply';
-import { modePanel } from './panel';
+import { modePanel, roadLabel } from './panel';
 import { mapCountry, onRegionSigns, regionSigns } from './region_signs';
 import type { StudioMode } from './studio';
 import { applyTool, drawTool } from './tools';
@@ -24,7 +25,10 @@ export function signsOffered(country: string): [SignChoice, string][] {
     return [...own];
 }
 
-/** Signs (⇧G): the region's signs, message signs and cameras beside the road clicked, facing the lane clicked; and what stands with them */
+/**
+ * Signs (⇧G): the region's signs, message signs and cameras beside the road clicked, facing the lane clicked; what stands
+ * with them; and what the direction signs for a road and its lanes say (the sign builder)
+ */
 export function signsMode(context: iD.Context): StudioMode {
     let picked: SignChoice | null = null;
     let filter = '';
@@ -71,6 +75,22 @@ export function signsMode(context: iD.Context): StudioMode {
     });
     onRegionSigns(() => panel.update());
 
+    // what the direction signs say for the road clicked, going the way of the lane clicked (Shift: that lane's own sign)
+    const builder = modePanel(context, 'signs', (body: Selection) => {
+        const id = signRoad(context);
+        body.append('p').attr('class', 'routing-hint').text(t('_lanes.sign_builder.hint'));
+        if (!id) return;
+        body.append('h4').text(roadLabel(context.entity(id) as any));
+        signBuilder(context, body, id, { lanes: true });
+    });
+    const destination = () => applyTool(context, 'destination_sign', ({ way, lane, laneOnly }) => {
+        const direction = lane?.direction === 'backward' ? 'backward' : lane?.direction === 'forward' ? 'forward' : undefined;
+        lookAtSign(way.id, { direction, lane: laneOnly && lane && lane.direction !== 'both_ways' ? lane.index : undefined });
+        pickSignRoad(context, way.id);
+        builder.update();
+        return null;
+    });
+
     const place = (id: string, what: () => SignChoice) => applyTool(context, id, ({ way, lane, loc, graph }) => {
         const travel = lane?.direction === 'backward' ? 'backward' : 'forward';
         const { action, nodeID } = actionAddSign(way.id, loc, travel, what(), graph);
@@ -79,10 +99,12 @@ export function signsMode(context: iD.Context): StudioMode {
     return {
         id: 'signs',
         get panel() {
-            return applying(context)?.id === 'sign' ? panel : undefined;
+            const id = applying(context)?.id;
+            return id === 'sign' ? panel : id === 'destination_sign' ? builder : undefined;
         },
         tools: () => [
             place('sign', choice),
+            destination(),
             place('camera', () => 'camera:speed'),
             place('red_light_camera', () => 'camera:red_light'),
             place('message_sign', () => 'message'),

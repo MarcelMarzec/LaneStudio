@@ -28,7 +28,10 @@ import {
     type LaneDirection, type LaneModel
 } from '../model';
 import type { InfoTopic } from './field_info';
-import { compactChoice, fieldNote, fieldReference, laneInput, sidedRows } from './lane_fields';
+import { compactChoice, fieldNote, fieldReference, sidedRows } from './lane_fields';
+import { conditionalEditor } from './conditional_editor';
+import { conditionalValues } from './conditional_values';
+import { atTimes, entityLoc } from './hours_field';
 import { parkingSideDetails, roadParkingScope } from './parking_fields';
 import { centreLineIcon } from './section_lanes';
 import { upgradeOldBusway } from '../model/kinds';
@@ -40,6 +43,8 @@ import {
     withRoadMinspeed, withRoadSpeed, type SpeedPick, type SpeedUnit
 } from './speed_roundels';
 import { roadCountry, roadSpeedUnit } from '../core/speed_unit';
+import { readDestinationKey } from '../model/destination_sign';
+import { signBuilder } from './sign_builder';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -63,6 +68,12 @@ interface RoadFieldDef {
     /** classes of its input wrap */
     wrapClass: string;
 }
+
+/** the road's own signs: the lanes' are the Lanes section's, and those at times have a field of their own */
+const ownsRoadSign = (key: string) => {
+    const read = readDestinationKey(key);
+    return !!read && !read.lanes && !read.conditional;
+};
 
 const prefixed = (...bases: string[]) => (key: string) => bases.some(base => key === base || key.startsWith(`${base}:`));
 
@@ -203,18 +214,17 @@ function drawHgvSpeed(context: iD.Context, wrap: Div, road: osmWay) {
     if (odd) wrap.append('p').attr('class', 'speed-tagged').text(t('_lanes.speed.tagged', { value: odd }));
 }
 
-/** Speed limits at times or in conditions (`maxspeed:conditional`), as `value @ (condition)` */
+/** Speed limits at times or in conditions (`maxspeed:conditional`), as rules */
 function drawConditionalSpeed(context: iD.Context, wrap: Div, road: osmWay) {
-    laneInput(context, wrap, {
-        id: 'maxspeed-conditional', value: road.tags['maxspeed:conditional'] ?? '',
-        placeholder: t('_lanes.speed.conditional_placeholder'),
-        suggestions: (roadSpeedUnit(road, context.graph()) === 'mph'
-            ? ['20 mph @ (Mo-Fr 08:00-09:30,14:30-16:00)', '50 mph @ (wet)', '40 mph @ (hgv)']
-            : ['30 @ (Mo-Fr 07:00-17:00)', '110 @ (wet)', '80 @ (hgv)', '30 @ (22:00-06:00)']).map(value => ({ value })),
-        onChange: value => context.perform(actionChangeTags(road.id, withTag(road.tags, 'maxspeed:conditional', value.trim())),
-            t('_lanes.annotation.speed'))
+    conditionalEditor(context, wrap, {
+        id: `conditional-${road.id}-maxspeed-conditional`, key: 'maxspeed:conditional', value: road.tags['maxspeed:conditional'] ?? '',
+        values: conditionalValues('maxspeed:conditional', roadSpeedUnit(road, context.graph())),
+        base: road.tags.maxspeed ? `maxspeed=${road.tags.maxspeed}` : undefined, loc: entityLoc(context, road.id),
+        onChange: value => writeConditionalSpeed(context, road, value)
     });
 }
+const writeConditionalSpeed = (context: iD.Context, road: osmWay, value: string) =>
+    context.perform(actionChangeTags(road.id, withTag(road.tags, 'maxspeed:conditional', value)), t('_lanes.annotation.speed'));
 
 /** Which way has priority on a narrow stretch (`priority=forward|backward`, the signs at each end) */
 function drawPriority(context: iD.Context, wrap: Div, road: osmWay) {
@@ -356,6 +366,8 @@ function drawSpeed(context: iD.Context, wrap: Div, road: osmWay) {
     const type = speedTypeOf(road.tags);
     const lower = isUkSpeedType(type) ? ukSpeedTypes[type].lower : undefined;
     if (lower) fieldNote(wrap, t(`_lanes.speed.lower.${lower.vehicles}`, { mph: lower.mph }), 'speed-lower');
+    atTimes(context, wrap, road, 'maxspeed:conditional', conditionalValues('maxspeed:conditional', roadSpeedUnit(road, context.graph())),
+        value => writeConditionalSpeed(context, road, value));
 }
 
 /** The road's minimum speed, as blue roundels */
@@ -690,7 +702,9 @@ export const roadFieldDefs: RoadFieldDef[] = [
     { id: 'lanes/placement', keys: ['placement', 'placement:forward', 'placement:backward', 'placement:start', 'placement:end'],
         owns: key => placementKey.test(key), info: 'placement', label: '_lanes.placement.title', draw: drawPlacement, wrapClass: 'lane-field-body' },
     { id: 'lanes/managed', keys: ['active_traffic_management', 'maxspeed:variable'], owns: key => key === 'active_traffic_management' || key.startsWith('maxspeed:variable'),
-        info: 'managed', label: '_lanes.managed.title', draw: drawManaged, wrapClass: 'lane-field-body' }
+        info: 'managed', label: '_lanes.managed.title', draw: drawManaged, wrapClass: 'lane-field-body' },
+    { id: 'lanes/destination_sign', keys: ['destination'], owns: ownsRoadSign, info: 'destination_sign', label: '_lanes.sign_builder.title',
+        draw: (context, wrap, road) => signBuilder(context, wrap, road.id), wrapClass: 'lane-field-body' }
 ];
 
 
@@ -760,15 +774,19 @@ function placeFor(id: string, highway: string): 'fields' | 'more' | null {
         case 'lanes/priority':
         case 'lanes/junction':
         case 'lanes/placement': return 'more';
+        // (iD has its destination fields on every link road from the start)
+        case 'lanes/destination_sign': return highway.endsWith('_link') ? 'fields' : 'more';
         case 'lanes/motorroad': return ['trunk', 'primary', 'secondary'].includes(highway) ? 'more' : null;
     }
     return null;
 }
 
 /** iD's fields Lane Studio's replace on the roads it edits */
-const replacedFields = ['lanes', 'maxspeed', 'minspeed', 'sidewalk', 'cycleway', 'parking/side/parking', 'parking/side/orientation'];
+const replacedFields = ['lanes', 'maxspeed', 'minspeed', 'sidewalk', 'cycleway', 'parking/side/parking', 'parking/side/orientation',
+    'destination/ref_oneway', 'destination/symbol_oneway'];
 /** iD's fields replaced where they stand, by Lane Studio's field for the same tags */
-const replacedInPlace: Record<string, string> = { junction_line: 'lanes/junction', structure: 'lanes/structure', 'maxspeed/advisory': 'lanes/advisory', 'maxspeed/hgv': 'lanes/maxspeed_hgv' };
+const replacedInPlace: Record<string, string> = { junction_line: 'lanes/junction', structure: 'lanes/structure', 'maxspeed/advisory': 'lanes/advisory', 'maxspeed/hgv': 'lanes/maxspeed_hgv',
+    destination_oneway: 'lanes/destination_sign' };
 
 /**
  * Registers Lane Studio's road fields with iD (as field types and fields) and puts them in the presets of the roads

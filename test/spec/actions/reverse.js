@@ -752,4 +752,24 @@ describe('iD.actionReverse', function () {
             expect(target.tags['red_turn:right:bicycle']).toEqual('yes');
         });
     });
+
+    describe('reverses destination tags', () => {
+        it('swaps every destination key\'s direction and leaves what the sign says', () => {
+            const tags = {
+                'destination:forward': 'left', 'destination:backward': 'Up',
+                'destination:ref:forward': 'A16', 'destination:hgv:ref:to:lanes:backward': 'M1|M2',
+                'destination:symbol:lanes:forward': 'forward|', 'destination:lang:cy:forward': 'Bostwn',
+                'destination:forward:conditional': 'Boston @ (Mo-Fr)', 'destination:arrow:both_ways': 'right', 'destination:arrow': 'left'
+            };
+            const graph = iD.actionReverse('w-1')(new iD.coreGraph([
+                new iD.osmNode({ id: 'n1' }), new iD.osmNode({ id: 'n2' }), new iD.osmWay({ id: 'w-1', nodes: ['n1', 'n2'], tags })
+            ]));
+            expect(graph.entity('w-1').tags).toEqual({
+                'destination:backward': 'left', 'destination:forward': 'Up',
+                'destination:ref:backward': 'A16', 'destination:hgv:ref:to:lanes:forward': 'M1|M2',
+                'destination:symbol:lanes:backward': 'forward|', 'destination:lang:cy:backward': 'Bostwn',
+                'destination:backward:conditional': 'Boston @ (Mo-Fr)', 'destination:arrow:both_ways': 'right', 'destination:arrow': 'left'
+            });
+        });
+    });
 });

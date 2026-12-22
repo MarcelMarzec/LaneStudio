@@ -292,8 +292,16 @@ pub fn steps(
                     .any(|m| m.kind == MemberKind::Way && m.role == role && m.id == way)
             };
             (tag(&rel.tags, "type") == Some("destination_sign")
-                && member("from", approach.way)
-                && member("to", exit.way))
+                && member("to", exit.way)
+                && (member("from", approach.way)
+                    // (round a roundabout, from the road before the ring's own ways, its `via` members)
+                    || (member("via", approach.way)
+                        && arcs[..i]
+                            .iter()
+                            .rev()
+                            .map(|&a| g.arcs[a].way)
+                            .find(|&way| !member("via", way))
+                            .is_some_and(|way| member("from", way)))))
             .then(|| words(tag(&rel.tags, "destination:ref"), tag(&rel.tags, "destination")))
             .filter(|d| !d.is_empty())
         });
@@ -564,6 +572,23 @@ mod tests {
                 why: "no_right_turn (r100)".to_owned()
             }]
         );
+        // a sign seen before a roundabout, whose own ways are its `via` members
+        let mut s = crossroads();
+        let member = |id, role: &str| Member {
+            kind: MemberKind::Way,
+            id,
+            role: role.to_owned(),
+        };
+        for (id, from, place) in [(102, 13, "Not this way"), (103, 9, "Round the ring")] {
+            s.set_relation(
+                id,
+                Relation {
+                    members: vec![member(from, "from"), member(10, "via"), member(11, "to")],
+                    tags: tags(&[("type", "destination_sign"), ("destination", place)]),
+                },
+            );
+        }
+        assert_eq!(guide(s, 11, 3)[0].destination, "Round the ring");
         // a way closed to the mode names its tag
         let mut s = crossroads();
         let mut south = s.way(13).unwrap().clone();

@@ -20,6 +20,7 @@ export const fieldInfoPages = {
     destination_country: 'Key:destination:country',
     destination_int_ref: 'Key:destination:int_ref',
     destination_ref: 'Key:destination:ref',
+    destination_sign: 'Key:destination',
     destination_street: 'Key:destination:street',
     destination_symbol: 'Key:destination:symbol',
     direction: 'Key:lanes',

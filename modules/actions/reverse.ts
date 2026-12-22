@@ -70,6 +70,11 @@ export function actionReverse(entityID: EntityId, options?: ReverseOptions): Act
             keyRegex: /^turn:lanes:?/,
             prerequisiteTags: [{}]
         }, {
+            // Lane Studio: what a destination sign says (`destination:arrow=left`, a place called "Up") stays as signed;
+            // its keys' :forward and :backward swap like any
+            keyRegex: /^destination(:|$)/,
+            prerequisiteTags: [{}]
+        }, {
             // https://github.com/openstreetmap/iD/issues/10128
             keyRegex: /^side$/,
             prerequisiteTags: [{highway: 'cyclist_waiting_aid'}]

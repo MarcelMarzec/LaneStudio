@@ -10,7 +10,8 @@ Select a sign or camera to edit it in Lane Studio's section (in place of iD's si
 - for cameras, the enforced speed.
 
 The **Signs** mode (`⇧G`, [Modes](Modes.md)) places a sign or camera beside the road facing the clicked lane's traffic, and message
-signs, gantries, street lamps, milestones and mirrors.
+signs, gantries, street lamps, milestones and mirrors. What direction signs say has a page of its own:
+[Direction signs](Direction-Signs.md).
 
 On the rework branch:
 

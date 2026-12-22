@@ -22,7 +22,7 @@ const writers: [RegExp, TagWriter, RegExp?][] = [
     [/^width:lanes(:.*)?$/, { mode: 'lanes', tool: 'width' }],
     [/^placement(:.*)?$/, { mode: 'lanes', tool: 'place' }],
     [/^(lanes(:.*)?|(turn|change|destination|bus|psv|taxi|hov|bicycle|vehicle|access|motor_vehicle|surface)(:.*)?:lanes(:.*)?|turn|change)$/, { mode: 'lanes', tool: 'paint', section: 'lanes' }],
-    [/^destination(:.*)?$/, { mode: 'lanes', section: 'lanes' }],
+    [/^destination(:.*)?$/, { mode: 'signs', tool: 'destination_sign' }],
     [/^cycleway(:.*)?:separation(:.*)?$/, { mode: 'roadside', tool: 'separation' }],
     [/^(sidewalk|cycleway|footway:(left|right|both)|parking|shoulder|verge|kerb|divider|bus_bay)(:.*)?$/, { mode: 'roadside' }],
     [/^(crossing|traffic_calming|road_marking|tactile_paving)(:.*)?$/, { mode: 'markings' }],
@@ -31,6 +31,7 @@ const writers: [RegExp, TagWriter, RegExp?][] = [
     [/^man_made$/, { mode: 'signs' }, /^gantry$/],
     [/^traffic_sign(:.*)?$/, { mode: 'signs' }],
     [/^(route|public_transport|route_master)$/, { mode: 'transit' }],
+    [/^type$/, { mode: 'signs', tool: 'destination_sign' }, /^destination_sign$/],
     [/^type$/, { mode: 'connect' }, /^(connectivity|restriction)$/],
     [/^type$/, { mode: 'relations' }]
 ];

@@ -3,7 +3,8 @@ import type { LaneDirection } from '../model';
 import { parseLanes, setLaneValue } from '../model';
 import { withRoadRule, type ExceptPlate, type RoadRule } from '../model/road_limits';
 import { actionChangeLanes } from '../actions/change_lanes';
-import { fieldNote, laneField } from '../ui/lane_fields';
+import { hoursEditor } from '../ui/hours_editor';
+import { fieldNote, fieldShell } from '../ui/lane_fields';
 import type { ApplyTarget, Applied } from './apply';
 import { panelSection } from './panel';
 import type { StudioTool } from './studio';
@@ -76,14 +77,12 @@ export function scopeFields(context: iD.Context, body: Selection, scope: RuleSco
                 changed();
             });
     }
-    laneField(context, section, {
-        id: 'rule-times',
-        label: t('_lanes.studio.times'),
-        info: 'conditional',
-        value: scope.times,
-        placeholder: t('_lanes.studio.times_always'),
-        present: false,
-        suggestions: ['Mo-Fr 07:00-10:00,16:00-19:00', 'Mo-Sa 08:00-18:00', '22:00-06:00'].map(value => ({ value })),
+    const { wrap } = fieldShell(section, {
+        id: 'rule-times', label: t('_lanes.studio.times'), info: 'conditional', labelFor: 'lane-field-rule-times', wrapClass: 'lane-field-body'
+    });
+    hoursEditor(context, wrap, {
+        id: 'rule-times', value: scope.times, placeholder: t('_lanes.studio.times_always'), condition: true,
+        loc: context.map().center() as [number, number],
         onChange: value => {
             scope.times = value.trim().replace(/^\((.*)\)$/, '$1');
             changed();

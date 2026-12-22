@@ -2,13 +2,14 @@ import { actionChangeTags } from '../../actions/change_tags';
 import { t } from '../../core/localizer';
 import type { OsmEntity } from '../../osm';
 import { uiDisclosure } from '../../ui/disclosure';
-import { utilGetSetValue, utilNoAuto } from '../../util';
 import {
-    formatConditional, parkedPositions, parkingAccessValues, parkingDirections, parkingMaxstays, parkingOrientations, parkingPrivateValues,
-    parkingReasons, parkingRestrictions, parkingSurfaces, parkingValue, parseConditional, shortDuration, withParkingValue, type ParkingSide
+    parkedPositions, parkingAccessValues, parkingDirections, parkingMaxstays, parkingOrientations, parkingPrivateValues,
+    parkingReasons, parkingRestrictions, parkingSurfaces, parkingValue, shortDuration, withParkingValue, type ParkingSide
 } from '../model/parking';
+import { conditionalEditor } from './conditional_editor';
 import type { InfoTopic } from './field_info';
-import { choiceButtons, fieldNote, fieldShell, laneField, laneInput, moreFields, tagChrome, type FieldChrome, type MoreField } from './lane_fields';
+import { entityLoc } from './hours_field';
+import { choiceButtons, fieldNote, fieldShell, laneField, moreFields, tagChrome, type FieldChrome, type MoreField } from './lane_fields';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -23,6 +24,8 @@ type Div = d3.Selection<HTMLDivElement>;
 export interface ParkingScope {
     /** a CSS-safe id for its fields */
     id: string;
+    /** the road or the area */
+    entityID: string;
     /** a key's value; `''` is where cars stand (`parking:<side>`, or `parking` for an area) */
     get(key: string): string | undefined;
     /** writes several keys as one undo step; `undefined` removes a key */
@@ -46,6 +49,7 @@ export function roadParkingScope(context: iD.Context, road: OsmEntity, side: Par
     };
     return {
         id: `parking-${side}`,
+        entityID: road.id,
         area: false,
         get: key => parkingValue(road.tags, side, key),
         set: write,
@@ -69,6 +73,7 @@ export function areaParkingScope(context: iD.Context, area: OsmEntity): ParkingS
     const keyOf = (key: string) => key || 'parking';
     return {
         id: 'sf-parking',
+        entityID: area.id,
         area: true,
         get: key => area.tags[keyOf(key)],
         set: changes => {
@@ -110,51 +115,16 @@ const comboField = (context: iD.Context, suggestions: { value: string; title?: s
         onChange: value => scope.set({ [key]: value || undefined })
     });
 
-/**
- * A restriction at times (`restriction:conditional=no_parking @ (Mo-Sa 08:00-18:30)`): what applies, and when, in
- * two inputs; a value with more than one part, or one it can't read, is edited as it is written
- */
+/** A value at times (`restriction:conditional=no_parking @ (Mo-Sa 08:00-18:30)`), as rules */
 function timesField(context: iD.Context, parent: Div, scope: ParkingScope, key: string, label: string, chrome: FieldChrome,
     values: { value: string; title: string }[]) {
-    const raw = scope.get(key);
-    const parts = parseConditional(raw);
-    if (parts === null || parts.length > 1) {
-        laneField(context, parent, {
-            ...chrome, id: `${scope.id}-${key.replace(/\W/g, '-')}`, label, value: raw ?? '', suggestions: [],
-            onChange: value => scope.set({ [key]: value || undefined })
-        });
-        return;
-    }
-    const part = parts[0] ?? { value: '', condition: '' };
     const id = `${scope.id}-${key.replace(/\W/g, '-')}`;
-    const { wrap } = fieldShell(parent, { ...chrome, id, label, labelFor: `lane-field-${id}-when`, wrapClass: 'form-field-input-directionalcombo lane-times' });
-    const list = wrap.append('ul').attr('class', 'rows rows-table');
-    let value = part.value;
-    let condition = part.condition;
-    const write = () => scope.set({ [key]: value && condition ? formatConditional([{ value, condition }]) : undefined });
-
-    const what = list.append('li').attr('class', 'labeled-input');
-    what.append('div').attr('class', 'label').text(t('_lanes.parking.times.what'));
-    laneInput(context, what.append('div').attr('class', 'form-field-input-wrap'), {
-        id: `${id}-what`, value, strict: true, emptyTitle: t('_lanes.parking.not_tagged'), suggestions: values,
-        onChange: v => {
-            value = v;
-            if (condition) write();
-        }
-    });
-
-    const when = list.append('li').attr('class', 'labeled-input');
-    when.append('div').attr('class', 'label').text(t('_lanes.parking.times.when'));
-    const input = when.append('div').attr('class', 'form-field-input-wrap').append('input')
-        .attr('type', 'text').attr('id', `lane-field-${id}-when`).attr('class', 'lane-field-input')
-        .attr('placeholder', t('_lanes.parking.times.placeholder'))
-        .call(utilNoAuto as any);
-    utilGetSetValue(input as any, condition);
-    input.on('change', function(this: HTMLInputElement) {
-        const next = context.cleanTagValue(this.value.trim()).replace(/^\((.*)\)$/, '$1');
-        if (next === condition) return;
-        condition = next;
-        if (value || !next) write();
+    const { wrap } = fieldShell(parent, { ...chrome, id, label, wrapClass: 'lane-field-body' });
+    const base = key.replace(/:conditional$/, '');
+    conditionalEditor(context, wrap, {
+        id: `${id}-${scope.entityID}`, key, value: scope.get(key) ?? '', values, loc: entityLoc(context, scope.entityID),
+        base: scope.get(base) ? `${base}=${scope.get(base)}` : null,
+        onChange: value => scope.set({ [key]: value || undefined })
     });
 }
 

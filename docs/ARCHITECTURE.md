@@ -81,6 +81,10 @@ its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accen
   field for a tag Lane Studio edits. Lane Studio's own sections build fields with `fieldShell` and `laneField`, which
   make iD's markup. Every field's i button (`fieldReference`) shows `_lanes.info.<topic>` and a wiki link
   (`fieldInfoPages`); a test checks each has both.
+- **Hours, conditions and signs** (`ui/hours_editor.ts`, `ui/conditional_editor.ts`, `ui/sign_editor.ts`) edit a model of the
+  tag that keeps each rule, or each list, as written until it is itself changed (`model/opening_hours.ts`,
+  `model/conditional.ts`, `model/destination_sign.ts`), so what they can't show is never lost. They work without the
+  engine, which is asked (`laneEngineHours`) only for what the page's reader can't tell: sun times, week numbers, comments.
 - **Proposed tags**: `offerProposedTags` (`core/proposed.ts`, from boot) wraps iD's taginfo service so the tag editor's
   key and value suggestions end with the proposed ones in `core/proposed_tags.ts` (written by the Tag coverage script),
   each drawn as `value · Proposed (status)` with its proposal in the tooltip; taginfo unreachable, they come alone. Lane Studio's own fields add them through `proposedChoices` (`ui/lane_fields.ts`, given the field's `key`), and

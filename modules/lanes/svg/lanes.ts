@@ -349,7 +349,7 @@ export function laneLabel(piece: RoadPiece, lane: LaneInfo, tags: Tags): { text:
     const country = lane.values['destination:country:lanes'];
     const places = shownKey('destination:lanes') ?? lane.values['destination:street:lanes'];
     const text = [
-        [shownKey('destination:ref:lanes'), lane.values['destination:int_ref:lanes']].filter(Boolean).join(' '),
+        [shownKey('destination:ref:lanes'), lane.values['destination:int_ref:lanes']].filter(Boolean).join(' ').replace(/;/g, ' '),
         // (several destinations on one lane: the first two, after the sign's arrow and symbol)
         [arrow, symbol, places?.split(';').slice(0, 2).join(' / '), country ? `(${country.split(';')[0]})` : ''].filter(Boolean).join(' '),
         lane.values['maxspeed:lanes'],

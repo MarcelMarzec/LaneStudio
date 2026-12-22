@@ -4,6 +4,8 @@
  * maxstay, zone, access…), with `both` for what is the same on both sides. Pure functions over tags.
  */
 
+import { parseConditional } from './conditional';
+
 export type ParkingSide = 'left' | 'right';
 
 /** Where cars stand (wiki: Street parking § Parking position) */
@@ -79,46 +81,6 @@ export function withoutParkingSide(tags: Tags, side: ParkingSide): Tags {
     }
     for (const key of keys) next = withParkingValue(next, side, key, undefined);
     return next;
-}
-
-
-/* ---------- conditional values: `value @ (condition); value @ (condition)` (wiki: Conditional restrictions) ---------- */
-
-export interface Conditional {
-    value: string;
-    condition: string;
-}
-
-/** The parts of a conditional value, or null when it can't be read */
-export function parseConditional(text: string | undefined): Conditional[] | null {
-    if (!text?.trim()) return [];
-    const parts: Conditional[] = [];
-    // split on the semicolons between parts, not those inside a condition's brackets
-    let depth = 0;
-    let start = 0;
-    const pieces: string[] = [];
-    for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        if (c === '(') depth++;
-        else if (c === ')') depth--;
-        else if (c === ';' && depth === 0) {
-            pieces.push(text.slice(start, i));
-            start = i + 1;
-        }
-    }
-    pieces.push(text.slice(start));
-    for (const piece of pieces) {
-        const m = piece.trim().match(/^([^@]+?)\s*@\s*(.+)$/);
-        if (!m) return null;
-        const condition = m[2].trim().replace(/^\((.*)\)$/, '$1').trim();
-        parts.push({ value: m[1].trim(), condition });
-    }
-    return parts;
-}
-
-/** Writes conditional parts back, each condition in brackets */
-export function formatConditional(parts: Conditional[]): string {
-    return parts.filter(p => p.value && p.condition).map(p => `${p.value} @ (${p.condition})`).join('; ');
 }
 
 

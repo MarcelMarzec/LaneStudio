@@ -47,6 +47,8 @@ export type EngineRequest =
     | { kind: 'junction'; id: number; node: number }
     /** a country's region profile as read, for the Region rules section (plan step 4c) */
     | { kind: 'rules'; id: number; country: string }
+    /** whether opening hours are open at a local time, with the public holidays given (`YYYY-MM-DD`), plan step 8f */
+    | { kind: 'hours'; id: number; value: string; at: string; holidays: string[] }
     /** the quickest route between two points (`[lon, lat]`) for a mode, leaving at a time (empty: the map's), plan 6 */
     | { kind: 'route'; id: number; from: [number, number]; to: [number, number]; mode: string; departure: string; avoid: string }
     /** the quickest times between every pair of points, for the Route tool's Best order */
@@ -244,6 +246,13 @@ export const POINT_WORDS = 8;
 /** a tile's vertices, then its points */
 export const POINT_GROUPS = 2;
 
+/** Whether opening hours are open, the comment of the rule that says so, and when that next changes */
+export interface HoursState {
+    state: 'open' | 'closed' | 'unknown';
+    comment: string;
+    nextChange?: string;
+}
+
 /** from the worker */
 export type EngineReply =
     | { kind: 'ready'; version: string }
@@ -273,6 +282,7 @@ export type EngineReply =
     | { kind: 'edges'; id: number; edges: WayEdges | null }
     | { kind: 'outline'; id: number; rings: [number, number][][] }
     | { kind: 'rules'; id: number; rules: RegionRules }
+    | { kind: 'hours'; id: number; state: HoursState | null }
     | { kind: 'route'; id: number; route: EngineRoute | null }
     | { kind: 'routeTimes'; id: number; times: (number | null)[][] | null }
     | { kind: 'error'; seq?: number; message: string };

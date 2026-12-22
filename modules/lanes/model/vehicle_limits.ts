@@ -5,7 +5,7 @@
  */
 import { accessChain } from './access';
 import { conditionalAt } from './hours';
-import { parseConditional } from './parking';
+import { parseConditional } from './conditional';
 
 /** The kinds of limit, in the order they are listed, with the size of a vehicle each is held against */
 export const limitBases = ['maxweightrating', 'maxweight', 'maxaxleload', 'maxunladenweight', 'maxheight', 'maxwidth', 'maxlength'] as const;

@@ -1,0 +1,736 @@
+/* The opening hours editor, the conditions editor and the sign builder (rework step 8f) */
+
+/* ---- opening hours ---- */
+.ideditor.lane-studio .lanes-hours,
+.ideditor.lane-studio .lanes-conditional {
+    width: 100%;
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-hours-body {
+    padding: 8px 10px 10px;
+}
+.ideditor.lane-studio .lanes-hours input.lanes-hours-text {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: var(--ls-radius) var(--ls-radius) 0 0;
+}
+.ideditor.lane-studio .lanes-hours p {
+    margin: 0 0 6px;
+    padding: 0;
+    line-height: 1.4;
+}
+.ideditor.lane-studio .lanes-hours-state strong::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+    background: var(--muted-text-color);
+}
+.ideditor.lane-studio .lanes-hours-state[data-state='open'] strong::before {
+    background: #2f9e44;
+}
+.ideditor.lane-studio .lanes-hours-state[data-state='closed'] strong::before {
+    background: #e03131;
+}
+.ideditor.lane-studio .lanes-hours-words,
+.ideditor.lane-studio .lanes-hours-state span {
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .lanes-hours-grid {
+    margin: 6px 0 8px;
+    user-select: none;
+}
+.ideditor.lane-studio .lanes-hours-scale {
+    position: relative;
+    height: 14px;
+    margin-inline: 34px 8px;
+    color: var(--muted-text-color);
+    font-size: 10px;
+    direction: ltr;
+}
+.ideditor.lane-studio .lanes-hours-scale span {
+    position: absolute;
+    transform: translateX(-50%);
+}
+.ideditor.lane-studio .lanes-hours-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding-inline-end: 8px;
+}
+.ideditor.lane-studio .lanes-hours-other {
+    height: 36px;
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 0;
+}
+.ideditor.lane-studio button.lanes-hours-day {
+    flex: 0 0 30px;
+    height: 18px;
+    padding: 0 4px;
+    overflow: hidden;
+    border-radius: var(--ls-radius-small);
+    background: transparent;
+    color: var(--passive-text-color);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ideditor.lane-studio .lanes-hours-other button.lanes-hours-day {
+    flex: 1 0 100%;
+}
+.ideditor.lane-studio .lanes-hours-other .lanes-hours-track {
+    margin-inline-start: 34px;
+}
+.ideditor.lane-studio button.lanes-hours-day:hover {
+    background: var(--bg-color-3);
+}
+.ideditor.lane-studio .lanes-hours-row.picked button.lanes-hours-day {
+    color: var(--link-color);
+}
+.ideditor.lane-studio .lanes-hours-track {
+    position: relative;
+    flex: 1 1 0;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--bg-color-3) linear-gradient(90deg, transparent calc(100% - 1px), var(--border-color) 0) 0 0 / 25% 100%;
+    cursor: crosshair;
+    direction: ltr;
+    touch-action: none;
+}
+.ideditor.lane-studio .lanes-hours-other .lanes-hours-track {
+    cursor: default;
+}
+.ideditor.lane-studio .lanes-hours-row.unsaid .lanes-hours-track {
+    opacity: 0.7;
+}
+.ideditor.lane-studio .lanes-hours-bar,
+.ideditor.lane-studio button.lanes-hours-bar {
+    position: absolute;
+    top: 0;
+    height: 14px;
+    min-width: 4px;
+    padding: 0;
+    border-radius: 4px;
+    background: var(--ls-accent);
+    cursor: grab;
+    touch-action: none;
+}
+/* the ends stretch, the middle moves */
+.ideditor.lane-studio .lanes-hours-bar::before,
+.ideditor.lane-studio .lanes-hours-bar::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    max-width: 33%;
+    cursor: ew-resize;
+}
+.ideditor.lane-studio .lanes-hours-bar::before {
+    left: 0;
+}
+.ideditor.lane-studio .lanes-hours-bar::after {
+    right: 0;
+}
+.ideditor.lane-studio .lanes-hours-bar:hover {
+    background: var(--ls-accent-hover);
+}
+.ideditor.lane-studio .lanes-hours-bar:focus-visible {
+    outline: 2px solid var(--link-color);
+    outline-offset: 1px;
+}
+.ideditor.lane-studio .lanes-hours-row.picked .lanes-hours-bar {
+    box-shadow: 0 0 0 1px var(--link-color);
+}
+.ideditor.lane-studio .lanes-hours-bar.closed {
+    background: repeating-linear-gradient(135deg, var(--muted-text-color) 0 3px, transparent 3px 6px);
+}
+.ideditor.lane-studio .lanes-hours-night {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+.ideditor.lane-studio .lanes-hours-sun,
+.ideditor.lane-studio .lanes-hours-more {
+    background: linear-gradient(90deg, var(--ls-accent) 60%, var(--ls-accent-soft));
+}
+.ideditor.lane-studio button.lanes-hours-point {
+    width: 6px !important;
+    transform: translateX(-3px);
+}
+.ideditor.lane-studio .lanes-hours-spill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 14px;
+    border-radius: 0 4px 4px 0;
+    background: var(--ls-accent);
+    opacity: 0.35;
+    pointer-events: none;
+}
+.ideditor.lane-studio .lanes-hours-said {
+    position: absolute;
+    inset: 0 6px;
+    overflow: hidden;
+    color: var(--passive-text-color);
+    font-size: 10px;
+    line-height: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.ideditor.lane-studio .lanes-hours-picked {
+    margin-bottom: 8px;
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius);
+}
+.ideditor.lane-studio .lanes-hours-days {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 2px;
+    margin-bottom: 6px;
+}
+.ideditor.lane-studio button.lanes-hours-tick,
+.ideditor.lane-studio .lanes-hours-actions button,
+.ideditor.lane-studio .lanes-condition-add button,
+.ideditor.lane-studio button.lanes-condition-remove,
+.ideditor.lane-studio button.lanes-rule-add,
+.ideditor.lane-studio button.lanes-at-times-button {
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius-small);
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+}
+.ideditor.lane-studio button.lanes-hours-tick {
+    padding: 0;
+    font-size: 11px;
+}
+.ideditor.lane-studio button.lanes-hours-tick.active,
+.ideditor.lane-studio .lanes-hours-actions button.active {
+    border-color: var(--ls-accent);
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .lanes-hours-actions button:hover:not(.active, [disabled]),
+.ideditor.lane-studio .lanes-condition-add button:hover,
+.ideditor.lane-studio button.lanes-condition-remove:hover,
+.ideditor.lane-studio button.lanes-rule-add:hover,
+.ideditor.lane-studio button.lanes-at-times-button:hover,
+.ideditor.lane-studio button.lanes-hours-tick:hover:not(.active) {
+    background: var(--bg-color-3);
+}
+.ideditor.lane-studio .lanes-hours-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+.ideditor.lane-studio .lanes-hours-checked {
+    margin: 0;
+    padding: 0 10px 10px;
+    color: var(--passive-text-color);
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-hours-span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.ideditor.lane-studio input.lanes-hours-time,
+.ideditor.lane-studio input.lanes-hours-rule,
+.ideditor.lane-studio input.lanes-condition-amount,
+.ideditor.lane-studio .lanes-condition-edit select,
+.ideditor.lane-studio input.lanes-rule-value,
+.ideditor.lane-studio input.lanes-conditional-text {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius-small);
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-size: 12px;
+}
+.ideditor.lane-studio input.lanes-hours-time {
+    width: 74px;
+    text-align: center;
+}
+.ideditor.lane-studio .lanes-hours-picked:has(> .lanes-hours-rule) {
+    display: flex;
+    gap: 4px;
+}
+.ideditor.lane-studio input.lanes-hours-rule {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.ideditor.lane-studio input.lanes-hours-rule.invalid {
+    border-color: #e03131;
+}
+.ideditor.lane-studio button.lanes-hours-bin {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    margin-inline-start: auto;
+    border-radius: var(--ls-radius-small);
+    background: transparent;
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio button.lanes-hours-bin:hover {
+    background: var(--bg-color-3);
+    color: var(--text-color);
+}
+.ideditor.lane-studio button.lanes-hours-bin .icon {
+    width: 14px;
+    height: 14px;
+}
+.ideditor.lane-studio button.lanes-hours-bin .icon use {
+    fill: currentColor;
+    color: currentColor;
+}
+
+/* ---- conditions ---- */
+.ideditor.lane-studio .lanes-conditional > p {
+    margin: 0 0 6px;
+}
+.ideditor.lane-studio .lanes-conditional-base,
+.ideditor.lane-studio .lanes-rule-words {
+    color: var(--passive-text-color);
+    line-height: 1.4;
+}
+.ideditor.lane-studio .lanes-conditional-key + .lanes-conditional-key {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+}
+.ideditor.lane-studio .lanes-conditional-key h5 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 4px;
+    padding: 0;
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-conditional-key h5 code {
+    color: var(--passive-text-color);
+    font-size: 11px;
+    font-weight: 400;
+}
+.ideditor.lane-studio ol.lanes-rules {
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+}
+.ideditor.lane-studio .lanes-rule {
+    margin-bottom: 6px;
+    padding: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius);
+}
+.ideditor.lane-studio .lanes-rule.unfinished {
+    border-style: dashed;
+}
+.ideditor.lane-studio .lanes-rule.drop {
+    border-color: var(--ls-accent);
+}
+.ideditor.lane-studio .lanes-rule-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.ideditor.lane-studio button.lanes-rule-move {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 24px;
+    border-radius: var(--ls-radius-small);
+    background: var(--bg-color-3);
+    color: var(--passive-text-color);
+    cursor: grab;
+    font-size: 11px;
+    touch-action: none;
+}
+.ideditor.lane-studio button.lanes-rule-move[disabled] {
+    cursor: default;
+}
+.ideditor.lane-studio .lanes-rule-value-wrap {
+    position: relative;
+    flex: 1 1 90px;
+    max-width: 150px;
+}
+.ideditor.lane-studio input.lanes-rule-value {
+    width: 100%;
+}
+.ideditor.lane-studio .lanes-rule-value-wrap .combobox-caret {
+    position: absolute;
+    top: 12px;
+    inset-inline-end: 0;
+    margin: 0;
+}
+.ideditor.lane-studio .lanes-rule-at,
+.ideditor.lane-studio .lanes-rule-and {
+    color: var(--passive-text-color);
+    font-size: 11px;
+    font-weight: 600;
+}
+.ideditor.lane-studio .lanes-rule-chips {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    order: 2;
+}
+.ideditor.lane-studio button.lanes-condition {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    height: auto;
+    min-height: 26px;
+    padding: 3px 9px;
+    border: 1px solid var(--ls-accent-line);
+    border-radius: 13px;
+    background: var(--ls-accent-soft);
+    color: var(--text-color);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: start;
+}
+.ideditor.lane-studio button.lanes-condition span:last-child {
+    overflow-wrap: anywhere;
+}
+.ideditor.lane-studio button.lanes-condition.active {
+    border-color: var(--ls-accent);
+    box-shadow: 0 0 0 1px var(--ls-accent);
+}
+.ideditor.lane-studio button.lanes-condition-unknown {
+    border-color: #e03131;
+}
+.ideditor.lane-studio .lanes-condition-add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+    margin-top: 6px;
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .lanes-condition-add button {
+    height: 22px;
+    padding: 0 7px;
+    border-color: transparent;
+    background: var(--bg-color-3);
+    color: var(--passive-text-color);
+    font-size: 11px;
+}
+.ideditor.lane-studio .lanes-condition-add button:hover {
+    color: var(--text-color);
+}
+.ideditor.lane-studio .lanes-condition-edit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 6px;
+    border-radius: var(--ls-radius);
+    background: var(--bg-color-2);
+}
+.ideditor.lane-studio .lanes-condition-edit .lanes-hours {
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius);
+    background: var(--bg-color);
+}
+.ideditor.lane-studio .lanes-condition-edit input.lanes-condition-amount {
+    flex: 0 0 76px;
+    width: 76px;
+}
+.ideditor.lane-studio .lanes-rule-words {
+    margin: 6px 0 0;
+    padding: 0;
+}
+.ideditor.lane-studio input.lanes-conditional-text {
+    width: 100%;
+    margin: 6px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.ideditor.lane-studio button.lanes-rule-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.ideditor.lane-studio .lanes-at-times {
+    margin-top: 8px;
+}
+/* (iD lays the items of its rows, and all in them, side by side) */
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules,
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules li.lanes-rule {
+    display: block;
+    height: auto;
+}
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules li.lanes-rule {
+    border: 1px solid var(--border-color);
+}
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules input:not(.lanes-condition-amount),
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules li.lanes-rule button {
+    border-width: 1px;
+}
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules li.lanes-rule button.lanes-rule-move,
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules li.lanes-rule button.lanes-hours-bin {
+    border-width: 0;
+}
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules > .label,
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules > .lanes-access-conditional {
+    width: 100%;
+}
+.ideditor.lane-studio .form-field ul.rows li.lanes-access-rules > .lanes-access-conditional {
+    padding: 8px 10px;
+}
+.ideditor.lane-studio .form-field-input-wrap.lanes-hours-field {
+    flex-direction: column;
+    align-items: stretch;
+    border: 1px solid var(--border-color);
+    border-top: 0;
+    border-radius: 0 0 var(--ls-radius) var(--ls-radius);
+}
+.ideditor.lane-studio .lanes-hours .lanes-note,
+.ideditor.lane-studio .lanes-conditional .lanes-note {
+    margin: 0 0 6px;
+    color: var(--passive-text-color);
+    font-size: 11px;
+    line-height: 1.4;
+}
+.ideditor.lane-studio .lanes-hours .lanes-hours-error,
+.ideditor.lane-studio .lanes-conditional .lanes-conditional-problem,
+.ideditor.lane-studio .lanes-hours .lanes-suggestion,
+.ideditor.lane-studio .lanes-conditional .lanes-suggestion {
+    color: var(--text-color);
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-hours .lanes-hours-error,
+.ideditor.lane-studio .lanes-conditional .lanes-conditional-problem {
+    padding-inline-start: 8px;
+    border-inline-start: 3px solid #e03131;
+}
+.ideditor.lane-studio .lanes-hours .lanes-suggestion,
+.ideditor.lane-studio .lanes-conditional .lanes-suggestion {
+    padding-inline-start: 8px;
+}
+.ideditor.lane-studio .lanes-hours .lanes-suggestion button,
+.ideditor.lane-studio .lanes-conditional .lanes-suggestion button {
+    display: inline-block;
+    margin: 4px 0 0;
+}
+
+/* ---- direction signs ---- */
+.ideditor.lane-studio .lanes-sign-builder,
+.ideditor.lane-studio .lanes-sign-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.ideditor.lane-studio .lanes-sign {
+    align-self: center;
+    box-sizing: border-box;
+    min-width: 120px;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 2px solid currentcolor;
+    border-radius: 7px;
+    box-shadow: 0 0 0 2px var(--border-color);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: start;
+}
+.ideditor.lane-studio .lanes-sign.blank {
+    min-height: 44px;
+    opacity: 0.45;
+}
+.ideditor.lane-studio .lanes-sign-refs,
+.ideditor.lane-studio .lanes-sign-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 7px;
+}
+.ideditor.lane-studio .lanes-sign-refs {
+    margin-bottom: 2px;
+    font-size: 18px;
+}
+.ideditor.lane-studio .lanes-sign-line.patch,
+.ideditor.lane-studio .lanes-sign-ref.patch {
+    margin: 1px -4px;
+    padding: 0 6px;
+    border-radius: 4px;
+}
+.ideditor.lane-studio .lanes-sign-ref.patch {
+    margin-inline: 0;
+}
+.ideditor.lane-studio .lanes-sign-names {
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+}
+.ideditor.lane-studio .lanes-sign-other {
+    font-size: 13px;
+    font-style: italic;
+    font-weight: 500;
+}
+.ideditor.lane-studio .lanes-sign-symbol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    border: 1px solid currentcolor;
+    border-radius: 3px;
+}
+.ideditor.lane-studio .lanes-sign-symbol.words {
+    padding: 0 4px;
+    font-size: 11px;
+}
+.ideditor.lane-studio .lanes-sign-symbol .icon {
+    width: 15px;
+    height: 15px;
+}
+.ideditor.lane-studio .lanes-sign-country {
+    padding: 0 7px;
+    border: 1px solid currentcolor;
+    border-radius: 50%;
+    font-size: 11px;
+}
+.ideditor.lane-studio .lanes-sign-far {
+    margin-inline-start: auto;
+}
+.ideditor.lane-studio .lanes-sign-onward {
+    font-size: 13px;
+    font-weight: 500;
+}
+.ideditor.lane-studio .lanes-sign-gantry {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 4px;
+}
+.ideditor.lane-studio button.lanes-sign-lane {
+    display: flex;
+    flex: 1 0 96px;
+    align-items: flex-start;
+    justify-content: center;
+    width: auto;
+    height: auto;
+    padding: 4px;
+    border-radius: var(--ls-radius);
+    background: transparent;
+}
+.ideditor.lane-studio button.lanes-sign-lane.active {
+    box-shadow: inset 0 0 0 2px var(--ls-accent);
+}
+.ideditor.lane-studio .lanes-sign-lane .lanes-sign {
+    align-self: flex-start;
+    min-width: 80px;
+    padding: 5px 7px;
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-sign-lane .lanes-sign-refs {
+    font-size: 14px;
+}
+.ideditor.lane-studio ol.lanes-sign-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.ideditor.lane-studio .lanes-sign-row.drop {
+    box-shadow: 0 0 0 1px var(--ls-accent);
+}
+.ideditor.lane-studio .lanes-sign-row-main,
+.ideditor.lane-studio .lanes-sign-row-more {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.ideditor.lane-studio .lanes-sign-row-more {
+    flex-wrap: wrap;
+    margin: 4px 26px 0 25px;
+}
+.ideditor.lane-studio .lanes-sign-plus {
+    flex: 0 0 20px;
+    color: var(--passive-text-color);
+    text-align: center;
+}
+.ideditor.lane-studio .lanes-sign-input {
+    position: relative;
+    flex: 1 1 80px;
+    min-width: 0;
+}
+.ideditor.lane-studio .lanes-sign-row-main .lanes-sign-input + .lanes-sign-input {
+    flex: 0 0 104px;
+}
+.ideditor.lane-studio .lanes-sign-row.new .lanes-sign-row-main {
+    padding-inline-end: 31px;
+}
+.ideditor.lane-studio .lanes-sign-input input,
+.ideditor.lane-studio input.lanes-sign-language,
+.ideditor.lane-studio .lanes-sign-who select {
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius-small);
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-sign-input .combobox-caret {
+    position: absolute;
+    top: 12px;
+    inset-inline-end: 0;
+    margin: 0;
+}
+.ideditor.lane-studio input.lanes-sign-language {
+    width: 60px;
+    height: 22px;
+}
+.ideditor.lane-studio .lanes-sign-lists {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.ideditor.lane-studio .lanes-sign-lists label,
+.ideditor.lane-studio label.lanes-sign-who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+}
+.ideditor.lane-studio .lanes-sign-lists label > span:first-child,
+.ideditor.lane-studio label.lanes-sign-who > span:first-child {
+    flex: 0 0 110px;
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .lanes-sign-add {
+    margin-top: 0;
+}
+.ideditor.lane-studio .lanes-junction-sign {
+    display: block;
+}

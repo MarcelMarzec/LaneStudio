@@ -1,7 +1,7 @@
 import { routingProfiles, type RoutingProfile } from '../geometry/routing';
 import { accessChain, accessClass, accessConditionalKey, type AccessClass } from '../model/access';
 import { conditionalAt } from '../model/hours';
-import { parseConditional } from '../model/parking';
+import { parseConditional } from '../model/conditional';
 import { mapTime } from './map_time';
 
 /*

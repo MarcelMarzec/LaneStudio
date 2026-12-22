@@ -53,5 +53,5 @@ In Limits and [Access](Access.md#access-mode), under **More** and in the sidebar
 | --- | --- |
 | One direction | `:forward` or `:backward`, whichever way the side you click goes |
 | One lane | `:lanes`, for the lane you click |
-| At times | `:conditional`: `no @ (Mo-Fr 07:00-10:00)`. Rules already there keep their order |
+| At times | `:conditional`: `no @ (Mo-Fr 07:00-10:00)`, the times as [a week to drag](Times-And-Conditions.md#opening-hours). Rules already there keep their order |
 | Except for access, for deliveries (Limits) | The plate under the sign: `none @ destination`, `none @ delivery` |

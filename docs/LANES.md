@@ -26,6 +26,8 @@ features) works as in iD.
 | [Crossings and markings](guide/Crossings-And-Markings.md) | Crossings, stop and give way, signals, traffic calming, road markings |
 | [Areas and surfaces](guide/Areas-And-Surfaces.md) | Surfaces, paths, mapped road areas, bridges and tunnels, roads being built, solar panels |
 | [Signs](guide/Signs.md) | Traffic signs, cameras, road numbers, speed roundels |
+| [Direction signs](guide/Direction-Signs.md) | What the signs at a junction say: on the road, over each lane, or seen from one approach |
+| [Times and conditions](guide/Times-And-Conditions.md) | Opening hours as a week to drag, and values at times or in conditions |
 | [Railways](guide/Railways.md) | Track, level crossings, platforms, signals |
 | [Water](guide/Water.md) | Rivers, streams, drains and ditches at their width, water areas, weirs, dams, lock gates |
 | [Routing](guide/Routing.md) | Where traffic in a lane can go, for each vehicle |

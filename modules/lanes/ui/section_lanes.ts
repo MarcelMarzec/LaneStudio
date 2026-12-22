@@ -11,7 +11,10 @@ import {
     choiceButtons, fieldNote, fieldShell, laneArrowIcon, laneChangeIcon, laneField, laneSuggestions, moreFields,
     type FieldChrome, type MoreField
 } from './lane_fields';
+import { conditionalEditor } from './conditional_editor';
+import { conditionalValues } from './conditional_values';
 import type { InfoTopic } from './field_info';
+import { entityLoc } from './hours_field';
 import { uiTooltip } from '../../ui/tooltip';
 import { isTrafficIsland, overtakingBanned, withOvertaking, type CentreLine } from '../model/street_features';
 import { isKerbWay, parallelWays } from '../core/roadside';
@@ -395,18 +398,21 @@ export function uiSectionLanes(context: iD.Context) {
                 const next = withLaneConditions(model, road.tags, field.base, refs, text);
                 if (next) context.perform(actionChangeTags(road.id, next), t('_lanes.annotation.value'));
             };
-            laneField(context, inspector, {
-                info: field.info,
-                present,
-                onRemove: unreadable ? undefined : () => apply(''),
-                id: field.id,
-                label: t(`_lanes.field.${field.id}`),
-                value: texts.every(v => v === texts[0]) ? texts[0] ?? '' : undefined,
-                placeholder: t('_lanes.field.conditional_placeholder'),
-                suggestions: [],
-                disabled: unreadable,
-                disabledReason: t('_lanes.inspector.readonly', { key: slots[0].key }),
-                onChange: apply
+            const { wrap } = fieldShell(inspector, {
+                info: field.info, present, id: field.id, label: t(`_lanes.field.${field.id}`), wrapClass: 'lane-field-body',
+                onRemove: unreadable ? undefined : () => apply('')
+            });
+            if (unreadable) {
+                fieldNote(wrap, t('_lanes.inspector.readonly', { key: slots[0].key }));
+                continue;
+            }
+            const same = texts.every(v => v === texts[0]);
+            if (!same) fieldNote(wrap, t('inspector.multiple_values'));
+            const plain = shared(`${field.base}:lanes`) ?? undefined;
+            conditionalEditor(context, wrap, {
+                id: `${wayID}-${field.id}-${refs.map(ref => `${ref.direction}${ref.index}`).join('-')}`, key: `${field.base}:conditional`,
+                value: same ? texts[0] ?? '' : '', values: conditionalValues(field.base, roadSpeedUnit(road, context.graph())),
+                base: plain ? `${field.base}:lanes=${plain}` : null, loc: entityLoc(context, wayID), onChange: apply
             });
         }
         // speed limits the lanes can't have edited here are still shown, as text

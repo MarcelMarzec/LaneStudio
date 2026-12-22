@@ -13,11 +13,14 @@ import { actionChangeLanes } from '../actions/change_lanes';
 import { laneEngineDisconnectPlan, laneEngineJunctionAt, laneEngineRestrictPlan } from '../engine/bridge';
 import { laneEngineCanvasStats } from '../engine/canvas';
 import type { ConnectPlan, JunctionHandles } from '../engine/protocol';
-import { type LaneDirection, laneValue, setLaneValue } from '../model';
+import { type LaneDirection, laneOneway, laneValue, setLaneValue } from '../model';
+import { readSign } from '../model/destination_sign';
 import {
     type ConnectSubTool, compassPoint, connectSubTool, describePlan, junctionTurns, laneEndOf, setConnectSubTool
 } from './connect_on_map';
 import { choiceButtons, fieldNote } from './lane_fields';
+import { signBuilder, signLooks } from './sign_builder';
+import { drawSign } from './sign_preview';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -120,6 +123,7 @@ export function uiSectionJunction(context: iD.Context) {
     let junction: JunctionHandles | null = null;
     let junctionFor: string | null = null;
     let asked = 0;
+    let signOpen: string | null = null;
 
     const nodeID = () => (_entityIDs.length === 1 && _entityIDs[0].startsWith('n') ? _entityIDs[0] : null);
     const running = () => laneEngineCanvasStats().layer === 'lanes';
@@ -181,6 +185,37 @@ export function uiSectionJunction(context: iD.Context) {
             renderLinks(box, j);
         }
         renderButtons(box, j);
+        renderSigns(box, j);
+    }
+
+    /** What the direction signs say for each road out of the junction, and the sign builder for the one opened */
+    function renderSigns(box: Div, j: JunctionHandles) {
+        const out = [...new Set(j.laneEnds.filter(e => e.leaving).map(e => e.arm))].sort((a, b) => a - b);
+        if (!out.length) return;
+        const openSign = (which: string | null) => {
+            signOpen = which;
+            section.reRender();
+        };
+        const group = box.append('div').attr('class', 'lanes-junction-arm lanes-junction-signs');
+        group.append('h4').text(t('_lanes.sign_builder.junction'));
+        const list = group.append('ul').attr('class', 'lanes-junction-links');
+        for (const arm of out) {
+            const id = `w${j.arms[arm].way}` as WayId;
+            const way = context.hasEntity(id) as osmWay | undefined;
+            if (!way) continue;
+            const direction = j.arms[arm].forward ? 'forward' : 'backward';
+            const row = list.append('li');
+            row.append('span').text(t('_lanes.junction_panel.turn_into', { road: roadName(j.arms[arm].way), side: t(`_lanes.junction_panel.side.${compassPoint(j.arms[arm].out)}`) }));
+            const open = signOpen === `${id}-${direction}`;
+            row.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-junction-toggle')
+                .attr('aria-expanded', open).text(t(open ? '_lanes.sign_builder.close' : '_lanes.sign_builder.edit'))
+                .on('click', () => openSign(open ? null : `${id}-${direction}`));
+            if (open) signBuilder(context, list.append('li').attr('class', 'lanes-junction-sign'), id, { direction });
+            else {
+                const sign = readSign(way.tags, { direction: laneOneway(way.tags) && way.tags[`destination:${direction}`] === undefined ? undefined : direction });
+                if (Object.keys(sign).length) drawSign(list.append('li').attr('class', 'lanes-junction-sign'), sign, signLooks(way, context.graph()));
+            }
+        }
     }
 
     /** Turn restrictions and Via ways: each road's turns, allowed or banned, with a button to ban or allow each */

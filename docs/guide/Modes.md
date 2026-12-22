@@ -10,7 +10,7 @@ window is too narrow, the rest wait under **More**.
 | Lanes | `⇧L` | [Lanes](Lanes.md#lanes-mode) | Paint, Width, Place, Add lane, Remove lane, Lane section here, Improve way, Fillet corner |
 | Roadside | `⇧K` | [Pavements, cycleways, parking](Roadside.md#roadside-mode) | Pavement, Cycle lane, Cycle track, Separation, Parking, No waiting, Bus bay, Hard shoulder, Verge; Kerb, Median |
 | Markings | `⇧M` | [Crossings and markings](Crossings-And-Markings.md) | Crossing, Stop line, Give way, Signals, Calming, Tactile paving, Arrow, Text, Symbol; Hatching, Chevrons, Box junction |
-| Signs | `⇧G` | [Signs](Signs.md) | Sign, cameras, Message sign, gantries, Street lamp, Milestone, Mirror |
+| Signs | `⇧G` | [Signs](Signs.md) | Sign, [Direction sign](Direction-Signs.md), cameras, Message sign, gantries, Street lamp, Milestone, Mirror |
 | Speed | `⇧S` | [Speed limits](Speed-And-Limits.md#speed) | The country's limits, [Split here](Shape-Tools.md#editing); limit types, variable, advisory, minimum |
 | Limits | `⇧H` | [Weight, height, width and length](Speed-And-Limits.md#limits) | The country's restriction signs, Except, Split here |
 | Access | `⇧A` | [Who may use a road](Access.md#access-mode) | No motor vehicles, No lorries, Buses only, Private, Destination, Delivery, Permissive, Split here |

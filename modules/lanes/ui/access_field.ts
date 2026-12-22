@@ -8,6 +8,9 @@ import {
     accessDefaultRows, accessFor, accessModes, accessParts, accessSizeOrder, accessValuesFor, impliedAccess, taggedAccessKeys,
     type AccessSuffix
 } from '../model/access';
+import { conditionalEditor } from './conditional_editor';
+import { conditionalValues } from './conditional_values';
+import { entityLoc } from './hours_field';
 
 type Selection = d3.Selection<any>;
 
@@ -52,8 +55,7 @@ function sizeRank(key: string): number {
     return (at < 0 ? accessSizeOrder.length : at) * 10 + order.indexOf(parts.suffix);
 }
 
-/** Examples of conditional values offered (wiki: Conditional restrictions) */
-const conditionalExamples = ['no @ (Mo-Fr 07:00-19:00)', 'destination @ (weight>7.5)', 'delivery @ (Mo-Sa 07:00-10:00)', 'yes @ (Su)'];
+const isConditional = (key: string) => key.endsWith(':conditional');
 
 /** The field type, in place of iD's `access` type */
 export function uiFieldLanesAccess(field: any, context: iD.Context) {
@@ -65,6 +67,8 @@ export function uiFieldLanesAccess(field: any, context: iD.Context) {
     let _entityIDs: string[] = [];
     let _shown: string[] = [];
     let _addOptions: ReturnType<typeof addOptions> = [];
+    // the conditions editors, by key: a `:conditional` row is rules, not a value
+    const _editors = new Map<string, ReturnType<typeof conditionalEditor>>();
 
     /** All the tags of the selection: one feature's, or each of several */
     const allTags = (): Tags[] => (_tags[Symbol.for('allTags')] as Tags[] | undefined) ?? [_tags as Tags];
@@ -79,9 +83,6 @@ export function uiFieldLanesAccess(field: any, context: iD.Context) {
 
     function valueOptions(key: string) {
         const parts = accessParts(key);
-        if (parts?.suffix.endsWith(':conditional')) {
-            return conditionalExamples.map(value => ({ value, title: t('_lanes.access_field.conditional_example') }));
-        }
         return accessValuesFor(parts?.mode ?? key).map(value => ({
             value,
             title: t(`_lanes.access_field.values.${value}`),
@@ -104,14 +105,24 @@ export function uiFieldLanesAccess(field: any, context: iD.Context) {
         list = list.enter().append('ul').attr('class', 'rows lanes-access-rows').merge(list as any) as any;
 
         const items = list.selectAll<HTMLLIElement, string>('li.labeled-input').data(rowKeys(), d => d);
-        items.exit().remove();
+        items.exit<string>().each(key => { _editors.delete(key); }).remove();
         const enter = items.enter().insert('li', 'li.lanes-access-add')
-            .attr('class', d => `labeled-input preset-access-${d.replace(/:/g, '-')}`);
+            .attr('class', d => `labeled-input preset-access-${d.replace(/:/g, '-')}`)
+            .classed('lanes-access-rules', isConditional);
         enter.append('div')
             .attr('class', 'label preset-label-access')
             .attr('title', d => d)
             .text(d => accessKeyName(d));
-        enter.append('div')
+        enter.filter(isConditional).append('div').attr('class', 'lanes-access-conditional').each(function(this: HTMLDivElement, key) {
+            const base = _tags[key.replace(/:conditional$/, '')];
+            _editors.set(key, conditionalEditor(context, d3_select(this), {
+                id: `conditional-${_entityIDs[0] ?? ''}-${key.replace(/\W/g, '-')}`, key, value: typeof _tags[key] === 'string' ? _tags[key] : '',
+                values: conditionalValues(key), base: typeof base === 'string' ? `${key.replace(/:conditional$/, '')}=${base}` : null,
+                loc: entityLoc(context, _entityIDs[0]),
+                onChange: value => dispatch.call('change', access, { [key]: value || undefined })
+            }));
+        });
+        enter.filter(d => !isConditional(d)).append('div')
             .attr('class', 'preset-input-access-wrap')
             .append('input')
             .attr('type', 'text')
@@ -170,6 +181,10 @@ export function uiFieldLanesAccess(field: any, context: iD.Context) {
                 render();
                 access.tags(_tags);
                 // (querySelector: d3's select would give the input the field's datum in place of its key)
+                if (isConditional(key)) {
+                    _editors.get(key)?.focus();
+                    return;
+                }
                 (_wrap?.node() as HTMLElement | null)?.querySelector<HTMLInputElement>(`input.preset-input-access-${key.replace(/:/g, '-')}`)?.focus();
             };
             combobox.on('accept', pick);
@@ -213,6 +228,7 @@ export function uiFieldLanesAccess(field: any, context: iD.Context) {
         const before = rowKeys().join();
         _tags = tags;
         if (rowKeys().join() !== before) render();
+        for (const [key, editor] of _editors) editor.update(typeof tags[key] === 'string' ? tags[key] : '');
         const items = _wrap?.selectAll<HTMLInputElement, string>('.preset-input-access');
         if (!items) return access;
         const placeholders = (key: string) => [...new Set(allTags().map(each => placeholderFor(each, key)))];
@@ -230,7 +246,6 @@ export function uiFieldLanesAccess(field: any, context: iD.Context) {
     function placeholderFor(tags: Tags, key: string): string {
         const parts = accessParts(key);
         if (!parts) return field.placeholder();
-        if (parts.suffix.endsWith(':conditional')) return t('_lanes.access_field.conditional_placeholder');
         const direction = parts.suffix === ':forward' ? 'forward' : parts.suffix === ':backward' ? 'backward' : undefined;
         if (tags[key]) return tags[key];
         return accessFor(tags, parts.mode, direction)?.value ?? impliedAccess(tags, parts.mode) ?? field.placeholder();

@@ -6,8 +6,8 @@
  * While the canvas shows a layer (the ways' lines, or the lane layer), the tiles each batch changed are sent back with
  * what they draw, and any tile the canvas asks for again.
  */
-import init, { Engine, engineVersion, regionRules, tileOrigin } from './pkg/lane_engine.js';
-import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
+import init, { Engine, engineVersion, openingHoursState, regionRules, tileOrigin } from './pkg/lane_engine.js';
+import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, HoursState, LaneGraphCheck, LaneTier } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
 import { AREA_WORDS, LINE_GROUPS, LINE_WORDS, MAP_LABEL_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from '../modules/lanes/engine/protocol';
 
@@ -175,6 +175,16 @@ scope.onmessage = event => {
             engine.updateRoads(dirty);
             const changedLanes = engine.takeLaneTiles();
             if (layer === 'lanes') sendTiles(engine, changedLanes);
+            return;
+        }
+        if (request.kind === 'hours') {
+            let state: HoursState | null = null;
+            try {
+                state = JSON.parse(openingHoursState(request.value, request.at, request.holidays)) as HoursState;
+            } catch {
+                /* the crate can't read it: the editor says it can't tell */
+            }
+            scope.postMessage({ kind: 'hours', id: request.id, state });
             return;
         }
         if (request.kind === 'rules') {

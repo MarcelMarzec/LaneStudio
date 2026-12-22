@@ -12,7 +12,9 @@ tag). With several roads selected, iD's own fields come back to set a value on a
 | Advisory speed | [`maxspeed:advisory`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:advisory) | Once tagged |
 | Practical speed | [`maxspeed:practical`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:practical) (the speed the road can really be driven at; its verifiability is disputed on the wiki) | Once tagged |
 | Speed limit for lorries | [`maxspeed:hgv`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:hgv) | Once tagged (in place of iD's) |
-| Speed limit at times | [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:conditional), as `30 @ (Mo-Fr 07:00-17:00)` or `20 mph @ (wet)` | Once tagged |
+| Speed limit at times | [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:conditional), as `30 @ (Mo-Fr 07:00-17:00)` or `20 mph @ (wet)`: rules to add and order ([Times and conditions](Times-And-Conditions.md)) | Once tagged, or **At times…** in Speed limit |
+| Direction sign | [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination) and its subkeys, as the sign reads ([Direction signs](Direction-Signs.md)) | Slip roads, once tagged elsewhere (in place of iD's Destinations) |
+| At times or in conditions | Any other `:conditional` tag ([Times and conditions](Times-And-Conditions.md)) | Once tagged |
 | Priority on a narrow stretch | [`priority=forward\|backward`](https://wiki.openstreetmap.org/wiki/Key:priority) (the way that has priority; the other gives way) | Once tagged |
 | Motorroad | [`motorroad=yes`](https://wiki.openstreetmap.org/wiki/Tag:motorroad=yes) (motor vehicles only) | Trunk, primary and secondary roads, once tagged |
 | Junction | [`junction`](https://wiki.openstreetmap.org/wiki/Key:junction), then proposed values marked Proposed, and `roundabout:shape` (proposed) on a roundabout (see [Junctions](Junctions.md#junction-field)) | Once tagged (in place of iD's Junction) |

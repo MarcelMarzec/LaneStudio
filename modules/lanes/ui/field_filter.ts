@@ -51,6 +51,11 @@ export function laneStudioKeysFor(entityIDs: string[], graph: coreGraph): Set<st
  * fields among iD's, or its own section), and for Lane Studio's centre line on a one-way road
  */
 export function laneStudioFieldFilter(field: { id?: string; key?: string; keys?: string[] }, entityIDs: string[], graph: coreGraph): boolean {
+    // (street parking mapped on its own has its values at times in Lane Studio's section)
+    if (field.id === 'lanes/conditional' && entityIDs.length === 1) {
+        const entity = graph.hasEntity(entityIDs[0] as OsmEntity['id']);
+        return !entity || featureKind(entity) !== 'parking';
+    }
     if (field.id?.startsWith('lanes/')) {
         if (field.id !== 'lanes/centre_line' || entityIDs.length !== 1) return true;
         const road = graph.hasEntity(entityIDs[0] as OsmEntity['id']);
