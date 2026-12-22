@@ -354,11 +354,24 @@
     min-width: 0;
     overflow: hidden;
 }
+/* (a long tool's name is cut short rather than the first chip) */
+.ideditor.lane-studio .map-footer-list > li.lanes-studio-status {
+    flex: 0 1 auto;
+    min-width: 40px;
+    overflow: hidden;
+}
+.ideditor.lane-studio .map-footer-list > li.lanes-studio-status > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .ideditor.lane-studio .map-footer-list > li.hide {
     display: none;
 }
 /* (short of room, what the panes say too goes first) */
 @container lanes-footer (max-width: 1000px) {
+    .ideditor.lane-studio .map-footer-list > li.user-list,
     .ideditor.lane-studio .feature-info-label,
     .ideditor.lane-studio .lanes-chip-fill { display: none; }
 }
