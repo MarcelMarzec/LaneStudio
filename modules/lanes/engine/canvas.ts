@@ -7,8 +7,9 @@
  *   wireframe (W), whose lines should run down the middle of the engine's.
  * - `lanes` (step 2d): the lane layer, each road's lanes as the engine lays them, by zoom tier, from zoom 16, over
  *   iD's areas in iD's look (step 7a), outlined, partly or fully filled as iD's area fill setting says.
- * Turn one on with `engine=lines` or `engine=lanes` in the address (`engine_gpu=webgl2` or `webgpu` to pick a GPU),
- * or `LaneStudio.engine.lines(true)` / `LaneStudio.engine.lanes(true)`. `LaneStudio.engine.pick(x, y)` names the lane
+ * The lane layer is shown from the start. `engine=lines` in the address shows the other, `engine=off` neither (the old
+ * drawing, until step 10b takes it out), and `engine_gpu=webgl2` or `webgpu` picks a GPU; so do
+ * `LaneStudio.engine.lines(true)` and `LaneStudio.engine.lanes(true)`. `LaneStudio.engine.pick(x, y)` names the lane
  * under a point of the map.
  */
 import type { coreContext } from '../../core/context';
@@ -512,12 +513,18 @@ export function laneEnginePick(x: number, y: number): PickedLane | null {
     return renderer && contextRef ? renderer.pick(viewOf(contextRef), x, y) : null;
 }
 
-/** Sets the canvas up for this context, and shows a layer when the address asks for one */
+/** The layer the address asks for: the lane layer unless it names the other or `engine=off` */
+export function layerFromAddress(hash: string): EngineLayer | null {
+    const { engine } = utilStringQs(hash);
+    return engine === 'off' ? null : engine === 'lines' ? 'lines' : 'lanes';
+}
+
+/** Sets the canvas up for this context, and shows the lane layer, or what the address asks for in its place */
 export function laneEngineCanvas(context: coreContext) {
     contextRef = context;
-    const q = utilStringQs(window.location.hash);
-    if (q.engine === 'lines' || q.engine === 'lanes') {
-        const prefer = q.engine_gpu === 'webgl2' || q.engine_gpu === 'webgpu' ? q.engine_gpu : undefined;
-        laneEngineLayer(q.engine, prefer).catch(error => console.warn(`Lane Studio's engine: ${error}`));
-    }
+    const layer = layerFromAddress(window.location.hash);
+    if (!layer) return;
+    const gpu = utilStringQs(window.location.hash).engine_gpu;
+    const prefer = gpu === 'webgl2' || gpu === 'webgpu' ? gpu : undefined;
+    laneEngineLayer(layer, prefer).catch(error => console.warn(`Lane Studio's engine: ${error}`));
 }

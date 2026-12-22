@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r29
+##### 2026-Dec-22
+
+#### Lanes and junctions
+* The new engine draws the map from the start: lanes, junctions, markings, signs, areas and labels, on the GPU. Add `engine=off` to the address for the old drawing, which is still there until the switch
+
 # 26.12.22r28
 ##### 2026-Dec-22
 

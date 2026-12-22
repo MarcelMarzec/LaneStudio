@@ -157,8 +157,9 @@ WebAssembly and run in a web worker, so the page stays free while it works. Phas
   string. They move to the worker without being copied.
 - **The engine says what an edit touched**: the ways whose nodes or tags changed, so later phases redraw only those.
 
-**The GPU canvas** (`canvas.ts`) sits in iD's map under its SVG and above the imagery. It shows one layer: phase 0's
-copy of every way as a thin line, to check the plumbing (`#engine=lines`), or the lane layer (step 2d, `#engine=lanes`):
+**The GPU canvas** (`canvas.ts`) sits in iD's map under its SVG and above the imagery. It shows one layer: the lane
+layer (step 2d) unless the address says otherwise, or phase 0's copy of every way as a thin line, to check the plumbing
+(`#engine=lines`); `#engine=off` shows the old drawing:
 
 - **Tiles.** The engine files each way under the zoom 14 tile of its first node and sends a tile's lines measured from
   the tile's corner, so 32-bit floats on the GPU stay exact at every zoom. After an edit only the tiles it touched are

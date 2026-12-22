@@ -1,6 +1,7 @@
 import {
     DRAW_FLOATS, TileCache, pickLane, placeTiles, tierAt, writeDraw, type LineView, type TileArea
 } from '../../../../modules/lanes/engine/gpu';
+import { layerFromAddress } from '../../../../modules/lanes/engine/canvas';
 import type { EngineTile } from '../../../../modules/lanes/engine/protocol';
 
 /** What the WebGPU and WebGL2 renderers share: which tiles are in view, and each draw's uniforms */
@@ -73,5 +74,15 @@ describe('the GPU renderer', () => {
         const picks = new Float64Array([42, 0, 1, 0, -10 * px, 10 * px, 0, 0, 6]);
         expect(pickLane([{ origin, fills, picks }], view, 5, 5)).toEqual({ way: 'w42', ref: 'forward:1' });
         expect(pickLane([{ origin, fills, picks }], view, 15, 5)).toBeNull();
+    });
+});
+
+describe('the canvas\'s layer', () => {
+    it('is the lane layer unless the address says otherwise', () => {
+        expect(layerFromAddress('#map=18/51.5/-0.1')).toBe('lanes');
+        expect(layerFromAddress('')).toBe('lanes');
+        expect(layerFromAddress('#engine=lanes')).toBe('lanes');
+        expect(layerFromAddress('#engine=lines')).toBe('lines');
+        expect(layerFromAddress('#engine=off')).toBeNull();
     });
 });

@@ -50,10 +50,10 @@ In the hash: `#map=19/52.9740/-0.0276&background=EsriWorldImagery`, percent-enco
 | `background` | An imagery id from iD's list, or `custom:<tile url>` | `background=custom:https://tile.openstreetmap.org/{zoom}/{x}/{y}.png` |
 | `server` | The map to edit: `osm`, `ogf` (OpenGeofiction), `dev` (OSM's dev server) or the address of the server set up in Preferences. With `map` or `id` and no `server`, it is the build's own; with neither, the one used last ([Servers](guide/Servers.md)) | `server=ogf` |
 | `offset` | Imagery offset in metres, `east,north` | `offset=-10,5` |
-| `engine` | `lines` draws the rework's engine's copy of every way on the GPU canvas, under iD's drawing (compare with iD's wireframe, `W`); `lanes` draws its lane layer there, from zoom 16 | `engine=lanes` |
-| `engine_gpu` | With `engine`: `webgpu` or `webgl2` rather than the best the browser has | `engine_gpu=webgl2` |
-| `engine_time` | The time the map is shown at, as if picked in the footer's Now ▾ (local time; default now): conditional access colours, and with `engine` conditional lanes | `engine_time=2026-12-14T08:00` |
-| `engine_budget` | With `engine`: the GPU canvas's tile cache budget in MB (default 300) | `engine_budget=64` |
+| `engine` | The lane layer is drawn by the new engine unless this says otherwise: `off` for the old drawing, `lines` for the engine's copy of every way (compare with iD's wireframe, `W`) | `engine=off` |
+| `engine_gpu` | The GPU interface the map is drawn with: `webgpu` or `webgl2` rather than the best the browser has | `engine_gpu=webgl2` |
+| `engine_time` | The time the map is shown at, as if picked in the footer's Now ▾ (local time; default now): conditional access colours and conditional lanes | `engine_time=2026-12-14T08:00` |
+| `engine_budget` | The GPU canvas's tile cache budget in MB (default 300) | `engine_budget=64` |
 | `data_budget` | How many OpenStreetMap data tiles iD holds before letting go of those more than three screens away (default 400) | `data_budget=40` |
 | `disable_features` | Hides features: `points`, `traffic_roads`, `service_roads`, `paths`, `buildings`, `building_parts`, `indoor`, `landuse`, `boundaries`, `water`, `rail`, `pistes`, `aerialways`, `power`, `past_future`, `others` | `disable_features=water,boundaries` |
 | `comment`, `hashtags`, `source` | Prefill the changeset | `hashtags=%23MissingMaps` |
