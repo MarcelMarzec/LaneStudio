@@ -1,6 +1,9 @@
 /* eslint-disable no-console */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { wikiAll, wikiCall as call } from './osm_wiki.js';
 
 /**
  * Writes the Tag coverage pages (`docs/TAGS.md` and `docs/tags/`): every key and tag the OpenStreetMap wiki documents,
@@ -20,40 +23,14 @@ import path from 'node:path';
  * (needs network access; `--cache` keeps what was read from the wiki in a file, and reads it from there next time)
  */
 
-const API = 'https://wiki.openstreetmap.org/w/api.php';
-const AGENT = 'tag-coverage-builder/1.0';
 const WIKI = 'https://wiki.openstreetmap.org/wiki/';
 
 /** The statuses kept: documented and in use (proposed and voting are listed apart; deprecated, obsolete, discardable and imaginary left out) */
 const kept = new Set(['approved', 'de facto', 'in use', 'imported', 'none', 'undefined']);
 const statuses = ['approved', 'de facto', 'in use', 'imported', 'undefined', 'proposed', 'voting', 'deprecated', 'obsolete', 'discardable', 'imaginary'];
 
-const sleep = ms => new Promise(resolve => {
-    setTimeout(resolve, ms);
-});
-
-async function call(params) {
-    const url = `${API}?${new URLSearchParams({ ...params, format: 'json', formatversion: '2' })}`;
-    for (let attempt = 0; attempt < 5; attempt++) {
-        try {
-            const response = await fetch(url, { headers: { 'User-Agent': AGENT } });
-            if (response.ok) return await response.json();
-        } catch { /* tried again below */ }
-        await sleep(2000 + attempt * 3000);
-    }
-    throw new Error(`could not read ${url}`);
-}
-
-async function members(category, type) {
-    const out = [];
-    let more = {};
-    for (;;) {
-        const data = await call({ action: 'query', list: 'categorymembers', cmtitle: category, cmtype: type, cmlimit: '500', ...more });
-        out.push(...data.query.categorymembers.map(m => m.title));
-        if (!data.continue) return out;
-        more = data.continue;
-    }
-}
+const members = (category, type) => wikiAll({ action: 'query', list: 'categorymembers', cmtitle: category, cmtype: type, cmlimit: '500' },
+    query => query.categorymembers.map(m => m.title));
 
 const english = /^(Key|Tag):/;
 // translations, and categories of pages not yet agreed
@@ -75,15 +52,12 @@ async function readWiki() {
             const before = Object.keys(pages).length;
             level++;
             const next = [];
-            // four categories at a time
-            for (let i = 0; i < frontier.length; i += 4) {
-                const batch = await Promise.all(frontier.slice(i, i + 4).map(async c => [await members(c, 'page'), await members(c, 'subcat')]));
-                for (const [found, subs] of batch) {
-                    found.forEach(t => add(t, root));
-                    for (const sub of subs) {
-                        if (seen.has(sub) || skipped(sub)) continue;
-                        seen.add(sub);
-                        next.push(sub);
+            for (const category of frontier) {
+                for (const found of await members(category, 'page|subcat')) {
+                    if (!found.startsWith('Category:')) add(found, root);
+                    else if (!seen.has(found) && !skipped(found)) {
+                        seen.add(found);
+                        next.push(found);
                     }
                 }
             }
@@ -129,7 +103,7 @@ const valueName = /^[^\s<>{}[\]|=*"'(),/]+$/;
 const asideSection = /vot|comment|discussion|see also|external|alternative|rejected|related|compar|history|links|references|affected|issues|question|faq|previous|deprecat|replace/i;
 
 /** The templates in wikitext, nested ones too: each one's name (lower case) and its parameters */
-function templates(text) {
+export function templates(text) {
     const out = [];
     for (let i = text.indexOf('{{'); i >= 0; i = text.indexOf('{{', i)) {
         let depth = 0;
@@ -774,11 +748,11 @@ function writePages(rows, proposed, date, depth) {
     const groups = [...byGroup.keys()].sort((a, b) => (a === 'other') - (b === 'other') || a.localeCompare(b));
     const count = (list, status) => list.filter(r => r.ls === status).length;
 
-    // the pages there were, by the letters in their names
-    const were = fs.existsSync('docs/tags') ? fs.readdirSync('docs/tags') : [];
+    // the pages there were, by the letters in their names (the wiki check's own files stay)
+    fs.mkdirSync('docs/tags', { recursive: true });
+    const were = fs.readdirSync('docs/tags').filter(file => /^Tags-.*\.md$/.test(file));
     const lettersOf = name => were.map(file => file.startsWith(`${name}-`) && file.slice(name.length + 1).match(/^([0A-Z](?:-[0-9A-Z])?)\.md$/)?.[1]).filter(Boolean);
-    fs.rmSync('docs/tags', { recursive: true, force: true });
-    fs.mkdirSync('docs/tags');
+    were.forEach(file => fs.rmSync(`docs/tags/${file}`));
     const row = r => {
         // a rendered row says where the guide covers it
         const where = r.ls === RENDERED ? guideLink(r) : '';
@@ -807,12 +781,15 @@ function writePages(rows, proposed, date, depth) {
     const proposals = writeProposed(proposed, lettersOf);
 
     const total = rows.length;
+    // when the wiki was last checked, and what had changed (scripts/wiki_check.js)
+    const check = fs.existsSync('docs/tags/wiki-revisions.json') ? JSON.parse(fs.readFileSync('docs/tags/wiki-revisions.json', 'utf8')).checked : null;
     const lines = [
         '# Tag coverage',
         '',
         `Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: ${total} in all, ` +
         `${count(rows, RENDERED)} rendered, ${count(rows, COULD)} could be, ${count(rows, CANNOT)} cannot be. One page per wiki group.`,
         '',
+        ...(check ? [`Last checked against the wiki on ${check}: [what changed](tags/Wiki-Check.md).`, ''] : []),
         '| Lane Studio | Means |',
         '| --- | --- |',
         `| ${RENDERED} | Drawn on the map (on the street, or as iD draws it on the GPU map), or used by the Routing tool (said so beside it), with the guide page covering it |`,
@@ -964,7 +941,10 @@ async function main() {
     writePages(rows, proposedRows(wiki, documented, sort, code), wiki.date, wiki.depth);
 }
 
-main().catch(error => {
-    console.error(error);
-    process.exit(1);
-});
+/** Whether Lane Studio draws a tag (`Tag:turn=left`), by its code alone: for the wiki check */
+export function drawnBy() {
+    const sort = sorter(readCode(), () => undefined);
+    return tag => sort(tag)[0] === RENDERED;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

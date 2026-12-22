@@ -123,7 +123,7 @@ the field. Motorways have one unless tagged otherwise.
 | `cycleway:left:separation`, `cycleway:left:buffer`, [`cycleway:left:oneway`](https://wiki.openstreetmap.org/wiki/Key:cycleway:left:oneway) | Documented | What keeps a cycleway apart, and which way it runs |
 | [`shoulder`](https://wiki.openstreetmap.org/wiki/Key:shoulder) | Documented | A hard shoulder |
 | [`bus_bay`](https://wiki.openstreetmap.org/wiki/Key:bus_bay) | Documented | A layby for buses |
-| [`verge`](https://wiki.openstreetmap.org/wiki/Key:verge) | Documented | A grass strip |
+| [`verge`](https://wiki.openstreetmap.org/wiki/Key:verge) | Documented | Said on the road's facts, not drawn yet |
 | [`median`](https://wiki.openstreetmap.org/wiki/Proposal:Flush_highway_median) | Proposed | What runs down the middle |
 | `busway`, [`cycleway=opposite_lane`](https://wiki.openstreetmap.org/wiki/Key:cycleway) | Deprecated | Read, never written: **Upgrade** rewrites them |
 

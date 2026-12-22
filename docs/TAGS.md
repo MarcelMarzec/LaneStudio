@@ -2,6 +2,8 @@
 
 Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10063 in all, 3741 rendered, 0 could be, 6322 cannot be. One page per wiki group.
 
+Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
+
 | Lane Studio | Means |
 | --- | --- |
 | ✅ Rendered | Drawn on the map (on the street, or as iD draws it on the GPU map), or used by the Routing tool (said so beside it), with the guide page covering it |

@@ -183,6 +183,9 @@ tagged exactly as the OpenStreetMap wiki documents it**:
 - **Drawn**: every key and value the wiki documents for a feature Lane Studio draws is drawn, or listed in the guide
   as not drawn yet. [Tag coverage](docs/TAGS.md) lists every key and tag on the wiki with Lane Studio's answer;
   regenerate it when that changes.
+- **Checked each month**: the **Check the OpenStreetMap wiki** workflow says in `docs/tags/Wiki-Check.md` what changed on the
+  wiki and opens an issue labelled `tagging change` for each lane tag. Answer every line marked **To look at** there: say
+  what Lane Studio does about it, never leave it.
 - **When unsure what the tags should be, look them up on the wiki** (the key's page, its values' pages and the pages
   they link to), **or ask the user**. Never guess a tag, invent a value or follow another editor's habit instead.
 

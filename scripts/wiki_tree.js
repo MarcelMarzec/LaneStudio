@@ -90,7 +90,7 @@ export function wikiTree(root = 'docs') {
 }
 
 /** A page's address on the wiki */
-export const wikiAddress = (title, anchor = '') => WIKI + encodeURI(title.replace(/ /g, '_')).replace(/\?/g, '%3F') + (anchor ? `#${anchor.replace(/ /g, '_')}` : '');
+export const wikiAddress = (title, anchor = '') => WIKI + encodeURI(title.replace(/ /g, '_')).replace(/[?()]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`) + (anchor ? `#${anchor.replace(/ /g, '_')}` : '');
 
 /** The id GitHub gives a heading, which links between documents use */
 export const slug = heading => heading.trim().toLowerCase().replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '').replace(/\s/g, '-');

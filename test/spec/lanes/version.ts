@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 
+import { nextVersion, withSection } from '../../../scripts/new_version.js';
 import { laneStudioVersion } from '../../../modules/lanes/version';
 
 // The version rules in CLAUDE.md: every commit is a new version, its date, YY.MM.DD (with r2, r3 … for later
@@ -92,6 +93,15 @@ describe('Lane Studio version', () => {
                 expect(plain, said).not.toMatch(/[`*|]|\]\(|!\[|<\w+/);
             }
         }
+    });
+
+    it('is worked out for the workflows\' commits as for any other', () => {
+        expect(nextVersion('2027-01-01', ['26.12.31', '26.12.31r2'])).toBe('27.01.01');
+        expect(nextVersion('2027-01-01', ['27.01.01'])).toBe('27.01.01r2');
+        // the highest on any branch, not the newest listed
+        expect(nextVersion('2027-01-01', ['27.01.01r2', '27.01.01r10', '27.01.01'])).toBe('27.01.01r11');
+        const written = withSection('# Changelog\n\nWords.\n\n# 26.12.31\n##### 2026-Dec-31\n', '27.01.01', '2027-01-01', 'Website', ['One', 'Two']);
+        expect(written).toBe('# Changelog\n\nWords.\n\n# 27.01.01\n##### 2027-Jan-01\n\n#### Website\n* One\n* Two\n\n# 26.12.31\n##### 2026-Dec-31\n');
     });
 
     it('leaves package.json with iD\'s version', () => {

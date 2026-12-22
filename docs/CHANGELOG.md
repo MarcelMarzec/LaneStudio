@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r33
+##### 2026-Dec-22
+
+#### Website
+* The OpenStreetMap wiki is checked once a month for changes to the tags Lane Studio draws. The wiki's Wiki check page says what changed and what was done about it, and Tag coverage and the front page when it was last checked. The first check, of the 30 days to 22 December, found 223 of 3,754 pages changed, 7 of them about lane tags
+* The guide says that `verge`, `divider` and `bicycle_bypass` aren't drawn yet
+
+#### Behind the scenes
+* The monthly check opens a pull request with its report, and an issue for each lane tag whose page changed; the wiki's own lane examples are tests
+* Each deploy of the editor takes the guide's pictures again, and opens a pull request with those that look different
+
 # 26.12.22r32
 ##### 2026-Dec-22
 

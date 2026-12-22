@@ -161,6 +161,7 @@ Legacy values are read but never written: `solid_stop_line`, `dash` (dashed `lan
 
 - Painted symbols such as a bicycle or a wheelchair (`road_marking=symbol`).
 - Double, shark's teeth and zigzag outlines of a painted area: one line.
+- The way past traffic calming for bicycles (`bicycle_bypass`).
 
 ## See also
 

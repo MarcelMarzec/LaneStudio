@@ -26,6 +26,33 @@ flowchart LR
 
 Pages are read-only except for the bot and administrators. Talk pages are open to anyone with an account.
 
+## The pictures stay as the editor is
+
+Each deploy of the editor takes the guide's pictures again. Those that look different go in a pull request, *The guide's
+pictures, taken again*: look at them and merge it.
+
+## The monthly check of the OpenStreetMap wiki
+
+The **Check the OpenStreetMap wiki** workflow runs early on the 1st of each month, or by hand (`scripts/wiki_check.js`):
+
+| Reads | For |
+| --- | --- |
+| The pages of every tag Lane Studio draws, and the lane pages | The tags, values, statuses and examples that changed since the last check (`docs/tags/wiki-revisions.json`) |
+| The proposals whose tags it offers | A change of status |
+| taginfo's counts for the lane keys | A value mapped 1,000 times that isn't drawn, a documented one going out of use |
+| The lane pages' examples | Test cases (`test/spec/lanes/fixtures/tags/wiki_lanes.json`) |
+
+It opens an issue labelled `tagging change` for each lane page whose tags changed, and one pull request with the
+[report](../tags/Wiki-Check.md), Tag coverage read afresh and the examples. To finish it:
+
+1. In the report, replace each **To look at** with what Lane Studio did about it, and close its issue.
+2. If the examples' test fails, see that Lane Studio reads the new ones as their pages say, then run
+   `LANES_WRITE_FIXTURES=1 npx vitest run test/spec/lanes/model/wiki_examples.ts`.
+3. Merge it.
+
+Both need the repository's setting **Settings → Actions → General → Allow GitHub Actions to create and approve pull
+requests**. Between checks, watch the core lane pages on the OpenStreetMap wiki to hear of a change by email.
+
 ## Try it
 
 ```sh

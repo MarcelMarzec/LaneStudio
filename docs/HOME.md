@@ -17,5 +17,7 @@ draws every road lane by lane at its real width over the imagery, and you edit l
 | [Developers](DEVELOPERS.md) | How it is built, run and released |
 | [Privacy](PRIVACY.md) | What is stored, sent and to whom |
 
+The OpenStreetMap wiki was last checked on 22 December 2026 ([what changed](tags/Wiki-Check.md)).
+
 These pages are written from the repository, so they can't be edited here. To suggest a change or ask a question, use a
 page's **Discussion** tab, or edit its file on GitHub with the link at its foot.

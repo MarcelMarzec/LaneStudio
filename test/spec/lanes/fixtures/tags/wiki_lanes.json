@@ -1,0 +1,741 @@
+{
+ "note": "The lane examples on the OpenStreetMap wiki, written by scripts/wiki_check.js; `model` is how Lane Studio reads each (model/parse.ts), checked by a person and written by LANES_WRITE_FIXTURES=1 npx vitest run test/spec/lanes/model/wiki_examples.ts",
+ "cases": [
+  {
+   "page": "Key:destination",
+   "tags": {
+    "lanes": "5",
+    "destination:lanes": "Oberhausen;Düsseldorf;Köln-Nord|Oberhausen;Düsseldorf;Köln-Nord|Oberhausen;Düsseldorf;Köln-Nord|K-Zentrum|Olpe;Gummersbach",
+    "destination:ref:lanes": "A 3|A 3|A 3||A 4"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "destination:lanes": "Oberhausen;Düsseldorf;Köln-Nord",
+        "destination:ref:lanes": "A 3"
+       }
+      },
+      {
+       "values": {
+        "destination:lanes": "Oberhausen;Düsseldorf;Köln-Nord",
+        "destination:ref:lanes": "A 3"
+       }
+      },
+      {
+       "values": {
+        "destination:lanes": "Oberhausen;Düsseldorf;Köln-Nord",
+        "destination:ref:lanes": "A 3"
+       }
+      },
+      {
+       "values": {
+        "destination:lanes": "K-Zentrum",
+        "destination:ref:lanes": ""
+       }
+      },
+      {
+       "values": {
+        "destination:lanes": "Olpe;Gummersbach",
+        "destination:ref:lanes": "A 4"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "destination:lanes": {
+      "id": "destination:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "destination:lanes"
+      }
+     },
+     "destination:ref:lanes": {
+      "id": "destination:ref:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "destination:ref:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Key:destination",
+   "tags": {
+    "lanes": "3",
+    "destination:lanes": "Brno;Poysdorf;Mistelbach|Brno;Poysdorf;Mistelbach;Graz;Wien|Graz;Wien",
+    "destination:ref:lanes": "A5|A5;S1|S1"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "destination:lanes": "Brno;Poysdorf;Mistelbach",
+        "destination:ref:lanes": "A5"
+       }
+      },
+      {
+       "values": {
+        "destination:lanes": "Brno;Poysdorf;Mistelbach;Graz;Wien",
+        "destination:ref:lanes": "A5;S1"
+       }
+      },
+      {
+       "values": {
+        "destination:lanes": "Graz;Wien",
+        "destination:ref:lanes": "S1"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "destination:lanes": {
+      "id": "destination:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "destination:lanes"
+      }
+     },
+     "destination:ref:lanes": {
+      "id": "destination:ref:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "destination:ref:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Key:lanes",
+   "tags": {
+    "lanes": "2",
+    "lane_markings": "no"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Key:lanes",
+   "tags": {
+    "lanes": "1",
+    "oneway": "yes"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Key:lanes",
+   "tags": {
+    "lanes": "1",
+    "oneway": "yes",
+    "oneway:bicycle": "no",
+    "cycleway:right": "lane",
+    "cycleway:right:oneway": "-1"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Key:lanes",
+   "tags": {
+    "lanes": "1",
+    "oneway": "alternating"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Key:lanes",
+   "tags": {
+    "lanes": "3",
+    "lanes:forward": "1",
+    "lanes:backward": "1",
+    "lanes:both_ways": "1",
+    "turn:lanes:both_ways": "left"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": [
+      {
+       "values": {
+        "turn:lanes": "left"
+       }
+      }
+     ]
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "directional",
+      "readonly": false,
+      "tagKeys": {
+       "both_ways": "turn:lanes:both_ways"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Key:lanes",
+   "tags": {
+    "lanes": "3",
+    "lanes:bus:conditional": "1 @ (Mo-Fr 07:00-19:00)"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "inferred",
+    "issues": [
+     {
+      "code": "ambiguous_direction_counts",
+      "key": "lanes"
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Key:lanes",
+   "tags": {
+    "highway": "cycleway",
+    "lanes": "2"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {},
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Key:turn",
+   "tags": {
+    "turn:lanes:forward": "left|through;right",
+    "turn:lanes:backward": "through|through;right"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "turn:lanes": "left"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "through;right"
+       }
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "turn:lanes": "through"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "through;right"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "directional",
+      "readonly": false,
+      "tagKeys": {
+       "forward": "turn:lanes:forward",
+       "backward": "turn:lanes:backward"
+      }
+     }
+    },
+    "countSource": "inferred",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Lanes",
+   "tags": {
+    "lanes": "3",
+    "oneway": "yes",
+    "maxspeed:lanes": "100|100|80"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "maxspeed:lanes": "100"
+       }
+      },
+      {
+       "values": {
+        "maxspeed:lanes": "100"
+       }
+      },
+      {
+       "values": {
+        "maxspeed:lanes": "80"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "maxspeed:lanes": {
+      "id": "maxspeed:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "maxspeed:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Lanes",
+   "tags": {
+    "lanes": "3",
+    "oneway": "yes",
+    "maxspeed": "100",
+    "maxspeed:lanes": "||80"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "maxspeed:lanes": ""
+       }
+      },
+      {
+       "values": {
+        "maxspeed:lanes": ""
+       }
+      },
+      {
+       "values": {
+        "maxspeed:lanes": "80"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "maxspeed:lanes": {
+      "id": "maxspeed:lanes",
+      "style": "oneway",
+      "readonly": false,
+      "tagKeys": {
+       "all": "maxspeed:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Lanes",
+   "tags": {
+    "lanes": "6",
+    "lanes:forward": "3",
+    "lanes:backward": "3",
+    "hgv:lanes:forward": "no|yes|yes",
+    "hgv:lanes:backward": "no|yes|yes"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "hgv:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "hgv:lanes": "yes"
+       }
+      },
+      {
+       "values": {
+        "hgv:lanes": "yes"
+       }
+      }
+     ],
+     "backward": [
+      {
+       "values": {
+        "hgv:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "hgv:lanes": "yes"
+       }
+      },
+      {
+       "values": {
+        "hgv:lanes": "yes"
+       }
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "hgv:lanes": {
+      "id": "hgv:lanes",
+      "style": "directional",
+      "readonly": false,
+      "tagKeys": {
+       "forward": "hgv:lanes:forward",
+       "backward": "hgv:lanes:backward"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Lanes",
+   "tags": {
+    "lanes": "3",
+    "lanes:forward": "2",
+    "lanes:backward": "1",
+    "minspeed:lanes:forward": "50|"
+   },
+   "model": {
+    "oneway": false,
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "minspeed:lanes": "50"
+       }
+      },
+      {
+       "values": {
+        "minspeed:lanes": ""
+       }
+      }
+     ],
+     "backward": [
+      {
+       "values": {}
+      }
+     ],
+     "both_ways": []
+    },
+    "keys": {
+     "minspeed:lanes": {
+      "id": "minspeed:lanes",
+      "style": "directional",
+      "readonly": false,
+      "tagKeys": {
+       "forward": "minspeed:lanes:forward"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Lanes",
+   "tags": {
+    "lanes": "3",
+    "turn:lanes": "left|through|through|right",
+    "vehicle:lanes": "yes|yes|no|yes",
+    "bicycle:lanes": "yes|no|designated|yes",
+    "cycleway:lanes": "no|no|lane|no"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {
+        "turn:lanes": "left",
+        "vehicle:lanes": "yes",
+        "bicycle:lanes": "yes",
+        "cycleway:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "through",
+        "vehicle:lanes": "yes",
+        "bicycle:lanes": "no",
+        "cycleway:lanes": "no"
+       }
+      },
+      {
+       "values": {
+        "turn:lanes": "right",
+        "vehicle:lanes": "yes",
+        "bicycle:lanes": "yes",
+        "cycleway:lanes": "no"
+       }
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "turn:lanes": {
+      "id": "turn:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "turn:lanes"
+      }
+     },
+     "vehicle:lanes": {
+      "id": "vehicle:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "vehicle:lanes"
+      }
+     },
+     "bicycle:lanes": {
+      "id": "bicycle:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "bicycle:lanes"
+      }
+     },
+     "cycleway:lanes": {
+      "id": "cycleway:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "cycleway:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  },
+  {
+   "page": "Lanes",
+   "tags": {
+    "lanes": "2",
+    "motorcycle:lanes": "no|yes|designated|designated"
+   },
+   "model": {
+    "oneway": "forward",
+    "driveSide": "right",
+    "lanes": {
+     "forward": [
+      {
+       "values": {}
+      },
+      {
+       "values": {}
+      }
+     ],
+     "backward": [],
+     "both_ways": []
+    },
+    "keys": {
+     "motorcycle:lanes": {
+      "id": "motorcycle:lanes",
+      "style": "oneway",
+      "readonly": true,
+      "tagKeys": {
+       "all": "motorcycle:lanes"
+      }
+     }
+    },
+    "countSource": "tagged",
+    "issues": [
+     {
+      "code": "count_mismatch",
+      "key": "motorcycle:lanes",
+      "direction": "forward",
+      "expected": 2,
+      "actual": 4
+     }
+    ],
+    "touchedKeys": [],
+    "countsTouched": false
+   }
+  }
+ ]
+}

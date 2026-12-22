@@ -67,6 +67,10 @@ The wiki at `/wiki/` is published from `docs/` by the **Publish the wiki** workf
 `docs/` and from the deploy. It needs the secret `WIKI_BOT_PASSWORD`; [The wiki](develop/Wiki.md) says how it is set up. The
 old GitHub wiki's pages are signposts to the new addresses, written by `scripts/build_wiki.js`.
 
+Two workflows open pull requests of their own, each a version like any commit (`scripts/new_version.js`): the deploy, with
+the guide's pictures that changed, and the monthly check of the OpenStreetMap wiki. Look at them and merge them
+([The wiki](develop/Wiki.md#the-monthly-check-of-the-openstreetmap-wiki)).
+
 ## Taking in a new iD version
 
 Merge the iD release tag (or `develop`) into a branch off `mm/lane-studio-main`, resolve conflicts in the hooked files

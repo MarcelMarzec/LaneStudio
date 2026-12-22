@@ -83,6 +83,15 @@ jobs:
           ID_LOCATOR_OVERLAY_URL: ${{ vars.LOCATOR_OVERLAY_URL }}
           ID_LOCATOR_OVERLAY_CREDIT: ${{ vars.LOCATOR_OVERLAY_CREDIT }}
 
+      # for the guide's pictures, below
+      - name: Keep the build
+        if: env.EDITOR == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: dist
+          path: dist/
+          retention-days: 1
+
       # the FTP_LANES account opens in /editor/
       - name: Deploy the editor via FTP
         if: env.EDITOR == 'true'
@@ -123,3 +132,36 @@ jobs:
     uses: ./.github/workflows/publish-wiki.yml
     secrets: inherit
 
+  # the guide's pictures, taken again of the editor just deployed: those that look different go in a pull request
+  pictures:
+    name: Take the guide's pictures again
+    needs: deploy
+    if: inputs.deploy != 'website' && inputs.deploy != 'wiki'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: mm/lane-studio-main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist/
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run wiki:pictures
+      - name: Open a pull request with those that changed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >
+          node scripts/bot_pull_request.js --branch bot/guide-pictures
+          --title "The guide's pictures, taken again" --group Website
+          --line "The guide's pictures show the editor as it is now"
+          --body "The deploy took the guide's pictures again (\`npm run wiki:pictures\`); these look different. Look at them, then merge: the wiki shows them once merged."
+          docs/img/guide

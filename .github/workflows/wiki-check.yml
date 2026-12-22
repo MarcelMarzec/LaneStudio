@@ -1,0 +1,54 @@
+name: Check the OpenStreetMap wiki
+
+# Once a month, what changed on the OpenStreetMap wiki's pages Lane Studio draws by (scripts/wiki_check.js): an issue for each
+# lane page whose tags changed, and a pull request with the report (docs/tags/Wiki-Check.md), Tag coverage read afresh, and
+# the wiki's lane examples as tests. Needs the repository's setting Actions → General → "Allow GitHub Actions to
+# create and approve pull requests". Scheduled runs are only made from the main branch.
+
+on:
+  schedule:
+    - cron: '17 4 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: wiki-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the wiki
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: mm/lane-studio-main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # one request at a time, so reading every key and tag again takes up to half an hour
+      - name: Check the wiki
+        run: node scripts/wiki_check.js --issues
+      # (a pull request opened by a workflow starts no checks of its own, so its tests are run here)
+      - name: Test the documents and the wiki's examples
+        id: tests
+        continue-on-error: true
+        run: npx vitest run test/spec/lanes/docs.ts test/spec/lanes/wiki.ts test/spec/lanes/model
+      - name: Open a pull request
+        env:
+          TESTS: ${{ steps.tests.outcome }}
+        run: >
+          node scripts/bot_pull_request.js --branch bot/wiki-check
+          --title "Checked the OpenStreetMap wiki"
+          --line "The OpenStreetMap wiki was checked for changes to the tags Lane Studio draws, and Tag coverage read afresh"
+          --body "The month's check of the OpenStreetMap wiki: \`docs/tags/Wiki-Check.md\` says what changed. Fill in what Lane Studio did about each line marked **To look at**. The tests of the documents and the wiki's lane examples: **$TESTS**. An example that isn't checked yet fails them: see that Lane Studio reads it as its page says, then run \`LANES_WRITE_FIXTURES=1 npx vitest run test/spec/lanes/model/wiki_examples.ts\`."
+          docs modules/lanes/core/proposed_tags.ts test

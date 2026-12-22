@@ -149,6 +149,7 @@ Paths say the same of themselves at their middle from zoom 19, with what they ar
 ## Not drawn yet
 
 - Which scheme a managed road has.
+- What divides a road (`divider=solid_line`, `dashed_line`): said on its facts; the centre line follows `overtaking`.
 
 ## See also
 
