@@ -296,6 +296,8 @@ export function parkingDetails(context: iD.Context, parent: Div, scope: ParkingS
         } else {
             more.push({
                 id: field.key, title: label, show: () => {
+                    // (fields shown on the features opened lately, not on every one this session)
+                    if (_shownDetails.size > 500) _shownDetails.clear();
                     _shownDetails.add(shownKey);
                     parent.selectAll('*').remove();
                     parkingDetails(context, parent, scope);

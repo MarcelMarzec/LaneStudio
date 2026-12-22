@@ -19,7 +19,7 @@ import { lanePlace } from '../core/drive_side';
 import { labelLanguageCodes } from '../core/label_language';
 import { laneSettings } from '../core/lane_settings';
 import { onPickedLevel, pickedLevel } from '../core/map_filter';
-import { t } from '../../core/localizer';
+import { localizer, t } from '../../core/localizer';
 
 import { batchBuffers, encodeBatch } from './encode';
 import { spriteNumber } from './sprites';
@@ -472,6 +472,8 @@ export function laneEngine(context: coreContext) {
     const history = context.history();
     // data loaded from OpenStreetMap; a feature edited since keeps its edit, so it is read from the current graph
     history.on('merge.lane-engine', (entities: OsmEntity[]) => queue(entities.map(entity => entity.id), false));
+    // data iD let go of, far from the view (core/forget.ts): gone from the graph, so the engine drops it too
+    history.on('forget.lane-engine', (ids: string[]) => queue(ids, false));
     history.on('change.lane-engine', (difference?: coreDifference) => {
         if (difference) {
             const ids = [...difference.created(), ...difference.modified(), ...difference.deleted()].map(entity => entity.id);
@@ -510,7 +512,8 @@ export function laneEngine(context: coreContext) {
     presetManager.ensureLoaded()
         .then(() => {
             worker.postMessage({ kind: 'style', css: mapStyleRules(), areaKeys: mapAreaKeys() } satisfies EngineRequest);
-            sendNames();
+            // (iD's words for numbered features once its strings are loaded, which may be after its presets)
+            return localizer.ensureLoaded().then(sendNames);
         })
         .catch(error => fail(`iD's presets did not load: ${error}`));
 }

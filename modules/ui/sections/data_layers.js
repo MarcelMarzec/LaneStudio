@@ -11,6 +11,7 @@ import { geoExtent } from '../../geo';
 import { modeBrowse } from '../../modes/browse';
 import { uiCmd } from '../cmd';
 import { uiSection } from '../section';
+import { uiInfoExtraPanels } from '../panels';
 import { uiSettingsCustomData } from '../settings/custom_data';
 import { utilIsDrawing } from '../../util';
 
@@ -441,6 +442,34 @@ export function uiSectionDataLayers(context) {
         measurementPanelLabelEnter
             .append('span')
             .call(t.append('map_data.measurement_panel.title'));
+
+        // Lane Studio hook: the panels uiInfoAddPanel added, after iD's own
+        uiInfoExtraPanels().forEach(function(extra) {
+            var labelEnter = panelsListEnter
+                .append('li')
+                .attr('class', extra.id + '-panel-toggle-item')
+                .append('label')
+                .call(uiTooltip()
+                    .title(function() { return extra.tooltip(); })
+                    .keys(function() {
+                        var key = context.ui().info.panelKey && context.ui().info.panelKey(extra.id);
+                        return key ? [uiCmd('⌘⇧' + key)] : [];
+                    })
+                    .placement('top')
+                );
+
+            labelEnter
+                .append('input')
+                .attr('type', 'checkbox')
+                .on('change', function(d3_event) {
+                    d3_event.preventDefault();
+                    context.ui().info.toggle(extra.id);
+                });
+
+            labelEnter
+                .append('span')
+                .text(extra.title());
+        });
     }
 
     context.layers().on('change.uiSectionDataLayers', section.reRender);

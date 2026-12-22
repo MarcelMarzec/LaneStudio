@@ -63,6 +63,13 @@ doors and entrances are drawn. It reads [`level`](https://wiki.openstreetmap.org
 (`0;1`, `-2-32`), [`repeat_on`](https://wiki.openstreetmap.org/wiki/Key:repeat_on) and names each level by an
 `indoor=level`'s [`level:ref`](https://wiki.openstreetmap.org/wiki/Key:level:ref). **All** shows every level.
 
+## Memory
+
+Long sessions stay as quick as the start: once more than 400 areas of map data are loaded, those more than three
+screens from the view are let go, and load again when you come back. Nothing you edited, deleted, selected or can
+undo or redo is ever let go. The **Memory** info panel (`⌘I`, then `⌘⇧Y`, or under Data Layers in the Layers pane)
+shows what is loaded, kept and let go.
+
 ## Vertices
 
 iD's grey points on ways show only where they matter: tagged nodes, way ends and where ways meet. Below zoom 18,

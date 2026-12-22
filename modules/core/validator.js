@@ -586,6 +586,13 @@ export function coreValidator(context) {
   context
     .on('exit.validator', validator.validate);
 
+  // Lane Studio hook: data let go far from the view (core/forget.ts) takes its issues with it; not in iD itself
+  context.history()
+    .on('forget.validator', entityIDs => {
+      entityIDs.forEach(entityID => _baseCache.uncacheEntityID(entityID));
+      dispatch.call('validated');
+    });
+
   // When merging fetched data, validate base graph:
   context.history()
     .on('merge.validator', entities => {

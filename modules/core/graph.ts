@@ -172,6 +172,41 @@ export class coreGraph {
         }
     }
 
+    // Lane Studio hook (offered to iD): lets go of base entities, data far from the view, mutating the base in place
+    // as rebase does, so every graph built on it (`stack`) loses them too. The caller keeps what any graph changed,
+    // and what that depends on. Not in iD itself.
+    forget(ids: Iterable<EntityId>, stack: coreGraph[]) {
+        var base = this.base();
+        var gone = new Set<EntityId>();
+        for (const id of ids) {
+            var entity = base.entities[id];
+            if (!entity) continue;
+            this._updateCalculated(entity, undefined, base.parentWays, base.parentRels);
+            delete base.entities[id];
+            gone.add(id);
+        }
+        for (const id of gone) {
+            if (base.parentWays[id] && !base.parentWays[id].size) delete base.parentWays[id];
+            if (base.parentRels[id] && !base.parentRels[id].size) delete base.parentRels[id];
+        }
+        for (const graph of stack) {
+            // (a graph's own copy of a child's parents, made when it changed the child, may name what was let go)
+            for (const parents of [graph._parentWays, graph._parentRels]) {
+                for (const child of Object.keys(parents) as EntityId[]) {
+                    for (const id of parents[child]) {
+                        if (gone.has(id)) {
+                            parents[child] = new Set(parents[child]);
+                            for (const g of gone) parents[child].delete(g);
+                            break;
+                        }
+                    }
+                }
+            }
+            for (const id of gone) delete graph._childNodes[id];
+            graph.transients = {};
+        }
+    }
+
     _updateRebased() {
         var base = this.base();
 

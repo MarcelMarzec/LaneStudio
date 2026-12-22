@@ -34,7 +34,8 @@ download.
 npm run speed                       # times a redraw after a pan at five places and three zooms
 npm run speed -- --compare ../other # and against another built checkout: fails if this one is over 10% slower
 npm run speed -- --cpu 4            # with Chrome's 4x CPU slowdown, for a slower laptop
-npm run speed -- --memory           # the long session: 60 yardstick junctions and back, the tile cache held to 8 MB
+npm run speed -- --memory           # the long session: 60 yardstick junctions and back, the tile cache held to 16 MB
+                                    # and iD's data to 40 tiles (--data); fails if an edit made at the start is lost
 ```
 
 The harness drives the Chrome installed on this computer (Playwright, `--chromium` for its own) on a built checkout.

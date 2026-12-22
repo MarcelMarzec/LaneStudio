@@ -19,6 +19,9 @@ const _pending = new Set<string>();
 /** brands whose lookup failed, and when they may be asked again */
 const _retryAt = new Map<string, number>();
 const retryAfter = 60_000;
+// (a long session meets a few thousand brands at most; past this many, the first looked up are forgotten, and asked
+// for again if they come back into view)
+const MAX_LOGOS = 5000;
 const dispatch = d3_dispatch('change');
 
 const isQid = (value: string | undefined): value is string => !!value && /^Q\d+$/.test(value);
@@ -46,6 +49,7 @@ export function logoFileOf(claims: Record<string, { mainsnak?: { datavalue?: { v
 /** Looks up the logos of the brands not yet known (each once), and dispatches `change` as they arrive */
 export function requestBrandLogos(qids: Iterable<string>) {
     const now = Date.now();
+    for (const [qid, at] of _retryAt) if (at <= now) _retryAt.delete(qid);
     const wanted = [...new Set(qids)].filter(qid => isQid(qid) && !_logos.has(qid) && !_pending.has(qid) && (_retryAt.get(qid) ?? 0) <= now);
     for (let i = 0; i < wanted.length; i += 50) {
         const batch = wanted.slice(i, i + 50);
@@ -63,6 +67,10 @@ export function requestBrandLogos(qids: Iterable<string>) {
                     }
                     const file = logoFileOf(entity.claims);
                     _logos.set(qid, file ? commons + utilQsString({ title: `Special:Redirect/file/${file}`, width: '64' }, false) : null);
+                }
+                for (const old of _logos.keys()) {
+                    if (_logos.size <= MAX_LOGOS) break;
+                    _logos.delete(old);
                 }
             })
             // until it is found, the feature keeps iD's own marker

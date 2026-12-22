@@ -84,6 +84,12 @@ export function uiInfo(context) {
         }
 
 
+        // (Lane Studio: the key that toggles a panel, for its tooltip)
+        info.panelKey = function(which) {
+            return panels[which] && panels[which].key;
+        };
+
+
         info.toggle = function(which) {
             var activeids = ids.filter(function(k) { return active[k]; });
 
@@ -130,7 +136,8 @@ export function uiInfo(context) {
             });
 
         ids.forEach(function(k) {
-            var key = t('info_panels.' + k + '.key', { default: null });
+            // (Lane Studio: a panel added by uiInfoAddPanel names its own key)
+            var key = panels[k].key || t('info_panels.' + k + '.key', { default: null });
             if (!key) return;
             context.keybinding()
                 .on(uiCmd('⌘⇧' + key), function(d3_event) {

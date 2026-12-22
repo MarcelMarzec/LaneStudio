@@ -42,7 +42,7 @@ en:
       speed: "Speed Limit colours lanes by their limit, roads missing one in red. Pick a limit and click roads to set it."
       connectivity: "Connectivity draws lane connections through junctions: blue where Lane Studio works them out, orange where a relation declares them. Click a lane, then the lanes it leads into."
       key: "The Map key (G) explains every colour, line and symbol on the map."
-      settings: "The Layers pane (B) holds imagery, views (Everything, Streets, Transit, Rail and water, Past and future) and what the map shows; the Lane Studio pane (P) the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes. Where indoor features are mapped, the level picker at the map's top left shows one level."
+      settings: "The Layers pane (B) holds imagery, views (Everything, Streets, Transit, Rail and water, Past and future) and what the map shows; the Lane Studio pane (P) the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes. Where indoor features are mapped, the level picker at the map's top left shows one level. Cmd+Shift+Y shows the Memory panel."
       checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends, lanes that lead nowhere at junctions and more."
     report:
       title: Reporting
@@ -1354,6 +1354,29 @@ en:
     all: All
     all_tip: Every level's rooms, walls and doors.
     level_tip: "Only level {level}'s rooms, walls and doors (level=*, repeat_on=*)."
+  memory_panel:
+    title: Memory
+    key: Y
+    tooltip: Show how much map data is loaded and what has been let go to keep the map fast.
+    tiles: Map data tiles
+    of: "{n} of {budget}"
+    features: Features loaded
+    kept: Kept for edits
+    forgotten: Let go
+    forgotten_count: "{tiles} tiles, {features} features"
+    engine: Engine
+    engine_count: "{nodes} nodes, {ways} ways"
+    gpu: GPU buffers
+    heap: Page memory
+    megabytes: "{n} MB"
+    tip:
+      tiles: Areas of map data downloaded. Past this many, those more than three screens away are let go, and load again when you come back.
+      features: Nodes, ways and relations in the editor as downloaded.
+      kept: Features never let go while the editor runs, because they are edited, deleted, or an edit depends on them.
+      forgotten: Map data far from the view let go this session, so panning stays fast.
+      engine: Nodes and ways in the lane engine's copy of the map.
+      gpu: Memory the map's drawing holds on the graphics card.
+      heap: The JavaScript memory the page uses, as the browser reports it.
   layers:
     title: Layers
     description: Imagery, map views and what the map shows

@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r6
+##### 2026-Dec-22
+
+#### Performance
+* Long sessions stay as quick as the start: once more than 400 areas of map data are loaded, those more than three screens away are let go and load again when you come back. Nothing edited, deleted, selected or in the undo history is ever let go
+* A Memory info panel (Cmd+Shift+Y, or under Data Layers in the Layers pane) shows the map data loaded, kept for edits and let go, and the engine's and page's memory
+* Brand logos and the street parking fields shown keep a limit, so they no longer grow over a long session
+
+#### Behind the scenes
+* The speed harness's long session (`npm run speed -- --memory`) makes an edit at the start and fails if it is lost or iD's data doesn't level off (`--data` sets its budget)
+* The long session's GPU tile cache budget is 16 MB by default (was 8): a view of iD's map and the lanes on the canvas holds up to 13 MB, which the cache never lets go
+* The engine asks for iD's words for numbered features once iD's strings have loaded, so the console no longer shows "Missing translation" at start
+
 # 26.12.22r5
 ##### 2026-Dec-22
 

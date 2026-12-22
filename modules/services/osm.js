@@ -930,6 +930,30 @@ export default {
     },
 
 
+    // Lane Studio hook (offered to iD): the data tiles loaded, as bounding boxes with their tile ids
+    // (`{ minX, minY, maxX, maxY, id }`, in degrees), for core/forget.ts to choose far ones from; not in iD itself
+    loadedTiles: function() {
+        return _tileCache.rtree.all();
+    },
+
+
+    // Lane Studio hook (offered to iD): marks tiles as not loaded, and entities as not seen, once core/forget.ts has
+    // let go of them, so they load again when the map comes back; not in iD itself
+    forgetTiles: function(tileIDs, entityIDs) {
+        var ids = new Set(tileIDs);
+        _tileCache.rtree.all().filter(function(bbox) { return ids.has(bbox.id); }).forEach(function(bbox) {
+            _tileCache.rtree.remove(bbox);
+        });
+        tileIDs.forEach(function(id) {
+            delete _tileCache.loaded[id];
+            delete _tileCache.toLoad[id];
+        });
+        (entityIDs || []).forEach(function(id) {
+            delete _tileCache.seen[id];
+        });
+    },
+
+
     isDataLoaded: function(loc) {
         var bbox = { minX: loc[0], minY: loc[1], maxX: loc[0], maxY: loc[1] };
         return _tileCache.rtree.collides(bbox);

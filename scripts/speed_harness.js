@@ -11,10 +11,13 @@
 //   --browser path  the Chrome or Chromium at this path instead
 //   --out file      where to write the results as JSON (default test/speed/results.json)
 //   --memory        the long session instead: the yardstick's junctions visited in turn, then the first again, with
-//                   the canvas's tile cache held to --budget MB (default 8); fails if the cache passes its budget or
+//                   the canvas's tile cache held to --budget MB (default 16: iD's map on the canvas needs up to 13 MB in view); fails if the cache passes its budget or
 //                   the last frame is more than 10% slower than the first. Needs no network: the yardstick's data
 //                   stands in for OpenStreetMap's API
 //   --visits 60     how many junctions the long session visits
+//   --data 40       how many of OpenStreetMap's data tiles iD may hold in the long session before far ones are let
+//                   go (the editor's own budget is 400); fails if an edit made at the start is lost, or iD still
+//                   holds more than half as many again at the end
 //
 // A redraw is timed from the pan (iD redraws at once, its layers with it) to the end of the animation frame after it,
 // where the lanes layer finishes; once with the lanes layer and once without it, as the plan measured. With the
@@ -222,34 +225,53 @@ async function routeYardstick(page, junctions) {
  * canvas's tile cache must stay within its budget, letting far tiles go and asking for them again on the way back,
  * and the last frame must be as quick as the first.
  */
-async function memoryRun(browser, baseUrl, { budget, visits, cpu }) {
+async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
   const junctions = yardstickPlaces();
   const route = junctions.slice(0, visits);
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const rows = [];
+  let kept;
   try {
     await routeYardstick(page, junctions);
     const [first] = route;
-    await page.goto(`${baseUrl}/lanes.html#map=17.00/${first.lat}/${first.lon}&engine=lanes&engine_budget=${budget}&background=none`);
+    await page.goto(`${baseUrl}/lanes.html#map=17.00/${first.lat}/${first.lon}&engine=lanes&engine_budget=${budget}&data_budget=${data}&background=none`);
     await page.waitForFunction(() => window.LaneStudio?.engine?.stats?.()?.canvas?.tiles > 0, null, { timeout: 60000 });
+    // an edit at the first junction (a note on its first road), which must survive the session
+    await page.waitForFunction(() => window.context.history().intersects(window.context.map().extent())
+      .some(entity => entity.type === 'way' && entity.tags.highway), null, { timeout: 60000 });
+    const edited = await page.evaluate(() => {
+      const context = window.context;
+      const way = context.history().intersects(context.map().extent()).find(entity => entity.type === 'way' && entity.tags.highway);
+      context.perform(window.iD.actionChangeTags(way.id, { ...way.tags, note: 'speed harness' }), 'note');
+      return way.id;
+    });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
     for (const [i, place] of [...route, first].entries()) {
       await page.evaluate(([lon, lat]) => window.context.map().centerZoom([lon, lat], 17), [place.lon, place.lat]);
       await page.waitForTimeout(600);
       const pans = await timePans(page, false);
+      // (iD lets go of far data two seconds after the map settles)
+      await page.waitForTimeout(2200);
       const stats = await page.evaluate(() => ({
         canvas: window.LaneStudio.engine.stats().canvas,
+        memory: window.LaneStudio.memory(),
         heap: performance.memory?.usedJSHeapSize ?? null
       }));
       const row = {
         place: place.id, canvasMs: median(pans.map(r => r.canvasMs)), redrawMs: median(pans.map(r => r.redrawMs)),
         tiles: stats.canvas.tiles, mb: stats.canvas.bytes / 1024 / 1024, refetched: stats.canvas.refetched,
-        heapMb: stats.heap === null ? null : stats.heap / 1024 / 1024
+        heapMb: stats.heap === null ? null : stats.heap / 1024 / 1024,
+        dataTiles: stats.memory.tiles, features: stats.memory.entities, letGo: stats.memory.forgottenTiles
       };
       rows.push(row);
-      console.log(`${String(i + 1).padStart(3)} ${place.id.padEnd(48)} canvas ${ms(row.canvasMs)} ms, redraw ${ms(row.redrawMs)} ms, ${row.tiles} tiles, ${row.mb.toFixed(1)} MB, ${row.refetched} asked for again, heap ${ms(row.heapMb)} MB`);
+      console.log(`${String(i + 1).padStart(3)} ${place.id.padEnd(48)} canvas ${ms(row.canvasMs)} ms, redraw ${ms(row.redrawMs)} ms, ${row.tiles} tiles, ${row.mb.toFixed(1)} MB, ${row.refetched} asked for again, heap ${ms(row.heapMb)} MB, iD ${row.dataTiles} data tiles, ${row.features} features, ${row.letGo} let go`);
     }
+    kept = await page.evaluate(id => {
+      const context = window.context;
+      const change = context.history().changes().modified.find(entity => entity.id === id);
+      return !!change && change.tags.note === 'speed harness' && context.graph().entity(id).tags.note === 'speed harness';
+    }, edited);
   } finally {
     await page.close();
   }
@@ -257,7 +279,9 @@ async function memoryRun(browser, baseUrl, { budget, visits, cpu }) {
   const largest = Math.max(...rows.map(r => r.mb));
   // frames under a millisecond are too quick to time apart
   const slower = end.canvasMs > Math.max(start.canvasMs * 1.1, 1);
-  return { rows, largestMb: largest, overBudget: largest > budget, slower };
+  // iD's data levels off: within half again of its budget at the end (it lets go once the map settles), and some let go
+  const dataLevelled = end.dataTiles <= data * 1.5 && (rows.every(r => r.dataTiles <= data) || end.letGo > 0);
+  return { rows, largestMb: largest, overBudget: largest > budget, slower, editKept: kept, dataLevelled };
 }
 
 async function main() {
@@ -270,8 +294,9 @@ async function main() {
       browser: { type: 'string' },
       out: { type: 'string', default: 'test/speed/results.json' },
       memory: { type: 'boolean' },
-      budget: { type: 'string', default: '8' },
-      visits: { type: 'string', default: '60' }
+      budget: { type: 'string', default: '16' },
+      visits: { type: 'string', default: '60' },
+      data: { type: 'string', default: '40' }
     }
   }).values;
   if (args.memory) return memorySession(args);
@@ -350,8 +375,8 @@ async function memorySession(args) {
   const budget = Number(args.budget);
   let result;
   try {
-    console.log(`The long session: ${args.visits} junctions at zoom 17 and back, the tile cache held to ${budget} MB`);
-    result = await memoryRun(browser, `http://127.0.0.1:${server.address().port}`, { budget, visits: Number(args.visits), cpu: Number(args.cpu) });
+    console.log(`The long session: ${args.visits} junctions at zoom 17 and back, the tile cache held to ${budget} MB, iD's data to ${args.data} tiles`);
+    result = await memoryRun(browser, `http://127.0.0.1:${server.address().port}`, { budget, data: Number(args.data), visits: Number(args.visits), cpu: Number(args.cpu) });
   } finally {
     await browser.close();
     server.close();
@@ -360,8 +385,13 @@ async function memorySession(args) {
   fs.writeFileSync(args.out, `${JSON.stringify({ memory: { budget, ...result } }, null, 2)}\n`);
   const [start, end] = [result.rows[0], result.rows[result.rows.length - 1]];
   console.log(`Largest cache ${result.largestMb.toFixed(1)} MB of ${budget}; first frame ${ms(start.canvasMs)} ms, last ${ms(end.canvasMs)} ms`);
-  if (result.overBudget || result.slower) {
-    console.error(result.overBudget ? 'The tile cache passed its budget.' : 'The last frame is more than 10% slower than the first.');
+  console.log(`iD's data: ${end.dataTiles} tiles of ${args.data} at the end, ${end.letGo} let go; the edit ${result.editKept ? 'kept' : 'LOST'}`);
+  const failure = result.overBudget ? 'The tile cache passed its budget.'
+    : result.slower ? 'The last frame is more than 10% slower than the first.'
+    : !result.editKept ? 'The edit made at the start was lost.'
+    : !result.dataLevelled ? 'iD\'s data did not level off.' : null;
+  if (failure) {
+    console.error(failure);
     process.exit(1);
   }
 }

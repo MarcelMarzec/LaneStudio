@@ -169,8 +169,16 @@ export function coreTree(head: coreGraph) {
             .map(function(bbox) { return bbox.segment; });
     };
 
+    // Lane Studio hook (offered to iD): forgets entities let go of the base graph (core/forget.ts); not in iD itself
+    function forget(ids: Iterable<EntityId>) {
+        for (const id of ids) {
+            if (_bboxes[id]) removeEntity({ id } as OsmEntity);
+        }
+    }
+
     const tree = {
         rebase,
+        forget,
         intersects,
         waySegments,
     };

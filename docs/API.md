@@ -23,6 +23,7 @@ The `lanes.js` (or `lanes.min.js`) bundle defines `LaneStudio` and `iD`. `lanes.
 | `options.locatorOverlay` | A tile URL (`{zoom}`, `{x}`, `{y}`) for roads shown below zoom 16, in place of iD's Locator Overlay (Mapbox doesn't serve it to Lane Studio); `options.locatorOverlayCredit` credits it |
 | `options.reportUrl` | Where the Report pane posts reports (`LanesWebsite/report.php`, [Reports](develop/Reports.md)). Default: `/report` on lanestudio.marcelmarzec.com, none elsewhere, where the pane opens GitHub's issue form filled in instead; `null` for none |
 | `LaneStudio.version` | The version in the footer and in `created_by=LaneStudio <version>` |
+| `LaneStudio.memory()` | What the Memory panel shows: OpenStreetMap data tiles loaded and their budget, features loaded, those kept for edits, tiles and features let go this session, and the page's memory where the browser tells; `null` before Lane Studio starts |
 | `LaneStudio.engine.stats()` | The rework's engine: whether it loaded (or why not), the nodes, ways and roads it holds, and how long the last and slowest edits took to reach it and come back; under `canvas`, the GPU canvas's layer, backend, tiles, segments, triangles, the bytes its tile cache holds and frame times; `null` before Lane Studio starts |
 | `LaneStudio.engine.lines(on, gpu)` | Shows or hides the engine's lines on the GPU canvas (`gpu`: `'webgpu'` or `'webgl2'` to pick one); resolves with the canvas's stats |
 | `LaneStudio.engine.lanes(on, gpu)` | Shows or hides the engine's lane layer on the GPU canvas instead; resolves with the canvas's stats |
@@ -50,6 +51,7 @@ In the hash: `#map=19/52.9740/-0.0276&background=EsriWorldImagery`, percent-enco
 | `engine_gpu` | With `engine`: `webgpu` or `webgl2` rather than the best the browser has | `engine_gpu=webgl2` |
 | `engine_time` | The time the map is shown at, as if picked in the footer's Now ▾ (local time; default now): conditional access colours, and with `engine` conditional lanes | `engine_time=2026-12-14T08:00` |
 | `engine_budget` | With `engine`: the GPU canvas's tile cache budget in MB (default 300) | `engine_budget=64` |
+| `data_budget` | How many OpenStreetMap data tiles iD holds before letting go of those more than three screens away (default 400) | `data_budget=40` |
 | `disable_features` | Hides features: `points`, `traffic_roads`, `service_roads`, `paths`, `buildings`, `building_parts`, `indoor`, `landuse`, `boundaries`, `water`, `rail`, `pistes`, `aerialways`, `power`, `past_future`, `others` | `disable_features=water,boundaries` |
 | `comment`, `hashtags`, `source` | Prefill the changeset | `hashtags=%23MissingMaps` |
 | `gpx` | A GPX track to show | `gpx=https://…/track.gpx` |

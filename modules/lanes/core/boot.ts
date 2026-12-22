@@ -57,6 +57,9 @@ import { laneSettings, laneSettingsKeys } from './lane_settings';
 import { laneStudioZoomedOutMap } from './zoomed_out_map';
 import { laneMapFilter } from './map_filter';
 import { uiLevelPicker } from '../ui/level_picker';
+import { laneMemory } from './memory';
+import { uiPanelLaneMemory } from '../ui/panel_memory';
+import { uiInfoAddPanel } from '../../ui/panels';
 import { laneEngine, laneEngineOnChecks } from '../engine/bridge';
 import { laneEngineCanvas } from '../engine/canvas';
 import { laneStudioRepository, laneStudioVersion } from '../version';
@@ -138,6 +141,10 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // the Report pane, at the top of the map controls in a group of its own
     uiInitAddPane(uiPaneReport, { top: true });
     setReportEndpoint(options.reportUrl);
+    // the Memory info panel (⌘I), beside iD's History and Measurement in the Layers pane's list
+    uiInfoAddPanel({
+        id: 'lanes-memory', title: () => t('_lanes.memory_panel.title'), tooltip: () => t('_lanes.memory_panel.tooltip')
+    }, uiPanelLaneMemory);
 
     // Lane Studio's name and mark, top left above the sidebar
     uiInitSetSidebarHeader(uiLaneStudioLogo);
@@ -224,6 +231,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // levels, on iD's map and in its pick as on the engine's
     laneMapFilter(context);
     uiLevelPicker(context);
+    // map data far from the view let go once more is loaded than the budget allows, so long sessions stay fast
+    laneMemory(context);
 
     // the new engine (the rework): a copy of the map's nodes and ways in a worker, updated with every edit, a GPU
     // canvas that can draw it (`#engine=lines` or `lanes`), and Lanes › Place's handle over its lanes

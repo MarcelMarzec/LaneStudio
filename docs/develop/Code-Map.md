@@ -33,6 +33,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Layers pane (`B`, `U`): iD's Background and Map Data sections, views, Lane Studio's feature groups and layers, the footer's hidden chips | `ui/pane_layers.ts`, `core/map_views.ts`; on the GPU, `setMapHide` (`engine/crates/lane_engine/src/id_style.rs` `MapHide`) |
 | What the Layers pane and level picker hide beyond iD's groups (land use, nature, gone features, other levels), on iD's map, its pick and the engine's | `core/map_filter.ts` (the engine's twin: `id_style.rs` `HideKeys`) |
 | Level picker | `ui/level_picker.ts` |
+| Memory: far map data let go (`modules/core/forget.ts`), its totals, and the Memory info panel | `core/memory.ts`, `ui/panel_memory.ts` |
 | Building part and layer checks | `validations/depth.ts` |
 | What's new | `core/whats_new.ts`, `ui/whats_new.ts` (the build copies `docs/CHANGELOG.md` to `dist/lanes-changelog.md`) |
 | Lanes in the address (`lane=1,2`) | `core/lane_hash.ts` |
@@ -91,6 +92,9 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `uiSectionMapFeaturesShowCounts()`, each feature group's count in view; `uiSectionMapFeaturesSetExtra()`, an app's own groups below iD's | `modules/ui/sections/map_features.js` | no counts, none |
 | `uiFeatureInfoUseChips()`, a footer chip per hidden group (with an app's own) in place of one "N hidden features" link | `modules/ui/feature_info.js` | one link to Map Data |
 | `features.setDisabled(keys)`, which groups are hidden in one go (the map views); `rendererFeaturesSetExtraHidden()`, features hidden beyond iD's groups | `modules/renderer/features.js` | none |
+| `history.kept()`, `history.forget(ids)` and its `forget` event, `graph.forget()`, `tree.forget()`: letting go of base data far from the view (`modules/core/forget.ts`, `coreForgetFarData`) | `modules/core/history.ts`, `graph.ts`, `tree.ts`, `forget.ts`, `validator.js` | iD keeps every tile |
+| `osm.loadedTiles()`, `osm.forgetTiles(tileIDs, entityIDs)`: the data tiles loaded, and marking some not loaded again | `modules/services/osm.js` | none |
+| `uiInfoAddPanel()`, an app's own info panel (⌘I) with its key and a toggle in the Layers pane's list | `modules/ui/panels/index.ts`, `modules/ui/info.js`, `modules/ui/sections/data_layers.js` | iD's four |
 | `svgTagPrimaries`, the keys of iD's primary tag class, exported | `modules/svg/tag_classes.ts` | inside `svgTagClasses` |
 | `uiInitSetSidebarHeader()`, a header above the sidebar | `modules/ui/init.js` | none |
 | `uiInitAddFooterItem()`, extra items in the map footer's list (the map time) | `modules/ui/init.js` | none |

@@ -227,6 +227,14 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
 - **A tile cache with a budget** (`gpu.ts`, `TileCache`): tiles not drawn lately are let go once the cache passes its
   budget (300 MB, or `engine_budget` in the address), never those in view or a screen around it, and asked of the
   engine again when they come back into view. `npm run speed -- --memory` checks it over a long session.
+- **iD lets go of far data** (step 7g, `modules/core/forget.ts`, installed by `core/memory.ts`): iD keeps every tile
+  it downloads, so each redraw searched more as you panned. Two seconds after the map settles (browse and select
+  modes), once more than 400 data tiles are loaded (`data_budget` in the address), tiles more than three screens from
+  the view leave iD's base graph and spatial index (`history.forget`, `graph.forget`, `tree.forget`) with the ways,
+  relations and nodes only they hold, and load again when you come back (`osm.forgetTiles`). Never let go: whatever
+  any undo state or checkpoint changed and what it depends on (`history.kept()`), and the selection. The validator
+  and the engine follow the history's `forget` event. The Memory info panel (⌘I, `ui/panel_memory.ts`) shows it.
+  Module-level caches in `modules/lanes` have limits (`test/spec/lanes/caches.ts` fails one without).
 - **Why** (step 2e, `why.rs`): for any lane, where its count, direction, width, arrows and position came from (the tag
   read, the region's default, the road joining it, or the fit's guess) and its other lane tags. The worker answers the
   Why pane (`ui/pane_why.ts`) for the lane under the pointer. Each mesh vertex carries its lane's guess flag, and guess

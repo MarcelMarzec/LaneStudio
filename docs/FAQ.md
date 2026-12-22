@@ -73,6 +73,10 @@ Use the + at the kerb: **No-waiting lines** or **Parking** ([Street parking](gui
 **How do I hide land use without hiding car parks?**
 Layers pane (`U`) → Map Features → untick **Land use, car parks kept** (iD's Land Use Features hides car parks too).
 
+**Does it slow down after panning around for a long time?**
+No: map data more than three screens away is let go once a lot is loaded, and loads again when you come back. Your
+edits are never let go. The Memory info panel (`⌘⇧Y`) shows it ([Getting started](guide/Getting-Started.md#memory)).
+
 **Why are there no roads when I zoom out?**
 Data loads from zoom 16, and Mapbox serves iD's Locator Overlay only to iD's own sites. A site sets its own roads
 overlay with `locatorOverlay` or the `ID_LOCATOR_OVERLAY_URL` build setting ([API](API.md#build-settings)); the

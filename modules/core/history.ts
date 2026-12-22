@@ -90,6 +90,7 @@ type EventMap = {
     reset: [];
     change: [difference?: coreDifference]
     merge: [entities: OsmEntity[]];
+    forget: [ids: EntityId[]];
     restore: [];
     undone: [stack: Stack, previousStack: Stack];
     redone: [stack: Stack, previousStack: Stack];
@@ -118,7 +119,7 @@ export class coreHistory extends EventDispatcher<EventMap> {
     private _tree!: coreTree;
 
     constructor(context: coreContext) {
-        super('reset', 'change', 'merge', 'restore', 'undone', 'redone', 'storage_error');
+        super('reset', 'change', 'merge', 'forget', 'restore', 'undone', 'redone', 'storage_error');
         this.context = context;
         this.reset();
     }
@@ -215,6 +216,57 @@ export class coreHistory extends EventDispatcher<EventMap> {
             this._tree.rebase(entities, false);
 
             this.dispatch.call('merge', this, entities);
+        }
+
+
+        // Lane Studio hook (offered to iD): the base entities that must never be let go (core/forget.ts): those any
+        // state of the history or a checkpoint changed or deleted, and what they depend on (a changed node's ways and
+        // their nodes, a changed way's nodes, a changed relation's members, and a member way's nodes). Not in iD itself.
+        kept(): Set<EntityId> {
+            var keep = new Set<EntityId>();
+            var graphs = this._stack.map(state => state.graph);
+            for (const key in this._checkpoints) {
+                graphs.push(...this._checkpoints[key].stack.map(state => state.graph));
+            }
+            if (this._pausedGraph) graphs.push(this._pausedGraph);
+            var base = this._stack[0].graph;
+            for (const graph of graphs) {
+                for (const id of Object.keys(graph.entities) as EntityId[]) {
+                    keep.add(id);
+                    var entity = graph.entities[id] || base.hasEntity(id);
+                    if (!entity) continue;
+                    if (entity.type === 'node') {
+                        // (a moved node's ways, and their nodes, so it never stands alone)
+                        for (const way of graph.parentWays(entity)) {
+                            keep.add(way.id);
+                            for (const node of way.nodes) keep.add(node);
+                        }
+                    } else if (entity.type === 'way') {
+                        for (const node of entity.nodes) keep.add(node);
+                    } else if (entity.type === 'relation') {
+                        for (const member of entity.members) {
+                            keep.add(member.id);
+                            var way = graph.hasEntity(member.id);
+                            if (way && way.type === 'way') for (const node of way.nodes) keep.add(node);
+                        }
+                    }
+                }
+            }
+            return keep;
+        }
+
+
+        // Lane Studio hook (offered to iD): lets go of base entities (core/forget.ts chooses them, never one `kept()`
+        // names), from every state, the spatial index and whatever listens (`forget`). Not in iD itself.
+        forget(ids: EntityId[]) {
+            if (!ids.length || this._pausedGraph) return;
+            var stack = this._stack.map(state => state.graph);
+            for (const key in this._checkpoints) {
+                stack.push(...this._checkpoints[key].stack.map(state => state.graph));
+            }
+            this._stack[0].graph.forget(ids, stack);
+            this._tree.forget(ids);
+            this.dispatch.call('forget', this, ids);
         }
 
 
