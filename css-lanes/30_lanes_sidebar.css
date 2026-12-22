@@ -1019,8 +1019,10 @@
 .ideditor.lane-studio .lanes-map-time-form input { height: 20px; padding: 0 4px; font-size: 12px; width: auto; }
 
 /* The Layers pane: each feature group's count in view at the end of its row, Lane Studio's groups right below iD's */
+.ideditor.lane-studio .layer-feature-list label > span:not(.feature-count) { flex: 1 1 auto; width: auto; }
 .ideditor.lane-studio .layer-feature-list .feature-count {
     flex: 0 0 auto;
+    width: auto;
     margin-inline-start: auto;
     padding-inline-start: 8px;
     color: var(--muted-text-color);
@@ -1033,3 +1035,38 @@
 .ideditor.lane-studio .feature-warning .feature-info-label { margin-inline-end: 4px; }
 .ideditor.lane-studio .feature-warning a.feature-info-chip { margin-inline-end: 3px; }
 .ideditor.lane-studio .feature-warning a.feature-info-chip:hover { text-decoration: line-through; }
+
+/* The level picker: a column of iD's buttons at the map's top left while indoor features with levels are in view */
+.ideditor.lane-studio .lanes-level-picker {
+    position: absolute;
+    top: 80px;
+    inset-inline-start: 10px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(100% - 160px);
+    overflow-y: auto;
+    pointer-events: auto;
+}
+.ideditor.lane-studio .lanes-level-picker.hide { display: none; }
+.ideditor.lane-studio .lanes-level-picker h4 {
+    margin: 0 0 2px;
+    font-size: 12px;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 0 3px #000, 0 0 2px #000;
+}
+.ideditor.lane-studio .lanes-level-buttons { display: flex; flex-direction: column; gap: 2px; }
+.ideditor.lane-studio .lanes-level-picker button {
+    min-width: 40px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, .5);
+    color: #fff;
+}
+/* (as iD's map control buttons) */
+.ideditor.lane-studio .lanes-level-picker button:hover,
+.ideditor.lane-studio .lanes-level-picker button:focus { background: rgba(0, 0, 0, .8); }
+.ideditor.lane-studio .lanes-level-picker button.active { background: var(--link-color); }

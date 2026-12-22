@@ -16,7 +16,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::id_style::{
-    AreaKeys, MapHide, feature_rules, has_interesting_tags, is_address_point, line_feature_rules, point_feature_rules,
+    AreaKeys, HideKeys, MapHide, feature_rules, has_interesting_tags, is_address_point, line_feature_rules,
+    point_feature_rules,
 };
 use crate::network::is_lane_road;
 use crate::signs::{face, point_face};
@@ -95,6 +96,9 @@ pub struct MapPoint {
     pub directions: Vec<(f64, bool)>,
     /// its tags, for its label (a new name draws its tile again)
     pub tags: Tags,
+    /// what the Layers pane's hiding reads: a point's own tags, a vertex's ways' (hidden only when every one is, as
+    /// iD's `isHiddenChild`); empty for one never hidden
+    pub hide: Vec<HideKeys>,
 }
 
 /// Every node iD draws without a selection, by tile
@@ -113,6 +117,16 @@ pub struct PointTiles {
 impl PointTiles {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// What the Layers pane hides
+    pub fn hiding(&self) -> MapHide {
+        self.hide
+    }
+
+    /// Whether the Layers pane hides a point: its own keys, or every one of a vertex's ways
+    pub fn hides(&self, p: &MapPoint) -> bool {
+        !p.hide.is_empty() && p.hide.iter().all(|k| self.hide.hides(k))
     }
 
     /// Sets what the Layers pane hides. Returns the tiles to draw again.
@@ -238,9 +252,7 @@ impl PointTiles {
             .flatten()
             .filter_map(|id| self.points.get(id))
             .map(|(_, p)| p)
-            .filter(|p| {
-                !self.hide.hides_tags(&p.tags) && !(self.hide.originals && p.flags & (LANE_ROAD | RENDERED) != 0)
-            })
+            .filter(|p| !self.hides(p) && !(self.hide.originals && p.flags & (LANE_ROAD | RENDERED) != 0))
             .collect();
         // (iD's sortY: north first, so a node further south is drawn over it)
         here.sort_by(|a, b| b.lat.total_cmp(&a.lat).then(a.id.cmp(&b.id)));
@@ -416,6 +428,14 @@ fn map_point(
     if !directions.is_empty() {
         flags |= DIRECTIONS;
     }
+    let mut hide: Vec<HideKeys> = if parents.is_empty() {
+        vec![HideKeys::of(&node.tags, id)]
+    } else {
+        parents.iter().map(|(w, way)| HideKeys::of(&way.tags, *w)).collect()
+    };
+    if hide.iter().any(|k| *k == HideKeys::default()) {
+        hide.clear();
+    }
     Some(MapPoint {
         id,
         lon: node.lon,
@@ -425,6 +445,7 @@ fn map_point(
         icon: if tagged { icon } else { 0 },
         directions,
         tags: node.tags.clone(),
+        hide,
     })
 }
 

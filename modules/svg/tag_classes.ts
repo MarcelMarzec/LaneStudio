@@ -4,14 +4,17 @@ import { osmPathHighwayTagValues, osmPavedTags, osmSemipavedTags, osmLifecyclePr
 
 export type TagGetter<T> = (entity: T) => Tags;
 
+/** The keys a feature's primary `tag-…` class comes from, the first set (not `no`) winning (Lane Studio reads it too) */
+export const svgTagPrimaries = [
+    'building', 'highway', 'railway', 'waterway', 'aeroway', 'aerialway',
+    'piste:type', 'boundary', 'power', 'amenity', 'natural', 'landuse',
+    'leisure', 'military', 'place', 'man_made', 'route', 'attraction',
+    'roller_coaster', 'building:part', 'indoor', 'climbing', 'cemetery',
+    'playground'
+];
+
 export function svgTagClasses<T>() {
-    const primaries = [
-        'building', 'highway', 'railway', 'waterway', 'aeroway', 'aerialway',
-        'piste:type', 'boundary', 'power', 'amenity', 'natural', 'landuse',
-        'leisure', 'military', 'place', 'man_made', 'route', 'attraction',
-        'roller_coaster', 'building:part', 'indoor', 'climbing', 'cemetery',
-        'playground'
-    ];
+    const primaries = svgTagPrimaries;
     const statuses: string[] = Object.keys(osmLifecyclePrefixes);
     const secondaries = [
         'oneway', 'bridge', 'tunnel', 'ford', 'barrier',

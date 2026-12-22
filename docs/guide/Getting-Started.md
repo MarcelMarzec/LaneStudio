@@ -42,15 +42,26 @@ One pane for what the map shows, in iD's design; `U` opens it at Map Features.
 | Section | Does |
 | --- | --- |
 | Backgrounds, Overlays | iD's imagery and overlays |
-| View | **Everything**; **Streets** (nature, land use, power lines and boundaries hidden); **Transit** (buildings, indoor, pistes and aerialways hidden too); **Rail and water** (railways, water and traffic roads alone). None is ticked once groups are changed one by one |
+| View | **Everything**; **Streets** (nature, land use, power lines and boundaries hidden); **Transit** (buildings, indoor, pistes and aerialways hidden too); **Rail and water** (railways, water and traffic roads alone); **Past and future** (everything, gone features too). None is ticked once groups are changed one by one |
 | Style Options | iD's area fill (wireframe `W`, partial, full) and highlight edits |
-| Map Features | iD's groups, each with how many are in view, then **Natural features** ([`natural=*`](https://wiki.openstreetmap.org/wiki/Key:natural) alone) and **Land use, car parks kept** ([`landuse=*`](https://wiki.openstreetmap.org/wiki/Key:landuse) alone) |
+| Map Features | iD's groups, each with how many are in view, then **Natural features** ([`natural=*`](https://wiki.openstreetmap.org/wiki/Key:natural) alone), **Land use, car parks kept** ([`landuse=*`](https://wiki.openstreetmap.org/wiki/Key:landuse) alone) and **Gone features** (off by default: `demolished:*`, `removed:*`, `razed:*`, `destroyed:*`, `dismantled:*`, `was:*` with nothing there now, or `railway=razed`; [Lifecycle prefix](https://wiki.openstreetmap.org/wiki/Lifecycle_prefix)) |
 | Lane Studio | **iD's lines and points under lanes** (untick to leave Lane Studio's drawing alone, still clickable; `⇧W`); **Brand logos** (a shop's logo in place of its marker from zoom 17: [`brand:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:brand:wikidata), its Wikidata logo (P8972 or P154) from Wikimedia Commons); **OpenStreetMap map when zoomed out** (fades in below zoom 16, not over a background that is already one) |
 | Data Layers, Photo Overlays | iD's OSM data, notes, issues, custom data and street-level photos |
 | Display Options, Imagery Offset | iD's brightness, contrast, sharpness and imagery offset |
 
 The footer lists each hidden group as a chip (**Hidden:** Points (361) …); click one to show it again. Groups iD hides
 while there are too many open the pane instead.
+
+On iD's map, disused things ([`disused:*`](https://wiki.openstreetmap.org/wiki/Key:disused:)) are drawn faded and
+abandoned ones ([`abandoned:*`](https://wiki.openstreetmap.org/wiki/Key:abandoned:)) faint, as they are still there.
+
+## Level picker
+
+While indoor features with levels are in view ([Simple Indoor Tagging](https://wiki.openstreetmap.org/wiki/Simple_Indoor_Tagging)),
+a column of buttons at the map's top left picks one level, top first: only that level's rooms, areas, corridors, walls,
+doors and entrances are drawn. It reads [`level`](https://wiki.openstreetmap.org/wiki/Key:level) lists and ranges
+(`0;1`, `-2-32`), [`repeat_on`](https://wiki.openstreetmap.org/wiki/Key:repeat_on) and names each level by an
+`indoor=level`'s [`level:ref`](https://wiki.openstreetmap.org/wiki/Key:level:ref). **All** shows every level.
 
 ## Vertices
 

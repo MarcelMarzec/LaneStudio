@@ -9,6 +9,16 @@ import { isAddressPoint } from '../svg/labels';
 import { patchHash } from '../behavior';
 
 
+// Lane Studio hook: features hidden beyond iD's groups (land use alone, things gone, indoor features off the level
+// picked), as `{ active(), hidden(entity, resolver, geometry) }`; none in iD itself
+var _extraHidden = null;
+
+/** Hides features beyond iD's groups: `hidden` answers for points, lines and areas (a vertex is hidden with its ways,
+ *  as iD's groups hide them) while `active()`; call before the map is drawn, and redraw the map when its answers change */
+export function rendererFeaturesSetExtraHidden(extra) {
+    _extraHidden = extra;
+}
+
 export function rendererFeatures(context) {
     var dispatch = d3_dispatch('change', 'redraw');
     const features = {};
@@ -526,10 +536,17 @@ export function rendererFeatures(context) {
     };
 
 
+    // (whether anything is hidden: iD's groups, or the app's own)
+    function nothingHidden() {
+        return !_hidden.length && !(_extraHidden && _extraHidden.active());
+    }
+
     features.isHiddenFeature = function(entity, resolver, geometry) {
-        if (!_hidden.length) return false;
+        if (nothingHidden()) return false;
         if (!entity.version) return false;
         if (_forceVisible[entity.id]) return false;
+        if (_extraHidden && _extraHidden.active() && _extraHidden.hidden(entity, resolver, geometry)) return true;
+        if (!_hidden.length) return false;
 
         var matches = Object.keys(features.getMatches(entity, resolver, geometry));
         return matches.length && matches.every(function(k) { return features.hidden(k); });
@@ -537,7 +554,7 @@ export function rendererFeatures(context) {
 
 
     features.isHiddenChild = function(entity, resolver, geometry) {
-        if (!_hidden.length) return false;
+        if (nothingHidden()) return false;
         if (!entity.version || geometry === 'point') return false;
         if (_forceVisible[entity.id]) return false;
 
@@ -554,7 +571,7 @@ export function rendererFeatures(context) {
 
 
     features.hasHiddenConnections = function(entity, resolver) {
-        if (!_hidden.length) return false;
+        if (nothingHidden()) return false;
 
         var childNodes, connections;
         if (entity.type === 'midpoint') {
@@ -577,7 +594,7 @@ export function rendererFeatures(context) {
 
 
     features.isHidden = function(entity, resolver, geometry) {
-        if (!_hidden.length) return false;
+        if (nothingHidden()) return false;
         if (!entity.version) return false;
 
         var fn = (geometry === 'vertex' ? features.isHiddenChild : features.isHiddenFeature);
@@ -586,7 +603,7 @@ export function rendererFeatures(context) {
 
 
     features.filter = function(d, resolver) {
-        if (!_hidden.length) return d;
+        if (nothingHidden()) return d;
 
         // enforce that relations are checked before ways
         // because some filters rely on the relation cache to be

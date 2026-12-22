@@ -65,4 +65,11 @@ checked.
 
 More on lane connections: [Connectivity](Connectivity.md).
 
+## Layers and building parts
+
+| Check | Fix |
+| --- | --- |
+| A [`building:part`](https://wiki.openstreetmap.org/wiki/Key:building:part) outside every building outline and in no [`type=building`](https://wiki.openstreetmap.org/wiki/Relation:building) relation ([Simple 3D Buildings](https://wiki.openstreetmap.org/wiki/Simple_3D_Buildings)) | — |
+| [`layer`](https://wiki.openstreetmap.org/wiki/Key:layer) on land use, an embankment (`embankment=yes`, `man_made=embankment`) or an indoor feature (floors are [`level`](https://wiki.openstreetmap.org/wiki/Key:level)) | Remove the layer tag |
+
 On the OpenStreetMap wiki: [Lanes](https://wiki.openstreetmap.org/wiki/Lanes), [Relation:connectivity](https://wiki.openstreetmap.org/wiki/Relation:connectivity).

@@ -42,7 +42,7 @@ en:
       speed: "Speed Limit colours lanes by their limit, roads missing one in red. Pick a limit and click roads to set it."
       connectivity: "Connectivity draws lane connections through junctions: blue where Lane Studio works them out, orange where a relation declares them. Click a lane, then the lanes it leads into."
       key: "The Map key (G) explains every colour, line and symbol on the map."
-      settings: "The Layers pane (B) holds imagery, views (Everything, Streets, Transit, Rail and water) and what the map shows; the Lane Studio pane (P) the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes."
+      settings: "The Layers pane (B) holds imagery, views (Everything, Streets, Transit, Rail and water, Past and future) and what the map shows; the Lane Studio pane (P) the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes. Where indoor features are mapped, the level picker at the map's top left shows one level."
       checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends, lanes that lead nowhere at junctions and more."
     report:
       title: Reporting
@@ -1313,6 +1313,18 @@ en:
       not_connected: The lane doesn't lead there.
       only_turn: "It is the lane's only turn: give it another first."
       last_lane: "It is the only lane into that road: add a turn restriction instead."
+  depth:
+    title: Layers and building parts
+    tip: Find building parts outside their building, and layer on land use, embankments and floors
+    part_outside: "{feature} is outside every building outline."
+    part_outside_reference: "A building part (building:part=*) goes inside its building's outline, which encloses all its parts, or in a type=building relation with it (Simple 3D Buildings)."
+    layer_landuse: "{feature} has a layer."
+    layer_landuse_reference: "layer=* orders features that cross, such as a bridge over a road; land use doesn't cross anything, so it takes no layer (Key:layer)."
+    layer_embankment: "{feature} has a layer."
+    layer_embankment_reference: "layer=* isn't height: an embankment is ground, drawn under what is on it without a layer (Key:layer)."
+    layer_floor: "{feature} has a layer."
+    layer_floor_reference: "Floors are level=*, not layer=*: layer only orders features that cross (Key:layer, Simple Indoor Tagging)."
+    fix_remove_layer: Remove the layer tag
   lane_graph:
     title: Lane graph
     tip: Find lanes that can't be driven at junctions, arrows that point to no road, connectivity relations a junction can't follow, ways whose lanes line up only off the middle of the road and carriageway areas that disagree with their way
@@ -1337,6 +1349,11 @@ en:
     fix_placement: "Add {tag}"
     connectivity_banned_reference: "A turn restriction bans the turn from its from way to its to way, or the to way is one-way towards the junction. Check the relation's members and the turn restrictions at its via."
 
+  levels:
+    title: Level
+    all: All
+    all_tip: Every level's rooms, walls and doors.
+    level_tip: "Only level {level}'s rooms, walls and doors (level=*, repeat_on=*)."
   layers:
     title: Layers
     description: Imagery, map views and what the map shows
@@ -1350,11 +1367,15 @@ en:
       transit_tip: "Streets with buildings, indoor features, pistes and aerialways hidden too."
       rail_water: Rail and water
       rail_water_tip: "Railways, water and the roads traffic uses, alone."
+      past_future: Past and future
+      past_future_tip: "Everything, with things gone shown too: demolished, removed, razed, destroyed, dismantled and was: features."
       custom: "Groups shown or hidden one by one: pick a view to go back to one."
     natural: Natural features
     natural_tip: "Natural features (natural=*): woods, water, scrub, trees and so on."
     landuse: Land use, car parks kept
     landuse_tip: "Land use areas (landuse=*). Unlike Land Use Features above, hiding these keeps car parks and the other surfaces Lane Studio draws."
+    gone: Gone features
+    gone_tip: "Things no longer there (demolished:*, removed:*, razed:*, destroyed:*, dismantled:*, was:*, or railway=razed). Hidden unless shown; abandoned and ruined things, still on the ground, are always drawn."
     lane_studio: Lane Studio
     originals: iD's lines and points under lanes
     originals_tip: "iD's own way lines, vertices, points and direction cones for roads, paths, markings and areas Lane Studio draws. Hidden, they can still be clicked. Shift+W shows and hides them."

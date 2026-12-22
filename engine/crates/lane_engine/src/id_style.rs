@@ -674,37 +674,176 @@ pub fn tag_pattern(tags: &Tags) -> Option<&'static str> {
 }
 
 /// What Lane Studio's Layers pane hides of iD's map beyond iD's own feature filters: land use (`landuse=*`, car
-/// parks kept) and natural features (`natural=*`) as iD's tag classes name them, and with "hide iD's own drawing" what
-/// the lane layer draws itself (its roads' lines and vertices, the areas it fills, the nodes it draws as what they are)
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// parks kept) and natural features (`natural=*`), as iD's primary tag class names them; things gone (demolished,
+/// removed, razed, destroyed, dismantled, `was:`) unless shown; indoor features off the level picked; and with "hide
+/// iD's own drawing" what the lane layer draws itself (its roads' lines and vertices, the areas it fills, the nodes it
+/// draws as what they are)
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MapHide {
     pub landuse: bool,
     pub natural: bool,
     pub originals: bool,
+    /// things gone hidden (the default: the Layers pane's Gone features, or the Past and future view, show them)
+    pub gone: bool,
+    /// the level picked in the level picker: indoor features on no other level are drawn
+    pub level: Option<f64>,
+}
+
+impl Default for MapHide {
+    fn default() -> Self {
+        Self {
+            landuse: false,
+            natural: false,
+            originals: false,
+            gone: true,
+            level: None,
+        }
+    }
 }
 
 impl MapHide {
-    /// Whether a feature with these tag classes is hidden by the land use or nature setting
-    pub fn hides_classes(&self, classes: &[String]) -> bool {
-        classes
-            .iter()
-            .any(|c| (self.landuse && c == "tag-landuse") || (self.natural && c == "tag-natural"))
+    /// Whether a feature read as `keys` is hidden (never one drawn since the last upload: iD shows those whatever)
+    pub fn hides(&self, keys: &HideKeys) -> bool {
+        (self.landuse && keys.landuse)
+            || (self.natural && keys.natural)
+            || (self.gone && keys.gone)
+            || self
+                .level
+                .is_some_and(|level| keys.levels.as_ref().is_some_and(|l| !on_level(l, level)))
     }
+}
 
-    /// The same from a feature's tags: its primary classification key ([`tag_classes`]) is land use or natural
-    pub fn hides_tags(&self, tags: &Tags) -> bool {
-        if !self.landuse && !self.natural {
-            return false;
+/// The Map features page's primary keys: a feature with one of these, not prefixed, is there (a `was:` tag on it is
+/// its history, not the feature)
+const LIVE_KEYS: &[&str] = &[
+    "aerialway",
+    "aeroway",
+    "amenity",
+    "barrier",
+    "boundary",
+    "building",
+    "craft",
+    "emergency",
+    "geological",
+    "healthcare",
+    "highway",
+    "historic",
+    "landuse",
+    "leisure",
+    "man_made",
+    "military",
+    "natural",
+    "office",
+    "place",
+    "power",
+    "public_transport",
+    "railway",
+    "route",
+    "shop",
+    "telecom",
+    "tourism",
+    "water",
+    "waterway",
+    "building:part",
+    "indoor",
+    "piste:type",
+    "entrance",
+    "door",
+];
+
+/// The lifecycle prefixes of things no longer there (Lifecycle prefix page); `abandoned:` and `ruins:` are still on
+/// the ground and drawn
+pub const GONE_PREFIXES: &[&str] = &["demolished", "removed", "razed", "destroyed", "dismantled", "was"];
+
+/// What [`MapHide`] reads of a feature's tags, worked out when it is read
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct HideKeys {
+    /// its primary tag class is land use, or natural
+    pub landuse: bool,
+    pub natural: bool,
+    /// it is gone: a gone prefix (`demolished:building=yes`) or value (`railway=razed`), and nothing there now
+    pub gone: bool,
+    /// an indoor feature's levels (`level`, `repeat_on`), as ranges: none for features on every level
+    pub levels: Option<Vec<(f64, f64)>>,
+}
+
+impl HideKeys {
+    /// Reads a feature's tags; a new feature (negative id) is never hidden, as iD's filters never hide one
+    pub fn of(tags: &Tags, id: crate::Id) -> Self {
+        if id < 0 {
+            return Self::default();
         }
         let primary = PRIMARIES
             .iter()
             .find(|k| tag(tags, k).is_some_and(|v| !v.is_empty() && v != "no"));
-        match primary {
-            Some(&"landuse") => self.landuse,
-            Some(&"natural") => self.natural,
-            _ => false,
+        Self {
+            landuse: primary == Some(&"landuse"),
+            natural: primary == Some(&"natural"),
+            gone: is_gone(tags),
+            levels: indoor_levels(tags),
         }
     }
+}
+
+/// Whether a feature is gone: tagged only with gone prefixes or values, nothing there now
+pub fn is_gone(tags: &Tags) -> bool {
+    let mut gone = false;
+    for (k, v) in tags {
+        if let Some((prefix, rest)) = k.split_once(':') {
+            if GONE_PREFIXES.contains(&prefix) && LIVE_KEYS.contains(&rest) {
+                gone = true;
+            }
+            continue;
+        }
+        if LIVE_KEYS.contains(&k.as_str()) && v != "no" {
+            if GONE_PREFIXES.contains(&v.as_str()) {
+                gone = true;
+            } else {
+                return false;
+            }
+        }
+    }
+    gone
+}
+
+/// A `level` or `repeat_on` value as ranges (`0;1`, `-2-32`, `-2;-1;0;0.5;1-11;13`); none when a part can't be read
+pub fn parse_levels(value: &str) -> Option<Vec<(f64, f64)>> {
+    let mut out = vec![];
+    for part in value.split(';').map(str::trim).filter(|p| !p.is_empty()) {
+        if let Ok(n) = part.parse::<f64>() {
+            out.push((n, n));
+            continue;
+        }
+        // a range: the hyphen after the first number (whose own sign may be a hyphen too)
+        let cut = part.char_indices().skip(1).find(|&(_, c)| c == '-').map(|(i, _)| i)?;
+        let a = part[..cut].trim().parse::<f64>().ok()?;
+        let b = part[cut + 1..].trim().parse::<f64>().ok()?;
+        out.push((a.min(b), a.max(b)));
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// An indoor feature's levels (rooms, areas, corridors, walls, levels, doors and entrances with `level` or
+/// `repeat_on`); none for any other feature, or levels that can't be read, which are drawn on every level
+pub fn indoor_levels(tags: &Tags) -> Option<Vec<(f64, f64)>> {
+    let indoor = ["indoor", "door", "entrance"]
+        .iter()
+        .any(|k| tag(tags, k).is_some_and(|v| v != "no"));
+    if !indoor {
+        return None;
+    }
+    let mut levels = vec![];
+    for key in ["level", "repeat_on"] {
+        if let Some(v) = tag(tags, key) {
+            levels.extend(parse_levels(v)?);
+        }
+    }
+    (!levels.is_empty()).then_some(levels)
+}
+
+/// Whether levels include one
+pub fn on_level(levels: &[(f64, f64)], level: f64) -> bool {
+    levels.iter().any(|&(a, b)| level >= a - 1e-6 && level <= b + 1e-6)
 }
 
 /// The `tag-…` classes iD gives a feature's paths (`svgTagClasses().getClassesString`), in its order
@@ -1288,22 +1427,78 @@ mod tests {
     fn hides_land_use_and_nature_alone() {
         let hide = MapHide {
             landuse: true,
-            natural: false,
-            originals: false,
+            gone: false,
+            ..MapHide::default()
         };
-        assert!(hide.hides_tags(&tags(&[("landuse", "residential")])));
-        assert!(!hide.hides_tags(&tags(&[("natural", "wood")])));
-        // (car parks are amenity=parking: kept)
-        assert!(!hide.hides_tags(&tags(&[("amenity", "parking")])));
-        assert!(hide.hides_classes(&tag_classes(&tags(&[("landuse", "grass")]))));
-        assert!(!MapHide::default().hides_classes(&tag_classes(&tags(&[("landuse", "grass")]))));
+        assert!(hide.hides(&HideKeys::of(&tags(&[("landuse", "residential")]), 1)));
+        assert!(!hide.hides(&HideKeys::of(&tags(&[("natural", "wood")]), 1)));
+        // (car parks are amenity=parking: kept; a new feature is never hidden)
+        assert!(!hide.hides(&HideKeys::of(&tags(&[("amenity", "parking")]), 1)));
+        assert!(!hide.hides(&HideKeys::of(&tags(&[("landuse", "grass")]), -1)));
+        assert!(
+            !MapHide {
+                gone: false,
+                ..MapHide::default()
+            }
+            .hides(&HideKeys::of(&tags(&[("landuse", "grass")]), 1))
+        );
         let nature = MapHide {
-            landuse: false,
             natural: true,
-            originals: false,
+            gone: false,
+            ..MapHide::default()
         };
-        assert!(nature.hides_classes(&tag_classes(&tags(&[("natural", "scrub")]))));
-        assert!(!nature.hides_tags(&tags(&[("landuse", "forest")])));
+        assert!(nature.hides(&HideKeys::of(&tags(&[("natural", "scrub")]), 1)));
+        assert!(!nature.hides(&HideKeys::of(&tags(&[("landuse", "forest")]), 1)));
+    }
+
+    #[test]
+    fn things_gone_as_the_lifecycle_page_tags_them() {
+        assert!(is_gone(&tags(&[("demolished:building", "yes")])));
+        assert!(is_gone(&tags(&[("was:shop", "bakery"), ("name", "Smith's")])));
+        assert!(is_gone(&tags(&[("railway", "razed")])));
+        assert!(is_gone(&tags(&[("removed:highway", "footway")])));
+        // (still there: a former use on a building that stands, abandoned or ruined things)
+        assert!(!is_gone(&tags(&[("building", "yes"), ("was:amenity", "pub")])));
+        assert!(!is_gone(&tags(&[("shop", "cafe"), ("was:shop", "bakery")])));
+        assert!(!is_gone(&tags(&[("abandoned:railway", "rail")])));
+        assert!(!is_gone(&tags(&[("railway", "abandoned")])));
+        assert!(!is_gone(&tags(&[("ruins:building", "yes")])));
+        assert!(MapHide::default().hides(&HideKeys::of(&tags(&[("was:building", "yes")]), 1)));
+    }
+
+    #[test]
+    fn levels_as_the_level_page_writes_them() {
+        assert_eq!(parse_levels("0;1"), Some(vec![(0.0, 0.0), (1.0, 1.0)]));
+        assert_eq!(parse_levels("-1;0"), Some(vec![(-1.0, -1.0), (0.0, 0.0)]));
+        assert_eq!(parse_levels("-2-32"), Some(vec![(-2.0, 32.0)]));
+        assert_eq!(
+            parse_levels("-2;-1;0;0.5;1-11;13"),
+            Some(vec![
+                (-2.0, -2.0),
+                (-1.0, -1.0),
+                (0.0, 0.0),
+                (0.5, 0.5),
+                (1.0, 11.0),
+                (13.0, 13.0)
+            ])
+        );
+        assert_eq!(parse_levels("-2--1"), Some(vec![(-2.0, -1.0)]));
+        assert_eq!(parse_levels("ground"), None);
+        let room = tags(&[("indoor", "room"), ("level", "1-3")]);
+        let levels = indoor_levels(&room).unwrap();
+        assert!(on_level(&levels, 2.0) && !on_level(&levels, 0.0));
+        // (repeat_on adds levels; a shop with a level isn't an indoor feature here, nor a room whose level can't be read)
+        let repeated = tags(&[("indoor", "corridor"), ("level", "0"), ("repeat_on", "2;4")]);
+        assert!(on_level(&indoor_levels(&repeated).unwrap(), 4.0));
+        assert_eq!(indoor_levels(&tags(&[("shop", "books"), ("level", "1")])), None);
+        assert_eq!(indoor_levels(&tags(&[("indoor", "room"), ("level", "G")])), None);
+        let picked = MapHide {
+            level: Some(0.0),
+            ..MapHide::default()
+        };
+        assert!(picked.hides(&HideKeys::of(&room, 1)));
+        assert!(!picked.hides(&HideKeys::of(&tags(&[("indoor", "room"), ("level", "0")]), 1)));
+        assert!(!picked.hides(&HideKeys::of(&tags(&[("building", "yes")]), 1)));
     }
 
     #[test]

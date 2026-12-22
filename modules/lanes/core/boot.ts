@@ -31,6 +31,7 @@ import { svgLanes } from '../svg/lanes';
 import { vertexImportance } from '../svg/vertices';
 import { validationLaneTags } from '../validations/lane_tags';
 import { validationLaneGraph } from '../validations/lane_graph';
+import { validationLaneDepth } from '../validations/depth';
 import { uiSectionLanes } from '../ui/section_lanes';
 import { laneStudioCrossingSignals, laneStudioPresetFields } from './preset_fields';
 import { laneStudioFieldFilter } from '../ui/field_filter';
@@ -54,6 +55,8 @@ import { laneStudioWhatsNew } from '../ui/whats_new';
 import { initLabelLanguage } from './label_language';
 import { laneSettings, laneSettingsKeys } from './lane_settings';
 import { laneStudioZoomedOutMap } from './zoomed_out_map';
+import { laneMapFilter } from './map_filter';
+import { uiLevelPicker } from '../ui/level_picker';
 import { laneEngine, laneEngineOnChecks } from '../engine/bridge';
 import { laneEngineCanvas } from '../engine/canvas';
 import { laneStudioRepository, laneStudioVersion } from '../version';
@@ -94,6 +97,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     coreValidatorAddRule(validationLaneTags);
     // and the engine's lane graph checks (step 3d of the rework), which arrive from its worker after an edit
     coreValidatorAddRule(validationLaneGraph);
+    coreValidatorAddRule(validationLaneDepth);
 
     const context = coreContext.call({})
         .assetPath(options.assetPath ?? 'dist/')
@@ -178,7 +182,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
         localizer.mergeStrings('general', 'en', {
             issues: {
                 lane_tags: { title: t('_lanes.validation.title'), tip: t('_lanes.validation.tip') },
-                lane_graph: { title: t('_lanes.lane_graph.title'), tip: t('_lanes.lane_graph.tip') }
+                lane_graph: { title: t('_lanes.lane_graph.title'), tip: t('_lanes.lane_graph.tip') },
+                lane_depth: { title: t('_lanes.depth.title'), tip: t('_lanes.depth.tip') }
             }
         });
     }).catch(() => { /* without strings the rule still runs, unnamed */ });
@@ -214,6 +219,11 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // zoomed out too far to edit, the OpenStreetMap map fades in over the imagery
     laneStudioZoomedOutMap(context);
+
+    // what the Layers pane hides beyond iD's groups (land use alone, nature alone, things gone) and the level picker's
+    // levels, on iD's map and in its pick as on the engine's
+    laneMapFilter(context);
+    uiLevelPicker(context);
 
     // the new engine (the rework): a copy of the map's nodes and ways in a worker, updated with every edit, a GPU
     // canvas that can draw it (`#engine=lines` or `lanes`), and Lanes › Place's handle over its lanes

@@ -31,6 +31,9 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Brand logos | `core/brand_logos.ts` (Wikidata), `svg/brand_logos.ts` |
 | The OpenStreetMap map when zoomed out | `core/zoomed_out_map.ts` (an overlay of iD's background, its opacity following the zoom) |
 | Layers pane (`B`, `U`): iD's Background and Map Data sections, views, Lane Studio's feature groups and layers, the footer's hidden chips | `ui/pane_layers.ts`, `core/map_views.ts`; on the GPU, `setMapHide` (`engine/crates/lane_engine/src/id_style.rs` `MapHide`) |
+| What the Layers pane and level picker hide beyond iD's groups (land use, nature, gone features, other levels), on iD's map, its pick and the engine's | `core/map_filter.ts` (the engine's twin: `id_style.rs` `HideKeys`) |
+| Level picker | `ui/level_picker.ts` |
+| Building part and layer checks | `validations/depth.ts` |
 | What's new | `core/whats_new.ts`, `ui/whats_new.ts` (the build copies `docs/CHANGELOG.md` to `dist/lanes-changelog.md`) |
 | Lanes in the address (`lane=1,2`) | `core/lane_hash.ts` |
 | The language of the map's labels (your language, English or local names), which iD's labels follow too | `core/label_language.ts` |
@@ -87,7 +90,8 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `uiInitHidePane()`, leaving out one of iD's panes (Preferences, Background, Map Data), which is then not built | `modules/ui/init.js` | all shown |
 | `uiSectionMapFeaturesShowCounts()`, each feature group's count in view; `uiSectionMapFeaturesSetExtra()`, an app's own groups below iD's | `modules/ui/sections/map_features.js` | no counts, none |
 | `uiFeatureInfoUseChips()`, a footer chip per hidden group (with an app's own) in place of one "N hidden features" link | `modules/ui/feature_info.js` | one link to Map Data |
-| `features.setDisabled(keys)`, which groups are hidden in one go (the map views) | `modules/renderer/features.js` | none |
+| `features.setDisabled(keys)`, which groups are hidden in one go (the map views); `rendererFeaturesSetExtraHidden()`, features hidden beyond iD's groups | `modules/renderer/features.js` | none |
+| `svgTagPrimaries`, the keys of iD's primary tag class, exported | `modules/svg/tag_classes.ts` | inside `svgTagClasses` |
 | `uiInitSetSidebarHeader()`, a header above the sidebar | `modules/ui/init.js` | none |
 | `uiInitAddFooterItem()`, extra items in the map footer's list (the map time) | `modules/ui/init.js` | none |
 | `uiTopToolbarAddTool()`, extra top bar tools | `modules/ui/top_toolbar.js` | none |

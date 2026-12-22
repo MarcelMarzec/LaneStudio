@@ -619,3 +619,16 @@
 .ideditor.lane-studio.lanes-engine-map .lanes-layer > g.lanes-group:not(.lanes-selection):not(.lanes-routes):not(.lanes-lane-links):not(.lanes-surface-targets):not(.lanes-area-targets):not(.lanes-targets):not(.lanes-node-targets):not(.lanes-short-targets):not(.lanes-divider-targets) {
     display: none;
 }
+
+/* iD's map, by lifecycle (Lifecycle prefix page): disused things faded, abandoned ones faint, as they are still on
+   the ground (things gone are hidden: Layers pane, Gone features); the engine's map reads these too */
+.ideditor.lane-studio .layer-osm path.line.stroke.tag-status-disused,
+.ideditor.lane-studio .layer-osm path.line.casing.tag-status-disused,
+.ideditor.lane-studio .layer-osm path.area.stroke.tag-status-disused {
+    stroke-opacity: 0.7;
+}
+.ideditor.lane-studio .layer-osm path.line.stroke.tag-status-abandoned,
+.ideditor.lane-studio .layer-osm path.line.casing.tag-status-abandoned,
+.ideditor.lane-studio .layer-osm path.area.stroke.tag-status-abandoned {
+    stroke-opacity: 0.45;
+}

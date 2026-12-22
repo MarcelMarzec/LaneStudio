@@ -13,8 +13,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::id_style::{
-    AreaKeys, Cap, FillMode, MapHide, MapStyle, Oneway, Rgba, has_interesting_tags, line_feature_rules, oneway_markers,
-    sidedness, tag_classes,
+    AreaKeys, Cap, FillMode, HideKeys, MapHide, MapStyle, Oneway, Rgba, has_interesting_tags, line_feature_rules,
+    oneway_markers, sidedness, tag_classes,
 };
 use crate::network::is_lane_road;
 use crate::reference::Point;
@@ -80,6 +80,8 @@ pub struct MapLine {
     pub points: Vec<(f64, f64)>,
     /// iD's tag classes for its paths, with its boundary relations' tags (`svgRelationMemberTags`)
     pub classes: Vec<String>,
+    /// what the Layers pane's hiding reads of its tags
+    pub hide: HideKeys,
     /// iD's layer (`osmWay.layer`, truncated), -10 to 10
     pub layer: i32,
     /// iD's sort score: lower is drawn first
@@ -143,6 +145,11 @@ pub fn way_layer(tags: &Tags) -> f64 {
 impl LineTiles {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// What the Layers pane hides
+    pub fn hiding(&self) -> MapHide {
+        self.hide
     }
 
     /// Sets what the Layers pane hides. Returns the tiles to draw again.
@@ -258,7 +265,7 @@ impl LineTiles {
             .flatten()
             .filter_map(|id| self.lines.get(id))
             .map(|(_, l)| l)
-            .filter(|l| !self.hide.hides_classes(&l.classes) && !(self.hide.originals && l.lanes_drawn))
+            .filter(|l| !self.hide.hides(&l.hide) && !(self.hide.originals && l.lanes_drawn))
             .collect();
         here.sort_by(|a, b| a.layer.cmp(&b.layer).then(a.stack.cmp(&b.stack)).then(a.id.cmp(&b.id)));
         for (k, group) in groups.iter_mut().enumerate() {
@@ -334,6 +341,7 @@ fn map_line(store: &Store, keys: &AreaKeys, id: Id, way: &Way, parents: &[&Tags]
         id,
         points,
         classes: tag_classes(&tags),
+        hide: HideKeys::of(&way.tags, id),
         layer: way_layer(&way.tags).trunc() as i32,
         stack,
         features: if id < 0 {

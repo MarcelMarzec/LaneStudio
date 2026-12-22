@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r5
+##### 2026-Dec-22
+
+#### Map
+* A **level picker** at the map's top left while indoor features with levels are in view: pick a level to see only its rooms, walls and doors (`level` lists and ranges, `repeat_on`, named by `level:ref`), or All
+* Things gone (`demolished:*`, `removed:*`, `razed:*`, `destroyed:*`, `dismantled:*`, `was:*` with nothing there now, `railway=razed`) are hidden; tick **Gone features** in the Layers pane, or pick the new **Past and future** view, to see them
+* Disused things are drawn faded and abandoned ones faint on iD's map, as they are still on the ground
+* Land use and natural features hidden in the Layers pane can no longer be clicked where they were drawn
+* Map Features' names no longer squeeze to nothing beside their counts
+
+#### Editing
+* New **Layers and building parts** checks: a building part outside every building outline (and in no `type=building` relation), and `layer` on land use, embankments and indoor features (floors are `level`), with a fix that removes the layer
+
 # 26.12.22r4
 ##### 2026-Dec-22
 

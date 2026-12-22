@@ -1168,13 +1168,16 @@ impl Engine {
     }
 
     /// What the Layers pane hides of iD's map beyond iD's filters (`id_style::MapHide`): land use (car parks kept),
-    /// natural features, and the lane layer's own (its roads' lines and vertices, the areas it fills, the nodes it draws)
+    /// natural features, the lane layer's own (its roads' lines and vertices, the areas it fills, the nodes it draws),
+    /// things gone, and indoor features off the level picked (`level`, NaN for every level)
     #[wasm_bindgen(js_name = setMapHide)]
-    pub fn set_map_hide(&mut self, landuse: bool, natural: bool, originals: bool) {
+    pub fn set_map_hide(&mut self, landuse: bool, natural: bool, originals: bool, gone: bool, level: f64) {
         let hide = lane_engine::id_style::MapHide {
             landuse,
             natural,
             originals,
+            gone,
+            level: (!level.is_nan()).then_some(level),
         };
         self.changed_lane_tiles.extend(self.area_tiles.set_hide(hide));
         self.changed_lane_tiles.extend(self.line_tiles.set_hide(hide));

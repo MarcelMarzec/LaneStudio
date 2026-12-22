@@ -32,6 +32,27 @@ describe('iD.rendererFeatures', function() {
         });
     });
 
+    describe('rendererFeaturesSetExtraHidden', function() {
+        afterEach(function() { iD.rendererFeaturesSetExtraHidden(null); });
+
+        it('hides what the app\'s filter hides, while it is active, and never a new feature', function() {
+            var gone = new iD.osmNode({ id: 'n1', version: '1', loc: [0, 0], tags: { 'demolished:building': 'yes' } });
+            var fresh = new iD.osmNode({ id: 'n-1', loc: [0, 0], tags: { 'demolished:building': 'yes' } });
+            var graph = new iD.coreGraph([gone, fresh]);
+            var active = true;
+            iD.rendererFeaturesSetExtraHidden({
+                active: function() { return active; },
+                hidden: function(entity) { return !!entity.tags['demolished:building']; }
+            });
+            features.enableAll();
+            expect(features.isHidden(gone, graph, 'point')).toBe(true);
+            expect(features.isHidden(fresh, graph, 'point')).toBe(false);
+            expect(features.filter([gone, fresh], graph)).toEqual([fresh]);
+            active = false;
+            expect(features.isHidden(gone, graph, 'point')).toBe(false);
+        });
+    });
+
     describe('#setDisabled', function() {
         it('hides the groups named and shows the rest, with one change', function() {
             features.disable('water');

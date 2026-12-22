@@ -228,6 +228,9 @@ pub fn mesh(
     let mut here = areas.in_tile(key);
     here.sort_by_key(|a| a.of);
     for area in here {
+        if areas.hiding().hides(&area.hide) {
+            continue;
+        }
         let tags = match area.of {
             AreaOf::Way(id) => store.way(id).map(|w| &w.tags),
             AreaOf::Relation(id) => store.relation(id).map(|r| &r.tags),
@@ -279,6 +282,9 @@ pub fn mesh(
     let mut here: Vec<_> = lines.in_tile(key).collect();
     here.sort_by_key(|l| l.id);
     for line in here {
+        if lines.hiding().hides(&line.hide) {
+            continue;
+        }
         let Some(way) = store.way(line.id) else { continue };
         let tags = &way.tags;
         let mut name = display_name(tags, names);
@@ -335,6 +341,9 @@ pub fn mesh(
     let mut here: Vec<_> = points.in_tile(key).collect();
     here.sort_by_key(|p| p.id);
     for p in here {
+        if points.hides(p) {
+            continue;
+        }
         let name = display_name(&p.tags, names);
         if name.is_empty() {
             continue;

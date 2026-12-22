@@ -59,6 +59,8 @@ function laneFeatureOptions(context: iD.Context): LayerOption[] {
             checked: () => !settings.hideNatural(), set: on => settings.setHideNatural(!on) },
         { id: 'landuse', label: '_lanes.layers.landuse', tip: '_lanes.layers.landuse_tip',
             checked: () => !settings.hideLanduse(), set: on => settings.setHideLanduse(!on) },
+        { id: 'gone', label: '_lanes.layers.gone', tip: '_lanes.layers.gone_tip',
+            checked: () => settings.showGone(), set: on => settings.setShowGone(on) },
     ];
 }
 
@@ -176,7 +178,8 @@ export function uiPaneLaneLayers(context: iD.Context) {
         },
         openPane: () => openAtFeatures(context),
         extra: () => [
-            ...laneFeatureOptions(context).filter(option => !option.checked()).map(option => ({
+            // (things gone are hidden unless asked for: no chip for them)
+            ...laneFeatureOptions(context).filter(option => !option.checked() && option.id !== 'gone').map(option => ({
                 id: `lanes-${option.id}`, label: t(option.label), count: 0, show: () => option.set(true),
             })),
             ...(settings.hideOriginals() ? [{

@@ -18,6 +18,7 @@ import { laneStudioVersion } from '../version';
 import { lanePlace } from '../core/drive_side';
 import { labelLanguageCodes } from '../core/label_language';
 import { laneSettings } from '../core/lane_settings';
+import { onPickedLevel, pickedLevel } from '../core/map_filter';
 import { t } from '../../core/localizer';
 
 import { batchBuffers, encodeBatch } from './encode';
@@ -495,14 +496,16 @@ export function laneEngine(context: coreContext) {
         } satisfies EngineRequest);
     };
     laneSettings(context).on('change.lane-engine-names', sendNames);
-    // what the Layers pane hides of iD's map beyond iD's filters
+    // what the Layers pane and the level picker hide of iD's map beyond iD's filters
     const sendHide = () => {
         const settings = laneSettings(context);
         worker.postMessage({
-            kind: 'hide', landuse: settings.hideLanduse(), natural: settings.hideNatural(), originals: settings.hideOriginals()
+            kind: 'hide', landuse: settings.hideLanduse(), natural: settings.hideNatural(), originals: settings.hideOriginals(),
+            gone: !settings.showGone(), level: pickedLevel()
         } satisfies EngineRequest);
     };
     laneSettings(context).on('change.lane-engine-hide', sendHide);
+    onPickedLevel(sendHide, 'lane-engine-hide');
     sendHide();
     presetManager.ensureLoaded()
         .then(() => {

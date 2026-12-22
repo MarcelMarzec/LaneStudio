@@ -22,7 +22,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::id_style::{
-    AreaKeys, FillMode, MapHide, MapStyle, PathStyle, Rgba, feature_rules, has_interesting_tags, tag_classes,
+    AreaKeys, FillMode, HideKeys, MapHide, MapStyle, PathStyle, Rgba, feature_rules, has_interesting_tags, tag_classes,
     tag_pattern,
 };
 use crate::markings;
@@ -75,6 +75,8 @@ pub struct MapArea {
     pub outlines: Vec<Vec<(f64, f64)>>,
     /// iD's tag classes for its paths
     pub classes: Vec<String>,
+    /// what the Layers pane's hiding reads of its tags
+    pub hide: HideKeys,
     /// a barrier's outline is styled as a line, as iD does
     pub barrier: bool,
     /// whether the lane layer fills the area itself ([`lanes_fill`]): then, as Lane Studio hides
@@ -130,6 +132,11 @@ impl AreaTiles {
         let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
         tiles.sort_unstable();
         tiles
+    }
+
+    /// What the Layers pane hides
+    pub fn hiding(&self) -> MapHide {
+        self.hide
     }
 
     /// Sets what the Layers pane hides. Returns the tiles to draw again.
@@ -284,7 +291,7 @@ impl AreaTiles {
         let Some(style) = &self.style else { return mesh };
         let (ox, oy) = tile_origin(key);
         for area in self.in_tile(key) {
-            if self.hide.hides_classes(&area.classes) || (self.hide.originals && area.street) {
+            if self.hide.hides(&area.hide) || (self.hide.originals && area.street) {
                 continue;
             }
             let pattern = area
@@ -329,6 +336,7 @@ fn way_area(store: &Store, keys: &AreaKeys, id: Id, nodes: &[Id], tags: &Tags) -
         outlines: vec![ring.clone()],
         polygons: vec![(ring, vec![])],
         classes: tag_classes(tags),
+        hide: HideKeys::of(tags, id),
         barrier: tag(tags, "barrier").is_some_and(|b| b != "no"),
         street: lanes_fill(tags),
         features: if id < 0 { 0 } else { feature_rules(tags) },
@@ -418,6 +426,7 @@ fn relation_area(store: &Store, id: Id, relation: &Relation) -> Option<MapArea> 
         polygons,
         outlines,
         classes: tag_classes(&relation.tags),
+        hide: HideKeys::of(&relation.tags, id),
         barrier: false,
         street: lanes_fill(&relation.tags),
         area_m2,

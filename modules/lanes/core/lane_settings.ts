@@ -28,6 +28,9 @@ export interface LaneSettings {
     /** hide natural features (`natural=*`) alone, iD's and Lane Studio's */
     hideNatural(): boolean;
     setHideNatural(value: boolean): void;
+    /** show things gone (demolished, removed, razed, destroyed, dismantled, `was:`): off unless turned on */
+    showGone(): boolean;
+    setShowGone(value: boolean): void;
     /** show brands' logos from Wikidata in place of iD's markers (on unless turned off) */
     showLogos(): boolean;
     setShowLogos(value: boolean): void;
@@ -59,6 +62,7 @@ export function laneSettings(context: iD.Context): LaneSettings {
     let _hide = prefs('lanes-hide-originals') === 'true';
     let _hideLanduse = prefs('lanes-hide-landuse') === 'true';
     let _hideNatural = prefs('lanes-hide-natural') === 'true';
+    let _showGone = prefs('lanes-show-gone') === 'true';
     let _showLogos = prefs('lanes-brand-logos') !== 'false';
     let _showZoomedOutMap = prefs('lanes-zoomed-out-map') !== 'false';
     const storedWidth = parseFloat(prefs('lanes-width-scale') ?? '');
@@ -126,6 +130,13 @@ export function laneSettings(context: iD.Context): LaneSettings {
             _hideNatural = value;
             prefs('lanes-hide-natural', value ? 'true' : null);
             apply();
+            dispatch.call('change', settings);
+        },
+        showGone: () => _showGone,
+        setShowGone(value) {
+            if (value === _showGone) return;
+            _showGone = value;
+            prefs('lanes-show-gone', value ? 'true' : null);
             dispatch.call('change', settings);
         },
         showLogos: () => _showLogos,
