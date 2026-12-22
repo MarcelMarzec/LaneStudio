@@ -82,6 +82,8 @@ pub struct RoadShape {
     /// words painted on it at its nodes (`road_marking=text`, a symbol's name, a painted speed limit): where, a point
     /// a metre further the way they are read, and the words in the paint's colour
     pub words: Vec<(Point, Point, crate::labels::Label)>,
+    /// for each section, whether it is a road being built, drawn striped ([`crate::works`])
+    pub building: Vec<bool>,
     /// for each section, how long its lanes' turn arrows are, and their colour
     pub arrows: Vec<(f64, [u8; 4])>,
     /// for each section, each lane's arrows (as `looks`): its `turn:lanes` value, else a vehicle's own
@@ -849,10 +851,19 @@ fn shape(
             };
             let profile = store.profile(section.way);
             let edge = paint::has_edge_line(&way.tags, profile);
-            (0..=section.refs().len())
-                .map(|k| paint::strokes(paint::line_at(section, &way.tags, k, edge), &way.tags, profile))
+            let lanes = section.refs().len();
+            let works = crate::works::being_built(&way.tags);
+            (0..=lanes)
+                .map(|k| match works && (k == 0 || k == lanes) {
+                    true => vec![crate::works::works_kerb()],
+                    false => paint::strokes(paint::line_at(section, &way.tags, k, edge), &way.tags, profile),
+                })
                 .collect()
         })
+        .collect();
+    let building = sections
+        .iter()
+        .map(|s| store.way(s.way).is_some_and(|w| crate::works::being_built(&w.tags)))
         .collect();
     let structures = sections
         .iter()
@@ -865,7 +876,7 @@ fn shape(
         })
         .collect();
     let mut signs = Vec::new();
-    let marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes, &mut signs);
+    let mut marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes, &mut signs);
     // (a head mapped as an area is drawn as that area)
     let mapped = |i: usize| rings.iter().any(|rings| crate::fit::inside_area(points[i], rings));
     let heads = heads::heads(store, &road.nodes, &points, &sections, &lanes, &mapped);
@@ -939,7 +950,7 @@ fn shape(
                 .collect()
         })
         .collect();
-    let looks = sections
+    let looks: Vec<Vec<paint::Look>> = sections
         .iter()
         .map(|section| {
             let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
@@ -955,6 +966,24 @@ fn shape(
                 .collect()
         })
         .collect();
+    // the words, symbols and limits painted in its lanes, and what its state adds: works' cones, a managed road's edges
+    // and board; under the crossings
+    let kinds: Vec<Vec<paint::Kind>> = looks.iter().map(|l| l.iter().map(|l| l.kind).collect()).collect();
+    let mut painted = crate::symbols::lane_symbols(store, &sections, &lanes, &kinds);
+    painted.extend(crate::symbols::speed_marks(store, &sections, &lanes));
+    for ((section, laid), kinds) in sections.iter().zip(&lanes).zip(&kinds) {
+        let Some(way) = store.way(section.way) else { continue };
+        crate::works::road_marks(&way.tags, kinds, laid, &mut painted);
+        if let Some(label) = crate::works::board(&way.tags, kinds) {
+            let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
+            // (past the board of what its tags say, where it has one)
+            let at = [at[0], at[1] + 6.0];
+            let face = crate::signs::Face::Plate;
+            signs.push((at, crate::signs::Sign { face, label }));
+        }
+    }
+    painted.append(&mut marks);
+    let marks = painted;
     let lane_labels = sections
         .iter()
         .map(|section| {
@@ -1004,6 +1033,7 @@ fn shape(
         structures,
         signs,
         words,
+        building,
         arrows,
         turns,
         looks,

@@ -71,11 +71,11 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
             const tiers: LaneTier[] = [];
             for (let tier = 0; tier < tierCount; tier++) {
                 engine.meshLaneTile(key, tier);
-                const over = engine.meshOver();
+                const over = engine.meshOver(), [under, underLines] = engine.meshUnder();
                 const fills = engine.meshFills();
                 const labels = engine.meshLabels();
                 const text = engine.meshLabelText();
-                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [], over });
+                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [], under, underLines, over });
                 grow(box, fills, 4);
             }
             // iD's areas and lines, the same at every zoom

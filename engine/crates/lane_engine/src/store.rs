@@ -150,8 +150,13 @@ impl Store {
                 .iter()
                 .filter(|m| m.kind == MemberKind::Node)
                 .map(|m| m.id);
-            self.dirty_nodes
-                .extend(nodes.filter(|n| self.nodes.contains_key(n)).collect::<Vec<_>>());
+            let nodes: Vec<Id> = nodes.filter(|n| self.nodes.contains_key(n)).collect();
+            // (a stretch timed by average speed cameras is drawn along the way its nodes are on)
+            if crate::works::is_timed(relation) {
+                let ways = nodes.iter().filter_map(|n| self.node_ways.get(n)).flatten();
+                self.dirty.extend(ways.copied());
+            }
+            self.dirty_nodes.extend(nodes);
         }
     }
 

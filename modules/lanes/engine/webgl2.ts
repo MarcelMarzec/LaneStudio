@@ -6,7 +6,7 @@
  */
 import { areas, fills, lines, map_lines as mapLinesShader, map_points as mapPointsShader, paint, text } from '../../../engine/pkg/shaders.js';
 import {
-    areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
+    areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_PASSES, FILL_WORDS, fillRange, LANE_LINES_ZOOM, PAINT_WORDS, TileCache, type LineView,
     lineGroupRanges, lineShade, pickDrawn, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
     type PickData, type TileArea
 } from './gpu';
@@ -28,7 +28,7 @@ interface GlTile {
     /** the ways' lines (one instance per segment) */
     lines: GlBuffer | null;
     /** the lane layer: per tier, its triangles (vertices) and its painted lines (instances) */
-    tiers: { fills: GlBuffer | null; over: number; lines: GlBuffer | null; labels: Float32Array; text: string[] }[];
+    tiers: { fills: GlBuffer | null; under: number; over: number; underLines: GlBuffer | null; lines: GlBuffer | null; labels: Float32Array; text: string[] }[];
     /** iD's areas, a piece per instance */
     map: GlBuffer | null;
     /** iD's lines, a segment per instance, in groups (layers, casings then strokes) */
@@ -294,6 +294,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         freeBuffer(tile.lines);
         for (const tier of tile.tiers) {
             freeBuffer(tier.fills);
+            freeBuffer(tier.underLines);
             freeBuffer(tier.lines);
         }
         freeBuffer(tile.map);
@@ -317,6 +318,19 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.bindVertexArray(b.vao);
         if (instances) gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, b.count);
         else gl.drawArrays(gl.TRIANGLES, first, count);
+    };
+
+    /** each tile's lines under the roads; how many segments they were */
+    const drawUnderLines = (placed: { entry: GlTile; origin: [number, number] }[], tier: number, view: LineView) => {
+        let segments = 0;
+        for (const { entry, origin } of placed) {
+            const lower = entry.tiers[tier]?.underLines;
+            if (!lower) continue;
+            writeDraw(draw, 0, origin, view, { width: 0, color: OPAQUE });
+            drawBuffer(paintProgram, lower, true);
+            segments += lower.count;
+        }
+        return segments;
     };
 
     return {
@@ -345,7 +359,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                 labels: tile.mapLabels ?? null,
                 pointRecords: tile.mapPoints ?? null,
                 tiers: (tile.tiers ?? []).map(tier => ({
-                    fills: fillBuffer(tier.fills), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: paintBuffer(tier.lines), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
+                    fills: fillBuffer(tier.fills), over: tier.over ?? tier.fills.length / FILL_WORDS, under: tier.under ?? 0, underLines: paintBuffer(tier.lines.subarray(0, (tier.underLines ?? 0) * PAINT_WORDS)), lines: paintBuffer(tier.lines.subarray((tier.underLines ?? 0) * PAINT_WORDS)), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
                 pick: finest?.fills.length ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
@@ -425,19 +439,21 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                     }
                     drawAreas(areaFill === 'wireframe' ? AREAS_WIREFRAME : AREAS_OUTLINE);
                 }
-                // the lanes first, then what is filled over every tile's roads, then every edge over them (no surfaces
+                // what is under the roads, the lanes, then what is filled over every tile's roads, then every edge over them (no surfaces
                 // in iD's wireframe, as W hides them)
-                for (const over of areaFill === 'wireframe' || style.mapOnly ? [] : [false, true]) {
+                for (const pass of style.mapOnly ? [] : FILL_PASSES) {
                     for (const place of placed) {
                         const t = tier === null ? null : place.entry.tiers[tier];
                         const fill = t?.fills;
-                        if (!t || !fill) continue;
-                        const [first, count] = over ? [t.over, fill.count - t.over] : [0, Math.min(t.over, fill.count)];
+                        if (!t || !fill || areaFill === 'wireframe') continue;
+                        const [first, count] = fillRange(pass, t, fill.count);
                         if (count <= 0) continue;
                         writeDraw(draw, 0, place.origin, view, { width: 0, color: OPAQUE, shade: style.shade });
                         drawBuffer(fillProgram, fill, false, first, count);
                         triangles += count / 3;
                     }
+                    // (the lines under the roads, a track's sleepers and rails, before them)
+                    if (pass === 0 && tier !== null && zoom >= LANE_LINES_ZOOM) segments += drawUnderLines(placed, tier, view);
                 }
                 for (const place of style.mapOnly ? [] : placed) {
                     const { lines: wayLines, tiers } = place.entry;

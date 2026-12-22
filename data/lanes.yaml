@@ -1155,6 +1155,10 @@ en:
     hgv_limit: "HGV {limit}"
     advisory: "advised {limit}"
     no_hgv_overtaking: no HGV overtaking
+    controlled: Controlled
+    all_lanes_running: All lanes running
+    dynamic_hard_shoulder: Dynamic hard shoulder
+    variable_speed: Variable limit
   roadside:
     title: Roadside
     hint: "Forward is the side beside traffic going along the way's drawing direction, backward the side beside traffic going the other way."

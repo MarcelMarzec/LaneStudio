@@ -28,6 +28,7 @@ use crate::reference::{Point, add, dot, len, scale, sub};
 use crate::regions::tag;
 use crate::signs::{self, Sign};
 use crate::store::{Id, Store, Tags};
+use crate::symbols::{Pictogram, Spot, pictogram};
 use crate::tags::profile::{Dash, Paint, Profile};
 
 /// One shape of a crossing or of traffic calming, in the road's metres: filled, outlined, or both
@@ -52,6 +53,12 @@ const BARRIER_RED: [u8; 4] = [210, 30, 40, 245];
 const BARRIER_WHITE: [u8; 4] = [250, 250, 250, 245];
 /// a level crossing's barriers stand this far either side of its node, along the road
 const BARRIER_M: f64 = 4.0;
+/// tracks crossing the road this close together are one crossing: its barriers stand either side of them all
+const TRACKS_M: f64 = 12.0;
+/// a whistle board stands this far before its crossing
+const WHISTLE_M: f64 = 40.0;
+const GATE: [u8; 4] = [250, 250, 250, 245];
+const GATE_EDGE: [u8; 4] = [90, 94, 102, 255];
 
 /// The road across one of its nodes: where it is, which way the road runs and its right, the lane edges across it
 /// (left to right looking along the road), each lane's way of travel along the road, and the kerbs
@@ -271,7 +278,7 @@ pub fn limit_signs(
     }
 }
 
-fn fill(points: Vec<Point>, colour: [u8; 4]) -> Mark {
+pub(crate) fn fill(points: Vec<Point>, colour: [u8; 4]) -> Mark {
     Mark {
         points,
         fill: Some(colour),
@@ -280,7 +287,7 @@ fn fill(points: Vec<Point>, colour: [u8; 4]) -> Mark {
     }
 }
 
-fn line(points: Vec<Point>, width: f64, mark: f64, gap: f64, colour: [u8; 4], closed: bool) -> Mark {
+pub(crate) fn line(points: Vec<Point>, width: f64, mark: f64, gap: f64, colour: [u8; 4], closed: bool) -> Mark {
     Mark {
         points,
         fill: None,
@@ -316,7 +323,9 @@ fn crossing_tags(store: &Store, node: Id, own: &Tags) -> Option<Tags> {
             .iter()
             .any(|k| tag(&w.tags, k) == Some("crossing"))
     });
-    if !is_crossing(own) && path.is_none() {
+    // (`crossing=uncontrolled` on a level crossing says how its trains are guarded against)
+    let level = tag(own, "railway") == Some("level_crossing") && tag(own, "highway") != Some("crossing");
+    if (level || !is_crossing(own)) && path.is_none() {
         return None;
     }
     let mut tags = own.clone();
@@ -333,27 +342,130 @@ fn crossing_tags(store: &Store, node: Id, own: &Tags) -> Option<Tags> {
     Some(tags)
 }
 
-/// A level crossing's barriers and lights (wiki: Key:crossing:barrier, Key:crossing:light): red and white booms
-/// across the road [`BARRIER_M`] either side of the track, over every lane for full barriers (`full`, `double_half`,
-/// `gate`, `yes`) and over the lanes driving towards the track for `half`; with `crossing:light=yes` (or signals, or
-/// barriers that lower themselves, as today's layer reads them), a pair of red lights at the kerb before it for the
-/// traffic each way
-fn level_crossing(c: &Cross, tags: &Tags, out: &mut Vec<Mark>, signs: &mut Vec<(Point, Sign)>) {
-    let barrier = tag(tags, "crossing:barrier").unwrap_or("no");
-    let full = matches!(barrier, "full" | "double_half" | "gate" | "yes");
-    if full || barrier == "half" {
-        for along in [true, false] {
-            // the traffic along the road meets the track from behind it
-            let at = if along { -BARRIER_M } else { BARRIER_M };
-            let (l, r) = if full {
-                (c.kerbs[0], c.kerbs[1])
-            } else {
-                match c.range(along) {
-                    Some(range) => range,
-                    None => (c.left(), c.right()),
-                }
-            };
-            // a boom in metre lengths of red and white
+/// A level crossing's equipment (wiki: Tag:railway=level_crossing), as today's `levelCrossingOf` reads it
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct LevelCrossing {
+    barrier: Barrier,
+    lights: bool,
+    /// worked by its users: gates they open, and miniature red and green lights
+    user: bool,
+    saltire: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Barrier {
+    None,
+    Half,
+    Full,
+    Gates,
+}
+
+fn level_crossing_of(tags: &Tags) -> LevelCrossing {
+    let informal = tag(tags, "crossing") == Some("informal");
+    let open = tag(tags, "crossing") == Some("uncontrolled");
+    let barrier = match tag(tags, "crossing:barrier") {
+        _ if informal || open => Barrier::None,
+        Some("half") => Barrier::Half,
+        Some("full" | "double_half" | "yes") => Barrier::Full,
+        Some("gate" | "gates") => Barrier::Gates,
+        _ => Barrier::None,
+    };
+    let user = tag(tags, "crossing:activation") == Some("user");
+    // lights where tagged, at signals, and with barriers that lower themselves (not at a user worked crossing)
+    let light = tag(tags, "crossing:light");
+    let automatic = !user && matches!(barrier, Barrier::Half | Barrier::Full);
+    let signals = tag(tags, "crossing") == Some("traffic_signals");
+    let lights = !informal && light != Some("no") && (light == Some("yes") || signals || automatic);
+    let saltire = tag(tags, "crossing:saltire");
+    LevelCrossing {
+        barrier,
+        lights,
+        user,
+        saltire: !informal
+            && saltire != Some("no")
+            && (saltire == Some("yes") || (barrier == Barrier::None && !user && (lights || open))),
+    }
+}
+
+/// The colour of a level crossing's panels, by `crossing:surface` (wiki: Key:crossing:surface), dark rubber untagged
+fn deck_colour(surface: Option<&str>) -> [u8; 4] {
+    let [r, g, b] = match surface {
+        Some("wood") => [122, 90, 58],
+        Some("concrete" | "concrete:plates" | "concrete:lanes") => [163, 166, 168],
+        Some("asphalt" | "paved") => [60, 63, 68],
+        Some("sett" | "paving_stones" | "cobblestone" | "unhewn_cobblestone") => [130, 126, 120],
+        Some("unpaved" | "gravel" | "fine_gravel" | "compacted" | "ground" | "dirt" | "grass") => [156, 143, 120],
+        Some("metal") => [111, 119, 128],
+        _ => [70, 72, 76],
+    };
+    [r, g, b, 255]
+}
+
+/// The track through a level crossing's node (not one in a street), and how much further along it the road's middle is
+/// for each metre across: `None` where the two nearly run together
+fn track_at(store: &Store, node: Id, c: &Cross) -> Option<(Id, f64)> {
+    let track = store.ways_of(node).iter().copied().find(|w| {
+        store.way(*w).is_some_and(|w| {
+            let kind = tag(&w.tags, "railway");
+            matches!(
+                kind,
+                Some("rail" | "light_rail" | "subway" | "narrow_gauge" | "preserved" | "miniature")
+            )
+        })
+    })?;
+    let shear = way_shear(store, node, c, &store.way(track)?.nodes)?;
+    (shear.abs() < 2.5).then_some((track, shear))
+}
+
+/// A level crossing: its panels with the rails over them, its barriers or gates [`BARRIER_M`] either side of the track,
+/// the line traffic stops (or gives way) at, and the lights or saltire at the kerb beside it. `outer` says on which
+/// sides (before and after along the road) no other track crosses close by: the equipment stands beyond the last one.
+fn level_crossing(
+    store: &Store,
+    node: Id,
+    c: &Cross,
+    outer: [bool; 2],
+    paint: Option<&Paint>,
+    out: &mut Vec<Mark>,
+    signs: &mut Vec<(Point, Sign)>,
+) {
+    let Some(tags) = store.node(node).map(|n| &n.tags) else {
+        return;
+    };
+    let kerbs = c.kerbs;
+    if let Some((track, shear)) = track_at(store, node, c) {
+        let gauge = store
+            .way(track)
+            .and_then(|w| tag(&w.tags, "gauge")?.parse::<f64>().ok())
+            .filter(|g| (200.0..=3000.0).contains(g))
+            .map_or(1.435, |g| g / 1000.0);
+        let on = Cross { shear, ..c.clone() };
+        // (along the road, a metre across the track is this much)
+        let k = (1.0 + shear * shear).sqrt();
+        if tag(tags, "crossing") != Some("informal") {
+            let half = (gauge / 2.0 + 0.6) * k;
+            out.push(fill(
+                on.band(-half, half, kerbs[0], kerbs[1]),
+                deck_colour(tag(tags, "crossing:surface")),
+            ));
+        }
+        for side in [-1.0, 1.0] {
+            let at = side * gauge / 2.0 * k;
+            let ends = vec![on.p(at, kerbs[0]), on.p(at, kerbs[1])];
+            out.push(line(ends, 0.08, 0.0, 0.0, [205, 210, 218, 255], false));
+        }
+        if matches!(tag(tags, "crossing:whistle"), Some("yes" | "optional" | "wayside")) {
+            whistle_boards(store, node, track, c, gauge, signs);
+        }
+    }
+    let crossing = level_crossing_of(tags);
+    for (along, _) in [(true, outer[0]), (false, outer[1])].into_iter().filter(|(_, o)| *o) {
+        // the traffic along the road meets the track from behind it
+        let back = if along { -1.0 } else { 1.0 };
+        let at = back * BARRIER_M;
+        let coming = c.range(along);
+        // a boom in metre lengths of red and white
+        let mut boom = |l: f64, r: f64| {
             let steps = ((r - l).abs().ceil() as usize).max(1);
             let each = (r - l) / steps as f64;
             for k in 0..steps {
@@ -361,16 +473,116 @@ fn level_crossing(c: &Cross, tags: &Tags, out: &mut Vec<Mark>, signs: &mut Vec<(
                 let colour = if k % 2 == 0 { BARRIER_RED } else { BARRIER_WHITE };
                 out.push(fill(c.band(at - 0.15, at + 0.15, from, from + each), colour));
             }
+        };
+        match crossing.barrier {
+            Barrier::None => {}
+            Barrier::Full => boom(kerbs[0], kerbs[1]),
+            Barrier::Half => {
+                let (l, r) = coming.unwrap_or((c.left(), c.right()));
+                boom(l, r);
+            }
+            Barrier::Gates if crossing.user => {
+                // one gate, hung at the near kerb, braced corner to corner, and the quarter circle it swings through
+                let near = along == c.keep_left;
+                let (hung, shut) = if near {
+                    (kerbs[0], kerbs[1])
+                } else {
+                    (kerbs[1], kerbs[0])
+                };
+                out.push(outlined(
+                    c.band(at - 0.15, at + 0.15, kerbs[0], kerbs[1]),
+                    GATE,
+                    GATE_EDGE,
+                ));
+                let brace = vec![c.p(at - back * 0.15, hung), c.p(at + back * 0.15, shut)];
+                out.push(line(brace, 0.08, 0.0, 0.0, GATE_EDGE, false));
+                let swing = (0..=12)
+                    .map(|k| {
+                        let a = f64::from(k) * 7.5_f64.to_radians();
+                        let across = shut - hung;
+                        c.p(at + back * a.sin() * across.abs(), hung + a.cos() * across)
+                    })
+                    .collect();
+                out.push(line(swing, 0.08, 0.4, 0.4, [235, 235, 235, 170], false));
+            }
+            Barrier::Gates => {
+                // a pair meeting in the middle, each with its red target
+                let middle = (kerbs[0] + kerbs[1]) / 2.0;
+                for (l, r) in [(kerbs[0], middle - 0.1), (middle + 0.1, kerbs[1])] {
+                    out.push(outlined(c.band(at - 0.13, at + 0.13, l, r), GATE, GATE_EDGE));
+                    let m = c.p(at, (l + r) / 2.0);
+                    let disc = (0..12)
+                        .map(|k| {
+                            let (s, c) = (f64::from(k) * 30.0).to_radians().sin_cos();
+                            [m[0] + 0.35 * c, m[1] + 0.35 * s]
+                        })
+                        .collect();
+                    out.push(fill(disc, BARRIER_RED));
+                }
+            }
+        }
+        // the line before it: a stop line at barriers and lights, give way at an open crossing with its saltire
+        if let Some((l, r)) = coming {
+            let at = at + back * 1.8;
+            if crossing.barrier != Barrier::None || crossing.lights {
+                let width = paint.map(|p| p.stop.width).filter(|w| *w > 0.0).unwrap_or(0.3);
+                out.push(line(vec![c.p(at, l), c.p(at, r)], width, 0.0, 0.0, WHITE, false));
+            } else if crossing.saltire
+                && let Some(p) = paint.filter(|p| p.give_way.width > 0.0)
+            {
+                let Dash { width, mark, gap } = p.give_way;
+                for i in 0..p.give_way_lines {
+                    let at = at + back * f64::from(i) * (width + p.give_way_spacing);
+                    out.push(line(vec![c.p(at, l), c.p(at, r)], width, mark, gap, WHITE, false));
+                }
+            }
+        }
+        let place = beside(c, along, at + back * 1.5);
+        if crossing.lights && crossing.user {
+            signs.push((place, signs::miniature_lights()));
+        } else if crossing.lights {
+            signs.push((place, signs::level_crossing_lights()));
+        } else if crossing.saltire {
+            signs.push((place, signs::saltire()));
         }
     }
-    // lights where tagged, at signals, and with barriers that lower themselves (not at a user worked crossing)
-    let light = tag(tags, "crossing:light");
-    let user = tag(tags, "crossing:activation") == Some("user");
-    let automatic = !user && matches!(barrier, "full" | "half" | "double_half" | "yes");
-    if light != Some("no") && (light == Some("yes") || tag(tags, "crossing") == Some("traffic_signals") || automatic) {
-        for along in [true, false] {
-            let ahead = if along { -BARRIER_M - 1.5 } else { BARRIER_M + 1.5 };
-            signs.push((beside(c, along, ahead), signs::level_crossing_lights()));
+}
+
+/// Whistle boards 40 m before a crossing where trains sound their horn (`crossing:whistle`), each way along the track
+/// on the side the region drives on, as signs beside its road
+fn whistle_boards(store: &Store, node: Id, track: Id, c: &Cross, gauge: f64, signs: &mut Vec<(Point, Sign)>) {
+    let (Some(at), Some(way)) = (store.node(node), store.way(track)) else {
+        return;
+    };
+    let Some(i) = way.nodes.iter().position(|n| *n == node) else {
+        return;
+    };
+    let north = crate::geo::EARTH_RADIUS_M.to_radians();
+    let east = north * at.lat.to_radians().cos();
+    let points: Vec<Point> = way
+        .nodes
+        .iter()
+        .filter_map(|n| store.node(*n))
+        .map(|n| [(n.lon - at.lon) * east, (n.lat - at.lat) * north])
+        .collect();
+    if points.len() != way.nodes.len() {
+        return;
+    }
+    let before: Vec<Point> = points[..=i].iter().rev().copied().collect();
+    for line in [&before[..], &points[i..]] {
+        let mut left = WHISTLE_M;
+        for w in line.windows(2) {
+            let d = sub(w[1], w[0]);
+            let l = len(d);
+            if l > 0.0 && left <= l {
+                // (a train comes from further out: its left is the right of the way away from the crossing)
+                let out = scale(d, 1.0 / l);
+                let side = if c.keep_left { 1.0 } else { -1.0 } * (gauge / 2.0 + 1.6);
+                let p = add(add(w[0], scale(d, left / l)), scale([out[1], -out[0]], side));
+                signs.push((add(c.at, p), signs::whistle_board()));
+                break;
+            }
+            left -= l;
         }
     }
 }
@@ -379,16 +591,25 @@ fn level_crossing(c: &Cross, tags: &Tags, out: &mut Vec<Mark>, signs: &mut Vec<(
 /// and the like): the way its path runs across, square where it runs within 5 degrees of square, and no more than 60
 /// degrees off square
 fn path_shear(store: &Store, node: Id, c: &Cross) -> f64 {
-    let Some(at) = store.node(node) else { return 0.0 };
     let path = store.ways_of(node).iter().filter_map(|w| store.way(*w)).find(|w| {
         ["footway", "cycleway", "path"]
             .iter()
             .any(|k| tag(&w.tags, k) == Some("crossing"))
     });
-    let Some(path) = path else { return 0.0 };
-    let Some(i) = path.nodes.iter().position(|n| *n == node) else {
+    let Some(shear) = path.and_then(|p| way_shear(store, node, c, &p.nodes)) else {
         return 0.0;
     };
+    if shear.abs() < 5f64.to_radians().tan() {
+        0.0
+    } else {
+        shear.clamp(-3f64.sqrt(), 3f64.sqrt())
+    }
+}
+
+/// How far along the road a way through one of its nodes moves for each metre across it (0 square across)
+fn way_shear(store: &Store, node: Id, c: &Cross, way: &[Id]) -> Option<f64> {
+    let at = store.node(node)?;
+    let i = way.iter().position(|n| *n == node)?;
     // the path's direction at the node, from the nodes either side (degrees are near enough metres for a direction
     // once longitude is scaled)
     let east = at.lat.to_radians().cos();
@@ -396,26 +617,15 @@ fn path_shear(store: &Store, node: Id, c: &Cross) -> f64 {
         id.and_then(|n| store.node(*n))
             .map(|n| [(n.lon - at.lon) * east, n.lat - at.lat])
     };
-    let (before, after) = (
-        i.checked_sub(1).and_then(|k| to(path.nodes.get(k))),
-        to(path.nodes.get(i + 1)),
-    );
+    let (before, after) = (i.checked_sub(1).and_then(|k| to(way.get(k))), to(way.get(i + 1)));
     let v = match (before, after) {
         (Some(b), Some(a)) => sub(a, b),
         (Some(b), None) => scale(b, -1.0),
         (None, Some(a)) => a,
-        (None, None) => return 0.0,
+        (None, None) => return None,
     };
     let (along, across) = (dot(v, c.dir), dot(v, c.normal));
-    if across.abs() < 1e-12 {
-        return 0.0;
-    }
-    let shear = along / across;
-    if shear.abs() < 5f64.to_radians().tan() {
-        0.0
-    } else {
-        shear.clamp(-3f64.sqrt(), 3f64.sqrt())
-    }
+    (across.abs() > 1e-12).then(|| along / across)
 }
 
 /// Whether a crossing has signals
@@ -1037,6 +1247,11 @@ fn advanced_stop_line(c: &Cross, tags: &Tags, room: [f64; 2], out: &mut Vec<Mark
         for at in [0.0, back] {
             out.push(line(vec![c.p(at, a), c.p(at, b)], 0.2, 0.0, 0.0, WHITE, false));
         }
+        let spot = Spot {
+            at: c.p(back / 2.0, (a + b) / 2.0),
+            ahead: scale(c.dir, if along { 1.0 } else { -1.0 }),
+        };
+        pictogram(Pictogram::Cycle, spot, 2.4, WHITE, out);
     }
 }
 
@@ -1075,8 +1290,9 @@ pub fn road_marks(
         // (a node two roads share is a junction's, whose own lines and surface are there)
         let alone = i > 0 && i + 1 < nodes.len();
         let blocked = alone && tag(&node.tags, "barrier").is_some();
+        let symbol = tag(&node.tags, "road_marking") == Some("symbol");
         let stops = alone && (line_node(i) || tag(&node.tags, "cycleway") == Some("asl"));
-        if !calmed && crossed.is_none() && face.is_none() && !toll && !level && !blocked && !stops {
+        if !calmed && crossed.is_none() && face.is_none() && !toll && !level && !blocked && !stops && !symbol {
             continue;
         }
         // (a node shared by two sections is drawn with the first)
@@ -1126,6 +1342,9 @@ pub fn road_marks(
         if calmed {
             calming(&c, &node.tags, &mut out);
         }
+        if symbol {
+            crate::symbols::node_symbol(&c, &node.tags, &mut out);
+        }
         if blocked {
             barrier(&c, &node.tags, &mut out);
         }
@@ -1138,7 +1357,15 @@ pub fn road_marks(
             signs.push((sign_place(&c, &node.tags), face));
         }
         if level {
-            level_crossing(&c, &node.tags, &mut out, signs);
+            // (another track across the road close by: the barriers stand beyond it)
+            let close = |j: usize| {
+                (s[j] - s[i]).abs() < TRACKS_M
+                    && store
+                        .node(nodes[j])
+                        .is_some_and(|n| tag(&n.tags, "railway") == Some("level_crossing"))
+            };
+            let outer = [!(0..i).any(close), !(i + 1..nodes.len()).any(close)];
+            level_crossing(store, id, &c, outer, paint, &mut out, signs);
         }
         if toll {
             // a gantry across the road, a little past each kerb
@@ -1215,22 +1442,31 @@ mod tests {
     }
 
     #[test]
-    fn a_level_crossings_barriers_and_lights_are_drawn() {
-        let c = two_way();
-        let draw = |t: &[(&str, &str)]| {
-            let (mut out, mut signs) = (Vec::new(), Vec::new());
-            level_crossing(&c, &tags(t), &mut out, &mut signs);
-            (out.len(), signs.len())
+    fn a_level_crossings_equipment_is_read_from_its_tags() {
+        let of = |t: &[(&str, &str)]| {
+            let c = level_crossing_of(&tags(t));
+            (c.barrier, c.lights, c.saltire)
         };
-        // full barriers: a 6 m boom of six lengths each side; half: over the 3 m lane driving towards the track
-        assert_eq!(draw(&[("crossing:barrier", "full")]), (12, 2));
-        assert_eq!(draw(&[("crossing:barrier", "half"), ("crossing:light", "no")]), (6, 0));
+        assert_eq!(of(&[("crossing:barrier", "full")]), (Barrier::Full, true, false));
         assert_eq!(
-            draw(&[("crossing:barrier", "gate"), ("crossing:activation", "user")]),
-            (12, 0)
+            of(&[("crossing:barrier", "half"), ("crossing:light", "no")]),
+            (Barrier::Half, false, false)
         );
-        assert_eq!(draw(&[("crossing:barrier", "no"), ("crossing:light", "yes")]), (0, 2));
-        assert_eq!(draw(&[]), (0, 0));
+        // worked by its users: no lights unless tagged
+        assert_eq!(
+            of(&[("crossing:barrier", "gate"), ("crossing:activation", "user")]),
+            (Barrier::Gates, false, false)
+        );
+        assert_eq!(
+            of(&[("crossing:barrier", "no"), ("crossing:light", "yes")]),
+            (Barrier::None, true, true)
+        );
+        assert_eq!(of(&[("crossing", "uncontrolled")]), (Barrier::None, false, true));
+        assert_eq!(
+            of(&[("crossing", "informal"), ("crossing:light", "yes")]),
+            (Barrier::None, false, false)
+        );
+        assert_eq!(of(&[]), (Barrier::None, false, false));
     }
 
     #[test]
@@ -1289,6 +1525,7 @@ mod tests {
             far,
             &mut out,
         );
-        assert_eq!(out.len(), 3);
+        // the box, its two lines, and the cycle symbol in it
+        assert_eq!(out.len(), 3 + 7);
     }
 }

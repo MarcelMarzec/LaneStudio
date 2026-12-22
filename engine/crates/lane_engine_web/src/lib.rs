@@ -1312,6 +1312,12 @@ impl Engine {
         std::mem::take(&mut self.mesh.fills)
     }
 
+    /// How much of the last mesh is drawn before every tile's roads: fill vertices, line segments (`TileMesh::under`)
+    #[wasm_bindgen(js_name = meshUnder)]
+    pub fn mesh_under(&self) -> Vec<u32> {
+        vec![self.mesh.under.0 as u32, self.mesh.under.1 as u32]
+    }
+
     /// The last mesh's first vertex drawn over every tile's roads, after all their fills (see `TileMesh::over`)
     #[wasm_bindgen(js_name = meshOver)]
     pub fn mesh_over(&self) -> u32 {

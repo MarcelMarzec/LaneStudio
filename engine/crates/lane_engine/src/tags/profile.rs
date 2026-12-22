@@ -139,6 +139,9 @@ pub struct Paint {
     pub kerb: Option<KerbPaint>,
     /// how a crossing with signals and no `crossing:markings` is marked (`lines`, or the UK's `dots`, its studs)
     pub signal_crossing: String,
+    /// words painted in bus lanes and in the box at a bus stop, where the region paints any
+    pub bus_lane_words: Option<String>,
+    pub bus_stop_words: Option<String>,
     /// how many 2 m zigzag marks stand on each approach to a crossing's controlled area, where the region has one
     pub crossing_zigzags: Option<u32>,
 }
@@ -498,6 +501,8 @@ impl Profile {
                     hatch_spacing: number("paint", "hatch_spacing").unwrap_or(3.0),
                     hatch_angle: number("paint", "hatch_angle").unwrap_or(45.0),
                     signal_crossing: text("paint", "signal_crossing").unwrap_or_else(|| "lines".to_owned()),
+                    bus_lane_words: text("paint", "bus_lane_words"),
+                    bus_stop_words: text("paint", "bus_stop_words"),
                     crossing_zigzags: number("paint", "crossing_zigzags").map(|n| n.clamp(0.0, 20.0) as u32),
                     kerb: match text("paint", "kerb") {
                         None => None,

@@ -104,6 +104,9 @@ no_stopping_colour = "#c8102e"
 # white zigzags along both kerbs and the centre line, up to eight 2 m marks on each approach
 signal_crossing = "dots"
 crossing_zigzags = 8
+# words painted in a bus lane (TSRGD 2016 diagram 1048) and in the box at a bus stop (diagram 1025.1)
+bus_lane_words = "BUS LANE"
+bus_stop_words = "BUS STOP"
 
 # road number shields as the road's signs show them (the OSM wiki's Roads in the United Kingdom: primary A roads,
 # highway=trunk, "yellow on green"; non-primary A roads "black on white"; B roads are signed black on white too;

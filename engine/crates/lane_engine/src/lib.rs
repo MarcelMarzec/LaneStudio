@@ -48,10 +48,12 @@ pub mod route_lines;
 pub mod signs;
 pub mod store;
 pub mod structures;
+pub mod symbols;
 pub mod tags;
 pub mod tiles;
 pub mod values;
 pub mod why;
+pub mod works;
 
 pub use batch::{Batch, DecodeError};
 pub use store::{Id, Member, MemberKind, Node, Relation, Store, Tags, Way};

@@ -58,6 +58,8 @@ pub enum Fill {
     Zigzag,
     /// squares of a chessboard, every other one filled
     Chessboard,
+    /// lines along the area and across it
+    Grid,
 }
 
 /// A mapped marking, ready to mesh
@@ -72,6 +74,8 @@ pub struct Marking {
     /// a fill's stripes: their width, the space from one to the next and their angle to the area's long side
     pub hatch: (f64, f64, f64),
     pub colour: [u8; 4],
+    /// the colour under a pattern that has one: a solar panel's face, a construction site's ground
+    pub ground: Option<[u8; 4]>,
     /// an arrow way's `arrow=*` values
     pub arrows: Vec<String>,
     /// words drawn at its middle from zoom 19 (a parking space's symbols and band)
@@ -155,6 +159,7 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
                 fill: Fill::None,
                 hatch: (0.0, 0.0, 0.0),
                 colour,
+                ground: None,
                 arrows,
                 words: vec![],
                 detail_only: false,
@@ -247,6 +252,7 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         fill,
         hatch,
         colour,
+        ground: None,
         arrows: vec![],
         words: vec![],
         detail_only: false,
@@ -287,6 +293,7 @@ pub fn is_street_feature(tags: &Tags) -> bool {
         || area_kind(tags).is_some()
         || crate::features::is_feature(tags)
         || values::line(tags).is_some()
+        || crate::works::is_area(tags)
 }
 
 /// What a path's tags say about climbing it (step 5i), as words at its middle from zoom 19: steps' count, handrails
@@ -483,6 +490,7 @@ fn road_area(kind: AreaKind, points: Vec<(f64, f64)>, profile: Option<&Profile>)
         fill,
         hatch,
         colour,
+        ground: None,
         arrows: vec![],
         words: vec![],
         detail_only: kind != AreaKind::Carriageway,
@@ -515,6 +523,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             fill: Fill::None,
             hatch: (0.0, 0.0, 0.0),
             colour: GANTRY,
+            ground: None,
             arrows: vec![],
             words: vec![],
             detail_only: true,
@@ -539,6 +548,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         fill: Fill::Solid,
         hatch: (0.0, 0.0, 0.0),
         colour: fill,
+        ground: None,
         arrows: vec![],
         words,
         detail_only: true,
@@ -609,6 +619,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             fill: Fill::None,
             hatch: (0.0, 0.0, 0.0),
             colour: line.colour,
+            ground: None,
             arrows: vec![],
             words: vec![],
             detail_only: true,
@@ -634,6 +645,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             fill: Fill::None,
             hatch: (0.0, 0.0, 0.0),
             colour: l.colour,
+            ground: None,
             arrows: vec![],
             words: l
                 .words
@@ -649,6 +661,9 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             under: false,
             holes: vec![],
         });
+    }
+    if let Some(works) = crate::works::area(tags, points.clone()) {
+        return Some(works);
     }
     // a path at its width: a crossing is left to its road's crossing markings (step 5b), an area to iD
     let highway = tag(tags, "highway")?;
@@ -764,6 +779,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         fill: Fill::None,
         hatch: (0.0, 0.0, 0.0),
         colour,
+        ground: None,
         arrows: vec![],
         words,
         detail_only: true,
@@ -844,17 +860,20 @@ impl MarkingTiles {
         let mut again: Vec<Id> = self
             .areas
             .keys()
-            .filter(|id| store.relation(**id).is_none_or(|r| !is_drawn_multipolygon(r)))
+            .filter(|id| store.relation(**id).is_none_or(|r| !is_drawn(r)))
             .copied()
             .collect();
         again.extend(
             store
                 .relations()
-                .filter(|(_, r)| is_drawn_multipolygon(r))
+                .filter(|(_, r)| is_drawn(r))
                 .filter(|(_, r)| {
-                    r.members
-                        .iter()
-                        .any(|m| m.kind == MemberKind::Way && changed.contains(&m.id))
+                    // (a stretch between two nodes: the ways they are on)
+                    r.members.iter().any(|m| match m.kind {
+                        MemberKind::Way => changed.contains(&m.id),
+                        MemberKind::Node => store.ways_of(m.id).iter().any(|w| changed.contains(w)),
+                        MemberKind::Relation => false,
+                    })
                 })
                 .map(|(id, _)| id),
         );
@@ -862,9 +881,27 @@ impl MarkingTiles {
             for (tile, _) in self.areas.remove(&id).unwrap_or_default() {
                 tiles.push(tile);
             }
-            let Some(relation) = store.relation(id).filter(|r| is_drawn_multipolygon(r)) else {
+            let Some(relation) = store.relation(id).filter(|r| is_drawn(r)) else {
                 continue;
             };
+            if crate::works::is_timed(relation) {
+                let mut drawn = vec![];
+                for (_, nodes) in crate::works::timed(store, relation) {
+                    let points: Vec<(f64, f64)> = nodes
+                        .iter()
+                        .filter_map(|n| store.node(*n))
+                        .map(|n| (n.lon, n.lat))
+                        .collect();
+                    if points.len() > 1 {
+                        drawn.extend(pieces(crate::works::timed_line(points)));
+                    }
+                }
+                tiles.extend(drawn.iter().map(|(tile, _)| *tile));
+                if !drawn.is_empty() {
+                    self.areas.insert(id, drawn);
+                }
+                continue;
+            }
             let profile = relation
                 .members
                 .iter()
@@ -966,6 +1003,11 @@ fn pieces(m: Marking) -> Vec<(TileKey, Marking)> {
 /// A `type=multipolygon` relation tagged as a marking or a street feature (wiki: Key:road_marking allows them)
 fn is_drawn_multipolygon(relation: &Relation) -> bool {
     tag(&relation.tags, "type") == Some("multipolygon") && is_street_feature(&relation.tags)
+}
+
+/// Whether a relation is drawn with the markings: a multipolygon, or a stretch timed by average speed cameras
+fn is_drawn(relation: &Relation) -> bool {
+    is_drawn_multipolygon(relation) || crate::works::is_timed(relation)
 }
 
 /// A closed ring of longitudes and latitudes

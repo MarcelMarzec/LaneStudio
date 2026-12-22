@@ -65,6 +65,9 @@ const LANE_LABEL_ZOOM: u32 = 19;
 pub struct TileMesh {
     /// triangles, three vertices each: x, y, the colour's bits and the guess flag ([`FILL_WORDS`] a vertex)
     pub fills: Vec<f32>,
+    /// how many vertices of the fills, and segments of the lines, are drawn before every tile's roads (mapped areas
+    /// under them, water, the track bed a road crosses)
+    pub under: (usize, usize),
     /// the first vertex of the fills drawn over every tile's roads (paint filled as shapes, mapped markings), since a
     /// road crossing a tile edge is meshed in each tile it crosses
     pub over: usize,
@@ -197,6 +200,7 @@ impl LaneTiles {
         for m in filed.iter().filter(|m| m.under) {
             mesh_marking(m, (ox, oy), zoom, &mut mesh);
         }
+        mesh.under = (mesh.fills.len() / FILL_WORDS, mesh.lines.len() / PAINT_WORDS);
         // (junction paint filled as shapes, as teeth, goes over the roads' ends)
         let mut over = vec![];
         for (ways, g) in junctions.in_tile(key) {
@@ -949,6 +953,18 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
             {
                 mesh_lane_pattern(look.kind, l, r, &to_tile, per_radian, mesh);
             }
+            // a road being built is striped as works
+            if laid.is_none()
+                && zoom >= MARKING_DETAIL_ZOOM
+                && shape.building.get(s) == Some(&true)
+                && let (Some(l), Some(r)) = (lines.edges.get(k), lines.edges.get(k + 1))
+            {
+                let (stroke, spacing) = crate::works::road_stripes();
+                let ring: Vec<Point> = l.iter().chain(r.iter().rev()).copied().collect();
+                for segment in hatch(&ring, &[], Fill::Stripes, spacing, 45.0) {
+                    push_stroke(mesh, &segment, &to_tile, &stroke, per_radian);
+                }
+            }
             for triangle in strip_triangles(left, right) {
                 for p in triangle {
                     mesh.fills.extend([p[0] as f32, p[1] as f32, bits, guess]);
@@ -1298,12 +1314,13 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
         .map(|p| [(p.0 - lon0) * east, (p.1 - lat0) * north])
         .collect();
     let bits = f32::from_bits(u32::from_le_bytes(m.colour));
-    let triangle = |mesh: &mut TileMesh, t: [Point; 3]| {
+    let coloured = |mesh: &mut TileMesh, t: [Point; 3], bits: f32| {
         for p in t {
             let q = to_tile(&p);
             mesh.fills.extend([q[0] as f32, q[1] as f32, bits, 0.0]);
         }
     };
+    let triangle = |mesh: &mut TileMesh, t: [Point; 3]| coloured(mesh, t, bits);
     let detail = zoom >= MARKING_DETAIL_ZOOM;
     if m.detail_only && !detail {
         return;
@@ -1323,6 +1340,12 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
         .iter()
         .map(|h| h[..h.len().saturating_sub(1)].iter().map(to_m).collect())
         .collect();
+    if let Some(ground) = m.ground.filter(|_| m.area) {
+        let bits = f32::from_bits(u32::from_le_bytes(ground));
+        for t in ear_clip(&bridged(&points[..points.len() - 1], &holes)) {
+            coloured(mesh, t, bits);
+        }
+    }
     if detail && m.area {
         let ring = &points[..points.len() - 1];
         match m.fill {
@@ -1552,6 +1575,11 @@ fn hatch(ring: &[Point], holes: &[Vec<Point>], fill: Fill, spacing: f64, angle: 
         Fill::Crosshatch => {
             let mut out = stripes(rotate(angle), None);
             out.extend(stripes(rotate(-angle), None));
+            out
+        }
+        Fill::Grid => {
+            let mut out = stripes(rotate(angle), None);
+            out.extend(stripes(rotate(angle + 90.0), None));
             out
         }
         Fill::Chevron => {

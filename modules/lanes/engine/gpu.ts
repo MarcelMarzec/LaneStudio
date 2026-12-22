@@ -117,6 +117,18 @@ export type TileArea = Pick<EngineTile, 'key' | 'origin' | 'bounds'>;
 export const TIER_ZOOMS = [16, 18, 20];
 /** the lane layer's painted lines are drawn from this zoom */
 export const LANE_LINES_ZOOM = 17;
+/**
+ * A lane tier's fills are drawn in three passes over every tile, since a road may run into another tile: what is under
+ * the roads, the roads, then what is filled over them
+ */
+export const FILL_PASSES = [0, 1, 2] as const;
+
+/** Which of a tile's fill vertices one of `FILL_PASSES` draws: the first, and how many */
+export function fillRange(pass: typeof FILL_PASSES[number], tier: { under: number; over: number }, total: number): [number, number] {
+    const cuts = [0, Math.min(tier.under, total), Math.min(tier.over, total), total];
+    return [cuts[pass], cuts[pass + 1] - cuts[pass]];
+}
+
 /** What one painted segment holds, in 32-bit words (engine/crates/lane_engine/src/mesh.rs, PAINT_WORDS) */
 export const PAINT_WORDS = 9;
 

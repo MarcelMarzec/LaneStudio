@@ -8,6 +8,28 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r34
+##### 2026-Dec-22
+
+#### Roads and signs
+* Speed limits are painted in the lanes where they change along a road, with the national limit's sign, the motorway sign and blue minimum speeds, now by the new engine
+* Roads being built are striped with dashed orange kerbs, and roadworks (`construction=minor`) have cones
+* Smart motorways have their dotted blue edges and a board naming the scheme (`active_traffic_management`, `maxspeed:variable`)
+* Stretches timed by average speed cameras are dashed amber (`enforcement=average_speed`)
+
+#### Lanes and junctions
+* BUS LANE is painted in bus lanes, BUS STOP in bus bays, and cycle symbols in cycle lanes, bus lanes shared with cycles, shared lanes and advanced stop lines
+* Pictures mapped on the road are drawn (`road_marking=symbol` with `symbol=bicycle`, `pedestrian`, `wheelchair`, `hov`, `airport` or `motorway`)
+
+#### Railways
+* Level crossings have their panels by `crossing:surface`, gates, stop and give way lines, saltires, miniature lights and whistle boards; two tracks side by side have one pair of barriers
+* Railway signals are drawn as their heads: lamps, semaphore arms or shunting lights, with their words under them
+* The wire of an overhead line runs over its track (`electrified=contact_line`); its masts are drawn where they are mapped, no longer guessed every 60 m
+* A road crossing a track is always drawn over it, and `crossing=uncontrolled` on a level crossing is no longer drawn as a zebra
+
+#### Areas and surfaces
+* Construction sites, buildings going up, other areas being built and solar panels are drawn
+
 # 26.12.22r31
 ##### 2026-Dec-22
 
