@@ -9,13 +9,14 @@ import { actionChangeLanes } from '../actions/change_lanes';
 import { laneState, type LaneSelection } from '../core/lane_state';
 import { laneTools } from '../core/lane_tools';
 import { laneEnginePickDrawn, type DrawnDatum } from '../engine/canvas';
+import type { PickedLane } from '../engine/gpu';
 import { laneEnginePieces } from '../engine/pieces';
 import type { WayPiece } from '../engine/protocol';
-import { metricFrame, pointAlong, polylineLength } from '../geometry/frame';
+import { distanceToLine, metricFrame, pointAlong, pointInPolygon, polylineLength } from '../geometry/frame';
 import { dividerAt, laneRefOf, nextDivider, parseLanes, setDivider, type LaneRef } from '../model';
 import { overtakingBanned, withOvertaking } from '../model/street_features';
 import { openRoadsideMenu } from '../ui/roadside_menu';
-import { attrChanged, pathFor } from './street';
+import { attrChanged, pathFor } from './paths';
 
 /*
  * What Lane Studio draws in SVG over the lanes the engine draws: the lanes selected and the one pointed at, the lines
@@ -167,9 +168,9 @@ export function drawRoadsideAdd(target: Group, context: iD.Context, projection: 
         .each(attrChanged('transform', d => `translate(${d.x.toFixed(1)},${d.y.toFixed(1)})`));
 }
 
-/** The outlines of some of a way's lanes, by the engine's pieces: a closed ring for each lane of each piece */
-export function laneRings(wayID: string, wants: (ref: string) => boolean): { key: string; ring: Vec2[] }[] {
-    return laneEnginePieces(wayID).flatMap(piece => piece.refs.flatMap((ref, i) => (wants(ref) ?
+/** The outlines of some of a way's lanes, by the engine's pieces: a closed ring for each lane of each piece (or of the one that starts at the node `from`) */
+export function laneRings(wayID: string, wants: (ref: string) => boolean, from?: number): { key: string; ring: Vec2[] }[] {
+    return laneEnginePieces(wayID).filter(piece => from === undefined || piece.from === from).flatMap(piece => piece.refs.flatMap((ref, i) => (wants(ref) ?
         [{ key: `${wayID}-${piece.from}-${ref}`, ring: [...piece.edges[i], ...piece.edges[i + 1].slice().reverse()] as Vec2[] }] : [])));
 }
 
@@ -246,8 +247,32 @@ export function followLaneHover(context: iD.Context, redraw: () => void) {
     return () => over;
 }
 
-/** The lane drawn at a point of the map, for the tools that start from a lane; of a way given, only that way's */
-export function laneDrawnAt([x, y]: Vec2, wayID?: string) {
-    const drawn = laneEnginePickDrawn(x, y);
-    return drawn?.kind === 'lane' && (!wayID || drawn.way === wayID) ? drawn : null;
+/** How far from a lane (in pixels) a point still finds it */
+const NEAR_PX = 8;
+/** Where round a point a lane is looked for when none is drawn at it: nearest first */
+const around: Vec2[] = [NEAR_PX / 2, NEAR_PX].flatMap(r => Array.from({ length: 8 }, (_, i): Vec2 => [r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)]));
+
+/**
+ * The lane drawn at a point of the map or a few pixels from it, for the tools that start from a lane; given a way, its
+ * lane nearest the point (over the way's line where none of its lanes are drawn, as in a junction's mouth)
+ */
+export function laneDrawnAt(point: Vec2, projection: Projection, wayID?: string): PickedLane | null {
+    if (wayID) {
+        const lanes = laneEnginePieces(wayID).flatMap(piece => {
+            const edges = piece.edges.map(edge => (edge as Vec2[]).map(p => projection(p) as Vec2));
+            return piece.refs.map((ref, i) => {
+                const ring = [...edges[i], ...edges[i + 1].slice().reverse()];
+                const distance = pointInPolygon(point, ring) ? 0 : distanceToLine([...ring, ring[0]], point);
+                return { lane: { way: wayID, ref, from: piece.from, to: piece.to }, distance };
+            });
+        });
+        return lanes.sort((a, b) => a.distance - b.distance)[0]?.lane ?? null;
+    }
+    for (const [dx, dy] of [[0, 0] as Vec2, ...around]) {
+        const drawn = laneEnginePickDrawn(point[0] + dx, point[1] + dy);
+        if (drawn?.kind === 'lane') return drawn;
+        // (a shoulder or a turning head is what it is, not the lane beside it)
+        if (drawn && !dx && !dy) return null;
+    }
+    return null;
 }

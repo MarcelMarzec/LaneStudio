@@ -8,6 +8,21 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r36
+##### 2026-Dec-22
+
+#### Routing tool
+* Routes from a lane are found and drawn by the new engine, along the lanes as it lays them: the same turns, restrictions and limits as Route from A to B
+* Each route reads in plain words (Turn left onto North Road, Take exit 2 onto…), and ways a vehicle may not take say which tag or restriction closes them
+
+#### Lanes and junctions
+* Every connection in view, in Connect, is drawn and edited by the new engine; a click writes the turn arrows where they can say it, and a `type=connectivity` relation only where they can't
+* A `type=connectivity` relation where two ways of a road simply join is now followed: its lanes are drawn leading as it says
+* Lanes can be connected by dragging where two ways join, not only at junctions
+
+#### Behind the scenes
+* The old drawing is used by nothing but Compare and browsers the new engine can't start in, checked by a test, so it can be deleted without taking anything else with it
+
 # 26.12.22r35
 ##### 2026-Dec-22
 

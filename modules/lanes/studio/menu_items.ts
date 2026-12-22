@@ -23,13 +23,12 @@ import { laneDriveSide } from '../core/drive_side';
 import { removeSelectedLanes } from '../core/lane_keys';
 import { laneRouting } from '../core/lane_routing';
 import { laneNumbers, laneState } from '../core/lane_state';
-import { isLaneRoad } from '../core/roads';
+import { highwayRank, isLaneRoad } from '../core/roads';
 import { roadCountry, roadSpeedUnit } from '../core/speed_unit';
 import { laneEngineJunctionAt, laneEngineRoadOf } from '../engine/bridge';
 import { laneEngineCanvasStats, laneEnginePick } from '../engine/canvas';
 import type { JunctionHandles } from '../engine/protocol';
 import type { LineUp, Spread } from '../geometry/arrange';
-import { highwayRank } from '../geometry/road_geometry';
 import { offsetFromWay } from '../geometry/way_offset';
 import {
     formatTurn, insertLane, laneCount, laneKindOf, laneRefOf, laneValue, parseLanes, parseTurn, sameLaneRef, setLaneKind,

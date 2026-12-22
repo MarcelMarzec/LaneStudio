@@ -7,9 +7,11 @@
 //! exit's way, listing every lane that leads into that exit, numbered from 1 at the left. A turn that can't be made is
 //! refused, with why: a U-turn, a banned turn, or roads that don't lead there.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
-use crate::movements::{self, Junction, MAX_TURN_DEG, Pair, Weights, turn_matches};
+use crate::movements::{
+    self, Junction, MAX_TURN_DEG, Pair, RelationLane, Statement, Weights, parse_connectivity, turn_matches,
+};
 use crate::regions::{Regions, tag};
 use crate::store::{Id, MemberKind, Store};
 use crate::tags::lanes::Direction;
@@ -91,35 +93,7 @@ pub fn arrow_for(angle: f64) -> &'static str {
 
 /// A connectivity value from its pairs: statements by from lane, to lanes in order, a lane change in brackets
 pub fn connectivity_value(pairs: &[Pair]) -> String {
-    let mut by: Vec<(usize, Vec<(usize, bool)>)> = vec![];
-    let mut sorted: Vec<&Pair> = pairs.iter().collect();
-    sorted.sort_by_key(|p| (p.lane, p.to));
-    for p in sorted {
-        match by.last_mut() {
-            Some((lane, tos)) if *lane == p.lane => {
-                if !tos.iter().any(|t| t.0 == p.to) {
-                    tos.push((p.to, p.change));
-                }
-            }
-            _ => by.push((p.lane, vec![(p.to, p.change)])),
-        }
-    }
-    by.iter()
-        .map(|(lane, tos)| {
-            let tos: Vec<String> = tos
-                .iter()
-                .map(|(to, change)| {
-                    if *change {
-                        format!("({})", to + 1)
-                    } else {
-                        (to + 1).to_string()
-                    }
-                })
-                .collect();
-            format!("{}:{}", lane + 1, tos.join(","))
-        })
-        .collect::<Vec<_>>()
-        .join("|")
+    relation_value(&Store::new(), None, pairs)
 }
 
 /// The ways inside a junction from one of its nodes to another, the way they may be driven (the fewest)
@@ -150,8 +124,87 @@ fn via_ways(junction: &Junction, from: Id, to: Id) -> Option<Vec<Id>> {
     None
 }
 
-/// What dropping lane `from` onto lane `to` would write
-pub fn plan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd, to: LaneEnd) -> Plan {
+/// What to write of one lane and another
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Want {
+    /// the lane leads into the other
+    Lead,
+    /// it does by changing lane: in brackets, which only a relation can say
+    Change,
+    /// how the lanes lead now, as a relation to edit from there
+    Declare,
+}
+
+impl Want {
+    pub fn named(name: &str) -> Option<Want> {
+        match name {
+            "lead" => Some(Want::Lead),
+            "change" => Some(Want::Change),
+            "declare" => Some(Want::Declare),
+            _ => None,
+        }
+    }
+}
+
+/// A connectivity relation's statements of the lane used both ways, which the pairs don't have: a value written over
+/// it keeps them
+fn both_ways_of(store: &Store, relation: Option<Id>) -> Vec<Statement> {
+    let value = relation
+        .and_then(|id| store.relation(id))
+        .and_then(|r| tag(&r.tags, "connectivity"));
+    let statements = value.and_then(parse_connectivity).unwrap_or_default();
+    let has = |lane: &RelationLane| *lane == RelationLane::BothWays;
+    statements
+        .into_iter()
+        .filter_map(|(from, mut to)| {
+            to.retain(|(t, _)| has(&from) || has(t));
+            (!to.is_empty()).then_some((from, to))
+        })
+        .collect()
+}
+
+/// A connectivity value from its statements, one for each from lane, in the order the page writes them
+/// (modules/lanes/model/connectivity.ts): the lane used both ways first
+pub fn value_of(statements: Vec<Statement>) -> String {
+    let place = |lane: RelationLane| match lane {
+        RelationLane::BothWays => 0,
+        RelationLane::Number(n) => n,
+    };
+    let name = |lane: usize| if lane == 0 { "bw".to_owned() } else { lane.to_string() };
+    let mut by: BTreeMap<usize, BTreeMap<usize, bool>> = BTreeMap::new();
+    for (from, to) in statements {
+        for (lane, change) in to {
+            by.entry(place(from)).or_default().insert(place(lane), change);
+        }
+    }
+    let written = by.iter().map(|(from, to)| {
+        let to: Vec<String> = to
+            .iter()
+            .map(|(&lane, &change)| {
+                if change {
+                    format!("({})", name(lane))
+                } else {
+                    name(lane)
+                }
+            })
+            .collect();
+        format!("{}:{}", name(*from), to.join(","))
+    });
+    written.collect::<Vec<_>>().join("|")
+}
+
+/// The value of a relation listing `pairs`, keeping what `relation` says of the lane used both ways
+fn relation_value(store: &Store, relation: Option<Id>, pairs: &[Pair]) -> String {
+    let mut statements = both_ways_of(store, relation);
+    statements.extend(pairs.iter().map(|p| {
+        let to = RelationLane::Number(p.to + 1);
+        (RelationLane::Number(p.lane + 1), vec![(to, p.change)])
+    }));
+    value_of(statements)
+}
+
+/// What dropping lane `from` onto lane `to` would write, or saying so by a lane change or as a relation ([`Want`])
+pub fn plan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd, to: LaneEnd, want: Want) -> Plan {
     let Some(nodes) = regions.of(from.node) else {
         return Plan::Refused("no_lane");
     };
@@ -168,11 +221,16 @@ pub fn plan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd, 
     if from.lane >= approach.lanes.len() || to.lane >= junction.arms[e].exit_lanes {
         return Plan::Refused("no_lane");
     }
-    if approach
-        .pairs
-        .iter()
-        .any(|p| p.lane == from.lane && p.exit == e && p.to == to.lane)
-    {
+    let fixed = connectivity_relation(store, &junction, a, e);
+    let is_it = |p: &Pair| p.lane == from.lane && p.exit == e && p.to == to.lane;
+    let done = match want {
+        Want::Declare => fixed.is_some() || !approach.pairs.iter().any(|p| p.exit == e),
+        _ => approach
+            .pairs
+            .iter()
+            .any(|p| is_it(p) && p.change == (want == Want::Change)),
+    };
+    if done {
         return Plan::Already;
     }
     let turn = junction.turn(a, e);
@@ -216,8 +274,8 @@ pub fn plan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd, 
     }
     let trial = (from.way, from.node, arrows.clone());
     // (a connectivity relation into that exit decides its lanes whatever the arrows say)
-    let fixed = connectivity_relation(store, &junction, a, e);
-    if fixed.is_none()
+    if want == Want::Lead
+        && fixed.is_none()
         && let Some(tried) = movements::solve_one(store, nodes, weights, Some(&trial))
         && let Some(t) = tried.approaches.iter().find(|x| x.arm == a)
         && t.pairs
@@ -240,13 +298,16 @@ pub fn plan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd, 
 
     // else a connectivity relation: every lane into that exit now, and the one dropped
     let mut pairs: Vec<Pair> = approach.pairs.iter().filter(|p| p.exit == e).copied().collect();
-    pairs.push(Pair {
-        lane: from.lane,
-        exit: e,
-        to: to.lane,
-        change: false,
-        guessed: false,
-    });
+    if want != Want::Declare {
+        pairs.retain(|p| !is_it(p));
+        pairs.push(Pair {
+            lane: from.lane,
+            exit: e,
+            to: to.lane,
+            change: want == Want::Change,
+            guessed: false,
+        });
+    }
     let (via_node, via) = if junction.arms[a].node == junction.arms[e].node {
         (Some(junction.arms[a].node), vec![])
     } else {
@@ -265,7 +326,7 @@ pub fn plan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd, 
         via_node,
         via_ways: via,
         to: to.way,
-        value: connectivity_value(&pairs),
+        value: relation_value(store, fixed, &pairs),
         ends: [end(a), end(e)],
     }
 }
@@ -398,12 +459,11 @@ pub fn unplan(store: &Store, regions: &Regions, weights: &Weights, from: LaneEnd
         via_node,
         via_ways: via,
         to: to.way,
-        value: connectivity_value(&others),
+        value: relation_value(store, fixed, &others),
         ends: [end(a), end(e)],
     }
 }
 
-/// The connectivity relation from an approach through the junction into an exit, if there is one
 /// The `restriction=*` value banning a turn of `angle` degrees (left positive), as the wiki's Relation:restriction
 /// lists them: `no_u_turn` past [`MAX_TURN_DEG`], else by the turn's arrow
 pub fn ban_for(angle: f64) -> &'static str {
@@ -499,7 +559,8 @@ pub fn restrict(store: &Store, regions: &Regions, weights: &Weights, from: (Id, 
     shape(None, ban_for(turn).to_owned(), via_node, via)
 }
 
-fn connectivity_relation(store: &Store, junction: &Junction, a: usize, e: usize) -> Option<Id> {
+/// The connectivity relation from an approach through the junction into an exit, if there is one
+pub fn connectivity_relation(store: &Store, junction: &Junction, a: usize, e: usize) -> Option<Id> {
     let (from, to) = (junction.arms[a].way, junction.arms[e].way);
     let inner: Vec<Id> = junction.links.iter().map(|l| l.way).collect();
     store.relations().find_map(|(id, r)| {
@@ -559,6 +620,10 @@ mod tests {
     }
 
     fn drop(store: &Store, lane: usize, way: Id, to: usize) -> Plan {
+        wanted(store, lane, way, to, Want::Lead)
+    }
+
+    fn wanted(store: &Store, lane: usize, way: Id, to: usize, want: Want) -> Plan {
         let regions = Regions::solve(store);
         plan(
             store,
@@ -576,6 +641,7 @@ mod tests {
                 next: 0,
                 lane: to,
             },
+            want,
         )
     }
 
@@ -774,6 +840,43 @@ mod tests {
             panic!("{:?}", undrop(&store, 1, 12, 0));
         };
         assert_eq!(value, "2:2");
+    }
+
+    #[test]
+    fn a_lane_change_and_a_relation_to_edit_from_are_written_as_relations() {
+        let store = crossroads(TAGGED);
+        let value = |plan| match plan {
+            Plan::Connectivity { relation, value, .. } => (relation, value),
+            other => panic!("{other:?}"),
+        };
+        // (the right lane leads into the exit's right lane now)
+        assert_eq!(value(wanted(&store, 1, 12, 0, Want::Change)), (None, "2:(1),2".into()));
+        assert_eq!(value(wanted(&store, 1, 12, 1, Want::Change)), (None, "2:(2)".into()));
+        assert_eq!(value(wanted(&store, 1, 12, 0, Want::Declare)), (None, "2:2".into()));
+        // over a relation, what it says of the lane used both ways stays
+        let mut store = store;
+        let member = |kind, id, role: &str| Member {
+            kind,
+            id,
+            role: role.to_owned(),
+        };
+        store.set_relation(
+            5,
+            Relation {
+                members: vec![
+                    member(MemberKind::Way, 10, "from"),
+                    member(MemberKind::Node, 1, "via"),
+                    member(MemberKind::Way, 12, "to"),
+                ],
+                tags: tags(&[("type", "connectivity"), ("connectivity", "bw:1|2:(1),2")]),
+            },
+        );
+        assert_eq!(wanted(&store, 1, 12, 0, Want::Change), Plan::Already);
+        assert_eq!(wanted(&store, 1, 12, 0, Want::Declare), Plan::Already);
+        assert_eq!(
+            value(wanted(&store, 1, 12, 0, Want::Lead)),
+            (Some(5), "bw:1|2:1,2".into())
+        );
     }
 
     #[test]

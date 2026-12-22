@@ -28,7 +28,10 @@ import { spriteNumber } from './sprites';
 import { prefs } from '../../core/preferences';
 import { osmAreaKeys } from '../../osm/tags';
 import { presetManager } from '../../presets';
-import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, HoursState, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, RouteLines, WayEdges, WayPiece } from './protocol';
+import type {
+    ConnectPlan, ConnectWant, EngineReply, EngineRequest, EngineRoute, HoursState, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, LaneRoutes, RegionRules,
+    RoadEnd, RouteLines, WayEdges, WayPiece
+} from './protocol';
 
 /**
  * The icon iD's map shows in the middle of an area (`svgLabels`), as a sprite: none for what isn't an area, or whose
@@ -93,11 +96,14 @@ type ConnectAnswer = (plan: ConnectPlan | null) => void;
 const askedConnect = new Map<number, ConnectAnswer>();
 let askedId = 0;
 
-/** What dropping lane `from` onto lane `to` at a junction would write, as the engine works it out (null without it) */
-export function laneEngineConnectPlan(from: LaneEnd, to: LaneEnd): Promise<ConnectPlan | null> {
+/**
+ * What dropping lane `from` onto lane `to` at a junction would write, as the engine works it out (null without it), or
+ * saying that by a lane change or as a relation (`want`)
+ */
+export function laneEngineConnectPlan(from: LaneEnd, to: LaneEnd, want: ConnectWant = 'lead'): Promise<ConnectPlan | null> {
     if (!connection) return Promise.resolve(null);
     const id = ++askedId;
-    connection.send({ kind: 'connect', id, from, to });
+    connection.send({ kind: 'connect', id, from, to, want });
     return new Promise(resolve => {
         askedConnect.set(id, resolve);
     });
@@ -126,8 +132,26 @@ export function laneEngineRestrictPlan(from: RoadEnd, to: RoadEnd): Promise<Conn
 type JunctionAnswer = (junction: JunctionHandles | null) => void;
 const askedJunction = new Map<number, JunctionAnswer>();
 
+type JunctionsAnswer = (junctions: JunctionHandles[]) => void;
+const askedJunctions = new Map<number, JunctionsAnswer>();
+
+/** Every junction and join of ways in a box (west, south, east, north), as the lane connector draws one */
+export function laneEngineJunctionsIn(box: [number, number, number, number]): Promise<JunctionHandles[]> {
+    if (!connection) return Promise.resolve([]);
+    const id = ++askedId;
+    connection.send({ kind: 'junctions', id, box });
+    return new Promise(resolve => {
+        askedJunctions.set(id, resolve);
+    });
+}
+
 /** The junction a node (`n123`) is in, as the lane connector draws it, or null when it is in none */
 export function laneEngineJunctionAt(node: string): Promise<JunctionHandles | null> {
+    return laneEngineCrossingAt(node).then(junction => (junction?.join ? null : junction));
+}
+
+/** The same, or the join of two ways there (`join`), where a relation can say how the lanes lead */
+export function laneEngineCrossingAt(node: string): Promise<JunctionHandles | null> {
     if (!connection) return Promise.resolve(null);
     const id = ++askedId;
     connection.send({ kind: 'junction', id, node: Number(node.slice(1)) });
@@ -254,6 +278,22 @@ export function laneEngineRouteTimes(points: [number, number][], mode: string, d
     connection.send({ kind: 'routeTimes', id, points, mode, departure, avoid });
     return new Promise(resolve => {
         askedTimes.set(id, resolve);
+    });
+}
+
+type LaneRoutesAnswer = (routes: LaneRoutes | null) => void;
+const askedLaneRoutes = new Map<number, LaneRoutesAnswer>();
+
+/**
+ * Where lane `index` of a direction of a way (`w123`) leads for `mode`, and where its traffic comes from, on the piece of
+ * the way from its node `at` on; null without the engine, or where it has no such lane
+ */
+export function laneEngineLaneRoutes(way: string, at: number, direction: string, index: number, mode: string): Promise<LaneRoutes | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'laneRoutes', id, way: Number(way.slice(1)), at, direction, index, mode });
+    return new Promise(resolve => {
+        askedLaneRoutes.set(id, resolve);
     });
 }
 
@@ -491,6 +531,12 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'route') {
             askedRoute.get(reply.id)?.(reply.route);
             askedRoute.delete(reply.id);
+        } else if (reply.kind === 'laneRoutes') {
+            askedLaneRoutes.get(reply.id)?.(reply.routes);
+            askedLaneRoutes.delete(reply.id);
+        } else if (reply.kind === 'junctions') {
+            askedJunctions.get(reply.id)?.(reply.junctions);
+            askedJunctions.delete(reply.id);
         } else if (reply.kind === 'routeTimes') {
             askedTimes.get(reply.id)?.(reply.times);
             askedTimes.delete(reply.id);

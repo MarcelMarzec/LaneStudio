@@ -4,9 +4,10 @@ import type { OsmEntity } from '../../osm';
 import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
 import { isLaneRoad } from '../core/roads';
-import { roadMarkingStyle, type RoadMarkingStyle, type StrokeStyle } from '../model/street_features';
+import { markingKind, roadMarkingStyle, type RoadMarkingStyle, type StrokeStyle } from '../model/street_features';
 import { metricFrame, sub, unit, offsetPolyline, dot, len, add, scale, rightNormal, pointAlong, polylineLength } from './frame';
-import { chevronStripes, crossStripes, hatchStripes, multipolygonRings, zigzagStripes } from './street';
+import { chevronStripes, crossStripes, hatchStripes, zigzagStripes } from './street';
+import { multipolygonRings } from './rings';
 
 /*
  * Painted road markings mapped as their own features (`road_marking=*`): lines painted with
@@ -84,22 +85,6 @@ export interface RoadMarkings {
     texts: MarkingText[];
     shapes: MarkingShape[];
     symbols: MarkingSymbol[];
-}
-
-/**
- * `road_marking=*` read the wiki's way: its legacy values as the values that replace them (`solid_stop_line` is a
- * `stop_line`, `dash` a dashed `lane_divider`, `gore_chevron` a `restriction` with chevrons, `left` an arrow)
- */
-export function markingKind(value: string | undefined): string {
-    switch (value) {
-        case 'solid_stop_line': return 'stop_line';
-        case 'solid_lane_divider': case 'dash': return 'lane_divider';
-        case 'solid_crossing_edge': return 'crossing_edge';
-        case 'solid_road_edge': return 'edge_line';
-        case 'gore_chevron': return 'restriction';
-        case 'left': case 'right': case 'through': return 'arrow';
-        default: return value ?? '';
-    }
 }
 
 /** An arrow's `turn` values: `arrow=*`, or the legacy value itself (`road_marking=left`), straight on by default */

@@ -1,11 +1,13 @@
 import { t } from '../../core/localizer';
 import type { osmWay } from '../../osm/way';
 import { panelHeader } from '../studio/panel';
-import { laneRouting, routeColours, routesFor } from '../core/lane_routing';
+import { laneRouting, routeColours } from '../core/lane_routing';
 import { isLaneRoad } from '../core/roads';
 import { accessClasses, accessClassValues, laneAccess } from '../core/route_access';
 import type { AccessClass } from '../model/access';
-import { describeMove, type Route, type RoutingProfile } from '../geometry/routing';
+import type { RoutingProfile } from '../core/route_rules';
+import { laneEngineRunning } from '../engine/bridge';
+import type { LaneRoutes } from '../engine/protocol';
 import { parseTurn } from '../model';
 import { routeABFor, type RouteMode } from './route_ab';
 
@@ -16,12 +18,19 @@ const roadName = (graph: iD.Graph, wayID: string) => {
     return way?.tags.name ?? way?.tags.ref ?? (way?.tags.footway ?? way?.tags.highway)?.replace(/_/g, ' ') ?? t('_lanes.routing.unnamed');
 };
 
-/** A route in words: its turns, going round a roundabout left out (the exit says it) */
-function routeWords(route: Route, graph: iD.Graph): string {
-    return route.moves.filter(move => move.ring !== 'round').map(move => {
-        const { turn, road } = describeMove(move, graph);
-        return move.ring === 'enter' ? turn : `${turn} onto ${road}`;
-    }).join(' → ') || roadName(graph, route.runs[0].wayID);
+/** A route in words: its turns, or the road it stays on (going straight on along a road of the same name goes unsaid) */
+function routeWords(route: LaneRoutes['routes'][number], graph: iD.Graph, from: string): string {
+    let road = roadName(graph, from);
+    const words: string[] = [];
+    for (const { turn, exit, way } of route.turns) {
+        const next = roadName(graph, `w${way}`);
+        if (turn !== 'through' || next !== road || exit) {
+            const what = exit ? t('_lanes.routing.exit', { n: exit }) : t(`_lanes.routing.ab.turns.${turn}`, { default: turn.replace(/_/g, ' ') });
+            words.push(`${what} ${t('_lanes.routing.ab.onto', { road: next })}`);
+        }
+        road = next;
+    }
+    return words.join(' → ') || road;
 }
 
 /** The arrows of a lane, from the way's tags, in words */
@@ -108,9 +117,9 @@ export function routingPanel(context: iD.Context, name = 'routing-panel', header
         accessKey(body);
         ab.render(body);
 
-        const found = routesFor(graph, routing.focus(), routing.profile());
+        const found = routing.routes();
         if (!found) {
-            body.append('p').attr('class', 'routing-hint').text(t('_lanes.routing.hint'));
+            body.append('p').attr('class', 'routing-hint').text(t(laneEngineRunning() ? '_lanes.routing.hint' : '_lanes.studio.needs_engine'));
             return;
         }
         const routes = body.append('div').attr('class', 'routing-section');
@@ -136,15 +145,15 @@ export function routingPanel(context: iD.Context, name = 'routing-panel', header
         result.routes.forEach((route, i) => {
             const item = list.append('li');
             item.append('span').attr('class', 'routing-swatch').style('background', routeColours[i % routeColours.length]).text(i + 1);
-            item.append('span').attr('class', 'routing-words').text(routeWords(route, graph));
+            item.append('span').attr('class', 'routing-words').text(routeWords(route, graph, focus.wayID));
             const end = route.end === 'limit' ? '' : `, ${t(`_lanes.routing.ends.${route.end}`)}`;
-            item.append('span').attr('class', 'routing-length').text(`${t('_lanes.routing.length', { n: Math.round(route.length) })}${end}`);
+            item.append('span').attr('class', 'routing-length').text(`${t('_lanes.routing.length', { n: Math.round(route.metres) })}${end}`);
         });
 
         if (result.incoming.length) {
             const incoming = body.append('div').attr('class', 'routing-section');
             incoming.append('h4').text(t('_lanes.routing.incoming'));
-            const names = [...new Set(result.incoming.map(r => roadName(graph, r.runs[0].wayID)))];
+            const names = [...new Set(result.incoming.map(r => roadName(graph, `w${r.way}`)))];
             incoming.append('p').attr('class', 'routing-incoming').text(names.join(', '));
         }
         if (result.blocked.length) {
@@ -152,7 +161,7 @@ export function routingPanel(context: iD.Context, name = 'routing-panel', header
             blocked.append('h4').text(t('_lanes.routing.blocked'));
             const items = blocked.append('ul').attr('class', 'routing-blocked');
             for (const b of result.blocked) {
-                items.append('li').text(`${roadName(graph, b.toWayID)}: ${b.reason.replace(/_/g, ' ')}`);
+                items.append('li').text(t('_lanes.routing.ab.refused', { road: roadName(graph, `w${b.way}`), why: b.why }));
             }
         }
     }

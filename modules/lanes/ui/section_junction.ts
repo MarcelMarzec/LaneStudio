@@ -10,13 +10,14 @@ import { svgIcon } from '../../svg/icon';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionConnectPlan } from '../actions/connect_on_model';
 import { actionChangeLanes } from '../actions/change_lanes';
+import { laneEndOf } from '../core/lane_connectivity';
 import { laneEngineDisconnectPlan, laneEngineJunctionAt, laneEngineRestrictPlan } from '../engine/bridge';
 import { laneEngineCanvasStats } from '../engine/canvas';
 import type { ConnectPlan, JunctionHandles } from '../engine/protocol';
 import { type LaneDirection, laneOneway, laneValue, setLaneValue } from '../model';
 import { readSign } from '../model/destination_sign';
 import {
-    type ConnectSubTool, compassPoint, connectSubTool, describePlan, junctionTurns, laneEndOf, setConnectSubTool
+    type ConnectSubTool, compassPoint, connectSubTool, describePlan, junctionTurns, setConnectSubTool
 } from './connect_on_map';
 import { choiceButtons, fieldNote } from './lane_fields';
 import { signBuilder, signLooks } from './sign_builder';

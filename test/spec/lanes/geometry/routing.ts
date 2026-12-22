@@ -1,5 +1,7 @@
 import fs from 'node:fs';
-import { describeMove, restrictionAt, vehicleRoutes, viaWayRestriction, walkable, walkingRoutes } from '../../../../modules/lanes/geometry/routing';
+import { restrictionAt, viaWayRestriction } from '../../../../modules/lanes/core/route_rules';
+import { describeMove, vehicleRoutes } from '../../../../modules/lanes/geometry/routing';
+import { walkable, walkingRoutes } from '../../../../modules/lanes/geometry/walking';
 
 // near Skegness (left-hand traffic); 1 m ≈ 1/111320° of latitude
 const m = 1 / 111320;

@@ -1,9 +1,11 @@
 import { t } from '../../core/localizer';
 import type { NodeId } from '../../osm';
 import type { osmWay } from '../../osm/way';
-import { actionConnectLanes, connectionChange, connectionNode, type ConnectChange } from '../actions/connect_lanes';
-import { respot, type LaneSpot } from '../geometry/connectivity';
-import { laneConnectivity, sameSpot } from './lane_connectivity';
+import { actionConnectPlan } from '../actions/connect_on_model';
+import { laneEngineConnectPlan, laneEngineDisconnectPlan } from '../engine/bridge';
+import type { ConnectWant, JunctionHandles } from '../engine/protocol';
+import { describePlan } from '../ui/connect_on_map';
+import { laneAtJunction, laneConnectivity, laneEndOf, linkTargets, respot, sameSpot, type LaneSpot } from './lane_connectivity';
 import { laneRouting, type RoutingFocus } from './lane_routing';
 import { isDrag, roadOf } from './mode_routing';
 
@@ -13,6 +15,27 @@ export function spotFromFocus(graph: iD.Graph, focus: RoutingFocus | null): Lane
     const way = graph.hasEntity(focus.wayID) as osmWay | undefined;
     if (!way) return null;
     return { wayID: focus.wayID, ref: focus.ref, from: way.nodes[focus.from] as NodeId, to: way.nodes[focus.to] as NodeId };
+}
+
+/**
+ * Has the lane `from` lead into `to` at a junction (each `[arm, place from the left]`), by a lane change or as a
+ * relation (`want`), or no longer lead there (`remove`), as the engine works out how to write it, as one undo step; or
+ * says why it can't be done
+ */
+export async function changeLink(context: iD.Context, junction: JunctionHandles, from: [number, number], to: [number, number], want: ConnectWant | 'remove') {
+    const [a, b] = [from, to].map(([arm, lane]) => laneEndOf(junction, { arm, lane }));
+    const plan = await (want === 'remove' ? laneEngineDisconnectPlan(a, b) : laneEngineConnectPlan(a, b, want));
+    const action = plan && actionConnectPlan(plan);
+    if (!action) {
+        // uiFlash is plain JavaScript with getter/setter overloads
+        if (plan?.kind !== 'already') (context.ui().flash as any).iconName('#iD-icon-no').label(() => describePlan(context.graph(), plan))();
+        return;
+    }
+    const state = laneConnectivity(context);
+    const picked = state.picked();
+    context.perform(action, t('_lanes.annotation.connect'));
+    // (a road split at the junction keeps the lane picked on one of its halves)
+    if (picked) state.setPicked(respot(context.graph(), picked));
 }
 
 /**
@@ -28,35 +51,24 @@ export function modeLaneConnectivity(context: iD.Context) {
     const laneAt = (event: MouseEvent): LaneSpot | null => {
         const point = context.map().mouse(event) as [number, number] | null;
         if (!point) return null;
-        const road = roadOf(event.target);
+        const road = roadOf(event);
         return spotFromFocus(context.graph(), lanes.laneAt(point) ?? (road ? lanes.laneAt(point, road) : null));
     };
 
-    const flash = (key: string) => {
-        // uiFlash is plain JavaScript with getter/setter overloads
-        const ui = context.ui().flash as any;
-        ui.iconName('#iD-icon-no').label(t(`_lanes.connectivity.${key}`))();
-    };
-
-    /** Connects the lane picked into `to`, or changes how it does, as one undo step */
-    function connect(to: LaneSpot, change: ConnectChange) {
-        const from = state.picked();
-        if (!from) return;
-        const graph = context.graph();
-        const at = connectionNode(graph, from, to);
-        if ('problem' in at) {
-            if (at.problem === 'cannot_split') flash('cannot_split');
-            else state.setPicked(sameSpot(from, to) ? null : to);
+    /** Connects the lane picked into `to`, or lets go of that, `change` as a lane change; a lane it can't lead into is picked instead */
+    function connect(from: LaneSpot, to: LaneSpot, change: boolean) {
+        const target = linkTargets(state.junctions(), from).find(({ junction, to: [arm, lane] }) => {
+            const place = laneAtJunction(junction, to, true);
+            return place?.[0] === arm && place[1] === lane;
+        });
+        if (!target) {
+            state.setPicked(to);
             return;
         }
-        const result = connectionChange(graph, from, at.nodeID, to, change);
-        if (!result.changes) {
-            // taking away the last lane from one road into another is a turn restriction, not an empty relation
-            if (!result.value) flash('use_restriction');
-            return;
-        }
-        context.perform(actionConnectLanes(from, at.nodeID, to, change), t('_lanes.annotation.connect'));
-        state.setPicked(respot(context.graph(), from));
+        const { junction, link } = target;
+        // clicking a connection takes it away; one of the other kind (a lane change, or not) becomes this kind
+        const want = link && link.optional === change ? 'remove' : change ? 'change' : 'lead';
+        changeLink(context, junction, laneAtJunction(junction, from, false)!, target.to, want);
     }
 
     function click(event: MouseEvent) {
@@ -70,7 +82,7 @@ export function modeLaneConnectivity(context: iD.Context) {
             state.setPicked(picked ? null : spot);
             return;
         }
-        connect(spot, event.shiftKey ? 'toggle_optional' : 'toggle');
+        connect(picked, spot, event.shiftKey);
     }
 
     const mode = {

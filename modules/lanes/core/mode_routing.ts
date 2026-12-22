@@ -1,9 +1,8 @@
-import { select as d3_select } from 'd3-selection';
-
 import { t } from '../../core/localizer';
 import type { WayId } from '../../osm';
 import type { osmWay } from '../../osm/way';
-import { walkable } from '../geometry/routing';
+import { svgEventDatum } from '../../svg/pick';
+import { walkable } from '../geometry/walking';
 import type { LaneRef } from '../model';
 import { routeABFor } from '../ui/route_ab';
 import { isLaneRoad } from './roads';
@@ -22,18 +21,16 @@ export function isDrag(down: [number, number] | null, up: [number, number]): boo
     return !!down && Math.hypot(up[0] - down[0], up[1] - down[1]) > 5;
 }
 
-/** The road a map element under the pointer belongs to: iD's line for it, or a shape the lanes layer drew for it */
-export function roadOf(target: EventTarget | null): string | null {
-    if (!(target instanceof Element)) return null;
-    const datum = d3_select(target).datum() as { properties?: { entity?: unknown } } | undefined;
+/** The road under the pointer: iD's line for it, or what is drawn for it */
+export function roadOf(event: Event): string | null {
+    const datum = svgEventDatum(event) as { properties?: { entity?: unknown } } | undefined;
     const entity = (datum?.properties?.entity ?? datum) as Partial<osmWay> | undefined;
     return entity?.type === 'way' && isLaneRoad(entity as osmWay) ? entity.id as string : null;
 }
 
-/** What a map element under the pointer gives routes from: a lane, or a footway, path or pavement */
-function focusOf(target: EventTarget | null): RoutingFocus | null {
-    if (!(target instanceof Element)) return null;
-    const datum = d3_select(target).datum() as unknown;
+/** What is under the pointer gives routes from: a lane, or a footway, path or pavement */
+function focusOf(event: Event): RoutingFocus | null {
+    const datum = svgEventDatum(event) as unknown;
     if (!datum || typeof datum !== 'object') return null;
     const lane = datum as Partial<LaneDatum>;
     if (lane.wayID && lane.ref && lane.routeFrom !== undefined && lane.routeTo !== undefined) {
@@ -64,10 +61,10 @@ export function modeLaneRouting(context: iD.Context) {
             // what is under the pointer: the lane drawn there (whatever is on top of it), else a footway's or path's line
             const focusAt = (event: PointerEvent | MouseEvent): RoutingFocus | null => {
                 const point = context.map().mouse(event) as [number, number] | null;
-                if (!point) return focusOf(event.target);
+                if (!point) return focusOf(event);
                 // over a road's own line where none of its lanes are drawn (a junction's mouth): its nearest lane
-                const road = roadOf(event.target);
-                return routing.laneAt(point) ?? (road ? routing.laneAt(point, road) : null) ?? focusOf(event.target);
+                const road = roadOf(event);
+                return routing.laneAt(point) ?? (road ? routing.laneAt(point, road) : null) ?? focusOf(event);
             };
             let frame = 0;
             let down: [number, number] | null = null;

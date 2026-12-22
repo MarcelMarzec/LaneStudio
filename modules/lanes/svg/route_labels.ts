@@ -2,7 +2,7 @@ import { select as d3Select } from 'd3-selection';
 
 import type { Projection } from '../../geo/raw_mercator';
 import type { JunctionLabel, ShieldPlacement, ShieldStyle } from '../geometry/route_labels';
-import { withIdState, attrChanged } from './street';
+import { withIdState, attrChanged } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 

@@ -1,7 +1,7 @@
 import { dispatch as d3_dispatch } from 'd3-dispatch';
 
 import type { osmWay } from '../../osm/way';
-import { highwayRank } from '../geometry/road_geometry';
+import { highwayRank } from './roads';
 import { speedUnitAt } from './speed_unit';
 import { isUkSpeedType, roadMaxspeed, speedIn, speedTypeOf, type SpeedPick, type SpeedUnit } from '../model/speed_limits';
 

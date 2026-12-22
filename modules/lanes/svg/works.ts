@@ -1,7 +1,7 @@
 import type { Projection } from '../../geo/raw_mercator';
 import type { Vec2 } from '../../geo/vector';
 import type { WorksShape } from '../geometry/works';
-import { joinPaths, pathFor } from './street';
+import { joinPaths, pathFor } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 

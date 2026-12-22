@@ -2,11 +2,10 @@ import type { coreGraph } from '../../core/graph';
 import type { Vec2 } from '../../geo/vector';
 import type { NodeId, WayId } from '../../osm';
 import type { osmNode } from '../../osm/node';
-import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import { isLaneRoad } from '../core/roads';
+import { closedValues, onewayExcepted, restrictionAt, roadOpen, routingProfiles, viaWayRestriction, type Profile, type RoutingProfile } from '../core/route_rules';
 import { parseTurn, sameLaneRef, type LaneDirection, type LaneRef } from '../model';
-import { accessChain } from '../model/access';
 import { cumulativeLengths, metricFrame, pointAlong, polylineLength, scale, unit } from './frame';
 import { parseWidth, type LaneLayout } from './layout';
 import { cachedLayout, junctionRules, type Arm } from './road_geometry';
@@ -16,58 +15,6 @@ import { cachedLayout, junctionRules, type Arm } from './road_geometry';
  * (by its turn arrows, lane connections and turn restrictions), where traffic in it comes from, and where
  * someone walking from a footway can get to.
  */
-
-export type RoutingProfile = 'car' | 'motorcycle' | 'van' | 'hgv' | 'bus' | 'taxi' | 'bicycle';
-
-interface Profile {
-    /** the vehicle's own access key (wiki: Key:access#Land-based transportation) */
-    mode: string;
-    /** its access keys, most specific first, down the wiki's hierarchy (`hgv`, `motor_vehicle`, `vehicle`, `access`) */
-    access: string[];
-    /** the `except=*` values that lift a turn restriction, and the `restriction:*` suffix that adds one */
-    except: string[];
-    /** lane types the vehicle may drive in */
-    kinds: Set<string>;
-    /** metres and tonnes, checked against maxheight and maxweight */
-    height: number;
-    weight: number;
-    /** roads the vehicle may not use at all */
-    banned: Set<string>;
-}
-
-export const routingProfiles: Record<RoutingProfile, Profile> = {
-    car: {
-        mode: 'motorcar', access: accessChain('motorcar'), except: ['motorcar', 'motor_vehicle'],
-        kinds: new Set(['general', 'hov', 'variable']), height: 1.6, weight: 2, banned: new Set()
-    },
-    motorcycle: {
-        mode: 'motorcycle', access: accessChain('motorcycle'), except: ['motorcycle', 'motor_vehicle'],
-        kinds: new Set(['general', 'hov', 'variable']), height: 1.5, weight: 0.5, banned: new Set()
-    },
-    // a light goods vehicle (wiki: Key:goods), up to 3.5 t
-    van: {
-        mode: 'goods', access: accessChain('goods'), except: ['goods', 'motor_vehicle'],
-        kinds: new Set(['general', 'hov', 'variable']), height: 2.8, weight: 3.5, banned: new Set()
-    },
-    // (goods and hgv are siblings in the wiki's hierarchy: `goods=*` says nothing of lorries)
-    hgv: {
-        mode: 'hgv', access: accessChain('hgv'), except: ['hgv', 'goods'],
-        kinds: new Set(['general', 'variable']), height: 4.2, weight: 38, banned: new Set()
-    },
-    bus: {
-        mode: 'bus', access: accessChain('bus'), except: ['psv', 'bus'],
-        kinds: new Set(['general', 'bus', 'psv', 'hov', 'variable']), height: 4.4, weight: 18, banned: new Set()
-    },
-    taxi: {
-        mode: 'taxi', access: accessChain('taxi'), except: ['psv', 'taxi'],
-        kinds: new Set(['general', 'taxi', 'psv', 'hov', 'variable']), height: 1.8, weight: 2.5, banned: new Set()
-    },
-    bicycle: {
-        mode: 'bicycle', access: accessChain('bicycle'), except: ['bicycle'],
-        // UK bus lanes are open to cycles unless signed otherwise
-        kinds: new Set(['general', 'bicycle', 'bus', 'psv']), height: 0, weight: 0, banned: new Set(['motorway', 'motorway_link'])
-    }
-};
 
 /** A stretch of one lane along a way, between two of its nodes (`from` to `to`, in the order driven) */
 export interface LaneRun {
@@ -140,20 +87,6 @@ const defaultLimits: RoutingLimits = { length: 450, junctions: 4, routes: 40 };
 /** A node by its id (ids from ways are plain strings) */
 const nodeOf = (graph: coreGraph, id: string) => graph.entity(id as NodeId) as osmNode;
 
-const closedValues = new Set(['no', 'private', 'military', 'agricultural', 'forestry']);
-
-/** Whether a road is open to the vehicle: its access tags, most specific first, and roads it may not use */
-export function roadOpen(tags: Tags, profile: Profile): boolean {
-    if (profile.banned.has(tags.highway ?? '')) return false;
-    // a motorroad (wiki: Key:motorroad) is for motor vehicles only
-    if (tags.motorroad === 'yes' && profile === routingProfiles.bicycle) return false;
-    for (const key of profile.access) {
-        const value = tags[key];
-        if (value) return !closedValues.has(value);
-    }
-    return true;
-}
-
 /** A height or weight value in metres or tonnes (`4.2`, `14'6"`, `7.5 t`) */
 function limitOf(value: string | undefined, kind: 'height' | 'weight'): number | undefined {
     if (!value || value === 'none' || value === 'default' || value === 'unsigned') return undefined;
@@ -184,62 +117,6 @@ function laneClosed(layout: LaneLayout, ref: LaneRef, tags: Tags, profile: Profi
     return null;
 }
 
-/**
- * The turn restriction (type=restriction, from-via-to, wiki: Relation:restriction) that bans driving from
- * one way into another at a node, or null. `only_*` bans every other way; `except=*` lifts it for the vehicle.
- */
-export function restrictionAt(graph: coreGraph, fromWay: osmWay, nodeID: string, toWay: osmWay, profile: RoutingProfile): string | null {
-    const rules = routingProfiles[profile];
-    for (const relation of graph.parentRelations(fromWay) as osmRelation[]) {
-        if (relation.tags.type !== 'restriction') continue;
-        const members = relation.members;
-        if (!members.some(m => m.role === 'from' && m.id === fromWay.id) || !members.some(m => m.role === 'via' && m.id === nodeID)) continue;
-        const value = rules.except.map(key => relation.tags[`restriction:${key}`]).find(Boolean) ?? relation.tags.restriction;
-        if (!value) continue;
-        const except = (relation.tags.except ?? '').split(';').map(v => v.trim());
-        if (rules.except.some(key => except.includes(key))) continue;
-        const to = members.find(m => m.role === 'to')?.id;
-        if (value.startsWith('no_') && to === toWay.id) return value;
-        if (value.startsWith('only_') && to !== toWay.id) return value;
-    }
-    return null;
-}
-
-/**
- * A restriction via one or more ways (wiki: Relation:restriction): a route that has come from its from-road along
- * its via-ways may not turn into its to-road (`no_*`), or into any road but its to-road (`only_*`), like a U-turn
- * through the gap between the two carriageways of a dual carriageway. `path` is the ways driven, oldest first,
- * ending with the way the route is on.
- */
-export function viaWayRestriction(graph: coreGraph, path: string[], toWay: osmWay, profile: RoutingProfile): string | null {
-    const rules = routingProfiles[profile];
-    const relations = new Set<osmRelation>();
-    for (const id of path.slice(-4)) {
-        const way = graph.hasEntity(id as WayId);
-        if (way) for (const relation of graph.parentRelations(way) as osmRelation[]) relations.add(relation);
-    }
-    for (const relation of relations) {
-        if (relation.tags.type !== 'restriction') continue;
-        const via = relation.members.filter(m => m.role === 'via');
-        if (!via.length || via.some(m => m.type !== 'way')) continue;
-        // the ways driven just now are the via-ways, any order, and the one before them the from-road
-        const k = via.length;
-        if (path.length < k + 1) continue;
-        const viaIDs = new Set<string>(via.map(m => m.id));
-        const along = path.slice(-k);
-        if (new Set(along).size !== k || along.some(id => !viaIDs.has(id))) continue;
-        if (relation.members.find(m => m.role === 'from')?.id !== path[path.length - k - 1]) continue;
-        const value = rules.except.map(key => relation.tags[`restriction:${key}`]).find(Boolean) ?? relation.tags.restriction;
-        if (!value) continue;
-        const except = (relation.tags.except ?? '').split(';').map(v => v.trim());
-        if (rules.except.some(key => except.includes(key))) continue;
-        const to = relation.members.find(m => m.role === 'to')?.id;
-        if (value.startsWith('no_') && to === toWay.id) return value;
-        if (value.startsWith('only_') && to !== toWay.id) return value;
-    }
-    return null;
-}
-
 function turnWord(angle: number): TurnWord {
     const a = Math.abs(angle);
     if (a <= 25) return 'ahead';
@@ -250,21 +127,6 @@ function turnWord(angle: number): TurnWord {
     return `sharp_${side}`;
 }
 
-
-/**
- * Whether the vehicle may ride a one-way road against its direction (wiki: Key:oneway:bicycle, Key:oneway:bus): a
- * cycle with `oneway:bicycle=no`, an opposite cycle lane or track (`cycleway=opposite*`, a side's `oneway=-1|no`); a bus
- * with `oneway:bus=no` or `oneway:psv=no`
- */
-export function onewayExcepted(tags: Tags, profileID: RoutingProfile): boolean {
-    if (profileID === 'bicycle') {
-        if (tags['oneway:bicycle'] === 'no' || /^opposite/.test(tags.cycleway ?? '')) return true;
-        return ['left', 'right', 'both'].some(side => ['-1', 'no'].includes(tags[`cycleway:${side}:oneway`] ?? '') &&
-            !!tags[`cycleway:${side}`] && tags[`cycleway:${side}`] !== 'no');
-    }
-    if (profileID === 'bus') return tags['oneway:bus'] === 'no' || tags['oneway:psv'] === 'no';
-    return false;
-}
 
 /** Lanes of a way travelling one way along it: `forward` along its drawing direction */
 const lanesOf = (way: osmWay, graph: coreGraph, direction: LaneDirection) => cachedLayout(way, graph).model.lanes[direction];
@@ -1025,110 +887,6 @@ function incomingRuns(graph: coreGraph, way: osmWay, ref: LaneRef, from: number,
     return result;
 }
 
-
-/* ---------- walking ---------- */
-
-const footHighways = new Set(['footway', 'path', 'pedestrian', 'steps', 'bridleway', 'track', 'living_street', 'cycleway', 'corridor']);
-const quietRoads = new Set(['residential', 'service', 'unclassified', 'living_street', 'road']);
-
-/** Whether people can walk along a way: paths, quiet streets, and roads with a pavement mapped on them */
-export function walkable(way: osmWay): boolean {
-    const tags = way.tags;
-    const highway = tags.highway ?? '';
-    if (!highway || highway === 'motorway' || highway === 'motorway_link') return false;
-    if (tags.foot === 'no' || tags.foot === 'private') return false;
-    if (tags.foot === 'yes' || tags.foot === 'designated' || tags.foot === 'permissive') return true;
-    if (closedValues.has(tags.access ?? '')) return false;
-    if (highway === 'cycleway') return tags.foot !== undefined || tags.segregated !== undefined;
-    if (footHighways.has(highway) || quietRoads.has(highway)) return true;
-    const pavement = ['sidewalk', 'sidewalk:both', 'sidewalk:left', 'sidewalk:right']
-        .map(key => tags[key]).some(v => v && !['no', 'none', 'separate'].includes(v));
-    return pavement;
-}
-
-export interface WalkSegment {
-    wayID: WayId;
-    /** the stretch walked, as map points, from nearer the start to further away */
-    points: Vec2[];
-}
-
-export interface WalkingRoutes {
-    segments: WalkSegment[];
-    /** crossings reached: nodes tagged as crossings, and crossing paths */
-    crossings: Vec2[];
-    /** names of the streets and paths reached */
-    reached: string[];
-    /** metres */
-    reach: number;
-}
-
-/**
- * Where someone walking from a way can get to within `reach` metres, along footways, paths, quiet streets and
- * pavements, across crossings: the shortest walk to each point, as the stretches of way walked.
- */
-export function walkingRoutes(graph: coreGraph, wayID: WayId, reach = 250): WalkingRoutes {
-    const start = graph.entity(wayID) as osmWay;
-    const dist = new Map<string, number>();
-    const queue: { nodeID: string; d: number }[] = [];
-    for (const id of start.nodes) {
-        dist.set(id, 0);
-        queue.push({ nodeID: id, d: 0 });
-    }
-    const segments: WalkSegment[] = [];
-    const seenSegments = new Set<string>();
-    const crossings: Vec2[] = [];
-    const crossingSeen = new Set<string>();
-    const reached = new Set<string>();
-    const loc = (id: string) => nodeOf(graph, id).loc;
-
-    // the start way itself, walked whole
-    segments.push({ wayID, points: start.nodes.map(loc) });
-    if (start.tags.name) reached.add(start.tags.name);
-
-    while (queue.length) {
-        queue.sort((a, b) => a.d - b.d);
-        const { nodeID, d } = queue.shift()!;
-        if (d > (dist.get(nodeID) ?? Infinity)) continue;
-        const node = nodeOf(graph, nodeID);
-        if ((node.tags.highway === 'crossing' || node.tags.crossing) && !crossingSeen.has(nodeID)) {
-            crossingSeen.add(nodeID);
-            crossings.push(node.loc);
-        }
-        for (const way of graph.parentWays(node) as osmWay[]) {
-            if (!walkable(way)) continue;
-            way.nodes.forEach((id, i) => {
-                if (id !== nodeID) return;
-                for (const step of [1, -1]) {
-                    const k = i + step;
-                    if (k < 0 || k >= way.nodes.length) continue;
-                    const nextID = way.nodes[k];
-                    const frame = metricFrame(node.loc);
-                    const p = frame.toMetres(loc(nextID));
-                    const length = Math.hypot(p[0], p[1]);
-                    const key = `${way.id}:${Math.min(i, k)}`;
-                    const remaining = reach - d;
-                    if (remaining <= 0) continue;
-                    if (!seenSegments.has(key)) {
-                        seenSegments.add(key);
-                        const t = Math.min(1, remaining / Math.max(length, 1e-6));
-                        segments.push({ wayID: way.id, points: [node.loc, frame.toLoc(scale(p, t))] });
-                        if (way.tags.name) reached.add(way.tags.name);
-                        if (way.tags.footway === 'crossing' && !crossingSeen.has(way.id)) {
-                            crossingSeen.add(way.id);
-                            crossings.push(frame.toLoc(scale(p, 0.5 * t)));
-                        }
-                    }
-                    const nd = d + length;
-                    if (nd < (dist.get(nextID) ?? Infinity) && nd <= reach) {
-                        dist.set(nextID, nd);
-                        queue.push({ nodeID: nextID, d: nd });
-                    }
-                }
-            });
-        }
-    }
-    return { segments, crossings, reached: [...reached], reach };
-}
 
 /** Words for a move, for the routes list: "left onto Spalding Road", "2nd exit onto John Adams Way" */
 export function describeMove(move: RouteMove, graph: coreGraph): { turn: string; road: string } {

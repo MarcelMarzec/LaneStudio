@@ -14,7 +14,7 @@ import { transitRoutes } from '../model/relation_kinds';
 import { recreationalRoutes } from '../model/relation_types';
 import { isColour } from '../model/route_tags';
 import { numberedRelation } from './members';
-import { attrChanged } from './street';
+import { attrChanged } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 

@@ -728,7 +728,7 @@ en:
     none: This lane leads nowhere here.
     into: "Into {road}"
     into_via: "Into {road}, past the via ways"
-    worked_out: Worked out from the turn arrows, lane counts and turn restrictions. Connecting or disconnecting a lane writes a relation.
+    worked_out: Worked out from the turn arrows, lane counts and turn restrictions. Connecting or disconnecting a lane writes the turn arrows, or a relation where arrows can't say it.
     declared_by: "Declared by relation r{id}: connectivity={value}"
     declared_new: "Declared by a relation you added in this edit, not saved yet: connectivity={value}. Undo takes it away."
     conditional: "At times it changes: connectivity:conditional={value}"
@@ -758,8 +758,6 @@ en:
       no_to: a statement leading to no lane
       from_lane: a lane the from road does not have
       to_lane: a lane the to road does not have
-    use_restriction: "That is the last lane from this road into that one. To ban the turn, add a turn restriction on the junction node."
-    cannot_split: "This road can't be split at the junction, so its lanes can't be connected here."
   roundabout:
     title: Roundabout
     summary: "This ring has {segments} segments and {approaches} roads joining it."
@@ -2714,6 +2712,7 @@ en:
     incoming: Traffic comes from
     blocked: Not allowed
     length: "{n} m"
+    exit: "Take exit {n}"
     walk_title: "On foot from {road}"
     walk_reach: "Within {n} m: {streets}"
     walk_crossings: "{n} crossings"

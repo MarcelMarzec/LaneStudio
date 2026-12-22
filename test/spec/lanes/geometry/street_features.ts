@@ -1,7 +1,7 @@
-import { isTrafficIsland, islandSurface, overtakingBanned, roadMarkingStyle, isStreetParking, surfaceGroup } from '../../../../modules/lanes/model/street_features';
+import { isTrafficIsland, islandSurface, markingKind, overtakingBanned, roadMarkingStyle, isStreetParking, surfaceGroup } from '../../../../modules/lanes/model/street_features';
 import { carriagewayAreaEdges, streetGeometry } from '../../../../modules/lanes/geometry/street';
 import { parkingGeometry } from '../../../../modules/lanes/geometry/parking';
-import { markingKind, roadMarkingGeometry, roadMarkingIDs } from '../../../../modules/lanes/geometry/road_marking';
+import { roadMarkingGeometry, roadMarkingIDs } from '../../../../modules/lanes/geometry/road_marking';
 import { metricFrame } from '../../../../modules/lanes/geometry/frame';
 
 const m = 1 / 111320;

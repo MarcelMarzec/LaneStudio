@@ -41,3 +41,10 @@ export function isLaneRoad(entity: OsmEntity | undefined): entity is osmWay {
     const way = entity as osmWay;
     return laneRoadHighways.has(builtHighway(way.tags) ?? '') && !way.isArea() && way.nodes.length > 1;
 }
+
+/** How major a road is, to pick the main road at a junction */
+export const highwayRank: Record<string, number> = {
+    motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 5, unclassified: 4, residential: 3,
+    motorway_link: 6, trunk_link: 5, primary_link: 5, secondary_link: 4, tertiary_link: 3,
+    living_street: 2, service: 1, road: 1, busway: 2, track: 0
+};

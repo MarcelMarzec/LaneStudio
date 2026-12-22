@@ -1,19 +1,18 @@
 import { actionDeleteRelation } from '../../actions/delete_relation';
 import { t } from '../../core/localizer';
 import { modeSelect } from '../../modes/select';
-import type { NodeId, RelationId } from '../../osm';
+import type { RelationId } from '../../osm';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import { svgIcon } from '../../svg/icon';
 import { panelHeader } from '../studio/panel';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
-import { actionConnectLanes, actionDeclareConnectivity, type ConnectChange } from '../actions/connect_lanes';
-import { laneConnectivity } from '../core/lane_connectivity';
-import {
-    connectivityProblems, laneLinksAt, resolveConnectivity, respot, sameAsDefault, spotAt, type LaneLink, type LaneSpot
-} from '../geometry/connectivity';
-import { connectivityLane, type LaneRef } from '../model';
-import { linkFrom } from '../svg/connectivity';
+import { laneConnectivity, laneLinks, linkFrom, type LaneLink, type LaneSpot } from '../core/lane_connectivity';
+import { changeLink } from '../core/mode_connectivity';
+import { laneEngineRunning } from '../engine/bridge';
+import type { ConnectWant, JunctionHandles } from '../engine/protocol';
+import { connectivityLane, formatConnectivity, laneRefOf, parseConnectivity, type LaneRef } from '../model';
+import { connectivityProblems, resolveConnectivity } from '../osm/connectivity';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -22,16 +21,20 @@ const laneName = (ref: LaneRef) => ref.direction === 'both_ways' ? t('_lanes.con
     : t('_lanes.connectivity.lane', { n: connectivityLane(ref) });
 
 /** The connections from a lane, at each junction it arrives at, by the road (and relation) they lead into */
-export function linksByRoad(graph: iD.Graph, spot: LaneSpot): { key: string; links: LaneLink[] }[] {
-    const nodes = spot.ref.direction === 'both_ways' ? [spot.to, spot.from] : [spot.to];
+function linksByRoad(junctions: JunctionHandles[], spot: LaneSpot): LaneLink[][] {
     const groups = new Map<string, LaneLink[]>();
-    for (const nodeID of nodes) {
-        for (const link of laneLinksAt(graph, nodeID).filter(l => linkFrom(l, spot))) {
-            const key = `${link.nodeID}-${link.to.wayID}-${link.toNodeID}-${link.relationID ?? ''}`;
-            groups.set(key, [...(groups.get(key) ?? []), link]);
-        }
+    for (const link of laneLinks(junctions).filter(l => linkFrom(l, spot))) {
+        const key = `${link.junction.nodes[0]}-${link.to[0]}-${link.relation ?? ''}`;
+        groups.set(key, [...(groups.get(key) ?? []), link]);
     }
-    return [...groups].map(([key, links]) => ({ key, links }));
+    return [...groups.values()];
+}
+
+/** Whether the relation a connection follows says no more than is worked out without it */
+function saysNoMore(link: LaneLink, relation: osmRelation): boolean {
+    const worked = link.junction.relations.find(([a, e, id]) => a === link.from[0] && e === link.to[0] && `r${id}` === relation.id)?.[3];
+    const plain = (value: string) => formatConnectivity(parseConnectivity(value));
+    return !!worked && plain(worked) === plain(relation.tags.connectivity ?? '');
 }
 
 /**
@@ -56,14 +59,6 @@ export function connectivityPanel(context: iD.Context) {
         return way ? utilDisplayLabel(way, context.graph()) || wayID : wayID;
     };
 
-    function perform(action: ReturnType<typeof actionConnectLanes>) {
-        const picked = state.picked();
-        context.perform(action, t('_lanes.annotation.connect'));
-        // (a road split at the junction keeps the lane picked on one of its halves)
-        if (picked) state.setPicked(respot(context.graph(), picked));
-        render();
-    }
-
     function render() {
         const body = _body;
         if (!body) return;
@@ -73,7 +68,7 @@ export function connectivityPanel(context: iD.Context) {
         const focus = picked ?? state.hovered();
 
         const intro = body.append('div').attr('class', 'routing-section');
-        intro.append('p').attr('class', 'routing-hint').text(t(picked ? '_lanes.connectivity.hint_picked' : '_lanes.connectivity.hint'));
+        intro.append('p').attr('class', 'routing-hint').text(t(!laneEngineRunning() ? '_lanes.studio.needs_engine' : picked ? '_lanes.connectivity.hint_picked' : '_lanes.connectivity.hint'));
 
         // the colours on the map, each a switch
         const key = body.append('div').attr('class', 'routing-section');
@@ -103,19 +98,22 @@ export function connectivityPanel(context: iD.Context) {
         const graph = context.graph();
         const section = body.append('div').attr('class', 'routing-section connectivity-lane');
         section.append('h4').text(t('_lanes.connectivity.from', { lane: laneName(spot.ref), road: roadName(spot.wayID) }));
-        const groups = linksByRoad(graph, spot);
+        const groups = linksByRoad(state.junctions(), spot);
         if (!groups.length) {
             section.append('p').attr('class', 'routing-hint').text(t('_lanes.connectivity.none'));
             return;
         }
-        for (const { links } of groups) {
+        for (const links of groups) {
             const first = links[0];
+            const { junction } = first;
+            const [arm, road] = [junction.arms[first.from[0]], junction.arms[first.to[0]]];
+            const viaWays = arm.node !== road.node;
             const group = section.append('div').attr('class', 'connectivity-group');
             const title = group.append('div').attr('class', 'connectivity-group-title');
-            title.append('span').attr('class', `connectivity-swatch ${first.declared ? 'declared' : 'default'}`);
+            title.append('span').attr('class', `connectivity-swatch ${first.relation ? 'declared' : 'default'}`);
             title.append('span').attr('class', 'connectivity-road')
-                .text(t(first.viaWays ? '_lanes.connectivity.into_via' : '_lanes.connectivity.into', { road: roadName(first.to.wayID) }));
-            const relation = first.relationID ? graph.hasEntity(first.relationID) as osmRelation | undefined : undefined;
+                .text(t(viaWays ? '_lanes.connectivity.into_via' : '_lanes.connectivity.into', { road: roadName(`w${road.way}`) }));
+            const relation = first.relation ? graph.hasEntity(first.relation) as osmRelation | undefined : undefined;
             // (a relation added in this edit, by clicking a lane, is said to be new and not saved, so it is not taken for
             // one already on the map)
             group.append('p').attr('class', 'routing-hint connectivity-source').text(!relation ? t('_lanes.connectivity.worked_out')
@@ -125,30 +123,30 @@ export function connectivityPanel(context: iD.Context) {
                 group.append('p').attr('class', 'routing-hint').text(t('_lanes.connectivity.conditional', { value: relation.tags['connectivity:conditional'] }));
             }
 
-            const fromSpot = spotAt(graph, first.from, first.nodeID, true);
             const items = group.append('ul').attr('class', 'routing-list connectivity-list');
             for (const link of links) {
                 const item = items.append('li').classed('optional', link.optional);
                 item.append('span').attr('class', 'connectivity-pair')
-                    .text(t('_lanes.connectivity.pair', { from: laneName(link.from.ref), to: laneName(link.to.ref) }));
-                const toSpot = spotAt(graph, link.to, link.toNodeID, false);
-                if (!picked || !fromSpot || !toSpot) continue;
-                const change = (next: ConnectChange) => perform(actionConnectLanes(fromSpot, link.nodeID as NodeId, toSpot, next));
+                    .text(t('_lanes.connectivity.pair', {
+                        from: laneName(laneRefOf(arm.in[link.from[1]])), to: laneName(laneRefOf(road.leaving[link.to[1]]))
+                    }));
+                if (!picked) continue;
+                const change = (want: ConnectWant | 'remove') => changeLink(context, junction, link.from, link.to, want);
                 item.append('button').attr('type', 'button').attr('class', 'connectivity-change')
                     .attr('aria-pressed', link.optional)
                     .classed('active', link.optional)
                     .attr('title', t('_lanes.connectivity.lane_change_tip'))
                     .text(t('_lanes.connectivity.lane_change'))
-                    .on('click', () => change(link.optional ? 'default' : 'optional'));
+                    .on('click', () => change(link.optional ? 'lead' : 'change'));
                 item.append('button').attr('type', 'button').attr('class', 'connectivity-remove')
                     .attr('title', t('_lanes.connectivity.remove'))
                     .call(svgIcon('#iD-operation-delete'))
-                    .on('click', () => change('none'));
+                    .on('click', () => change('remove'));
             }
 
             const buttons = group.append('div').attr('class', 'connectivity-actions');
             if (relation) {
-                if (sameAsDefault(graph, relation)) {
+                if (saysNoMore(first, relation)) {
                     group.insert('p', '.connectivity-actions').attr('class', 'routing-hint connectivity-note')
                         .text(t('_lanes.connectivity.same_as_default'));
                 }
@@ -158,15 +156,12 @@ export function connectivityPanel(context: iD.Context) {
                 buttons.append('button').attr('type', 'button').attr('class', 'button-secondary')
                     .text(t('_lanes.connectivity.reset'))
                     .attr('title', t('_lanes.connectivity.reset_tip'))
-                    .on('click', () => perform(actionDeleteRelation(relation.id as RelationId, true)));
-            } else if (picked && fromSpot && !first.viaWays) {
-                const toSpot = spotAt(graph, first.to, first.toNodeID, false);
-                if (toSpot) {
-                    buttons.append('button').attr('type', 'button').attr('class', 'button-secondary')
-                        .text(t('_lanes.connectivity.declare'))
-                        .attr('title', t('_lanes.connectivity.declare_tip'))
-                        .on('click', () => perform(actionDeclareConnectivity(fromSpot, first.nodeID, toSpot)));
-                }
+                    .on('click', () => context.perform(actionDeleteRelation(relation.id as RelationId, true), t('_lanes.annotation.connect')));
+            } else if (picked) {
+                buttons.append('button').attr('type', 'button').attr('class', 'button-secondary')
+                    .text(t('_lanes.connectivity.declare'))
+                    .attr('title', t('_lanes.connectivity.declare_tip'))
+                    .on('click', () => changeLink(context, junction, first.from, first.to, 'declare'));
             }
         }
     }

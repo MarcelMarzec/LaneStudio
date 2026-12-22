@@ -4,7 +4,7 @@ import type { Vec2 } from '../../geo/vector';
 import type { NodeId, WayId } from '../../osm';
 import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
-import { onewayExcepted, restrictionAt, roadOpen, routingProfiles, viaWayRestriction } from '../geometry/routing';
+import { onewayExcepted, restrictionAt, roadOpen, routingProfiles, viaWayRestriction } from '../core/route_rules';
 import { len, metricFrame, sub } from '../geometry/frame';
 import { laneRoadHighways } from '../core/roads';
 import { laneOneway } from '../model/parse';

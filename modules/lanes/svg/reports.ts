@@ -11,7 +11,7 @@ import { laneRefOf, sameLaneRef } from '../model';
 import { laneEngineDrawsLanes } from '../engine/canvas';
 import { laneEngineOnPieces, laneEnginePieces } from '../engine/pieces';
 import { drawnRoadPieces } from './lanes';
-import { attrChanged, joinPaths, pathFor } from './street';
+import { attrChanged, joinPaths, pathFor } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 

@@ -17,10 +17,10 @@ Two rules:
 | --- | --- |
 | `model/` | Pure functions: `parseLanes` reads lane tags into lanes per direction, `serialiseLanes` writes back only the keys that changed; lane types, markings, signs, connectivity, street features, street parking, speed limits, active traffic management |
 | `actions/` | iD actions for lane edits, markings, signs, copying and connecting lanes |
-| `geometry/` | Everything drawn, in metres: `laneLayout`, `roadGeometry`, `streetGeometry`, `laneSymbols`, `parkingGeometry`, `parkingSpaceGeometry`, `railGeometry`, `railFeatures`, `waterGeometry`, `worksGeometry`, `signGeometry`, `routing.ts` |
+| `geometry/` | Everything drawn, in metres: `laneLayout`, `roadGeometry`, `streetGeometry`, `laneSymbols`, `parkingGeometry`, `parkingSpaceGeometry`, `railGeometry`, `railFeatures`, `waterGeometry`, `worksGeometry`, `signGeometry` (the old drawing's), and the page's own: `walking.ts`, `shapes.ts`, `route_lines.ts` |
 | `svg/` | The `lanes` layer (`svgLanes`) that runs the geometry and draws it, with click targets; `vertices.ts` |
 | `core/` | State with d3 dispatch: selected lanes, tools, settings, the iD modes of Routing and Connectivity, the lanes' colours for a mode, brand logos, what's new, boot (`laneStudioInit`) |
-| `osm/` | Looking along roads: the corridor ahead, roundabouts |
+| `osm/` | Looking along roads: the corridor ahead, roundabouts; connectivity relations read and checked |
 | `ui/` | Sidebar sections and fields, panes, panels, welcome screen, what's new, walkthrough, help pages |
 | `validations/` | The Lane tags rule |
 | `engine/` | The rework's engine as the page sees it: keeps the engine's copy of the map in step with iD's, and the GPU canvas that draws it |
@@ -114,16 +114,17 @@ its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accen
 - **Colours for a mode** (`core/lane_look.ts`): a class for each lane from Speed, Limits, Access or Route; the SVG lanes
   take it as a class, the engine as the colours sent by the bridge (`lane_colours.rs`).
 - **Speed**: `laneSpeed` holds the measure and pick; lanes are coloured by `speedClassOf`.
-- **Routing** (`lanes-routing` mode): `vehicleRoutes` explores junction by junction with the drawing's junction rules,
-  per vehicle profile, blocked by restrictions and limits; `drawRoutes` (`svg/routing.ts`) draws a route through a
-  junction along its `LaneTurn` where there is one; the lanes layer colours each lane by `laneAccess`
-  (`core/route_access.ts`) for the vehicle picked, from `model/access.ts`.
-- **Connectivity** (`lanes-connectivity` mode): `laneLinksAt` (`geometry/connectivity.ts`) lists every connection
-  from the lanes arriving at a node: those a `type=connectivity` relation declares (`resolveConnectivity` reads its
-  members, via node or via ways), and between roads no relation covers, those routing works out (`junctionLaneMoves`),
-  less banned turns. `svg/connectivity.ts` draws them lane centre to lane centre; `laneConnectivity` holds the lane
-  picked; `actionConnectLanes` splits a road running through the junction, starts a new relation from the connections
-  worked out, and deletes it when empty. The Lane tags rule checks relations with `connectivityProblems`.
+- **Routing** (`lanes-routing` mode): `laneRouting` (`core/lane_routing.ts`) asks the engine for the routes from the lane
+  in focus (`laneRoutes`, `lane_routes.rs`) and keeps the last ones until they come; on foot, `walkingRoutes`
+  (`geometry/walking.ts`) finds them on the page. `drawRoutes` (`svg/routing.ts`) draws them over the canvas; the lane
+  layer colours each lane by `laneAccess` (`core/route_access.ts`) for the vehicle picked, from `model/access.ts`.
+- **Connectivity** (`lanes-connectivity` mode, Every connection in view): `laneConnectivity` (`core/lane_connectivity.ts`)
+  holds the lane picked and the junctions and joins in view, asked of the engine as the map moves and after each edit
+  (`junctionsIn`, `handles.rs`). `laneLinks` lists their connections and `linkTargets` what a lane can lead into;
+  `svg/connectivity.ts` draws them; `changeLink` writes a change as the engine plans it (`connect.rs`). The Lane tags rule
+  checks relations with `connectivityProblems` (`osm/connectivity.ts`).
+- **The old drawing** (`svg/lanes.ts` and the modules listed in `test/spec/lanes/old_drawing.ts`, which fails if anything
+  else uses them) is kept for Compare and browsers the engine can't start in, until the rework's last phase deletes it.
 
 ## Walkthrough and help
 
@@ -293,9 +294,8 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
 - **Why** (step 2e, `why.rs`): for any lane, where its count, direction, width, arrows and position came from (the tag
   read, the region's default, the road joining it, or the fit's guess) and its other lane tags. The worker answers the
   Why pane (`ui/pane_why.ts`) for the lane under the pointer. Each mesh vertex carries its lane's guess flag, and guess
-  shading tints those lanes amber in the shader. Today's drawing of the lanes
-  (`svg/lanes.ts`) is made only for Compare, `engine=off`, a browser the engine can't start in, and while the Route or
-  Connectivity tool is on, whose lines still come from it; Compare clips iD's SVG, today's lanes in it, left of a
+  shading tints those lanes amber in the shader. The old drawing of the lanes
+  (`svg/lanes.ts`) is made only for Compare, `engine=off` and a browser the engine can't start in; Compare clips iD's SVG, today's lanes in it, left of a
   divider and the canvas right of it (`canvas.ts`). Lanes › Place (`ui/place_on_map.ts`) draws main's placement handle across the selected road on the
   map and writes through `ui/placement.ts`, as the Position of the way field does.
 - **Junction regions** (step 3a, `regions.rs`): which junction nodes make one junction, solved from the roads'
@@ -377,6 +377,12 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   panel asks for each leg between its stops in turn, each leaving when the last arrives, joins them (`joinLegs`),
   draws the route over the map and lists the steps; its Best order asks for the times between every pair of points
   (`routeTimes`, `laneEngineRouteTimes`) and orders the stops by Held and Karp's dynamic programme (`bestOrder`).
+- **Routes from a lane** (phase 10, `lane_routes.rs`): every way on from a lane for a mode, junction by junction, for the
+  Route tool: its turns, the line through its lanes (`LaneLines`), the lanes leading into it, and the ways on that are
+  refused with why.
+- **Relations at joins** (phase 10, `leads.rs`): where two ways of a road simply join, a `type=connectivity` relation there
+  says which lanes lead into which, and so how they are laid across the join; `handles.rs` gives the page junctions and
+  joins alike.
 - **Route lines** (step 9f, `route_lines.rs`): the routes the page asks for (the worker's `routeLines` request, sent
   again 200 ms after the data last changed) are gathered into lines (a route master's routes, or those with the same
   `route`, `ref` and `network`) and their ways cut into stretches with the same lines all along. Each line is placed

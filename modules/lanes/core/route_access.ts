@@ -1,4 +1,4 @@
-import { routingProfiles, type RoutingProfile } from '../geometry/routing';
+import { routingProfiles, type RoutingProfile } from './route_rules';
 import { accessChain, accessClass, accessConditionalKey, type AccessClass } from '../model/access';
 import { conditionalAt } from '../model/hours';
 import { parseConditional } from '../model/conditional';

@@ -309,6 +309,18 @@ impl JunctionTiles {
         tiles
     }
 
+    /// A junction's geometry, by its first node
+    pub fn geometry(&self, junction: Id) -> Option<&Geometry> {
+        self.junctions.get(&junction).map(|(_, g)| g)
+    }
+
+    /// The line a junction (by its first node) lays between two of its lanes, each by its arm and place there
+    pub fn connector(&self, junction: Id, from: (usize, usize), to: (usize, usize)) -> Option<Vec<(f64, f64)>> {
+        let (_, g) = self.junctions.get(&junction)?;
+        let found = g.connectors.iter().find(|c| c.from == from && c.to == to);
+        found.map(|c| c.line.clone())
+    }
+
     /// The junctions filed under a tile, in order of their first node
     fn in_tile(&self, key: TileKey) -> Vec<(&[Id], &Geometry)> {
         let mut here: Vec<(&Id, &Geometry)> = self

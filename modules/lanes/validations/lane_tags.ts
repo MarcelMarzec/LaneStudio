@@ -9,7 +9,7 @@ import type { coreGraph } from '../../core/graph';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import * as countryCoder from '../../core/country_coder';
-import { connectivityProblems } from '../geometry/connectivity';
+import { connectivityProblems } from '../osm/connectivity';
 import { destinationProblems, destinationSignProblems, type SignMember } from '../model/destinations';
 import { limitProblems } from '../model/limits';
 import { laneDriveSide } from '../core/drive_side';

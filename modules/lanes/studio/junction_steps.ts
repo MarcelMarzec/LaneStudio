@@ -3,8 +3,7 @@ import { modeSelect } from '../../modes/select';
 import type { NodeId, WayId } from '../../osm';
 import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
-import { isLaneRoad } from '../core/roads';
-import { highwayRank } from '../geometry/road_geometry';
+import { highwayRank, isLaneRoad } from '../core/roads';
 import { nextJunction, type RoadStep } from '../osm/next_junction';
 import { flash } from './apply';
 

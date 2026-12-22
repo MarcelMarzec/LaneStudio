@@ -4,7 +4,7 @@ import type { EntityId } from '../../osm';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import { utilDisplayName, utilHighlightEntities } from '../../util';
-import { highwayRank } from '../geometry/road_geometry';
+import { highwayRank } from '../core/roads';
 import { roadLabel, roadsInView } from '../studio/panel';
 import { relationsInView } from '../studio/relations_panel';
 

@@ -432,6 +432,36 @@ pub fn solve(store: &Store, regions: &Regions, weights: &Weights) -> Vec<Junctio
         .collect()
 }
 
+/// The arms and movements of the junctions asked for (by their nodes), each with how its lanes would lead if no
+/// connectivity relation said (where one does)
+pub fn solve_with_default(
+    store: &Store,
+    regions: &Regions,
+    weights: &Weights,
+    asked: &dyn Fn(&[Id]) -> bool,
+) -> Vec<(Junction, Option<Junction>)> {
+    let arms = junction_arms(store);
+    let relations = Relations::read(store);
+    let mut without = Relations::read(store);
+    without.connectivities.clear();
+    let one = |nodes: &[Id], relations: &Relations| junction(store, &arms, nodes, relations, weights, None);
+    let said = |j: &Junction| {
+        relations.connectivities.iter().any(|c| {
+            j.arms.iter().any(|a| a.way == c.from)
+                && (c.via_nodes.iter().any(|n| j.nodes.contains(n))
+                    || c.via_ways.iter().any(|w| j.links.iter().any(|l| l.way == *w)))
+        })
+    };
+    let wanted = regions.all().iter().filter(|nodes| asked(nodes));
+    wanted
+        .filter_map(|nodes| {
+            let j = one(nodes, &relations)?;
+            let default = if said(&j) { one(nodes, &without) } else { None };
+            Some((j, default))
+        })
+        .collect()
+}
+
 /// One junction's arms and movements, solved as [`solve`] does; with `arrows`, as if the approach along a way from
 /// a node had those arrows on its lanes (to try an edit before making it)
 pub fn solve_one(store: &Store, nodes: &[Id], weights: &Weights, arrows: Option<&Arrows>) -> Option<Junction> {

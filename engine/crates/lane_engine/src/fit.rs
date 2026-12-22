@@ -17,6 +17,7 @@
 use crate::geo::distance_m;
 use crate::junctions::Stop;
 use crate::layout::{WayLayout, way_layout};
+use crate::leads::{self, Lead};
 use crate::network::Road;
 use crate::reference::{Point, ReferenceLine, add, dot, len, scale, sub, unit};
 use crate::roadside::{KerbMark, Strip};
@@ -55,6 +56,8 @@ pub struct Section {
     pub placed: bool,
     /// the fit's move across the road, in the way's own frame (right positive looking along the way)
     pub fitted: f64,
+    /// what a connectivity relation says of the join to the next section: which of its lanes lead into which
+    pub leads: Vec<Lead>,
 }
 
 impl Section {
@@ -177,16 +180,28 @@ pub fn sections(store: &Store, road: &Road) -> Vec<Section> {
             along,
             placed,
             fitted: 0.0,
+            leads: vec![],
         });
         at += span;
+    }
+    for k in 0..out.len() {
+        let next = if k + 1 < out.len() { k + 1 } else { 0 };
+        let node = |i: usize| road.nodes.get(i).copied();
+        if let Some(at) = node(out[k].to).filter(|&n| next != k && node(out[next].from) == Some(n)) {
+            out[k].leads = leads::declared(store, at, &out[k], &out[next]);
+        }
     }
     fit(&mut out);
     out
 }
 
 /// Which lanes carry on across a join: pairs of edge indexes (the earlier section's, the later's), and whether the
-/// lanes are known to line up that way (by their arrows or by having as many lanes) rather than guessed
+/// lanes are known to line up that way (by a relation, their arrows or having as many lanes) rather than guessed
 pub fn matching(a: &Section, b: &Section) -> (Vec<(usize, usize)>, bool) {
+    // a connectivity relation says which lanes carry on
+    if let Some(pairs) = leads::edge_pairs(a, b) {
+        return (pairs, true);
+    }
     let (na, nb) = (a.layout.refs.len(), b.layout.refs.len());
     // placement fixing both sides of the join says where each lane is: the edges that line up there carry on (a
     // lane may open on one side and close on the other, where lanes change direction)

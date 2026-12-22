@@ -1,146 +1,93 @@
 import type { Vec2 } from '../../geo/vector';
-import { laneConnectivity, sameSpot } from '../core/lane_connectivity';
-import {
-    laneEndAt, laneLinkLine, laneLinksAt, linkTargets, spotOf, type LaneLink, type LaneSpot
-} from '../geometry/connectivity';
-import type { RoadPiece } from '../geometry/road_geometry';
-import { connectivityLane, sameLaneRef } from '../model';
-import { attrChanged } from './street';
+import type { WayId } from '../../osm';
+import type { osmWay } from '../../osm/way';
+import { laneAtJunction, laneConnectivity, laneLinks, linkFrom, linkTargets, type LaneLink, type LaneSpot } from '../core/lane_connectivity';
+import { laneEnginePieces } from '../engine/pieces';
+import type { JunctionHandles } from '../engine/protocol';
+import { connectivityLane, laneRefOf } from '../model';
+import { attrChanged } from './paths';
+import { arrowhead } from './routing';
 
 type Group = d3.Selection<SVGGElement>;
 
-/** Every lane connection from the lanes arriving at the ends of the roads drawn, with the line each is drawn with */
-export function connectionsInView(pieces: RoadPiece[], graph: iD.Graph): { link: LaneLink; line: Vec2[] | null }[] {
-    const cached = viewCache.get(pieces);
-    if (cached && cached.graph === graph) return cached.links;
-    const nodes = new Set<string>();
-    for (const piece of pieces) {
-        nodes.add(piece.fromNode);
-        nodes.add(piece.toNode);
-    }
-    const seen = new Set<string>();
-    const links: { link: LaneLink; line: Vec2[] | null }[] = [];
-    for (const nodeID of nodes) {
-        for (const link of laneLinksAt(graph, nodeID)) {
-            if (seen.has(link.key)) continue;
-            seen.add(link.key);
-            links.push({ link, line: laneLinkLine(link, pieces, graph) });
-        }
-    }
-    viewCache.set(pieces, { graph, links });
-    return links;
-}
-const viewCache = new WeakMap<RoadPiece[], { graph: iD.Graph; links: { link: LaneLink; line: Vec2[] | null }[] }>();
-
-/** Whether a connection leads from the lane `spot` (the stretch it is on arriving at the connection's junction) */
-export function linkFrom(link: LaneLink, spot: LaneSpot): boolean {
-    if (link.from.wayID !== spot.wayID || !sameLaneRef(link.from.ref, spot.ref)) return false;
-    return spot.ref.direction === 'both_ways' ? link.nodeID === spot.to || link.nodeID === spot.from : link.nodeID === spot.to;
-}
-
-/** Whether a connection leads into the lane `spot` (the stretch it is on leaving the connection's junction) */
-export function linkInto(link: LaneLink, spot: LaneSpot): boolean {
-    if (link.to.wayID !== spot.wayID || !sameLaneRef(link.to.ref, spot.ref)) return false;
-    return spot.ref.direction === 'both_ways' ? link.toNodeID === spot.from || link.toNodeID === spot.to : link.toNodeID === spot.from;
-}
-
-/** The connection from one lane into another, if there is one */
-export function linkBetween(links: LaneLink[], from: LaneSpot, to: LaneSpot): LaneLink | undefined {
-    return links.find(l => linkFrom(l, from) && linkInto(l, to));
-}
-
-const pieceOf = (pieces: RoadPiece[], spot: LaneSpot) => pieces.find(piece => piece.wayID === spot.wayID &&
-    piece.layout.lanes.some(l => sameLaneRef(l.ref, spot.ref)) && sameSpot(spotOf(piece, spot.ref), spot));
-
-/** A lane's shape on the map, for the stretch `spot` */
-function laneShape(pieces: RoadPiece[], spot: LaneSpot): Vec2[] | null {
-    const piece = pieceOf(pieces, spot);
+/** The outline of a way's lane (`forward:0`) on the piece that has a node at one end (or on the piece between two) */
+function laneRing(graph: iD.Graph, wayID: string, ref: string, ends: string[]): Vec2[] | null {
+    const way = graph.hasEntity(wayID as WayId) as osmWay | undefined;
+    const piece = way && laneEnginePieces(wayID).find(p => ends.every(id => way.nodes[p.from] === id || way.nodes[p.to] === id) && p.refs.includes(ref));
     if (!piece) return null;
-    return piece.lanes[piece.layout.lanes.findIndex(l => sameLaneRef(l.ref, spot.ref))] ?? null;
+    const i = piece.refs.indexOf(ref);
+    return [...piece.edges[i], ...piece.edges[i + 1].slice().reverse()] as Vec2[];
 }
 
-function arrowhead(line: Vec2[], size: number): string {
-    if (line.length < 2) return '';
-    const tip = line[line.length - 1];
-    const before = line[line.length - 2];
-    const l = Math.hypot(tip[0] - before[0], tip[1] - before[1]) || 1;
-    const d: Vec2 = [(tip[0] - before[0]) / l, (tip[1] - before[1]) / l];
-    const n: Vec2 = [-d[1], d[0]];
-    const base: Vec2 = [tip[0] - d[0] * size, tip[1] - d[1] * size];
-    const w = size * 0.5;
-    return `M${tip[0].toFixed(1)},${tip[1].toFixed(1)}L${(base[0] + n[0] * w).toFixed(1)},${(base[1] + n[1] * w).toFixed(1)}` +
-        `L${(base[0] - n[0] * w).toFixed(1)},${(base[1] - n[1] * w).toFixed(1)}Z`;
-}
-
-/**
- * Where a lane's number goes: a little way back along the lane from where it arrives (`back`), or on into it from
- * where it starts, so the numbers at a junction stand apart
- */
-function numberAt(end: { point: Vec2; along: Vec2 }, project: (loc: Vec2) => Vec2, back: boolean): Vec2 {
+/** Where a lane's number goes: at its end by the junction, a little way along the lane so the numbers stand apart */
+function numberAt(junction: JunctionHandles, [arm, lane]: [number, number], leaving: boolean, project: (loc: Vec2) => Vec2): Vec2 | null {
+    const end = junction.laneEnds.find(e => e.arm === arm && e.lane === lane && e.leaving === leaving);
+    if (!end) return null;
     const p = project(end.point);
-    const q = project([end.point[0] + end.along[0], end.point[1] + end.along[1]]);
-    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-    const k = (back ? -14 : 14) / l;
-    return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+    const out = junction.arms[arm].out * Math.PI / 180;
+    return [p[0] + Math.cos(out) * 14, p[1] - Math.sin(out) * 14];
 }
 
 const pathOf = (points: Vec2[], closed = false) => points.length < 2 ? ''
     : 'M' + points.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('L') + (closed ? 'Z' : '');
 
+/** The number the `connectivity` tag gives a lane, by its place at a junction */
+const numberOf = (junction: JunctionHandles, [arm, lane]: [number, number], leaving: boolean) =>
+    connectivityLane(laneRefOf((leaving ? junction.arms[arm].leaving : junction.arms[arm].in)[lane]));
+
 /**
- * The Connectivity tool's drawing: every lane connection as a line with an arrowhead, those Lane Studio works out in
- * one colour and those a relation declares in another, dashed where a lane change is needed; where two roads simply
- * join with as many lanes, only the lane in focus's. The lane picked (or under the pointer) is outlined, its
- * connections stand out, and, once picked, the lanes it can lead into are outlined (filled where it already does),
- * each numbered as the `connectivity` tag counts it.
+ * The Connect tool's drawing of every connection in view: each as a line with an arrowhead, those worked out in one
+ * colour and those a relation declares in another, dashed where a lane change is needed; where two ways simply join with
+ * as many lanes, only the lane in focus's. The lane picked (or under the pointer) is outlined, its connections stand
+ * out, and, once picked, the lanes it can lead into are outlined (filled where it already does), each numbered as the
+ * `connectivity` tag counts it.
  */
-export function drawConnectivity(group: Group, context: iD.Context, pieces: RoadPiece[], project: (loc: Vec2) => Vec2) {
+export function drawConnectivity(group: Group, context: iD.Context, project: (loc: Vec2) => Vec2) {
     const state = laneConnectivity(context);
     const graph = context.graph();
     const shapes: { key: string; cls: string; d: string }[] = [];
     const labels: { key: string; at: Vec2; text: string; cls: string }[] = [];
 
     if (state.active()) {
-        const all = connectionsInView(pieces, graph);
+        const junctions = state.junctions();
         const picked = state.picked();
         const focus = picked ?? state.hovered();
         const ofFocus = (link: LaneLink) => !!focus && linkFrom(link, focus);
 
         // the lines, the focus lane's last so they are on top
-        const shown = all.filter(({ link, line }) => line && (link.declared ? state.showDeclared() : state.showDefault()) &&
-            (!link.plain || ofFocus(link)));
-        shown.sort((a, b) => Number(ofFocus(a.link)) - Number(ofFocus(b.link)) || Number(a.link.declared) - Number(b.link.declared));
-        for (const { link, line } of shown) {
-            const points = line!.map(project);
-            const cls = `${link.declared ? 'declared' : 'default'}${link.optional ? ' optional' : ''}` +
-                (focus ? (ofFocus(link) ? ' focus' : ' dim') : '');
+        const shown = laneLinks(junctions).map(link => ({ link, on: ofFocus(link) }))
+            .filter(({ link, on }) => (link.relation ? state.showDeclared() : state.showDefault()) && (!link.plain || on));
+        shown.sort((a, b) => Number(a.on) - Number(b.on) || Number(!!a.link.relation) - Number(!!b.link.relation));
+        for (const { link, on } of shown) {
+            const points = link.line.map(project);
+            const cls = `${link.relation ? 'declared' : 'default'}${link.optional ? ' optional' : ''}` + (focus ? (on ? ' focus' : ' dim') : '');
             shapes.push({ key: `casing-${link.key}`, cls: `lane-link-casing ${cls}`, d: pathOf(points) });
             shapes.push({ key: `line-${link.key}`, cls: `lane-link ${cls}`, d: pathOf(points) });
-            shapes.push({ key: `head-${link.key}`, cls: `lane-link-head ${cls}`, d: arrowhead(points, ofFocus(link) ? 9 : 7) });
+            shapes.push({ key: `head-${link.key}`, cls: `lane-link-head ${cls}`, d: arrowhead(points, on ? 9 : 7, 0.5) });
         }
 
         if (focus) {
-            const shape = laneShape(pieces, focus);
-            if (shape) shapes.push({ key: 'focus', cls: picked ? 'lane-link-picked' : 'lane-link-hovered', d: pathOf(shape.map(project), true) });
-            // the focus lane's number where it arrives at each junction
-            for (const nodeID of focus.ref.direction === 'both_ways' ? [focus.to, focus.from] : [focus.to]) {
-                const end = laneEndAt(pieces, focus, nodeID, true);
-                if (end) labels.push({ key: `from-${nodeID}`, at: numberAt(end, project, true), text: connectivityLane(focus.ref), cls: 'from' });
+            const ring = laneRing(graph, focus.wayID, `${focus.ref.direction}:${focus.ref.index}`, [focus.from, focus.to]);
+            if (ring) shapes.push({ key: 'focus', cls: picked ? 'lane-link-picked' : 'lane-link-hovered', d: pathOf(ring.map(project), true) });
+            for (const junction of junctions) {
+                const end = laneAtJunction(junction, focus, false);
+                const at = end && numberAt(junction, end, false, project);
+                if (at) labels.push({ key: `from-${junction.nodes[0]}`, at, text: numberOf(junction, end, false), cls: 'from' });
             }
         }
+        if (picked) drawTargets(junctions, picked);
+    }
 
-        if (picked) {
-            const links = all.map(x => x.link);
-            for (const target of linkTargets(pieces, graph, picked)) {
-                const shape = laneShape(pieces, target);
-                if (!shape) continue;
-                const link = linkBetween(links, picked, target);
-                const cls = link ? `connected ${link.declared ? 'declared' : 'default'}${link.optional ? ' optional' : ''}` : 'open';
-                const key = `${target.wayID}-${target.from}-${target.to}-${connectivityLane(target.ref)}`;
-                shapes.push({ key: `target-${key}`, cls: `lane-link-target ${cls}`, d: pathOf(shape.map(project), true) });
-                const start = laneEndAt(pieces, target, link?.toNodeID ?? target.nodeID, false);
-                if (start) labels.push({ key: `to-${key}`, at: numberAt(start, project, false), text: connectivityLane(target.ref), cls: link ? 'to connected' : 'to' });
-            }
+    /** The lanes the one picked can lead into */
+    function drawTargets(junctions: JunctionHandles[], picked: LaneSpot) {
+        for (const { junction, to, link } of linkTargets(junctions, picked)) {
+            const road = junction.arms[to[0]];
+            const key = `${junction.nodes[0]}-${to.join(':')}`;
+            const cls = link ? `connected ${link.relation ? 'declared' : 'default'}${link.optional ? ' optional' : ''}` : 'open';
+            const ring = laneRing(graph, `w${road.way}`, road.leaving[to[1]], [`n${road.node}`]);
+            if (ring) shapes.push({ key: `target-${key}`, cls: `lane-link-target ${cls}`, d: pathOf(ring.map(project), true) });
+            const at = numberAt(junction, to, true, project);
+            if (at) labels.push({ key: `to-${key}`, at, text: numberOf(junction, to, true), cls: link ? 'to connected' : 'to' });
         }
     }
 

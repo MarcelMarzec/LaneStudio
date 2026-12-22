@@ -1,6 +1,6 @@
 import type { Projection } from '../../geo/raw_mercator';
 import type { CarParkShape, ParkingSpaceShape } from '../geometry/parking_spaces';
-import { attrChanged, joinPaths, pathFor, pxPerMetre } from './street';
+import { attrChanged, joinPaths, pathFor, pxPerMetre } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 

@@ -15,11 +15,12 @@ import { accessClassNames, laneAccess } from '../core/route_access';
 import { junctionSpeedClass, laneSpeed, speedClassOf, speedTypeKind, type SpeedClass, type SpeedMeasure } from '../core/lane_speed';
 import type { SpeedUnit } from '../model/speed_limits';
 import { shareJunction, type JunctionShare } from '../geometry/junction_shares';
-import { drawRoutes, laneUnder } from './routing';
+import { laneUnder } from './lane_under';
+import { drawRoutes } from './routing';
 import { drawConnectivity } from './connectivity';
 import { laneConnectivity } from '../core/lane_connectivity';
-import { isLaneRoad, isUnderConstruction } from '../core/roads';
-import { cachedLayout, highwayRank, isLanePart, roadGeometry, type CarriagewayArea, type PartArea, type LaneSwap, type LineTrim, type RoadGeometry, type RoadPiece, type LaneMark, type LaneTurn, type WayVisual } from '../geometry/road_geometry';
+import { highwayRank, isLaneRoad, isUnderConstruction } from '../core/roads';
+import { cachedLayout, isLanePart, roadGeometry, type CarriagewayArea, type PartArea, type LaneSwap, type LineTrim, type RoadGeometry, type RoadPiece, type LaneMark } from '../geometry/road_geometry';
 import type { CycleDetail, LaneInfo, ParkingLayout } from '../geometry/layout';
 import type { SurfaceGroup } from '../model/street_features';
 import { laneSymbols } from '../geometry/lane_symbols';
@@ -28,7 +29,7 @@ import { ukMarkings } from '../core/drive_side';
 import { t } from '../../core/localizer';
 import {
     parseLanes, parseTurn, dividerAt, setDivider, nextDivider, setLaneValue,
-    conditionalSlot, parseLaneConditional, laneRefOf,
+    conditionalSlot, parseLaneConditional, laneRefOf, sameLaneRef,
     type LaneDirection, type LaneRef
 } from '../model';
 import { laneEngineCanvasStats, laneEngineDrawsLanes, laneEngineOnDrawing } from '../engine/canvas';
@@ -37,7 +38,8 @@ import { laneTools } from '../core/lane_tools';
 import { laneLayout } from '../geometry/layout';
 import { offsetFromWay } from '../geometry/way_offset';
 import { svgLaneDefs, turnArrowSymbol } from './defs';
-import { drawStreet, drawParking, drawRoadMarkings, joinPaths, pathFor, classChanged, withIdState, attrChanged } from './street';
+import { joinPaths, pathFor, classChanged, withIdState, attrChanged } from './paths';
+import { drawStreet, drawParking, drawRoadMarkings } from './street';
 import { streetGeometry, carriagewayAreaEdges, isCarriagewayArea, type StreetGeometry } from '../geometry/street';
 import { parkingGeometry, type ParkingShape } from '../geometry/parking';
 import { roadMarkingGeometry, roadMarkingIDs } from '../geometry/road_marking';
@@ -776,10 +778,6 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     // the pieces last drawn, for redrawing routes alone as the pointer moves
     let _pieces: RoadPiece[] = [];
     // what the routes were last drawn over, to redraw them alone as the pointer moves
-    let _routePieces: RoadPiece[] = [];
-    let _routeInner = new Set<RoadPiece>();
-    let _routeVisuals: Map<string, WayVisual> | undefined;
-    let _routeTurns: LaneTurn[] = [];
 
     const path = pathFor(projection);
 
@@ -907,7 +905,6 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             _overEngine = true;
             _geometry = null;
             _pieces = [];
-            _routePieces = [];
         }
         const map = context.map();
         const zoom = map.zoom() as number;
@@ -929,6 +926,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         drawLaneRings(group('selection') as any, projection, 'lane-selected',
             chosen ? laneRings(chosen.wayID, ref => state.isSelected(chosen.wayID, laneRefOf(ref))) : []);
         drawHover();
+        drawToolLines();
 
         const editing = zoom >= laneZooms.markings;
         drawDividers(group('divider-targets') as any, context, projection,
@@ -953,8 +951,27 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         drawLaneRings(_layer.select<SVGGElement>('g.lanes-hover') as any, projection, 'lane-hover', over ? laneRings(over.way, ref => ref === over.ref) : []);
     }
 
-    /** Whether only what goes over the engine's lanes is drawn here (the Routing and Connectivity tools' lines still come from today's drawing) */
-    const overEngine = () => laneEngineDrawsLanes() && !routing.active() && !connectivity.active();
+    const toPixels = (loc: Vec2) => projection(loc) as Vec2;
+
+    /** The Route tool's routes, from the engine, with the lane they are from outlined */
+    function drawRouteLines() {
+        if (_layer.empty()) return;
+        const focus = routing.focus();
+        const from = focus?.kind === 'lane' ? Math.min(focus.from, focus.to) : 0;
+        const ring = focus?.kind !== 'lane' ? undefined
+            : laneRings(focus.wayID, ref => sameLaneRef(laneRefOf(ref), focus.ref), from)[0]?.ring;
+        drawRoutes(_layer.select<SVGGElement>('g.lanes-routes') as any, context, toPixels, ring);
+    }
+
+    /** The Connect tool's lane connections, from the engine */
+    function drawLinkLines() {
+        if (!_layer.empty()) drawConnectivity(_layer.select<SVGGElement>('g.lanes-lane-links') as any, context, toPixels);
+    }
+
+    function drawToolLines() {
+        drawRouteLines();
+        drawLinkLines();
+    }
 
     function draw() {
         _layer = host();
@@ -966,7 +983,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             clear();
             return;
         }
-        if (overEngine()) {
+        if (laneEngineDrawsLanes()) {
             drawOverEngine();
             return;
         }
@@ -1596,15 +1613,9 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             .each(attrChanged('d', d => path(d.polygon, true)));
 
 
-        /* the Routing tool's routes */
+        /* the Route and Connect tools' lines */
         _pieces = pieces;
-        // (along the links drawn in a junction holding islands; the other inner links' runs are curved across)
-        _routePieces = [...pieces.filter(piece => !replaced.has(piece)), ...channelled];
-        _routeInner = new Set([...innerPieces].filter(piece => !replaced.has(piece)));
-        _routeVisuals = _geometry.roads.visuals;
-        _routeTurns = _geometry.roads.turns;
-        drawRoutes(group('routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals, _routeTurns);
-        drawConnectivity(group('lane-links'), context, pieces, loc => projection(loc) as Vec2);
+        drawToolLines();
 
         /* click targets: lanes and shoulders wherever lanes are drawn, dividers of the selected road from the editing zoom */
         drawTargets(group('targets'), group('divider-targets'), [...pieces.filter(piece => !replaced.has(piece)), ...channelled], markings, selected);
@@ -2057,15 +2068,19 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         if (connectivity.active() !== _connecting) {
             _connecting = connectivity.active();
             draw();
-        } else if (!_layer.empty()) {
-            drawConnectivity(_layer.select<SVGGElement>('g.lanes-lane-links'), context, _pieces, loc => projection(loc) as Vec2);
+        } else {
+            drawLinkLines();
         }
     });
     // the Routing tool finds the lane under the pointer from the pieces drawn
     routing.setLaneLocator((point, wayID) => {
-        const drawn = laneEngineCanvasStats().layer === 'lanes' ? laneDrawnAt(point, wayID) : null;
-        if (drawn) return { kind: 'lane', wayID: drawn.way as osmWay['id'], ref: laneRefOf(drawn.ref), from: drawn.from, to: drawn.to };
-        return laneUnder(_pieces, context.graph(), loc => projection(loc) as Vec2, point, wayID ? Infinity : 8, wayID);
+        if (laneEngineCanvasStats().layer !== 'lanes') return laneUnder(_pieces, context.graph(), toPixels, point, wayID ? Infinity : 8, wayID);
+        const drawn = laneDrawnAt(point, projection, wayID);
+        if (!drawn) return null;
+        const ref = laneRefOf(drawn.ref);
+        // (the stretch in the order the lane is driven)
+        const [from, to] = ref.direction === 'backward' ? [drawn.to, drawn.from] : [drawn.from, drawn.to];
+        return { kind: 'lane', wayID: drawn.way as osmWay['id'], ref, from, to };
     });
     // the routes follow the pointer: only they are redrawn
     // (the roads are coloured by access for the vehicle picked: turning the tool on or off, or picking another vehicle,
@@ -2077,9 +2092,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             _routeColours = colours;
             draw();
         }
-        if (!_layer.empty()) {
-            drawRoutes(_layer.select<SVGGElement>('g.lanes-routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals, _routeTurns);
-        }
+        drawRouteLines();
     });
 
     drawLanes.enabled = function(val?: boolean) {

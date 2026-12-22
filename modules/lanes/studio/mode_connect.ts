@@ -2,7 +2,7 @@ import { t } from '../../core/localizer';
 import { modeBrowse } from '../../modes/browse';
 import { laneConnectivity } from '../core/lane_connectivity';
 import { modeLaneConnectivity } from '../core/mode_connectivity';
-import { laneEngineJunctionAt } from '../engine/bridge';
+import { laneEngineCrossingAt, laneEngineRunning } from '../engine/bridge';
 import { laneEngineCanvasStats } from '../engine/canvas';
 import type { JunctionHandles } from '../engine/protocol';
 import { connectSubTool, junctionTurns, setConnectSubTool, type ConnectSubTool } from '../ui/connect_on_map';
@@ -47,8 +47,8 @@ const onEngine = () => laneEngineCanvasStats().layer === 'lanes';
 
 /**
  * Connect (⇧C): at the junction selected, lanes dragged onto the lanes they lead into, turns banned and allowed, and
- * what is tagged there taken away. With today's lanes layer (the new engine's map off), lanes are connected by
- * clicking one and then the other, anywhere.
+ * what is tagged there taken away. With the engine's map off, lanes are connected by clicking one and then the other,
+ * anywhere.
  */
 export function connectMode(context: iD.Context): StudioMode {
     const state = laneConnectivity(context);
@@ -76,7 +76,7 @@ export function connectMode(context: iD.Context): StudioMode {
         }
         // (after any batch the change queued has gone to the engine)
         setTimeout(() => {
-            laneEngineJunctionAt(node).then(answer => {
+            laneEngineCrossingAt(node).then(answer => {
                 if (ask !== asked) return;
                 junction = answer;
                 listener();
@@ -108,7 +108,7 @@ export function connectMode(context: iD.Context): StudioMode {
         enter() {
             context.on('enter.connect-mode', look);
             context.history().on('change.connect-mode', look);
-            if (!onEngine()) context.enter(modeLaneConnectivity(context) as any);
+            if (!onEngine() && laneEngineRunning()) context.enter(modeLaneConnectivity(context) as any);
             look();
         },
         exit() {
@@ -124,7 +124,7 @@ export function connectMode(context: iD.Context): StudioMode {
             listener = l;
         },
         tools: () => [
-            subTool('lanes', 'lane_connections', onEngine() ? {} : { active: linking, disabled: undefined, run: links }),
+            subTool('lanes', 'lane_connections', onEngine() || !laneEngineRunning() ? {} : { active: linking, disabled: undefined, run: links }),
             subTool('turns', 'turn_restrictions'),
             subTool('via', 'via_ways', { disabled: () => noJunction() ?? (junction!.nodes.length > 1 ? null : t('_lanes.studio.one_node')) }),
             ...junctionTools(context, () => junction),

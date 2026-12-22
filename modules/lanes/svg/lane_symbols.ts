@@ -3,8 +3,9 @@ import { select as d3_select } from 'd3-selection';
 import type { Projection } from '../../geo/raw_mercator';
 import type { LaneBox, LaneSymbol } from '../geometry/lane_symbols';
 import type { MarkingSymbol } from '../geometry/road_marking';
-import { turnArrowSymbol } from './defs';
-import { attrChanged, joinPaths, markingColourValues, pathFor, screenPlacement } from './street';
+import { markingColourValues, turnArrowSymbol } from './defs';
+import { attrChanged, joinPaths, pathFor } from './paths';
+import { screenPlacement } from './street';
 
 type Group = d3.Selection<SVGGElement>;
 

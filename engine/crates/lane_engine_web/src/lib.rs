@@ -6,6 +6,7 @@ use lane_engine::batch::decode_tags;
 use lane_engine::connect::{self, LaneEnd, Plan};
 use lane_engine::fit;
 use lane_engine::graph::{self, Check};
+use lane_engine::handles;
 use lane_engine::id_style::{AreaKeys, MapStyle};
 use lane_engine::json::Json;
 use lane_engine::junctions;
@@ -387,6 +388,7 @@ impl Engine {
         to_node: f64,
         to_next: f64,
         to_lane: u32,
+        want: &str,
     ) -> String {
         let regions = Regions::solve(&self.store);
         let end = |way: f64, node: f64, next: f64, lane: u32| LaneEnd {
@@ -395,13 +397,14 @@ impl Engine {
             next: next as Id,
             lane: lane as usize,
         };
-        let plan = connect::plan(
-            &self.store,
-            &regions,
-            &self.weights,
+        let (from, to) = (
             end(from_way, from_node, from_next, from_lane),
             end(to_way, to_node, to_next, to_lane),
         );
+        let want = connect::Want::named(want).unwrap_or(connect::Want::Lead);
+        let plan = self
+            .join_plan(&regions, from, to, Some(want))
+            .unwrap_or_else(|| connect::plan(&self.store, &regions, &self.weights, from, to, want));
         plan_json(plan)
     }
 
@@ -427,13 +430,12 @@ impl Engine {
             next: next as Id,
             lane: lane as usize,
         };
-        plan_json(connect::unplan(
-            &self.store,
-            &regions,
-            &self.weights,
+        let (from, to) = (
             end(from_way, from_node, from_next, from_lane),
             end(to_way, to_node, to_next, to_lane),
-        ))
+        );
+        let plan = self.join_plan(&regions, from, to, None);
+        plan_json(plan.unwrap_or_else(|| connect::unplan(&self.store, &regions, &self.weights, from, to)))
     }
 
     /// What banning the turn from one road into another at a junction writes, or allowing it again (plan step 3e,
@@ -639,15 +641,7 @@ impl Engine {
         }
         // lane by lane (step 6b), where the lane graph leads all the way (the regions and lane graph kept for the next
         // route until the data changes)
-        let kept = self.routing.borrow().clone();
-        let read = kept.unwrap_or_else(|| {
-            let regions = Regions::solve(&self.store);
-            let junctions = movements::solve(&self.store, &regions, &self.weights);
-            let lane_graph = graph::build(&self.store, &self.roads, &regions, &junctions);
-            let read = std::rc::Rc::new((regions, lane_graph));
-            *self.routing.borrow_mut() = Some(read.clone());
-            read
-        });
+        let read = self.read_routing();
         let (regions, lane_graph) = (&read.0, &read.1);
         let lane_route = lane_engine::lane_route::lanes_along(&self.store, lane_graph, regions, &g, &r, None);
         let lanes = lane_route.as_ref().map(|lr| {
@@ -681,7 +675,8 @@ impl Engine {
         // the route drawn lane by lane, with an S-bend at each lane change
         let lane_path = lane_route.as_ref().map(|lr| {
             Json::Arr(
-                lane_engine::lane_route::drawn(&self.store, &self.roads, lane_graph, lr)
+                self.lane_lines(lane_graph, &|a, b| self.across(lane_graph, a, b))
+                    .drawn(&lr.lanes, &lr.links)
                     .into_iter()
                     .map(|(x, y)| Json::Arr(vec![Json::Num(x), Json::Num(y)]))
                     .collect(),
@@ -703,6 +698,31 @@ impl Engine {
             ("steps", Some(Json::Arr(steps))),
         ])
         .to_string()
+    }
+
+    /// Where a lane leads for a mode, and where its traffic comes from (the Route tool, pointing at a lane), as JSON or
+    /// `null` (`LaneRoutes` in `engine/protocol.ts`): the lane at place `index` of its `direction` in the piece of the
+    /// way holding the segment that starts at its node `at`
+    #[wasm_bindgen(js_name = laneRoutes)]
+    pub fn lane_routes(&self, way: f64, at: u32, direction: &str, index: u32, mode: &str) -> String {
+        use lane_engine::route::{Graph, Mode};
+        let read = self.read_routing();
+        let (regions, lane_graph) = (&read.0, &read.1);
+        let at = at as usize;
+        let found = lane_graph.lanes.iter().zip(&lane_graph.spans).position(|(l, span)| {
+            l.way == way as Id
+                && (span.0..span.1).contains(&at)
+                && l.lane.index == index as usize
+                && l.lane.direction.as_str() == direction
+        });
+        let (Some(lane), Some(mode)) = (found, Mode::named(mode)) else {
+            return "null".to_owned();
+        };
+        let g = Graph::build(&self.store, mode);
+        let routes = lane_engine::lane_routes::from_lane(&self.store, lane_graph, regions, &g, lane);
+        let across = |a, b| self.across(lane_graph, a, b);
+        let lines = self.lane_lines(lane_graph, &across);
+        routes.to_json(&self.store, lane_graph, &lines).to_string()
     }
 
     /// Every turn arrow's route through its junction (yardstick checks 16 to 18): `[{ node, way, lane, arrow, exit,
@@ -879,109 +899,58 @@ impl Engine {
     }
 
     /// The junction a node is in, for the lane connector (plan step 3e), as JSON, or `null`: `{nodes, arms: [{way,
-    /// node, next, forward, shared, out}], laneEnds: [{arm, lane, leaving, point}], connectors: [{from: [arm, lane], to: [arm,
-    /// lane], guessed, flagged, line}], refused: [[approach arm, exit arm, reason]], restrictions: [[from arm, to arm,
-    /// relation, value]], surface: [ring]}`, points as `[lon, lat]`
+    /// node, next, forward, shared, out, in: [lane], leaving: [lane]}], laneEnds: [{arm, lane, leaving, point}],
+    /// connectors: [{from: [arm, lane], to: [arm, lane], guessed, flagged, relation, optional, line}], refused: [[approach
+    /// arm, exit arm, reason]], restrictions: [[from arm, to arm, relation, value]], relations: [[from arm, to arm,
+    /// relation, value without it]], surface: [ring]}`, points as `[lon, lat]`; a join of two ways with `join: true`
     #[wasm_bindgen(js_name = junctionAt)]
     pub fn junction_at(&self, node: f64) -> String {
         let regions = Regions::solve(&self.store);
-        let Some(nodes) = regions.of(node as Id) else {
-            return "null".to_owned();
+        let node = node as Id;
+        let asked = |nodes: &[Id]| nodes.contains(&node);
+        let found = movements::solve_with_default(&self.store, &regions, &self.weights, &asked);
+        let one = found.first().and_then(|(j, default)| {
+            let g = junctions::geometry(&self.store, j)?;
+            Some(handles::junction(&self.store, j, &g, default.as_ref()))
+        });
+        let joined = || {
+            let joins = handles::joins(&self.roads, &|n| n == node && regions.of(n).is_none());
+            joins.first().map(|join| join.json(&self.store, &self.roads))
         };
-        let Some(j) = movements::solve_one(&self.store, nodes, &self.weights, None) else {
-            return "null".to_owned();
+        one.or_else(joined).unwrap_or(Json::Null).to_string()
+    }
+
+    /// Every junction and join of ways in a box (longitudes and latitudes), as `junctionAt` gives one, for the lane
+    /// connections in view
+    #[wasm_bindgen(js_name = junctionsIn)]
+    pub fn junctions_in(&self, west: f64, south: f64, east: f64, north: f64) -> String {
+        let inside = |id: Id| {
+            let node = self.store.node(id);
+            node.is_some_and(|n| (west..=east).contains(&n.lon) && (south..=north).contains(&n.lat))
         };
-        let Some(g) = junctions::geometry(&self.store, &j) else {
-            return "null".to_owned();
-        };
-        let num = |n: f64| Some(Json::Num(n));
-        let point = |p: (f64, f64)| Json::Arr(vec![Json::Num(p.0), Json::Num(p.1)]);
-        let pair = |p: (usize, usize)| Some(Json::Arr(vec![Json::Num(p.0 as f64), Json::Num(p.1 as f64)]));
-        let arms = j
-            .arms
+        let regions = Regions::solve(&self.store);
+        let asked = |nodes: &[Id]| nodes.iter().any(|&n| inside(n));
+        let found = movements::solve_with_default(&self.store, &regions, &self.weights, &asked);
+        let mut out: Vec<Json> = found
             .iter()
-            .map(|a| {
-                Json::obj([
-                    ("way", num(a.way as f64)),
-                    ("node", num(a.node as f64)),
-                    ("next", num(a.path.get(1).copied().unwrap_or(a.node) as f64)),
-                    ("forward", Some(Json::Bool(a.forward))),
-                    ("shared", Some(Json::Bool(a.shared))),
-                    ("out", num(a.out)),
-                ])
+            .filter_map(|(j, default)| {
+                let g = self.junction_tiles.geometry(*j.nodes.first()?)?;
+                Some(handles::junction(&self.store, j, g, default.as_ref()))
             })
             .collect();
-        let ends = g
-            .lane_ends
-            .iter()
-            .map(|e| {
-                Json::obj([
-                    ("arm", num(e.arm as f64)),
-                    ("lane", num(e.lane as f64)),
-                    ("leaving", Some(Json::Bool(e.leaving))),
-                    ("point", Some(point(e.point))),
-                ])
-            })
-            .collect();
-        let connectors = g
-            .connectors
-            .iter()
-            .map(|c| {
-                Json::obj([
-                    ("from", pair(c.from)),
-                    ("to", pair(c.to)),
-                    ("guessed", Some(Json::Bool(c.guessed))),
-                    ("flagged", Some(Json::Bool(c.flagged))),
-                    ("line", Some(Json::Arr(c.line.iter().map(|&p| point(p)).collect()))),
-                ])
-            })
-            .collect();
-        let mut restrictions = vec![];
-        for a in 0..j.arms.len() {
-            for e in 0..j.arms.len() {
-                for (id, value) in connect::restrictions_between(&self.store, &j, a, e) {
-                    restrictions.push(Json::Arr(vec![
-                        Json::Num(a as f64),
-                        Json::Num(e as f64),
-                        Json::Num(id as f64),
-                        Json::Str(value),
-                    ]));
-                }
-            }
+        let joins = handles::joins(&self.roads, &|n| inside(n) && regions.of(n).is_none());
+        out.extend(joins.iter().map(|join| join.json(&self.store, &self.roads)));
+        Json::Arr(out).to_string()
+    }
+
+    /// The plan for two lanes meeting where two ways join, if they do ([`handles::Join::plan`])
+    fn join_plan(&self, regions: &Regions, from: LaneEnd, to: LaneEnd, want: Option<connect::Want>) -> Option<Plan> {
+        if regions.of(from.node).is_some() {
+            return None;
         }
-        let mut refused = vec![];
-        for approach in &j.approaches {
-            for e in 0..j.arms.len() {
-                if let Some(reason) = connect::refusal(&j, approach.arm, e) {
-                    refused.push(Json::Arr(vec![
-                        Json::Num(approach.arm as f64),
-                        Json::Num(e as f64),
-                        Json::Str(reason.to_owned()),
-                    ]));
-                }
-            }
-        }
-        Json::obj([
-            (
-                "nodes",
-                Some(Json::Arr(j.nodes.iter().map(|&n| Json::Num(n as f64)).collect())),
-            ),
-            ("arms", Some(Json::Arr(arms))),
-            ("laneEnds", Some(Json::Arr(ends))),
-            ("connectors", Some(Json::Arr(connectors))),
-            ("refused", Some(Json::Arr(refused))),
-            ("restrictions", Some(Json::Arr(restrictions))),
-            (
-                "surface",
-                Some(Json::Arr(
-                    g.surface
-                        .iter()
-                        .map(|ring| Json::Arr(ring.iter().map(|&p| point(p)).collect()))
-                        .collect(),
-                )),
-            ),
-        ])
-        .to_string()
+        let joins = handles::joins(&self.roads, &|n| n == from.node);
+        let join = joins.first()?;
+        Some(join.plan(from, to, want))
     }
 
     /// How many nodes the engine has
@@ -1597,4 +1566,38 @@ fn plan_json(plan: Plan) -> String {
         ]),
     }
     .to_string()
+}
+
+impl Engine {
+    /// The junction regions and lane graph routes are found over, kept until the data changes
+    fn read_routing(&self) -> std::rc::Rc<(Regions, graph::LaneGraph)> {
+        let kept = self.routing.borrow().clone();
+        kept.unwrap_or_else(|| {
+            let regions = Regions::solve(&self.store);
+            let junctions = movements::solve(&self.store, &regions, &self.weights);
+            let lane_graph = graph::build(&self.store, &self.roads, &regions, &junctions);
+            let read = std::rc::Rc::new((regions, lane_graph));
+            *self.routing.borrow_mut() = Some(read.clone());
+            read
+        })
+    }
+
+    /// The line a junction draws from one lane to another
+    fn across(&self, lanes: &graph::LaneGraph, from: usize, to: usize) -> Option<Vec<(f64, f64)>> {
+        let &(junction, from, to) = lanes.crossings.get(&(from, to))?;
+        self.junction_tiles.connector(junction, from, to)
+    }
+
+    fn lane_lines<'a>(
+        &'a self,
+        lanes: &'a graph::LaneGraph,
+        across: &'a dyn Fn(usize, usize) -> Option<Vec<(f64, f64)>>,
+    ) -> lane_engine::lane_route::LaneLines<'a> {
+        lane_engine::lane_route::LaneLines {
+            store: &self.store,
+            roads: &self.roads,
+            lanes,
+            across,
+        }
+    }
 }

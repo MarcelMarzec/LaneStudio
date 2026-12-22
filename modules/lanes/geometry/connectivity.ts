@@ -11,7 +11,8 @@ import {
 } from '../model';
 import { metricFrame, sub, unit } from './frame';
 import { cachedLayout, junctionRules, type RoadPiece } from './road_geometry';
-import { junctionLaneMoves, restrictionAt } from './routing';
+import { restrictionAt } from '../core/route_rules';
+import { junctionLaneMoves } from './routing';
 
 /*
  * Lane connections through junctions (wiki: Relation:connectivity), for the Connectivity tool: the ones a

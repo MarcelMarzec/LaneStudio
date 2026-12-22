@@ -82,6 +82,22 @@ export const roadMarkingValues = [
     'lane_divider', 'edge_line', 'stop_line', 'crossing_edge', 'restriction', 'crossing', 'arrow', 'text', 'symbol', 'traffic_sign'
 ] as const;
 
+/**
+ * `road_marking=*` read the wiki's way: its legacy values as the values that replace them (`solid_stop_line` is a
+ * `stop_line`, `dash` a dashed `lane_divider`, `gore_chevron` a `restriction` with chevrons, `left` an arrow)
+ */
+export function markingKind(value: string | undefined): string {
+    switch (value) {
+        case 'solid_stop_line': return 'stop_line';
+        case 'solid_lane_divider': case 'dash': return 'lane_divider';
+        case 'solid_crossing_edge': return 'crossing_edge';
+        case 'solid_road_edge': return 'edge_line';
+        case 'gore_chevron': return 'restriction';
+        case 'left': case 'right': case 'through': return 'arrow';
+        default: return value ?? '';
+    }
+}
+
 export const strokeValues = ['solid', 'dashed', 'double_solid', 'double_dashed', 'sharks_teeth', 'zigzag', 'dotted', 'solid_dashed', 'dashed_solid'] as const;
 /** `arrow=*` values of a painted arrow (the values of `turn=*`) */
 export const arrowValues = ['left', 'through', 'right', 'through;right', 'left;through', 'left;right', 'merge_to_left', 'merge_to_right',
