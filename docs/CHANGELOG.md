@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r28
+##### 2026-Dec-22
+
+#### Behind the scenes
+* Merged main into the rework up to 26.12.11r6: the website's statistics map as a heatmap
+
 # 26.12.22r27
 ##### 2026-Dec-22
 
@@ -997,6 +1003,13 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 #### Behind the scenes
 * All 213 junction region labels checked by hand (127 right, 74 corrected, 12 wrong), so the yardstick scores
   201 junctions' regions: today's drawing finds 111 of them exactly, sharing 73% of their nodes on average
+
+# 26.12.11r6
+##### 2026-Dec-11
+
+#### Website
+* The statistics map is a heatmap at every zoom in place of the numbered groups: click it to zoom in, and close in each changeset is a dot to click for its details
+* The statistics map's script is fetched again with this change, so browsers no longer keep showing the old groups
 
 # 26.12.11r5
 ##### 2026-Dec-11

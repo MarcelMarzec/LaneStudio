@@ -125,7 +125,7 @@ function stats_scripts(): void
           integrity="sha384-Nq6PQ+9vJPvw7U/VfDELyrWoGQMsy0gi6QShhaSrGzkpF5KkM40csg2leky+YMTd" crossorigin="anonymous">
     <script src="<?= STATS_MAPLIBRE ?>maplibre-gl.js" defer
             integrity="sha384-GfxBM9x46BaAFxtCq39Fxir8fNZ4VDnwgfi6Kzi5/F1tAFsm0amuuV8kd+Pxzuf/" crossorigin="anonymous"></script>
-    <script src="/assets/js/statistics.js?v=3" defer></script>
+    <script src="/assets/js/statistics.js?v=4" defer></script>
     <?php
 }
 

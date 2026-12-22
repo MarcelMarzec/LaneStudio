@@ -87,9 +87,9 @@ require __DIR__ . '/includes/head.php';
       <div class="section-head">
         <h2>Where</h2>
         <p>
-          Zoomed out, a heatmap shows where most is changed. Zoom in and each dot is a changeset, at the centre
-          of the area it edited: click a group to zoom in, a dot for its details, or a changeset in the list to
-          find it on the map.
+          The heatmap shows where most is changed: click it to zoom in. Close in, each dot is a changeset, at the
+          centre of the area it edited: click a dot for its details, or a changeset in the list to find it on the
+          map.
         </p>
       </div>
       <?php stats_map($stats, 'Map of changesets saved with Lane Studio'); ?>
