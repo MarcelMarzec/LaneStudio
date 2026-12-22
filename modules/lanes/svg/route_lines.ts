@@ -245,7 +245,7 @@ export function svgRouteLines(projection: Projection, context: iD.Context) {
         enter.merge(items).order().each(attrChanged('transform', d => `translate(${d.at.map(v => v.toFixed(1)).join()})`));
     }
 
-    laneEngineOnApplied(() => askSoon(ASK_AFTER_MS));
+    laneEngineOnApplied('route-lines', () => askSoon(ASK_AFTER_MS));
     settings.on('change.route-lines', check);
     (context.features() as any).on('change.route-lines', check);
     context.on('enter.route-lines', check);

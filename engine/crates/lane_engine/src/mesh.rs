@@ -38,9 +38,10 @@ pub const TIER_ZOOMS: [u32; 3] = [16, 18, 20];
 /// How far a simplified line may stray, in pixels at its tier's lowest zoom
 const SIMPLIFY_PX: f64 = 0.25;
 
-/// What one pick record holds, in numbers: the way, the lane's direction (0 forward, 1 backward, 2 both ways) and
-/// index as the way's tags number them, its box (min x, min y, max x, max y), and its first vertex and vertex count
-pub const PICK_NUMBERS: usize = 9;
+/// What one pick record holds, in numbers: the way, the lane's direction (0 forward, 1 backward, 2 both ways; or 3 for
+/// a shoulder, 4 for a node drawn as a surface, whose id is in the way's place) and index as the way's tags number them
+/// (a shoulder's 0 on its way's left, 1 on its right), the places in the way's nodes its piece runs between, its box (min x, min y, max x, max y), and its first vertex and vertex count
+pub const PICK_NUMBERS: usize = 11;
 /// What one fill vertex holds, in 32-bit words: x, y, its colour as four bytes, and 1 if its lane is a guess (shaded
 /// when guess shading is on) or 0
 pub const FILL_WORDS: usize = 4;
@@ -69,7 +70,7 @@ pub struct TileMesh {
     pub over: usize,
     /// the lines painted between lanes, stop lines and connectors, a segment at a time ([`PAINT_WORDS`] each)
     pub lines: Vec<f32>,
-    /// a record per lane ([`PICK_NUMBERS`] each)
+    /// a record per lane, shoulder and turning head or bay ([`PICK_NUMBERS`] each)
     pub picks: Vec<f64>,
     /// labels ([`LABEL_WORDS`] each), and each one's words
     pub labels: Vec<f32>,
@@ -265,6 +266,13 @@ impl JunctionTiles {
             ways.dedup();
             self.roads.insert(first, ways);
         }
+        // and the roads meeting where no junction is: driveways and parking aisles
+        for join in junctions::joins(store, &regions) {
+            if let (Some(node), Some(g)) = (store.node(join.node), junctions::join_geometry(store, &join)) {
+                next.insert(join.node, (tile_of(node.lon, node.lat), g));
+                self.roads.insert(join.node, join.ways);
+            }
+        }
         let mut changed = HashSet::new();
         for (id, (tile, g)) in &next {
             match self.junctions.get(id) {
@@ -366,6 +374,25 @@ fn mesh_junction(
             let (a, b) = (points[k], points[(k + 1) % points.len()]);
             for p in [middle, a, b] {
                 mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
+            }
+        }
+    }
+    // a mini-roundabout's circle of road, a click on which is its node, and its white disc over the roads' ends
+    for mini in &g.minis {
+        let circle: Vec<Point> = mini.circle.iter().map(to_m).collect();
+        fill_picked(
+            &circle,
+            &to_tile,
+            bits,
+            [mini.node as f64, PICK_NODE, 0.0, 0.0, 0.0],
+            mesh,
+        );
+        let white = f32::from_bits(u32::from_le_bytes([255, 255, 255, 230]));
+        let disc: Vec<Point> = mini.disc.iter().map(to_m).collect();
+        for t in ear_clip(&disc) {
+            for p in t {
+                let p = to_tile(&p);
+                over.extend([p[0] as f32, p[1] as f32, white, 0.0]);
             }
         }
     }
@@ -604,7 +631,7 @@ fn mesh_structure(
 }
 
 /// A line moved `d` metres to its right, each point along the mean of its segments' normals
-fn offset_line(line: &[Point], d: f64) -> Vec<Point> {
+pub(crate) fn offset_line(line: &[Point], d: f64) -> Vec<Point> {
     let normal = |a: Point, b: Point| {
         let v = sub(b, a);
         let l = len(v).max(1e-9);
@@ -764,6 +791,91 @@ fn direction_code(direction: Direction) -> f64 {
     }
 }
 
+/// What a pick record's second number says was picked, past the lanes' directions ([`direction_code`]): a shoulder
+/// (its index 0 on its way's left, 1 on its right), or a node drawn as a surface, whose id is in the way's place
+const PICK_SHOULDER: f64 = 3.0;
+const PICK_NODE: f64 = 4.0;
+
+/// Adds the pick record of what `mesh` was filled with since its vertex `first`: the way (or node), what it is and its
+/// index, and the places of the first and last node of its piece in the way's nodes
+fn push_pick(id: [f64; 5], first: usize, mesh: &mut TileMesh) {
+    let count = mesh.fills.len() / FILL_WORDS - first;
+    if count == 0 {
+        return;
+    }
+    let bounds = mesh.fills[first * FILL_WORDS..].chunks(FILL_WORDS).fold(
+        [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY],
+        |b, v| {
+            let (x, y) = (f64::from(v[0]), f64::from(v[1]));
+            [b[0].min(x), b[1].min(y), b[2].max(x), b[3].max(y)]
+        },
+    );
+    mesh.picks.extend(id);
+    mesh.picks.extend(bounds);
+    mesh.picks.extend([first as f64, count as f64]);
+}
+
+/// Fills a ring, in metres, with its pick record
+fn fill_picked(ring: &[Point], to_tile: &dyn Fn(&Point) -> [f64; 2], bits: f32, id: [f64; 5], mesh: &mut TileMesh) {
+    let first = mesh.fills.len() / FILL_WORDS;
+    for t in ear_clip(ring) {
+        for p in t {
+            let p = to_tile(&p);
+            mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
+        }
+    }
+    push_pick(id, first, mesh);
+}
+
+/// Adds a road's turning heads and bays: the pavement round each, its surface, its kerbs and its island
+fn mesh_heads(
+    shape: &RoadShape,
+    colours: &LaneColours,
+    to_tile: &dyn Fn(&Point) -> [f64; 2],
+    per_radian: f64,
+    mesh: &mut TileMesh,
+) {
+    for head in &shape.heads {
+        for ring in &head.pavements {
+            let (kerb, outer) = ring.split_at(ring.len() / 2);
+            let a: Vec<[f64; 2]> = kerb.iter().map(to_tile).collect();
+            let b: Vec<[f64; 2]> = outer.iter().rev().map(to_tile).collect();
+            let bits = f32::from_bits(u32::from_le_bytes(PAVEMENT_COLOUR));
+            for triangle in strip_triangles(&a, &b) {
+                for p in triangle {
+                    mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
+                }
+            }
+        }
+        let ways: Vec<Id> = shape.sections.iter().map(|s| s.way).collect();
+        let surface = colours.junction(&ways).map_or(colour(Direction::Forward), |c| {
+            u32::from_le_bytes(lane_colours::rgba(c))
+        });
+        fill_picked(
+            &head.ring,
+            to_tile,
+            f32::from_bits(surface),
+            [head.node as f64, PICK_NODE, 0.0, 0.0, 0.0],
+            mesh,
+        );
+        for kerb in &head.kerbs {
+            push_stroke(mesh, kerb, to_tile, &KERB_STROKE, per_radian);
+        }
+        if let Some(island) = &head.island {
+            let bits = f32::from_bits(u32::from_le_bytes(crate::markings::ISLAND));
+            for t in ear_clip(island) {
+                for p in t {
+                    let p = to_tile(&p);
+                    mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
+                }
+            }
+            let mut kerb = island.clone();
+            kerb.extend(island.first());
+            push_stroke(mesh, &kerb, to_tile, &KERB_STROKE, per_radian);
+        }
+    }
+}
+
 /// Adds a road's lanes to a tile's mesh
 fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
     let metres_per_degree = EARTH_RADIUS_M.to_radians();
@@ -778,6 +890,11 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
     let tolerance = SIMPLIFY_PX / pixels_per_radian * EARTH_RADIUS_M * shape.origin.1.to_radians().cos();
 
     let per_radian = EARTH_RADIUS_M * shape.origin.1.to_radians().cos();
+    // its roadside, and its heads and bays over it, under the lanes
+    for (s, (section, lines)) in shape.sections.iter().zip(&shape.lanes).enumerate() {
+        mesh_roadside(shape, s, section, lines, zoom, tolerance, &to_tile, per_radian, mesh);
+    }
+    mesh_heads(shape, colours, &to_tile, per_radian, mesh);
     for (s, (section, lines)) in shape.sections.iter().zip(&shape.lanes).enumerate() {
         let edges: Vec<Vec<[f64; 2]>> = lines
             .edges
@@ -795,10 +912,17 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
                 } else {
                     offset_line(&edge, stroke.offset)
                 };
-                push_stroke(mesh, &simplify(&line, tolerance), &to_tile, stroke, per_radian);
+                // (the road's outer edges open where a head or bay joins it)
+                let parts = if k == 0 || k + 1 == lines.edges.len() {
+                    crate::heads::outside(&line, &shape.heads)
+                } else {
+                    vec![line]
+                };
+                for line in parts {
+                    push_stroke(mesh, &simplify(&line, tolerance), &to_tile, stroke, per_radian);
+                }
             }
         }
-        mesh_roadside(shape, s, section, lines, zoom, tolerance, &to_tile, per_radian, mesh);
         // lanes left to right along the road; the way numbers them its own way round
         let refs = section.refs();
         let guess = if lane_guessed(section) { 1.0 } else { 0.0 };
@@ -825,33 +949,23 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
             {
                 mesh_lane_pattern(look.kind, l, r, &to_tile, per_radian, mesh);
             }
-            let mut bounds = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
             for triangle in strip_triangles(left, right) {
                 for p in triangle {
                     mesh.fills.extend([p[0] as f32, p[1] as f32, bits, guess]);
-                    bounds = [
-                        bounds[0].min(p[0]),
-                        bounds[1].min(p[1]),
-                        bounds[2].max(p[0]),
-                        bounds[3].max(p[1]),
-                    ];
                 }
             }
-            let count = mesh.fills.len() / FILL_WORDS - first;
-            if count == 0 {
-                continue;
-            }
-            mesh.picks.extend([
-                section.way as f64,
-                direction_code(lane.direction),
-                lane.index as f64,
-                bounds[0],
-                bounds[1],
-                bounds[2],
-                bounds[3],
-                first as f64,
-                count as f64,
-            ]);
+            let (from, to) = (section.span.0 as f64, section.span.1 as f64);
+            push_pick(
+                [
+                    section.way as f64,
+                    direction_code(lane.direction),
+                    lane.index as f64,
+                    from,
+                    to,
+                ],
+                first,
+                mesh,
+            );
         }
         // arrows on top of the lanes they are painted in
         if zoom >= ARROW_ZOOM
@@ -1072,10 +1186,21 @@ fn mesh_roadside(
             };
             // (left to right across the road, as the lanes are)
             let (l, r) = if side == 0 { (&b, &a) } else { (&a, &b) };
+            let start = mesh.fills.len() / FILL_WORDS;
             for triangle in strip_triangles(l, r) {
                 for p in triangle {
                     mesh.fills.extend([p[0] as f32, p[1] as f32, bits, guess]);
                 }
+            }
+            if strip.kind == StripKind::Shoulder {
+                // (its way's left or right: the road's, unless the way runs against it)
+                let right = (side == 1) != section.reversed;
+                let (from, to) = (section.span.0 as f64, section.span.1 as f64);
+                push_pick(
+                    [section.way as f64, PICK_SHOULDER, f64::from(u8::from(right)), from, to],
+                    start,
+                    mesh,
+                );
             }
             if zoom >= MARKING_DETAIL_ZOOM {
                 if strip.kind == StripKind::CycleBuffer {
@@ -1139,7 +1264,9 @@ fn mesh_roadside(
                 } else {
                     offset_line(line, stroke.offset)
                 };
-                push_stroke(mesh, &simplify(&moved, tolerance), to_tile, stroke, per_radian);
+                for line in crate::heads::outside(&moved, &shape.heads) {
+                    push_stroke(mesh, &simplify(&line, tolerance), to_tile, stroke, per_radian);
+                }
             }
         }
     }

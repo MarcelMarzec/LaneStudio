@@ -1,4 +1,4 @@
-import { PickIndex, svgFillBand, svgPickMatches, type PickContext, type PickShape } from '../../../modules/svg/pick';
+import { PickIndex, svgFillBand, svgPick, svgPickMatches, type PickContext, type PickShape } from '../../../modules/svg/pick';
 
 /** Lane Studio's pick step: iD's targets and fills, kept as its SVG keeps them, and what is under a point */
 describe('svgPick', () => {
@@ -101,6 +101,27 @@ describe('svgPick', () => {
         expect(svgFillBand('way area fill tag-amenity tag-amenity-parking_space')).toBe(30);
         expect(svgFillBand('way area fill tag-indoor tag-indoor-room')).toBe(20);
         expect(svgFillBand('way area fill tag-building_part tag-building_part-yes')).toBe(40);
+    });
+
+    it('takes a fill marked `whole` anywhere inside it, in partial fill and wireframe', () => {
+        const index = new PickIndex();
+        join(index, 'fills', 'fills', [fill('w1', [square(100, 100, 400, 400)], 1)]);
+        expect(at(index, 250, 250)).toBeNull();
+        expect(at(index, 250, 250, { fillAllowed: () => 'whole' })).toBe('w1');
+        expect(at(index, 250, 250, { fillAllowed: () => 'whole', fill: () => 'wireframe' })).toBe('w1');
+        expect(at(index, 110, 250, { fill: () => 'wireframe' })).toBeNull();
+    });
+
+    it('puts what the lane layer draws under iD\'s targets and over its fills, and nothing under an element over both', () => {
+        const lane = { drawn: { kind: 'lane' } };
+        svgPick.enable(context({ drawn: p => (p[0] < 200 ? lane : null) }));
+        join(svgPick.index, 'fills', 'fills', [fill('w1', [square(0, 0, 400, 400)], 1, 800)]);
+        join(svgPick.index, 'points', 'points', [circle('n1', 100, 100)]);
+        expect(svgPick.at([100, 100])?.datum.id).toBe('n1');
+        expect(svgPick.at([150, 100])).toMatchObject({ datum: lane, rank: 'drawn' });
+        expect(svgPick.at([300, 100])?.datum.id).toBe('w1');
+        expect(svgPick.at([150, 100], () => true)).toBeNull();
+        svgPick.enable(null);
     });
 
     it('matches a drag behaviour\'s selector with the target\'s classes and its group\'s', () => {

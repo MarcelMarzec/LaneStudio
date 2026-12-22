@@ -28,7 +28,7 @@ import { spriteNumber } from './sprites';
 import { prefs } from '../../core/preferences';
 import { osmAreaKeys } from '../../osm/tags';
 import { presetManager } from '../../presets';
-import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, HoursState, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, RouteLines, WayEdges } from './protocol';
+import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, HoursState, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, RouteLines, WayEdges, WayPiece } from './protocol';
 
 /**
  * The icon iD's map shows in the middle of an area (`svgLabels`), as a sprite: none for what isn't an area, or whose
@@ -181,6 +181,19 @@ export function laneEngineWayOutline(way: string): Promise<[number, number][][]>
     });
 }
 
+type PiecesAnswer = (pieces: [string, WayPiece[]][] | null) => void;
+const askedPieces = new Map<number, PiecesAnswer>();
+
+/** Ways' pieces as the lane layer lays them, those with none left out (null without the engine); `pieces.ts` keeps them */
+export function laneEngineWayPieces(ways: string[]): Promise<[string, WayPiece[]][] | null> {
+    if (!connection) return Promise.resolve(null);
+    const id = ++askedId;
+    connection.send({ kind: 'pieces', id, ways: ways.map(way => Number(way.slice(1))) });
+    return new Promise(resolve => {
+        askedPieces.set(id, resolve);
+    });
+}
+
 type RouteLinesAnswer = (lines: RouteLines) => void;
 const askedRouteLines = new Map<number, RouteLinesAnswer>();
 
@@ -194,11 +207,19 @@ export function laneEngineRouteLines(grouped: string[], single: string[], also: 
     });
 }
 
-let appliedListener: (() => void) | null = null;
+const appliedListeners = new Map<string,() => void>();
 
-/** Calls `listener` each time the engine has taken in changes to the map: an edit, or data loaded or let go */
-export function laneEngineOnApplied(listener: (() => void) | null) {
-    appliedListener = listener;
+/** Calls `listener` (one per `name`) each time the engine has taken in changes: an edit, or data loaded or let go */
+export function laneEngineOnApplied(name: string, listener: (() => void) | null) {
+    if (listener) appliedListeners.set(name, listener);
+    else appliedListeners.delete(name);
+}
+
+let failedListener: (() => void) | null = null;
+
+/** Calls `listener` if the engine fails before it has loaded: its canvas has nothing to draw then */
+export function laneEngineOnFailed(listener: (() => void) | null) {
+    failedListener = listener;
 }
 
 type RouteAnswer = (route: EngineRoute | null) => void;
@@ -397,6 +418,7 @@ export function laneEngine(context: coreContext) {
     const fail = (message: string) => {
         if (!stats.error) console.warn(`Lane Studio's engine: ${message}`);
         stats.error = message;
+        if (!stats.ready) failedListener?.();
     };
 
     if (typeof Worker === 'undefined') {
@@ -448,7 +470,7 @@ export function laneEngine(context: coreContext) {
             // (after an edit, or after new data when Issues shows everything's issues: iD checks only edits by
             // default, and checking every load keeps the worker busy while the map is drawn)
             if (batch?.edit || prefs('validate-what') === 'all') askForChecks();
-            appliedListener?.();
+            for (const listener of appliedListeners.values()) listener();
         } else if (reply.kind === 'tiles') {
             connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
         } else if (reply.kind === 'hours') {
@@ -475,6 +497,9 @@ export function laneEngine(context: coreContext) {
         } else if (reply.kind === 'routeLines') {
             askedRouteLines.get(reply.id)?.(reply.lines);
             askedRouteLines.delete(reply.id);
+        } else if (reply.kind === 'pieces') {
+            askedPieces.get(reply.id)?.(reply.pieces.map(([way, pieces]) => [`w${way}`, pieces]));
+            askedPieces.delete(reply.id);
         } else if (reply.kind === 'outline') {
             askedOutline.get(reply.id)?.(reply.rings);
             askedOutline.delete(reply.id);

@@ -15,6 +15,7 @@
 //! round where a piece runs against its way).
 
 use crate::geo::distance_m;
+use crate::junctions::Stop;
 use crate::layout::{WayLayout, way_layout};
 use crate::network::Road;
 use crate::reference::{Point, ReferenceLine, add, dot, len, scale, sub, unit};
@@ -46,6 +47,8 @@ pub struct Section {
     /// its first and last node, as indexes into the road's nodes
     pub from: usize,
     pub to: usize,
+    /// its first and last node's places in its way's nodes, in the way's order
+    pub span: (usize, usize),
     /// how far along its way each of its nodes is (0 at the way's first node, 1 at its last), in road order
     pub along: Vec<f64>,
     /// whether placement fixes it
@@ -170,6 +173,7 @@ pub fn sections(store: &Store, road: &Road) -> Vec<Section> {
             reversed: piece.reversed,
             from: at,
             to: at + span,
+            span: (piece.from.min(piece.to), piece.from.max(piece.to)),
             along,
             placed,
             fitted: 0.0,
@@ -489,9 +493,10 @@ pub fn lay(
     sections: &[Section],
     line: &ReferenceLine,
     nodes: &[Point],
-    trim: (f64, f64),
+    stops: [Stop; 2],
     areas: &[Vec<Vec<Point>>],
 ) -> Vec<SectionLines> {
+    let trim = (stops[0].mouth, stops[1].mouth);
     let (s_line, s_node) = node_positions(&line.points, nodes);
     let total = *s_line.last().unwrap_or(&0.0);
     let mut eases: Vec<Ease> = Vec::new();
@@ -666,7 +671,16 @@ pub fn lay(
             ];
             for s in samples {
                 let offs = fitted(s, offsets(s));
+                // (at an end where the road runs straight on into another, both take the bisector between them)
+                let mitre = if s < 1e-6 {
+                    stops[0].mitre
+                } else if s > total - 1e-6 {
+                    stops[1].mitre.map(|m| scale(m, -1.0))
+                } else {
+                    None
+                };
                 for (p, normal) in frames(&line.points, &s_line, &line.cusps, s.clamp(0.0, total)) {
+                    let normal = mitre.unwrap_or(normal);
                     centre.push(p);
                     for (e, off) in offs.iter().enumerate() {
                         edges[e].push(add(p, scale(normal, *off)));

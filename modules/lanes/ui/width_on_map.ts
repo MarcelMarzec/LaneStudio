@@ -9,8 +9,8 @@ import { laneEngineCanvasStats } from '../engine/canvas';
 import { laneEngineWayEdges } from '../engine/bridge';
 import type { WayEdges } from '../engine/protocol';
 import { laneTools } from '../core/lane_tools';
-import { parseLanes, setLaneValue } from '../model';
-import type { LaneDirection, LaneRef } from '../model/types';
+import { laneRefOf, parseLanes, setLaneValue } from '../model';
+import type { LaneRef } from '../model/types';
 import { alongWay } from './place_on_map';
 import { placementPicks, withPlacement, type PlacementPick } from './placement';
 
@@ -28,12 +28,6 @@ export const SNAP_M = 0.5;
 export const ON_M = 0.3;
 /** how far a key press moves a handle, in metres */
 const STEP_M = 0.1;
-
-/** `forward:0` as a lane ref */
-export function laneRefOf(text: string): LaneRef {
-    const [direction, index] = text.split(':');
-    return { direction: direction as LaneDirection, index: Number(index) };
-}
 
 /**
  * The lane edges after edge `k` is dragged to `p` (metres across the road from the way line, right positive): an edge

@@ -32,7 +32,7 @@ import type { LineUp, Spread } from '../geometry/arrange';
 import { highwayRank } from '../geometry/road_geometry';
 import { offsetFromWay } from '../geometry/way_offset';
 import {
-    formatTurn, insertLane, laneCount, laneKindOf, laneValue, parseLanes, parseTurn, sameLaneRef, setLaneKind,
+    formatTurn, insertLane, laneCount, laneKindOf, laneRefOf, laneValue, parseLanes, parseTurn, sameLaneRef, setLaneKind,
     setLaneValue, type LaneRef
 } from '../model';
 import { accessPicks, withoutAccess } from '../model/access_picks';
@@ -42,7 +42,7 @@ import { pieceEnd, routePieces } from '../osm/route_gaps';
 import {
     pickValue, speedPickLabel, speedText, speedTypesFor, withRoadSpeed, type SpeedPick
 } from '../ui/speed_roundels';
-import { laneRefOf } from '../ui/width_on_map';
+
 import { alignNeeds } from './arrange_tools';
 import { applyTo, flash, type ApplyTarget, type Applied } from './apply';
 import type { Command } from './command_list';

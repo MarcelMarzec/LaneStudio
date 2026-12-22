@@ -43,6 +43,8 @@ export type EngineRequest =
     | { kind: 'road'; id: number; way: number }
     | { kind: 'edges'; id: number; way: number }
     | { kind: 'outline'; id: number; way: number }
+    /** ways' pieces as the lane layer lays them, for what the page draws over the lanes */
+    | { kind: 'pieces'; id: number; ways: number[] }
     /**
      * the routes drawn as lines (plan step 9f): `route=*` values whose routes are a line per number (`grouped`) or each
      * a line of its own (`single`), and routes drawn whatever their kind (`also`)
@@ -160,7 +162,7 @@ export interface LaneTier {
      * four bytes; a gap of 0 is continuous, a width of 0 a one-pixel hairline
      */
     lines: Float32Array;
-    /** for each lane: way, direction (0 forward, 1 backward, 2 both ways), index, box, first vertex, vertex count */
+    /** what a click finds, as mesh.rs's PICK_NUMBERS lays it out (gpu.ts `pickDrawn` reads it) */
     picks: Float64Array;
     /**
      * labels, `LABEL_WORDS` each: x, y (the tile's radians), angle (radians anticlockwise from east), kind (0 a lane's
@@ -286,12 +288,32 @@ export type EngineReply =
     | { kind: 'road'; id: number; ways: { way: number; reversed: boolean }[] }
     | { kind: 'edges'; id: number; edges: WayEdges | null }
     | { kind: 'outline'; id: number; rings: [number, number][][] }
+    /** (a way with no lanes drawn is left out) */
+    | { kind: 'pieces'; id: number; pieces: [way: number, pieces: WayPiece[]][] }
     | { kind: 'routeLines'; id: number; lines: RouteLines }
     | { kind: 'rules'; id: number; rules: RegionRules }
     | { kind: 'hours'; id: number; state: HoursState | null }
     | { kind: 'route'; id: number; route: EngineRoute | null }
     | { kind: 'routeTimes'; id: number; times: (number | null)[][] | null }
     | { kind: 'error'; seq?: number; message: string };
+
+/**
+ * A stretch of a way as the lane layer lays it (engine/crates/lane_engine/src/roads.rs, `way_pieces`), everything in the
+ * way's own order and left to right looking along it: the places in the way's nodes it runs between, its lanes
+ * (`forward:0`), the lines along their edges (one more than the lanes, `[lon, lat]`), and each side's strips from the
+ * kerb out, with their outer lines
+ */
+export interface WayPiece {
+    from: number;
+    to: number;
+    refs: string[];
+    edges: [number, number][][];
+    left: RoadsideStrip[];
+    right: RoadsideStrip[];
+}
+
+/** a strip beside the road: `sidewalk`, `verge`, `shoulder`, `parking`… */
+export interface RoadsideStrip { kind: string; outer: [number, number][] }
 
 /** An end of a stretch: its place in `segments`, and whether it is its last point's (`true`) or its first's */
 export type SegmentEnd = [segment: number, last: boolean];

@@ -22,6 +22,7 @@ pub mod fit;
 pub mod geo;
 pub mod graph;
 pub mod guidance;
+pub mod heads;
 pub mod id_style;
 pub mod json;
 pub mod junctions;

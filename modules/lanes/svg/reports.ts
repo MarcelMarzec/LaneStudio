@@ -7,7 +7,9 @@ import type { osmWay } from '../../osm/way';
 import { laneRefsOf } from '../core/lane_hash';
 import { laneReports, reportsOnMap } from '../core/lane_reports';
 import type { ExistingReport } from '../core/report';
-import { sameLaneRef } from '../model';
+import { laneRefOf, sameLaneRef } from '../model';
+import { laneEngineDrawsLanes } from '../engine/canvas';
+import { laneEngineOnPieces, laneEnginePieces } from '../engine/pieces';
 import { drawnRoadPieces } from './lanes';
 import { attrChanged, joinPaths, pathFor } from './street';
 
@@ -48,11 +50,22 @@ export function svgLaneReports(projection: Projection, context: iD.Context) {
                 circle(id, (entity as osmNode).loc as Vec2);
             } else if (entity.type === 'way') {
                 const way = entity as osmWay;
-                const pieces = drawnRoadPieces(id);
+                // (each piece's lanes, with their outlines, and the whole road's)
+                const band = (a: Vec2[], b: Vec2[]) => [...a, ...b.slice().reverse()];
+                const pieces = laneEngineDrawsLanes()
+                    ? laneEnginePieces(id).map(piece => {
+                        const edges = piece.edges as Vec2[][];
+                        return {
+                            lanes: piece.refs.map((ref, i) => ({ ref: laneRefOf(ref), polygon: band(edges[i], edges[i + 1]) })),
+                            carriageway: band(edges[0], edges[edges.length - 1])
+                        };
+                    })
+                    : drawnRoadPieces(id).map(piece => ({
+                        lanes: piece.layout.lanes.map((lane, i) => ({ ref: lane.ref, polygon: piece.lanes[i] })), carriageway: piece.carriageway
+                    }));
                 const refs = lanes.length ? laneRefsOf(way, graph, lanes.join(',')) : [];
-                const lanePolygons = pieces.flatMap(piece => piece.layout.lanes
-                    .map((lane, i) => (refs.some(ref => sameLaneRef(ref, lane.ref)) ? piece.lanes[i] : null))
-                    .filter((polygon): polygon is Vec2[] => !!polygon && polygon.length > 2));
+                const lanePolygons = pieces.flatMap(piece => piece.lanes
+                    .filter(lane => refs.some(ref => sameLaneRef(ref, lane.ref)) && lane.polygon.length > 2).map(lane => lane.polygon));
                 if (lanePolygons.length) {
                     lanePolygons.forEach((polygon, i) => shapes.push({ key: `${id}-lane-${i}`, cls: 'lanes-report-outline lane', d: path(polygon, true) }));
                 } else if (pieces.length) {
@@ -140,6 +153,8 @@ export function svgLaneReports(projection: Projection, context: iD.Context) {
     // the map redraws after every pan, zoom and edit; the store changes when reports load, or the report or pane changes
     context.map().on('drawn.lane-reports', redraw);
     store.on(redraw);
+    // (the outlines of roads and lanes come from the engine a moment after they are asked for)
+    laneEngineOnPieces('reports', () => { if (store.paneShown()) redraw(); });
 
     return drawReports;
 }

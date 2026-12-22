@@ -1,4 +1,4 @@
-import type { LaneModel, LaneRef, Lane } from './types';
+import type { LaneDirection, LaneModel, LaneRef, Lane } from './types';
 
 /**
  * Lists the model's lanes from left to right as seen looking along the way's drawing direction.
@@ -33,6 +33,12 @@ export function laneAt(model: LaneModel, ref: LaneRef): Lane | undefined {
 
 export function laneCount(model: LaneModel): number {
     return model.lanes.forward.length + model.lanes.backward.length + model.lanes.both_ways.length;
+}
+
+/** `forward:0`, as the engine names a lane, as a lane ref */
+export function laneRefOf(text: string): LaneRef {
+    const [direction, index] = text.split(':');
+    return { direction: direction as LaneDirection, index: Number(index) };
 }
 
 export function sameLaneRef(a: LaneRef | null | undefined, b: LaneRef | null | undefined): boolean {

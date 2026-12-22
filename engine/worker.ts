@@ -240,6 +240,10 @@ scope.onmessage = event => {
             scope.postMessage({ kind: 'outline', id: request.id, rings: JSON.parse(engine.wayOutline(request.way)) });
             return;
         }
+        if (request.kind === 'pieces') {
+            scope.postMessage({ kind: 'pieces', id: request.id, pieces: JSON.parse(engine.wayPieces(Float64Array.from(request.ways))) });
+            return;
+        }
         if (request.kind === 'road') {
             scope.postMessage({ kind: 'road', id: request.id, ways: JSON.parse(engine.roadOf(request.way)) });
             return;

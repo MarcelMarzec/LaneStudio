@@ -15,6 +15,16 @@ export function isTrafficIsland(tags: Tags): boolean {
 }
 
 /** Surfaces grouped by how they look from above */
+/**
+ * Whether an area is a surface the lane layer fills whole: a car park, a parking space, a traffic island or a mapped
+ * highway area (the engine's `markings::area_kind`). It is selected anywhere on it, not only at its edge as iD's are
+ */
+export function isDrawnSurface(tags: Tags): boolean {
+    const area = tags.area === 'yes';
+    return tags.amenity === 'parking' || tags.amenity === 'parking_space' || !!tags['area:highway'] || isTrafficIsland(tags) ||
+        (tags.traffic_calming === 'island' && area) || (!!tags.highway && area);
+}
+
 export type SurfaceGroup = 'asphalt' | 'concrete' | 'paving' | 'sett' | 'gravel' | 'unpaved' | 'grass' | 'wood' | 'metal';
 
 /** How a `surface=*` value looks, or undefined when it is not tagged or not known */

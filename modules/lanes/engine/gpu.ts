@@ -101,7 +101,7 @@ export interface LineRenderer {
     /** draws the tiles in view, clearing the canvas first: the ways' lines in `style`, or the lane layer */
     draw(view: LineView, style: LineStyle): Drawn;
     /** the lane under a point on the map, in CSS pixels, as the last frame drew it */
-    pick(view: LineView, x: number, y: number): PickedLane | null;
+    pick(view: LineView, x: number, y: number): Picked | null;
     /** the tiles held and the bytes they take, on the GPU and for picking */
     held(): { tiles: number; bytes: number; segments: number; triangles: number };
     /** frees the GPU's memory; the canvas is the caller's to remove */
@@ -238,7 +238,16 @@ export class TileCache<T extends { tile: TileArea }> {
 export interface PickedLane {
     way: string;
     ref: string;
+    /** the places in the way's nodes of the piece picked: its first and last, in the way's order */
+    from: number;
+    to: number;
 }
+
+/** what the lane layer drew under a point: a lane, a shoulder, or a node drawn as a surface (a turning head, a bay, a mini-roundabout) */
+export type Picked =
+    | ({ kind: 'lane' } & PickedLane)
+    | { kind: 'shoulder'; way: string; side: 'left' | 'right' }
+    | { kind: 'node'; node: string };
 
 /** what picking keeps of a tile: its corner, the finest tier's triangles and the pick records */
 export interface PickData {
@@ -248,28 +257,36 @@ export interface PickData {
 }
 
 /** numbers in each pick record and words in each fill vertex (mesh.rs's PICK_NUMBERS and FILL_WORDS) */
-const PICK_NUMBERS = 9;
+const PICK_NUMBERS = 11;
 export const FILL_WORDS = 4;
 const DIRECTIONS = ['forward', 'backward', 'both_ways'];
+const PICK_SHOULDER = 3;
 
-/** The lane under a point on screen, from the tiles' pick data: exact to the triangles drawn at the finest tier */
-export function pickLane(tiles: Iterable<PickData>, view: LineView, x: number, y: number): PickedLane | null {
+/**
+ * What is drawn under a point on screen, from the tiles' pick data: exact to the triangles drawn at the finest tier. A
+ * lane lies over a shoulder or a surface.
+ */
+export function pickDrawn(tiles: Iterable<PickData>, view: LineView, x: number, y: number): Picked | null {
+    let under: Picked | null = null;
     for (const { origin, fills, picks } of tiles) {
         // the point in the tile's own coordinates, y northwards
         const px = (x - view.x) / view.k - origin[0];
         const py = (view.y - y) / view.k - origin[1];
         for (let r = 0; r < picks.length; r += PICK_NUMBERS) {
-            if (px < picks[r + 3] || py < picks[r + 4] || px > picks[r + 5] || py > picks[r + 6]) continue;
-            const [first, count] = [picks[r + 7], picks[r + 8]];
+            if (px < picks[r + 5] || py < picks[r + 6] || px > picks[r + 7] || py > picks[r + 8]) continue;
+            const [id, kind, index, from, to] = picks.subarray(r, r + 5);
+            if (under && kind >= PICK_SHOULDER) continue;
+            const [first, count] = [picks[r + 9], picks[r + 10]];
             for (let v = first; v < first + count; v += 3) {
                 const at = (i: number) => [fills[(v + i) * FILL_WORDS], fills[(v + i) * FILL_WORDS + 1]];
-                if (inTriangle(px, py, at(0), at(1), at(2))) {
-                    return { way: `w${picks[r]}`, ref: `${DIRECTIONS[picks[r + 1]] ?? 'forward'}:${picks[r + 2]}` };
-                }
+                if (!inTriangle(px, py, at(0), at(1), at(2))) continue;
+                if (kind < PICK_SHOULDER) return { kind: 'lane', way: `w${id}`, ref: `${DIRECTIONS[kind]}:${index}`, from, to };
+                under = kind === PICK_SHOULDER ? { kind: 'shoulder', way: `w${id}`, side: index ? 'right' : 'left' } : { kind: 'node', node: `n${id}` };
+                break;
             }
         }
     }
-    return null;
+    return under;
 }
 
 function inTriangle(x: number, y: number, a: number[], b: number[], c: number[]) {

@@ -6,7 +6,7 @@
 import { areas, fills, lines, map_lines as mapLinesShader, map_points as mapPointsShader, paint, text } from '../../../engine/pkg/shaders.js';
 import {
     areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
-    lineGroupRanges, lineShade, pickLane, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
+    lineGroupRanges, lineShade, pickDrawn, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
     type LineStyle, type PickData, type AreaFill, type TileArea
 } from './gpu';
 import type { PatternAtlas } from './patterns';
@@ -609,7 +609,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
 
         pick(view, x, y) {
             const near = placeTiles(tiles.values(), view, 0).filter(p => p.entry.pick);
-            return pickLane(near.map(p => p.entry.pick!), view, x, y);
+            return pickDrawn(near.map(p => p.entry.pick!), view, x, y);
         },
 
         held() {

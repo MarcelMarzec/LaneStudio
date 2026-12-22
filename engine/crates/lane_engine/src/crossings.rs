@@ -13,17 +13,22 @@
 //! - **Traffic calming** (`traffic_calming=*`, a `;` list, across the lanes `direction` says or all): humps, tables,
 //!   painted tables, bumps, mini bumps, rumble strips, cushions, dips, islands, chokers, chicanes, choked forms, ramps,
 //!   painted markings, flexible delineators, and a hatched band for anything else.
+//! - **Barriers** (`barrier=*` on a road's node): a cattle grid's bars, a row of posts (bollards, blocks, planters…)
+//!   or a bar across the road (gates, chains, booms…); its plate names it (`values.yaml`).
+//! - **Lines away from junctions**: a stop, give way or signals line for the traffic a node stops, further from the
+//!   road's ends than a junction looks for one of its own, and an advanced stop line (`cycleway=asl`).
 //!
 //! A crossing is drawn square across the road at its node; a crossing way at an angle is not followed yet.
 
 use crate::fit::{Section, SectionLines};
+use crate::junctions::{CONTROL_REACH_M, Control};
 use crate::limits;
-use crate::paint::{Stroke, before_kerb};
+use crate::paint::{Stroke, before_kerb, control_strokes};
 use crate::reference::{Point, add, dot, len, scale, sub};
 use crate::regions::tag;
 use crate::signs::{self, Sign};
 use crate::store::{Id, Store, Tags};
-use crate::tags::profile::{Dash, Paint};
+use crate::tags::profile::{Dash, Paint, Profile};
 
 /// One shape of a crossing or of traffic calming, in the road's metres: filled, outlined, or both
 #[derive(Clone, Debug, PartialEq)]
@@ -51,20 +56,20 @@ const BARRIER_M: f64 = 4.0;
 /// The road across one of its nodes: where it is, which way the road runs and its right, the lane edges across it
 /// (left to right looking along the road), each lane's way of travel along the road, and the kerbs
 #[derive(Clone)]
-struct Cross {
+pub(crate) struct Cross {
     /// how far along the road a point moves for each metre across it: a crossing drawn at the angle its path
     /// crosses the road (0 square across)
-    shear: f64,
-    at: Point,
-    dir: Point,
-    normal: Point,
-    edges: Vec<f64>,
+    pub(crate) shear: f64,
+    pub(crate) at: Point,
+    pub(crate) dir: Point,
+    pub(crate) normal: Point,
+    pub(crate) edges: Vec<f64>,
     /// `Some(true)` a lane carrying traffic along the road, `Some(false)` against it, `None` both ways
-    with: Vec<Option<bool>>,
-    kerbs: [f64; 2],
+    pub(crate) with: Vec<Option<bool>>,
+    pub(crate) kerbs: [f64; 2],
     /// the way's direction along the road
-    way_forward: bool,
-    keep_left: bool,
+    pub(crate) way_forward: bool,
+    pub(crate) keep_left: bool,
 }
 
 impl Cross {
@@ -120,7 +125,7 @@ impl Cross {
 }
 
 /// The road across node `i` of its nodes, from the section holding it as laid out
-fn cross(section: &Section, lines: &SectionLines, node: Point, keep_left: bool) -> Option<Cross> {
+pub(crate) fn cross(section: &Section, lines: &SectionLines, node: Point, keep_left: bool) -> Option<Cross> {
     let centre = &lines.centre;
     if centre.len() < 2 {
         return None;
@@ -909,6 +914,132 @@ fn calming(c: &Cross, tags: &Tags, out: &mut Vec<Mark>) {
     }
 }
 
+/// A row of posts across a road: how far apart, and how big each is, in metres (sizes the wiki's pages give or show)
+const POSTS: [(&str, f64, f64); 13] = [
+    ("bollard", 1.5, 0.35),
+    ("block", 2.0, 0.8),
+    ("planter", 2.2, 1.0),
+    ("jersey_barrier", 1.3, 0.6),
+    ("sump_buster", 2.5, 0.4),
+    ("bus_trap", 2.5, 0.5),
+    ("delineators", 1.0, 0.2),
+    ("armadillo", 1.2, 0.3),
+    ("parking_lock", 2.5, 0.4),
+    ("tyres", 1.2, 0.7),
+    ("dug-in_tyres", 1.2, 0.5),
+    ("tank_trap", 2.0, 1.0),
+    ("czech_hedgehog", 2.0, 1.0),
+];
+
+/// Barriers that don't cross the carriageway: a kerb, and the way through a wall or fence
+const NOT_ACROSS: [&str; 4] = ["no", "kerb", "entrance", "sally_port"];
+
+/// A barrier on a road's node: a cattle grid's bars, a row of posts, or a bar across it
+fn barrier(c: &Cross, tags: &Tags, out: &mut Vec<Mark>) {
+    let Some(kind) = tag(tags, "barrier").filter(|b| !NOT_ACROSS.contains(b)) else {
+        return;
+    };
+    let (left, right) = (c.left(), c.right());
+    if kind == "cattle_grid" {
+        out.push(outlined(
+            c.band(-1.25, 1.25, left, right),
+            [40, 42, 46, 230],
+            [200, 200, 200, 230],
+        ));
+        for k in 0..6 {
+            let a = -1.1 + f64::from(k) * 0.4;
+            out.push(fill(c.band(a, a + 0.18, left, right), [190, 192, 196, 240]));
+        }
+    } else if let Some((_, spacing, size)) = POSTS.iter().find(|(name, ..)| *name == kind) {
+        let count = (((right - left) / spacing).round() as usize).max(2);
+        for k in 0..count {
+            let x = left + (right - left) * (k as f64 + 0.5) / count as f64;
+            let half = size / 2.0;
+            out.push(outlined(
+                c.band(-half, half, x - half, x + half),
+                [235, 150, 60, 255],
+                [34, 34, 34, 255],
+            ));
+        }
+    } else {
+        out.push(outlined(
+            c.band(-0.15, 0.15, left, right),
+            [235, 150, 60, 255],
+            [34, 34, 34, 255],
+        ));
+    }
+}
+
+/// how far before a cycles' stop line the other traffic's is
+const ASL_M: f64 = 5.0;
+
+/// Which ways along the road the traffic a node's stop, give way or signals stop runs: as its direction key says, the
+/// way of a one-way road, both for signals, else towards the nearer end of the road (`room`: how far each end is)
+fn stopped(c: &Cross, tags: &Tags, room: [f64; 2]) -> Vec<bool> {
+    let highway = tag(tags, "highway").unwrap_or("");
+    let direction = tag(tags, &format!("{highway}:direction"))
+        .or_else(|| tag(tags, "direction"))
+        .or_else(|| tag(tags, "traffic_signals:direction"));
+    if let Some(along) = c.along(direction) {
+        return vec![along];
+    }
+    match (c.range(true).is_some(), c.range(false).is_some()) {
+        (true, false) => vec![true],
+        (false, true) => vec![false],
+        _ if highway == "traffic_signals" || matches!(direction, Some("both" | "all")) => vec![true, false],
+        _ => vec![room[1] <= room[0]],
+    }
+}
+
+/// The line traffic stops or gives way at on a node away from the road's ends, where a junction paints its own; before
+/// a crossing on the same node, unless the region paints the crossing's own (`crossing_zigzags`)
+fn stop_marks(c: &Cross, tags: &Tags, crossed: bool, room: [f64; 2], profile: Option<&Profile>, out: &mut Vec<Mark>) {
+    let control = match tag(tags, "highway") {
+        Some("stop") => Control::Stop,
+        Some("give_way") => Control::GiveWay,
+        Some("traffic_signals") => Control::Signals,
+        _ => return,
+    };
+    let own = profile
+        .and_then(|p| p.paint.as_ref())
+        .is_some_and(|p| p.crossing_zigzags.is_some());
+    if crossed && own {
+        return;
+    }
+    for along in stopped(c, tags, room) {
+        if room[usize::from(along)] <= CONTROL_REACH_M {
+            continue;
+        }
+        let Some((a, b)) = c.range(along) else { continue };
+        let back = if crossed { 3.0 } else { 0.0 } * if along { -1.0 } else { 1.0 };
+        let at = vec![c.p(back, a), c.p(back, b)];
+        for stroke in control_strokes(control, profile) {
+            out.push(Mark {
+                points: at.clone(),
+                fill: None,
+                line: Some(stroke),
+                closed: false,
+            });
+        }
+    }
+}
+
+/// An advanced stop line (`cycleway=asl` on the cycles' stop line, wiki: Tag:cycleway=asl): the cycles' line at the
+/// node, the other traffic's [`ASL_M`] before it, and the coloured box between them
+fn advanced_stop_line(c: &Cross, tags: &Tags, room: [f64; 2], out: &mut Vec<Mark>) {
+    if tag(tags, "cycleway") != Some("asl") {
+        return;
+    }
+    for along in stopped(c, tags, room) {
+        let Some((a, b)) = c.range(along) else { continue };
+        let back = if along { -ASL_M } else { ASL_M };
+        out.push(fill(c.band(back, 0.0, a, b), [45, 150, 90, 150]));
+        for at in [0.0, back] {
+            out.push(line(vec![c.p(at, a), c.p(at, b)], 0.2, 0.0, 0.0, WHITE, false));
+        }
+    }
+}
+
 /// The crossings and traffic calming on a road's nodes: `nodes` are its node ids with their points in the road's
 /// metres, `sections` and `lines` as laid out
 pub fn road_marks(
@@ -941,7 +1072,11 @@ pub fn road_marks(
             tag(&node.tags, "railway"),
             Some("level_crossing" | "tram_level_crossing")
         );
-        if !calmed && crossed.is_none() && face.is_none() && !toll && !level {
+        // (a node two roads share is a junction's, whose own lines and surface are there)
+        let alone = i > 0 && i + 1 < nodes.len();
+        let blocked = alone && tag(&node.tags, "barrier").is_some();
+        let stops = alone && (line_node(i) || tag(&node.tags, "cycleway") == Some("asl"));
+        if !calmed && crossed.is_none() && face.is_none() && !toll && !level && !blocked && !stops {
             continue;
         }
         // (a node shared by two sections is drawn with the first)
@@ -990,6 +1125,14 @@ pub fn road_marks(
         }
         if calmed {
             calming(&c, &node.tags, &mut out);
+        }
+        if blocked {
+            barrier(&c, &node.tags, &mut out);
+        }
+        if stops {
+            let room = [s[i], total - s[i]];
+            advanced_stop_line(&c, &node.tags, room, &mut out);
+            stop_marks(&c, &node.tags, crossed.is_some(), room, profile, &mut out);
         }
         if let Some(face) = face {
             signs.push((sign_place(&c, &node.tags), face));
@@ -1107,5 +1250,45 @@ mod tests {
         let both = count(&[("traffic_calming", "hump")]);
         assert!(one < both, "{one} < {both}");
         assert!(count(&[("traffic_calming", "choker")]) >= 2);
+    }
+
+    #[test]
+    fn a_barrier_is_drawn_across_the_road() {
+        let c = two_way();
+        let count = |kind: &str| {
+            let mut out = Vec::new();
+            barrier(&c, &tags(&[("barrier", kind)]), &mut out);
+            out.len()
+        };
+        assert_eq!(count("bollard"), 4);
+        assert_eq!(count("gate"), 1);
+        assert_eq!(count("cattle_grid"), 7);
+        assert_eq!(count("kerb"), 0);
+    }
+
+    #[test]
+    fn a_line_away_from_junctions_is_across_the_lanes_it_stops() {
+        let c = two_way();
+        let count = |t: &[(&str, &str)], crossed: bool, room: [f64; 2]| {
+            let mut out = Vec::new();
+            stop_marks(&c, &tags(t), crossed, room, None, &mut out);
+            out.len()
+        };
+        let far = [100.0, 100.0];
+        assert_eq!(count(&[("highway", "traffic_signals")], true, far), 2);
+        let forward = [("highway", "traffic_signals"), ("traffic_signals:direction", "forward")];
+        assert_eq!(count(&forward, false, far), 1);
+        // a junction near the end the traffic heads for paints the line itself
+        assert_eq!(count(&forward, false, [100.0, 20.0]), 0);
+        assert_eq!(count(&[("highway", "stop")], false, far), 1);
+        assert_eq!(count(&[("highway", "crossing")], false, far), 0);
+        let mut out = Vec::new();
+        advanced_stop_line(
+            &c,
+            &tags(&[("cycleway", "asl"), ("direction", "forward")]),
+            far,
+            &mut out,
+        );
+        assert_eq!(out.len(), 3);
     }
 }

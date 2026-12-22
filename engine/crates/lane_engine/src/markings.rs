@@ -776,7 +776,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
 const GANTRY: [u8; 4] = [120, 124, 132, 230];
 /// a road area's carriageway, as a junction's surface
 const ROAD_AREA: [u8; 4] = [96, 97, 104, 224];
-const ISLAND: [u8; 4] = [168, 166, 158, 230];
+pub(crate) const ISLAND: [u8; 4] = [168, 166, 158, 230];
 const VERGE: [u8; 4] = [96, 140, 76, 190];
 const BUS_AREA: [u8; 4] = [190, 50, 45, 110];
 const SHOULDER: [u8; 4] = [120, 122, 128, 170];

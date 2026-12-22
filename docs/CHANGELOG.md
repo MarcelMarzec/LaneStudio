@@ -8,6 +8,23 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r31
+##### 2026-Dec-22
+
+#### Roads and signs
+* Turning circles and loops, mini-roundabouts, passing places and emergency bays are drawn by the new engine (`highway=turning_loop`, `mini_roundabout`, `passing_place`, `emergency_bay`)
+* Barriers on a road are posts or a bar across it with their name, advanced stop lines (`cycleway=asl`) have their green box, and stop lines away from a junction are drawn
+
+#### Lanes and junctions
+* Where driveways and parking aisles meet a road there is no gap in the surface: the road runs on past them, and aisles join each other (Broadway, Belfast)
+
+#### Editing
+* Pointing at a lane lights it, and a click anywhere on it selects it, on the lanes the new engine draws; shift-click adds or removes a lane
+* Lines between lanes, the + at each kerb, car parks and turning circles are clicked on the new engine's drawing
+
+#### Performance
+* The old drawing of the lanes is no longer made behind the new one, only for Compare and the Route and Connectivity tools
+
 # 26.12.22r29
 ##### 2026-Dec-22
 

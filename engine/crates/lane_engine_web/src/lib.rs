@@ -780,6 +780,15 @@ impl Engine {
         .to_string()
     }
 
+    /// Ways' pieces as the lane layer draws them (`Roads::way_pieces`), as JSON: `[[way, pieces], …]`, for the ways that
+    /// are drawn
+    #[wasm_bindgen(js_name = wayPieces)]
+    pub fn way_pieces(&self, ways: &[f64]) -> String {
+        let pieces = ways.iter().map(|&way| (way, self.roads.way_pieces(way as Id)));
+        let drawn = pieces.filter(|(_, p)| !matches!(p, Json::Arr(list) if list.is_empty()));
+        Json::Arr(drawn.map(|(way, p)| Json::Arr(vec![Json::Num(way), p])).collect()).to_string()
+    }
+
     /// The routes drawn as lines (plan step 9f), side by side and ordered to cross as little as possible, as JSON
     /// (`RouteLines` in `engine/protocol.ts`): `grouped` and `single` are `route=*` values parted by `|`, whose routes
     /// are drawn a line per number or each on its own; `also` routes drawn whatever their kind
@@ -1316,8 +1325,8 @@ impl Engine {
         std::mem::take(&mut self.mesh.lines)
     }
 
-    /// The last mesh's pick records: way, direction (0 forward, 1 backward, 2 both ways), lane index, box, first
-    /// vertex and vertex count for each lane
+    /// The last mesh's pick records, `mesh::PICK_NUMBERS` each: way, direction (0 forward, 1 backward, 2 both ways, 3 a
+    /// shoulder, 4 a node's surface), index, first and last node of its piece, box, first vertex and vertex count
     #[wasm_bindgen(js_name = meshPicks)]
     pub fn mesh_picks(&mut self) -> Vec<f64> {
         std::mem::take(&mut self.mesh.picks)

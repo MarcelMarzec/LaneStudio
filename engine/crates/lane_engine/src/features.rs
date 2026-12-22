@@ -150,7 +150,7 @@ fn raised(tags: &Tags) -> bool {
             .is_some_and(|l| l > 0)
 }
 
-fn metres(tags: &Tags, key: &str) -> Option<f64> {
+pub(crate) fn metres(tags: &Tags, key: &str) -> Option<f64> {
     tag(tags, key)
         .and_then(|v| units::parse_value("width", v))
         .and_then(|v| v.number())

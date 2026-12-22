@@ -48,10 +48,10 @@ export interface PickResult {
     datum: any;
     /** the element's classes, for a behaviour that only takes some targets (`behaviorDrag.selector`) */
     classes: string;
-    /** a touch target, or an area's fill */
-    rank: 'touch' | 'fill';
+    /** a touch target, an area's fill, or something Lane Studio draws (`PickContext.drawn`) */
+    rank: 'touch' | 'fill' | 'drawn';
     /** the SVG group it would be in */
-    group: PickGroup;
+    group: PickGroup | 'drawn';
 }
 
 export interface PickContext {
@@ -70,8 +70,16 @@ export interface PickContext {
     fillsClickable: () => boolean;
     /** whether touch targets take the pointer (Lane Studio's Paint, Marking and Sign tools step them aside) */
     touchAllowed?: () => boolean;
-    /** whether an area's fill takes the pointer, by its entity and classes (Lane Studio leaves places' fills out) */
-    fillAllowed?: (entity: any, classes: string) => boolean;
+    /**
+     * whether an area's fill takes the pointer, by its entity and classes (Lane Studio leaves places' fills out):
+     * `whole` anywhere inside it, whatever iD's area fill setting shows
+     */
+    fillAllowed?: (entity: any, classes: string) => boolean | 'whole';
+    /**
+     * what Lane Studio's lane layer draws under a point (a lane, a shoulder, a turning head): over the area fills and
+     * under the touch targets, its datum with the feature a click selects as `properties.entity`
+     */
+    drawn?: (p: Point) => any;
 }
 
 const CELL = 64;
@@ -330,7 +338,7 @@ export class PickIndex {
         const touchVertex = pointer === 'touch' ? 5 : 0;
         const touch = context.touchAllowed?.() ?? true;
         const fill = context.fill();
-        const fills = fill !== 'wireframe' && context.fillsClickable();
+        const fills = context.fillsClickable();
         const candidates = this.screen(context, wayWidth).get(Math.floor(p[0] / CELL) * 100003 + Math.floor(p[1] / CELL)) ?? [];
         let best: Projected | null = null;
         const above = (a: Projected, b: Projected | null) => {
@@ -348,10 +356,12 @@ export class PickIndex {
             const s = item.entry.shape;
             let hit = false;
             if (item.group === 'fills') {
-                if (!fills || s.kind !== 'fill' || !(context.fillAllowed?.(item.entry.datum, item.entry.classes) ?? true)) continue;
+                if (!fills || s.kind !== 'fill') continue;
+                const allowed = context.fillAllowed?.(item.entry.datum, item.entry.classes) ?? true;
+                if (!allowed || (fill === 'wireframe' && allowed !== 'whole')) continue;
                 const [cx0, cy0, cx1, cy1] = item.clip!;
                 const half = s.band / 2;
-                hit = inside(p, item.points!) && p[0] >= cx0 && p[1] >= cy0 && p[0] <= cx1 && p[1] <= cy1 && (fill === 'full' ||
+                hit = inside(p, item.points!) && p[0] >= cx0 && p[1] >= cy0 && p[0] <= cx1 && p[1] <= cy1 && (fill === 'full' || allowed === 'whole' ||
                     onBand(p, item.points!, half) || Math.min(p[0] - cx0, p[1] - cy0, cx1 - p[0], cy1 - p[1]) <= half);
             } else {
                 if (!touch) continue;
@@ -475,6 +485,18 @@ export const svgPick = {
         classes: string | ((d: T) => string), reorder = false) {
         if (_enabled) svgPick.index.join(selector, group, data, key, shape, filter, classes, reorder);
     },
+    /**
+     * what is at a point of the map: a touch target, else what Lane Studio's lane layer draws there, else an area's fill
+     * (null: nothing). `over` says whether something of its own drawn over the lanes and fills is there, in the DOM
+     */
+    at(p: Point, over: () => boolean = () => false): PickResult | null {
+        if (!_context) return null;
+        const hit = svgPick.index.pick(p, _context);
+        if (hit?.rank === 'touch') return hit;
+        if (over()) return null;
+        const datum = _context.drawn?.(p);
+        return datum ? { datum, classes: '', rank: 'drawn', group: 'drawn' } : hit;
+    },
     /** forgets a selector's targets, or all of them */
     clear(selector?: string) {
         if (_enabled) svgPick.index.clear(selector);
@@ -488,8 +510,8 @@ export function svgPickSegment(d: { geometry: { coordinates: Loc[] } }): PickSha
 
 /**
  * What a behaviour finds under the pointer: the pick step's answer where iD's SVG would have answered (a touch target
- * over everything but notes, QA markers and turn targets; a fill over Lane Studio's layer and the background, under
- * other data layers), or undefined to read the DOM as before
+ * over everything but notes, QA markers and turn targets; then what Lane Studio's lane layer draws there, then an
+ * area's fill, both under other data layers), or undefined to read the DOM as before
  */
 export function svgPickEvent(event: Event | null | undefined): PickResult | undefined {
     if (!svgPick.active || !_context || !event) return undefined;
@@ -498,13 +520,11 @@ export function svgPickEvent(event: Event | null | undefined): PickResult | unde
     if (closest('.layer-touch.markers, .layer-touch.turns')) return undefined;
     const p = _context.mouse(event);
     if (!p) return undefined;
-    const hit = svgPick.index.pick(p, _context);
-    if (hit?.rank === 'touch') return hit;
-    // other data layers (notes, photos, custom data) and Lane Studio's logos lie over iD's fills
-    const osm = closest('.layer-touch, .data-layer.osm .layer-osm');
-    if (!osm && closest('.data-layer:not(.osm)')) return undefined;
-    if (closest('.brand-logo')) return undefined;
-    return hit ?? undefined;
+    // other data layers (notes, photos, custom data) and Lane Studio's logos lie over iD's fills and the lanes, and so
+    // do the lines between the selected road's lanes, which it draws as targets of their own
+    const over = () => (closest('.data-layer:not(.osm)') && !closest('.layer-touch, .data-layer.osm .layer-osm')) ||
+        closest('.brand-logo, .divider-target');
+    return svgPick.at(p, over) ?? undefined;
 }
 
 /** the datum the pick step finds under the pointer, or the DOM element's */
@@ -520,6 +540,7 @@ export function svgEventDatum(event: Event | null | undefined): any {
  * `.layer-touch.points .target`)
  */
 export function svgPickMatches(result: PickResult, selector: string): boolean {
+    if (result.rank === 'drawn') return false;
     const group = result.rank === 'fill' ? 'layer-osm areas area-fill' : `layer-touch ${result.group}`;
     const have = new Set(`${result.classes} ${group}`.split(/\s+/));
     return selector.split(',').some(part => (part.match(/\.[\w-]+/g) ?? []).every(c => have.has(c.slice(1))) && /\.[\w-]+/.test(part));
