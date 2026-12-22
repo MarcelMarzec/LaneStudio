@@ -65,6 +65,12 @@ checked.
 
 More on lane connections: [Connectivity](Connectivity.md).
 
+## Car park capacity
+
+| Check | Fix |
+| --- | --- |
+| [`capacity`](https://wiki.openstreetmap.org/wiki/Key:capacity) on a car park disagrees with the parking spaces mapped in it: more are mapped, or fewer once at least three quarters are | Set `capacity` to the count, and `capacity:disabled` and the other kinds |
+
 ## Layers and building parts
 
 | Check | Fix |

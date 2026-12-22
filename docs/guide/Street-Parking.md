@@ -64,7 +64,7 @@ Painted just inside the kerb where nobody parks on the road:
 - Parking spaces ([`amenity=parking_space`](https://wiki.openstreetmap.org/wiki/Tag:amenity=parking_space)): white bay lines on every side but the one driven in from, coloured by
   [`parking_space=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space) (disabled blue, charging green, parent and child purple, motorcycles orange; `bus`, `pregnant`,
   `veteran` and the rest plain). Presets for disabled, charging, parent and child, expectant mother, veteran and bus
-  spaces.
+  spaces. Draw them a row at a time with [Row of spaces](Micromapping.md#car-parks).
 - Car parks (`amenity=parking`, no [`parking=*`](https://wiki.openstreetmap.org/wiki/Key:parking) or [`parking=surface`](https://wiki.openstreetmap.org/wiki/Tag:parking=surface), multipolygons too): asphalt. Car parks, spaces
   and highway areas can be clicked anywhere on their surface.
 

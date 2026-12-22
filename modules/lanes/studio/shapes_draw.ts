@@ -9,7 +9,8 @@ import { actionDrawShape, type ShapePoint } from '../actions/draw_shape';
 import { len, metricFrame, sub, type MetricFrame } from '../geometry/frame';
 import { angleOfNearest, arcThrough, circle, rectangle, smoothCurve, type CurvePoint } from '../geometry/shapes';
 import { laneField } from '../ui/lane_fields';
-import { NEAR_PX, pixels, type Gesture, type GestureTools, type Pointer, type Sketch } from './shape_mode';
+import { NEAR_PX, pixels, type Gesture, type GestureTools, type Pointer } from './shape_mode';
+import type { Sketch } from './sketch';
 
 /*
  * The shared drawing tools (rework step 8c): Building, Arc, Circle and Smooth curve. Each draws one way, joined to what
@@ -64,6 +65,7 @@ export function buildingGesture({ context, done, changed }: GestureTools): Gestu
         done([wayID]);
     };
     return {
+        guided: () => (turning ? undefined : []),
         hint: () => hint(!from ? 'building_from' : turning ? 'building_turn' : 'building_to'),
         sketch(): Sketch[] {
             const points = corners().map(frame.toLoc);
@@ -134,6 +136,7 @@ export function circleGesture({ context, done, changed }: GestureTools): Gesture
     };
     const radius = () => (centre && edge ? len(metricFrame(centre).toMetres(edge)) : 0);
     return {
+        guided: () => (centre ? [centre] : []),
         hint: () => (centre ? hint('circle_to', { n: circleNodes }) : hint('circle_from')),
         sketch: () => (!centre ? [] : !edge || radius() < 0.2 ? [{ dot: centre }] : [
             { line: points(), closed: true, look: 'fill' }, { dot: centre }, { line: [centre, edge], look: 'guide' },
@@ -186,6 +189,7 @@ export function arcGesture({ context, done }: GestureTools): Gesture {
         return arcThrough([0, 0], frame.toMetres(end), frame.toMetres(at)).map(frame.toLoc);
     };
     return {
+        guided: () => (to ? undefined : from ? [from.loc] : []),
         hint: () => hint(!from ? 'arc_from' : !to ? 'arc_to' : 'arc_bend'),
         sketch(): Sketch[] {
             const line = points();
@@ -247,6 +251,7 @@ export function curveGesture({ context, done }: GestureTools): Gesture {
         done([wayID], true);
     };
     return {
+        guided: () => points.slice(-3).reverse().map(p => p.loc),
         hint: () => hint(points.length < 2 ? points.length ? 'curve_next' : 'curve_from' : 'curve_more'),
         sketch(): Sketch[] {
             if (!points.length) return [];

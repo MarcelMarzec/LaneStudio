@@ -7,6 +7,7 @@ import { shoulderSideOf } from '../ui/roadside_menu';
 import { kerbMarking, parkingValue, withParkingValue } from '../model/parking';
 import type { ApplyTarget, Applied } from './apply';
 import type { StudioMode, StudioTool } from './studio';
+import { shape } from './shape_tools';
 import { applyTool, tagsChange } from './tools';
 
 export type RoadsideFeature = 'pavement' | 'cycle_lane' | 'cycle_track' | 'no_waiting' | 'bus_bay' | 'hard_shoulder' | 'verge' |
@@ -104,7 +105,10 @@ export function roadsideMode(context: iD.Context): StudioMode {
             tool('cycle_lane'),
             tool('cycle_track'),
             group('separation', separations.map(value => tool(`separation_${value}`, { tip: `cycleway:<left|right>:separation=${value}` }))),
-            group('parking', ['parallel', 'diagonal', 'perpendicular', 'on_kerb'].map(value => tool(`parking_${value}`))),
+            group('parking', [
+                ...['parallel', 'diagonal', 'perpendicular', 'on_kerb'].map(value => tool(`parking_${value}`)),
+                shape(context, 'row_of_spaces', { heading: t('_lanes.studio.micromapping') })
+            ]),
             tool('no_waiting'),
             tool('bus_bay'),
             tool('hard_shoulder'),

@@ -168,10 +168,10 @@ export function filletCorner(from: Vec2, corner: Vec2, to: Vec2, depth: number):
     };
 }
 
-/** Whether a line turns by more than 5 degrees at a point */
-export function isCorner(from: Vec2, corner: Vec2, to: Vec2): boolean {
+/** Whether a line turns by more than 5 degrees (or `degrees`) at a point */
+export function isCorner(from: Vec2, corner: Vec2, to: Vec2, degrees = 5): boolean {
     const [u, v] = [sub(corner, from), sub(to, corner)];
-    return len(u) > 0 && len(v) > 0 && Math.abs(Math.atan2(cross(u, v), dot(u, v))) > 5 * Math.PI / 180;
+    return len(u) > 0 && len(v) > 0 && Math.abs(Math.atan2(cross(u, v), dot(u, v))) > degrees * Math.PI / 180;
 }
 
 /** Whether two directions run along the same line, to within 3 degrees */

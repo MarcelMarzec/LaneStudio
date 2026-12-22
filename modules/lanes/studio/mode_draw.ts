@@ -7,7 +7,7 @@ import type { WayId } from '../../osm';
 import { actionTraceRoadArea } from '../actions/trace_road_area';
 import { isLaneRoad } from '../core/roads';
 import { laneEngineRunning, laneEngineWayOutline } from '../engine/bridge';
-import { shape } from './shape_tools';
+import { micromappingTools, shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { drawTool, studioTool } from './tools';
 
@@ -68,7 +68,9 @@ export function drawMode(context: iD.Context): StudioMode {
                 items: () => presetTools(context),
                 disabled: () => (presetTools(context).length ? null : t('_lanes.studio.no_recent'))
             }),
+            studioTool('car_parks', { key: '', items: () => micromappingTools(context).map(tool => ({ ...tool, heading: undefined })) }),
             shape(context, 'terrace', { more: true }),
+            shape(context, 'duplicate', { more: true }),
             studioTool('trace_area', {
                 more: true,
                 disabled: () => (!laneEngineRunning() ? t('_lanes.studio.needs_engine') : selectedRoad(context) ? null : t('_lanes.studio.select_road')),

@@ -6,7 +6,7 @@ window is too narrow, the rest wait under **More**.
 | Mode | Key | For | Tools |
 | --- | --- | --- | --- |
 | Select | `Esc` | Selecting and editing, as in iD | The [shared menus](#in-every-mode) |
-| Draw | `⇧D` | Adding features | Point, Line, Area, [Building, Arc, Circle, Smooth curve](Shape-Tools.md#drawing), Note, Recent; Trace road area, Traffic island |
+| Draw | `⇧D` | Adding features | Point, Line, Area, [Building, Arc, Circle, Smooth curve](Shape-Tools.md#drawing), Note, Recent, [Car parks and docks](Micromapping.md); Trace road area, Traffic island |
 | Lanes | `⇧L` | [Lanes](Lanes.md#lanes-mode) | Paint, Width, Place, Add lane, Remove lane, Lane section here, Improve way, Fillet corner |
 | Roadside | `⇧K` | [Pavements, cycleways, parking](Roadside.md#roadside-mode) | Pavement, Cycle lane, Cycle track, Separation, Parking, No waiting, Bus bay, Hard shoulder, Verge; Kerb, Median |
 | Markings | `⇧M` | [Crossings and markings](Crossings-And-Markings.md) | Crossing, Stop line, Give way, Signals, Calming, Tactile paving, Arrow, Text, Symbol; Hatching, Chevrons, Box junction |
@@ -30,15 +30,15 @@ window is too narrow, the rest wait under **More**.
 
 ## In every mode
 
-At the right of the tool row, whatever the mode ([Shape tools](Shape-Tools.md) are Lane Studio's, the rest iD's own
-operations on iD's keys):
+At the right of the tool row, whatever the mode ([Shape tools](Shape-Tools.md) and [car parks, docks and rows](Micromapping.md)
+are Lane Studio's, the rest iD's own operations on iD's keys):
 
 | Menu | Has |
 | --- | --- |
-| Draw | Point, line, area, building, arc, circle, smooth curve, note |
+| Draw | Point, line, area, building, arc, circle, smooth curve, note; [row of spaces, fill with spaces, mark spaces, count into capacity, docks along a wall](Micromapping.md) |
 | Shape | Improve way, fillet corner, extrude; square, make a circle, straighten |
 | Split | Split here, terrace, create junction; split, join, disconnect, extract |
-| Arrange | Move, rotate, scale, reflect, reverse |
+| Arrange | Move, rotate, scale, [duplicate in a row, align and space](Micromapping.md#copies-and-lining-up), reflect, reverse |
 | Tags | **Copy tags** (`⌘⇧C`, Ctrl on Windows and Linux) from the selected feature and **Paste tags** (`⌘⇧V`) onto others |
 
 Pasting onto roads leaves each road its own `oneway`, cycleway and parking

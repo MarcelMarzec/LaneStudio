@@ -17,9 +17,10 @@ import { actionTerrace, firstNumber, terraceCuts, terraceProblem, TERRACE_MAX, T
 import { len, metricFrame, sub, unit } from '../geometry/frame';
 import { isCorner } from '../geometry/shapes';
 import { offsetFromWay } from '../geometry/way_offset';
-import { laneField } from '../ui/lane_fields';
 import { applyTarget, flash, type ApplyTarget } from './apply';
-import { NEAR_PX, onWay, pixels, type Gesture, type GestureTools, type Pointer, type Sketch } from './shape_mode';
+import { NEAR_PX, onWay, pixels, type Gesture, type GestureTools, type Pointer } from './shape_mode';
+import type { Sketch } from './sketch';
+import { applyButton, checkChoice, numberChoice } from './shape_fields';
 import { shownLength } from './shapes_draw';
 
 /*
@@ -359,14 +360,7 @@ export function terraceGesture({ context, ids, done, changed }: GestureTools): G
         context.perform(cut.action, t('_lanes.annotation.terrace', { n: options.count }));
         done(cut.ids);
     };
-    const number = (id: string, value: number | undefined, set: (n: number | undefined) => void) => (body: d3.Selection<any>) => laneField(context, body, {
-        id: `terrace-${id}`, label: t(`_lanes.shape.terrace.${id}`), value: value === undefined ? '' : String(value), present: false, suggestions: [],
-        onChange: text => {
-            const n = parseInt(text, 10);
-            set(isNaN(n) ? undefined : n);
-            changed();
-        }
-    });
+    const label = (id: string) => t(`_lanes.shape.terrace.${id}`);
     return {
         hint: () => hint(park ? 'terrace_spaces' : 'terrace', { n: options.count }),
         sketch(): Sketch[] {
@@ -395,23 +389,22 @@ export function terraceGesture({ context, ids, done, changed }: GestureTools): G
             return true;
         },
         fields(body) {
-            number('count', options.count, n => setCount(n ?? TERRACE_MIN))(body);
+            numberChoice(context, body, 'terrace-count', label('count'), options.count, n => setCount(Math.round(n ?? TERRACE_MIN)));
             if (!park) {
-                number('first', options.first, n => {
-                    options.first = n;
-                })(body);
-                number('step', options.step, n => {
-                    options.step = n ?? 1;
-                })(body);
-                const label = body.append('label').attr('class', 'lanes-shape-check');
-                label.append('input').attr('type', 'checkbox').property('checked', !!options.reversed)
-                    .on('change', (event: Event) => {
-                        options.reversed = (event.target as HTMLInputElement).checked;
-                        changed();
-                    });
-                label.append('span').text(t('_lanes.shape.terrace.reversed'));
+                numberChoice(context, body, 'terrace-first', label('first'), options.first, n => {
+                    options.first = n && Math.round(n);
+                    changed();
+                });
+                numberChoice(context, body, 'terrace-step', label('step'), options.step, n => {
+                    options.step = Math.round(n ?? 1);
+                    changed();
+                });
+                checkChoice(body, label('reversed'), !!options.reversed, on => {
+                    options.reversed = on;
+                    changed();
+                });
             }
-            body.append('button').attr('type', 'button').attr('class', 'lanes-shape-apply action').text(t('_lanes.shape.terrace.apply')).on('click', finish);
+            applyButton(body, label('apply'), finish);
         }
     };
 }

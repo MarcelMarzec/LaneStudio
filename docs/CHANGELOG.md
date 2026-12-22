@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r12
+##### 2026-Dec-22
+
+#### Editing
+* Row of spaces: parking spaces along an aisle, road or kerb at 90°, 60°, 45° or parallel, at the country's size (2.4 × 4.8 m in the UK), with gaps at driveways, paths, crossings and buildings; Fill with spaces does a whole car park along its aisles (`amenity=parking_space`)
+* Mark spaces: click spaces to make them disabled, parent and child, charging, delivery, motorcycle or staff, or to write their painted numbers in `name`
+* Count into capacity: a car park's `capacity` from the spaces mapped in it, by kind too (`capacity:disabled`); Issues flags a car park whose capacity disagrees with its spaces
+* Docks along a wall: evenly spaced `amenity=loading_dock` points on a building's side, numbered with `ref`, or one with `capacity`
+* Duplicate in a row and Align and space, in the Arrange menu: copies edge to edge or with a gap, numbers counting up, and features lined up and evenly spread
+* Snapping guides while drawing: points settle square and parallel to the last side, roads and buildings, in line with walls and on lane edges; hold `Alt` to draw freely
+
 # 26.12.22r11
 ##### 2026-Dec-22
 

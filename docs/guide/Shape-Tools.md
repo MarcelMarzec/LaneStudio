@@ -23,7 +23,7 @@ tags of their own: pick what they are in the sidebar.
 | Fillet corner | `⇧F` | Drag a corner inward: it becomes an arc touching both sides, never past the shorter one. At a junction, only the corner dragged |
 | Extrude | `⇧E` | Drag a side square to itself: near a corner, the part from the corner to there (an L or a notch); from the middle, all of it. `Ctrl` moves the side, `Alt` makes a new way |
 | Split here | `⇧X` | Drag along a road to split out that stretch. In Speed, Limits and Access it takes the value picked, in one undo step. A click splits the road once |
-| Terrace | `⇧Y` | Cuts a building with four corners into 2 to 50 strips that share walls, numbered with `addr:housenumber` if you give the first number. A car park (`amenity=parking`) gets `amenity=parking_space` strips inside it |
+| Terrace | `⇧Y` | Cuts a building with four corners into 2 to 50 strips that share walls, numbered with `addr:housenumber` if you give the first number. A car park (`amenity=parking`) gets `amenity=parking_space` strips inside it ([more for car parks](Micromapping.md)) |
 | Create junction | `⇧Z` | Joins the selected ways where they cross without a shared node; bridges, tunnels and other layers are left alone |
 | Scale | `⌥⇧P` | Move to resize the selection about its centre, then click; `Shift` goes in steps of 5% |
 

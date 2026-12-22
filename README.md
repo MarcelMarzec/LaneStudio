@@ -81,6 +81,9 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   after another. iD's keys stay as they are.
 * **Shape tools** in every mode: buildings from two corners, arcs, circles and smooth curves, rounded corners, extruded
   sides, terraces cut and numbered, a stretch of road split out with its new limit in one drag, and more.
+* **Car parks and docks**: rows of parking spaces along an aisle or kerb with gaps at driveways, whole car parks filled,
+  spaces marked, numbered and counted into the capacity, loading docks along a wall, copies in a row, and guides that
+  line up what you draw.
 * **Weight, height, width and length limits**: roads coloured by whether a lorry, van, bus or caravan fits, and the
   country's restriction signs to click onto them, for a direction, a lane or some hours too.
 * **Speed limits**: the Speed mode colours every lane by its limit, with roads missing one in

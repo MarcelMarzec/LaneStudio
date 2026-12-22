@@ -10,12 +10,20 @@ import { actionAddMidpoint } from '../actions/add_midpoint';
 import { actionMoveNode } from '../actions/move_node';
 import { actionNoop } from '../actions/noop';
 import { behaviorDraw } from './draw';
-import { geoChooseEdge, geoHasSelfIntersections } from '../geo';
+import { geoChooseEdge, geoHasSelfIntersections, geoVecLength } from '../geo';
 import { modeBrowse } from '../modes/browse';
 import { modeSelect } from '../modes/select';
 import { osmNode } from '../osm/node';
 import { utilRebind } from '../util/rebind';
 import { utilKeybinding } from '../util';
+
+// Lane Studio hook (offered to iD): where a point being drawn settles while it is on nothing, in line with what is around
+// it, `snap(context, loc, wayID, drawNodeID)`; not in iD itself
+let _snap = null;
+export function behaviorDrawWaySetSnap(snap) {
+    _snap = snap;
+}
+
 
 export function behaviorDrawWay(context, wayID, mode, startGraph) {
     const keybinding = utilKeybinding('drawWay');
@@ -37,6 +45,9 @@ export function behaviorDrawWay(context, wayID, mode, startGraph) {
     // The osmNode to be placed.
     // This is temporary and just follows the mouse cursor until an "add" event occurs.
     var _drawNode;
+
+    // Lane Studio hook: where the pointer was, and where the guides put the point
+    var _snapped = null;
 
     var _didResolveTempEdit = false;
 
@@ -129,7 +140,10 @@ export function behaviorDrawWay(context, wayID, mode, startGraph) {
             if (choice) {
                 loc = choice.loc;
             }
+        } else if (_snap && !d3_event.altKey) {   // Lane Studio hook: snapping guides
+            loc = _snap(context, loc, wayID, _drawNode.id);
         }
+        _snapped = !targetLoc && !targetNodes && !d3_event.altKey ? { from: context.map().mouseCoordinates(), loc } : null;
 
         context.replace(actionMoveNode(_drawNode.id, loc), _annotation);
         _drawNode = context.entity(_drawNode.id);
@@ -368,6 +382,8 @@ export function behaviorDrawWay(context, wayID, mode, startGraph) {
 
     // Accept the current position of the drawing node
     drawWay.add = function(loc, d) {
+        // (Lane Studio hook: a click where the pointer last moved adds the point where the guides show it)
+        if (_snapped && geoVecLength(context.projection(_snapped.from), context.projection(loc)) < 4) loc = _snapped.loc;
         attemptAdd(d, loc, function() {
             // don't need to do anything extra
         });

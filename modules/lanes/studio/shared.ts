@@ -5,7 +5,7 @@ import type { EntityId } from '../../osm';
 import { uiCmd } from '../../ui/cmd';
 import { actionPasteTags } from '../actions/paste_tags';
 import { drawMode } from './mode_draw';
-import { shape } from './shape_tools';
+import { micromappingTools, shape } from './shape_tools';
 import type { StudioTool } from './studio';
 import { studioTool } from './tools';
 
@@ -81,7 +81,10 @@ export function sharedTools(context: iD.Context): StudioTool[] {
     const operation = (id: keyof typeof operations) => operationTool(context, id);
     return [
         studioTool('shared_draw', {
-            items: () => (drawMode(context).tools?.() ?? []).filter(tool => !tool.items && !tool.more)
+            items: () => [
+                ...(drawMode(context).tools?.() ?? []).filter(tool => !tool.items && !tool.more),
+                ...micromappingTools(context)
+            ]
         }),
         studioTool('shared_shape', {
             items: () => [
@@ -97,7 +100,8 @@ export function sharedTools(context: iD.Context): StudioTool[] {
         }),
         studioTool('shared_arrange', {
             items: () => [
-                operation('move'), operation('rotate'), shape(context, 'scale'), operation('reflect-long'), operation('reflect-short'), operation('reverse'), operation('continue')
+                operation('move'), operation('rotate'), shape(context, 'scale'), shape(context, 'duplicate'), shape(context, 'align'),
+                operation('reflect-long'), operation('reflect-short'), operation('reverse'), operation('continue')
             ]
         }),
         studioTool('shared_tags', {

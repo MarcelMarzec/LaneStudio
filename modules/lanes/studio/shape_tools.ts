@@ -2,11 +2,13 @@ import type { StudioTool } from './studio';
 import { flash } from './apply';
 import { studioKey } from './keys';
 import { shapeTool, type StartGesture } from './shape_mode';
+import { alignGesture, alignNeeds, docksGesture, duplicateGesture, duplicateNeeds } from './arrange_tools';
 import { arcGesture, buildingGesture, circleGesture, curveGesture } from './shapes_draw';
 import {
     createJunctions, extrudeGesture, filletGesture, improveGesture, junctionNeeds, scaleGesture, scaleNeeds, splitGesture,
     terraceGesture, terraceNeeds
 } from './shapes_edit';
+import { capacityNeeds, countCapacity, fillGesture, fillNeeds, markGesture, rowGesture } from './spaces';
 import { studioTool } from './tools';
 import { t } from '../../core/localizer';
 import type { osmWay } from '../../osm/way';
@@ -19,13 +21,18 @@ export const shapeLetters = {
 } as const;
 export type ShapeToolID = keyof typeof shapeLetters;
 
-const gestures: Partial<Record<ShapeToolID, StartGesture>> = {
+/** The micromapping tools (rework step 8d): in the drop-downs, the right-click menu and the command palette, with no keys */
+export type ToolID = ShapeToolID | 'row_of_spaces' | 'fill_spaces' | 'mark_spaces' | 'count_capacity' | 'docks' | 'duplicate' | 'align';
+
+const gestures: Partial<Record<ToolID, StartGesture>> = {
     building: buildingGesture, arc: arcGesture, circle: circleGesture, curve: curveGesture, improve_way: improveGesture,
-    fillet: filletGesture, extrude: extrudeGesture, split_here: splitGesture, terrace: terraceGesture, scale: scaleGesture
+    fillet: filletGesture, extrude: extrudeGesture, split_here: splitGesture, terrace: terraceGesture, scale: scaleGesture,
+    row_of_spaces: rowGesture, fill_spaces: fillGesture, mark_spaces: markGesture, docks: docksGesture, duplicate: duplicateGesture,
+    align: alignGesture
 };
 
 /** why a tool can't start on what is selected, in words, or null */
-const needs: Partial<Record<ShapeToolID, (context: iD.Context) => string | null>> = {
+const needs: Partial<Record<ToolID, (context: iD.Context) => string | null>> = {
     improve_way(context) {
         const ids = context.selectedIDs();
         const way = ids.length === 1 ? context.hasEntity(ids[0] as WayId) as osmWay | undefined : undefined;
@@ -33,18 +40,31 @@ const needs: Partial<Record<ShapeToolID, (context: iD.Context) => string | null>
     },
     terrace: terraceNeeds,
     scale: scaleNeeds,
-    create_junction: junctionNeeds
+    create_junction: junctionNeeds,
+    fill_spaces: fillNeeds,
+    count_capacity: capacityNeeds,
+    duplicate: duplicateNeeds,
+    align: alignNeeds
 };
 
+/** the tools that do their work at once */
+const atOnce: Partial<Record<ToolID, (context: iD.Context) => void>> = { create_junction: createJunctions, count_capacity: countCapacity };
+
 /** One of the shape tools, for a mode's row or a drop-down */
-export function shape(context: iD.Context, id: ShapeToolID, rest: Partial<StudioTool> = {}): StudioTool {
-    const key = studioKey(context, `shape.${id}`);
+export function shape(context: iD.Context, id: ToolID, rest: Partial<StudioTool> = {}): StudioTool {
+    const key = id in shapeLetters ? studioKey(context, `shape.${id}`) : undefined;
     const gesture = gestures[id];
     if (gesture) return shapeTool(context, id, gesture, { key, needs: () => needs[id]?.(context) ?? null, ...rest });
     return studioTool(id, {
         key, disabled: () => (context.editable() ? needs[id]?.(context) ?? null : t('_lanes.studio.zoom_in')),
-        run: () => createJunctions(context), ...rest
+        run: () => atOnce[id]?.(context), ...rest
     });
+}
+
+/** Car parks and loading docks, under a heading of their own in a drop-down */
+export function micromappingTools(context: iD.Context): StudioTool[] {
+    return (['row_of_spaces', 'fill_spaces', 'mark_spaces', 'count_capacity', 'docks'] as const)
+        .map((id, i) => shape(context, id, i ? {} : { heading: t('_lanes.studio.micromapping') }));
 }
 
 /** Uses a shape tool from its key: says why where it can't be used now */

@@ -10,8 +10,10 @@ import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
 import { svgEventDatum } from '../../svg/pick';
 import { isDrag } from '../core/mode_routing';
+import { guidedPoint } from './guides';
 import { applying, applyWithClicks, type ApplyTool, type HoldingMode } from './apply';
 import { isTyping } from './keys';
+import { drawSketch, sketchOverlay, type Sketch } from './sketch';
 import { laneStudio, type StudioMode, type StudioTool } from './studio';
 import { studioTool } from './tools';
 
@@ -40,12 +42,6 @@ export interface Pointer {
     event?: MouseEvent;
 }
 
-/** What a gesture shows over the map */
-export type Sketch =
-    | { line: Vec2[]; closed?: boolean; look?: 'guide' | 'fill' }
-    | { dot: Vec2; look?: 'target' }
-    | { label: string; at: Vec2 };
-
 export interface Gesture {
     /** what the next click or drag does, for the footer and the sidebar */
     hint(): string;
@@ -64,6 +60,8 @@ export interface Gesture {
     letGo?(): boolean;
     /** its choices, in the sidebar */
     fields?(body: Selection): void;
+    /** it is drawing: a pointer on nothing settles on the snapping guides, from the points these are, last first */
+    guided?(): Vec2[] | undefined;
     /** the road stretches it splits out take the value picked in the mode */
     usesPick?: boolean;
 }
@@ -138,35 +136,6 @@ function pointerAt(context: iD.Context, event: MouseEvent): Pointer | null {
     return node ? { ...pointer, way: way.id, node, loc: nodeLoc(context, node) } : { ...pointer, way: way.id, edge, loc: at.loc };
 }
 
-const SVG = 'http://www.w3.org/2000/svg';
-
-function drawSketch(context: iD.Context, svg: SVGSVGElement, sketch: Sketch[]) {
-    svg.replaceChildren();
-    const add = (tag: string, cls: string, attributes: Record<string, string | number>) => {
-        const el = document.createElementNS(SVG, tag);
-        el.setAttribute('class', cls);
-        for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, String(value));
-        svg.appendChild(el);
-        return el;
-    };
-    const at = (loc: Vec2) => context.projection(loc) as Vec2;
-    for (const s of sketch) {
-        if ('line' in s) {
-            if (s.line.length < 2) continue;
-            const d = `M${s.line.map(loc => at(loc).map(v => v.toFixed(1)).join(',')).join('L')}${s.closed ? 'Z' : ''}`;
-            // a dark line under it, to be seen on light imagery too
-            if (s.look !== 'guide') add('path', 'lanes-shape-casing', { d });
-            add('path', `lanes-shape-line ${s.look ?? ''}`, { d });
-        } else if ('dot' in s) {
-            const [cx, cy] = at(s.dot);
-            add('circle', `lanes-shape-dot ${s.look ?? ''}`, { cx, cy, r: s.look === 'target' ? 6 : 3 });
-        } else {
-            const [x, y] = at(s.at);
-            add('text', 'lanes-shape-label', { x, y: y - 12 }).textContent = s.label;
-        }
-    }
-}
-
 /** Starts a shape tool, in place of the one in use; one that is in use is let go of */
 export function useShapeTool(context: iD.Context, tool: string, start: StartGesture) {
     const now = shaping(context);
@@ -190,11 +159,18 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
         const parent = map();
         if (!parent) return;
         if (!svg) {
-            svg = document.createElementNS(SVG, 'svg');
-            svg.setAttribute('class', 'lanes-place-overlay lanes-shape-overlay');
-            parent.appendChild(svg);
+            svg = sketchOverlay(parent);
         }
-        drawSketch(context, svg, mode.gesture.sketch());
+        drawSketch(context, svg, [...mode.gesture.sketch(), ...guides.map((line): Sketch => ({ line, look: 'guide' }))]);
+    };
+    let guides: Vec2[][] = [];
+    /** the pointer of an event, settled on the guides around it while something is drawn */
+    const pointer = (event: MouseEvent) => {
+        const p = pointerAt(context, event);
+        const points = mode.gesture.guided?.();
+        const settled = p && points && !p.alt && !p.node && !p.edge ? guidedPoint(context, p.loc, points) : null;
+        guides = settled?.lines ?? [];
+        return settled ? { ...p!, loc: settled.loc } : p;
     };
     const changed = () => {
         cancelAnimationFrame(frame);
@@ -282,7 +258,7 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
 
     function onDown(event: PointerEvent) {
         if (event.button !== 0) return;
-        const p = pointerAt(context, event);
+        const p = pointer(event);
         down = { at: [event.clientX, event.clientY], taken: !!p && !!mode.gesture.grab?.(p) };
         if (!down.taken) return;
         event.preventDefault();
@@ -293,7 +269,7 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
         const taken = !!down?.taken;
         // (while the map is dragged, and off it, the sketch stays as it was)
         if (!taken && (event.buttons || !map()?.contains(event.target as Node))) return;
-        const p = pointerAt(context, event);
+        const p = pointer(event);
         if (!p) return;
         if (taken) {
             event.stopPropagation();
@@ -311,7 +287,7 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
         setTimeout(() => {
             swallow = false;
         }, 0);
-        const p = pointerAt(context, event);
+        const p = pointer(event);
         if (p) mode.gesture.drop?.(p);
         changed();
     }
@@ -322,7 +298,7 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
         const from = down?.at ?? null;
         down = null;
         if (swallow || isDrag(from, [event.clientX, event.clientY])) return;
-        const p = pointerAt(context, event);
+        const p = pointer(event);
         if (p) mode.gesture.click?.(p);
         changed();
     }

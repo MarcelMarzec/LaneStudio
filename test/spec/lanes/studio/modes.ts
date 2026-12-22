@@ -194,7 +194,7 @@ describe('Lane Studio\'s modes', () => {
         expect(parking.textContent).toBe('5Parking ▾');
         parking.click();
         const items = container.selectAll<HTMLButtonElement, unknown>('.lanes-tool-menu button').nodes();
-        expect(items.map(item => item.textContent)).toEqual(['Parallel', 'Diagonal', 'Perpendicular', 'On the kerb']);
+        expect(items.map(item => item.textContent)).toEqual(['Parallel', 'Diagonal', 'Perpendicular', 'On the kerb', expect.stringContaining('Row of spaces')]);
         items[0].click();
         await nextFrame();
         expect(container.select('.lanes-tool-menu').empty()).toBe(true);

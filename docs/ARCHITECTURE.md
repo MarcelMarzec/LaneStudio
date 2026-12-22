@@ -97,7 +97,10 @@ its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accen
   on the GPU map, the SVG layer's target else) and runs the pick's action once; Speed, Limits, Access, Roadside and Paint use it.
 - **Shape tools** (`studio/shape_mode.ts`, iD mode `lanes-shape`): a tool is a gesture, told of the pointer, keys and
   wheel, that says what to sketch over the map and performs one action. The mode remembers the pick or selection there
-  was and hands back to it; Split here runs the pick's own apply on the stretch, composed with the split.
+  was and hands back to it; Split here runs the pick's own apply on the stretch, composed with the split. The
+  micromapping tools (parking spaces, docks, copies, lining up) are gestures too.
+- **Snapping guides** (`studio/guides.ts`, `geometry/guides.ts`): where a point being drawn settles, asked by the shape
+  tools and, through a hook, by iD's own drawing.
 - **Colours for a mode** (`core/lane_look.ts`): a class for each lane from Speed, Limits, Access or Route; the SVG lanes
   take it as a class, the engine as the colours sent by the bridge (`lane_colours.rs`).
 - **Speed**: `laneSpeed` holds the measure and pick; lanes are coloured by `speedClassOf`.

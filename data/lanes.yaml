@@ -98,6 +98,8 @@ en:
         - **Modes** are in the top bar and their tools under them. A mode's key is Shift and a letter; `1` to `9` pick its tools, and `Esc` lets go, then goes back to Select. iD's own keys are unchanged.
         - **Click to apply**: in Roadside, Speed, Limits, Access and Lanes, pick a value, then click roads or lanes. Each click is one undo step.
         - **Shape tools**, in every mode, in the menus at the right of the tools: Building (`⇧B`), Arc, Circle, Smooth curve, Improve way (`⇧I`), Fillet corner (`⇧F`), Extrude, Split here (`⇧X`: drag along a road to put a limit on that stretch alone), Terrace, Create junction and Scale. The sidebar says what the next click does.
+        - **Car parks and docks**, in the Draw menu: Row of spaces along an aisle or kerb, Fill with spaces, Mark spaces, Count into capacity and Docks along a wall. In the Arrange menu, Duplicate in a row and Align and space.
+        - **Snapping guides**: what you draw settles square, parallel and in line with what is around it. Hold `Alt` to draw freely.
         - **Route** (`⇧R`): hover a lane to see every route from it for a car, motorcycle, van, lorry, bus, taxi or bicycle; click to pin. Hover a footway for routes on foot. Roads are coloured by their access for the vehicle picked (red no, green yes, yellow discouraged, blue destination, orange private), keyed in the panel.
         - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red. Pick a limit, click a road to set it, shift-click a lane.
         - **Limits** (`⇧H`): roads coloured by whether a lorry, van, bus or caravan fits their weight, height, width and length limits. Pick the country's sign, then click roads.
@@ -1315,6 +1317,12 @@ en:
     layer_floor: "{feature} has a layer."
     layer_floor_reference: "Floors are level=*, not layer=*: layer only orders features that cross (Key:layer, Simple Indoor Tagging)."
     fix_remove_layer: Remove the layer tag
+  car_park:
+    title: Car park capacity
+    tip: Find car parks whose capacity disagrees with the parking spaces mapped in them
+    capacity: "{feature} has capacity={capacity}, but {n} parking spaces are mapped in it."
+    capacity_reference: "capacity=* is every space in the car park, those for disabled people, parents and charging included (Key:capacity). Count what is there: the spaces mapped, or the number tagged, is out of date."
+    fix_capacity: "Set the capacity to {n}, by kind too"
   lane_graph:
     title: Lane graph
     tip: Find lanes that can't be driven at junctions, arrows that point to no road, connectivity relations a junction can't follow, ways whose lanes line up only off the middle of the road and carriageway areas that disagree with their way
@@ -1719,6 +1727,12 @@ en:
     fillet: Rounded a corner.
     extrude: Extruded a side.
     split_stretch: Split out a stretch of a road.
+    spaces: "Added parking spaces ({n})."
+    mark_space: Marked a parking space.
+    capacity: "Set a car park's capacity to {n}."
+    docks: "Added loading docks ({n})."
+    duplicate: "Copied in a row ({n})."
+    align: "Lined up {n} features."
     terrace: "Cut a building into {n}."
     scale: Scaled the selection.
     create_junction: "Joined ways where they cross ({n})."
@@ -1782,6 +1796,14 @@ en:
       extrude: Extrude
       split_here: Split here
       terrace: Terrace
+      row_of_spaces: Row of spaces
+      fill_spaces: Fill with spaces
+      mark_spaces: Mark spaces
+      count_capacity: Count into capacity
+      docks: Docks along a wall
+      duplicate: Duplicate in a row
+      align: Align and space
+      car_parks: Car parks and docks
       create_junction: Create junction
       scale: Scale
       note: Note
@@ -1897,6 +1919,14 @@ en:
       extrude: Drag a side out into an L or in as a notch; Ctrl moves it, Alt makes a new way
       split_here: Drag along a road to split out a stretch, which takes the value picked; click to split it once
       terrace: Cut a building with four corners into 2 to 50 strips, numbered if you like
+      row_of_spaces: Draw parking spaces along an aisle, road or kerb, with gaps at driveways and crossings (amenity=parking_space)
+      fill_spaces: Fill the selected car park with spaces, both sides of every aisle in it
+      mark_spaces: Click spaces to mark them disabled, parent, charging and so on, or to number them
+      count_capacity: Set the selected car park's capacity to the spaces mapped in it, by kind too
+      docks: Add loading docks evenly along a building's side (amenity=loading_dock)
+      duplicate: Copy the selection along a line, edge to edge or with a gap
+      align: Line up the selected features with the first, and space them evenly
+      car_parks: Rows of parking spaces, their kinds and numbers, and loading docks
       create_junction: Join the selected ways where they cross without a shared node
       scale: Resize the selection about its centre
       note: Leave a note for other mappers
@@ -2073,6 +2103,7 @@ en:
       bus: Bus
       caravan: Caravan
     scope: Where and when
+    micromapping: Car parks and docks
     scopes:
       road: Whole road
       direction: One direction
@@ -2105,6 +2136,70 @@ en:
     needs_two_ways: Select the ways that cross
     no_crossing: They cross nowhere without a shared node (bridges, tunnels and other layers are left alone)
     needs_four_corners: Select a building or area with four corners
+    needs_car_park: Select a car park's area
+    needs_aisles: Draw its aisles first (highway=service with service=parking_aisle)
+    needs_number: Type the number painted on the space first
+    needs_two: Select two or more features
+    no_room: No room for a space there
+    no_space_here: No parking space there
+    no_spaces: No parking spaces are mapped in it
+    capacity_right: "It says {n} already"
+    not_roads: Roads and railways are drawn, never copied or moved
+    joined: One of them is joined to something else, which would move too
+    spaces:
+      angle: Spaces stand at
+      parallel: Parallel
+      width: Width (m)
+      length: Length (m)
+      lean_back: Lean the other way
+      both: Both sides of the road
+      count: Number of spaces
+      count_shown: "Spaces: {n}"
+      first: First painted number (name)
+      reversed: Number from the other end
+      capacity: Count them into the car park's capacity
+      fill: Add the spaces
+      mark_as: Mark as
+      next_number: Next painted number (name)
+      kinds:
+        disabled: Disabled
+        parent: Parent and child
+        charging: Charging
+        delivery: Delivery
+        motorcycle: Motorcycle
+        staff: Staff
+        normal: Ordinary
+        number: Number
+    docks:
+      count: Number of docks
+      spacing: Apart (m)
+      first: First dock's number (ref)
+      one: One point for all of them (capacity)
+      door: Door (door)
+      door_height: Door height (m, door:height)
+      door_width: Door width (m, door:width)
+      dock_height: Platform height (m, dock:height)
+      maxheight: Tallest vehicle (m, maxheight)
+      maxlength: Longest vehicle (m, maxlength)
+      maxweight: Heaviest vehicle (t, maxweight)
+      add: Add the docks
+    duplicate:
+      count: Number of copies
+      step: Apart (m)
+      count_up: Count name, ref and house number up
+    align:
+      line_up: Line up by
+      by:
+        left: Left edge
+        middle: Middle
+        right: Right edge
+        none: As they are
+      spread: Space evenly
+      spreads:
+        gaps: Even gaps
+        middles: Even middles
+        none: As they are
+      apply: Move them
     terrace:
       count: Number of strips
       first: First house number
@@ -2129,6 +2224,16 @@ en:
       split: Drag along a road to split out that stretch, or click to split it there.
       split_value: Drag along a road to put it on that stretch alone
       terrace: "{n} strips: the wheel, [ and ] change it. Press Enter to cut."
+      row_from: Click where the row starts, on an aisle or road, or anywhere such as a kerb.
+      row_to: Click where it ends.
+      row_side: "Spaces: {n}. Move to the side they are on and click. The wheel, [ and ] change how many; Shift drags how long they are."
+      fill: "Spaces that fit along the aisles: {n}. Press Enter to add them."
+      mark: "Click spaces to mark them: {kind}. Click again to unmark."
+      mark_number: "Click the space with number {number} painted on it, then the next."
+      docks_wall: Click a building's side, or drag along part of it.
+      docks: "Docks: {n}, {length} apart. The wheel, [ and ] change it. Press Enter to add them."
+      duplicate: "Move to set how far apart, then click. Copies: {n}. The wheel, [ and ] change it. It settles edge to edge; hold Alt not to."
+      align: "The {n} features line up with the first one selected. Press Enter to move them."
       terrace_spaces: "{n} parking spaces inside the car park: the wheel, [ and ] change it. Press Enter to cut."
       scale: Move to resize the selection, then click. Shift goes in steps of 5%.
   brand:
