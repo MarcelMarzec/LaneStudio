@@ -26,6 +26,7 @@ describe('iD\'s labels on the GPU', () => {
         line?: [number, number][];
         flags?: number;
         text: string;
+        id?: string;
     }
 
     const tile = (labels: Candidate[], points: { x: number; y: number; flags: number }[] = []): TileMapLabels => {
@@ -40,7 +41,8 @@ describe('iD\'s labels on the GPU', () => {
         });
         const p = new Float32Array(points.length * POINT_WORDS);
         points.forEach((pt, i) => p.set([...at(pt.x, pt.y), 0, 0, 0, pt.flags, 0, 0], i * POINT_WORDS));
-        return { origin: [0, 0], labels: { records, coords: Float32Array.from(coords), text: labels.map(l => l.text) }, points: p };
+        return { origin: [0, 0], labels: { records, coords: Float32Array.from(coords), text: labels.map(l => l.text), ids: labels.map((l, i) => l.id ?? `n${i}`) },
+            points: p };
     };
 
     it('puts a line\'s words in its middle, reading left to right', () => {
@@ -113,6 +115,17 @@ describe('iD\'s labels on the GPU', () => {
         ]);
         expect(placeMapLabels([labels], options({ hidden: 2 }), width).map(p => p.kind === 'text' && p.text)).toEqual(['Junction']);
         expect(placeMapLabels([labels], options({ lanes: true }), width).map(p => p.kind === 'text' && p.text)).toEqual(['Hidden']);
+    });
+
+    it('hides labels near the pointer whose features it says, still keeping their room', () => {
+        const labels = [{ kind: 2, x: 100, y: 100, text: 'Near', id: 'n1' }, { kind: 2, x: 400, y: 300, text: 'Far', id: 'n2' },
+            { kind: 2, x: 104, y: 104, text: 'Behind', id: 'n3' }];
+        const pointer = { x: 120, y: 90, hides: (id: string) => id !== 'n9' };
+        const texts = (more: Partial<MapLabelOptions>) => placeMapLabels([tile(labels)], options(more), width).map(l => (l as { text: string }).text);
+        expect(texts({})).toEqual(['Near', 'Far']);
+        // `Near` is hidden but still takes its room: `Behind` stays out
+        expect(texts({ pointer })).toEqual(['Far']);
+        expect(texts({ pointer: { ...pointer, hides: id => id !== 'n1' } })).toEqual(['Near', 'Far']);
     });
 
     it('draws every halo first, then the words', () => {

@@ -7,6 +7,7 @@ import {
 import { presetManager } from '../presets';
 import { OsmAbstractEntity, osmNote, QAItem } from '../osm';
 import { utilKeybinding, utilRebind } from '../util';
+import { svgEventDatum, svgPick } from '../svg/pick';
 
 /*
    The hover behavior adds the `.hover` class on pointerover to all elements to which
@@ -25,6 +26,7 @@ export function behaviorHover(context) {
     var _altDisables;
     var _ignoreVertex;
     var _targets = [];
+    var _picked = null;   // what the pick step last found under the pointer (svg/pick.ts)
 
     // use pointer events on supported platforms; fallback to mouse events
     var _pointerPrefix = 'PointerEvent' in window ? 'pointer' : 'mouse';
@@ -62,6 +64,7 @@ export function behaviorHover(context) {
         _selection = selection;
 
         _targets = [];
+        _picked = null;
 
         if (_initialNodeID) {
             _newNodeId = _initialNodeID;
@@ -74,7 +77,9 @@ export function behaviorHover(context) {
             .on(_pointerPrefix + 'over.hover', pointerover)
             .on(_pointerPrefix + 'out.hover', pointerout)
             // treat pointerdown as pointerover for touch devices
-            .on(_pointerPrefix + 'down.hover', pointerover);
+            .on(_pointerPrefix + 'down.hover', pointerover)
+            // Lane Studio hook: with iD's map on the GPU, the pick step says what the pointer is over as it moves
+            .on(_pointerPrefix + 'move.hover', pickedMove);
 
         d3_select(window)
             .on(_pointerPrefix + 'up.hover pointercancel.hover', pointerout, true)
@@ -83,19 +88,37 @@ export function behaviorHover(context) {
 
 
         function eventTarget(d3_event) {
-            var datum = d3_event.target && d3_event.target.__data__;
-            if (typeof datum !== 'object') return null;
+            var datum = svgEventDatum(d3_event);   // Lane Studio hook: the pick step's answer (svg/pick.ts)
+            if (!datum || typeof datum !== 'object') return null;
             if (!(datum instanceof OsmAbstractEntity) && datum.properties && (datum.properties.entity instanceof OsmAbstractEntity)) {
                 return datum.properties.entity;
             }
             return datum;
         }
 
-        function pointerover(d3_event) {
+        function ignoresButtons(d3_event) {
             // ignore mouse hovers with buttons pressed unless dragging
-            if (context.mode().id.indexOf('drag') === -1 &&
+            return context.mode().id.indexOf('drag') === -1 &&
                 (!d3_event.pointerType || d3_event.pointerType === 'mouse') &&
-                d3_event.buttons) return;
+                d3_event.buttons;
+        }
+
+        // Lane Studio hook: with the pick step on, what the pointer is over changes as it moves, not as it crosses
+        // SVG elements: the target it leaves is let go and the one it reaches taken, as pointerout and pointerover do
+        function pickedMove(d3_event) {
+            if (!svgPick.active) return;
+            var target = eventTarget(d3_event);
+            if (target === _picked) return;
+            var index = _picked ? _targets.indexOf(_picked) : -1;
+            if (index !== -1) _targets.splice(index);
+            _picked = target;
+            if (target && !ignoresButtons(d3_event) && _targets.indexOf(target) === -1) _targets.push(target);
+            updateHover(d3_event, _targets);
+        }
+
+        function pointerover(d3_event) {
+            if (svgPick.active) return pickedMove(d3_event);
+            if (ignoresButtons(d3_event)) return;
 
             var target = eventTarget(d3_event);
             if (target && _targets.indexOf(target) === -1) {
@@ -105,6 +128,19 @@ export function behaviorHover(context) {
         }
 
         function pointerout(d3_event) {
+            if (svgPick.active) {
+                var to = d3_event.relatedTarget;
+                var inside = to && _selection.node() && _selection.node().contains(to);
+                // leaving the map lets go of the target; a pointer let go of (pointerup) lets go of it until it moves on
+                if (d3_event.type.indexOf('out') !== -1 && inside) return;
+                var held = _picked ? _targets.indexOf(_picked) : -1;
+                if (held !== -1) {
+                    _targets.splice(held);
+                    updateHover(d3_event, _targets);
+                }
+                if (d3_event.type.indexOf('out') !== -1) _picked = null;
+                return;
+            }
 
             var target = eventTarget(d3_event);
             var index = _targets.indexOf(target);
@@ -204,7 +240,8 @@ export function behaviorHover(context) {
         selection
             .on(_pointerPrefix + 'over.hover', null)
             .on(_pointerPrefix + 'out.hover', null)
-            .on(_pointerPrefix + 'down.hover', null);
+            .on(_pointerPrefix + 'down.hover', null)
+            .on(_pointerPrefix + 'move.hover', null);
 
         d3_select(window)
             .on(_pointerPrefix + 'up.hover pointercancel.hover', null)

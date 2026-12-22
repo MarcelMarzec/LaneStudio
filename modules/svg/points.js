@@ -6,6 +6,7 @@ import { geoScaleToZoom } from '../geo';
 import { osmIdManager } from '../osm';
 import { svgPointTransform } from './helpers';
 import { svgTagClasses } from './tag_classes';
+import { svgPick } from './pick';
 import { presetManager } from '../presets';
 import { getRadiiInPixels } from '../core';
 import { textWidth, isAddressPoint } from './labels';
@@ -86,6 +87,14 @@ export function svgPoints(projection, context) {
             .attr('class', function(d) { return 'node point target ' + fillClass + d.id; })
             .merge(targets)
             .attr('transform', getTransform);
+        // Lane Studio hook: the pick step files the targets too (svg/pick.ts); like d3, a box is sized when added
+        svgPick.join('points.target', 'points', data, d => fastEntityKey(d.properties.entity), (d, old) => {
+            if (old) return old;
+            const width = d.properties.isAddr ? addressShieldWidth(d.properties.entity, selection) : 20;
+            return d.properties.isAddr
+                ? { kind: 'rect', loc: d.properties.entity.loc, x: -width / 2, y: -8, width, height: 16 }
+                : { kind: 'rect', loc: d.properties.entity.loc, x: -10, y: -26, width: 20, height: 30 };
+        }, d => filter(d.properties.entity), 'node point target');
     }
 
 

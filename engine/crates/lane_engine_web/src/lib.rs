@@ -1171,7 +1171,7 @@ impl Engine {
     /// pairs), then how many records and how many points. Their words are kept for [`Engine::map_label_text`].
     #[wasm_bindgen(js_name = mapLabels)]
     pub fn map_labels(&self, key: f64) -> Vec<f32> {
-        let (mut records, coords, words) = lane_engine::map_labels::mesh(
+        let (mut records, coords, words, ids) = lane_engine::map_labels::mesh(
             &self.store,
             &self.area_tiles,
             &self.line_tiles,
@@ -1184,11 +1184,12 @@ impl Engine {
         records.extend(coords);
         records.push(n);
         records.push(m);
-        *self.label_text.borrow_mut() = words.join("\u{1}");
+        *self.label_text.borrow_mut() = format!("{}\u{2}{}", words.join("\u{1}"), ids.join("\u{1}"));
         records
     }
 
-    /// The words of the labels [`Engine::map_labels`] made last, in its order, separated by U+0001
+    /// The words of the labels [`Engine::map_labels`] made last, in its order, separated by U+0001, then U+0002 and
+    /// their features' iD ids, separated the same way
     #[wasm_bindgen(js_name = mapLabelText)]
     pub fn map_label_text(&self) -> String {
         self.label_text.take()

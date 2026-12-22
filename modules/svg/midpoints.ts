@@ -1,5 +1,6 @@
 import { svgPointTransform } from './helpers';
 import { svgTagClasses } from './tag_classes';
+import { svgPick } from './pick';
 import { geoAngle, geoLineIntersection, geoVecInterp, geoVecLength, type geoExtent } from '../geo';
 import type { Projection } from '../geo/raw_mercator';
 import type { coreGraph } from '../core';
@@ -52,6 +53,10 @@ export function svgMidpoints(projection: Projection, context: iD.Context) {
             .merge(targets)
             .attr('class', function(d) { return 'node midpoint target ' + fillClass + d.id; })
             .attr('transform', getTransform);
+        // Lane Studio hook: the pick step files the targets too (svg/pick.ts)
+        svgPick.join('midpoints.target', 'points', data, d => String(d.id),
+            d => ({ kind: 'circle', loc: (d.properties!.entity as Midpoint).loc, r: targetRadius }),
+            d => filter(d.properties!.entity), 'node midpoint target');
     }
 
 
@@ -63,6 +68,7 @@ export function svgMidpoints(projection: Projection, context: iD.Context) {
         if ((mode && mode.id !== 'select') || !context.map().withinEditableZoom()) {
             drawLayer.selectAll('.midpoint').remove();
             touchLayer.selectAll('.midpoint.target').remove();
+            svgPick.clear('midpoints.target');
             return;
         }
 

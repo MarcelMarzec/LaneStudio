@@ -92,6 +92,7 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `uiPaneHelpAddDocs()`, help pages before iD's | `modules/ui/panes/help.js` | none |
 | `coreValidatorAddRule()`, extra validation rules; `validator.revalidateRule(type, ids)`, a rule rerun on some features when its answers arrive later (the engine's lane graph checks) | `modules/core/validator.js` | none |
 | `svgVerticesSetImportance()`, which vertices are drawn unselected | `modules/svg/vertices.js` | iD's choice |
+| The pick step (`svgPick`, `modules/svg/pick.ts`): iD's drawing files its touch targets and area fills (`modules/svg/areas.js`, `lines.js`, `vertices.js`, `points.js`, `midpoints.ts`; `modules/renderer/map.js` forgets them), and hover, select, draw, drag and drag node ask it what is under the pointer (`modules/behavior/hover.js`, `select.js`, `draw.js`, `drag.js`, `modules/modes/drag_node.js`) | those files | off: the SVG element answers |
 | An `address` class on address points, which the golden screenshots leave out with the labels | `modules/svg/points.js` | unused |
 | `utilSetMapLabelLocaleCodes()`: the map's labels read names in the language chosen in the Lane Studio pane | `modules/util/util.ts` | iD's locale |
 | Search finds a feature by its `alt_name`, `old_name`, `official_name` or `short_name` too | `modules/ui/feature_list.js` | always on |

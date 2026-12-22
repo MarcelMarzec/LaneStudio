@@ -13,9 +13,12 @@
  */
 import type { coreContext } from '../../core/context';
 import { t } from '../../core/localizer';
+import type { OsmEntity } from '../../osm';
+import { svgPick, type PickContext } from '../../svg/pick';
+import { lanesHideIdFill } from '../svg/lanes';
 import { utilStringQs } from '../../util';
 import { laneEngineConnection, type EngineTilesReply } from './bridge';
-import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
+import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LabelPointer, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
 import { onLabelPicture } from './id_labels';
 import type { EngineLayer } from './protocol';
 import { mapPatternNames, mapPatterns, patternAtlas } from './patterns';
@@ -74,6 +77,7 @@ let scheduled = false;
 let shade = false;
 // iD's map alone, without the lane layer's own drawing (golden screenshots against iD)
 let mapOnly = false;
+let pointerTimer = 0;
 // iD's labels on the canvas (off for golden screenshots, whose iD side hides its own)
 let labels = true;
 // Compare: where the divider is, as a share of the map's width (today's drawing left of it, the engine's right)
@@ -180,10 +184,15 @@ function frame() {
     applyCompare(context, width);
     // iD's areas are the canvas's in the lane layer: iD's own are kept for picking but not shown (except left of
     // Compare's divider, which shows today's drawing)
-    context.container().classed(MAP_CLASS, stats.layer === 'lanes' && compareAt === null);
+    const showsMap = stats.layer === 'lanes' && compareAt === null;
+    context.container().classed(MAP_CLASS, showsMap);
+    pickFor(context, showsMap);
     const start = performance.now();
     const fill = context.map().activeAreaFill() as AreaFill;
-    const drawn = renderer.draw(viewOf(context), { ...STYLE, shade, fill, mapOnly, labels, hiddenRules: hiddenRules(context.features().hidden()), lowZoom: isLowZoom(context) });
+    const drawn = renderer.draw(viewOf(context), {
+        ...STYLE, shade, fill, mapOnly, labels, hiddenRules: hiddenRules(context.features().hidden()), lowZoom: isLowZoom(context),
+        labelPointer: labelPointer(context)
+    });
     const ms = performance.now() - start;
     // tiles the cache let go and the view needs again
     if (drawn.wanted.length) {
@@ -227,7 +236,10 @@ function stop() {
         link.onTiles = null;
     }
     contextRef?.map().on(`move.${NAMESPACE}`, null).on(`drawn.${NAMESPACE}`, null);
+    contextRef?.container().on(`pointermove.${NAMESPACE}`, null);
+    contextRef?.on(`enter.${NAMESPACE}`, null);
     contextRef?.container().classed(MAP_CLASS, false);
+    if (contextRef) pickFor(contextRef, false);
     if (compareAt !== null && contextRef) {
         compareAt = null;
         divider?.remove();
@@ -287,6 +299,12 @@ export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBac
     onLabelPicture(schedule);
     link.send({ kind: 'layer', layer });
     context.map().on(`move.${NAMESPACE}`, schedule).on(`drawn.${NAMESPACE}`, schedule);
+    // outside browse mode, labels near the pointer are hidden: drawn again as it moves, at most every 100 ms as iD does
+    context.container().on(`pointermove.${NAMESPACE}`, () => {
+        if (context.mode()?.id === 'browse' || pointerTimer) return;
+        pointerTimer = window.setTimeout(() => { pointerTimer = 0; schedule(); }, 100);
+    });
+    context.on(`enter.${NAMESPACE}`, schedule);
     schedule();
     return laneEngineCanvasStats();
 }
@@ -401,6 +419,72 @@ function visibleMiddle(context: coreContext, map: HTMLElement): number {
     const pane = context.container().select<HTMLElement>('.map-pane.shown').node()?.getBoundingClientRect();
     const right = pane && pane.width && pane.left > box.left ? Math.min(box.right, pane.left) : box.right;
     return (right - box.left) / 2 / box.width;
+}
+
+/**
+ * Where the pointer is, outside browse mode, and whose labels go near it (iD's `filterLabels`): any feature's, but in
+ * select mode only a selected line's (to reach its midpoints), and never a selected point's or area's
+ */
+function labelPointer(context: coreContext): LabelPointer | null {
+    const mode = context.mode();
+    const mouse = context.map().mouse();
+    if (!mode || mode.id === 'browse' || !mouse) return null;
+    const graph = context.graph();
+    const selected: string[] = (mode as { selectedIDs?: () => string[] }).selectedIDs?.() ?? [];
+    const isLine = (id: string) => (graph.hasEntity(id as OsmEntity['id'])?.geometry(graph) as string | undefined) === 'line';
+    return {
+        x: mouse[0],
+        y: mouse[1],
+        hides: id => !(mode.id === 'select' && !(selected.includes(id) && isLine(id))) && !(selected.includes(id) && !isLine(id))
+    };
+}
+
+/** the modes in which iD's area fills take clicks (css/70_fills.css) */
+const FILL_MODES = new Set(['browse', 'select', 'select-data', 'select-error', 'select-note']);
+/** Lane Studio's tools that step iD's touch targets aside (css-lanes/20_lanes_layer.css) */
+const TOOLS_WITHOUT_TARGETS = ['lanes-tool-paint', 'lanes-tool-marking', 'lanes-tool-sign'];
+
+/** how iD's pick step sees the map, the pointer and the settings that decide what takes it */
+function pickContext(context: coreContext): PickContext {
+    const container = context.container();
+    return {
+        projection: loc => context.projection(loc) as [number, number],
+        transform: () => context.projection.transform(),
+        mouse: event => context.map().mouse(event) as [number, number] | null,
+        dimensions: () => context.map().dimensions() as [number, number],
+        clipExtent: () => context.projection.clipExtent() as [[number, number], [number, number]],
+        pointer: () => container.attr('pointer') || 'mouse',
+        fill: () => context.map().activeAreaFill() as AreaFill,
+        fillsClickable: () => FILL_MODES.has(context.mode()?.id),
+        touchAllowed: () => !TOOLS_WITHOUT_TARGETS.some(name => container.classed(name)),
+        // (Lane Studio leaves places' fills out, and those its lanes layer fills or draws: css-lanes/20_lanes_layer.css)
+        fillAllowed: (entity, classes) => !classes.split(' ').includes('tag-place') && !(context.surface().classed('lanes-visible') &&
+            lanesHideIdFill(entity.id, container.classed('lanes-hide-originals')))
+    };
+}
+
+/**
+ * Turns iD's pick step on while the canvas shows iD's map (svg/pick.ts): iD's drawing files its targets and fills, and
+ * its behaviours ask it what is under the pointer. iD's map is drawn again in full to file them all.
+ */
+function pickFor(context: coreContext, on: boolean) {
+    if (on === svgPick.enabled && on === svgPick.active) return;
+    if (!on) {
+        svgPick.activate(false);
+        svgPick.enable(null);
+        return;
+    }
+    svgPick.enable(pickContext(context));
+    svgPick.activate(true);
+    // (iD's touch targets are drawn afresh, so the pick step stacks them as the SVG does)
+    context.surface().selectAll('.layer-touch:not(.markers) *').remove();
+    context.map().pan([0, 0]);
+}
+
+/** What iD's pick step finds at a point of the map (CSS pixels from its top left): the datum and its classes */
+export function laneEngineMapPick(x: number, y: number) {
+    if (!contextRef || !svgPick.enabled) return null;
+    return svgPick.index.pick([x, y], { ...pickContext(contextRef), mouse: () => [x, y] });
 }
 
 /** The lane under a point of the map (CSS pixels from its top left), as the lane layer last drew it */

@@ -8,6 +8,7 @@ import { modeSelectNote } from '../modes/select_note';
 import { modeSelectError } from '../modes/select_error';
 import { OsmAbstractEntity, osmNote, QAItem } from '../osm';
 import { utilFastMouse } from '../util/util';
+import { svgEventDatum, svgPickEvent } from '../svg/pick';
 
 
 export function behaviorSelect(context) {
@@ -214,8 +215,10 @@ export function behaviorSelect(context) {
             return;
         }
 
-        var targetDatum = lastEvent.target.__data__;
-        if (targetDatum === 0 && lastEvent.target.parentNode.__data__) {
+        // Lane Studio hook: with iD's map on the GPU, the pick step says what was clicked (svg/pick.ts)
+        var picked = svgPickEvent(lastEvent);
+        var targetDatum = picked ? picked.datum : lastEvent.target.__data__;
+        if (!picked && targetDatum === 0 && lastEvent.target.parentNode.__data__) {
             // some targets (like markers of the street level photo
             // layers) have the data bound to the parent node
             targetDatum = lastEvent.target.parentNode.__data__;
@@ -268,7 +271,7 @@ export function behaviorSelect(context) {
                 var p2 = pointGetter(pointerInfo.lastEvent);
                 if (geoVecLength(p1, p2) > _tolerancePx) continue;
 
-                var datum = pointerInfo.firstEvent.target.__data__;
+                var datum = svgEventDatum(pointerInfo.firstEvent);
                 var entity = (datum && datum.properties && datum.properties.entity) || datum;
                 if (context.graph().hasEntity(entity.id)) {
                     return {

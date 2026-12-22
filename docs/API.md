@@ -27,6 +27,7 @@ The `lanes.js` (or `lanes.min.js`) bundle defines `LaneStudio` and `iD`. `lanes.
 | `LaneStudio.engine.lines(on, gpu)` | Shows or hides the engine's lines on the GPU canvas (`gpu`: `'webgpu'` or `'webgl2'` to pick one); resolves with the canvas's stats |
 | `LaneStudio.engine.lanes(on, gpu)` | Shows or hides the engine's lane layer on the GPU canvas instead; resolves with the canvas's stats |
 | `LaneStudio.engine.labels(on)` | Draws iD's labels on the GPU canvas (on by default), or leaves them out, as the golden screenshots do |
+| `LaneStudio.engine.mapPick(x, y)` | What iD's pick step finds at a point of the map (CSS pixels from its top left) while the canvas shows iD's map: `{ datum, classes, rank, group }` (the datum iD's SVG element there would carry), or `null` |
 | `LaneStudio.engine.mapOnly(on)` | Leaves the lane layer's own drawing out of the GPU canvas, so iD's map on it (its areas, as iD draws them) can be held against iD's own (`npm run golden`) |
 | `LaneStudio.engine.pick(x, y)` | The lane the lane layer drew under a point of the map (CSS pixels from its top left), as `{ way: 'w123', ref: 'forward:0' }`, or `null` |
 

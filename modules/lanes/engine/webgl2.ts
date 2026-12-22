@@ -483,7 +483,8 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                     const idLabels = style.labels === false ? null : mapLabels.frame(
                         placeTiles(tiles.values(), view, POINT_REACH).filter(p => p.entry.labels || p.entry.pointRecords)
                             .map(p => ({ origin: p.origin, labels: p.entry.labels ?? undefined, points: p.entry.pointRecords ?? undefined })),
-                        { view, zoom, wireframe: areaFill === 'wireframe', hidden: style.hiddenRules ?? 0, lanes: !style.mapOnly });
+                        { view, zoom, wireframe: areaFill === 'wireframe', hidden: style.hiddenRules ?? 0, lanes: !style.mapOnly,
+                          pointer: style.labelPointer ?? undefined });
                     const labelled: TileLabels[] = [];
                     for (const place of style.mapOnly ? [] : placed) {
                         const t = place.entry.tiers[tier];

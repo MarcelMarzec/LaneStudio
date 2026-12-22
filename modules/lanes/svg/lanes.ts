@@ -757,6 +757,17 @@ function trimLine(line: Vec2[], atStart: boolean, by: number): Vec2[] {
 }
 
 /** The road pieces the lanes layer last drew, by way (none while it draws nothing): for outlining a way or its lanes */
+/** the areas whose iD fill Lane Studio hides (its own surface is shown), and the ways whose drawing it draws itself */
+let _filledAreas = new Set<string>();
+let _drawnWays = new Set<string>();
+/**
+ * Whether iD's fill of an area is hidden while the lanes layer shows (css-lanes/20_lanes_layer.css): an area it fills
+ * itself, and with the "hide iD's lines" setting one it draws; the lanes layer's own targets take the pointer there
+ */
+export function lanesHideIdFill(id: string, hideOriginals: boolean): boolean {
+    return _filledAreas.has(id) || (hideOriginals && _drawnWays.has(id));
+}
+
 let _drawnPieces = new Map<string, RoadPiece[]>();
 export function drawnRoadPieces(wayID: string): RoadPiece[] {
     return _drawnPieces.get(wayID) ?? [];
@@ -1581,6 +1592,8 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         // the areas drawn here as a surface (car parks, parking spaces, highway areas, islands): iD's fill is not needed
         const filledAreas = new Set<string>([...parkingSpaces.carParks, ...parkingSpaces.spaces, ...street.areas, ...water.areas,
             ..._geometry.works.filter(shape => shape.kind === 'site')].map(area => area.id));
+        _filledAreas = filledAreas;
+        _drawnWays = drawnWays;
         _marked = { drawn, drawnWays, drawnNodes, renderedNodes, filledAreas, spaces: new Set(parkingSpaces.spaces.map(space => space.id)), logos };
         markIdFeatures();
     }

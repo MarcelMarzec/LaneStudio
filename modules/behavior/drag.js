@@ -9,6 +9,7 @@ import { geoVecLength } from '../geo';
 import { osmNote } from '../osm';
 import { utilRebind } from '../util/rebind';
 import { utilFastMouse, utilPrefixCSSProperty, utilPrefixDOMProperty } from '../util';
+import { svgPickEvent, svgPickMatches } from '../svg/pick';
 
 
 /*
@@ -140,6 +141,17 @@ export function behaviorDrag() {
         if (_selector) {
             delegate = function(d3_event) {
                 var root = this;
+
+                // Lane Studio hook: with iD's map on the GPU, the pick step says what was pressed (svg/pick.ts)
+                var picked = svgPickEvent(d3_event);
+                if (picked) {
+                    var pickedDatum = picked.datum;
+                    _targetEntity = pickedDatum instanceof osmNote ? pickedDatum
+                        : pickedDatum && pickedDatum.properties && pickedDatum.properties.entity;
+                    if (_targetEntity && svgPickMatches(picked, _selector)) return pointerdown.call(root, d3_event);
+                    return;
+                }
+
                 var target = d3_event.target;
                 for (; target && target !== root; target = target.parentNode) {
                     var datum = target.__data__;

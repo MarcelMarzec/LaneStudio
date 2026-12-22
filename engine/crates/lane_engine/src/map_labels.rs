@@ -196,8 +196,16 @@ fn centroid(polygons: &[crate::areas::Polygon]) -> Option<(f64, f64)> {
     Some((cx / (3.0 * total), cy / (3.0 * total)))
 }
 
-/// A tile's labels: records ([`LABEL_WORDS`] each), lines' points (x, y pairs, the tile's radians) and each label's
-/// words
+/// The iD id of an area (`w…` a way, `r…` a relation)
+fn area_id(of: AreaOf) -> String {
+    match of {
+        AreaOf::Way(id) => format!("w{id}"),
+        AreaOf::Relation(id) => format!("r{id}"),
+    }
+}
+
+/// A tile's labels: records ([`LABEL_WORDS`] each), lines' points (x, y pairs, the tile's radians), each label's
+/// words and the iD id of its feature
 pub fn mesh(
     store: &Store,
     areas: &AreaTiles,
@@ -205,14 +213,16 @@ pub fn mesh(
     points: &PointTiles,
     names: &NameRules,
     key: TileKey,
-) -> (Vec<f32>, Vec<f32>, Vec<String>) {
+) -> (Vec<f32>, Vec<f32>, Vec<String>, Vec<String>) {
     let (ox, oy) = tile_origin(key);
     let mut records = vec![];
     let mut coords = vec![];
     let mut words = vec![];
-    let mut push = |record: [f32; LABEL_WORDS], text: String, records: &mut Vec<f32>| {
+    let mut ids = vec![];
+    let mut push = |record: [f32; LABEL_WORDS], text: String, id: String, records: &mut Vec<f32>| {
         records.extend_from_slice(&record);
         words.push(text);
+        ids.push(id);
     };
     // areas
     let mut here = areas.in_tile(key);
@@ -261,6 +271,7 @@ pub fn mesh(
                 0.0,
             ],
             name,
+            area_id(area.of),
             &mut records,
         );
     }
@@ -316,6 +327,7 @@ pub fn mesh(
                 0.0,
             ],
             name,
+            format!("w{}", line.id),
             &mut records,
         );
     }
@@ -352,10 +364,11 @@ pub fn mesh(
                 0.0,
             ],
             name,
+            format!("n{}", p.id),
             &mut records,
         );
     }
-    (records, coords, words)
+    (records, coords, words, ids)
 }
 
 #[cfg(test)]

@@ -9,6 +9,7 @@ import { behaviorEdit } from './edit';
 import { behaviorHover } from './hover';
 import { geoChooseEdge, geoVecLength } from '../geo';
 import { utilFastMouse, utilKeybinding, utilRebind } from '../util';
+import { svgEventDatum } from '../svg/pick';
 
 var _disableSpace = false;
 var _lastSpace = null;
@@ -46,16 +47,12 @@ export function behaviorDraw(context) {
         var isNote = mode && (mode.id.indexOf('note') !== -1);
         if (d3_event.altKey || isNote) return {};
 
-        var element;
-        if (d3_event.type === 'keydown') {
-            element = _lastMouse && _lastMouse.target;
-        } else {
-            element = d3_event.target;
-        }
+        var source = d3_event.type === 'keydown' ? _lastMouse : d3_event;
 
         // When drawing, snap only to touch targets..
         // (this excludes area fills and active drawing elements)
-        var d = element.__data__;
+        // (Lane Studio hook: with iD's map on the GPU, the pick step says what is under the pointer: svg/pick.ts)
+        var d = svgEventDatum(source);
         return (d && d.properties && d.properties.target) ? d : {};
     }
 

@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r3
+##### 2026-Dec-22
+
+#### Map
+* With the new engine on, clicking, hovering, drawing and dragging find iD's features without iD's SVG drawing: the way under the pointer, a vertex, a point's marker, the band inside an area's edge (or the whole area in full fill), as iD finds them
+* With the new engine on, map labels near the pointer step aside while you draw, drag or select, as iD's do, so what lies under them can be reached
+
 # 26.12.22r2
 ##### 2026-Dec-22
 

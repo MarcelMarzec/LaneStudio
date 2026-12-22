@@ -7,6 +7,7 @@ import { osmIdManager } from '../osm';
 import { svgPassiveVertex, svgPointTransform } from './helpers';
 import { getRadiiInPixels } from '../core';
 import { svgTagClasses } from './tag_classes';
+import { svgPick } from './pick';
 
 // Lane Studio hook: decides whether a vertex is drawn without being selected or hovered, given iD's own answer
 var _vertexImportance = null;
@@ -307,6 +308,10 @@ export function svgVertices(projection, context) {
                 + targetClass + d.id;
             })
             .attr('transform', getTransform);
+        // Lane Studio hook: the pick step files the targets too (svg/pick.ts); like d3, a radius is set when added
+        svgPick.join('vertices.target-allowed', 'points', data.targets, function(d) { return d.id; }, function(d, old) {
+            return { kind: 'circle', loc: d.properties.entity.loc, r: old ? old.r : (_radii[d.id] || radiuses.shadow[3]) };
+        }, function(d) { return filter(d.properties.entity); }, 'node vertex target target-allowed', true);
 
 
         // NOPE
@@ -326,6 +331,10 @@ export function svgVertices(projection, context) {
             .order()  // keep DOM order in sync with the sorted data (selected vertex on top) #11314
             .attr('class', function(d) { return 'node vertex target target-nope ' + nopeClass + d.id; })
             .attr('transform', getTransform);
+        svgPick.join('vertices.target-nope', 'points', data.nopes, function(d) { return d.id; }, function(d, old) {
+            var id = d.properties.entity.id;
+            return { kind: 'circle', loc: d.properties.entity.loc, r: old ? old.r : (_radii[id] || radiuses.shadow[3]) };
+        }, function(d) { return filter(d.properties.entity); }, 'node vertex target target-nope', true);
     }
 
 

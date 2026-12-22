@@ -57,7 +57,8 @@ function labelsOf(engine: Engine, key: number): MapLabels | undefined {
     const [n, m] = [all[all.length - 2], all[all.length - 1]];
     if (!n) return undefined;
     const end = n * MAP_LABEL_WORDS;
-    return { records: all.slice(0, end), coords: all.slice(end, end + 2 * m), text: text.split('\u0001') };
+    const [words, ids] = text.split('\u0002');
+    return { records: all.slice(0, end), coords: all.slice(end, end + 2 * m), text: words.split('\u0001'), ids: ids.split('\u0001') };
 }
 
 /** the given tiles of the layer shown, with their corners and the box around what they draw */

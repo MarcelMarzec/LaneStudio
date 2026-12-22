@@ -183,7 +183,10 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   an area's icon at its centroid and words below, a point's words beside it, an address point's number in its shield
   from zoom 18; each kept where its boxes overlap nothing kept and lie on the map. They are drawn with the lane labels'
   glyph atlas (`text.ts`), iD's 2.5 px halos first (the stencil's top bit draws each pixel of halo once); area icons and
-  shields are fields in the same atlas. iD's SVG labels are hidden while the canvas shows iD's map.
+  shields are fields in the same atlas. iD's SVG labels are hidden while the canvas shows iD's map. Outside browse
+  mode, a label within 20 px of the pointer is placed but not shown, as iD's `filterLabels` does (in select mode only a
+  selected line's; never a selected point's or area's), so what lies under it can be reached: each label carries its
+  feature's iD id for this, and the canvas draws again as the pointer moves, at most every 100 ms.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
   as strips of triangles between their edges (coloured by each lane's type, `paint::lane_kind`, with a pattern over restricted, variable and HOV lanes), the lines painted along the edges, and a pick record per lane. Which
   line an edge gets (centre, lane, continuous, double, bus lane, edge line, or none) comes from the tags in
@@ -208,6 +211,19 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   from the system's sans-serif font (none is downloaded), packed into one 1024² atlas.
 - **Picking** (`gpu.ts`): `LaneStudio.engine.pick(x, y)` finds the lane under a point from the finest tier's
   triangles, kept on the main thread with each tile.
+- **iD's pick step** (step 7d, `modules/svg/pick.ts`): while the canvas shows iD's map, iD's drawing code also files
+  every touch target and area fill it draws (a way's target, a vertex's circle, a point's box, a midpoint; a fill's
+  rings and band width) with the same data joins its SVG uses, so a partial redraw keeps what it doesn't touch and
+  each target stacks as its SVG element does (`insertBefore`, `selection.order()`). iD's hover, select, draw, drag and
+  drag-node behaviours then ask `svgEventDatum` what is under the pointer instead of reading the SVG element: a
+  target's shape as iD's CSS gives it (12 px wide, 18 with a pen, 32 by touch; clipped 5 px past the map as iD's
+  paths are), a fill's 60 px band inside its edge with SVG's miter joins (narrower by tag class; clipped 65 px past
+  the map) or its whole area in full fill, only in the modes iD's CSS lets fills be clicked, smallest on top. Notes,
+  QA markers, turn targets and other data layers still answer from their own SVG. Shapes are put on screen in a grid
+  of 64 px cells once per view, so a pick takes microseconds; filing costs about 1 ms of iD's 200 ms redraw at zoom
+  18. Fills Lane Studio hides (those its lane layer fills or draws, places) are left to its own targets
+  (`lanesHideIdFill`). Checked against `elementFromPoint` on 32,000 points (Clerkenwell, Manchester; partial, full,
+  wireframe, a selection): they agree on every one.
 - **A tile cache with a budget** (`gpu.ts`, `TileCache`): tiles not drawn lately are let go once the cache passes its
   budget (300 MB, or `engine_budget` in the address), never those in view or a screen around it, and asked of the
   engine again when they come back into view. `npm run speed -- --memory` checks it over a long session.

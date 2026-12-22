@@ -4,6 +4,7 @@ import { bisector as d3_bisector } from 'd3-array';
 import { osmIdManager } from '../osm';
 import { svgPath, svgSegmentWay } from './helpers';
 import { svgTagClasses } from './tag_classes';
+import { svgFillBand, svgFillRings, svgPick, svgPickSegment } from './pick';
 import { svgTagPattern } from './tag_pattern';
 
 export function svgAreas(projection, context) {
@@ -65,7 +66,9 @@ export function svgAreas(projection, context) {
             .attr('d', getPath)
             .attr('class', function(d) { return 'way area target target-allowed ' + targetClass + d.id; })
             .classed('segment-edited', segmentWasEdited);
-
+        // Lane Studio hook: the pick step files the targets too (svg/pick.ts)
+        svgPick.join('areas.target-allowed', 'areas', targetData, d => d.id, svgPickSegment,
+            d => filter(d.properties.entity), 'way area target target-allowed');
 
         // NOPE
         var nopeData = data.nopes.filter(getPath);
@@ -84,6 +87,8 @@ export function svgAreas(projection, context) {
             .attr('d', getPath)
             .attr('class', function(d) { return 'way area target target-nope ' + nopeClass + d.id; })
             .classed('segment-edited', segmentWasEdited);
+        svgPick.join('areas.target-nope', 'areas', nopeData, d => d.id, svgPickSegment,
+            d => filter(d.properties.entity), 'way area target target-nope');
     }
 
 
@@ -195,6 +200,20 @@ export function svgAreas(projection, context) {
             })
             .call(svgTagClasses())
             .attr('d', path);
+
+        // Lane Studio hook: the pick step files the fills too (svg/pick.ts)
+        if (svgPick.enabled) {
+            var fillClasses = {};
+            data.fill.forEach(function(entity) {
+                fillClasses[entity.id] = svgTagClasses().getClassesString(entity.tags, entity.type + ' area fill');
+            });
+            svgPick.join('areas.fill', 'fills', data.fill, osmIdManager.key, function(entity) {
+                return {
+                    kind: 'fill', rings: svgFillRings(entity, graph), band: svgFillBand(fillClasses[entity.id]),
+                    area: areas[entity.id].area
+                };
+            }, filter, function(entity) { return fillClasses[entity.id]; });
+        }
 
 
         // Draw touch targets..

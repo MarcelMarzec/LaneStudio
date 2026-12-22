@@ -26,6 +26,7 @@ import { modeBrowse } from './browse';
 import { modeSelect } from './select';
 import { osmJoinWays, osmNode } from '../osm';
 import { utilArrayIntersection, utilKeybinding } from '../util';
+import { svgEventDatum } from '../svg/pick';
 
 
 
@@ -177,7 +178,8 @@ export function modeDragNode(context) {
         } else {
             // When dragging, snap only to touch targets..
             // (this excludes area fills and active drawing elements)
-            var d = d3_event.target.__data__;
+            // (Lane Studio hook: with iD's map on the GPU, the pick step says what is under the pointer: svg/pick.ts)
+            var d = svgEventDatum(d3_event);
             return (d && d.properties && d.properties.target) ? d : {};
         }
     }

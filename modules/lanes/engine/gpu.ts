@@ -37,6 +37,15 @@ export interface LineStyle {
     lowZoom?: boolean;
     /** the lane layer: iD's labels (on unless false) */
     labels?: boolean;
+    /** the lane layer: the pointer, outside iD's browse mode, and the features whose labels go near it (`filterLabels`) */
+    labelPointer?: LabelPointer | null;
+}
+
+/** where the pointer is on the map, and whether a feature's label is hidden when it is near (iD's `filterLabels`) */
+export interface LabelPointer {
+    x: number;
+    y: number;
+    hides: (id: string) => boolean;
 }
 
 /** iD's feature filter rules (`context.features().keys()`), in its order: FEATURE_RULES in the engine's id_style.rs */

@@ -191,6 +191,8 @@ export interface MapLabels {
     records: Float32Array;
     coords: Float32Array;
     text: string[];
+    /** each label's feature, by its iD id (iD hides some near the pointer) */
+    ids: string[];
 }
 
 /**

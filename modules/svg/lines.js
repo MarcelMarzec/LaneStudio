@@ -5,6 +5,7 @@ import {
     svgMarkerSegments, svgPath, svgRelationMemberTags, svgSegmentWay
 } from './helpers';
 import { svgTagClasses } from './tag_classes';
+import { svgPick, svgPickSegment } from './pick';
 
 import { osmIdManager } from '../osm';
 import { utilArrayFlatten, utilArrayGroupBy } from '../util';
@@ -88,6 +89,9 @@ export function svgLines(projection, context) {
                 return 'way line target target-allowed ' + targetClass + d.id;
             })
             .classed('segment-edited', segmentWasEdited);
+        // Lane Studio hook: the pick step files the targets too (svg/pick.ts)
+        svgPick.join('lines.target-allowed', 'lines', targetData, d => d.id, svgPickSegment,
+            d => filter(d.properties.entity), 'way line target target-allowed');
 
         // NOPE
         var nopeData = data.nopes.filter(getPath);
@@ -108,6 +112,8 @@ export function svgLines(projection, context) {
                 return 'way line target target-nope ' + nopeClass + d.id;
             })
             .classed('segment-edited', segmentWasEdited);
+        svgPick.join('lines.target-nope', 'lines', nopeData, d => d.id, svgPickSegment,
+            d => filter(d.properties.entity), 'way line target target-nope');
     }
 
 

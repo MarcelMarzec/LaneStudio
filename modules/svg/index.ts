@@ -29,3 +29,4 @@ export { svgTurns } from './turns.js';
 export { svgVertices, svgVerticesSetImportance } from './vertices.js';
 export { svgMapilioImages } from './mapilio_images.js';
 export { svgPanoramaxImages } from './panoramax_images.js';
+export { svgPick, svgPickEvent, svgEventDatum, svgPickMatches } from './pick';

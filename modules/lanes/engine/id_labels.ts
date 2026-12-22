@@ -11,7 +11,7 @@
  * and address shields are signed-distance fields in the same atlas, drawn from iD's own symbols and shapes.
  */
 import { localizer } from '../../core/localizer';
-import type { LineView } from './gpu';
+import type { LabelPointer, LineView } from './gpu';
 import { MAP_LABEL_WORDS, POINT_WORDS, type MapLabels } from './protocol';
 import { spriteName, symbolMarkup } from './sprites';
 import { ATLAS_SIZE, CUTOFF, GLYPH_PX, RADIUS, TEXT_WORDS, textWidth, type Glyph, type GlyphAtlas, type Raster } from './text';
@@ -34,6 +34,8 @@ export interface MapLabelOptions {
     lanes: boolean;
     /** right-to-left text: point labels go to the left of their nodes */
     rtl?: boolean;
+    /** outside browse mode, labels near the pointer are placed but not shown, so what is under them can be reached */
+    pointer?: LabelPointer;
 }
 
 /** a label placed: words along a path, words at a point, an area's icon, or an address point's shield */
@@ -182,6 +184,12 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
     }
 
     // the candidates in label stack order (in each place, tile by tile as the engine lists them)
+    // iD's `filterLabels`: a label whose boxes come within 20 pixels of the pointer is hidden, if its feature's is
+    const pointer = options.pointer;
+    const near = pointer && [pointer.x - 20, pointer.y - 20, pointer.x + 20, pointer.y + 20];
+    let id = '';
+    const nearPointer = (boxes: Box[]) => !!near && boxes.some(b => b[0] <= near[2] && near[0] <= b[2] && b[1] <= near[3] && near[1] <= b[3]) &&
+        pointer.hides(id);
     const candidates: { tile: TileMapLabels; o: number; i: number; stack: number; order: number }[] = [];
     let order = 0;
     for (const tile of tiles) {
@@ -214,7 +222,8 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         const padding = 2;
         if (isAddress && !asVertex) {
             const [x, y] = [nx, ny + 1];
-            if (tryInsert([[x - textWidthPx / 2 - padding, y - size / 2 - padding, x + textWidthPx / 2 + padding, y + size / 2 + padding]])) {
+            const box: Box = [x - textWidthPx / 2 - padding, y - size / 2 - padding, x + textWidthPx / 2 + padding, y + size / 2 + padding];
+            if (tryInsert([box]) && !nearPointer([box])) {
                 // the shield is the address point's marker, as wide as its words allow (`svgPoints`)
                 placed.push({ kind: 'shield', x: nx, y: ny, width: Math.min(34, Math.max(10, textWidthPx)) + 8 });
                 placed.push({ kind: 'text', text, size, x, y, anchor: 'middle' });
@@ -225,7 +234,8 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         const box: Box = rtl
             ? [x - textWidthPx - padding, y - size / 2 - padding, x + padding, y + size / 2 + padding]
             : [x - padding, y - size / 2 - padding, x + textWidthPx + padding, y + size / 2 + padding];
-        if (tryInsert([box])) placed.push({ kind: 'text', text, size, x, y, anchor: rtl ? 'end' : 'start' });
+        const marker: Box = [nx - 10, ny - (asVertex ? 10 : 30), nx + 10, ny + 10];
+        if (tryInsert([box]) && !nearPointer([box, marker])) placed.push({ kind: 'text', text, size, x, y, anchor: rtl ? 'end' : 'start' });
     };
 
     // a line's words along it, in its middle or as near as they fit
@@ -255,7 +265,7 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
                 }
             }
             if (tryInsert(boxes)) {
-                placed.push({ kind: 'path', text, size, path: sub });
+                if (!nearPointer(boxes)) placed.push({ kind: 'path', text, size, path: sub });
                 return;
             }
         }
@@ -273,7 +283,8 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         const addLabel = (dy: number) => {
             if (!text || areaWidth < textWidthPx + 20) return;
             const y = cy + dy;
-            if (tryInsert([[cx - textWidthPx / 2 - padding, y - size / 2 - padding, cx + textWidthPx / 2 + padding, y + size / 2 + padding]])) {
+            const box: Box = [cx - textWidthPx / 2 - padding, y - size / 2 - padding, cx + textWidthPx / 2 + padding, y + size / 2 + padding];
+            if (tryInsert([box]) && !nearPointer([box])) {
                 placed.push({ kind: 'text', text, size, x: cx, y, anchor: 'middle' });
             }
         };
@@ -282,14 +293,16 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
             return;
         }
         const [ix, iy] = [cx - ICON_PX / 2, cy - ICON_PX / 2];
-        if (tryInsert([[ix, iy, ix + ICON_PX, iy + ICON_PX]])) {
-            if (!wireframe && !skipIcon) placed.push({ kind: 'icon', icon, x: ix, y: iy });
+        const iconBox: Box = [ix, iy, ix + ICON_PX, iy + ICON_PX];
+        if (tryInsert([iconBox])) {
+            if (!wireframe && !skipIcon && !nearPointer([iconBox])) placed.push({ kind: 'icon', icon, x: ix, y: iy });
             addLabel(ICON_PX + padding);
         }
     };
 
     for (const { tile, o, i } of candidates) {
-        const { records: r, coords: c, text: words } = tile.labels!;
+        const { records: r, coords: c, text: words, ids } = tile.labels!;
+        id = ids?.[i] ?? '';
         const kind = r[o];
         const text = words[i] ?? '';
         if (kind === POINT_LABEL || kind === VERTEX_LABEL) pointLabel(tile, r, o, text, r[o + 2]);
