@@ -50,3 +50,8 @@ table.ls-feature .ls-picture { margin: 4px 0; }
 
 /* the Main Page's title says what the page's first line does */
 body.page-Main_Page .mw-body h1.firstHeading { display: none; }
+
+/* long commands and paths: they break or scroll on a phone, never the page */
+.mw-parser-output code { overflow-wrap: anywhere; }
+.mw-parser-output pre { overflow-x: auto; }
+.mw-parser-output pre code { overflow-wrap: normal; }
