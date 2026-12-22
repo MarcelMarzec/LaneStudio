@@ -19,31 +19,43 @@ en:
     skip: Skip
     welcome:
       title: Welcome
-      welcome: "Welcome to Lane Studio! This walkthrough shows what it adds to iD: roads drawn lane by lane, lane editing, the roadside and the tools."
+      welcome: "Welcome to Lane Studio! This walkthrough shows what it adds to iD, in a few minutes. Pick any chapter here."
       drawn: "Every road is drawn lane by lane at its real width, from its tags. Drag to move the map and scroll to zoom; lanes appear from zoom 17."
       practice: "This is practice data in Three Rivers, Michigan. Nothing here is saved, so try anything."
-      chapters: "Next, edit a road's lanes. **Click {next} to go on.**"
     lanes:
       title: Lanes
-      select: "Main Street runs down the middle of the map. **Click Main Street to select it.**"
+      select: "{street} runs down the middle of the map. **Click {street} to select it.**"
       section: "The Lanes section, above iD's fields, holds the road's lanes and the selected lanes' fields."
       strip: "Lanes along the road shows the lanes left to right: click one here or on the map to edit it. The orange line is where the way runs; drag its handle to move it."
-      tools: "The top bar's modes each put their own tools on a second row. Lanes (Shift+L) paints values onto lanes, drags widths, and adds and removes lanes; Markings and Signs place them. Esc returns to Select."
-      fields: "Lane Studio's road fields sit among iD's, such as Number of lanes and Centre line. Each field's i button gives an overview and a wiki link."
+      fields: "Lane Studio's road fields sit among iD's, such as Number of lanes and Direction sign. Each field's i button gives an overview and a wiki link."
       speed: "Speed limit lists limits in the unit of the country's signs (mph or km/h). Type a number, or nsl, zone or motorway; a lane can have its own limit in the Lanes section."
+    modes:
+      title: Modes
+      bar: "Each mode is for one job, with its own tools and colours on the map. Its key is Shift and a letter, shown on hover."
+      speed: "Speed colours lanes by their limit. **Click Speed, or press Shift+S.**"
+      tools: "The mode's tools are on the second row, and 1 to 9 pick them. Pick a limit, then click roads or shift-click lanes to set it; each click is one undo step."
+      panel: "The sidebar has the mode's settings and what its colours mean. Roads with no limit tagged are red."
+      route: "Route shows every way a vehicle can go from the lane under the pointer, following turn arrows, lane connections and restrictions."
+      connect: "Connect draws which lane leads into which at a junction. Click a lane, then the lanes it leads into."
+      back: "Esc lets go of a tool, then leaves the mode. **Click Select, or press Esc.**"
     roadside:
       title: Roadside
       plus: "The + at each kerb adds a lane, hard shoulder, pavement, cycleway, parking or no-waiting lines to that side."
       fields: "Pavement, Cycleway, Hard shoulder and Parking have a dropdown for each side; cycle lanes and parking fold more details under them."
-      drawn: "What you tag is drawn at once. The Map key (K) explains every colour."
+      drawn: "What you tag is drawn at once. To do many roads, pick a value in the Roadside mode and click along them."
     tools:
       title: Tools
-      routing: "Route (Shift+R) shows every route a vehicle can take from the lane under the pointer, following turn arrows, lane connections and restrictions. Roads take the colour of their access for the vehicle picked."
-      speed: "Speed (Shift+S) colours lanes by their limit, roads missing one in red. Pick a limit and click roads to set it. Limits and Access work the same way."
-      connectivity: "Connect (Shift+C) draws lane connections through junctions: blue where Lane Studio works them out, orange where a relation declares them. Click a lane, then the lanes it leads into."
+      draw: "Draw mode adds features: points, lines, areas, buildings, curves, and whole car parks of parking spaces. What you draw snaps square and in line; hold Alt to draw freely."
+      shared: "These menus are here in every mode: draw, reshape, split, arrange, and copy tags. In Split, Split here gives a stretch of road its own limit in one drag."
+      menu: "Right-click anything for what can be done with it. The menu knows a lane from a road, a junction or a building."
+      palette: "Can't find something? This button (Cmd+K, or Ctrl+K) finds any tool, setting, feature type or place by name, and looks up any tag."
+    panes:
+      title: Panes
+      layers: "Layers (B) holds imagery, what the map shows, and ready-made views such as Streets, Transit, and Past and future."
       key: "The Map key (K) explains every colour, line and symbol on the map."
-      settings: "The Layers pane (B) holds imagery, views (Everything, Streets, Transit, Rail and water, Past and future) and what the map shows; the Preferences pane (P) the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes. Where indoor features are mapped, the level picker at the map's top left shows one level. Cmd+Shift+Y shows the Memory panel."
-      checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends, lanes that lead nowhere at junctions and more."
+      settings: "Preferences (P) has the server you edit, lane opacity and width, the labels' language, privacy, and what's new."
+      checks: "Issues checks tags as you edit: lane counts, widths, old values, lanes that lead nowhere at junctions and more."
+      footer: "The footer names the map you are editing, the country whose rules are drawn and the time shown. Click one to change it."
     report:
       title: Reporting
       button: "Something drawn or routed wrongly? The Report pane (Alt+K), the flag at the top, sends it to Lane Studio's developer."
@@ -56,64 +68,100 @@ en:
     start:
       title: Start editing
       help: "Help (H) has Lane Studio's pages first, then iD's; the full guide is on the wiki."
-      save: "Save uploads your edits to OpenStreetMap, tagged created_by=LaneStudio."
+      save: "Save uploads your edits to {server}, tagged created_by=LaneStudio."
       rules: "Map what is on the ground. If the tags are right but the drawing is wrong, report it (Alt+K) rather than changing them."
       start: Start mapping!
   help:
     lane_studio:
       title: Lane Studio
       text: |
-        Lane Studio is a road and lane editor for OpenStreetMap, built on iD. Everything iD does works as usual; Lane Studio adds:
+        Lane Studio is a road and lane editor for OpenStreetMap, built on iD. Everything iD does works as usual, on the same keys. What it adds:
 
-        - **Roads drawn lane by lane** at their real width over the imagery (from zoom 17; editing from zoom 18).
-        - The **Lanes** section in the sidebar, and road fields among iD's (number of lanes, centre line, speed limits, pavements, cycleways, hard shoulders, parking).
-        - **Modes** in the top bar, one a job, each with its own row of tools: Draw, Lanes, Roadside, Markings, Signs, Speed, Limits, Access, Connect, Route, Transit and Relations.
-        - The **Layers** pane (`B`, or `U` at its feature groups) with views and a count of each group, the **Preferences** pane (`P`) for settings, the **Map key** pane (`K`), and the **Report** pane (`Alt+K`) to report drawing problems.
-        - On the rework branch, the **Region** pane (the rules in force where the map is), the **Route** pane and the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing, place the way on the map and connect lanes by dragging at a junction.
-        - **Zoomed out** too far to edit (below zoom 16), the OpenStreetMap map fades in over the imagery.
+        - **Roads drawn lane by lane** at their real width, from zoom 17. Editing starts at zoom 18.
+        - **Modes** along the top, one a job, with their tools on the row below.
+        - **Sidebar**: the *Lanes* section of the selected road, and road fields among iD's. Each field's **i** button explains it.
+        - **Panes** on the right: *Layers* (`B`), *Preferences* (`P`), *Map key* (`K`), *Region* (the road rules where the map is), *Route*, *Why* (where each lane came from) and *Report* (`Alt+K`).
+        - **Footer**: the map you edit, the country whose rules are drawn, the time shown and how many lane counts are guessed. Click one to change it.
         - **Checks** of lane tags in the Issues pane.
-        - **Other servers**: OpenGeofiction's invented world, OSM's dev server or your own, from the footer or the Preferences pane.
 
         Tag what is on the ground, not what makes the drawing look right. The walkthrough (below) shows it all in a few minutes; the full guide is on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki).
+    modes:
+      title: Modes
+      text: |
+        A mode's key is Shift and a letter. `1` to `9` pick its tools. `Esc` lets go of a tool, then goes back to Select.
+
+        - **Draw** (`⇧D`): points, lines, areas, buildings, curves, car parks.
+        - **Lanes** (`⇧L`): paint a value onto lanes, drag widths, add, remove and split.
+        - **Roadside** (`⇧K`): pavements, cycle lanes and tracks, parking, no waiting, bus bays, hard shoulders, verges.
+        - **Markings** (`⇧M`): crossings, stop and give way lines, signals, traffic calming, arrows and words.
+        - **Signs** (`⇧G`): traffic signs, direction signs, cameras, street lamps.
+        - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red.
+        - **Limits** (`⇧H`): roads coloured by whether a lorry, van, bus or caravan fits.
+        - **Access** (`⇧A`): roads coloured by who may use them.
+        - **Connect** (`⇧C`): which lane leads into which, and turn restrictions. Blue is worked out, orange tagged, dashed needs a lane change.
+        - **Route** (`⇧R`): every route from the lane under the pointer, for the vehicle you pick.
+        - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view.
+
+        **Click to apply**: in Lanes, Roadside, Speed, Limits and Access, pick a value, then click one road or lane after another. Each click is one undo step. More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Modes).
     lanes:
       title: Lanes and road fields
       text: |
-        - **Select lanes**: click a lane on the map or in *Lanes along the road*; shift-click adds lanes. `[` and `]` step left and right; Delete removes the selected lanes.
-        - **Edit them** in the Lanes section: direction, turn arrows, lane change, speed limit, lane type, destination, access, width and any other `*:lanes` tag.
-        - **Lanes mode** (`⇧L`): Paint a value onto lanes, Width (drag lane lines), Place, Add and Remove lane, and Lane section here to split a road where its lanes change.
-        - **Lines between lanes**: click one to cycle it (dashed, solid, crossable one way); click a side of the centre line to ban or allow overtaking.
-        - **Road fields** in iD's Fields: Number of lanes, Centre line, Speed limit (roundels in mph or km/h, as the country's signs, and its limit types; or type a number or nsl), Minimum speed, Advisory and Practical speed, Structure, Active traffic management.
-        - **Allowed Access**: All, HGVs, Cars, Bicycles and Pedestrians, biggest first, and a row per other mode tagged; **+ Add access type** adds any mode the wiki lists (HGVs, vans, buses…), one direction of it, or times and conditions.
-        - **Opening hours** are a week to drag, and anything that changes **at times or in conditions** (`:conditional`) a list of rules: the later one wins.
-        - **Direction sign**: what the signs for a road say, top to bottom; the Signs mode (`⇧G`) has the sign over each lane too.
+        - **Select lanes**: click one on the map or in *Lanes along the road*; shift-click adds more. `[` and `]` step left and right; Delete removes them.
+        - **Edit them** in the Lanes section: direction, arrows, lane change, speed limit, type, destination, access, width.
+        - **Lines between lanes**: click one to cycle it (dashed, solid, crossable one way). Click a side of the centre line to ban or allow overtaking.
+        - **Position of the way** (`placement`): drag the orange line's handle under *Lanes along the road*.
+        - **Speed limit**: type a number, or nsl, zone or motorway.
+        - **Allowed Access**: a row per kind of traffic; **+ Add access type** adds any other, one direction of it, or times and conditions.
+        - **Opening hours** are a week to drag. What changes **at times or in conditions** (`:conditional`) is a list of rules; the later one wins.
+        - **Direction sign**: what the sign says, top to bottom.
         - `width` is kerb to kerb: parking and cycle lanes on the road are part of it.
-        - **Position of the way** (`placement`): drag the orange way line's handle under Lanes along the road to put the way on a lane's edge or middle, or split it for each end; the field in Add field also has `transition`, joining the roads either side.
+
+        More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Lanes).
     roadside:
       title: Roadside and parking
       text: |
         - The **+** at each kerb of the selected road (or *Add to the roadside*) adds a lane, hard shoulder, pavement, cycleway, parking or no-waiting lines to that side.
-        - **Pavement**, **Cycleway**, **Hard shoulder** and **Parking** have a Forward and a Backward dropdown. Forward is the side beside traffic going along the way.
-        - A side's **cycle lane** details (line, direction, width, buffer, separation, colour) and **parking** details (how cars park, restrictions, fees, time limits, zones) fold under their fields.
+        - **Roadside mode** (`⇧K`) does the same for one road after another.
+        - **Pavement**, **Cycleway**, **Hard shoulder** and **Parking** have a dropdown for each side. Forward is the side beside traffic going along the way.
+        - A side's **cycle lane** and **parking** details fold under their fields.
         - Old tags (`parking:lane`, `cycleway=opposite_lane`, `busway=lane`) have an **Upgrade** button.
+
+        More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Roadside).
     tools:
-      title: Tools
+      title: Tools in every mode
       text: |
-        - **Modes** are in the top bar and their tools under them. A mode's key is Shift and a letter; `1` to `9` pick its tools, and `Esc` lets go, then goes back to Select. iD's own keys are unchanged.
-        - **Click to apply**: in Roadside, Speed, Limits, Access and Lanes, pick a value, then click roads or lanes. Each click is one undo step.
-        - **Shape tools**, in every mode, in the menus at the right of the tools: Building (`⇧B`), Arc, Circle, Smooth curve, Improve way (`⇧I`), Fillet corner (`⇧F`), Extrude, Split here (`⇧X`: drag along a road to put a limit on that stretch alone), Terrace, Create junction and Scale. The sidebar says what the next click does.
-        - **Car parks and docks**, in the Draw menu: Row of spaces along an aisle or kerb, Fill with spaces, Mark spaces, Count into capacity and Docks along a wall. In the Arrange menu, Duplicate in a row and Align and space.
+        The menus at the right of the tool row. The sidebar says what the next click does.
+
+        - **Draw**: building (`⇧B`), arc, circle, smooth curve, measure (`⇧U`); rows of parking spaces, whole car parks filled, docks along a wall.
+        - **Shape**: improve way (`⇧I`), fillet corner (`⇧F`), extrude; iD's square, circle and straighten.
+        - **Split**: split here (`⇧X`: drag along a road to put a limit on that stretch alone), terrace, create junction.
+        - **Arrange**: scale, duplicate in a row, align and space; iD's move, rotate, reflect and reverse.
+        - **Tags**: copy tags (`⌘⇧C`) and paste them (`⌘⇧V`), and the to-do list, for features to go through one at a time.
+        - **Snapping guides**: what you draw settles square, parallel and in line. Hold `Alt` to draw freely.
+
+        On Windows and Linux, `⌘` is Ctrl. More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Shape-Tools).
+    find:
+      title: Finding things
+      text: |
+        - **Command palette** (`⌘K`, or Ctrl+K): any tool, setting, feature type or place by name.
+        - **Look up a tag** there too: type `turn:lanes` to see what it means, how it is drawn and what writes it.
         - **Right-click** a lane, road, junction, building or the empty map for what can be done there. Type to narrow the list.
-        - **Command palette** (`⌘K`, Ctrl+K): find any tool, setting, feature type or place by name, or type a tag to see how it is drawn and what writes it.
-        - **Measure** (`⇧U`) and the **to-do list** (Tags menu): lengths on the map, and features to go through one at a time.
-        - **Snapping guides**: what you draw settles square, parallel and in line with what is around it. Hold `Alt` to draw freely.
-        - **Route** (`⇧R`): hover a lane to see every route from it for a car, motorcycle, van, lorry, bus, taxi or bicycle; click to pin. Hover a footway for routes on foot. Roads are coloured by their access for the vehicle picked (red no, green yes, yellow discouraged, blue destination, orange private), keyed in the panel.
-        - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red. Pick a limit, click a road to set it, shift-click a lane.
-        - **Limits** (`⇧H`): roads coloured by whether a lorry, van, bus or caravan fits their weight, height, width and length limits. Pick the country's sign, then click roads.
-        - **Access** (`⇧A`): roads coloured by who may use them. Pick a restriction, then click roads.
-        - **Connect** (`⇧C`): every lane connection through junctions, blue where Lane Studio works it out, orange where a `type=connectivity` relation declares it, dashed where a lane change is needed. Click a lane, then click the lanes it leads into to connect or disconnect them; shift-click for a lane change. The panel lists the lane's connections and checks the relations in view.
-        - **Map key** (`K`): what every colour, line and symbol means.
-        - **Report** (`Alt+K`): send a drawing problem to Lane Studio's developer, and see what is already reported.
-        - **Proposed tags**: the Tags list suggests keys and values proposed on the wiki after the documented ones, marked Proposed.
+        - **Shortcuts** (`?`): every key.
+        - **Next junction** along the road: `J`, and `⇧J` back.
+        - **Layers** (`B`): what the map shows, how much of each is in view, and ready-made views.
+        - **Links**: the page's address names the lanes selected, so a link opens with them picked.
+
+        More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Menu-And-Search).
+    servers:
+      title: Other servers
+      text: |
+        The footer names the map you are editing. Click it, or open Preferences (`P`) → *Server*, to edit OpenGeofiction, OSM's dev server or a server of your own.
+
+        - **Nothing crosses** from one map to another. With unsaved changes, you are asked first.
+        - **OpenGeofiction** is an invented world: it has its own backgrounds and search, and no aerial imagery or street photos. *Draw roads as in* picks whose lane widths, paint and signs to use.
+        - **Saving** needs a client ID registered on that server. The Server section says how where one is missing.
+
+        More on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/Servers).
     report:
       title: Reporting a problem
       text: |
@@ -126,13 +174,20 @@ en:
         - **Reports** lists those already made for what is in view or selected, open or fixed: check before sending. They are pinned on the map with a tools icon (a tick once fixed); click one to open it here.
         - **Ground truth**: tagged a junction's lanes from the ground? Select it and copy its line for Lane Studio's tests.
 
-        Add your GitHub username under *Reports* in the Lane Studio settings (`P`): the reports you send are assigned to you, and GitHub tells you when they change. The same place turns the pins on the map off.
+        Add your GitHub username under *Reports* in Preferences (`P`): the reports you send are assigned to you, and GitHub tells you when they change. The same place turns the pins on the map off.
     drawing:
       title: What is drawn
       text: |
-        Lane Studio draws, from the tags: lanes by type, lane lines and turn arrows; junctions with the lanes lined up and guide lines; pavements, cycle lanes, hard shoulders, parking bays and UK yellow lines; crossings with UK zig-zags, beacons and tactile paving; stop and give way lines, signals, traffic calming, mini-roundabouts and turning heads; signs, cameras and road numbers; mapped road areas and surfaces; bridges, tunnels and roads being built; construction sites, scaffolding and roadworks cones; rivers, streams, drains and ditches at their width, water areas, weirs, dams and lock gates; railways with level crossings and signals.
+        Everything comes from the tags. Where they are missing it is a guess: fainter lines, hatched pavements.
 
-        Every feature it draws on or beside the road (markings, calming, barriers, parking…) has a preset in Add Feature, tagged as the OpenStreetMap wiki documents it. Where tags are missing the drawing is a guess (fainter lines, hatched pavements). The **Map key** (`K`) explains it, and the wiki's guide has every tag Lane Studio reads.
+        - **Roads**: lanes by type, lane lines, turn arrows and painted words, in the country's own paint; surfaces, bridges, tunnels and roads being built.
+        - **Junctions**: lanes lined up with guide lines, stop and give way lines, signals, crossings, mini-roundabouts, box junctions.
+        - **Roadside**: pavements, cycle lanes and tracks, hard shoulders, parking bays, yellow lines, verges.
+        - **Signs**: traffic and direction signs, cameras, gantries, road numbers.
+        - **Railways and water** at their width, with level crossings, signals, weirs, dams and lock gates.
+        - **Works**: construction sites, scaffolding, roadworks cones.
+
+        Each has a preset in Add Feature, tagged as the OpenStreetMap wiki documents it. The Tags list also suggests proposed tags, marked Proposed. The **Map key** (`K`) explains every colour; the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki/TAGS) lists every tag.
   section:
     title: Lanes
     summary:

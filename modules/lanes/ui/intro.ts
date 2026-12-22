@@ -8,14 +8,17 @@ import { uiModal } from '../../ui/modal';
 import { utilRebind } from '../../util/rebind';
 import { setReportGithubName } from '../core/lane_reports';
 import { validGithubName } from '../core/report';
+import { currentServer } from '../core/servers';
+import { openMenuByKey } from '../studio/edit_menu';
+import { laneStudio, type StudioModeId } from '../studio/studio';
 import { scrollIntoPane } from './pane_report';
 
 /*
  * Lane Studio's walkthrough, in place of iD's (Help → Start the walkthrough): what is different from iD, on the
- * walkthrough's practice data (Three Rivers, Michigan). Chapters: Welcome, Lanes, Roadside, Tools, Reporting, Start
- * editing.
- * Each step points at a part of the screen with a short text; the first asks you to select the road, the rest go on
- * with OK. Nothing done in the walkthrough is saved, but for the GitHub username asked for at the end of Reporting
+ * walkthrough's practice data (Three Rivers, Michigan). Chapters: Welcome, Lanes, Modes, Roadside, Tools, Panes,
+ * Reporting, Start editing.
+ * Each step points at a part of the screen with a short text and goes on with OK; where the thing to learn is a click
+ * (selecting the road, turning a mode on), it goes on when that is done. Nothing done in the walkthrough is saved, but for the GitHub username asked for at the end of Reporting
  * (which can be skipped).
  */
 
@@ -48,7 +51,9 @@ const mainStreetAt: [number, number] = [-85.634622, 41.946179];
 
 const ok = () => localizer.t_html('intro.ok');
 const skip = () => localizer.t_html('_lanes.intro.skip');
-const text = (key: string, replacements?: Record<string, string>) => helpHtml(`_lanes.intro.${key}`, replacements);
+// (the practice town's streets have names in iD's translations)
+const text = (key: string, replacements?: Record<string, string>) =>
+    helpHtml(`_lanes.intro.${key}`, { street: t('intro.graph.name.main-street'), ...replacements });
 
 /**
  * Keeps Lane Studio's layer drawn: iD's walkthrough turns off every data layer but its own while it runs, and
@@ -67,10 +72,13 @@ function onScreen(selector: string): boolean {
 
 /** The first of these on screen, or the map when none is (a step never points at nothing, or off the screen) */
 function target(...selectors: string[]): string {
-    // a field or section scrolled out of the sidebar is scrolled back into it first
-    for (const selector of selectors) {
-        const element = document.querySelector(selector);
-        if (element && !onScreen(selector) && element.closest('.sidebar')) element.scrollIntoView({ block: 'center' });
+    // a field or section scrolled out of the sidebar or its pane, or behind the chapters, is scrolled into view first
+    const chapters = document.querySelector('.intro-nav-wrap')?.getBoundingClientRect().top ?? window.innerHeight;
+    const element = selectors.map(selector => document.querySelector(selector)).find(found => found?.getBoundingClientRect().height);
+    const rect = element?.getBoundingClientRect();
+    if (element && rect && (rect.top < 0 || rect.top + Math.min(rect.height, 120) > chapters)) {
+        if (element.closest('.sidebar')) element.scrollIntoView({ block: 'center' });
+        else scrollIntoPane(element);
     }
     return selectors.find(onScreen) ?? '.main-map';
 }
@@ -88,57 +96,101 @@ function bringIntoView(context: iD.Context, selector: string) {
     ]);
 }
 
-/** A chapter made of steps, each pointing at a part of the screen with an OK button to the next; the last says done */
-function chapterOf(context: iD.Context, reveal: Reveal, id: string,
-    steps: { at: () => string; key: string; before?: () => void; prepare?: () => void; vars?: () => Record<string, string>;
-        /** run by OK (not by Skip) */
-        done?: () => void;
-        /** a Skip button beside OK, which goes on without `done` */
-        skippable?: boolean }[],
-    first?: (next: () => void) => void): Chapter {
+interface Step {
+    /** what to point at */
+    at: () => string;
+    /** its text, `_lanes.intro.<key>` */
+    key: string;
+    /** gets the screen ready for the step */
+    before?: () => void;
+    /** the same, once what `before` did is drawn */
+    prepare?: () => void;
+    /** goes on when this calls `next`, in place of an OK button; returns how to stop waiting */
+    until?: (next: () => void) => () => void;
+    /** run by OK (not by Skip) */
+    done?: () => void;
+    /** a Skip button beside OK, which goes on without `done` */
+    skippable?: boolean;
+}
+
+/** A chapter made of steps, each pointing at a part of the screen, with an OK button to the next; the last goes on to the
+ *  next chapter */
+function chapterOf(context: iD.Context, reveal: Reveal, id: string, steps: Step[]): Chapter {
     const dispatch = d3_dispatch('done');
     let timer = 0;
+    let stopWaiting: (() => void) | null = null;
+    const stop = () => {
+        window.clearTimeout(timer);
+        stopWaiting?.();
+        stopWaiting = null;
+    };
+    const show = (i: number) => {
+        stop();
+        if (i >= steps.length) {
+            dispatch.call('done');
+            // on to the next chapter, which iD has just marked as next
+            context.container().select<HTMLButtonElement>('.intro-nav-wrap button.chapter.next').node()?.click();
+            return;
+        }
+        const step = steps[i];
+        const next = () => show(i + 1);
+        step.before?.();
+        // (let the sidebar and the map draw what the step points at, and bring it into view)
+        timer = window.setTimeout(() => {
+            step.prepare?.();
+            timer = window.setTimeout(() => {
+                const words = text(step.key);
+                if (step.until) {
+                    reveal(step.at(), words);
+                    stopWaiting = step.until(next);
+                    return;
+                }
+                reveal(step.at(), words, { buttonText: ok(), buttonCallback: () => {
+                    step.done?.();
+                    next();
+                } });
+                if (step.skippable) {
+                    context.container().select('.curtain-tooltip .button-section').classed('lanes-intro-skippable', true).append('button')
+                        .attr('class', 'button lanes-intro-skip')
+                        .html(skip())
+                        .on('click', (event: MouseEvent) => {
+                            event.preventDefault();
+                            next();
+                        });
+                }
+            }, step.prepare ? 300 : 0);
+        }, 250);
+    };
     const chapter = {
         title: `_lanes.intro.${id}.title`,
         enter() {
             keepLanesLayer(context);
-            const show = (i: number) => {
-                if (i >= steps.length) {
-                    dispatch.call('done');
-                    return;
-                }
-                const step = steps[i];
-                step.before?.();
-                // (let the sidebar and the map draw what the step points at, and bring it into view)
-                window.clearTimeout(timer);
-                timer = window.setTimeout(() => {
-                    step.prepare?.();
-                    timer = window.setTimeout(() => {
-                        reveal(step.at(), text(step.key, step.vars?.()), { buttonText: ok(), buttonCallback: () => {
-                            step.done?.();
-                            show(i + 1);
-                        } });
-                        if (step.skippable) {
-                            context.container().select('.curtain-tooltip .button-section').classed('lanes-intro-skippable', true).append('button')
-                                .attr('class', 'button lanes-intro-skip')
-                                .html(skip())
-                                .on('click', (event: MouseEvent) => {
-                                    event.preventDefault();
-                                    show(i + 1);
-                                });
-                        }
-                    }, step.prepare ? 300 : 0);
-                }, 250);
-            };
-            if (first) first(() => show(0));
-            else show(0);
+            laneStudio(context).setMode('select');
+            show(0);
         },
-        exit() {
-            window.clearTimeout(timer);
-            context.on('enter.lanes-intro', null);
-        }
+        exit: stop
     };
     return utilRebind(chapter, dispatch, 'on') as unknown as Chapter;
+}
+
+/** Goes on when Main Street is selected */
+function untilSelected(context: iD.Context) {
+    return (next: () => void) => {
+        context.on('enter.lanes-intro', () => {
+            const mode = context.mode() as { id: string; selectedIDs?: () => string[] } | undefined;
+            if (mode?.id === 'select' && mode.selectedIDs?.().includes(mainStreet)) next();
+        });
+        return () => { context.on('enter.lanes-intro', null); };
+    };
+}
+
+/** Goes on when one of Lane Studio's modes is on */
+function untilMode(context: iD.Context, id: StudioModeId) {
+    return (next: () => void) => {
+        const studio = laneStudio(context);
+        studio.on('mode.lanes-intro', () => { if (studio.mode() === id) next(); });
+        return () => { studio.on('mode.lanes-intro', null); };
+    };
 }
 
 /** Select Main Street, zoomed in, so the Lanes section and the roadside + show */
@@ -151,31 +203,45 @@ export function lanesIntroWelcome(context: iD.Context, reveal: Reveal): Chapter 
     return chapterOf(context, reveal, 'welcome', [
         { at: () => '.intro-nav-wrap .chapter-lanes-welcome', key: 'welcome.welcome', before: () => context.map().centerZoom(mainStreetAt, 18.5) },
         { at: () => '.main-map', key: 'welcome.drawn' },
-        { at: () => '.main-map', key: 'welcome.practice' },
-        { at: () => '.intro-nav-wrap .chapter-lanes-lanes', key: 'welcome.chapters', vars: () => ({ next: t('_lanes.intro.lanes.title') }) }
+        { at: () => '.main-map', key: 'welcome.practice' }
     ]);
 }
 
 export function lanesIntroLanes(context: iD.Context, reveal: Reveal): Chapter {
-    // first, click the road: the chapter goes on when Main Street is selected
-    const first = (next: () => void) => {
-        context.map().centerZoom(mainStreetAt, 19.5);
-        window.setTimeout(() => reveal('.main-map', text('lanes.select')), 250);
-        context.on('enter.lanes-intro', () => {
-            const mode = context.mode() as { id: string; selectedIDs?: () => string[] } | undefined;
-            if (mode?.id === 'select' && mode.selectedIDs?.().includes(mainStreet)) {
-                context.on('enter.lanes-intro', null);
-                next();
-            }
-        });
-    };
     return chapterOf(context, reveal, 'lanes', [
+        { at: () => '.main-map', key: 'lanes.select', before: () => context.map().centerZoom(mainStreetAt, 19.5), until: untilSelected(context) },
         { at: () => target('.entity-editor-pane .section-lanes'), key: 'lanes.section' },
         { at: () => target('.lanes-strip', '.entity-editor-pane .section-lanes'), key: 'lanes.strip' },
-        { at: () => target('.lanes-mode-lanes', '.lanes-mode-more'), key: 'lanes.tools' },
         { at: () => target('.form-field-lanes_counts', '.entity-editor-pane .section-preset-fields'), key: 'lanes.fields' },
         { at: () => target('.form-field-lanes_maxspeed', '.entity-editor-pane .section-preset-fields'), key: 'lanes.speed' }
-    ], first);
+    ]);
+}
+
+export function lanesIntroModes(context: iD.Context, reveal: Reveal): Chapter {
+    const speed = () => target('.lanes-mode-speed', '.lanes-mode-more');
+    const chapter = chapterOf(context, reveal, 'modes', [
+        { at: () => target('.lanes-modes'), key: 'modes.bar', before: () => {
+            context.map().centerZoom(mainStreetAt, 18.5);
+            context.enter(modeBrowse(context) as any);
+        } },
+        { at: speed, key: 'modes.speed', until: untilMode(context, 'speed') },
+        { at: () => target('.lanes-tool-row'), key: 'modes.tools' },
+        { at: () => target('.lanes-mode-panel', '.sidebar'), key: 'modes.panel' },
+        { at: () => target('.lanes-mode-route', '.lanes-mode-more'), key: 'modes.route' },
+        { at: () => target('.lanes-mode-connect', '.lanes-mode-more'), key: 'modes.connect' },
+        { at: () => target('.lanes-mode-select'), key: 'modes.back', until: untilMode(context, 'select') }
+    ]);
+    return leavingModes(context, chapter);
+}
+
+/** A chapter that turns modes on goes back to Select when it is left */
+function leavingModes(context: iD.Context, chapter: Chapter): Chapter {
+    const exit = chapter.exit;
+    chapter.exit = () => {
+        exit();
+        laneStudio(context).setMode('select');
+    };
+    return chapter;
 }
 
 export function lanesIntroRoadside(context: iD.Context, reveal: Reveal): Chapter {
@@ -188,13 +254,28 @@ export function lanesIntroRoadside(context: iD.Context, reveal: Reveal): Chapter
 }
 
 export function lanesIntroTools(context: iD.Context, reveal: Reveal): Chapter {
-    return chapterOf(context, reveal, 'tools', [
-        { at: () => target('.lanes-mode-route', '.lanes-mode-more'), key: 'tools.routing', before: () => context.enter(modeBrowse(context) as any) },
-        { at: () => target('.lanes-mode-speed', '.lanes-mode-more'), key: 'tools.speed' },
-        { at: () => target('.lanes-mode-connect', '.lanes-mode-more'), key: 'tools.connectivity' },
-        { at: () => target('.map-pane-control.lanes-key-control'), key: 'tools.key' },
-        { at: () => target('.map-pane-control.lane-studio-control'), key: 'tools.settings' },
-        { at: () => target('.map-control.issues-control'), key: 'tools.checks' }
+    return leavingModes(context, chapterOf(context, reveal, 'tools', [
+        { at: () => target('.lanes-tool-row-own', '.lanes-tool-row'), key: 'tools.draw', before: () => {
+            context.enter(modeBrowse(context) as any);
+            context.map().centerZoom(mainStreetAt, 18.5);
+            laneStudio(context).setMode('draw');
+        } },
+        { at: () => target('.lanes-tool-row-shared', '.lanes-tool-row'), key: 'tools.shared' },
+        { at: () => target('.edit-menu', '.main-map'), key: 'tools.menu', before: () => {
+            laneStudio(context).setMode('select');
+            selectMainStreet(context);
+        }, prepare: () => openMenuByKey(context) },
+        { at: () => target('.lanes-palette-button'), key: 'tools.palette', before: () => context.enter(modeBrowse(context) as any) }
+    ]));
+}
+
+export function lanesIntroPanes(context: iD.Context, reveal: Reveal): Chapter {
+    return chapterOf(context, reveal, 'panes', [
+        { at: () => target('.map-pane-control.lanes-layers-control'), key: 'panes.layers', before: () => context.enter(modeBrowse(context) as any) },
+        { at: () => target('.map-pane-control.lanes-key-control'), key: 'panes.key' },
+        { at: () => target('.map-pane-control.lane-studio-control'), key: 'panes.settings' },
+        { at: () => target('.map-control.issues-control'), key: 'panes.checks' },
+        { at: () => target('.map-footer-bar'), key: 'panes.footer' }
     ]);
 }
 
@@ -264,7 +345,7 @@ export function lanesIntroStartEditing(context: iD.Context, reveal: Reveal): Cha
             keepLanesLayer(context);
             reveal(target('.map-control.help-control'), text('start.help'), {
                 buttonText: ok(),
-                buttonCallback: () => reveal(target('.top-toolbar button.save'), text('start.save'), {
+                buttonCallback: () => reveal(target('.top-toolbar button.save'), text('start.save', { server: currentServer().name }), {
                     buttonText: ok(), tooltipBox: belowTopBar('.top-toolbar button.save'),
                     buttonCallback: () => reveal('.main-map', text('start.rules'), { buttonText: ok(), buttonCallback: start })
                 })
@@ -293,8 +374,10 @@ export function lanesIntroStartEditing(context: iD.Context, reveal: Reveal): Cha
 export const lanesIntroChapters = [
     { id: 'lanes-welcome', create: lanesIntroWelcome },
     { id: 'lanes-lanes', create: lanesIntroLanes },
+    { id: 'lanes-modes', create: lanesIntroModes },
     { id: 'lanes-roadside', create: lanesIntroRoadside },
     { id: 'lanes-tools', create: lanesIntroTools },
+    { id: 'lanes-panes', create: lanesIntroPanes },
     { id: 'lanes-report', create: lanesIntroReport },
     { id: 'lanes-start', create: lanesIntroStartEditing }
 ];

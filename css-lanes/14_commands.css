@@ -365,7 +365,7 @@
 @container lanes-footer (max-width: 820px) {
     .ideditor.lane-studio .lanes-chip-region { display: none; }
 }
-@container lanes-footer (max-width: 640px) {
+@container lanes-footer (max-width: 760px) {
     .ideditor.lane-studio .lanes-chip-guesses,
     .ideditor.lane-studio .feature-warning { display: none; }
 }

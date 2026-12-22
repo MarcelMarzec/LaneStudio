@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r16
+##### 2026-Dec-22
+
+#### Editing
+* New walkthrough for the new interface: chapters on modes and panes, one that opens the right-click menu, and each chapter goes on to the next by itself
+* Walkthrough steps scroll what they point at into view in small windows, and name the practice town's streets as the map does in your language
+* Help has a short page each for the modes, the tools in every mode, finding things and other servers, and every page links to the guide
+* A mode under More can be clicked when a tooltip is in the way, and the footer no longer cuts off its first word in narrow windows
+
 # 26.12.22r15
 ##### 2026-Dec-22
 

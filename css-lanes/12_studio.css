@@ -138,7 +138,8 @@
 /* ---- the drop-downs ---- */
 .ideditor.lane-studio .lanes-tool-menu {
     position: absolute;
-    z-index: 1100;
+    /* (above tooltips and the walkthrough's texts, which hang from the same buttons) */
+    z-index: 5100;
     min-width: 200px;
     max-width: 420px;
     padding: 6px;

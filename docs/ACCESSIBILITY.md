@@ -52,7 +52,7 @@ support is in [iD accessibility](develop/iD-Accessibility.md).
 | 🟩 | What's new menu | A dialog listing the changes since the version you last used; closed with Esc or its button, and turned off under About in the Preferences pane |
 | 🟠 | Water | Water is blue by colour alone; water there part of the year and culverts are also told apart by dashed banks, not only a paler colour; weirs, dams and gates are shapes across the water. The feature's tags are in the sidebar |
 | 🟠 | Building work | Sites, scaffolding and works areas are told apart by pattern (churned ground, a grid, yellow and black stripes) as well as colour; roadworks cones are shapes along the kerb. The Issues pane's construction fixes work from the keyboard |
-| 🟩 | Walkthrough and help | iD's walkthrough and Help pane, with Lane Studio's chapters and pages: keyboard and screen readers as in iD; the first Lanes step asks for a click on the map |
+| 🟩 | Walkthrough and help | iD's walkthrough and Help pane, with Lane Studio's chapters and pages: keyboard and screen readers as in iD; one step asks for a click on the map (select Main Street), two for a mode's button or key; the rest go on with OK |
 | 🟠 | Website statistics | The figures, latest changesets, lists and leaderboard are text, and the chart has a table view; the map pans and zooms from the keyboard, but its dots are opened with a pointer (the latest five are also buttons in the list beside it) |
 | ❌ | Route mode | Routes are shown for the lane under the pointer; there is no keyboard way to pick a lane in it yet |
 | 🤷 | Touch | Not yet tested on touch screens; the Route mode relies on hovering |

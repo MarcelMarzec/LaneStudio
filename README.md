@@ -110,7 +110,8 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   about, outlined in red on the map; it becomes an issue on GitHub anyone can follow, assigned to you when you add your
   GitHub username (no token needed). The reports already made are listed and pinned on the map with a tools icon.
 * **Links to lanes**: the address names the lanes selected (`#id=w108897351&lane=1,2`), so a link opens with them picked.
-* **Walkthrough and help**: Lane Studio's own walkthrough chapters and Help pages, showing what it adds to iD.
+* **Walkthrough and help**: a walkthrough of what Lane Studio adds to iD (lanes, modes, roadside, tools, panes, reporting) and
+  a short Help page for each.
 * **Checks**: a lane tags rule in iD's Issues pane (lane counts, widths, unmarked bus lanes, old values, turn
   arrows at dead ends, merges that never end, two common construction tagging mistakes), with fixes where the
   answer is certain.

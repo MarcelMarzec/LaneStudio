@@ -119,6 +119,8 @@ describe('Lane Studio server switch', () => {
     const settle = () => new Promise(resolve => { setTimeout(resolve, 5); });
 
     beforeEach(() => {
+        // (what another spec hid is kept, and would be in the address)
+        prefs('disabled-features', null);
         window.history.replaceState(null, '', '#map=17/51.5/-0.1&locale=en');
         context = (iD as any).coreContext().assetPath('../dist/').init();
         const listeners: Record<string, () => void> = {};

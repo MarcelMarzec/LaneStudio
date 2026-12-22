@@ -1,6 +1,7 @@
 # Getting started
 
-New to Lane Studio? Open **Help** (`H`) → **Start the walkthrough**: it shows the lanes, the sidebar and the tools.
+New to Lane Studio? Open **Help** (`H`) → **Start the walkthrough**: it shows the lanes, the modes, the roadside, the
+tools and the panes in a few minutes; click a chapter at the bottom to go straight to it.
 
 ## Zoom levels
 

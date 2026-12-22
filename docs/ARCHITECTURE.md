@@ -128,7 +128,9 @@ its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accen
 ## Walkthrough and help
 
 `uiIntroSetChapters` gives iD's walkthrough Lane Studio's chapters (`ui/intro.ts`), and `uiPaneHelpAddDocs` puts
-Lane Studio's pages first in the Help pane (`ui/help.ts`); their text is `_lanes.intro` and `_lanes.help`. `uiIntro`'s
+Lane Studio's pages first in the Help pane (`ui/help.ts`); their text is `_lanes.intro` and `_lanes.help`. A chapter is a
+list of steps (`Step`): what to point at, its text, and either an OK button or `until`, which waits for something to be done
+(a road selected, a mode turned on); the last step goes on to the next chapter. `uiIntro`'s
 `chapter` option starts the walkthrough at one chapter: the one-time offer of the Reporting chapter (`ui/report_intro.ts`).
 
 ## Lanes in the address and reports

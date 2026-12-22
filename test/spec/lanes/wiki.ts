@@ -53,6 +53,22 @@ describe('walkthrough and help', () => {
         }
     });
 
+    it('links help pages to wiki pages that exist', () => {
+        const pages = (listDocs() as { page: string }[]).map(d => d.page);
+        for (const page of laneStudioHelpPages) {
+            for (const [, wiki] of strings.help[page].text.matchAll(/LaneStudio\/wiki\/([\w-]+)/g)) expect(pages, page).toContain(wiki);
+        }
+    });
+
+    it('has a text for every walkthrough step, and no text left over', () => {
+        const code = fs.readFileSync('modules/lanes/ui/intro.ts', 'utf8');
+        const steps = [...code.matchAll(/(?:key: |text\()'([a-z]+\.[a-z]+)'/g)].map(m => m[1]);
+        const chapters = lanesIntroChapters.map(chapter => chapter.id.replace('lanes-', ''));
+        const texts = chapters.flatMap(id => Object.keys(strings.intro[id]).filter(key => key !== 'title').map(key => `${id}.${key}`));
+        // (the last button isn't a step)
+        expect(new Set(steps)).toEqual(new Set(texts.filter(key => key !== 'start.start')));
+    });
+
     it('has a title for every walkthrough chapter', () => {
         for (const chapter of lanesIntroChapters) {
             const id = chapter.id.replace('lanes-', '');
