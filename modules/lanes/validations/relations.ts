@@ -33,7 +33,7 @@ export const validationRelations: CreateValidator = () => {
         loc: problem.at,
         hash: `${problem.code}:${problem.key ?? ''}:${(problem.members ?? []).join(',')}`,
         dynamicFixes: () => [
-            ...(problem.fixes ?? []).map(fix => new validationIssueFix({
+            ...(problem.fixes ?? []).filter(fix => fix.when?.() ?? true).map(fix => new validationIssueFix({
                 icon: 'iD-icon-apply',
                 title: t.append(`_lanes.relations.fixes.${fix.id}`, fix.values ?? {}),
                 onClick: context => {

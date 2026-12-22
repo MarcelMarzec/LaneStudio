@@ -12,19 +12,17 @@ import { modeSelect } from '../../modes/select';
 import type { EntityId, NodeId, OsmEntity } from '../../osm';
 import type { osmNode } from '../../osm/node';
 import type { osmRelation, RelationMember } from '../../osm/relation';
-import type { osmWay } from '../../osm/way';
 import { presetManager } from '../../presets';
 import { services } from '../../services';
 import { svgIcon } from '../../svg/icon';
 import { uiCombobox } from '../../ui/combobox';
 import { uiSection } from '../../ui/section';
 import { utilDisplayName, utilDisplayType, utilHighlightEntities, utilNoAuto } from '../../util';
-import { actionSortMembers } from '../actions/relation_members';
-import { laneDriveSide } from '../core/drive_side';
+import { actionSortMembers, sortOptions } from '../actions/relation_members';
 import { relationType, rolesFor } from '../model/relation_types';
 import { memberKind } from '../osm/member_role';
 import { routePieces } from '../osm/route_gaps';
-import { movedMembers, routeSteps, sortKind, sortMembers, type RouteStep, type SortOptions, type Sorted } from '../osm/route_order';
+import { movedMembers, routeSteps, sortKind, sortMembers, type RouteStep, type Sorted } from '../osm/route_order';
 import { addingTo, addMembersOnMap } from '../studio/members_mode';
 
 type Selection = d3.Selection<any>;
@@ -47,13 +45,6 @@ interface Row {
     gap: RouteStep | null;
     /** it changes place when the order shown is applied */
     moved: boolean;
-}
-
-/** Which side platforms are on: the side traffic keeps to where the relation is */
-export function sortOptions(context: iD.Context, relation: osmRelation): SortOptions {
-    const graph = context.graph();
-    const way = relation.members.map(m => graph.hasEntity(m.id)).find(e => e?.type === 'way' && (e as osmWay).tags.highway) as osmWay | undefined;
-    return { leftHand: !!way && laneDriveSide(way, graph) === 'left' };
 }
 
 /** The gap before a way of a route: how far it is from the way before, and where it starts */
@@ -180,7 +171,7 @@ export function uiSectionMembers(context: iD.Context) {
             const { sorted } = preview;
             items.push({ id: 'apply', run: () => {
                 preview = null;
-                context.perform(actionSortMembers(relation.id, sortOptions(context, relation)), t('_lanes.annotation.sort_members'));
+                context.perform(actionSortMembers(relation.id, sortOptions(context.graph(), relation)), t('_lanes.annotation.sort_members'));
                 validate();
             }, disabled: sorted.moved ? null : t('_lanes.members.in_order') }, { id: 'cancel', run: () => {
                 preview = null;
@@ -191,7 +182,7 @@ export function uiSectionMembers(context: iD.Context) {
             items.push({ id: adding ? 'done' : 'add', active: adding, run: () => addMembersOnMap(context, adding ? null : relation.id) });
             if (sortKind(relation.tags)) {
                 items.push({ id: 'sort', disabled: missing ? t('_lanes.members.sort_needs_all') : relation.members.length < 2 ? t('_lanes.members.in_order') : null, run: () => {
-                    preview = { relation, sorted: sortMembers(context.graph(), relation, sortOptions(context, relation)) };
+                    preview = { relation, sorted: sortMembers(context.graph(), relation, sortOptions(context.graph(), relation)) };
                     if (!preview.sorted.moved) {
                         preview = null;
                         (context.ui() as any).flash.iconName('#iD-icon-apply').label(() => t('_lanes.members.in_order'))();

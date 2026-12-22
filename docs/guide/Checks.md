@@ -86,6 +86,12 @@ loaded isn't checked.
 | Multipolygon: its tags on its edge, or on both; no tags at all | Move them to the relation, or take them off the edge; — |
 | Boundary: an `admin_level` that isn't 2 to 12 | — |
 | Route master, superroute or network: a member that isn't a route, is another kind of route or has another number | Take it out, where it isn't a route |
+| Route: ways that don't meet (all its ways loaded) | Sort, where that joins them |
+| Route: `forward` or `backward` ways in one with `alternative`, `excursion`, `approach` or `connection` ways | — |
+| Route: `duration`, `interval`, `distance`, `ascent`, `descent` or `colour` written wrong; `interval` where it isn't public transport | The wiki's form, where that is sure; — |
+| Route: a `network` for another kind of route (`rcn` on a walking route); access tags, which belong on its ways | `rwn`; — |
+| Route: an [`osmc:symbol`](https://wiki.openstreetmap.org/wiki/Key:osmc:symbol) that can't be read, with an unknown colour, background or figure, a white line, a text of more than three letters or without a colour | — |
+| `osmc:symbol` with its text where the figure goes (`black:black:X29:white`) | `black:black::X29:white` |
 | Stop area group: a member that isn't a stop area; a stop in two stop areas | — |
 | Waterway, building, bridge, street, multilinestring, mirror: members not tagged as such | The tag, where that is sure |
 

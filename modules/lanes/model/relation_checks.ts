@@ -9,8 +9,11 @@ import type { osmNode } from '../../osm/node';
 import type { osmRelation, RelationMember } from '../../osm/relation';
 import { osmTagSuggestingArea } from '../../osm/tags';
 import type { osmWay } from '../../osm/way';
+import { actionSortMembers, sortOptions } from '../actions/relation_members';
 import { memberKind, roleFor } from '../osm/member_role';
+import { routeSteps, sortMembers, type Sorted } from '../osm/route_order';
 import { isKnownRole, relationType, type MemberKind, type RelationType } from './relation_types';
+import { routeTagProblems } from './route_tags';
 
 /*
  * What is wrong with a relation, by the wiki's page on its type (rework step 9b): its tags, its members' roles, kinds
@@ -26,6 +29,8 @@ export interface RelationFix {
     id: string;
     values?: Record<string, string | number>;
     action: Action;
+    /** whether it would help, where that takes working out: asked only once the issue is opened */
+    when?: () => boolean;
 }
 
 export interface RelationProblem {
@@ -237,6 +242,41 @@ function boundaryProblems(c: CheckContext): RelationProblem[] {
 
 /* ---------- groups of routes ---------- */
 
+/** A route's own tags, against the wiki's table of them (`model/route_tags.ts`) */
+function ownTagProblems({ relation }: CheckContext): RelationProblem[] {
+    return routeTagProblems(relation.tags).map(({ code, key, values, fixed }) => ({
+        code, key, values,
+        fixes: fixed === undefined ? [] : [{ id: 'set_tag', values: { tag: `${key}=${fixed}` }, action: withTags(relation, { [key]: fixed }) }]
+    }));
+}
+
+/** Roles that say what part of the route a way is, and those that say which way along it is followed */
+const partRoles = ['alternative', 'excursion', 'approach', 'connection'];
+const directionRoles = ['forward', 'backward'];
+
+/** Ways that don't meet or are out of order (wiki: Relation:route#Order matters), and roles that don't go together */
+function routeProblems(c: CheckContext): RelationProblem[] {
+    const { graph, relation, members } = c;
+    const out = ownTagProblems(c);
+    const parts = members.filter(m => m.type === 'way' && partRoles.includes(m.role));
+    if (parts.length && members.some(m => m.type === 'way' && directionRoles.includes(m.role))) {
+        out.push({ code: 'route_roles_mixed', members: parts.map(m => m.index), values: { role: parts[0].role } });
+    }
+    // (every way has to be here to tell a gap from a way not loaded)
+    if (members.some(m => m.type === 'way' && !m.entity)) return out;
+    const gaps = routeSteps(graph, relation).filter(step => step.gap);
+    if (gaps.length) {
+        let sorted: Sorted | undefined;
+        const sort = () => (sorted ??= sortMembers(graph, relation, sortOptions(graph, relation)));
+        const at = graph.hasEntity(gaps[0].from[0]) as osmNode | undefined;
+        out.push({
+            code: 'route_gap', members: gaps.map(step => step.index), at: at?.loc as Vec2 | undefined, values: { n: gaps.length },
+            fixes: [{ id: 'sort_members', when: () => sort().after < sort().before, action: actionSortMembers(relation.id) }]
+        });
+    }
+    return out;
+}
+
 const tagsOf = (member: CheckMember) => (member.entity as osmRelation).tags;
 
 /** Whether a route's number is its line's, however it is spaced; a line can have several (`EC 98;EC 99`) */
@@ -362,10 +402,11 @@ function stopAreaProblems({ graph, relation, members }: CheckContext): RelationP
 
 /** What each type is checked for besides its tags and roles */
 const checksByType: Record<string, (c: CheckContext) => RelationProblem[]> = {
+    route: routeProblems,
     multipolygon: c => [...ringProblems(c), ...outerTagProblems(c)],
     boundary: boundaryProblems,
-    route_master: routeGroupProblems,
-    superroute: routeGroupProblems,
+    route_master: c => [...ownTagProblems(c), ...routeGroupProblems(c)],
+    superroute: c => [...ownTagProblems(c), ...routeGroupProblems(c)],
     network: networkProblems,
     public_transport: stopAreaProblems,
     waterway: waterwayProblems,

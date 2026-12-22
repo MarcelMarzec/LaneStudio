@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r22
+##### 2026-Dec-22
+
+#### Relations
+* A route's waymark (osmc:symbol) is built from pictures: background, figures, text and the colour of its line
+* Routes have a field for every tag the wiki lists for them, and a road route's Network lists the country's own networks first
+* The Relations check covers routes: ways that don't meet (with Sort where that joins them), waymarks apps can't read, and times, lengths, climbs and colours written wrong
+* An alternative, excursion, approach or link leaving a route part way is no longer shown as a gap
+
 # 26.12.22r21
 ##### 2026-Dec-22
 

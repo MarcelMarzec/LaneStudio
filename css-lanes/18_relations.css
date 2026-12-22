@@ -173,3 +173,82 @@
 .ideditor.lane-studio.lanes-adding-members .surface {
     cursor: copy;
 }
+
+/* a route's waymark (osmc:symbol), built from its parts */
+.ideditor.lane-studio .lanes-waymark-field {
+    padding: 8px;
+}
+.ideditor.lane-studio .lanes-waymark { display: block; }
+.ideditor.lane-studio .lanes-waymark-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.ideditor.lane-studio .lanes-waymark-picture {
+    flex: none;
+    width: 60px;
+    height: 60px;
+    padding: 4px;
+    border-radius: 6px;
+    /* a waymark is painted on trees and posts: grey shows white ones and black ones alike */
+    background: #b9b4aa;
+}
+.ideditor.lane-studio .lanes-waymark-value {
+    flex: 1;
+    min-width: 0;
+}
+.ideditor.lane-studio .lanes-waymark-line {
+    display: block;
+    height: 6px;
+    margin-bottom: 6px;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px var(--border-color);
+}
+.ideditor.lane-studio .lanes-waymark-value input,
+.ideditor.lane-studio .lanes-waymark-text {
+    width: 100%;
+    height: 30px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+.ideditor.lane-studio .lanes-waymark-part {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+.ideditor.lane-studio .lanes-waymark-label {
+    flex: 0 0 74px;
+    color: var(--passive-text-color);
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-waymark-choices {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+    min-width: 0;
+}
+.ideditor.lane-studio .lanes-waymark-choices > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.ideditor.lane-studio .lanes-waymark-choices .combobox-input,
+.ideditor.lane-studio .lanes-waymark-choices .lane-compact-input {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    padding-right: 16px;
+}
+.ideditor.lane-studio .lanes-waymark text {
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: bold;
+}
+.ideditor.lane-studio .lanes-waymark-swatch {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--border-color);
+}
+.ideditor.lane-studio .combobox[class*="combobox-lane-compact-osmc"] { width: 190px !important; }

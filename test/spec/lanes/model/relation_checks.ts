@@ -40,7 +40,7 @@ const map = new iD.coreGraph([
 const kinds = { n: 'node', w: 'way', r: 'relation' } as const;
 /** `wab/outer wbc/outer`, with the tags as `type=route route=bus` */
 const relation = (tags: string, members: string) => new iD.osmRelation({
-    id: 'rtest' as any, tags: Object.fromEntries(tags.split(' ').map(tag => tag.replace(/_/g, m => m).split('='))) as any,
+    id: 'rtest' as any, tags: Object.fromEntries(tags.split(' ').map(tag => tag.split('='))) as any,
     members: members.split(' ').filter(Boolean).map(m => {
         const [id, role = ''] = m.split('/');
         return { id: id as any, type: kinds[id[0] as 'n'], role };
@@ -50,39 +50,56 @@ const problems = (r: iD.OsmRelation, graph = map) => relationProblems(graph.repl
 
 /** each check: what is right, and the same thing gone wrong; and what is left of it once its first fix is used */
 const examples: Record<string, { good: [string, string]; bad: [string, string]; fixed?: true }> = {
-    empty: { good: ['type=site amenity=university', 'nwait'], bad: ['type=site amenity=university', ''] },
-    tag_missing: { good: ['type=route route=road', 'win won'], bad: ['type=route', 'win won'] },
-    site_tag: { good: ['type=site power=plant', 'nwait'], bad: ['type=site name=Fen', 'nwait'] },
-    role_unknown: { good: ['type=route route=bus', 'nwait/platform win'], bad: ['type=route route=bus', 'nwait/bus_stop win'], fixed: true },
-    role_none: { good: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible'], bad: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible win'] },
-    role_kind: { good: ['type=route route=hiking', 'win won/forward'], bad: ['type=route route=hiking', 'win nx2/forward'] },
-    member_kind: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'rbus1 win'] },
-    role_missing: { good: ['type=associatedStreet', 'win/street nwait/house'], bad: ['type=associatedStreet', 'nwait/house'] },
-    member_missing: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'win'] },
-    role_many: { good: ['type=boundary boundary=place', 'wbig/outer ntown/admin_centre'], bad: ['type=boundary boundary=place', 'wbig/outer ntown/admin_centre nwait/admin_centre'] },
-    member_twice: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'rbus1 rbus1'], fixed: true },
-    ring_open: { good: ['type=multipolygon landuse=grass', 'wab/outer wbcd/outer wda/outer'], bad: ['type=multipolygon landuse=grass', 'wab/outer wbcd/outer'] },
-    inner_outside: { good: ['type=multipolygon landuse=grass', 'wbig/outer whole/inner'], bad: ['type=multipolygon landuse=grass', 'wisland/outer whole/inner'], fixed: true },
-    outer_inside: { good: ['type=multipolygon landuse=grass', 'wbig/outer whole/inner wisland/outer'], bad: ['type=multipolygon landuse=grass', 'wbig/outer whole/outer'], fixed: true },
-    tags_twice: { good: ['type=multipolygon landuse=forest', 'wbig/outer whole/inner'], bad: ['type=multipolygon landuse=forest', 'wwood/outer whole/inner'], fixed: true },
-    area_untagged: { good: ['type=multipolygon natural=wood', 'wbig/outer whole/inner'], bad: ['type=multipolygon', 'wbig/outer whole/inner'] },
-    tags_on_outer: { good: ['type=multipolygon landuse=forest', 'wbig/outer whole/inner'], bad: ['type=multipolygon', 'wwood/outer whole/inner'], fixed: true },
     admin_level_missing: { good: ['type=boundary boundary=administrative admin_level=8', 'wbig/outer'], bad: ['type=boundary boundary=administrative', 'wbig/outer'] },
     admin_level_value: { good: ['type=boundary boundary=administrative admin_level=10', 'wbig/outer'], bad: ['type=boundary boundary=administrative admin_level=district', 'wbig/outer'] },
-    master_not_route: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'rbus1 rarea'], fixed: true },
-    group_not_route: { good: ['type=superroute route=bus', 'rbus1 rbus2'], bad: ['type=superroute route=bus', 'rbus1 rwood'], fixed: true },
-    group_other_kind: { good: ['type=route_master route_master=tram', 'rtram1'], bad: ['type=route_master route_master=tram', 'rtram1 rbus1'] },
-    master_other_ref: { good: ['type=route_master route_master=bus ref=1', 'rbus1'], bad: ['type=route_master route_master=bus ref=1', 'rbus1 rbus2'] },
-    network_not_route: { good: ['type=network network=rcn', 'rbus1 nx1'], bad: ['type=network network=rcn', 'rbus1 rwood'] },
-    group_not_area: { good: ['type=public_transport public_transport=stop_area_group', 'rarea'], bad: ['type=public_transport public_transport=stop_area_group', 'rarea rbus1'] },
-    waterway_way: { good: ['type=waterway waterway=stream', 'wstream nspring/spring'], bad: ['type=waterway waterway=stream', 'wstream won'] },
+    area_untagged: { good: ['type=multipolygon natural=wood', 'wbig/outer whole/inner'], bad: ['type=multipolygon', 'wbig/outer whole/inner'] },
+    bridge_tag: { good: ['type=bridge', 'win/across wspan/outline'], bad: ['type=bridge man_made=bridge', 'win/across wspan/outline'], fixed: true },
     building_outline: { good: ['type=building', 'whouse/outline wtower/part'], bad: ['type=building', 'wspan/outline wtower/part'] },
     building_part: { good: ['type=building', 'whouse/outline wtower/part'], bad: ['type=building', 'whouse/outline wspan/part'] },
-    bridge_tag: { good: ['type=bridge', 'win/across wspan/outline'], bad: ['type=bridge man_made=bridge', 'win/across wspan/outline'], fixed: true },
+    empty: { good: ['type=site amenity=university', 'nwait'], bad: ['type=site amenity=university', ''] },
+    group_not_area: { good: ['type=public_transport public_transport=stop_area_group', 'rarea'], bad: ['type=public_transport public_transport=stop_area_group', 'rarea rbus1'] },
+    group_not_route: { good: ['type=superroute route=bus', 'rbus1 rbus2'], bad: ['type=superroute route=bus', 'rbus1 rwood'], fixed: true },
+    group_other_kind: { good: ['type=route_master route_master=tram', 'rtram1'], bad: ['type=route_master route_master=tram', 'rtram1 rbus1'] },
+    inner_outside: { good: ['type=multipolygon landuse=grass', 'wbig/outer whole/inner'], bad: ['type=multipolygon landuse=grass', 'wisland/outer whole/inner'], fixed: true },
     line_closed: { good: ['type=multilinestring name=Rows', 'wab wbcd'], bad: ['type=multilinestring name=Rows', 'wab whole'] },
-    street_name: { good: ['type=street name=Mill_Lane', 'win/street'], bad: ['type=street name=Mill_Road', 'wmill/street'] },
+    master_not_route: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'rbus1 rarea'], fixed: true },
+    master_other_ref: { good: ['type=route_master route_master=bus ref=1', 'rbus1'], bad: ['type=route_master route_master=bus ref=1', 'rbus1 rbus2'] },
+    member_kind: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'rbus1 win'] },
+    member_missing: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'win'] },
+    member_twice: { good: ['type=route_master route_master=bus', 'rbus1'], bad: ['type=route_master route_master=bus', 'rbus1 rbus1'], fixed: true },
+    mirror_tag: { good: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible'], bad: ['type=traffic_mirror', 'npole/mirror nx1/from nx2/to won/visible'], fixed: true },
     mirror_visible: { good: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible'], bad: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to'] },
-    mirror_tag: { good: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible'], bad: ['type=traffic_mirror', 'npole/mirror nx1/from nx2/to won/visible'], fixed: true }
+    network_not_route: { good: ['type=network network=rcn', 'rbus1 nx1'], bad: ['type=network network=rcn', 'rbus1 rwood'] },
+    osmc_background: { good: ['type=route route=hiking osmc:symbol=red:red_round:white_dot', 'win won'], bad: ['type=route route=hiking osmc:symbol=red:red_oval:white_dot', 'win won'] },
+    osmc_figure: { good: ['type=route route=hiking osmc:symbol=blue:white:hiker', 'win won'], bad: ['type=route route=hiking osmc:symbol=blue:white:blue_wheelchair', 'win won'] },
+    osmc_form: { good: ['type=route route=hiking osmc:symbol=red:white:red_bar', 'win won'], bad: ['type=route route=hiking osmc:symbol=red', 'win won'] },
+    osmc_text_alone: { good: ['type=route route=hiking osmc:symbol=blue:blue::ICT:white', 'win won'], bad: ['type=route route=hiking osmc:symbol=blue:blue:ICT:white', 'win won'], fixed: true },
+    osmc_text_colour: { good: ['type=route route=hiking osmc:symbol=red:white::7:black', 'win won'], bad: ['type=route route=hiking osmc:symbol=red:white::7', 'win won'] },
+    osmc_text_long: { good: ['type=route route=hiking osmc:symbol=red:white:red_bar:PRA:red', 'win won'], bad: ['type=route route=hiking osmc:symbol=red:white:red_bar:Praag:red', 'win won'] },
+    osmc_way_colour: { good: ['type=route route=hiking osmc:symbol=red:white', 'win won'], bad: ['type=route route=hiking osmc:symbol=pink:white', 'win won'] },
+    osmc_way_white: { good: ['type=route route=hiking osmc:symbol=brown:brown:white_triangle', 'win won'], bad: ['type=route route=hiking osmc:symbol=white:brown:white_triangle', 'win won'] },
+    outer_inside: { good: ['type=multipolygon landuse=grass', 'wbig/outer whole/inner wisland/outer'], bad: ['type=multipolygon landuse=grass', 'wbig/outer whole/outer'], fixed: true },
+    ring_open: { good: ['type=multipolygon landuse=grass', 'wab/outer wbcd/outer wda/outer'], bad: ['type=multipolygon landuse=grass', 'wab/outer wbcd/outer'] },
+    role_kind: { good: ['type=route route=hiking', 'win won/forward'], bad: ['type=route route=hiking', 'win nx2/forward'] },
+    role_many: { good: ['type=boundary boundary=place', 'wbig/outer ntown/admin_centre'], bad: ['type=boundary boundary=place', 'wbig/outer ntown/admin_centre nwait/admin_centre'] },
+    role_missing: { good: ['type=associatedStreet', 'win/street nwait/house'], bad: ['type=associatedStreet', 'nwait/house'] },
+    role_none: { good: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible'], bad: ['type=traffic_mirror', 'nmirror/mirror nx1/from nx2/to won/visible win'] },
+    role_unknown: { good: ['type=route route=bus', 'nwait/platform win'], bad: ['type=route route=bus', 'nwait/bus_stop win'], fixed: true },
+    route_access: { good: ['type=route route=road', 'win won'], bad: ['type=route route=road access=private', 'win won'] },
+    route_climb: { good: ['type=route route=hiking ascent=850', 'win won'], bad: ['type=route route=hiking ascent=850m', 'win won'], fixed: true },
+    route_colour: { good: ['type=route route=bus colour=#008080', 'win won'], bad: ['type=route route=bus colour=008080', 'win won'], fixed: true },
+    route_gap: { good: ['type=route route=road', 'win won'], bad: ['type=route route=road', 'win wab'] },
+    route_interval: { good: ['type=route route=bus interval=10', 'win won'], bad: ['type=route route=hiking interval=10', 'win won'] },
+    route_length: { good: ['type=route route=hiking distance=12.5', 'win won'], bad: ['type=route route=hiking distance=12,5km', 'win won'], fixed: true },
+    route_roles_mixed: { good: ['type=route route=hiking', 'win won woff/alternative'], bad: ['type=route route=hiking', 'win/forward won woff/alternative'] },
+    route_scope: { good: ['type=route route=hiking network=rwn', 'win won'], bad: ['type=route route=hiking network=rcn', 'win won'], fixed: true },
+    route_time: { good: ['type=route route=bus duration=00:42', 'win won'], bad: ['type=route route=bus duration=42min', 'win won'], fixed: true },
+    site_tag: { good: ['type=site power=plant', 'nwait'], bad: ['type=site name=Fen', 'nwait'] },
+    street_name: { good: ['type=street name=Mill_Lane', 'win/street'], bad: ['type=street name=Mill_Road', 'wmill/street'] },
+    tag_missing: { good: ['type=route route=road', 'win won'], bad: ['type=route', 'win won'] },
+    tags_on_outer: { good: ['type=multipolygon landuse=forest', 'wbig/outer whole/inner'], bad: ['type=multipolygon', 'wwood/outer whole/inner'], fixed: true },
+    tags_twice: { good: ['type=multipolygon landuse=forest', 'wbig/outer whole/inner'], bad: ['type=multipolygon landuse=forest', 'wwood/outer whole/inner'], fixed: true },
+    waterway_way: { good: ['type=waterway waterway=stream', 'wstream nspring/spring'], bad: ['type=waterway waterway=stream', 'wstream won'] }
 };
 
 /** which tags make an area, as iD's presets say once loaded */
@@ -100,7 +117,7 @@ describe('the relation checks', () => {
         const wrong = relation(...bad);
         const found = problems(wrong);
         expect(found.map(p => p.code)).toContain(code);
-        const fix = found.find(p => p.code === code)!.fixes?.[0];
+        const fix = found.find(p => p.code === code)!.fixes?.find(f => f.when?.() ?? true);
         expect(!!fix).toBe(!!fixed);
         if (!fix) return;
         const after = fix.action(map.replace(wrong));
@@ -116,6 +133,19 @@ describe('the relation checks', () => {
         expect(found.map(p => [p.code, p.members, p.values!.area])).toEqual([['two_areas', [0], 'Quay']]);
     });
 
+    it('offers to sort a route only when that joins its ways', () => {
+        const fix = (members: string) => {
+            const [gap] = problems(relation('type=route route=road', members));
+            expect([gap.code, gap.members]).toEqual(['route_gap', expect.any(Array)]);
+            return gap.fixes!.filter(f => f.when!());
+        };
+        expect(fix('win wab')).toEqual([]);
+        const [sort] = fix('win wab won wbcd');
+        const wrong = relation('type=route route=road', 'win wab won wbcd');
+        const after = sort.action(map.replace(wrong)).entity('rtest' as any) as any;
+        expect(after.members.map((m: any) => m.id)).toEqual(['win', 'won', 'wab', 'wbcd']);
+    });
+
     it('says nothing of members that aren\'t loaded, or of types the wiki has no page for', () => {
         expect(problems(relation('type=multipolygon landuse=grass', 'wab/outer wmissing/outer'))).toEqual([]);
         expect(problems(relation('type=route_master route_master=bus', 'rmissing'))).toEqual([]);
@@ -123,7 +153,8 @@ describe('the relation checks', () => {
     });
 
     it('has words for every problem, its reason and its fixes', () => {
-        const source = fs.readFileSync('modules/lanes/model/relation_checks.ts', 'utf8');
+        const read = (file: string) => fs.readFileSync(`modules/lanes/model/${file}.ts`, 'utf8');
+        const source = read('relation_checks') + read('route_tags') + read('osmc_symbol');
         const codes = new Set([...source.matchAll(/code: (?:[^,}]*\? )?'([a-z_]+)'(?: : '([a-z_]+)')?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean));
         expect(codes.size).toBeGreaterThan(25);
         for (const code of codes) {

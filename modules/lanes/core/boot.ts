@@ -46,6 +46,7 @@ import { checkCarParksWithSpaces, validationCarPark } from '../validations/car_p
 import { checkRelationsWithMembers, validationRelations } from '../validations/relations';
 import { uiSectionLanes } from '../ui/section_lanes';
 import { laneStudioCrossingSignals, laneStudioPresetFields } from './preset_fields';
+import { laneStudioRouteFields } from './route_fields';
 import { laneStudioFieldFilter } from '../ui/field_filter';
 import { uiSectionCorridor } from '../ui/section_corridor';
 import { uiSectionJunction } from '../ui/section_junction';
@@ -157,6 +158,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     laneStudioRoadFields();
     laneStudioTimeFields();
     laneStudioSignFields();
+    laneStudioRouteFields();
 
     // the walkthrough shows Lane Studio (in place of iD's chapters), and the Help pane starts with Lane Studio's pages
     uiIntroSetChapters(lanesIntroChapters);

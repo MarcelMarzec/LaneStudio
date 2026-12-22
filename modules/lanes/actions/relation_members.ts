@@ -1,6 +1,8 @@
 import type { coreGraph } from '../../core/graph';
 import type { EntityId, RelationId } from '../../osm';
 import type { osmRelation, RelationMember } from '../../osm/relation';
+import type { osmWay } from '../../osm/way';
+import { laneDriveSide } from '../core/drive_side';
 import { roleFor } from '../osm/member_role';
 import { placeFor, sortMembers, type SortOptions } from '../osm/route_order';
 
@@ -27,11 +29,17 @@ export function actionRemoveMembers(relationID: RelationId, ids: string[]) {
     };
 }
 
+/** Which side platforms are on: the side traffic keeps to where the relation is */
+export function sortOptions(graph: coreGraph, relation: osmRelation): SortOptions {
+    const way = relation.members.map(m => graph.hasEntity(m.id)).find(e => e?.type === 'way' && (e as osmWay).tags.highway) as osmWay | undefined;
+    return { leftHand: !!way && laneDriveSide(way, graph) === 'left' };
+}
+
 /** Puts a relation's members in order; one already in order is left as it is, not even marked as changed */
 export function actionSortMembers(relationID: RelationId, options?: SortOptions) {
     return (graph: coreGraph) => {
         const relation = graph.entity(relationID) as osmRelation;
-        const { members } = sortMembers(graph, relation, options);
+        const { members } = sortMembers(graph, relation, options ?? sortOptions(graph, relation));
         return members === relation.members ? graph : graph.replace(relation.update({ members }));
     };
 }

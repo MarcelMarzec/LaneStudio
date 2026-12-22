@@ -3134,6 +3134,12 @@ en:
       single_red: "Single red: no stopping at the times signed"
   info_link: "{page} on the OpenStreetMap wiki"
   info:
+    osmc_symbol: "The route's waymark, written so maps can draw it (osmc:symbol): the colour of its line, the background, one or two figures and a short text. It is what is painted or signed along the route, never a design of your own."
+    route_network: "Which road network the route belongs to (network=*), such as FR:A-road or US:I. The country's own networks are listed first."
+    route_state: "For a route that isn't the usual one (state=*): proposed, an alternative, temporary such as a diversion, or a connection between two routes."
+    route_symbol: "The route's waymark in words (symbol=*), such as red cross on white ground."
+    route_tourism: "Whether the route is run for tourists (tourism=yes), or for them only (tourism=only)."
+    route_version: "The scheme the route is mapped by (public_transport:version). Version 2 has one relation per direction, stops listed before the ways."
     advisory: "The speed advised on a plate below a warning sign (maxspeed:advisory), such as on a bend: not a limit. In mph where signs are in mph, else km/h (a bare number). Type a number for any other speed."
     practical: "The speed the road can really be driven at (maxspeed:practical), where it is far below the limit, as on a narrow mountain road or a desert track: not a limit, and no higher than it. The wiki says its verifiability is disputed: map it only where it is clear."
     structure: "What the road is on or in: a bridge or viaduct (bridge=*), a tunnel or a passage through a building (tunnel=*), an embankment, a cutting, a ford or a covered way. A bridge or tunnel also gets a layer."
@@ -3352,6 +3358,23 @@ en:
       mirror_tag: "{relation} has a mirror not tagged as one"
       group_not_area: "{relation} has members that aren't stop areas"
       two_areas: "{relation} has a stop that is also in the stop area {area}"
+      route_gap: "{relation} has ways that don't meet"
+      route_roles_mixed: "{relation} has both direction roles and the role \"{role}\""
+      route_time: "{relation} has {key}={value}, which isn't a time"
+      route_interval: "{relation} has an interval, but isn't public transport"
+      route_length: "{relation} has distance={value}, which isn't a length"
+      route_climb: "{relation} has {key}={value}, which isn't a height"
+      route_colour: "{relation} has colour={value}, which isn't a colour"
+      route_scope: "{relation} has network={value}, which is for another kind of route"
+      route_access: "{relation} has {tag}, which belongs on its ways"
+      osmc_form: "{relation} has a waymark that can't be read"
+      osmc_way_colour: "{relation} has a waymark without a known line colour"
+      osmc_way_white: "{relation} has a waymark with a white line"
+      osmc_background: "{relation} has a waymark with an unknown background, {part}"
+      osmc_figure: "{relation} has a waymark with an unknown figure, {part}"
+      osmc_text_alone: "{relation} has a waymark whose text is where its figure goes"
+      osmc_text_long: "{relation} has a waymark with a long text, {part}"
+      osmc_text_colour: "{relation} has a waymark whose text has no known colour"
     why:
       empty: A relation says how its members belong together, so it needs some.
       tag_missing: "A type={type} relation needs {key} to say what it is."
@@ -3387,7 +3410,26 @@ en:
       mirror_tag: The mirror is a point tagged highway=traffic_mirror.
       group_not_area: A stop area group is made of stop areas.
       two_areas: Each stop and platform is in one stop area.
+      route_gap: "A route's ways are listed in the order they are followed, each joined to the next. A way may be missing, or out of order."
+      route_roles_mixed: "Ways with forward or backward and ways that are an alternative, excursion, approach or connection don't go in one route: the second kind get a route of their own, and both go in a parent relation."
+      route_time: "Times are written HH:MM, HH:MM:SS, or in minutes: 1:30, 00:12:30 or 90."
+      route_interval: The interval is the time between departures, which only public transport has.
+      route_length: "Lengths are in kilometres, with a dot, or have their unit after a space: 12.5 or 7.8 mi."
+      route_climb: "Heights climbed are in metres, or have their unit after a space: 850 or 2800 ft."
+      route_colour: "Colours are a name or # and three or six digits: green or #008080."
+      route_scope: "The letters say what the route is for: ncn is a national cycling network, nwn a national walking network."
+      route_access: Who may use a way depends on the way, not on the routes along it.
+      osmc_form: "A waymark is waycolor:background, then up to four more parts, with : between them: red:white:red_bar."
+      osmc_way_colour: "The first part is the colour maps draw the route in: black, blue, brown, gray, green, orange, purple, red or yellow."
+      osmc_way_white: A white line can't be seen on most maps. Use another colour of the waymark.
+      osmc_background: "The background is a colour, alone or with _round, _circle or _frame: white, red_round. Apps can't draw others."
+      osmc_figure: "Figures are a colour and a shape, like red_bar or blue_dot. Apps can't draw others."
+      osmc_text_alone: "With no figure its part stays, empty, so the text isn't taken for one: black:black::X29:white."
+      osmc_text_long: Only three letters fit on the waymark.
+      osmc_text_colour: "A text is followed by its colour: red:white::A1:black."
     fixes:
+      set_tag: Change to {tag}
+      sort_members: Sort the members
       set_role: "Give them the role \"{role}\""
       clear_role: Take their role off
       remove_again: Take the second one out
@@ -3461,3 +3503,109 @@ en:
       camera: Select the camera first
       mirror: Select the mirror first, then the roads seen in it
       waterways: Select the river's ways first
+  waymark:
+    preview: The waymark
+    value: osmc:symbol as text
+    hint: "Pick what is painted or signed along the route: start with its background and figure."
+    way: Line on maps
+    background: Background
+    figure: Figure
+    second: Second figure
+    text: Text
+    none: None
+    colour: Colour
+    shape: Shape
+    colours:
+      black: Black
+      blue: Blue
+      brown: Brown
+      gray: Grey
+      green: Green
+      orange: Orange
+      purple: Purple
+      red: Red
+      white: White
+      yellow: Yellow
+    shapes:
+      square: Plain
+      round: Disc
+      circle: Ring
+      frame: Frame
+      bar: Bar across
+      stripe: Stripe down
+      diamond: Diamond
+      diamond_line: Diamond outline
+      diamond_left: Left half diamond
+      diamond_right: Right half diamond
+      arch: Arch
+      arrow: Arrow right
+      left_arrow: Arrow left
+      backslash: "Diagonal \\"
+      slash: "Diagonal /"
+      bowl: Bowl
+      upper_bowl: Dome
+      corner: Corner, top right
+      corner_left: Corner, top left
+      crest: Crest
+      cross: Cross
+      dot: Dot
+      drop: Drop
+      drop_line: Drop outline
+      fork: Fork
+      hexagon: Hexagon
+      house: House
+      L: L
+      left: Left side
+      right: Right side
+      upper: Upper half
+      lower: Lower half
+      pointer: Pointer right
+      left_pointer: Pointer left
+      rectangle: Small square
+      rectangle_line: Square outline
+      triangle: Triangle
+      triangle_line: Triangle outline
+      triangle_turned: Triangle, point down
+      turned_T: Upturned T
+      wheel: Wheel
+      x: X
+      hiker: Hiker
+      horse: Horse
+      shell: Shell
+      shell_modern: Modern shell
+      ammonit: Ammonite
+      heart: Heart
+      mine: Hammers
+      tower: Tower
+      wolfshook: Wolf's hook
+  routes:
+    fields:
+      osmc_symbol:
+        label: Waymark
+        terms: osmc:symbol, blaze, trail sign, waymark
+      symbol:
+        label: Waymark in Words
+        terms: symbol, waymark description
+      state:
+        label: State
+        terms: proposed, diversion, alternative
+        options:
+          proposed: Proposed
+          alternate: Alternative
+          temporary: Temporary
+          connection: Connection
+      tourism:
+        label: For Tourists
+        terms: tourist route, sightseeing
+        options:
+          "yes": "Yes"
+          only: Tourists only
+      version:
+        label: Scheme Version
+        terms: public transport version, PTv2
+        options:
+          "1": "1: both directions in one relation"
+          "2": "2: a relation for each direction"
+      network_road:
+        label: Network
+        terms: road network, route system

@@ -141,9 +141,20 @@ const itemsOf = (graph: coreGraph, members: RelationMember[]): Item[] => members
     .map((member, index) => ({ member, index, way: member.type === 'way' ? graph.hasEntity(member.id) as osmWay ?? null : null }))
     .filter(item => isRouteWay(graph, item.member));
 
-/** The ways of a route in the order listed, each with how it joins the one before */
+/** Roles of ways that leave the route's line, or join two: branches, each on its own (wiki: Roles for recreational route relations) */
+const branchRoles = /^(alternative|excursion|approach|connection|link|shortcut|variant)$/;
+export const isBranchRole = (role: string) => branchRoles.test(role);
+const mainLine = (items: Item[]) => items.filter(item => !isBranchRole(item.member.role));
+
+/** The ways of a route in the order listed, each with how it joins the one before; a branch joins the line anywhere */
 export function routeSteps(graph: coreGraph, relation: osmRelation, members = relation.members): RouteStep[] {
-    return walk(itemsOf(graph, members), !oneDirection(relation));
+    const items = itemsOf(graph, members);
+    const bothWays = !oneDirection(relation);
+    const main = mainLine(items);
+    const steps = walk(main, bothWays);
+    if (main.length === items.length) return steps;
+    const branches = walk(items.filter(item => isBranchRole(item.member.role)), bothWays).map(step => ({ ...step, gap: null }));
+    return [...steps, ...branches].sort((a, b) => a.index - b.index);
 }
 
 export const gapsIn = (steps: RouteStep[]) => steps.filter(s => s.gap).length;
@@ -631,7 +642,8 @@ export function sortMembers(graph: coreGraph, relation: osmRelation, { leftHand 
     else if (kind === 'lines') next = sortGroups(graph, members, relation.tags.type === 'waterway' ? [['', 'main_stream'], ['side_stream', 'anabranch']] : [['']]);
     else {
         const bothWays = !oneDirection(relation);
-        const items = itemsOf(graph, members);
+        // (a branch keeps its place)
+        const items = mainLine(itemsOf(graph, members));
         const ways = sortWays(items, bothWays);
         const isWay = new Set(items.map(item => item.member));
         const stops = members.filter(m => !isWay.has(m) && isStopRole(m.role));
@@ -692,9 +704,9 @@ export function placeFor(graph: coreGraph, relation: osmRelation, member: Relati
         return after;
     }
     const way = graph.hasEntity(member.id) as osmWay | undefined;
-    const ways = itemsOf(graph, members);
+    const ways = kind === 'route' ? mainLine(itemsOf(graph, members)) : itemsOf(graph, members);
     const last = ways.length ? ways[ways.length - 1].index + 1 : members.length;
-    if (!way || member.type !== 'way') return members.length;
+    if (!way || member.type !== 'way' || (kind === 'route' && isBranchRole(member.role))) return members.length;
     if (kind !== 'route') {
         const joins = ways.filter(item => item.way && item.member.role === member.role && touching(nodesToJoin(way), nodesToJoin(item.way)).length);
         return joins.length ? joins[joins.length - 1].index + 1 : last;
