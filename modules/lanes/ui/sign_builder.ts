@@ -23,6 +23,7 @@ import { laneStudio } from '../studio/studio';
 import { accessModeName } from './access_field';
 import { choiceButtons, fieldNote, fieldReference, laneSuggestions } from './lane_fields';
 import { drawSign, signWords, type SignLooks } from './sign_preview';
+import { roleRows } from './role_rows';
 import { signEditor } from './sign_editor';
 
 type Selection = d3.Selection<any>;
@@ -238,6 +239,10 @@ function drawRelation(context: iD.Context, wrap: Selection, relation: osmRelatio
         id: relation.id, columns: readRelationSign(relation.tags), ...looks, suggest: suggest(context, road),
         onChange: (changed: SignColumns) => retag(Object.entries(changed).reduce((next, [column, value]) => writeRelationSign(next, column, value), relation.tags))
     });
+
+    roleRows(context, wrap, relation, [
+        { role: 'from', kinds: ['way', 'node'], several: true }, { role: 'intersection', kinds: ['node'] }, { role: 'to', kinds: ['way'] }, { role: 'sign', kinds: ['node'] }
+    ]);
 
     // where it stands: a sign or guidepost mapped nearby, added with the role `sign`
     const near = member('intersection')[0] as osmNode | undefined ?? (road && graph.hasEntity(road.first()) as osmNode | undefined);

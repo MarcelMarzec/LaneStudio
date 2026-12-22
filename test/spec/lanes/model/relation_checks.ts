@@ -3,7 +3,8 @@ import { load as loadYaml } from 'js-yaml';
 
 import { relationProblems } from '../../../../modules/lanes/model/relation_checks';
 import { relationTypes } from '../../../../modules/lanes/model/relation_types';
-import { fromTemplate, relationTemplates, templateProblem, turnBetween } from '../../../../modules/lanes/studio/relation_templates';
+import { fromTemplate, relationTemplates, templateProblem } from '../../../../modules/lanes/studio/relation_templates';
+import { turnBetween } from '../../../../modules/lanes/osm/turn_between';
 
 const strings = (loadYaml(fs.readFileSync('data/lanes.yaml', 'utf8')) as any).en.relations;
 
@@ -19,7 +20,7 @@ type Way = [nodes: string, tags?: Tags];
 const road: Tags = { highway: 'residential' };
 const ways: Record<string, Way> = {
     ab: ['a b'], bcd: ['b c d'], da: ['d a'], big: ['a b c d a'], hole: ['p q r s p'], island: ['t u v w t'],
-    wood: ['a b c d a', { landuse: 'forest', name: 'Old Wood' }], in: ['x1 x2', road], on: ['x2 x3', road], off: ['x2 y', road], down: ['x2 z', road], up: ['y x2', road],
+    wood: ['a b c d a', { landuse: 'forest', name: 'Old Wood' }], in: ['x1 x2', road], on: ['x2 x3', road], off: ['x2 y', road], down: ['x2 z', road], up: ['y x2', road], thru: ['x1 x2 x3', road], one: ['x2 x1', { highway: 'residential', oneway: 'yes' }],
     stream: ['x1 x2', { waterway: 'stream', name: 'Fen Drain' }], house: ['p q r s p', { building: 'church' }], tower: ['t u v w t', { 'building:part': 'yes' }],
     mill: ['x1 x2', { highway: 'residential', name: 'Mill Lane' }], span: ['p q r s p', { area: 'yes' }]
 };
@@ -59,6 +60,11 @@ const examples: Record<string, { good: [string, string]; bad: [string, string]; 
     bridge_tag: { good: ['type=bridge', 'win/across wspan/outline'], bad: ['type=bridge man_made=bridge', 'win/across wspan/outline'], fixed: true },
     building_outline: { good: ['type=building', 'whouse/outline wtower/part'], bad: ['type=building', 'wspan/outline wtower/part'] },
     building_part: { good: ['type=building', 'whouse/outline wtower/part'], bad: ['type=building', 'whouse/outline wspan/part'] },
+    camera_from: { good: ['type=enforcement enforcement=maxspeed', 'nx2/device nx1/from'], bad: ['type=enforcement enforcement=maxspeed', 'nx2/device nx3/to'] },
+    camera_kind: { good: ['type=enforcement enforcement=traffic_signals', 'nx2/device nx1/from'], bad: ['type=enforcement enforcement=red_light', 'nx2/device nx1/from'] },
+    camera_limit: { good: ['type=enforcement enforcement=maxspeed maxspeed=50', 'nx2/device nx1/from'], bad: ['type=enforcement enforcement=traffic_signals maxspeed=50', 'nx2/device nx1/from'] },
+    camera_off_road: { good: ['type=enforcement enforcement=maxspeed', 'ncamera/device nx1/from nx3/to'], bad: ['type=enforcement enforcement=maxspeed', 'ncamera/device nx1/from nwait/to'] },
+    camera_to: { good: ['type=enforcement enforcement=maxspeed', 'ncamera/device nx1/from nx3/to'], bad: ['type=enforcement enforcement=maxspeed', 'ncamera/device nx1/from'] },
     empty: { good: ['type=site amenity=university', 'nwait'], bad: ['type=site amenity=university', ''] },
     group_not_area: { good: ['type=public_transport public_transport=stop_area_group', 'rarea'], bad: ['type=public_transport public_transport=stop_area_group', 'rarea rbus1'] },
     group_not_route: { good: ['type=superroute route=bus', 'rbus1 rbus2'], bad: ['type=superroute route=bus', 'rbus1 rwood'], fixed: true },
@@ -104,6 +110,18 @@ const examples: Record<string, { good: [string, string]; bad: [string, string]; 
     tag_missing: { good: ['type=route route=road', 'win won'], bad: ['type=route', 'win won'] },
     tags_on_outer: { good: ['type=multipolygon landuse=forest', 'wbig/outer whole/inner'], bad: ['type=multipolygon', 'wwood/outer whole/inner'], fixed: true },
     tags_twice: { good: ['type=multipolygon landuse=forest', 'wbig/outer whole/inner'], bad: ['type=multipolygon landuse=forest', 'wwood/outer whole/inner'], fixed: true },
+    turn_apart: { good: ['type=restriction restriction=no_left_turn', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction=no_left_turn', 'win/from nx2/via wab/to'] },
+    turn_backwards: { good: ['type=restriction restriction=only_straight_on', 'won/from nx2/via wone/to'], bad: ['type=restriction restriction=only_straight_on', 'wone/from nx2/via won/to'], fixed: true },
+    turn_except: { good: ['type=restriction restriction=no_left_turn except=bicycle;psv', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction=no_left_turn except=delivery', 'win/from nx2/via woff/to'] },
+    turn_except_list: { good: ['type=restriction restriction=no_left_turn except=bicycle;psv', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction=no_left_turn except=bicycle,psv', 'win/from nx2/via woff/to'], fixed: true },
+    turn_many: { good: ['type=restriction restriction=no_entry', 'win/from won/from nx2/via woff/to'], bad: ['type=restriction restriction=no_left_turn', 'win/from won/from nx2/via woff/to'] },
+    turn_mode: { good: ['type=restriction restriction:hgv=no_left_turn', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction:lorry=no_left_turn', 'win/from nx2/via woff/to'] },
+    turn_not_road: { good: ['type=restriction restriction=no_left_turn', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction=no_straight_on', 'win/from nx2/via wstream/to'] },
+    turn_old_times: { good: ['type=restriction restriction=no_left_turn', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction=no_left_turn day_on=Monday day_off=Friday hour_on=07:30 hour_off=09:30', 'win/from nx2/via woff/to'], fixed: true },
+    turn_side: { good: ['type=restriction restriction=no_left_turn', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction=no_right_turn', 'win/from nx2/via woff/to'], fixed: true },
+    turn_split: { good: ['type=restriction restriction=no_left_turn', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction=no_left_turn', 'wthru/from nx2/via woff/to'], fixed: true },
+    turn_value: { good: ['type=restriction restriction=no_left_turn', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction=No_Left_Turn', 'win/from nx2/via woff/to'], fixed: true },
+    turn_via: { good: ['type=restriction restriction=no_left_turn', 'win/from nx2/via woff/to'], bad: ['type=restriction restriction=no_left_turn', 'win/from nx1/via nx2/via woff/to'] },
     waterway_way: { good: ['type=waterway waterway=stream', 'wstream nspring/spring'], bad: ['type=waterway waterway=stream', 'wstream won'] }
 };
 
@@ -159,7 +177,7 @@ describe('the relation checks', () => {
 
     it('has words for every problem, its reason and its fixes', () => {
         const read = (file: string) => fs.readFileSync(`modules/lanes/model/${file}.ts`, 'utf8');
-        const source = read('relation_checks') + read('route_tags') + read('osmc_symbol');
+        const source = read('relation_checks') + read('route_tags') + read('osmc_symbol') + read('junction_checks');
         const codes = new Set([...source.matchAll(/code: (?:[^,}]*\? )?'([a-z_]+)'(?: : '([a-z_]+)')?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean));
         expect(codes.size).toBeGreaterThan(25);
         for (const code of codes) {

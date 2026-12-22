@@ -1,14 +1,12 @@
 import type { coreGraph } from '../../core/graph';
-import type { Vec2 } from '../../geo/vector';
 import type { EntityId, NodeId } from '../../osm';
 import { osmTagSuggestingArea } from '../../osm/tags';
-import type { osmNode } from '../../osm/node';
 import { osmRelation, type RelationMember } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import { actionChangeTags } from '../../actions/change_tags';
 import { actionAddMembers } from '../actions/relation_members';
-import { metricFrame, sub } from '../geometry/frame';
 import { memberKind, roleFor } from '../osm/member_role';
+import { turnBetween } from '../osm/turn_between';
 
 /*
  * What New relation makes (rework step 9b): a relation of each type the wiki has that is offered (`relation_types.ts`),
@@ -61,31 +59,6 @@ function fromViaTo(graph: coreGraph, ids: EntityId[]): RelationMember[] | string
     return [
         { id: from, type: 'way', role: 'from' }, ...ways.slice(1, -1).map(id => ({ id, type: 'way' as const, role: 'via' })), { id: to, type: 'way', role: 'to' }
     ];
-}
-
-/** The turn from one road to another as a restriction names it: `left_turn`, `right_turn`, `u_turn` or `straight_on` */
-export function turnBetween(graph: coreGraph, members: readonly RelationMember[]): string {
-    const way = (role: string) => {
-        const member = members.find(m => m.role === role);
-        return member && graph.hasEntity(member.id) as osmWay | undefined;
-    };
-    const [from, to] = [way('from'), way('to')];
-    const vias = members.filter(m => m.role === 'via');
-    if (!from || !to || !vias.length) return 'straight_on';
-    if (from === to) return 'u_turn';
-    const between = new Set(vias.flatMap(m => (m.type === 'node' ? [m.id as NodeId] : (graph.entity(m.id) as osmWay).nodes)));
-    const loc = (id: NodeId) => (graph.entity(id) as osmNode).loc as Vec2;
-    /** the bearing leaving the junction along a road, or (arriving) reaching it */
-    const bearing = (road: osmWay, arriving: boolean) => {
-        const at = road.nodes.findIndex(node => between.has(node));
-        if (at < 0) return 0;
-        const next = road.nodes[at === 0 ? 1 : at - 1];
-        const [x, y] = sub(metricFrame(loc(road.nodes[at])).toMetres(loc(next)), [0, 0]);
-        return Math.atan2(arriving ? -x : x, arriving ? -y : y) * 180 / Math.PI;
-    };
-    const turn = ((bearing(to, false) - bearing(from, true)) % 360 + 540) % 360 - 180;
-    if (Math.abs(turn) > 165) return 'u_turn';
-    return Math.abs(turn) < 30 ? 'straight_on' : turn > 0 ? 'right_turn' : 'left_turn';
 }
 
 /** The tags of the area move from the outer ways to a new multipolygon that has none of its own */

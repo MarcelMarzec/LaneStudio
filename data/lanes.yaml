@@ -1861,6 +1861,9 @@ en:
     join_sections: Joined a roundabout's sections.
     sort_members: Sorted a relation's members.
     add_stop: Added a stop to a route.
+    set_role: "Set who is {role} in a relation."
+    restriction: Changed a turn restriction.
+    enforcement: Changed what a camera enforces.
     add_ways: "Carried a route on ({n} ways)."
     route_master: "Put {n} routes in a route master."
     stop_area: "Put {n} stops in a stop area."
@@ -3175,6 +3178,9 @@ en:
     stop_routes: "The lines that call here, as the stop's sign has them, with semicolons between: 10;U10 (route_ref)."
     stop_layout: "Where the bus stands (bus_stop:type). A draft proposal, not yet voted on: a bay off the road, a bulb where the pavement comes out to it, in the lane, among parked cars, or a bus station's stand."
     stop_gtfs: "The stop's stop_id in the operator's timetable data (gtfs:stop_id), exactly as it is there. gtfs:feed says whose data."
+    turn_restriction: "Which turn is banned, or the only one allowed, from one road into another (restriction=*, restriction:hgv=*), and who it isn't for (except). Only signed restrictions are mapped, not what the law says everywhere."
+    connectivity: "Which lane of the road from leads into which lane of the road to (connectivity=*). Only needed where the lanes don't lead as they would without it."
+    enforcement: "What the camera or other device checks (enforcement=*), from where on the road to where. Some countries don't allow mapping them."
     route_version: "The scheme the route is mapped by (public_transport:version). Version 2 has one relation per direction, stops listed before the ways."
     advisory: "The speed advised on a plate below a warning sign (maxspeed:advisory), such as on a bend: not a limit. In mph where signs are in mph, else km/h (a bare number). Type a number for any other speed."
     practical: "The speed the road can really be driven at (maxspeed:practical), where it is far below the limit, as on a narrow mountain road or a desert track: not a limit, and no higher than it. The wiki says its verifiability is disputed: map it only where it is clear."
@@ -3356,6 +3362,113 @@ en:
       under: Goes under it
       on_bridge: Is on it
       through: Goes through it
+  junction_relations:
+    titles:
+      restriction: Turn Restriction
+      connectivity: Lane Connections
+      enforcement: Camera
+    terms:
+      restriction: "no left turn, only straight on, except, turn ban"
+      connectivity: "lanes, lane links, connectivity"
+      enforcement: "speed camera, red light camera, average speed, limit"
+    kind:
+      "no": Banned
+      only: The only way
+      no_entry: No entry
+      no_exit: No exit
+    kind_tips:
+      "no": "This turn is banned (no_*)"
+      only: "Traffic has to go this way (only_*)"
+      no_entry: "The road to can't be entered from any of the roads from (no_entry)"
+      no_exit: "None of the roads to can be reached from the road from (no_exit)"
+    turn:
+      left_turn: Left turn
+      straight_on: Straight on
+      right_turn: Right turn
+      u_turn: U-turn
+    for: Holds for
+    everyone: All vehicles
+    except: Except
+    traffic:
+      hgv: Lorries
+      caravan: Caravans
+      motorcar: Cars
+      bus: Buses
+      agricultural: Farm vehicles
+      motorcycle: Motorcycles
+      bicycle: Bicycles
+      hazmat: Dangerous goods
+      psv: Buses and taxis
+      emergency: Emergency
+      tram: Trams
+    more_tags: "It says more: {tags}"
+    connect:
+      members: It needs one road from, one road to, and a point or roads between.
+      not_joined: Its roads have to end at the point or roads between them. Split them at the junction first.
+      hint: "Click to say which lane of {from} leads into which of {to}: once for its own lane, again where a lane change is needed. Lanes count from the driver's left."
+      from: "Lane {n}"
+      to: "To {n}"
+      cell: "Lane {from} to lane {to}: {state}"
+      state:
+        none: not connected
+        default: leads there
+        optional: with a lane change
+      work_out: Start from what Lane Studio works out
+    enforcement:
+      maxspeed: Speed limit
+      average_speed: Average speed
+      traffic_signals: Red light
+      mindistance: Distance between vehicles
+      maxweight: Weight limit
+      maxheight: Height limit
+      access: Who may enter
+      toll: Toll
+      mobile_phone: Phone use
+      seatbelt: Seat belts
+      check: Checkpoint
+    limit:
+      maxspeed: Speed limit
+      maxweight: Weight limit
+      maxheight: Height limit
+      mindistance: Distance
+    limit_unit:
+      maxspeed: "50, 30 mph"
+      maxweight: "16 (tonnes)"
+      maxheight: "4 (metres)"
+      mindistance: "80 (metres)"
+    pick: Pick
+    done: Done
+    nobody: None yet
+    not_loaded: Not loaded
+    roles:
+      from: From
+      via: Via
+      to: To
+      device: Camera
+      section: Stretch
+      force: Enforced by
+      intersection: Junction
+      sign: Sign
+    role_tips:
+      restriction:
+        from: The road traffic comes from
+        via: "The point where the roads meet, or the roads between them, in order"
+        to: The road it turns into
+      connectivity:
+        from: The road the lanes come from
+        via: "The point where the roads meet, or the roads between them"
+        to: The road the lanes lead into
+      enforcement:
+        device: "The camera, scales or other device"
+        from: "The point on the road where it starts: the warning sign, or where measuring starts"
+        to: The point on the road where it ends
+        section: The roads an average speed is measured along
+        force: "A light or barrier that stops traffic"
+      destination_sign:
+        from: The road or point traffic comes from
+        intersection: The junction's point
+        to: The road the sign points to
+        sign: Where the sign stands
   relations:
     title: Relations
     tip: Find relations whose tags, roles or members are not as the wiki has them for their type
@@ -3418,6 +3531,23 @@ en:
       pt_split_last: "{relation} goes on past its last stop"
       pt_first_stop: "{relation} has a first stop that isn't on its first way"
       pt_last_stop: "{relation} has a last stop that isn't on its last way"
+      turn_mode: "{relation} is for traffic nobody knows: {key}"
+      turn_value: "{relation} bans a turn no app knows: {value}"
+      turn_except: "{relation} makes an exception for \"{mode}\", which isn't a kind of traffic"
+      turn_except_list: "{relation} lists its exceptions with something other than semicolons"
+      turn_old_times: "{relation} has its times in tags that are no longer used: {keys}"
+      turn_many: "{relation} has more than one road with the role \"{role}\""
+      turn_via: "{relation} has more than a point between its roads"
+      turn_not_road: "{relation} has a member that isn't a road"
+      turn_apart: "{relation} has roads that don't meet"
+      turn_split: "{relation} has a road that runs on through the junction"
+      turn_backwards: "{relation} goes the wrong way along a one-way road"
+      turn_side: "{relation} says {side}, but turns the other way"
+      camera_kind: "{relation} enforces something the wiki doesn't list: {value}"
+      camera_limit: "{relation} has a {key} it doesn't enforce"
+      camera_from: "{relation} doesn't say where it starts"
+      camera_to: "{relation} doesn't say which way it watches"
+      camera_off_road: "{relation} starts or ends at a point that isn't on a road"
       route_time: "{relation} has {key}={value}, which isn't a time"
       route_interval: "{relation} has an interval, but isn't public transport"
       route_length: "{relation} has distance={value}, which isn't a length"
@@ -3492,6 +3622,23 @@ en:
       pt_split_last: The last way is split at the last stop, and the route has only the part before it.
       pt_first_stop: The ways start where the first stop is.
       pt_last_stop: The ways end where the last stop is.
+      turn_mode: "restriction:hgv, :bus, :bicycle and so on say which traffic a restriction is for."
+      turn_value: "It is no_ or only_ with left_turn, right_turn, straight_on or u_turn, or no_entry or no_exit."
+      turn_except: "except lists kinds of vehicle, like bicycle;psv."
+      turn_except_list: "Kinds of traffic are listed with semicolons: bicycle;psv."
+      turn_old_times: "Since 2013 times are written as a condition: restriction:conditional=no_left_turn @ (Mo-Fr 07:30-09:30)."
+      turn_many: "Only {value} can have more than one. For the rest, make a restriction for each."
+      turn_via: "Between the roads is one point, or one or more roads, not both."
+      turn_not_road: A turn restriction is about roads, so its members have a highway tag. This one may be a leftover of an edit.
+      turn_apart: The road from ends where the point or roads between start, and the road to starts where they end.
+      turn_split: "The road with the role {role} has to end at the junction. While it runs through, nothing says which side of it is meant."
+      turn_backwards: "Traffic can't come from that road, or go into it, that way. The roads from and to may be swapped, or a member may be of an older layout."
+      turn_side: The tag may say the wrong side, or the relation may have the wrong roads. Check the sign.
+      camera_kind: "The wiki lists maxspeed, average_speed, traffic_signals, mindistance, maxweight, maxheight, access, toll, mobile_phone, seatbelt and check."
+      camera_limit: "A limit is only given with the enforcement of it, as maxspeed with enforcement=maxspeed."
+      camera_from: The role from is a point on the road where drivers are warned, or where measuring starts. A stretch can be given with the role section instead.
+      camera_to: "Where the camera isn't a point of the road, the role to is a point on the road after it. From and to together say which way it watches."
+      camera_off_road: The roles from and to are points of the road itself.
       route_time: "Times are written HH:MM, HH:MM:SS, or in minutes: 1:30, 00:12:30 or 90."
       route_interval: The interval is the time between departures, which only public transport has.
       route_length: "Lengths are in kilometres, with a dot, or have their unit after a space: 12.5 or 7.8 mi."
@@ -3525,6 +3672,9 @@ en:
       add_route_ref: "Add {ref} to the stop"
       split_at_stop: Split the way at the stop
       remove_way: Take the extra way out
+      swap_from_to: Swap from and to
+      split_keep_before: "Split it, and keep the part before"
+      split_keep_after: "Split it, and keep the part after"
     groups:
       areas: Areas
       routes: Routes

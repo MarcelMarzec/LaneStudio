@@ -45,7 +45,7 @@ export function conditionalValues(key: string, unit: 'mph' | 'km/h' = 'km/h'): C
     }
     if (base === 'oneway') return [...named('oneway', ['yes', 'no']), { value: '-1', title: t('_lanes.conditional.oneway.reverse') }];
     if (first === 'overtaking' || base === 'fee') return named('yes_no', ['yes', 'no']);
-    if (base === 'restriction') return [...turnRestrictions, 'none'].map(value => ({ value, title: t(`_lanes.conditional.restriction.${value}`) }));
+    if (first === 'restriction') return [...turnRestrictions, 'none'].map(value => ({ value, title: t(`_lanes.conditional.restriction.${value}`) }));
     if ((limitBases as readonly string[]).includes(first)) return [{ value: 'none', title: t('_lanes.conditional.no_limit') }];
     if (base === 'maxstay') return ['30 minutes', '1 hour', '2 hours', '4 hours'].map(value => ({ value }));
     return [];

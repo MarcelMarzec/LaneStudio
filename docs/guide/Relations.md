@@ -51,6 +51,18 @@ an area, `inner`.
   touched.
 - Gaps and Sort need every member: **Load members** fetches those not on the map yet.
 
+## Junctions and cameras
+
+These have a field of their own, with a row for each role (**From**, **Via**, **To**…): **Pick**, then click the road or
+point on the map.
+
+| Relation | The field |
+| --- | --- |
+| [Turn restriction](https://wiki.openstreetmap.org/wiki/Relation:restriction) | Banned, the only way, no entry or no exit; which turn; who it holds for (`restriction:hgv`); **Except** (`except`); **At times…** ([conditions](Times-And-Conditions.md)) |
+| [Lane connections](https://wiki.openstreetmap.org/wiki/Relation:connectivity) | A table of the lanes from and to: click once where a lane leads, again where it takes a lane change (`(2)`). To drag lanes on the map, use the [Connect mode](Connectivity.md) |
+| [Camera](https://wiki.openstreetmap.org/wiki/Relation:enforcement) | What it enforces, and its limit. For **From** and **To**, a click on the road puts a point there |
+| [Direction sign](https://wiki.openstreetmap.org/wiki/Relation:destination_sign) | The [sign builder](Direction-Signs.md) |
+
 ## Routes
 
 A route's relation has a field for every tag on the wiki's [list for routes](https://wiki.openstreetmap.org/wiki/Relation:route#Tags);

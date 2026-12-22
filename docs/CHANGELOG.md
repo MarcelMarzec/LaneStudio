@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r24
+##### 2026-Dec-22
+
+#### Junctions
+* Turn restrictions, lane connections and cameras have a field of their own: which turn, who for, except whom and at what times; a table of which lane leads where; what a camera enforces
+* Their roads and points (from, via, to) are picked on the map, and those of a direction sign too
+* The Relations check covers turn restrictions (the wrong side, against a one-way road, roads that do not meet or run on through the junction, times in tags no longer used) and cameras
+
 # 26.12.22r23
 ##### 2026-Dec-22
 

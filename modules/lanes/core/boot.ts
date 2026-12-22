@@ -54,6 +54,7 @@ import { uiSectionLaneControl } from '../ui/section_lane_control';
 import { uiSectionLookAhead, uiSectionRoundabout } from '../ui/section_road';
 import { laneStudioTimeFields } from '../ui/hours_field';
 import { laneStudioRoadFields } from '../ui/road_fields';
+import { laneStudioJunctionFields } from '../ui/junction_relations';
 import { laneStudioSignFields } from '../ui/sign_builder';
 import { uiSectionMembers } from '../ui/section_members';
 import { uiSectionSign } from '../ui/section_sign';
@@ -158,6 +159,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     laneStudioRoadFields();
     laneStudioTimeFields();
     laneStudioSignFields();
+    laneStudioJunctionFields();
     laneStudioRouteFields();
 
     // the walkthrough shows Lane Studio (in place of iD's chapters), and the Help pane starts with Lane Studio's pages

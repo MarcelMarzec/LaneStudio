@@ -13,6 +13,7 @@ import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionSortMembers, sortOptions } from '../actions/relation_members';
 import { memberKind, roleFor } from '../osm/member_role';
 import { routeSteps, sortMembers, type Sorted } from '../osm/route_order';
+import { enforcementProblems, restrictionProblems } from './junction_checks';
 import { withoutMembers, withRole, withTags, type CheckContext, type CheckMember, type RelationProblem } from './relation_problem';
 import { isKnownRole, recreationalRoutes, relationType, type MemberKind } from './relation_types';
 import { routeTagProblems } from './route_tags';
@@ -393,6 +394,8 @@ const checksByType: Record<string, (c: CheckContext) => RelationProblem[]> = {
     bridge: bridgeProblems,
     tunnel: bridgeProblems,
     multilinestring: linesProblems,
+    restriction: restrictionProblems,
+    enforcement: enforcementProblems,
     associatedStreet: streetProblems,
     street: streetProblems,
     traffic_mirror: mirrorProblems

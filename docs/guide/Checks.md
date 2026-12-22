@@ -95,6 +95,11 @@ loaded isn't checked.
 | Route: an [`osmc:symbol`](https://wiki.openstreetmap.org/wiki/Key:osmc:symbol) that can't be read, with an unknown colour, background or figure, a white line, a text of more than three letters or without a colour | — |
 | `osmc:symbol` with its text where the figure goes (`black:black:X29:white`) | `black:black::X29:white` |
 | Stop area group: a member that isn't a stop area; a stop in two stop areas; a stop area without a stop | — |
+| Turn restriction: a value, kind of traffic or exception the wiki doesn't list; exceptions without semicolons; `day_on`, `hour_on`… | The wiki's form, where that is sure |
+| Turn restriction: more than one `from` or `to` (but for `no_entry` and `no_exit`), a point and roads as `via`, members that aren't roads or don't meet | — |
+| Turn restriction: a road that runs on through the junction | Split it, and keep either part |
+| Turn restriction: against a one-way road; `no_left_turn` where the turn is to the right | Swap `from` and `to`, where that is right; the other side |
+| Camera: something enforced the wiki doesn't list, a limit it doesn't enforce, no `from`, no `to` where the camera isn't on the road, `from` or `to` off the road | — |
 | Waterway, building, bridge, street, multilinestring, mirror: members not tagged as such | The tag, where that is sure |
 
 ## Layers and building parts

@@ -252,3 +252,145 @@
     box-shadow: 0 0 0 1px var(--border-color);
 }
 .ideditor.lane-studio .combobox[class*="combobox-lane-compact-osmc"] { width: 190px !important; }
+
+/* the members of a junction's relation, by role: From, Via, To */
+.ideditor.lane-studio .lanes-role-rows {
+    margin: 8px 0 0;
+    border-top: 1px solid var(--border-color);
+}
+.ideditor.lane-studio .lanes-role-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-role-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+.ideditor.lane-studio .lanes-role-name {
+    flex: 0 0 62px;
+    font-weight: 600;
+}
+.ideditor.lane-studio .lanes-role-members {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.ideditor.lane-studio .lanes-role-member {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.ideditor.lane-studio .lanes-role-member > span {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ideditor.lane-studio .lanes-role-member button {
+    flex: 0 0 24px;
+    height: 24px;
+    background: none;
+    color: var(--text-color);
+}
+.ideditor.lane-studio .lanes-role-member button .icon {
+    width: 14px;
+    height: 14px;
+    fill: currentcolor;
+}
+.ideditor.lane-studio .lanes-role-none {
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .lanes-role-pick,
+.ideditor.lane-studio .lanes-except-list button {
+    flex: 0 0 auto;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius-small);
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-role-pick.active,
+.ideditor.lane-studio .lanes-except-list button.active {
+    border-color: var(--ls-accent);
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .lanes-except {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-except-name {
+    flex: 0 0 62px;
+    padding-top: 5px;
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio .lanes-except-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.ideditor.lane-studio .lanes-enforcement-limit {
+    height: 28px;
+}
+
+/* (iD draws a box round a label in a field) */
+.ideditor.lane-studio .form-field-input-wrap > label.lanes-sign-who {
+    height: auto;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+.ideditor.lane-studio .form-field-input-wrap > label.lanes-sign-who > span:first-child {
+    flex-basis: 62px;
+}
+.ideditor.lane-studio .lane-choice-buttons + .lane-choice-buttons {
+    margin-top: 6px;
+}
+
+/* which lane leads into which: a road's lanes down the side, the other's along the top */
+.ideditor.lane-studio .lanes-connect-table {
+    margin-top: 6px;
+    border-collapse: separate;
+    border-spacing: 3px;
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-connect-table td,
+.ideditor.lane-studio .lanes-connect-table th {
+    vertical-align: middle;
+}
+.ideditor.lane-studio .lanes-connect-table th {
+    padding: 0 6px 0 0;
+    color: var(--passive-text-color);
+    font-weight: 500;
+    white-space: nowrap;
+}
+.ideditor.lane-studio .lanes-connect-table th[scope="col"] {
+    padding: 0;
+    text-align: center;
+}
+.ideditor.lane-studio .lanes-connect-cell {
+    display: block;
+    width: 40px;
+    height: 28px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius-small);
+    font-size: 13px;
+}
+.ideditor.lane-studio .lanes-connect-cell.default {
+    border-color: var(--ls-accent);
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .lanes-connect-cell.optional {
+    border: 1px dashed var(--ls-accent);
+    background: var(--ls-accent-soft);
+}

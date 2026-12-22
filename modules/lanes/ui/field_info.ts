@@ -14,6 +14,7 @@ export const fieldInfoPages = {
     centre_line: 'Key:overtaking',
     change: 'Key:change',
     conditional: 'Conditional_restrictions',
+    connectivity: 'Relation:connectivity',
     cycleway: 'Key:cycleway',
     destination: 'Key:destination',
     destination_arrow: 'Key:destination:arrow',
@@ -24,6 +25,7 @@ export const fieldInfoPages = {
     destination_street: 'Key:destination:street',
     destination_symbol: 'Key:destination:symbol',
     direction: 'Key:lanes',
+    enforcement: 'Relation:enforcement',
     gtfs_route: 'Key:gtfs:route_id',
     gtfs_trip: 'Key:gtfs:trip_id:sample',
     island_surface: 'Tag:area:highway=traffic_island',
@@ -96,6 +98,7 @@ export const fieldInfoPages = {
     toll: 'Key:toll',
     turbo: 'Tag:roundabout=turbo',
     turn: 'Key:turn',
+    turn_restriction: 'Relation:restriction',
     variable_speed: 'Key:maxspeed:variable',
     width: 'Key:width',
     width_start_end: 'Key:width:lanes'

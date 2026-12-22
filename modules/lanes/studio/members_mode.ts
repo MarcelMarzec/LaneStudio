@@ -29,6 +29,8 @@ export interface AddOptions {
     takes?: (entity: OsmEntity) => boolean;
     /** what a click on one it doesn't take means instead: a feature close by that it does */
     instead?: (loc: Vec2) => string | null;
+    /** a click on a member is as good as on any other: it doesn't take it out */
+    keep?: boolean;
     /** which tool started it, for the row */
     tool?: string;
 }
@@ -65,7 +67,7 @@ function modeMembers(context: iD.Context, id: RelationId) {
         const datum = svgEventDatum(event) as any;
         let entity = (datum?.properties?.entity ?? datum) as OsmEntity | undefined;
         const now = relation();
-        const { add, empty, instead, takes } = optionsNow.get(context) ?? {};
+        const { add, empty, instead, keep, takes } = optionsNow.get(context) ?? {};
         const loc = context.map().mouseCoordinates() as Vec2;
         if (instead && !(entity?.id && context.hasEntity(entity.id) && takes?.(entity))) {
             const other = instead(loc);
@@ -75,7 +77,7 @@ function modeMembers(context: iD.Context, id: RelationId) {
         if (!now || !entity?.id || !context.hasEntity(entity.id) || entity.id === id) return;
         const isMember = now.members.some(member => member.id === entity.id);
         // (Shift adds one that is a member again: a road used there and back)
-        if (isMember && !event.shiftKey) {
+        if (isMember && !event.shiftKey && !keep) {
             context.perform(actionRemoveMembers(id, [entity.id]), t('operations.delete_member.annotation', { n: 1 }));
         } else if (takes && !takes(entity)) {
             return;
