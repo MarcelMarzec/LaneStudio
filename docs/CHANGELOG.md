@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r4
+##### 2026-Dec-22
+
+#### Map
+* One **Layers** pane (`B`) in place of iD's Background and Map Data panes: imagery and overlays, views, style options, map features, Lane Studio's layers, data layers, photos, and imagery display and offset; `U` opens it at Map Features
+* Views at a click: **Everything**, **Streets** (no nature, land use, power lines or boundaries), **Transit** (buildings, indoor features, pistes and aerialways hidden too) and **Rail and water**
+* Map Features shows how many of each group are in view, and lists Lane Studio's **Natural features** and **Land use, car parks kept** with iD's groups; "Hide iD's lines and points under lanes", brand logos and the zoomed-out map moved there from the Lane Studio pane
+* The footer lists each hidden group as a chip with its count (**Hidden:** Points (361) …); click one to show it again
+* With the new engine on, hiding land use, natural features or iD's lines and points under lanes hides them on the GPU map too
+
+#### Behind the scenes
+* The golden screenshots show iD's vertices and point icons again on iD's side (the engine map's styles had been hiding them)
+
 # 26.12.22r3
 ##### 2026-Dec-22
 

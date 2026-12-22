@@ -495,6 +495,15 @@ export function laneEngine(context: coreContext) {
         } satisfies EngineRequest);
     };
     laneSettings(context).on('change.lane-engine-names', sendNames);
+    // what the Layers pane hides of iD's map beyond iD's filters
+    const sendHide = () => {
+        const settings = laneSettings(context);
+        worker.postMessage({
+            kind: 'hide', landuse: settings.hideLanduse(), natural: settings.hideNatural(), originals: settings.hideOriginals()
+        } satisfies EngineRequest);
+    };
+    laneSettings(context).on('change.lane-engine-hide', sendHide);
+    sendHide();
     presetManager.ensureLoaded()
         .then(() => {
             worker.postMessage({ kind: 'style', css: mapStyleRules(), areaKeys: mapAreaKeys() } satisfies EngineRequest);

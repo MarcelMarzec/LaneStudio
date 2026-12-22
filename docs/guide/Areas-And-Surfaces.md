@@ -124,7 +124,7 @@ Gates, stiles, barrier arms, cycle barriers and tank traps are plates where they
 | Tag | Drawn |
 | --- | --- |
 | [`highway=construction`](https://wiki.openstreetmap.org/wiki/Tag:highway=construction) + [`construction=<type>`](https://wiki.openstreetmap.org/wiki/Key:construction) (or `construction:highway=<type>`) | The road or path it will be, faded, yellow and black stripes, orange kerbs, no arrows or lane lines; its junction boxes and turning heads too where only roads being built meet (where it joins a road in use, striped up to that road's junction). Without a type, left to iD |
-| [`landuse=construction`](https://wiki.openstreetmap.org/wiki/Tag:landuse=construction) | Churned ground behind a mesh fence (Hide land use hides it) |
+| [`landuse=construction`](https://wiki.openstreetmap.org/wiki/Tag:landuse=construction) | Churned ground behind a mesh fence (unticking Land use in the Layers pane hides it) |
 | [`building=construction`](https://wiki.openstreetmap.org/wiki/Tag:building=construction) (or `construction:building=*`) | Scaffolding |
 | `construction:<key>=<value>` ([lifecycle prefix](https://wiki.openstreetmap.org/wiki/Lifecycle_prefix)), as `construction:amenity=parking` | Works stripes, an orange dashed edge; a car park also as a car park, faded |
 | [`construction=minor`](https://wiki.openstreetmap.org/wiki/Key:construction) on a road still open | Cones along both kerbs |

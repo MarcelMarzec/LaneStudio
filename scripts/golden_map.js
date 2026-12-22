@@ -29,7 +29,8 @@ const args = parseArgs({
 
 // iD's areas, lines, markers, points and vertices alone: its address points and labels (step 7c), midpoints, turn
 // restrictions, shadows, touch targets and other data layers hidden (Lane Studio's SVG lane layer is turned off, so
-// iD's own look shows: no thinned roads, every fill)
+// iD's own look shows: no thinned roads, every fill), and what the engine map hides of iD's (`lanes-engine-map` in
+// 20_lanes_layer.css: lines, points' icons, vertices) shown again
 const ID_MAP = `
   .main-map .lane-engine-canvas { display: none !important; }
   .main-map svg.surface .layer-osm path.shadow, .main-map svg.surface .layer-osm circle.shadow,
@@ -37,7 +38,9 @@ const ID_MAP = `
   .main-map svg.surface .layer-osm .points-group.midpoints, .main-map svg.surface .layer-osm .points-group.turns,
   .main-map svg.surface .layer-osm.labels, .main-map svg.surface .layer-touch, .main-map svg.surface .lanes-layer,
   .main-map svg.surface .data-layer:not(.osm) { display: none !important; }
-  .ideditor.lane-studio .layer-osm path { opacity: 1 !important; }`;
+  .ideditor.lane-studio .layer-osm path,
+  .ideditor.lane-studio .layer-osm g.point > :not(.shadow):not(.radius),
+  .ideditor.lane-studio .layer-osm g.vertex > :not(.shadow):not(.radius) { opacity: 1 !important; }`;
 // the canvas alone
 const CANVAS_ONLY = '.main-map svg.surface { visibility: hidden !important; } .main-map > :not(.supersurface), .map-footer, .top-toolbar, .map-controls { visibility: hidden !important; }';
 

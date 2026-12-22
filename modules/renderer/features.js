@@ -323,6 +323,21 @@ export function rendererFeatures(context) {
     };
 
 
+    // Lane Studio hook: sets which groups are shown in one go, with one redraw (Lane Studio's map views); not in iD
+    features.setDisabled = function(keys) {
+        var changed = false;
+        for (var k in _rules) {
+            var off = keys.indexOf(k) !== -1;
+            if (off === _rules[k].enabled) {
+                changed = true;
+                if (off) _rules[k].disable();
+                else _rules[k].enable();
+            }
+        }
+        if (changed) update();
+    };
+
+
     features.toggle = function(k) {
         if (_rules[k]) {
             (function(f) { return f.enabled ? f.disable() : f.enable(); }(_rules[k]));

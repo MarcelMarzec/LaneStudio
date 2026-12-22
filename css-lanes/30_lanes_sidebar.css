@@ -506,7 +506,8 @@
     margin: 0 0 8px;
 }
 /* (iD's .hide leaves out <p>) */
-.ideditor.lane-studio .lanes-wireframe-note.hide {
+.ideditor.lane-studio .lanes-wireframe-note.hide,
+.ideditor.lane-studio .lanes-view-custom.hide {
     display: none;
 }
 .ideditor.lane-studio .display-control-lanes-opacity.disabled {
@@ -872,11 +873,10 @@
     align-content: center;
 }
 
-/* Map control buttons: Lane Studio's pane leads iD's group, so it takes the rounded top corner; the Report pane sits
+/* Map control buttons: the Layers pane leads iD's group, so it takes the rounded top corner; the Report pane sits
    below in a group of its own, spaced as iD spaces its groups */
-.ideditor.lane-studio .lane-studio-control > button { border-radius: 4px 0 0 0; }
-.ideditor.lane-studio[dir='rtl'] .lane-studio-control > button { border-radius: 0 4px 0 0; }
-.ideditor.lane-studio .lane-studio-control ~ .background-control > button { border-radius: 0; }
+.ideditor.lane-studio .lanes-layers-control > button { border-radius: 4px 0 0 0; }
+.ideditor.lane-studio[dir='rtl'] .lanes-layers-control > button { border-radius: 0 4px 0 0; }
 .ideditor.lane-studio .map-pane-control-top { margin-bottom: 10px; }
 .ideditor.lane-studio .map-pane-control-top > button { border-radius: 4px 0 0 4px; }
 .ideditor.lane-studio[dir='rtl'] .map-pane-control-top > button { border-radius: 0 4px 4px 0; }
@@ -1017,3 +1017,19 @@
 .ideditor.lane-studio .lanes-map-time-form { display: inline-flex; align-items: center; gap: 4px; }
 .ideditor.lane-studio .lanes-map-time-form.hide { display: none; }
 .ideditor.lane-studio .lanes-map-time-form input { height: 20px; padding: 0 4px; font-size: 12px; width: auto; }
+
+/* The Layers pane: each feature group's count in view at the end of its row, Lane Studio's groups right below iD's */
+.ideditor.lane-studio .layer-feature-list .feature-count {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    padding-inline-start: 8px;
+    color: var(--muted-text-color);
+    font-variant-numeric: tabular-nums;
+}
+.ideditor.lane-studio .lanes-feature-list { margin-top: -1px; }
+.ideditor.lane-studio .lanes-view-custom { margin: 6px 0 0; }
+
+/* The footer's hidden groups: "Hidden:", then a chip per group, a click on which shows it again */
+.ideditor.lane-studio .feature-warning .feature-info-label { margin-inline-end: 4px; }
+.ideditor.lane-studio .feature-warning a.feature-info-chip { margin-inline-end: 3px; }
+.ideditor.lane-studio .feature-warning a.feature-info-chip:hover { text-decoration: line-through; }

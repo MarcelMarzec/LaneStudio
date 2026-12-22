@@ -30,6 +30,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Parking spaces and car parks | `geometry/parking_spaces.ts`, `svg/parking_spaces.ts` |
 | Brand logos | `core/brand_logos.ts` (Wikidata), `svg/brand_logos.ts` |
 | The OpenStreetMap map when zoomed out | `core/zoomed_out_map.ts` (an overlay of iD's background, its opacity following the zoom) |
+| Layers pane (`B`, `U`): iD's Background and Map Data sections, views, Lane Studio's feature groups and layers, the footer's hidden chips | `ui/pane_layers.ts`, `core/map_views.ts`; on the GPU, `setMapHide` (`engine/crates/lane_engine/src/id_style.rs` `MapHide`) |
 | What's new | `core/whats_new.ts`, `ui/whats_new.ts` (the build copies `docs/CHANGELOG.md` to `dist/lanes-changelog.md`) |
 | Lanes in the address (`lane=1,2`) | `core/lane_hash.ts` |
 | The language of the map's labels (your language, English or local names), which iD's labels follow too | `core/label_language.ts` |
@@ -83,7 +84,10 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `uiSectionPresetFieldsSetFilter()`, leaving out preset fields | `modules/ui/sections/preset_fields.js` | none |
 | A field's `referenceComponent`, its own i button | `modules/ui/field.js` | iD's wiki reference |
 | `uiInitAddPane()`, extra panes (`{ top: true }` in a group of their own above the zoom buttons) | `modules/ui/init.js` | none |
-| `uiInitHidePane()`, leaving out one of iD's panes (Preferences) | `modules/ui/init.js` | all shown |
+| `uiInitHidePane()`, leaving out one of iD's panes (Preferences, Background, Map Data), which is then not built | `modules/ui/init.js` | all shown |
+| `uiSectionMapFeaturesShowCounts()`, each feature group's count in view; `uiSectionMapFeaturesSetExtra()`, an app's own groups below iD's | `modules/ui/sections/map_features.js` | no counts, none |
+| `uiFeatureInfoUseChips()`, a footer chip per hidden group (with an app's own) in place of one "N hidden features" link | `modules/ui/feature_info.js` | one link to Map Data |
+| `features.setDisabled(keys)`, which groups are hidden in one go (the map views) | `modules/renderer/features.js` | none |
 | `uiInitSetSidebarHeader()`, a header above the sidebar | `modules/ui/init.js` | none |
 | `uiInitAddFooterItem()`, extra items in the map footer's list (the map time) | `modules/ui/init.js` | none |
 | `uiTopToolbarAddTool()`, extra top bar tools | `modules/ui/top_toolbar.js` | none |

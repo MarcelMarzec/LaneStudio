@@ -71,7 +71,7 @@ come back.
 Use the + at the kerb: **No-waiting lines** or **Parking** ([Street parking](guide/Street-Parking.md)).
 
 **How do I hide land use without hiding car parks?**
-Lane Studio pane (`P`) → **Hide land use** (Map Data's filter hides car parks too).
+Layers pane (`U`) → Map Features → untick **Land use, car parks kept** (iD's Land Use Features hides car parks too).
 
 **Why are there no roads when I zoom out?**
 Data loads from zoom 16, and Mapbox serves iD's Locator Overlay only to iD's own sites. A site sets its own roads

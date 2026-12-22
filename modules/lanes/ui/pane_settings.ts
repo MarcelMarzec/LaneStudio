@@ -6,7 +6,7 @@ import { uiPane } from '../../ui/pane';
 import { uiSection } from '../../ui/section';
 import { uiSectionPrivacy } from '../../ui/sections/privacy';
 import { uiTooltip } from '../../ui/tooltip';
-import { laneSettings, defaultSurfaceOpacity, hideOriginalsKey } from '../core/lane_settings';
+import { laneSettings, defaultSurfaceOpacity } from '../core/lane_settings';
 import { laneStudioLinks } from '../core/links';
 import { laneWidthScaleRange } from '../geometry/layout';
 import type { SpeedUnitSetting } from '../core/speed_unit';
@@ -34,7 +34,7 @@ function ensurePaneIcon() {
 }
 
 
-/** "Display": lane surface opacity and hiding iD's own drawing of what Lane Studio draws */
+/** "Display": lane surface opacity and width, speed unit and label language (what is shown is in the Layers pane) */
 function uiSectionLaneDisplay(context: iD.Context) {
     const settings = laneSettings(context);
 
@@ -102,63 +102,6 @@ function uiSectionLaneDisplay(context: iD.Context) {
         // iD's wireframe (W) hides lane surfaces whatever the slider says (in CSS: .fill-wireframe in 20_lanes_layer.css)
         enter.append('p').attr('class', 'lanes-settings-note lanes-wireframe-note').text(t('_lanes.settings.wireframe_note'));
 
-        // hide iD's own lines, vertices, points and cones, as a checkbox list like Map Data's
-        const list = enter.append('ul').attr('class', 'layer-list lanes-settings-list');
-        const item = list.append('li')
-            .attr('class', 'lanes-hide-originals-option')
-            .call((uiTooltip() as any).title(() => t.append('_lanes.settings.hide_originals_tip')).keys([hideOriginalsKey()]).placement('top'));
-        const label = item.append('label');
-        label.append('input')
-            .attr('type', 'checkbox')
-            .on('change', function(this: HTMLInputElement) {
-                settings.setHideOriginals(this.checked);
-            });
-        label.append('span').text(t('_lanes.settings.hide_originals'));
-        // land use alone: Map Data's Land Use filter also hides car parks, and other surfaces Lane Studio draws
-        const landuse = list.append('li')
-            .attr('class', 'lanes-hide-landuse-option')
-            .call((uiTooltip() as any).title(() => t.append('_lanes.settings.hide_landuse_tip')).placement('top'));
-        const landuseLabel = landuse.append('label');
-        landuseLabel.append('input')
-            .attr('type', 'checkbox')
-            .on('change', function(this: HTMLInputElement) {
-                settings.setHideLanduse(this.checked);
-            });
-        landuseLabel.append('span').text(t('_lanes.settings.hide_landuse'));
-        // natural features alone
-        const natural = list.append('li')
-            .attr('class', 'lanes-hide-natural-option')
-            .call((uiTooltip() as any).title(() => t.append('_lanes.settings.hide_natural_tip')).placement('top'));
-        const naturalLabel = natural.append('label');
-        naturalLabel.append('input')
-            .attr('type', 'checkbox')
-            .on('change', function(this: HTMLInputElement) {
-                settings.setHideNatural(this.checked);
-            });
-        naturalLabel.append('span').text(t('_lanes.settings.hide_natural'));
-        // brand logos from Wikidata in place of iD's markers
-        const logos = list.append('li')
-            .attr('class', 'lanes-brand-logos-option')
-            .call((uiTooltip() as any).title(() => t.append('_lanes.settings.brand_logos_tip')).placement('top'));
-        const logosLabel = logos.append('label');
-        logosLabel.append('input')
-            .attr('type', 'checkbox')
-            .on('change', function(this: HTMLInputElement) {
-                settings.setShowLogos(this.checked);
-            });
-        logosLabel.append('span').text(t('_lanes.settings.brand_logos'));
-        // the OpenStreetMap map when zoomed out too far to edit
-        const zoomedOut = list.append('li')
-            .attr('class', 'lanes-zoomed-out-map-option')
-            .call((uiTooltip() as any).title(() => t.append('_lanes.settings.zoomed_out_map_tip')).placement('top'));
-        const zoomedOutLabel = zoomedOut.append('label');
-        zoomedOutLabel.append('input')
-            .attr('type', 'checkbox')
-            .on('change', function(this: HTMLInputElement) {
-                settings.setShowZoomedOutMap(this.checked);
-            });
-        zoomedOutLabel.append('span').text(t('_lanes.settings.zoomed_out_map'));
-
         // the unit speeds are shown and set in: the country's road signs', or always mph or km/h
         const units = enter.append('div').attr('class', 'lanes-speed-unit');
         units.append('h4').text(t('_lanes.settings.speed_unit'));
@@ -211,18 +154,6 @@ function uiSectionLaneDisplay(context: iD.Context) {
         const wireframe = context.map().activeAreaFill() === 'wireframe';
         container.select('.lanes-wireframe-note').classed('hide', !wireframe);
         container.select('.display-control-lanes-opacity').classed('disabled', wireframe);
-        container.select('.lanes-hide-originals-option')
-            .classed('active', settings.hideOriginals())
-            .select('input')
-            .property('checked', settings.hideOriginals());
-        container.select('.lanes-brand-logos-option')
-            .classed('active', settings.showLogos())
-            .select('input')
-            .property('checked', settings.showLogos());
-        container.select('.lanes-zoomed-out-map-option')
-            .classed('active', settings.showZoomedOutMap())
-            .select('input')
-            .property('checked', settings.showZoomedOutMap());
         container.selectAll<HTMLLIElement, unknown>('.lanes-label-language-option').each(function() {
             const input = this.querySelector('input')!;
             const chosen = input.value === settings.labelLanguage();
@@ -235,14 +166,6 @@ function uiSectionLaneDisplay(context: iD.Context) {
             this.classList.toggle('active', chosen);
             input.checked = chosen;
         });
-        container.select('.lanes-hide-landuse-option')
-            .classed('active', settings.hideLanduse())
-            .select('input')
-            .property('checked', settings.hideLanduse());
-        container.select('.lanes-hide-natural-option')
-            .classed('active', settings.hideNatural())
-            .select('input')
-            .property('checked', settings.hideNatural());
     }
 
     return section;

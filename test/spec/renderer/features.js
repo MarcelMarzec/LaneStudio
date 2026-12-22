@@ -32,6 +32,19 @@ describe('iD.rendererFeatures', function() {
         });
     });
 
+    describe('#setDisabled', function() {
+        it('hides the groups named and shows the rest, with one change', function() {
+            features.disable('water');
+            var changes = 0;
+            features.on('change.test', function() { changes++; });
+            features.setDisabled(['power', 'boundaries']);
+            expect(features.disabled().sort()).toEqual(['boundaries', 'power']);
+            expect(changes).toBe(1);
+            features.setDisabled(['boundaries', 'power']);
+            expect(changes).toBe(1);
+        });
+    });
+
     describe('#enable', function() {
         it('enables features', function() {
             features.disable('water');

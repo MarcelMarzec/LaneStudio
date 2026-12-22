@@ -145,6 +145,12 @@ scope.onmessage = event => {
             if (layer === 'lanes') sendTiles(engine, changed);
             return;
         }
+        if (request.kind === 'hide') {
+            engine.setMapHide(request.landuse, request.natural, request.originals);
+            const changed = engine.takeLaneTiles();
+            if (layer === 'lanes') sendTiles(engine, changed);
+            return;
+        }
         if (request.kind === 'patterns') {
             engine.setMapPatterns(request.names);
             const changed = engine.takeLaneTiles();

@@ -22,7 +22,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::id_style::{
-    AreaKeys, FillMode, MapStyle, PathStyle, Rgba, feature_rules, has_interesting_tags, tag_classes, tag_pattern,
+    AreaKeys, FillMode, MapHide, MapStyle, PathStyle, Rgba, feature_rules, has_interesting_tags, tag_classes,
+    tag_pattern,
 };
 use crate::markings;
 use crate::reference::Point;
@@ -99,6 +100,8 @@ pub struct AreaTiles {
     patterns: Vec<String>,
     /// each area's preset icon, as the page numbers it (`map_points::FIRST_ICON` onwards), for its label
     icons: HashMap<AreaOf, u32>,
+    /// what the Layers pane hides beyond iD's filters
+    hide: MapHide,
 }
 
 impl AreaTiles {
@@ -124,6 +127,17 @@ impl AreaTiles {
     /// Returns the tiles to draw again.
     pub fn set_patterns(&mut self, names: Vec<String>) -> Vec<TileKey> {
         self.patterns = names;
+        let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
+        tiles.sort_unstable();
+        tiles
+    }
+
+    /// Sets what the Layers pane hides. Returns the tiles to draw again.
+    pub fn set_hide(&mut self, hide: MapHide) -> Vec<TileKey> {
+        if hide == self.hide {
+            return vec![];
+        }
+        self.hide = hide;
         let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
         tiles.sort_unstable();
         tiles
@@ -270,6 +284,9 @@ impl AreaTiles {
         let Some(style) = &self.style else { return mesh };
         let (ox, oy) = tile_origin(key);
         for area in self.in_tile(key) {
+            if self.hide.hides_classes(&area.classes) || (self.hide.originals && area.street) {
+                continue;
+            }
             let pattern = area
                 .pattern
                 .and_then(|name| self.patterns.iter().position(|p| p == name));

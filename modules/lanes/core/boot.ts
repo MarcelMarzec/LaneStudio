@@ -43,6 +43,7 @@ import { uiSectionSign } from '../ui/section_sign';
 import { uiSectionStreetFeature } from '../ui/section_street_feature';
 import { laneStudioSplash } from '../ui/splash';
 import { uiPaneLaneStudio } from '../ui/pane_settings';
+import { uiPaneLaneLayers } from '../ui/pane_layers';
 import { uiPaneReport } from '../ui/pane_report';
 import { setReportEndpoint } from './lane_reports';
 import { svgLaneReports } from '../svg/reports';
@@ -118,7 +119,11 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiIntroSetChapters(lanesIntroChapters);
     uiPaneHelpAddDocs(laneStudioHelpDocs);
 
-    // Lane Studio's settings pane, first in the pane bar
+    // the Layers pane, first in the pane bar, in place of iD's Background and Map Data panes
+    uiInitAddPane(uiPaneLaneLayers);
+    uiInitHidePane('background');
+    uiInitHidePane('map-data');
+    // Lane Studio's settings pane, after it
     uiInitAddPane(uiPaneLaneStudio);
     // iD's Preferences pane holds one setting, third-party icons, which is in Lane Studio's pane instead
     uiInitHidePane('preferences');

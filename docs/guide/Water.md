@@ -31,7 +31,7 @@ A [`waterway=*`](https://wiki.openstreetmap.org/wiki/Key:waterway) line is drawn
 (river, pond, lake, reservoir, basin, canal, lock, ditch, drain…), and [`waterway=dock`](https://wiki.openstreetmap.org/wiki/Tag:waterway=dock):
 water, its edge drawn faintly; wastewater tanks grey-green. The replaced `waterway=riverbank`, `landuse=reservoir` and
 `landuse=basin` are read as water. Dry part of the year (`intermittent=yes`, `seasonal`): paler, dashed bank; covered
-([`covered=yes`](https://wiki.openstreetmap.org/wiki/Key:covered), `location=underground`): faint. Hide natural features (`natural=water`) or Hide land use hides them.
+([`covered=yes`](https://wiki.openstreetmap.org/wiki/Key:covered), `location=underground`): faint. Unticking Natural features (`natural=water`) or Land use in the Layers pane hides them.
 
 ## In the water
 

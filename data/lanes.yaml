@@ -42,7 +42,7 @@ en:
       speed: "Speed Limit colours lanes by their limit, roads missing one in red. Pick a limit and click roads to set it."
       connectivity: "Connectivity draws lane connections through junctions: blue where Lane Studio works them out, orange where a relation declares them. Click a lane, then the lanes it leads into."
       key: "The Map key (G) explains every colour, line and symbol on the map."
-      settings: "The Lane Studio pane (P) holds the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes."
+      settings: "The Layers pane (B) holds imagery, views (Everything, Streets, Transit, Rail and water) and what the map shows; the Lane Studio pane (P) the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes."
       checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends, lanes that lead nowhere at junctions and more."
     report:
       title: Reporting
@@ -68,7 +68,7 @@ en:
         - **Roads drawn lane by lane** at their real width over the imagery (from zoom 17; editing from zoom 18).
         - The **Lanes** section in the sidebar, and road fields among iD's (number of lanes, centre line, speed limits, pavements, cycleways, hard shoulders, parking).
         - **Tools** in the top bar: Routing, Speed Limit and Connectivity.
-        - The **Lane Studio** pane (`P`) for settings, the **Map key** pane (`G`), and the **Report** pane (`K`) to report drawing problems.
+        - The **Layers** pane (`B`, or `U` at its feature groups) with views and a count of each group, the **Lane Studio** pane (`P`) for settings, the **Map key** pane (`G`), and the **Report** pane (`K`) to report drawing problems.
         - On the rework branch, the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing, place the way on the map and connect lanes by dragging at a junction.
         - **Zoomed out** too far to edit (below zoom 16), the OpenStreetMap map fades in over the imagery.
         - **Checks** of lane tags in the Issues pane.
@@ -1337,6 +1337,35 @@ en:
     fix_placement: "Add {tag}"
     connectivity_banned_reference: "A turn restriction bans the turn from its from way to its to way, or the to way is one-way towards the junction. Check the relation's members and the turn restrictions at its via."
 
+  layers:
+    title: Layers
+    description: Imagery, map views and what the map shows
+    views: View
+    view:
+      everything: Everything
+      everything_tip: Every feature group shown, boundaries included.
+      streets: Streets
+      streets_tip: "The streets and what is on them: nature, land use, power lines and boundaries hidden."
+      transit: Transit
+      transit_tip: "Streets with buildings, indoor features, pistes and aerialways hidden too."
+      rail_water: Rail and water
+      rail_water_tip: "Railways, water and the roads traffic uses, alone."
+      custom: "Groups shown or hidden one by one: pick a view to go back to one."
+    natural: Natural features
+    natural_tip: "Natural features (natural=*): woods, water, scrub, trees and so on."
+    landuse: Land use, car parks kept
+    landuse_tip: "Land use areas (landuse=*). Unlike Land Use Features above, hiding these keeps car parks and the other surfaces Lane Studio draws."
+    lane_studio: Lane Studio
+    originals: iD's lines and points under lanes
+    originals_tip: "iD's own way lines, vertices, points and direction cones for roads, paths, markings and areas Lane Studio draws. Hidden, they can still be clicked. Shift+W shows and hides them."
+    brand_logos: Brand logos
+    brand_logos_tip: "The logo of a shop, restaurant or other brand (brand:wikidata=*) in place of its marker, looked up on Wikidata and Wikimedia Commons."
+    zoomed_out_map: OpenStreetMap map when zoomed out
+    zoomed_out_map_tip: "Below zoom 16, where nothing can be edited, the standard OpenStreetMap map fades in over the imagery; zooming back in fades the imagery back."
+    hidden: "Hidden:"
+    hidden_show_tip: Click to show them again.
+    hidden_auto_tip: "Hidden while there are too many to draw (zoom in), or more groups: click to see them in the Layers pane."
+    hidden_more: "{n} more"
   settings:
     title: Lane Studio
     speed_unit: Speed unit
@@ -1360,19 +1389,9 @@ en:
     lane_width: Lane width
     reset_lane_width: Reset lane width
     lane_width_note: "Draws every lane narrower or wider, from 0.5× to 1.5× its width, to see the markings on the imagery. Only the drawing changes: no tags."
-    hide_originals: Hide iD's lines and points under lanes
-    hide_originals_tip: Hides iD's own way lines, vertices, points and direction cones for roads, paths, markings and areas Lane Studio draws. They can still be clicked. Shift+W turns it on and off.
-    hide_landuse: Hide land use
-    hide_natural: Hide natural features
-    hide_natural_tip: "Hides natural features (natural=*) alone: woods, water, scrub, trees and so on."
-    brand_logos: Show brand logos
-    brand_logos_tip: "Shows the logo of a shop, restaurant or other brand (brand:wikidata=*) in place of its marker, looked up on Wikidata and Wikimedia Commons."
-    zoomed_out_map: Show the OpenStreetMap map when zoomed out
-    zoomed_out_map_tip: "Below zoom 16, where nothing can be edited, the standard OpenStreetMap map fades in over the imagery; zooming back in fades the imagery back."
     wireframe_note: "Wireframe (W) is on: lane surfaces are hidden, leaving their outlines and markings. Press W again to bring them back."
     renderer_note: "Lane Studio draws what the tags say. Don't tag for the renderer: tag what is on the ground, even where the drawing looks wrong, and report the drawing instead."
     renderer_link: Tagging for the renderer
-    hide_landuse_tip: "Hides land use areas (landuse=*) alone. Map Data's Land Use also hides car parks and other surfaces; this keeps them."
     about: About Lane Studio
     whats_new_option: Show what's new after an update
     whats_new_tip: After Lane Studio is updated, list what changed since the version you last used.

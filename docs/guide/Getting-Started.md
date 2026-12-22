@@ -17,8 +17,9 @@ New to Lane Studio? Open **Help** (`H`) → **Start the walkthrough**: it shows 
 - **Sidebar**, for a selected road, top to bottom: iD's feature type and issues; the **Lanes** section
   ([Lanes](Lanes.md)); iD's **Fields** with Lane Studio's road fields among them ([Road fields](Road-Fields.md),
   [Roadside](Roadside.md)); **Roundabout**, **Along the road** or **Look ahead** ([Junctions](Junctions.md)); iD's tags.
-- **Panes** on the right: **Lane Studio** (`P`, settings and About, in place of iD's Preferences), **Map key** (`G`, what every colour and
-  symbol means) and, on the rework branch, **Why** (the new engine's lanes: [Tools](Tools.md#why-the-new-engine-on-the-rework-branch)), then iD's.
+- **Panes** on the right: **Layers** (`B`, in place of iD's Background and Map Data panes: see below), **Lane Studio** (`P`,
+  settings and About, in place of iD's Preferences), **Map key** (`G`, what every colour and symbol means) and, on the
+  rework branch, **Why** (the new engine's lanes: [Tools](Tools.md#why-the-new-engine-on-the-rework-branch)), then iD's.
 - **What's new**: after an update, a menu lists what changed since your last visit (turn it off under About).
 
 Every Lane Studio field is built like iD's: a bin (removes its tags), undo (back to the last save) and an **i**
@@ -30,14 +31,26 @@ button (a short overview and a link to the wiki page). Rarely needed fields wait
 | --- | --- |
 | Lane surface opacity | 35% by default; 100% opaque, 0% invisible. iD's wireframe (`W`) hides lane surfaces and the areas Lane Studio fills (street parking, platforms, traffic calming…), leaving their outlines and markings; `W` again brings them back at this setting |
 | Lane width | Draws every lane 0.5× to 1.5× its width (1× by default, in steps of 0.05), to line the lanes up with the markings on the imagery; only the drawing changes, never the tags |
-| Hide natural features | Hides [`natural=*`](https://wiki.openstreetmap.org/wiki/Key:natural) only |
-| Hide iD's lines and points under lanes | Leaves Lane Studio's drawing alone (still clickable; the selected road keeps its nodes). `⇧W` turns it on and off |
-| Hide land use | Hides [`landuse=*`](https://wiki.openstreetmap.org/wiki/Key:landuse) only, keeping car parks |
-| Show the OpenStreetMap map when zoomed out | Below zoom 16 the standard OpenStreetMap map fades in over the imagery, and the imagery back as you zoom in (on by default; not over a background that is already an OpenStreetMap map) |
 | Map labels | The words on the map: **in your language** (`name:<language>`, then [`name:en`](https://wiki.openstreetmap.org/wiki/Key:name:en), then [`name`](https://wiki.openstreetmap.org/wiki/Key:name)), **in English** (`name:en`, then `name`) or **local names** (`name`, as signed there). Search also finds a feature by its [`alt_name`](https://wiki.openstreetmap.org/wiki/Key:alt_name), [`old_name`](https://wiki.openstreetmap.org/wiki/Key:old_name), [`official_name`](https://wiki.openstreetmap.org/wiki/Key:official_name) or [`short_name`](https://wiki.openstreetmap.org/wiki/Key:short_name) |
-| Show brand logos | A shop's or restaurant's logo in place of iD's marker, from zoom 17: [`brand:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:brand:wikidata), its Wikidata logo (P8972 or P154) from Wikimedia Commons, on a white tile |
 | Privacy | iD's third-party icons setting (iD's Preferences pane is left out) |
 | About | What's new, and links to the website, the [OpenStreetMap wiki page](https://wiki.openstreetmap.org/wiki/Lane_Studio), the [forum post](https://community.openstreetmap.org/t/introducing-lane-studio-a-visual-lane-editor-for-openstreetmap-built-on-id/150572), the GitHub repository, privacy policy and contact page |
+
+## Layers pane (`B`)
+
+One pane for what the map shows, in iD's design; `U` opens it at Map Features.
+
+| Section | Does |
+| --- | --- |
+| Backgrounds, Overlays | iD's imagery and overlays |
+| View | **Everything**; **Streets** (nature, land use, power lines and boundaries hidden); **Transit** (buildings, indoor, pistes and aerialways hidden too); **Rail and water** (railways, water and traffic roads alone). None is ticked once groups are changed one by one |
+| Style Options | iD's area fill (wireframe `W`, partial, full) and highlight edits |
+| Map Features | iD's groups, each with how many are in view, then **Natural features** ([`natural=*`](https://wiki.openstreetmap.org/wiki/Key:natural) alone) and **Land use, car parks kept** ([`landuse=*`](https://wiki.openstreetmap.org/wiki/Key:landuse) alone) |
+| Lane Studio | **iD's lines and points under lanes** (untick to leave Lane Studio's drawing alone, still clickable; `⇧W`); **Brand logos** (a shop's logo in place of its marker from zoom 17: [`brand:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:brand:wikidata), its Wikidata logo (P8972 or P154) from Wikimedia Commons); **OpenStreetMap map when zoomed out** (fades in below zoom 16, not over a background that is already one) |
+| Data Layers, Photo Overlays | iD's OSM data, notes, issues, custom data and street-level photos |
+| Display Options, Imagery Offset | iD's brightness, contrast, sharpness and imagery offset |
+
+The footer lists each hidden group as a chip (**Hidden:** Points (361) …); click one to show it again. Groups iD hides
+while there are too many open the pane instead.
 
 ## Vertices
 

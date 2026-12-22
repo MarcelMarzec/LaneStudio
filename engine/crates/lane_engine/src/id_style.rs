@@ -673,6 +673,40 @@ pub fn tag_pattern(tags: &Tags) -> Option<&'static str> {
     None
 }
 
+/// What Lane Studio's Layers pane hides of iD's map beyond iD's own feature filters: land use (`landuse=*`, car
+/// parks kept) and natural features (`natural=*`) as iD's tag classes name them, and with "hide iD's own drawing" what
+/// the lane layer draws itself (its roads' lines and vertices, the areas it fills, the nodes it draws as what they are)
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MapHide {
+    pub landuse: bool,
+    pub natural: bool,
+    pub originals: bool,
+}
+
+impl MapHide {
+    /// Whether a feature with these tag classes is hidden by the land use or nature setting
+    pub fn hides_classes(&self, classes: &[String]) -> bool {
+        classes
+            .iter()
+            .any(|c| (self.landuse && c == "tag-landuse") || (self.natural && c == "tag-natural"))
+    }
+
+    /// The same from a feature's tags: its primary classification key ([`tag_classes`]) is land use or natural
+    pub fn hides_tags(&self, tags: &Tags) -> bool {
+        if !self.landuse && !self.natural {
+            return false;
+        }
+        let primary = PRIMARIES
+            .iter()
+            .find(|k| tag(tags, k).is_some_and(|v| !v.is_empty() && v != "no"));
+        match primary {
+            Some(&"landuse") => self.landuse,
+            Some(&"natural") => self.natural,
+            _ => false,
+        }
+    }
+}
+
 /// The `tag-…` classes iD gives a feature's paths (`svgTagClasses().getClassesString`), in its order
 pub fn tag_classes(tags: &Tags) -> Vec<String> {
     let mut classes: Vec<String> = vec![];
@@ -1248,6 +1282,28 @@ mod tests {
 
     fn keys() -> AreaKeys {
         AreaKeys::parse("building\nlanduse\nnatural\tcoastline\ttree_row\nleisure\ttrack\n")
+    }
+
+    #[test]
+    fn hides_land_use_and_nature_alone() {
+        let hide = MapHide {
+            landuse: true,
+            natural: false,
+            originals: false,
+        };
+        assert!(hide.hides_tags(&tags(&[("landuse", "residential")])));
+        assert!(!hide.hides_tags(&tags(&[("natural", "wood")])));
+        // (car parks are amenity=parking: kept)
+        assert!(!hide.hides_tags(&tags(&[("amenity", "parking")])));
+        assert!(hide.hides_classes(&tag_classes(&tags(&[("landuse", "grass")]))));
+        assert!(!MapHide::default().hides_classes(&tag_classes(&tags(&[("landuse", "grass")]))));
+        let nature = MapHide {
+            landuse: false,
+            natural: true,
+            originals: false,
+        };
+        assert!(nature.hides_classes(&tag_classes(&tags(&[("natural", "scrub")]))));
+        assert!(!nature.hides_tags(&tags(&[("landuse", "forest")])));
     }
 
     #[test]

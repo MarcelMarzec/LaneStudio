@@ -152,7 +152,7 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   pattern; they repeat every 32 CSS pixels from the canvas's corner, as iD's from its map's. Wireframe draws
   one-pixel outlines. Each piece carries the area's iD feature filter rules, and the canvas
   sends the rules iD hides (`context.features().hidden()`), so buildings iD hides when there are too many, and
-  features hidden in Map Data, are left out alike. Areas the lane layer draws itself (road areas, parking, water)
+  features hidden in the Layers pane, are left out alike; Lane Studio's own Land use, Natural features and "iD's lines and points under lanes" settings reach the engine as `setMapHide` (`id_style.rs` `MapHide`), and its areas, lines and points leave those out too. Areas the lane layer draws itself (road areas, parking, water)
   keep only their outline, as Lane Studio hides iD's fill of them, except with iD's map alone
   (`LaneStudio.engine.mapOnly`), which `npm run golden` compares with iD's own drawing.
 - **iD's lines** (step 7b, `map_lines.rs`, `map_lines.wgsl`): every line iD draws (roads, paths, railways, waterways,

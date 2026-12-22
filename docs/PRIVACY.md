@@ -86,7 +86,7 @@ parties, do not use these features.
 
 Zoomed out too far to edit (below zoom 16), your browser loads the standard OpenStreetMap map's tiles from
 tile.openstreetmap.org, under the [OpenStreetMap Foundation's privacy policy](https://osmfoundation.org/wiki/Privacy_Policy);
-this can be turned off in the Lane Studio pane. A site running Lane Studio can set a roads overlay for when zoomed out
+this can be turned off in the Layers pane. A site running Lane Studio can set a roads overlay for when zoomed out
 (`locatorOverlay`); your browser then asks that host for the map tiles in view.
 
 Lane Studio's changelog, for the what's new menu, is fetched from the site Lane Studio is served from.
@@ -95,7 +95,7 @@ The i button on Lane Studio's own fields shows an overview built into Lane Studi
 [OpenStreetMap wiki](https://wiki.openstreetmap.org/) in a new tab only when you follow it. The i button on iD's
 own fields looks the field up on the wiki's data items when you press it, as iD does.
 
-Brand logos (Lane Studio pane, "Show brand logos", on unless turned off) are looked up on
+Brand logos (Layers pane, "Brand logos", on unless turned off) are looked up on
 [Wikidata](https://www.wikidata.org/) for the brands (`brand:wikidata=*`) of features in view, and the
 logo images loaded from [Wikimedia Commons](https://commons.wikimedia.org/). The Wikimedia Foundation's
 [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy) governs that use. Turn the

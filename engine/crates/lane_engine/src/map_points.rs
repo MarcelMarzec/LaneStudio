@@ -16,7 +16,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::id_style::{
-    AreaKeys, feature_rules, has_interesting_tags, is_address_point, line_feature_rules, point_feature_rules,
+    AreaKeys, MapHide, feature_rules, has_interesting_tags, is_address_point, line_feature_rules, point_feature_rules,
 };
 use crate::network::is_lane_road;
 use crate::signs::{face, point_face};
@@ -63,6 +63,8 @@ pub const DIRECTIONS: u32 = 256;
 pub const RENDERED: u32 = 512;
 /// It is an address point: iD draws it as a house number shield (a label, step 7c), not a pin
 pub const ADDRESS: u32 = 1024;
+/// a vertex of a road whose lanes the lane layer draws (hidden with "hide iD's own drawing", as `lanes-drawn-feature`)
+pub const LANE_ROAD: u32 = 2048;
 
 /// The zoom from which the vertices of minor ways are shown (`minorVertexZoom`)
 pub const MINOR_ZOOM: f64 = 18.0;
@@ -104,11 +106,24 @@ pub struct PointTiles {
     pending: Vec<Id>,
     points: HashMap<Id, (TileKey, MapPoint)>,
     by_tile: HashMap<TileKey, HashSet<Id>>,
+    /// what the Layers pane hides beyond iD's filters
+    hide: MapHide,
 }
 
 impl PointTiles {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Sets what the Layers pane hides. Returns the tiles to draw again.
+    pub fn set_hide(&mut self, hide: MapHide) -> Vec<TileKey> {
+        if hide == self.hide {
+            return vec![];
+        }
+        self.hide = hide;
+        let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
+        tiles.sort_unstable();
+        tiles
     }
 
     /// Sets iD's area keys (which closed ways are areas); every node is read again. Returns the tiles to draw again.
@@ -223,6 +238,9 @@ impl PointTiles {
             .flatten()
             .filter_map(|id| self.points.get(id))
             .map(|(_, p)| p)
+            .filter(|p| {
+                !self.hide.hides_tags(&p.tags) && !(self.hide.originals && p.flags & (LANE_ROAD | RENDERED) != 0)
+            })
             .collect();
         // (iD's sortY: north first, so a node further south is drawn over it)
         here.sort_by(|a, b| b.lat.total_cmp(&a.lat).then(a.id.cmp(&b.id)));
@@ -380,6 +398,7 @@ fn map_point(
             (neighbours.len() > 2, MEETS),
             (minor, MINOR),
             (parents.len() > 1, SHARED),
+            (parents.iter().any(|(_, w)| is_lane_road(w)), LANE_ROAD),
         ] {
             if on {
                 flags |= flag;

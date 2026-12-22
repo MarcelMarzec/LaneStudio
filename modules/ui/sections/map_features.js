@@ -4,6 +4,21 @@ import { t } from '../../core/localizer';
 import { uiTooltip } from '../tooltip';
 import { uiSection } from '../section';
 
+// Lane Studio hooks: each feature group's count in view beside its name, and a component an app draws more groups with
+// below iD's (Lane Studio's Nature and Land use); neither in iD itself
+var _showCounts = false;
+var _extraFeatures = null;
+
+/** Shows each feature group's count in view (`features.stats()`) beside its name; call before the UI is built */
+export function uiSectionMapFeaturesShowCounts(val) {
+    _showCounts = !!val;
+}
+
+/** Sets a component drawn below iD's feature groups, in the same section (an app's own groups); call before the UI is built */
+export function uiSectionMapFeaturesSetExtra(component) {
+    _extraFeatures = component;
+}
+
 export function uiSectionMapFeatures(context) {
 
     var _features = context.features().keys();
@@ -25,6 +40,12 @@ export function uiSectionMapFeatures(context) {
         containerEnter
             .append('ul')
             .attr('class', 'layer-list layer-feature-list');
+
+        if (_extraFeatures) {
+            containerEnter
+                .append('div')
+                .attr('class', 'layer-feature-list-extra');
+        }
 
         var footer = containerEnter
             .append('div')
@@ -58,6 +79,11 @@ export function uiSectionMapFeatures(context) {
 
         container.selectAll('.layer-feature-list')
             .call(drawListItems, _features, 'checkbox', 'feature', clickFeature, showsFeature);
+
+        if (_extraFeatures) {
+            container.selectAll('.layer-feature-list-extra')
+                .call(_extraFeatures, context);
+        }
     }
 
     function drawListItems(selection, data, type, name, change, active) {
@@ -101,6 +127,12 @@ export function uiSectionMapFeatures(context) {
                 d3_select(this).call(t.append(name + '.' + d + '.description'));
             });
 
+        if (_showCounts) {
+            label
+                .append('span')
+                .attr('class', 'feature-count');
+        }
+
         // Update
         items = items
             .merge(enter);
@@ -110,6 +142,12 @@ export function uiSectionMapFeatures(context) {
             .selectAll('input')
             .property('checked', active)
             .property('indeterminate', autoHiddenFeature);
+
+        if (_showCounts) {
+            var stats = context.features().stats();
+            items.selectAll('.feature-count')
+                .text(function(d) { return stats[d] ? String(stats[d]) : ''; });
+        }
     }
 
     function autoHiddenFeature(d) {
@@ -132,6 +170,18 @@ export function uiSectionMapFeatures(context) {
     // add listeners
     context.features()
         .on('change.map_features', section.reRender);
+
+    // (the counts change as the map is drawn: drawn again at most twice a second, while the section is shown)
+    if (_showCounts) {
+        var _countsTimer = null;
+        context.map().on('drawn.map_features_counts', function() {
+            if (_countsTimer) return;
+            _countsTimer = window.setTimeout(function() {
+                _countsTimer = null;
+                section.reRender();
+            }, 500);
+        });
+    }
 
     return section;
 }

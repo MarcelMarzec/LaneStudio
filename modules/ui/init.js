@@ -261,13 +261,17 @@ export function uiInit(context) {
             .attr('class', 'map-panes');
 
         var topPanes = _extraPaneFactories.filter(extra => extra.top).map(extra => extra.factory(context));
+        // (a hidden pane isn't built at all: its sections would listen for changes in place of the ones shown)
+        var idPanes = [
+            ['background', uiPaneBackground],
+            ['map-data', uiPaneMapData],
+            ['issues', uiPaneIssues],
+            ['preferences', uiPanePreferences],
+            ['help', uiPaneHelp]
+        ].filter(([id]) => !_hiddenPanes.has(id));
         var uiPanes = [
             ..._extraPaneFactories.filter(extra => !extra.top).map(extra => extra.factory(context)),
-            uiPaneBackground(context),
-            uiPaneMapData(context),
-            uiPaneIssues(context),
-            uiPanePreferences(context),
-            uiPaneHelp(context)
+            ...idPanes.map(([, factory]) => factory(context))
         ].filter(pane => !_hiddenPanes.has(pane.id));
 
         [...topPanes, ...uiPanes].forEach(function(pane) {

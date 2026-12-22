@@ -1167,6 +1167,20 @@ impl Engine {
         self.changed_lane_tiles.extend(self.point_tiles.tiles());
     }
 
+    /// What the Layers pane hides of iD's map beyond iD's filters (`id_style::MapHide`): land use (car parks kept),
+    /// natural features, and the lane layer's own (its roads' lines and vertices, the areas it fills, the nodes it draws)
+    #[wasm_bindgen(js_name = setMapHide)]
+    pub fn set_map_hide(&mut self, landuse: bool, natural: bool, originals: bool) {
+        let hide = lane_engine::id_style::MapHide {
+            landuse,
+            natural,
+            originals,
+        };
+        self.changed_lane_tiles.extend(self.area_tiles.set_hide(hide));
+        self.changed_lane_tiles.extend(self.line_tiles.set_hide(hide));
+        self.changed_lane_tiles.extend(self.point_tiles.set_hide(hide));
+    }
+
     /// A tile's labels of iD's map (`map_labels.rs`): its records (`LABEL_WORDS` each), its lines' points (x, y
     /// pairs), then how many records and how many points. Their words are kept for [`Engine::map_label_text`].
     #[wasm_bindgen(js_name = mapLabels)]

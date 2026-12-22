@@ -19,6 +19,8 @@ export type EngineRequest =
      * network and number, its number alone or its network alone (with `{network}` and `{ref}`)
      */
     | { kind: 'names'; languages: string[]; networkRef: string; ref: string; network: string }
+    /** what the Layers pane hides of iD's map beyond iD's filters: land use (car parks kept), nature, the lanes' own */
+    | { kind: 'hide'; landuse: boolean; natural: boolean; originals: boolean }
     /** the names of iD's fill patterns, a line each, in the order the renderer holds their pictures */
     | { kind: 'patterns'; names: string }
     /** why a lane is drawn as it is (`ref` as `forward:0`) */
