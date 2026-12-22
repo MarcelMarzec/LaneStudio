@@ -66,17 +66,18 @@ export function setRouteVehicle(context: iD.Context, vehicle: RouteVehicle) {
 /**
  * The Routing tool's panel, in the sidebar in place of the feature search while the tool is on, built like iD's
  * own sidebar panels: the vehicle, and the routes from the lane or footway the pointer is over, in the colours
- * drawn on the map, with where traffic comes from and the ways it may not take.
+ * drawn on the map, with where traffic comes from and the ways it may not take. The Route pane at the right of the map
+ * shows the same without the header, under a name of its own.
  */
-export function routingPanel(context: iD.Context) {
+export function routingPanel(context: iD.Context, name = 'routing-panel', header = true) {
     const routing = laneRouting(context);
     const ab = routeABFor(context);
     let _body: Div | null = null;
 
     /** The sidebar component: iD's header with a close button, and a body re-rendered as the routes change */
     function panel(selection: Div) {
-        panelHeader(context, selection, t('_lanes.studio.modes.route'));
-        _body = selection.append('div').attr('class', 'body')
+        if (header) panelHeader(context, selection, t('_lanes.studio.modes.route'));
+        _body = selection.append('div').classed('body', header)
             .append('div').attr('class', 'lanes-routing-sidebar') as unknown as Div;
         render();
     }
@@ -202,17 +203,17 @@ export function routingPanel(context: iD.Context) {
         /** the panel in the sidebar, following the pointer, the edits and the map */
         render(selection: Div) {
             panel(selection);
-            routing.on('change.routing-panel', render);
-            ab.listen(render);
-            context.history().on('change.routing-panel', render);
-            context.map().on('move.routing-panel', later);
+            routing.on(`change.${name}`, render);
+            ab.listen(name, render);
+            context.history().on(`change.${name}`, render);
+            context.map().on(`move.${name}`, later);
         },
         remove() {
             cancelAnimationFrame(_frame);
-            routing.on('change.routing-panel', null);
-            ab.listen(null);
-            context.history().on('change.routing-panel', null);
-            context.map().on('move.routing-panel', null);
+            routing.on(`change.${name}`, null);
+            ab.listen(name, null);
+            context.history().on(`change.${name}`, null);
+            context.map().on(`move.${name}`, null);
             _body = null;
         }
     };

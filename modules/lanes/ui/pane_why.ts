@@ -26,15 +26,19 @@ export function wikiPage(tag: string): string {
     return `https://wiki.openstreetmap.org/wiki/Key:${encodeURIComponent(key).replace(/%3A/g, ':')}`;
 }
 
-/** The icon on the pane button: a question mark in a circle */
-function ensureWhyIcon() {
-    if (document.getElementById('lanes-icon-why')) return;
+/** The panes' icons: a question mark in a circle, a globe */
+const icons = {
+    why: '<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+        '<path d="M7.6 7.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<circle cx="10" cy="14.6" r="1.1" fill="currentColor"/>',
+    region: '<g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.8"/><ellipse cx="10" cy="10" rx="3.4" ry="7.8"/>' +
+        '<path d="M2.6 7.6h14.8M2.6 12.4h14.8"/></g>'
+};
+function ensureIcon(id: keyof typeof icons) {
+    if (document.getElementById(`lanes-icon-${id}`)) return;
     const svg = d3_select(document.body).append('svg')
         .attr('class', 'lanes-icon-defs').attr('width', 0).attr('height', 0).style('position', 'absolute');
-    svg.append('symbol').attr('id', 'lanes-icon-why').attr('viewBox', '0 0 20 20').html(
-        '<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
-        '<path d="M7.6 7.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
-        '<circle cx="10" cy="14.6" r="1.1" fill="currentColor"/>');
+    svg.append('symbol').attr('id', `lanes-icon-${id}`).attr('viewBox', '0 0 20 20').html(icons[id]);
 }
 
 /** "The new engine": draw its lanes, shade its guesses, compare it with today's drawing */
@@ -186,9 +190,8 @@ function uiSectionWhyRegion(context: iD.Context) {
     let rules: RegionRules | null = null;
     let asked = 0;
 
-    const section = (uiSection('lanes-why-region', context) as any)
-        .label(() => t.append('_lanes.why.sections.region'))
-        .disclosureContent(render);
+    // (alone in its pane, which has its title)
+    const section = (uiSection('lanes-why-region', context) as any).content(render);
 
     const look = () => {
         const centre = context.map().center() as [number, number];
@@ -299,14 +302,23 @@ function uiSectionWhyRegion(context: iD.Context) {
 
 /** The Why pane: the new engine's lane layer, its guesses shaded, a swipe to compare it, and why each lane is drawn */
 export function uiPaneWhy(context: iD.Context) {
-    ensureWhyIcon();
+    ensureIcon('why');
     let lane: any = null;
     const engine = uiSectionWhyEngine(context, () => lane?.reRender());
     lane = uiSectionWhyLane(context);
-    const region = uiSectionWhyRegion(context);
     return (uiPane('lanes-why', context) as any)
         .label(t.append('_lanes.why.title'))
         .description(t.append('_lanes.why.description'))
         .iconName('lanes-icon-why')
-        .sections([engine, lane, region]);
+        .sections([engine, lane]);
+}
+
+/** The Region pane: the rules in force where the map is, each with its source */
+export function uiPaneRegion(context: iD.Context) {
+    ensureIcon('region');
+    return (uiPane('lanes-region', context) as any)
+        .label(t.append('_lanes.why.sections.region'))
+        .description(t.append('_lanes.why.region.description'))
+        .iconName('lanes-icon-region')
+        .sections([uiSectionWhyRegion(context)]);
 }

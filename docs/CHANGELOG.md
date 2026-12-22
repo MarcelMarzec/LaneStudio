@@ -8,6 +8,26 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r13
+##### 2026-Dec-22
+
+#### Editing
+* A right-click menu that knows what you clicked: a lane (arrows, width, add, bus lane, section), a road (speed limit, access, split), a junction, a building, a car park, several features, a route's member or the empty map; type to narrow it, and what can't be used says why
+* Command palette (`⌘K`, Ctrl+K): finds any mode, tool, operation, feature type, pane, setting, place or feature in view by name
+* Look up a tag in the palette, such as `turn:lanes` or `amenity=loading_dock`: whether and how it is drawn, its wiki status, what writes it, and its wiki or proposal page
+* Measure (`⇧U`): lengths on the map, and a measured carriageway shared among its lanes as `width:lanes`
+* To-do list: add features to it and go through them with Done and next, also from the footer
+* Points dragged on a way settle on the snapping guides too
+
+#### Lanes and junctions
+* `J` and `⇧J` go to the next and previous junction along the selected road; Trace junction area maps a junction's surface as `area:highway`
+* Check gaps, on a route's member, goes to the first gap between its ways
+
+#### The screen
+* With nothing selected, the sidebar lists the roads and routes in view; a breadcrumb over it steps back from a lane to its road to the map
+* The footer shows the country whose rules are used, the area fill and how many roads in view have a guessed number of lanes
+* Region rules have a pane of their own, and the Route pane keeps a route beside what you edit; the shortcuts list (`?`) starts with Lane Studio's keys
+
 # 26.12.22r12
 ##### 2026-Dec-22
 

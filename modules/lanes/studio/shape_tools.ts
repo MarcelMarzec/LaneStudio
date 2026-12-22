@@ -1,6 +1,7 @@
 import type { StudioTool } from './studio';
 import { flash } from './apply';
 import { studioKey } from './keys';
+import { measureGesture } from './measure';
 import { shapeTool, type StartGesture } from './shape_mode';
 import { alignGesture, alignNeeds, docksGesture, duplicateGesture, duplicateNeeds } from './arrange_tools';
 import { arcGesture, buildingGesture, circleGesture, curveGesture } from './shapes_draw';
@@ -17,7 +18,7 @@ import type { WayId } from '../../osm';
 /** The shape tools (rework step 8c), the same in every mode, each with its letter (with Shift) */
 export const shapeLetters = {
     building: 'B', arc: 'V', circle: 'Q', curve: 'N', improve_way: 'I', fillet: 'F', extrude: 'E', split_here: 'X',
-    terrace: 'Y', create_junction: 'Z', scale: 'P'
+    terrace: 'Y', create_junction: 'Z', scale: 'P', measure: 'U'
 } as const;
 export type ShapeToolID = keyof typeof shapeLetters;
 
@@ -28,7 +29,7 @@ const gestures: Partial<Record<ToolID, StartGesture>> = {
     building: buildingGesture, arc: arcGesture, circle: circleGesture, curve: curveGesture, improve_way: improveGesture,
     fillet: filletGesture, extrude: extrudeGesture, split_here: splitGesture, terrace: terraceGesture, scale: scaleGesture,
     row_of_spaces: rowGesture, fill_spaces: fillGesture, mark_spaces: markGesture, docks: docksGesture, duplicate: duplicateGesture,
-    align: alignGesture
+    align: alignGesture, measure: measureGesture
 };
 
 /** why a tool can't start on what is selected, in words, or null */

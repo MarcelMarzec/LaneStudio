@@ -1,4 +1,5 @@
 import { behaviorDrawWaySetSnap } from '../../behavior/draw_way';
+import { modeDragNodeSetSnap } from '../../modes/drag_node';
 import { geoExtent } from '../../geo';
 import type { Vec2 } from '../../geo/vector';
 import type { NodeId, OsmEntity, WayId } from '../../osm';
@@ -95,6 +96,23 @@ export function laneDrawingGuides(context: iD.Context) {
         const locs = ordered.map(id => (graph.entity(id) as osmNode).loc as Vec2);
         const first = closed && locs.length > 2 ? [locs[locs.length - 1], locs[locs.length - 2]] as [Vec2, Vec2] : undefined;
         const settled = guidedPoint(context, loc, locs.slice(0, 3), { first, not: wayID });
+        show(settled?.lines ?? []);
+        return settled?.loc ?? loc;
+    });
+    // a node dragged: in line with those beside it on its way (a point on its own goes where it is put)
+    modeDragNodeSetSnap((_context: iD.Context, loc: Vec2, nodeID: NodeId) => {
+        const graph = context.graph();
+        const node = graph.hasEntity(nodeID) as osmNode | undefined;
+        const way = node && (graph.parentWays(node) as osmWay[])[0];
+        if (!way) return loc;
+        const nodes = way.isClosed() ? way.nodes.slice(0, -1) : way.nodes;
+        const at = nodes.indexOf(nodeID);
+        const beside = (by: number) => (way.isClosed() ? nodes[(at + by + nodes.length) % nodes.length] : nodes[at + by]);
+        const place = (id: NodeId | undefined) => (id ? [(graph.entity(id) as osmNode).loc as Vec2] : []);
+        const before = [...place(beside(-1)), ...place(beside(-2))];
+        const after = [...place(beside(1)), ...place(beside(2))];
+        const [from, to] = before.length ? [before, after] : [after, []];
+        const settled = guidedPoint(context, loc, from, { first: to.length > 1 ? [to[0], to[1]] : undefined, not: way.id });
         show(settled?.lines ?? []);
         return settled?.loc ?? loc;
     });

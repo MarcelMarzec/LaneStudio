@@ -30,16 +30,18 @@ window is too narrow, the rest wait under **More**.
 
 ## In every mode
 
+Every tool is also in the [right-click menu or the command palette](Menu-And-Search.md) (`⌘K`), whatever the mode.
+
 At the right of the tool row, whatever the mode ([Shape tools](Shape-Tools.md) and [car parks, docks and rows](Micromapping.md)
 are Lane Studio's, the rest iD's own operations on iD's keys):
 
 | Menu | Has |
 | --- | --- |
-| Draw | Point, line, area, building, arc, circle, smooth curve, note; [row of spaces, fill with spaces, mark spaces, count into capacity, docks along a wall](Micromapping.md) |
+| Draw | Point, line, area, building, arc, circle, smooth curve, note, [measure](Menu-And-Search.md#measure-u); [row of spaces, fill with spaces, mark spaces, count into capacity, docks along a wall](Micromapping.md) |
 | Shape | Improve way, fillet corner, extrude; square, make a circle, straighten |
 | Split | Split here, terrace, create junction; split, join, disconnect, extract |
 | Arrange | Move, rotate, scale, [duplicate in a row, align and space](Micromapping.md#copies-and-lining-up), reflect, reverse |
-| Tags | **Copy tags** (`⌘⇧C`, Ctrl on Windows and Linux) from the selected feature and **Paste tags** (`⌘⇧V`) onto others |
+| Tags | **Copy tags** (`⌘⇧C`, Ctrl on Windows and Linux) from the selected feature and **Paste tags** (`⌘⇧V`) onto others; the [to-do list](Menu-And-Search.md#to-do-list) |
 
 Pasting onto roads leaves each road its own `oneway`, cycleway and parking
 tags, which depend on which way it was drawn.

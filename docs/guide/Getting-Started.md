@@ -15,12 +15,15 @@ New to Lane Studio? Open **Help** (`H`) → **Start the walkthrough**: it shows 
 
 - **Top bar**: the [modes](Modes.md) (Select, Draw, Lanes, Roadside, Markings, Signs, Speed, Limits, Access, Connect, Route,
   Transit, Relations), and under them the tools of the mode you are in.
-- **Sidebar**, for a selected road, top to bottom: iD's feature type and issues; the **Lanes** section
+- **Sidebar**, with nothing selected: search, then the roads and routes in view. For a selected road, top to bottom: iD's feature type and issues; the **Lanes** section
   ([Lanes](Lanes.md)); iD's **Fields** with Lane Studio's road fields among them ([Road fields](Road-Fields.md),
   [Roadside](Roadside.md)); **Roundabout**, **Along the road** or **Look ahead** ([Junctions](Junctions.md)); iD's tags.
 - **Panes** on the right: **Layers** (`B`, in place of iD's Background and Map Data panes: see below), **Preferences** (`P`,
   settings and About, in place of iD's own), **Map key** (`K`, what every colour and symbol means) and, on the
-  rework branch, **Why** (the new engine's lanes: [Tools](Tools.md#why-the-new-engine-on-the-rework-branch)), then iD's.
+  rework branch, **Why** (the new engine's lanes), **Region** (the country's rules) and **Route** ([Tools](Tools.md#region-pane)),
+  then iD's.
+- **Right-click** the map for what can be done there, and `⌘K` (Ctrl+K) to find anything by name or look up a tag
+  ([Right-click menu and search](Menu-And-Search.md)).
 - **What's new**: after an update, a menu lists what changed since your last visit (turn it off under About).
 
 Every Lane Studio field is built like iD's: a bin (removes its tags), undo (back to the last save) and an **i**

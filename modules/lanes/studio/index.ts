@@ -12,7 +12,10 @@ import { speedMode } from './mode_speed';
 import { transitMode } from './mode_transit';
 import { uiCmd } from '../../ui/cmd';
 import { laneDrawingGuides } from './guides';
+import { openMenuByKey } from './edit_menu';
+import { stepJunction } from './junction_steps';
 import { studioKeybinding } from './keys';
+import { togglePalette } from './palette';
 import { pressShape, shapeLetters, type ShapeToolID } from './shape_tools';
 import { copyTags, pasteTags } from './shared';
 import { laneStudio } from './studio';
@@ -30,6 +33,10 @@ export function laneStudioModes(context: iD.Context) {
     studioKeybinding(context, {
         ...shapes,
         copy_tags: { key: uiCmd('⌘⇧C'), when: selected, run: () => copyTags(context) },
-        paste_tags: { key: uiCmd('⌘⇧V'), when: selected, run: () => pasteTags(context) }
+        paste_tags: { key: uiCmd('⌘⇧V'), when: selected, run: () => pasteTags(context) },
+        palette: { key: uiCmd('⌘K'), typing: true, run: () => togglePalette(context) },
+        next_junction: { key: 'J', run: () => stepJunction(context, false) },
+        previous_junction: { key: '⇧J', run: () => stepJunction(context, true) },
+        menu: { key: '⇧F10', run: () => openMenuByKey(context) }
     });
 }

@@ -53,7 +53,7 @@ describe('Lane Studio\'s modes', () => {
         return event;
     };
 
-    it('moves none of iD\'s keys: every one of its own is a letter, a digit or a sign with no Shift, and Lane Studio\'s all have Shift', () => {
+    it('moves none of iD\'s keys: every one of its own is a letter, a digit or a sign with no Shift, and Lane Studio\'s have Shift or are letters iD has free', () => {
         const read = (path: string) => path.split('.').reduce((at, part) => at?.[part], core);
         const iDs = idKeyStrings.map(name => ({ name, key: read(name) }));
         // (each string exists in iD, so that one renamed by an update is noticed)
@@ -61,7 +61,8 @@ describe('Lane Studio\'s modes', () => {
         const ours = [...studioKeys(context)];
         expect(ours.length).toBeGreaterThan(12);
         for (const [id, key] of ours) {
-            expect(key, id).toMatch(/⇧|Shift/);
+            // (J, along a road's junctions, and ⌘K, the command palette, are free in iD)
+            expect(/⇧|Shift/.test(key) || ['next_junction', 'palette'].includes(id), id).toBe(true);
             expect(iDs.map(({ key: theirs }) => theirs), id).not.toContain(key);
         }
         expect(new Set(ours.map(([, key]) => key)).size).toBe(ours.length);

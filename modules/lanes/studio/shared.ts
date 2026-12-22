@@ -7,6 +7,7 @@ import { actionPasteTags } from '../actions/paste_tags';
 import { drawMode } from './mode_draw';
 import { micromappingTools, shape } from './shape_tools';
 import type { StudioTool } from './studio';
+import { todoTools } from './todo';
 import { studioTool } from './tools';
 
 /*
@@ -15,11 +16,45 @@ import { studioTool } from './tools';
  * and iD's reasons when one can't run.
  */
 
-interface Operation {
+type Words = ((selection: d3.Selection<any>) => void) | string;
+
+/** One of iD's operations, as its modes give them for what is selected (modules/operations) */
+export interface IDOperation {
     (): void;
     id: string;
-    disabled(): string | false;
-    tooltip(): ((selection: d3.Selection<any>) => void) | string;
+    keys: string[];
+    title: Words;
+    disabled(): string | boolean;
+    tooltip(): Words;
+    annotation(): string;
+    available(): boolean;
+    /** what it does instead, for a reason it can't run that has a way round it */
+    interrupts?: Record<string, (() => void) | undefined>;
+    relatedEntityIds?(): string[];
+    getAuxiliaryGeometry?(): unknown[];
+    point?(point: [number, number]): unknown;
+    mouseOnly?: boolean;
+}
+
+/** iD's words as text: its operations give some as functions that write them into an element */
+export function plainWords(words: Words): string {
+    if (typeof words === 'string') return words;
+    const text = d3_select(document.createElement('span'));
+    words(text);
+    return text.text();
+}
+
+/** Why one of iD's operations can't run now, in iD's words; null when it can, or iD has a way round it */
+export function operationProblem(operation: IDOperation): string | null {
+    const why = operation.disabled();
+    return why && !operation.interrupts?.[String(why)] ? plainWords(operation.tooltip()) : null;
+}
+
+/** Runs one of iD's operations, or what iD does instead where it can't */
+export function runOperation(operation: IDOperation) {
+    const why = operation.disabled();
+    if (!why) operation();
+    else operation.interrupts?.[String(why)]?.();
 }
 
 /** Each of iD's operations offered, with where its strings are */
@@ -35,9 +70,9 @@ function operationTool(context: iD.Context, id: keyof typeof operations): Studio
     const name = id.replace(/-.*/, '');
     const [title, key] = operations[id];
     // (asked once for the menu: working out some reasons tries the operation)
-    let found: Operation | undefined | null = null;
+    let found: IDOperation | undefined | null = null;
     const operation = () => {
-        if (found === null) found = ((context.mode() as any)?.operations?.() as Operation[] | undefined)?.find(o => o.id === id);
+        if (found === null) found = ((context.mode() as any)?.operations?.() as IDOperation[] | undefined)?.find(o => o.id === id);
         return found;
     };
     return {
@@ -48,19 +83,18 @@ function operationTool(context: iD.Context, id: keyof typeof operations): Studio
             if (!context.selectedIDs().length) return t('_lanes.studio.select_feature');
             const op = operation();
             if (!op) return t('_lanes.studio.does_not_fit');
-            if (!op.disabled()) return null;
-            const tip = op.tooltip();
-            if (typeof tip === 'string') return tip;
-            const text = d3_select(document.createElement('span'));
-            tip(text);
-            return text.text();
+            return operationProblem(op);
         },
-        run: () => operation()?.()
+        run() {
+            const op = operation();
+            if (op) runOperation(op);
+        }
     };
 }
 
 /** the tags last copied, for the page */
 let copied: Tags | null = null;
+export const tagsCopied = () => !!copied;
 
 export function copyTags(context: iD.Context) {
     const [id] = context.selectedIDs();
@@ -83,6 +117,7 @@ export function sharedTools(context: iD.Context): StudioTool[] {
         studioTool('shared_draw', {
             items: () => [
                 ...(drawMode(context).tools?.() ?? []).filter(tool => !tool.items && !tool.more),
+                shape(context, 'measure'),
                 ...micromappingTools(context)
             ]
         }),
@@ -110,7 +145,8 @@ export function sharedTools(context: iD.Context): StudioTool[] {
                 studioTool('paste_tags', {
                     key: uiCmd('⌘⇧V'), run: () => pasteTags(context),
                     disabled: () => nothing(context) ?? (copied ? null : t('_lanes.studio.no_tags_copied'))
-                })
+                }),
+                ...todoTools(context)
             ]
         })
     ];

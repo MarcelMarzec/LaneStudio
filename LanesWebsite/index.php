@@ -250,6 +250,8 @@ require __DIR__ . '/includes/head.php';
           <li>Thirteen modes, one a job, each with its own tools and key</li>
           <li>Shape tools: buildings, arcs, curves, rounded corners, terraces</li>
           <li>Rows of parking spaces, loading docks and copies in one go, and guides that line up what you draw</li>
+          <li>Right-click menu that knows a lane from a road, a junction or a building</li>
+          <li>Command palette (⌘K) finds any tool, setting or place, and looks up any OpenStreetMap tag</li>
           <li>Map key explains every colour and symbol</li>
           <li>Walkthrough and Help show what's new over iD</li>
           <li>OpenStreetMap map fades in when zoomed out</li>

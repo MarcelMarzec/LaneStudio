@@ -26,6 +26,7 @@ import type { AddressFormatsJSON } from '../ui/fields/address.js';
 import type { WmfSite } from '../ui/fields/wikipedia.js';
 import type { EntityId } from '../osm/id_manager.js';
 import type { OsmEntity } from '../osm/abstract-entity.js';
+import type { TagTables } from '../lanes/core/tag_lookup.js';
 import packageJSON from '../../package.json';
 
 
@@ -35,6 +36,8 @@ interface Definitions {
   imagery: unknown;
   intro_graph: Record<EntityId, OsmEntity>;
   languages: LanguagesJSON;
+  /** Lane Studio's tag lookup (scripts/build_lanes_tags.js), named in its boot */
+  lanes_tags: TagTables;
   locales: LocalesJSON;
   phone_formats: Record<string, string>;
   qa_data: QAData;

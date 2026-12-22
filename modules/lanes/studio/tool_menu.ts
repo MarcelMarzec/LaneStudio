@@ -1,4 +1,5 @@
 import { t } from '../../core/localizer';
+import { uiCmd } from '../../ui/cmd';
 import type { StudioTool } from './studio';
 
 type Selection = d3.Selection<any>;
@@ -66,7 +67,7 @@ export function openToolMenu(context: iD.Context, id: string, anchor: Element, t
                 });
             row.append('span').attr('class', 'lanes-tool-menu-label').text(tool.label);
             if (why) row.append('span').attr('class', 'lanes-tool-menu-why').text(why);
-            if (tool.key) row.append('kbd').text(tool.key);
+            if (tool.key) row.append('kbd').text(uiCmd(tool.key));
         }
         if (!items.length) menu.append('div').attr('class', 'lanes-tool-menu-heading').text(t('_lanes.studio.no_tools'));
     };
@@ -87,12 +88,13 @@ export function openToolMenu(context: iD.Context, id: string, anchor: Element, t
         event.stopPropagation();
     });
 
-    // under its button, kept inside the editor
+    // under its button (over one in the footer), kept inside the editor
     const box = (container.node() as HTMLElement).getBoundingClientRect();
     const from = anchor.getBoundingClientRect();
     const node = menu.node() as HTMLElement;
     const left = Math.max(4, Math.min(from.left - box.left, box.width - node.offsetWidth - 4));
-    const top = from.bottom - box.top + 4;
+    const below = box.bottom - from.bottom > 160;
+    const top = below ? from.bottom - box.top + 4 : Math.max(4, from.top - box.top - node.offsetHeight - 4);
     menu.style('left', `${left}px`).style('top', `${top}px`).style('max-height', `${Math.max(120, box.height - top - 8)}px`);
     buttons().find(b => !b.classList.contains('disabled'))?.focus();
 }

@@ -36,6 +36,15 @@ export const idMatch = q => {
     };
 };
 
+// what an app built on iD shows below the search while nothing is searched for (e.g. Lane Studio's list of what's in
+// view); nothing in iD itself
+var _idle = null;
+
+/** Sets what the feature list shows with no search typed: `render(selection, context)`, called as the map is drawn */
+export function uiFeatureListSetIdle(render) {
+    _idle = render;
+}
+
 export function uiFeatureList(context) {
     var _geocodeResults;
 
@@ -287,6 +296,14 @@ export function uiFeatureList(context) {
 
         function drawList() {
             var value = search.property('value');
+
+            // Lane Studio hook: something to pick from before anything is typed
+            if (_idle) {
+                var idle = listWrap.selectAll('.feature-list-idle')
+                    .data(value ? [] : [0]);
+                idle.exit().remove();
+                _idle(idle.enter().append('div').attr('class', 'feature-list-idle').merge(idle), context);
+            }
             var results = features();
 
             list.classed('filtered', value.length);

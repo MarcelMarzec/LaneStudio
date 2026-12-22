@@ -132,11 +132,12 @@ export function routeAB(context: iD.Context) {
     let state: 'idle' | 'busy' | 'none' | 'ordering' = 'idle';
     let asked = 0;
     let svg: SVGSVGElement | null = null;
-    let onChange: () => void = () => {};
+    /** the panels that show it, each drawn again as it changes, by name */
+    const listeners = new Map<string, Listener>();
 
     function changed() {
         draw();
-        onChange();
+        for (const listener of [...listeners.values()]) listener();
     }
 
     const avoiding = () => [...avoid].join(',');
@@ -340,9 +341,11 @@ export function routeAB(context: iD.Context) {
             asked++;
             changed();
         },
-        /** follows the map's moves and the panel's renders; `null` lets go */
-        listen(listener: (() => void) | null) {
-            onChange = listener ?? (() => {});
+        /** follows the map's moves while a panel shows it, drawing that panel again on a change; `null` lets it go */
+        listen(name: string, shown: (() => void) | null) {
+            if (shown) listeners.set(name, shown);
+            else listeners.delete(name);
+            const listener = listeners.size > 0;
             context.map().on(`move.${NAMESPACE}`, listener ? draw : null).on(`drawn.${NAMESPACE}`, listener ? draw : null);
             document.removeEventListener('keydown', keys);
             if (listener) document.addEventListener('keydown', keys);
@@ -458,6 +461,8 @@ export function routeAB(context: iD.Context) {
         }
     };
 }
+
+type Listener = () => void;
 
 let shared: ReturnType<typeof routeAB> | null = null;
 

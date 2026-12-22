@@ -69,7 +69,7 @@ en:
         - The **Lanes** section in the sidebar, and road fields among iD's (number of lanes, centre line, speed limits, pavements, cycleways, hard shoulders, parking).
         - **Modes** in the top bar, one a job, each with its own row of tools: Draw, Lanes, Roadside, Markings, Signs, Speed, Limits, Access, Connect, Route, Transit and Relations.
         - The **Layers** pane (`B`, or `U` at its feature groups) with views and a count of each group, the **Preferences** pane (`P`) for settings, the **Map key** pane (`K`), and the **Report** pane (`Alt+K`) to report drawing problems.
-        - On the rework branch, the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing, place the way on the map and connect lanes by dragging at a junction.
+        - On the rework branch, the **Region** pane (the rules in force where the map is), the **Route** pane and the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing, place the way on the map and connect lanes by dragging at a junction.
         - **Zoomed out** too far to edit (below zoom 16), the OpenStreetMap map fades in over the imagery.
         - **Checks** of lane tags in the Issues pane.
 
@@ -99,6 +99,9 @@ en:
         - **Click to apply**: in Roadside, Speed, Limits, Access and Lanes, pick a value, then click roads or lanes. Each click is one undo step.
         - **Shape tools**, in every mode, in the menus at the right of the tools: Building (`⇧B`), Arc, Circle, Smooth curve, Improve way (`⇧I`), Fillet corner (`⇧F`), Extrude, Split here (`⇧X`: drag along a road to put a limit on that stretch alone), Terrace, Create junction and Scale. The sidebar says what the next click does.
         - **Car parks and docks**, in the Draw menu: Row of spaces along an aisle or kerb, Fill with spaces, Mark spaces, Count into capacity and Docks along a wall. In the Arrange menu, Duplicate in a row and Align and space.
+        - **Right-click** a lane, road, junction, building or the empty map for what can be done there. Type to narrow the list.
+        - **Command palette** (`⌘K`, Ctrl+K): find any tool, setting, feature type or place by name, or type a tag to see how it is drawn and what writes it.
+        - **Measure** (`⇧U`) and the **to-do list** (Tags menu): lengths on the map, and features to go through one at a time.
         - **Snapping guides**: what you draw settles square, parallel and in line with what is around it. Hold `Alt` to draw freely.
         - **Route** (`⇧R`): hover a lane to see every route from it for a car, motorcycle, van, lorry, bus, taxi or bicycle; click to pin. Hover a footway for routes on foot. Roads are coloured by their access for the vehicle picked (red no, green yes, yellow discouraged, blue destination, orange private), keyed in the panel.
         - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red. Pick a limit, click a road to set it, shift-click a lane.
@@ -800,6 +803,7 @@ en:
       lane: The lane under the pointer
       region: Region rules
     region:
+      description: "The rules in force here: widths, paint, signs and speeds, each with its source"
       loading: Turn on the new engine's lanes to see the rules in force here.
       title: "{name} ({country})"
       world: "No profile for this country yet ({country}): roads are drawn with the world default's plain lines."
@@ -1747,6 +1751,156 @@ en:
     kind: Changed a lane's type.
     value: Changed a lane's tags.
     width: Changed lane widths.
+  menu:
+    title: Right-click menu
+    find: Find an action
+    none: Nothing here fits
+    back: Back
+    "on": "On"
+    empty: Map
+    several: "Features selected: {n}"
+    lane_of: "Lane {lanes} of {road}"
+    junction: "Junction {roads}"
+    fill: Fill with spaces…
+    row_here: Row of spaces along here
+    docks_here: Docks along this side…
+    arrows: Arrows
+    width: Width…
+    width_tip: "Type a width in metres, or pick one"
+    metres: "{n} m"
+    no_width: As guessed (no width tagged)
+    add_left: On the left
+    add_right: On the right
+    general_lane: Make general lane
+    bus_lane: Make bus lane
+    why: Why it is drawn so
+    why_tip: "Open the Why pane: what each part of the lane is read from"
+    split_here: Split here
+    no_limit: No limit tagged
+    no_limit_tagged: No speed limit is tagged
+    speed: Speed limit
+    access: Access
+    no_access_tagged: No access is tagged
+    corridor: Select corridor
+    corridor_tip: Select every way of this road between the junctions at its ends
+    asking: Waiting for the engine
+    one_way_road: The road is a single way here
+    section_roundabout: Section roundabout…
+    section_arms: At each arm
+    section_exits: At each exit
+    section_lanes: Where its lanes change
+    section_plan: "Sections: {n}, relations kept right: {relations}"
+    sectioned: Already in these sections
+    junction_panel: Open its panel
+    connect: Connect lanes
+    trace_junction: Trace junction area
+    trace_junction_tip: "Map the junction's surface as an area (area:highway=*, the highest road's class)"
+    no_surface: No junction surface is drawn here
+    arranged: Already lined up
+    align: Align
+    distribute: Distribute
+    needs_three: Select three features or more
+    member: "Member {n} of {of}"
+    select_route: Select the route
+    route_up: Move up in it
+    route_down: Move down in it
+    first_member: Already its first member
+    last_member: Already its last member
+    route_remove: Remove from it
+    route_gaps: Check gaps
+    gaps: "The route is in {n} pieces: the map is at the first gap."
+    no_gaps: "No gaps (ways in it: {n})."
+    gaps_missing: "Members not loaded: {n}."
+    add_point: Add point here
+    add_line: Add line here
+    add_area: Add area here
+    building_here: Building here
+    measure_here: Measure from here
+    copy_coordinates: Copy coordinates
+    open_server: "Open here on {server}"
+    no_junction: No junction further along this road
+  palette:
+    title: Command palette
+    button: Search
+    tip: Find any mode, tool, feature type, setting, place or tag
+    find: Find a tool, setting, place or tag
+    none: "Nothing fits. Try another word, or a tag such as turn:lanes"
+    foot: "↑↓ to choose, Enter to use, Esc to close. Type a key or key=value to look up a tag."
+    recent: Used last
+    more: Panes and actions
+    walkthrough: Start the walkthrough
+    tool_in: "{mode} tool"
+    view: "Map view: {view}"
+    fill: "Area fill: {fill}"
+    layer: "Layer: {layer}"
+    speed_unit: "Speed unit: {unit}"
+    labels: "Map labels: {language}"
+    add: "Add {preset}"
+    go_to: "Go to {place}"
+    search: "Search worldwide for “{query}”"
+    searching: Searching…
+    no_places: No place found
+    written_by: "Written by {tool}"
+    field: "Field: {field}"
+    wiki_page: OpenStreetMap wiki page
+    proposal: Its proposal on the wiki
+    no_guide: The guide has no page on it
+    proposed: "Proposed ({status})"
+    form_of: "On the page of {key}"
+    drawn:
+      "yes": Drawn
+      "no": Not drawn
+      not_yet: Not drawn yet
+    kinds:
+      mode: Mode
+      tool: Tool
+      operation: Operation
+      action: Action
+      link: Link
+      pane: Pane
+      panel: Info panel
+      setting: Setting
+      place: Place
+      point: Point
+      line: Line
+      area: Area
+  crumbs:
+    title: Where you are
+    map: Map
+    several: "Features: {n}"
+    lanes: "Lane {lanes}"
+    shoulder: Hard shoulder
+  in_view:
+    roads: Roads in view
+    routes: Routes in view
+    none: No named roads or routes in view
+    more: "and {n} more"
+  chips:
+    region: "Rules: {country}"
+    region_world: "Rules: worldwide"
+    region_tip: "The country whose lane widths, paint, signs and speeds the map uses. Click for the Region pane."
+    fill_tip: How areas are filled
+    fills:
+      wireframe: No fill
+      partial: Partial fill
+      full: Full fill
+    guesses: "Guesses: {n}"
+    guesses_tip: Roads in view with no lane count tagged. Click to shade every guess on the map.
+    todo: "To-do: {n}"
+  shortcuts:
+    modes: Modes
+    numbers: Pick one of the mode's tools
+    tools: Tools in every mode
+    no_guides: Draw without the snapping guides
+    find: Finding things
+    lanes: Lanes and junctions
+    step_lanes: Previous and next lane
+    next_junction: Next junction along the road
+    previous_junction: Previous junction along the road
+    panes: Panes
+  route_pane:
+    title: Route
+    description: Routes and guidance, beside what you edit
   studio:
     title: Modes
     tool_row: Tools
@@ -1906,6 +2060,10 @@ en:
       shared_tags: Tags
       copy_tags: Copy tags
       paste_tags: Paste tags
+      measure: Measure
+      todo_add: Add to to-do
+      todo_next: Done and next
+      todo_clear: Clear the to-do list
     tips:
       point: Click the map to add a point
       line: Click the map to draw a line
@@ -2015,6 +2173,10 @@ en:
       shared_tags: Copy tags from one feature to others
       copy_tags: Copy the selected feature's tags
       paste_tags: Put the copied tags on the selection; roads keep their own oneway, cycleway and parking tags
+      measure: Click from place to place to measure; across a road, the width can be written to its lanes
+      todo_add: Put the selection on the to-do list, kept until you close the page
+      todo_next: Take the selection off the to-do list and go to the next on it
+      todo_clear: Take everything off the to-do list
     calming:
       hump: Hump
       bump: Bump
@@ -2040,6 +2202,8 @@ en:
     select_feature: Select a feature first
     select_features: Select features first
     select_road: Select a road first
+    todo: To-do list
+    todo_empty: The to-do list is empty
     select_lane: Select a lane first
     select_junction: Select a junction first
     does_not_fit: Not for what is selected
@@ -2126,6 +2290,9 @@ en:
     no_type: No type
     members: "{n} members"
   shape:
+    measure:
+      write: "Set {n} lanes to {width} m each"
+      note: "Measured across {road}: the width is shared equally by its lanes (width:lanes)."
     close: Let go of the tool
     nodes: Number of nodes
     radius: "radius {length}"
@@ -2207,6 +2374,8 @@ en:
       reversed: Number from the other end
       apply: Cut
     hint:
+      measure: Click where to measure from
+      measured: "{length}: click to go on, Esc to start again"
       building_from: Click a corner of the building.
       building_to: Click the opposite corner. It lines up with the nearest road or building; hold Alt for north, Shift to turn it yourself.
       building_turn: Move to turn the building, then click.

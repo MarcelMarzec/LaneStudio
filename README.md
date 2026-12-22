@@ -79,6 +79,8 @@ The website is Lane Studio only; iD's own page is still in the repository for de
 * **Modes**: a top bar of thirteen modes, one a job (draw, lanes, roadside, markings, signs, speed, limits, access,
   connect, route, transit, relations), each with its own row of tools and a key; click to apply a value to one road
   after another. iD's keys stay as they are.
+* **Right-click menu** that knows a lane from a road, a junction, a building or a route's member, and a **command
+  palette** (`⌘K`) that finds any tool, setting, feature type or place and looks up any OpenStreetMap tag.
 * **Shape tools** in every mode: buildings from two corners, arcs, circles and smooth curves, rounded corners, extruded
   sides, terraces cut and numbered, a stretch of road split out with its new limit in one drag, and more.
 * **Car parks and docks**: rows of parking spaces along an aisle or kerb with gaps at driveways, whole car parks filled,

@@ -1,0 +1,53 @@
+# Right-click menu and search
+
+## Right-click menu
+
+Right-click (long press on touch, the menu key or `⇧F10`) for a labelled list of what can be done to what you clicked.
+Type to narrow it, arrow keys to step, `Enter` to use the lit one, `→` into a list (▸) and `←` out, `Esc` to close. What
+can't be used is greyed and says why.
+
+| On | First in the menu |
+| --- | --- |
+| A lane | Arrows, Width, Add lane, Remove lane, Make bus lane, Lane section here, Why it is drawn so; then the road's |
+| A road | Split here, Speed limit, Access, Improve way, Fillet corner, Select corridor, Reverse, Trace road area |
+| A junction | Open its panel, Connect lanes, Section roundabout, Remove U-turns, Reset to the tags, Trace junction area |
+| A building or area | Square, Terrace, Extrude, Scale, Docks along this side, Extract |
+| A car park, aisle or space | Fill with spaces, Row of spaces along here, Count into capacity |
+| Several features | Duplicate in a row, Align, Distribute |
+| A route's member | Select the route, Move up or down in it, Remove from it, Check gaps |
+| Empty map | Add point, line or area here, Building here, Paste, Measure from here, Copy coordinates, Open here on OpenStreetMap |
+
+iD's other operations follow, on iD's keys, then Copy tags, Paste tags, Add to to-do and Delete.
+
+- **Trace junction area** maps the junction's surface as
+  [`area:highway=*`](https://wiki.openstreetmap.org/wiki/Key:area:highway), of its highest road's class. The lanes'
+  Why, Select corridor and the junction's items need the new engine's map.
+- **Check gaps** goes to the first gap between a route's ways. Stops and platforms aren't counted.
+
+## Command palette (`⌘K`, Ctrl+K)
+
+One box that finds everything by name: modes, tools (in any mode), iD's operations, feature types to add, panes, info
+panels, settings, features in view, `w123` ids and coordinates. A tool of another mode turns that mode on. Places are
+searched for worldwide only when you pick **Search worldwide**.
+
+**Look up a tag**: type a key or `key=value` for whether and how it is drawn, its status on the wiki, the tool, feature
+type or field that writes it, and its wiki page. Proposed tags say so and link to the proposal.
+
+## Measure (`⇧U`)
+
+Click from place to place for lengths, or **Measure from here** in the menu. Two points across a road offer to share the
+width among its lanes ([`width:lanes`](https://wiki.openstreetmap.org/wiki/Key:width:lanes)).
+
+## To-do list
+
+**Add to to-do** (right-click or the Tags menu) lists features to go through one at a time: **Done and next** takes the
+selected one off and goes to the next, also from the footer. It is kept until the page is closed and isn't an edit.
+
+## Around the map
+
+- **Junction to junction**: `J` and `⇧J` select the next and previous junction along the selected road.
+- **Breadcrumb**, over the sidebar: Map › road › lane; click a part to step back out.
+- **What's in view**: with nothing selected, the sidebar lists the roads and routes on the map; point at one to light it up.
+- **Status bar**: the mode and tool, the map's time, the country whose rules are used (opens the Region pane), the area
+  fill, how many roads in view have a guessed number of lanes (click to shade the guesses) and the to-do list.
+- **Shortcuts** (`?`): the Lane Studio tab lists every key of its own.

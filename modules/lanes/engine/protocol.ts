@@ -105,6 +105,8 @@ export interface JunctionHandles {
     refused: [number, number, ConnectRefusal][];
     /** the turn restrictions from one road into another through the junction: `[from arm, to arm, relation, value]` */
     restrictions: [number, number, number, string][];
+    /** its surface as the lane layer paves it, a ring for each node with one */
+    surface: [number, number][][];
 }
 
 /**

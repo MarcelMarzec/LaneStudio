@@ -1,10 +1,12 @@
 /* eslint-disable no-console */
 import fs from 'node:fs';
 import { load as loadYaml } from 'js-yaml';
+import { writeTagLookup } from './build_lanes_tags.js';
 
 /**
  * Writes Lane Studio's strings (`data/lanes.yaml`) to `dist/locales/lanes/`, where the app reads
- * them as `t('_lanes.…')`, and its changelog to `dist/lanes-changelog.md`. Run by the data build and by the JavaScript build (and its watcher), so
+ * them as `t('_lanes.…')`, its changelog to `dist/lanes-changelog.md` and its tag lookup to
+ * `dist/data/lanes_tags.min.json`. Run by the data build and by the JavaScript build (and its watcher), so
  * the strings never fall behind the code that uses them.
  */
 export function writeLanesStrings() {
@@ -14,6 +16,8 @@ export function writeLanesStrings() {
   fs.writeFileSync('dist/locales/lanes/index.min.json', JSON.stringify({ en: { rtl: false, pct: 1 } }));
   // the changelog, for the what's new menu shown after an update
   fs.copyFileSync('docs/CHANGELOG.md', 'dist/lanes-changelog.md');
+  // every key and tag of the wiki, for the command palette's tag lookup
+  writeTagLookup();
 }
 
 /** Rewrites the strings whenever `data/lanes.yaml` (or the changelog) changes */

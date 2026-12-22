@@ -857,7 +857,7 @@ impl Engine {
     /// The junction a node is in, for the lane connector (plan step 3e), as JSON, or `null`: `{nodes, arms: [{way,
     /// node, next, forward, shared, out}], laneEnds: [{arm, lane, leaving, point}], connectors: [{from: [arm, lane], to: [arm,
     /// lane], guessed, flagged, line}], refused: [[approach arm, exit arm, reason]], restrictions: [[from arm, to arm,
-    /// relation, value]]}`, points as `[lon, lat]`
+    /// relation, value]], surface: [ring]}`, points as `[lon, lat]`
     #[wasm_bindgen(js_name = junctionAt)]
     pub fn junction_at(&self, node: f64) -> String {
         let regions = Regions::solve(&self.store);
@@ -947,6 +947,15 @@ impl Engine {
             ("connectors", Some(Json::Arr(connectors))),
             ("refused", Some(Json::Arr(refused))),
             ("restrictions", Some(Json::Arr(restrictions))),
+            (
+                "surface",
+                Some(Json::Arr(
+                    g.surface
+                        .iter()
+                        .map(|ring| Json::Arr(ring.iter().map(|&p| point(p)).collect()))
+                        .collect(),
+                )),
+            ),
         ])
         .to_string()
     }

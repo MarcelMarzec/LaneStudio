@@ -6,12 +6,17 @@ import { rendererBackgroundSource } from '../../renderer/background_source';
 import { prefs } from '../../core/preferences';
 import { uiEntityEditorAddSection } from '../../ui/entity_editor';
 import { uiSectionPresetFieldsSetFilter } from '../../ui/sections/preset_fields';
-import { uiInitAddFooterItem, uiInitAddPane, uiInitHidePane, uiInitSetSidebarHeader } from '../../ui/init';
+import { uiFeatureListSetIdle } from '../../ui/feature_list';
+import { uiInitAddFooterItem, uiInitAddPane, uiInitHidePane, uiInitSetEditMenu, uiInitSetSidebarHeader } from '../../ui/init';
+import { uiShortcutsAddTab } from '../../ui/shortcuts';
 import { uiMapTime } from '../ui/map_time';
 import { mapTimeFromAddress } from './map_time';
 import { locatorOverlayCredit, locatorOverlayUrl } from '../../../config/id.js';
 import { uiPaneMapKey } from '../ui/pane_key';
-import { uiPaneWhy } from '../ui/pane_why';
+import { uiPaneRegion, uiPaneWhy } from '../ui/pane_why';
+import { uiPaneRoute } from '../ui/pane_route';
+import { uiBreadcrumb } from '../ui/breadcrumb';
+import { laneInView } from '../ui/in_view';
 import { uiConnectOnMap } from '../ui/connect_on_map';
 import { uiPlaceOnMap } from '../ui/place_on_map';
 import { uiWidthOnMap } from '../ui/width_on_map';
@@ -51,7 +56,11 @@ import { setReportEndpoint } from './lane_reports';
 import { svgLaneReports } from '../svg/reports';
 import { laneStudioReportIntro } from '../ui/report_intro';
 import { laneStudioModes } from '../studio';
+import { uiChipAreaFill, uiChipGuesses, uiChipRegion, uiChipTodo } from '../studio/chips';
+import { uiLaneEditMenu } from '../studio/edit_menu';
+import { uiToolPalette } from '../studio/palette';
 import { uiToolStudioModes } from '../studio/row_modes';
+import { laneShortcutsTab } from '../studio/shortcuts_tab';
 import { uiStudioStatus } from '../studio/status';
 import { uiLaneStudioLogo } from '../ui/logo';
 import { laneStudioWhatsNew } from '../ui/whats_new';
@@ -143,6 +152,9 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiInitAddPane(uiPaneMapKey);
     // the rework's Why pane: the new engine's lanes, its guesses, Compare, and why each lane is drawn as it is
     uiInitAddPane(uiPaneWhy);
+    // the rules in force where the map is, and a route kept in view beside the features being edited
+    uiInitAddPane(uiPaneRegion);
+    uiInitAddPane(uiPaneRoute);
     // the Report pane, at the top of the map controls in a group of its own
     uiInitAddPane(uiPaneReport, { top: true });
     setReportEndpoint(options.reportUrl);
@@ -152,16 +164,30 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     }, uiPanelLaneMemory);
 
     // Lane Studio's name and mark, top left above the sidebar
-    uiInitSetSidebarHeader(uiLaneStudioLogo);
+    uiInitSetSidebarHeader((sidebar: d3.Selection<HTMLDivElement>) => {
+        uiLaneStudioLogo(sidebar);
+        uiBreadcrumb(context, sidebar);
+    });
+    // with nothing selected or searched for, the roads and routes in view
+    uiFeatureListSetIdle(laneInView());
+
+    // the right-click menu: a labelled list that knows what was clicked, in place of iD's row of icons
+    uiInitSetEditMenu(uiLaneEditMenu);
+    // Lane Studio's keys, first in the shortcuts list (?)
+    uiShortcutsAddTab(laneShortcutsTab);
 
     // Lane Studio's modes, in the top bar in the place of iD's Point, Line, Area and Note (Draw's tools, on their keys)
     uiTopToolbarAddTool(uiToolStudioModes);
+    // and the command palette (⌘K) after them
+    uiTopToolbarAddTool(uiToolPalette);
     // the mode and the tool in use, in the footer
     uiInitAddFooterItem(uiStudioStatus);
 
     // the footer's Now ▾: the time the map is shown at (conditional access, lanes, departures)
     mapTimeFromAddress();
     uiInitAddFooterItem(uiMapTime);
+    // the region's rules, the area fill, the guesses in view and the to-do list
+    for (const item of [uiChipRegion, uiChipAreaFill, uiChipGuesses, uiChipTodo]) uiInitAddFooterItem(item);
 
     // the footer names Lane Studio's version, linking to its repository and changelog
     uiVersionSetProduct({

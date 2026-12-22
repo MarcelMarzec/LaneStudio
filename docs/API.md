@@ -34,7 +34,8 @@ The `lanes.js` (or `lanes.min.js`) bundle defines `LaneStudio` and `iD`. `lanes.
 | `LaneStudio.engine.pick(x, y)` | The lane the lane layer drew under a point of the map (CSS pixels from its top left), as `{ way: 'w123', ref: 'forward:0' }`, or `null` |
 
 Serve `land.html` next to the page (logins return to it). `dist/` also holds the engine's worker,
-`lane_engine_worker.js`, and `lane_engine_bg.wasm` (served as `application/wasm`), both fetched with the version. Preferences and unsaved edits are stored under a `lanes_`
+`lane_engine_worker.js`, and `lane_engine_bg.wasm` (served as `application/wasm`), both fetched with the version, and `data/lanes_tags.min.json`, the command palette's
+tag lookup, fetched when a tag is first looked up. Preferences and unsaved edits are stored under a `lanes_`
 prefix, apart from a plain iD on the same site.
 
 ## URL parameters

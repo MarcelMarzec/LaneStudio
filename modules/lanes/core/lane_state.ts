@@ -2,7 +2,8 @@ import { dispatch as d3_dispatch } from 'd3-dispatch';
 
 import type { WayId } from '../../osm';
 import type { osmWay } from '../../osm/way';
-import { parseLanes, sameLaneRef, type LaneRef } from '../model';
+import { laneRefsInWayOrder, parseLanes, sameLaneRef, type LaneRef } from '../model';
+import { laneDriveSide } from './drive_side';
 
 export interface LaneSelection {
     wayID: WayId;
@@ -126,4 +127,10 @@ export function laneState(context: iD.Context): LaneState {
 
     states.set(context, state);
     return state;
+}
+
+/** The lanes' numbers as the sidebar counts them, along the road from its left: `2, 3` */
+export function laneNumbers(context: iD.Context, way: osmWay, refs: LaneRef[]): string {
+    const order = laneRefsInWayOrder(parseLanes(way.tags, { driveSide: laneDriveSide(way, context.graph()) }));
+    return refs.map(ref => order.findIndex(r => sameLaneRef(r, ref)) + 1).sort((a, b) => a - b).join(', ');
 }

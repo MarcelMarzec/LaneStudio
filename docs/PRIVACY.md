@@ -78,7 +78,8 @@ it.
 Your browser fetches map data from the OpenStreetMap API, and, if you use them, background and
 street-level imagery from third-party hosts. Each host's privacy policy governs that use. The
 [Editor Layer Index](https://github.com/osmlab/editor-layer-index) lists the imagery sources.
-Searching uses OpenStreetMap's [Nominatim](https://nominatim.openstreetmap.org/), and tag suggestions
+Searching (from the sidebar, or **Search worldwide** in the command palette) uses OpenStreetMap's
+[Nominatim](https://nominatim.openstreetmap.org/), and tag suggestions
 use [taginfo](https://taginfo.openstreetmap.org/). After you save edits, your browser asks
 [OpenStreetMap Calendar](https://osmcal.org/) for mapping events near them, sending the location rounded to two
 decimal places (about a kilometre). If you do not wish to interact with these third
@@ -120,6 +121,7 @@ law, or want to ask about it, open an issue at
 
 ### Changelog
 
+* _2026-Dec-22_ - The command palette searches Nominatim only when Search worldwide is picked; what you type, the to-do list and measurements stay in the page and aren't stored.
 * _2026-Dec-22_ - Whether gone features are shown (Layers pane) is stored with your settings; the level picked in the level picker is not stored.
 * _2026-Dec-22_ - The language of the map's labels chosen in the Preferences pane (yours, English or local names) is stored with your settings.
 * _2026-Dec-06_ - Reports are no longer emailed: the server only opens them as GitHub issues, checks the GitHub username you give with GitHub and assigns the report to you where GitHub allows. Reports already made are read from GitHub's API while they are shown on the map too (on unless turned off), and whether they are shown is stored with your settings; there is no longer a setting to be named.

@@ -12,6 +12,39 @@ import { modePanel } from './panel';
 import type { StudioMode, StudioTool } from './studio';
 import { studioTool } from './tools';
 
+/** What there is to do to a whole junction, `at` once the engine has given it: here and in the right-click menu */
+export function junctionTools(context: iD.Context, at: () => JunctionHandles | null): StudioTool[] {
+    const noJunction = () => (!onEngine() ? t('_lanes.studio.needs_engine_map') : at() ? null : t('_lanes.studio.select_junction'));
+    const taggedAt = (j: JunctionHandles) => junctionConnectivity(context.graph(), j.nodes.map(n => `n${n}`));
+    return [
+        studioTool('no_u_turns', {
+            disabled: () => noJunction() ?? (junctionTurns(at()!).some(x => x.uTurn && !x.banned) ? null : t('_lanes.studio.no_u_turns_left')),
+            run: async () => {
+                const junction = at();
+                const action = junction && await noUTurnsAction(junction);
+                if (action) context.perform(action, t('_lanes.annotation.no_u_turns'));
+            }
+        }),
+        studioTool('remove_connections', {
+            disabled: () => noJunction() ?? (taggedAt(at()!).length || at()!.restrictions.length || at()!.connectors.some(c => !c.guessed)
+                ? null : t('_lanes.studio.nothing_tagged')),
+            run: () => {
+                const junction = at();
+                if (junction) context.perform(actionRemoveAllAtJunction(context.graph(), junction), t('_lanes.annotation.remove_all_junction'));
+            }
+        }),
+        studioTool('reset_junction', {
+            disabled: () => noJunction() ?? (taggedAt(at()!).length ? null : t('_lanes.studio.no_relations')),
+            run: () => {
+                const junction = at();
+                if (junction) context.perform(actionResetJunction(taggedAt(junction).map(r => r.id)), t('_lanes.annotation.reset_junction'));
+            }
+        })
+    ];
+}
+
+const onEngine = () => laneEngineCanvasStats().layer === 'lanes';
+
 /**
  * Connect (⇧C): at the junction selected, lanes dragged onto the lanes they lead into, turns banned and allowed, and
  * what is tagged there taken away. With today's lanes layer (the new engine's map off), lanes are connected by
@@ -23,7 +56,6 @@ export function connectMode(context: iD.Context): StudioMode {
     const hint = modePanel(context, 'connect', body => {
         body.append('p').attr('class', 'routing-hint').text(t('_lanes.studio.connect_hint'));
     });
-    const onEngine = () => laneEngineCanvasStats().layer === 'lanes';
     const linking = () => context.mode()?.id === 'lanes-connectivity';
     let listener: () => void = () => {};
 
@@ -67,7 +99,6 @@ export function connectMode(context: iD.Context): StudioMode {
         },
         ...rest
     });
-    const taggedAt = (j: JunctionHandles) => junctionConnectivity(context.graph(), j.nodes.map(n => `n${n}`));
 
     return {
         id: 'connect',
@@ -96,26 +127,7 @@ export function connectMode(context: iD.Context): StudioMode {
             subTool('lanes', 'lane_connections', onEngine() ? {} : { active: linking, disabled: undefined, run: links }),
             subTool('turns', 'turn_restrictions'),
             subTool('via', 'via_ways', { disabled: () => noJunction() ?? (junction!.nodes.length > 1 ? null : t('_lanes.studio.one_node')) }),
-            studioTool('no_u_turns', {
-                disabled: () => noJunction() ?? (junctionTurns(junction!).some(x => x.uTurn && !x.banned) ? null : t('_lanes.studio.no_u_turns_left')),
-                run: async () => {
-                    const action = junction && await noUTurnsAction(junction);
-                    if (action) context.perform(action, t('_lanes.annotation.no_u_turns'));
-                }
-            }),
-            studioTool('remove_connections', {
-                disabled: () => noJunction() ?? (taggedAt(junction!).length || junction!.restrictions.length || junction!.connectors.some(c => !c.guessed)
-                    ? null : t('_lanes.studio.nothing_tagged')),
-                run: () => {
-                    if (junction) context.perform(actionRemoveAllAtJunction(context.graph(), junction), t('_lanes.annotation.remove_all_junction'));
-                }
-            }),
-            studioTool('reset_junction', {
-                disabled: () => noJunction() ?? (taggedAt(junction!).length ? null : t('_lanes.studio.no_relations')),
-                run: () => {
-                    if (junction) context.perform(actionResetJunction(taggedAt(junction).map(r => r.id)), t('_lanes.annotation.reset_junction'));
-                }
-            }),
+            ...junctionTools(context, () => junction),
             // every connection in view at once, with the relations that have problems
             ...(onEngine() ? [studioTool('lane_links', { more: true, active: linking, run: links })] : [])
         ]

@@ -130,6 +130,10 @@
 .ideditor.lane-studio.lanes-tool-row-shown .lanes-level-picker {
     margin-top: 40px;
 }
+/* (and as much shorter, or the pane scrolls under the row) */
+.ideditor.lane-studio.lanes-tool-row-shown .map-panes {
+    height: calc(100% - 40px);
+}
 
 /* ---- the drop-downs ---- */
 .ideditor.lane-studio .lanes-tool-menu {

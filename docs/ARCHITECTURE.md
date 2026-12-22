@@ -101,6 +101,12 @@ its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accen
   micromapping tools (parking spaces, docks, copies, lining up) are gestures too.
 - **Snapping guides** (`studio/guides.ts`, `geometry/guides.ts`): where a point being drawn settles, asked by the shape
   tools and, through a hook, by iD's own drawing.
+- **Commands** (`studio/command_list.ts`): a tool with a few words more, listed with a box to find one in. The right-click
+  menu (`edit_menu.ts`) lists what `menu_items.ts` has for what was clicked, around iD's operations; it has the methods of
+  iD's own menu, so iD opens it. The palette (`palette.ts`) lists what `palette_items.ts` finds: every mode's tools, read
+  from the modes themselves, presets, panes, settings and places.
+- **Tag lookup** (`core/tag_lookup.ts`): the build turns the tables of `docs/tags/` into `dist/data/lanes_tags.min.json`
+  (`scripts/build_lanes_tags.js`), fetched on the first lookup; `studio/tag_writers.ts` says which mode or tool writes a key.
 - **Colours for a mode** (`core/lane_look.ts`): a class for each lane from Speed, Limits, Access or Route; the SVG lanes
   take it as a class, the engine as the colours sent by the bridge (`lane_colours.rs`).
 - **Speed**: `laneSpeed` holds the measure and pick; lanes are coloured by `speedClassOf`.

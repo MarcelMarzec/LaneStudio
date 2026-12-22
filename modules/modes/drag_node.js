@@ -30,6 +30,15 @@ import { svgEventDatum } from '../svg/pick';
 
 
 
+// where an app built on iD has a node dragged over nothing settle (e.g. Lane Studio's guides); nowhere in iD itself
+var _snap = null;
+
+/** Sets where a node being dragged settles: `snap(context, loc, nodeID)` gives the place, `loc` itself for none */
+export function modeDragNodeSetSnap(snap) {
+    _snap = snap;
+}
+
+
 export function modeDragNode(context) {
     var mode = {
         id: 'drag-node',
@@ -214,6 +223,11 @@ export function modeDragNode(context) {
                 if (edge) {
                     loc = edge.loc;
                 }
+            }
+
+            // Lane Studio hook: a point on nothing settles on an app's guides (Alt held turns snapping off, as above)
+            if (_snap && d3_event && !d3_event.altKey && !targetLoc && !edge) {
+                loc = _snap(context, loc, entity.id);
             }
         }
 

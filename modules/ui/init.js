@@ -86,6 +86,19 @@ export function uiInitAddFooterItem(component) {
 }
 
 
+// the edit menu (right-click, long press, menu key) an app built on iD shows in place of iD's own, with the same methods;
+// iD's own in iD itself
+var _editMenuFactory = uiEditMenu;
+
+/**
+ * Sets the edit menu, made like `uiEditMenu(context)`; one whose `forEmptyMap` is true also opens where nothing is
+ * selected. Call before the UI is built
+ */
+export function uiInitSetEditMenu(factory) {
+    _editMenuFactory = factory;
+}
+
+
 export function uiInit(context) {
     var _initCounter = 0;
     var _needWidth = {};
@@ -691,7 +704,7 @@ export function uiInit(context) {
     };
 
 
-    var _editMenu = uiEditMenu(context);
+    var _editMenu = _editMenuFactory(context);
 
     ui.editMenu = function() {
         return _editMenu;
@@ -703,7 +716,9 @@ export function uiInit(context) {
         ui.closeEditMenu();
 
         if (!operations && context.mode().operations) operations = context.mode().operations();
-        if (!operations || !operations.length) return;
+        // (Lane Studio hook: a menu can have items for the empty map too)
+        if (!_editMenu.forEmptyMap && (!operations || !operations.length)) return;
+        operations = operations || [];
 
         // disable menu if in wide selection, for example
         if (!context.map().editableDataEnabled()) return;

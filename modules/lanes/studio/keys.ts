@@ -48,6 +48,8 @@ interface StudioKey {
     run: () => void;
     /** only when this says so; the key is iD's otherwise */
     when?: () => boolean;
+    /** in a text field too */
+    typing?: boolean;
 }
 
 const keysByContext = new WeakMap<iD.Context, Map<string, string>>();
@@ -58,12 +60,14 @@ export const studioKey = (context: iD.Context, id: string): string => keysByCont
 /** Every key of ours by id, for the shortcuts list and the tests */
 export const studioKeys = (context: iD.Context): ReadonlyMap<string, string> => keysByContext.get(context) ?? new Map<string, string>();
 
-/** The keys iD's strings bind with Shift, in the language in use */
-function takenWithShift(): Set<string> {
+/** The keys iD's strings bind, plain or with Shift, in the language in use */
+function takenKeys(): Set<string> {
     const taken = new Set(idShiftKeys);
     for (const name of idKeyStrings) {
         const key = t(name, { default: '' });
         if (/^⇧|^shift/i.test(key)) taken.add(`⇧${key.replace(/^(⇧|shift\+?)/i, '').toUpperCase()}`);
+        // (its plain letters, for ours without Shift: J)
+        else if (key.length === 1) taken.add(key.toUpperCase());
     }
     return taken;
 }
@@ -75,10 +79,10 @@ export function studioKeybinding(context: iD.Context, more: Record<string, Studi
     keysByContext.set(context, names);
     const keybinding = utilKeybinding('lanes-studio');
 
-    const bind = ({ run, when }: StudioKey, key: string) => {
+    const bind = ({ run, when, typing }: StudioKey, key: string) => {
         // capture phase, stopping the key there: iD would take Shift and a letter as the letter alone
         keybinding.on(key, (event: KeyboardEvent) => {
-            if (isTyping(event) || (when && !when())) return;
+            if ((isTyping(event) && !typing) || (when && !when())) return;
             event.preventDefault();
             event.stopImmediatePropagation();
             run();
@@ -86,7 +90,7 @@ export function studioKeybinding(context: iD.Context, more: Record<string, Studi
     };
 
     localizer.ensureLoaded().then(() => {
-        const taken = takenWithShift();
+        const taken = takenKeys();
         const wanted: Record<string, StudioKey> = {};
         for (const id of studioModeIds) {
             if (id !== 'select') wanted[`mode.${id}`] = { key: `⇧${modeLetters[id]}`, run: () => studio.toggleMode(id) };
@@ -108,7 +112,7 @@ export function studioKeybinding(context: iD.Context, more: Record<string, Studi
         }
         // Esc lets go of the pick, then goes back to Select; then it is iD's
         keybinding.on('⎋', (event: KeyboardEvent) => {
-            if (document.querySelector('.ideditor .modal, .ideditor .edit-menu, .lanes-roadside-menu, .lanes-tool-menu')) return;
+            if (document.querySelector('.ideditor .modal, .ideditor .edit-menu, .lanes-roadside-menu, .lanes-tool-menu, .lanes-command-palette')) return;
             if (!studio.escape()) return;
             event.preventDefault();
             event.stopImmediatePropagation();

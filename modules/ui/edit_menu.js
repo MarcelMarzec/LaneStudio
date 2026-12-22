@@ -345,7 +345,7 @@ export function uiEditMenu(context) {
 
 
 // Helper function to draw/remove reflect axis overlay
-function drawAuxiliaryGeometry(context, d) {
+export function drawAuxiliaryGeometry(context, d) {
     const surface = context.surface();
     // Append to the OSM data layer to be in the same coordinate space as map features
     const container = surface.selectAll('.data-layer.osm .auxiliary');

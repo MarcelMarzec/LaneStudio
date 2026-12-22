@@ -17,6 +17,18 @@ import { uiCmdSequence } from './cmd_sequence';
 }[]} ShortcutsJSON */
 
 
+// tabs apps built on iD add to the list, before iD's own (e.g. Lane Studio's keys); none in iD itself
+var _extraTabs = [];
+
+/**
+ * Adds a tab to the shortcuts list: `tab(context)` gives it as `data/shortcuts.json` holds iD's, a row's `label` in
+ * place of `text` for words already in the user's language. Call before the list is opened
+ */
+export function uiShortcutsAddTab(tab) {
+    _extraTabs.push(tab);
+}
+
+
 export function uiShortcuts(context) {
     var _activeTab = 0;
     var _modalSelection;
@@ -38,10 +50,16 @@ export function uiShortcuts(context) {
 
         fileFetcher.get('shortcuts')
             .then(function(data) {
-                _dataShortcuts = data;
+                _dataShortcuts = [..._extraTabs.map(tab => tab(context)), ...data];
                 content.call(render);
             })
             .catch(function() { /* ignore */ });
+    }
+
+
+    // (a tab an app adds has its words as they are shown)
+    function words(d) {
+        return d.label ? selection => selection.text(d.label) : t.addOrUpdate(d.text);
     }
 
 
@@ -86,7 +104,7 @@ export function uiShortcuts(context) {
         tabsEnter
             .append('span')
             .each(function (d) {
-                d3_select(this).call(t.addOrUpdate(d.text));
+                d3_select(this).call(words(d));
             });
 
         // Update
@@ -131,7 +149,7 @@ export function uiShortcuts(context) {
             .attr('class', 'shortcut-section')
             .append('h3')
             .each(function (d) {
-                d3_select(this).call(t.addOrUpdate(d.text));
+                d3_select(this).call(words(d));
             });
 
 
@@ -149,8 +167,8 @@ export function uiShortcuts(context) {
             .append('td')
             .attr('class', 'shortcut-desc')
             .each(function (d) {
-                if (d.text) {
-                    d3_select(this).call(t.addOrUpdate(d.text));
+                if (d.text || d.label) {
+                    d3_select(this).call(words(d));
                 } else {
                     d3_select(this).text('\u00a0');
                 }

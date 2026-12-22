@@ -59,6 +59,8 @@ export interface StudioMode {
 export interface Studio {
     mode(): StudioModeId;
     current(): StudioMode;
+    /** any mode, on or not, for the tools it has */
+    modeOf(id: StudioModeId): StudioMode | undefined;
     /** turns a mode on; one already on goes back to Select */
     setMode(id: StudioModeId): void;
     toggleMode(id: StudioModeId): void;
@@ -116,6 +118,7 @@ export function laneStudio(context: iD.Context): Studio {
     const studio: Studio = {
         mode: () => _mode,
         current,
+        modeOf: id => modes.get(id),
         setMode(id) {
             if (id === _mode || !modes.has(id)) return;
             // (a line being drawn is finished or let go of first, by iD's own keys)
