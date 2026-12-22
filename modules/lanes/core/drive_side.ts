@@ -1,4 +1,4 @@
-import * as countryCoder from '@rapideditor/country-coder';
+import * as countryCoder from '../../core/country_coder';
 
 import type { coreGraph } from '../../core/graph';
 import type { osmWay } from '../../osm/way';
@@ -38,6 +38,12 @@ export function lanePlace(way: osmWay, graph: coreGraph): WayPlace {
 
 // a few hundred places at most are looked up while drawing; their answers are kept by rounded location
 const ukCache = new Map<string, boolean>();
+
+/** Forgets what was looked up of places, once whose rules hold there has changed */
+export function forgetPlaces() {
+    places.clear();
+    ukCache.clear();
+}
 
 /**
  * Whether a place marks its roads as the UK does (Great Britain, Northern Ireland, the Isle of Man and the Channel

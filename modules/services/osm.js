@@ -1152,6 +1152,13 @@ export default {
     },
 
 
+    /** the OAuth 2 application signed in through, where the server's changes after the start */
+    setClientId: function(clientId) {
+        oauth.options({ ...oauth.options(), client_id: clientId });
+        return this;
+    },
+
+
     toggle: function(val) {
         _off = !val;
         return this;

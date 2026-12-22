@@ -67,6 +67,9 @@ jobs:
           ID_API_CONNECTION_URL: ${{ vars.OSM_CLIENT_ID && 'https://www.openstreetmap.org' || '' }}
           ID_API_CONNECTION_API_URL: ${{ vars.OSM_CLIENT_ID && 'https://api.openstreetmap.org' || '' }}
           ID_API_CONNECTION_CLIENT_ID: ${{ vars.OSM_CLIENT_ID }}
+          # the same for OpenGeofiction and OSM's dev server, each registered there with the same redirect URI
+          ID_OGF_CLIENT_ID: ${{ vars.OGF_CLIENT_ID }}
+          ID_DEV_CLIENT_ID: ${{ vars.OSM_DEV_CLIENT_ID }}
           # the roads shown over the imagery below zoom 16: Mapbox serves iD's own locator overlay only to iD's
           # sites, so set a tile URL ({zoom}, {x}, {y}) you may use, and its credit, in these repository variables
           ID_LOCATOR_OVERLAY_URL: ${{ vars.LOCATOR_OVERLAY_URL }}

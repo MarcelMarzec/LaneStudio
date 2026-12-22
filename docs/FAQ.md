@@ -100,5 +100,6 @@ The Preferences pane sets lane opacity and hides iD's lines; the theme follows y
 variables (`css-lanes/05_theme.css`), so restyling extensions work.
 
 **Can I use it offline, or with my own OSM server?**
-Not offline. Your own server: build with `ID_API_CONNECTION_URL`, `ID_API_CONNECTION_API_URL` and
+Not offline. Your own server, or OpenGeofiction: pick it in Preferences (`P`) → Server ([Servers](guide/Servers.md)). To make it
+the build's own, build with `ID_API_CONNECTION_URL`, `ID_API_CONNECTION_API_URL` and
 `ID_API_CONNECTION_CLIENT_ID` ([API](API.md#build-settings)).

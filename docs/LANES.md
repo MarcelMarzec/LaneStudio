@@ -37,6 +37,7 @@ features) works as in iD.
 | [Shape tools](guide/Shape-Tools.md) | Building, arc, circle, curve, improve way, fillet, extrude, split here, terrace, create junction, scale |
 | [Car parks, docks and rows](guide/Micromapping.md) | Rows of parking spaces, loading docks, copies in a row, lining up, snapping guides |
 | [Right-click menu and search](guide/Menu-And-Search.md) | What the right-click menu has, the command palette and tag lookup, Measure, the to-do list, the status bar |
+| [Servers](guide/Servers.md) | Editing OpenGeofiction, OSM's dev server or your own server, with nothing crossing between them |
 | [Tools](guide/Tools.md) | The Map key, proposed tags and the Why, Region and Route panes |
 | [Checks](guide/Checks.md) | The Lane tags rule in the Issues pane |
 | [Reporting](guide/Reporting.md) | The Report pane: sending a drawing problem, the reports already made, and Ground truth |

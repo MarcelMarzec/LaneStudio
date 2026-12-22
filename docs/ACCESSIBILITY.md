@@ -44,6 +44,7 @@ support is in [iD accessibility](develop/iD-Accessibility.md).
 | 🟠 | Brand logos | Shown in place of a feature's marker; selecting it shows its name and tags in the inspector as usual. Turned off in the Layers pane |
 | ✅ | Memory panel | One of iD's info panels: `⌘⇧Y` (or `⌘I`) toggles it, its checkbox under Data Layers; plain text, each row with a tooltip |
 | ✅ | Level picker | A group of buttons on the map, each named by its level (or `level:ref`), the one picked given to screen readers as pressed, each with a tooltip; Tab reaches them |
+| ✅ | Server switch | A button in the footer naming the server, and radio buttons in the Preferences pane; the question about unsaved changes is a dialog that takes the keyboard, `Esc` cancels |
 | ✅ | Layers pane | iD's Background and Map Data sections in one pane (`B`; `U` opens it at Map Features), folding as iD's do; views are radio buttons and Lane Studio's groups and layers checkboxes, each explained in a tooltip, with each group's count in words beside it. The footer's hidden groups are links, named with their counts, that show the group again |
 | 🟠 | Painted road markings | Drawn as painted: lines, shark's teeth, zig-zags, patterns, arrows and symbols are told apart by shape, not colour; the Painted marking section gives the marking, stroke, pattern, arrow, symbol and colour in words |
 | 🟠 | Railways, signals and level crossings | Drawn as symbols on the map; what each one is shows in the inspector when it is selected, as for any feature in iD |

@@ -103,6 +103,8 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   OpenStreetMap wiki defines it, and relations with problems are listed and checked.
 * **Zoomed out**: below zoom 16, where nothing can be edited, the standard OpenStreetMap map fades in over the
   imagery, and the imagery fades back as you zoom in (can be turned off).
+* **Other servers**: edit [OpenGeofiction](https://opengeofiction.net)'s invented world, drawn by the road rules of a country you
+  pick, OSM's dev server or your own server, with nothing crossing from one map to another.
 * **Map key**: a pane explaining every colour, line, symbol and surface on the map.
 * **Report pane**: report a road, junction or anything drawn or routed wrongly, with the ways, points or lanes it is
   about, outlined in red on the map; it becomes an issue on GitHub anyone can follow, assigned to you when you add your
@@ -141,7 +143,7 @@ Before pushing: `npm run lint`, `npx tsc` and `npm run test:once` (and `npm run 
 `npm run all` packages the editor into `dist-lanes/`: upload its contents (including `.htaccess`) to
 the folder it is served from. The **Deploy LaneStudio to server** workflow in `.github/workflows/`
 builds `mm/lane-studio-main` and uploads the editor and the website over FTP (or either one alone). Logging in from your own domain needs your own
-OpenStreetMap OAuth 2 application. [RELEASING.md](docs/RELEASING.md) has the steps.
+OAuth 2 application on OpenStreetMap (and on OpenGeofiction, to save there). [RELEASING.md](docs/RELEASING.md) has the steps.
 
 The pages about Lane Studio (overview, statistics, changelog and privacy policy) are a small PHP site in
 `LanesWebsite/`, served at the root of lanestudio.marcelmarzec.com with the editor in `/editor/`. To

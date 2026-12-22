@@ -41,6 +41,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Layers pane (`B`, `U`): iD's Background and Map Data sections, views, Lane Studio's feature groups and layers, the footer's hidden chips | `ui/pane_layers.ts`, `core/map_views.ts`; on the GPU, `setMapHide` (`engine/crates/lane_engine/src/id_style.rs` `MapHide`) |
 | What the Layers pane and level picker hide beyond iD's groups (land use, nature, gone features, other levels), on iD's map, its pick and the engine's | `core/map_filter.ts` (the engine's twin: `id_style.rs` `HideKeys`) |
 | Level picker | `ui/level_picker.ts` |
+| Servers | `core/servers.ts` (the servers and which one an address means), `core/server_world.ts` (what the page is given for it: storage, sign-in, search, imagery, road rules), `core/server_switch.ts` (switching loads the page again), `core/territory.ts` (the side of the road on a fictional map), `ui/server.ts` (footer chip, Preferences section, the question) |
 | Memory: far map data let go (`modules/core/forget.ts`), its totals, and the Memory info panel | `core/memory.ts`, `ui/panel_memory.ts` |
 | Building part and layer checks | `validations/depth.ts` |
 | What's new | `core/whats_new.ts`, `ui/whats_new.ts` (the build copies `docs/CHANGELOG.md` to `dist/lanes-changelog.md`) |
@@ -93,6 +94,10 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `context.createdBy()`, the changeset's `created_by` | `modules/core/context.ts`, `modules/ui/commit.js` | `iD <version>` |
 | `context.operationFilter()`, hiding edit menu operations | `modules/core/context.ts`, `modules/modes/select.js` | none |
 | `prefs.prefix()`, for stored keys, saved edits and the edit lock | `modules/core/preferences.js`, `modules/core/history.ts` | no prefix |
+| `prefs.scope(name, keys)`, some stored keys kept apart by server; `prefs.key()`, the name a key is stored under | `modules/core/preferences.js`, `modules/core/history.ts` (the edit lock) | one set |
+| `countryCoderSetPlaces()`, a stand-in place for a map of an invented world; iD asks country-coder through this file | `modules/core/country_coder.ts` | the real place |
+| `localizer.setRewrite()`, iD's words changed as they are read (the server's name) | `modules/core/localizer.ts` | none |
+| `nominatim.setUrl()`, `osm.setClientId()`, `uiSuccessShowCommunity()`: another place search or client ID, and no community links after saving | `modules/services/nominatim.ts`, `modules/services/osm.js`, `modules/ui/success.ts` | iD's |
 | `localizer.addLocaleDir()`, `localizer.mergeStrings()` | `modules/core/localizer.ts` | none |
 | `uiEntityEditorAddSection()`, extra sidebar sections (`{ afterFields: true }` after the fields) | `modules/ui/entity_editor.js` | none |
 | `uiSectionPresetFieldsSetFilter()`, leaving out preset fields | `modules/ui/sections/preset_fields.js` | none |

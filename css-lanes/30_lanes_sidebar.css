@@ -1010,8 +1010,8 @@
 
 /* The footer's Now ▾: the time the map is shown at (plan: "The map at a time") */
 .ideditor.lane-studio .lanes-map-time { gap: 4px; }
-.ideditor.lane-studio .lanes-map-time button { height: auto; padding: 1px 6px; border-radius: 2px; background: transparent; color: #eee; font-size: 12px; }
-.ideditor.lane-studio .lanes-map-time button:hover, .ideditor.lane-studio .lanes-map-time button:focus-visible { background: rgba(255, 255, 255, 0.2); }
+.ideditor.lane-studio .lanes-map-time button { height: auto; padding: 1px 6px; border-radius: 2px; background: transparent; color: var(--text-color); font-size: 12px; }
+.ideditor.lane-studio .lanes-map-time button:hover, .ideditor.lane-studio .lanes-map-time button:focus-visible { background: var(--bg-color-3); }
 .ideditor.lane-studio .lanes-map-time-button.picked { background: rgb(245, 158, 31); color: #000; }
 .ideditor.lane-studio .lanes-map-time-form { display: inline-flex; align-items: center; gap: 4px; }
 .ideditor.lane-studio .lanes-map-time-form.hide { display: none; }

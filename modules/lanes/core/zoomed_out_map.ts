@@ -3,6 +3,8 @@ import { select as d3_select } from 'd3-selection';
 import { localizer, t } from '../../core/localizer';
 import { rendererBackgroundSource } from '../../renderer/background_source';
 import { laneSettings } from './lane_settings';
+import { currentServer } from './servers';
+import { ogfImagery } from './server_world';
 
 /** The standard OpenStreetMap map's tiles (iD's `MAPNIK` background), as the overlay shown when zoomed out */
 export const zoomedOutMapID = 'lanes_osm_zoomed_out';
@@ -61,18 +63,20 @@ export function laneStudioZoomedOutMap(context: iD.Context) {
 
     // (after Lane Studio's strings too, for the overlay's name)
     Promise.all([background.ensureLoaded(), localizer.ensureLoaded()]).then(() => {
-        const mapnik = background.findSource('MAPNIK');
+        // (a fictional map fades to its own: the first of its backgrounds)
+        const { fictional } = currentServer();
+        const mapnik = background.findSource(fictional ? ogfImagery[0].id : 'MAPNIK');
         _source = rendererBackgroundSource({
             id: zoomedOutMapID,
-            name: t('_lanes.zoomed_out.name'),
+            name: fictional ? ogfImagery[0].name : t('_lanes.zoomed_out.name'),
             type: 'tms',
             template: mapnik?.template?.() ?? osmTiles,
             overlay: true,
             // (no tiles are fetched where it is not shown)
             zoomExtent: [0, context.minEditableZoom()],
             overzoom: false,
-            terms_url: 'https://www.openstreetmap.org/copyright',
-            terms_text: '© OpenStreetMap contributors'
+            terms_url: fictional ? ogfImagery[0].terms_url : 'https://www.openstreetmap.org/copyright',
+            terms_text: fictional ? ogfImagery[0].terms_text : '© OpenStreetMap contributors'
         });
         // (not in the URL's overlays, nor in the imagery a changeset says it used)
         _source.isHidden = () => true;

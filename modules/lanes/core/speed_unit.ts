@@ -1,4 +1,4 @@
-import * as countryCoder from '@rapideditor/country-coder';
+import * as countryCoder from '../../core/country_coder';
 
 import type { coreGraph } from '../../core/graph';
 import { prefs } from '../../core/preferences';
@@ -33,6 +33,9 @@ function place(loc: [number, number]) {
     }
     return answer;
 }
+
+/** Forgets the units and countries looked up, once whose rules hold has changed */
+export const forgetUnits = () => placeCache.clear();
 
 /** The unit speeds are shown and set in at a place: the setting's, or the one its road signs use */
 export function speedUnitAt(loc: [number, number] | undefined): SpeedUnit {

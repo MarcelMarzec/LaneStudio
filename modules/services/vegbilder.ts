@@ -2,7 +2,7 @@ import { json as d3_json, xml as d3_xml} from 'd3-fetch';
 import { dispatch as d3_dispatch } from 'd3-dispatch';
 import { pairs as d3_pairs } from 'd3-array';
 import RBush from 'rbush';
-import { iso1A2Codes } from '@rapideditor/country-coder';
+import { iso1A2Codes } from '../core/country_coder';
 import type { BBox } from 'which-polygon';
 import type { FeatureCollection, LineString, Point } from 'geojson';
 import { t } from '../core/localizer';

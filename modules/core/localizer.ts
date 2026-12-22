@@ -98,6 +98,16 @@ export class coreLocalizer {
     //     …
     //   }, …
     // }
+    private _rewrite: ((stringId: string, text: string) => string) | null = null;
+
+    /**
+     * Has a function read each of iD's own strings before it is shown (`stringId` without its scope), such as to name the
+     * server edits go to; null for none
+     */
+    setRewrite(rewrite: ((stringId: string, text: string) => string) | null) {
+        this._rewrite = rewrite;
+    }
+
     private _localeStrings: { [scope: string]: { [locale: string]: Translations }} = {};
 
     // the current locale
@@ -427,6 +437,7 @@ export class coreLocalizer {
                     }
                 }
                 if (typeof localeString === 'string') {
+                    if (this._rewrite && scopeId === 'general') localeString = this._rewrite(stringId, localeString);
                     let parts: (string | { key: string })[] = [localeString];
                     for (let key in replacements) {
                         const token = `{${key}}`;
@@ -469,6 +480,7 @@ export class coreLocalizer {
                   };
                 }
             }
+            if (this._rewrite && scopeId === 'general' && typeof localeString === 'string') localeString = this._rewrite(stringId, localeString);
             return {
                 texts: [localeString],
                 locale

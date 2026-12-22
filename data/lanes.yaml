@@ -72,6 +72,7 @@ en:
         - On the rework branch, the **Region** pane (the rules in force where the map is), the **Route** pane and the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing, place the way on the map and connect lanes by dragging at a junction.
         - **Zoomed out** too far to edit (below zoom 16), the OpenStreetMap map fades in over the imagery.
         - **Checks** of lane tags in the Issues pane.
+        - **Other servers**: OpenGeofiction's invented world, OSM's dev server or your own, from the footer or the Preferences pane.
 
         Tag what is on the ground, not what makes the drawing look right. The walkthrough (below) shows it all in a few minutes; the full guide is on the [wiki](https://github.com/MarcelMarzec/LaneStudio/wiki).
     lanes:
@@ -1936,6 +1937,45 @@ en:
     routes: Routes in view
     none: No named roads or routes in view
     more: "and {n} more"
+  server:
+    title: Server
+    note: Where the map comes from and your edits go. Nothing crosses from one server to another.
+    chip_tip: "You are editing {server}. Click to edit another map."
+    about:
+      osm: The map of the real world
+      ogf: The shared map of an invented world
+      dev: For practice; nothing here reaches the real map
+      custom: Runs the OpenStreetMap software
+      build: The map this copy of Lane Studio is for
+    settings: Server settings…
+    other: Another server…
+    other_note: "Any server running the OpenStreetMap software: its web address, and the client ID of an OAuth 2 application registered there with the redirect address below."
+    address: Web address
+    address_placeholder: https://map.example.org
+    client_id: Client ID
+    client_note: "To save edits, register an OAuth 2 application on {server}, give it the redirect address below and permission to modify the map, then paste its client ID here."
+    client_link: Your applications
+    redirect: Redirect address
+    not_public: "Leave \"Confidential application\" off."
+    use: Use this server
+    remove: Remove
+    bad_address: That isn't a web address (https://…).
+    no_client: "Lane Studio has no sign-in for {server} yet. Add a client ID in Preferences, under Server."
+    unknown: "This link is for {server}, which isn't set up here. Add it in Preferences, under Server."
+    rules: Draw roads as in
+    rules_world: No country (worldwide rules)
+    rules_note: Lane widths, paint, signs and speed units.
+    side_left: Traffic keeps left, as the territory in view says (driving_side).
+    side_right: Traffic keeps right, as the territory in view says (driving_side).
+    side_rules: The territory in view doesn't say which side traffic keeps to, so the choice above does.
+    dialog:
+      title: "Switch to {server}?"
+      edits:
+        one: "You have {n} unsaved change on {server}. It can't go to the other map."
+        other: "You have {n} unsaved changes on {server}. They can't go to the other map."
+      save: Save, then switch
+      discard: Discard and switch
+      cancel: Cancel
   chips:
     region: "Rules: {country}"
     region_world: "Rules: worldwide"

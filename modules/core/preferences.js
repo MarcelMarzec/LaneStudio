@@ -15,6 +15,13 @@ _storage = _storage || (() => {
 
 const _listeners = {};
 
+// Some keys can be kept apart from the rest (e.g. saved edits, by the server they are for): `_scope` goes before each of
+// `_scopedKeys`, after the prefix
+let _scope = '';
+let _scopedKeys = new Set();
+
+const storedKey = k => _prefix + (_scopedKeys.has(k) ? _scope : '') + k;
+
 // Prepended to every stored key, so that several apps built on iD
 // (e.g. iD and Lane Studio) can run on the same origin without sharing state
 let _prefix = '';
@@ -37,9 +44,9 @@ let _prefix = '';
  */
 function corePreferences(k, v) {
   try {
-    if (v === undefined) return _storage.getItem(_prefix + k);
-    else if (v === null) _storage.removeItem(_prefix + k);
-    else _storage.setItem(_prefix + k, v);
+    if (v === undefined) return _storage.getItem(storedKey(k));
+    else if (v === null) _storage.removeItem(storedKey(k));
+    else _storage.setItem(storedKey(k), v);
 
     if (_listeners[k]) {
       _listeners[k].forEach(handler => handler(v));
@@ -78,13 +85,27 @@ corePreferences.prefix = function(val) {
   return corePreferences;
 };
 
+/**
+ * keeps some keys under a scope of their own; set it before iD is initialised
+ * @param {string} scope what goes before those keys ('' for none)
+ * @param {string[]} keys
+ */
+corePreferences.scope = function(scope, keys) {
+  _scope = scope;
+  _scopedKeys = new Set(keys);
+  return corePreferences;
+};
+
+/** the name a key is stored under, with its prefix and scope */
+corePreferences.key = storedKey;
+
 export { corePreferences as prefs };
 
 export const asyncPrefs = {
   /** @type {typeof get} */
-  get: (k, ...args) => get(_prefix + k, ...args),
+  get: (k, ...args) => get(storedKey(k), ...args),
   /** @type {typeof set} */
-  set: (k, ...args) => set(_prefix + k, ...args),
+  set: (k, ...args) => set(storedKey(k), ...args),
   /** @type {typeof del} */
-  del: (k, ...args) => del(_prefix + k, ...args)
+  del: (k, ...args) => del(storedKey(k), ...args)
 };

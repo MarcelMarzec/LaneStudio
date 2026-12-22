@@ -1,4 +1,5 @@
 import { laneStudioVersion } from '../version';
+import { currentServer } from './servers';
 
 /**
  * Ground truth for the yardstick (the rework's test set): a junction someone has checked on the ground and tagged
@@ -19,8 +20,6 @@ export interface GroundTruth {
     problem: 'select' | 'unsaved' | null;
     text: string;
 }
-
-const OSM = 'https://www.openstreetmap.org';
 
 /** The junction in a selection, and the line to copy for it */
 export function groundTruth(graph: iD.Graph, selected: string[], edited: (id: string) => boolean): GroundTruth {
@@ -47,8 +46,9 @@ export function groundTruth(graph: iD.Graph, selected: string[], edited: (id: st
         nodeEntities.reduce((s, n) => s + n.loc[0], 0) / nodeEntities.length,
         nodeEntities.reduce((s, n) => s + n.loc[1], 0) / nodeEntities.length
     ];
-    const links = nodes.map(id => `${OSM}/node/${id.slice(1)}`).join(' ');
+    const site = currentServer().url;
+    const links = nodes.map(id => `${site}/node/${id.slice(1)}`).join(' ');
     const text = `Lane Studio ground truth: ${links} (${at[1].toFixed(6)}, ${at[0].toFixed(6)})` +
-        `${changeset ? `, changeset ${OSM}/changeset/${changeset}` : ''}, Lane Studio ${laneStudioVersion}`;
+        `${changeset ? `, changeset ${site}/changeset/${changeset}` : ''}, Lane Studio ${laneStudioVersion}`;
     return { nodes, at, changeset, problem, text };
 }

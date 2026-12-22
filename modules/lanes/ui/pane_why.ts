@@ -3,7 +3,7 @@ import { select as d3_select } from 'd3-selection';
 import { t } from '../../core/localizer';
 import { uiPane } from '../../ui/pane';
 import { uiSection } from '../../ui/section';
-import * as countryCoder from '@rapideditor/country-coder';
+import * as countryCoder from '../../core/country_coder';
 
 import { laneEngineRegionRules, laneEngineWhy } from '../engine/bridge';
 import {

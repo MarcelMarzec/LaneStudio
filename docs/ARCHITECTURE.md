@@ -276,6 +276,12 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   any undo state or checkpoint changed and what it depends on (`history.kept()`), and the selection. The validator
   and the engine follow the history's `forget` event. The Memory info panel (⌘I, `ui/panel_memory.ts`) shows it.
   Module-level caches in `modules/lanes` have limits (`test/spec/lanes/caches.ts` fails one without).
+- **One server per page** (step 8g, `core/servers.ts`, `server_world.ts`, `server_switch.ts`): the server is settled before iD
+  starts and never changes while the page runs. A switch asks about unsaved edits, stores the choice and loads the page
+  again, so no graph, cache, undo state or sign-in can cross; saved edits, the edit lock and the map's position are stored
+  under the server's name (`prefs.scope`), OpenStreetMap's under the names they always had. On a fictional map country-coder
+  answers from one stand-in place, in the country whose rules are picked (`core/country_coder.ts`), with the side of the
+  road from the territory's boundary (`core/territory.ts`), and photo, QA, brand and imagery services are left out.
 - **Why** (step 2e, `why.rs`): for any lane, where its count, direction, width, arrows and position came from (the tag
   read, the region's default, the road joining it, or the fit's guess) and its other lane tags. The worker answers the
   Why pane (`ui/pane_why.ts`) for the lane under the pointer. Each mesh vertex carries its lane's guess flag, and guess

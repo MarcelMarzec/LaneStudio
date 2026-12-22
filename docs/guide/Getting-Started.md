@@ -33,6 +33,7 @@ button (a short overview and a link to the wiki page). Rarely needed fields wait
 
 | Setting | Does |
 | --- | --- |
+| Server | The map you edit: OpenStreetMap, OpenGeofiction, OSM's dev server or your own ([Servers](Servers.md)) |
 | Lane surface opacity | 35% by default; 100% opaque, 0% invisible. iD's wireframe (`W`) hides lane surfaces and the areas Lane Studio fills (street parking, platforms, traffic calming…), leaving their outlines and markings; `W` again brings them back at this setting |
 | Lane width | Draws every lane 0.5× to 1.5× its width (1× by default, in steps of 0.05), to line the lanes up with the markings on the imagery; only the drawing changes, never the tags |
 | Map labels | The words on the map: **in your language** (`name:<language>`, then [`name:en`](https://wiki.openstreetmap.org/wiki/Key:name:en), then [`name`](https://wiki.openstreetmap.org/wiki/Key:name)), **in English** (`name:en`, then `name`) or **local names** (`name`, as signed there). Search also finds a feature by its [`alt_name`](https://wiki.openstreetmap.org/wiki/Key:alt_name), [`old_name`](https://wiki.openstreetmap.org/wiki/Key:old_name), [`official_name`](https://wiki.openstreetmap.org/wiki/Key:official_name) or [`short_name`](https://wiki.openstreetmap.org/wiki/Key:short_name) |

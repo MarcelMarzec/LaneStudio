@@ -36,6 +36,13 @@ let _oci: {
     defaults: OciDefaults
 } | null = null;
 
+let _community = true;
+
+/** Whether the screen after saving asks for donations to OpenStreetMap and lists its communities and events nearby */
+export function uiSuccessShowCommunity(show: boolean) {
+    _community = show;
+}
+
 export function uiSuccess(context: coreContext) {
     const MAX_EVENTS = 4;
     const dispatch = d3_dispatch('cancel');
@@ -164,6 +171,9 @@ export function uiSuccess(context: coreContext) {
                     .attr('href', changesetURL)
                     .text(_changeset.id)
             }));
+
+        // an app editing another map than OpenStreetMap's has neither its donations nor its communities and events
+        if (!_community) return;
 
         if (showDonationMessage !== false) {
             // support ask

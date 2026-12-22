@@ -1,4 +1,5 @@
 import { laneStudioRepository, laneStudioVersion } from '../version';
+import { currentServer, serverParam } from './servers';
 
 /**
  * Rendering reports: a road, junction or anything else Lane Studio draws or routes wrongly, sent from the Report pane
@@ -80,14 +81,15 @@ export function featureText(feature: Pick<ReportFeature, 'id' | 'lanes'>): strin
 
 /** The editor's address with a feature (and its lanes) selected, on the page given (`…/editor/`) */
 export function featureLink(feature: Pick<ReportFeature, 'id' | 'lanes'>, page: string): string {
-    const hash = `id=${feature.id}` + (feature.lanes.length ? `&lane=${feature.lanes.join(',')}` : '');
+    const server = serverParam(currentServer());
+    const hash = `id=${feature.id}` + (feature.lanes.length ? `&lane=${feature.lanes.join(',')}` : '') + (server ? `&server=${server}` : '');
     return `${page.split('#')[0]}#${hash}`;
 }
 
-/** A feature on openstreetmap.org: `w123` → `/way/123` */
+/** A feature on the website of the server the page is on: `w123` → `/way/123` */
 export function osmLink(id: string): string {
     const type = ({ n: 'node', w: 'way', r: 'relation' } as Record<string, string>)[id[0]];
-    return `https://www.openstreetmap.org/${type}/${id.slice(1)}`;
+    return `${currentServer().url}/${type}/${id.slice(1)}`;
 }
 
 /** Makes `@name` in someone's text not notify that GitHub user (a zero-width space after the @) */
@@ -106,11 +108,11 @@ export function reportTitle(report: Report, kindName: string): string {
     return `${kindName}: ${where}`.slice(0, 120);
 }
 
-/** The features, a line each, linked in Lane Studio and on OpenStreetMap */
+/** The features, a line each, linked in Lane Studio and on the server */
 export function featuresMarkdown(report: Report, page: string): string {
     if (!report.features.length) return '_None selected_';
     return report.features.map(f =>
-        `- ${featureText(f)}${f.label ? ` (${quiet(f.label)})` : ''}: [Lane Studio](${featureLink(f, page)}) · [OpenStreetMap](${osmLink(f.id)})`
+        `- ${featureText(f)}${f.label ? ` (${quiet(f.label)})` : ''}: [Lane Studio](${featureLink(f, page)}) · [${currentServer().name}](${osmLink(f.id)})`
     ).join('\n');
 }
 

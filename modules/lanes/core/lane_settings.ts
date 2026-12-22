@@ -46,6 +46,8 @@ export interface LaneSettings {
     /** the language of the map's labels: yours (falling back to English, then the local name), English or local */
     labelLanguage(): LabelLanguage;
     setLabelLanguage(value: LabelLanguage): void;
+    /** has the map drawn again with every setting as it is, when something its layouts are made with has changed */
+    redraw(): void;
     on(type: `change${string}`, listener: (() => void) | null): LaneSettings;
 }
 
@@ -181,6 +183,12 @@ export function laneSettings(context: iD.Context): LaneSettings {
             dispatch.call('change', settings);
             // iD's labels are placed again with their new words
             context.map().pan([0, 0]);
+        },
+        redraw() {
+            dispatch.call('change', settings);
+            context.map().pan([0, 0]);
+            const selected = context.selectedIDs();
+            if (context.mode()?.id === 'select' && selected.length) context.enter(modeSelect(context, selected));
         },
         on(type, listener) {
             dispatch.on(type as 'change', listener as () => void);

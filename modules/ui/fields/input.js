@@ -2,7 +2,7 @@ import { dispatch as d3_dispatch } from 'd3-dispatch';
 import { select as d3_select } from 'd3-selection';
 import { debounce } from 'es-toolkit';
 import { deepEqual } from 'fast-equals';
-import * as countryCoder from '@rapideditor/country-coder';
+import * as countryCoder from '../../core/country_coder';
 
 import { presetManager } from '../../presets';
 import { fileFetcher } from '../../core/file_fetcher';

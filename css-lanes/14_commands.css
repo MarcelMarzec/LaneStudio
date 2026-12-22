@@ -358,12 +358,12 @@
     display: none;
 }
 /* (short of room, what the panes say too goes first) */
-@container lanes-footer (max-width: 980px) {
-    .ideditor.lane-studio .feature-info-label { display: none; }
+@container lanes-footer (max-width: 1000px) {
+    .ideditor.lane-studio .feature-info-label,
+    .ideditor.lane-studio .lanes-chip-fill { display: none; }
 }
 @container lanes-footer (max-width: 820px) {
-    .ideditor.lane-studio .lanes-chip-region,
-    .ideditor.lane-studio .lanes-chip-fill { display: none; }
+    .ideditor.lane-studio .lanes-chip-region { display: none; }
 }
 @container lanes-footer (max-width: 640px) {
     .ideditor.lane-studio .lanes-chip-guesses,

@@ -28,7 +28,7 @@ require __DIR__ . '/includes/head.php';
         Lane Studio is an editor, not a service. It runs in your browser, it has no accounts of
         its own, and your edits go to OpenStreetMap rather than to me.
       </p>
-      <p class="hero-meta"><span>Last updated 6 December 2026</span></p>
+      <p class="hero-meta"><span>Last updated 22 December 2026</span></p>
     </div>
   </div>
 </section>
@@ -110,6 +110,11 @@ require __DIR__ . '/includes/head.php';
       <p>
         The <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap
         Foundation privacy policy</a> governs what happens to your data once it arrives there.
+      </p>
+
+      <p>
+        If you switch the editor to another server, such as OpenGeofiction, you sign in there and
+        your edits go there instead, under that server's own policy.
       </p>
 
       <h2>Work in progress stays on your device</h2>

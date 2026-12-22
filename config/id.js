@@ -58,7 +58,17 @@ const showDonationMessage = ENV__ID_SHOW_DONATION_MESSAGE !== 'false';
 const locatorOverlayUrl = typeof ENV__ID_LOCATOR_OVERLAY_URL === 'undefined' ? null : ENV__ID_LOCATOR_OVERLAY_URL;
 const locatorOverlayCredit = typeof ENV__ID_LOCATOR_OVERLAY_CREDIT === 'undefined' ? null : ENV__ID_LOCATOR_OVERLAY_CREDIT;
 
+// Lane Studio's OAuth 2 applications on the other servers it can edit: without one, OpenGeofiction can be viewed and
+// edited but not saved to until a client ID is given in Preferences
+const ogfClientId = typeof ENV__ID_OGF_CLIENT_ID === 'undefined' ? null : ENV__ID_OGF_CLIENT_ID;
+const osmDevConnection = {
+  ...defaultOsmApiConnections.dev,
+  client_id: (typeof ENV__ID_DEV_CLIENT_ID === 'undefined' ? null : ENV__ID_DEV_CLIENT_ID) || defaultOsmApiConnections.dev.client_id
+};
+
 export {
+  ogfClientId,
+  osmDevConnection,
   presetsCdnUrl,
   ociCdnUrl,
   wmfSitematrixCdnUrl,

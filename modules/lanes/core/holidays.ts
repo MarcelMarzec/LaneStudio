@@ -1,4 +1,4 @@
-import * as countryCoder from '@rapideditor/country-coder';
+import * as countryCoder from '../../core/country_coder';
 
 import { isUkHoliday, ukHolidays, type UkNation } from '../model/holidays';
 import type { HolidayAt } from '../model/opening_hours';

@@ -1,4 +1,4 @@
-import * as countryCoder from '@rapideditor/country-coder';
+import * as countryCoder from '../../core/country_coder';
 
 import { actionChangeTags } from '../../actions/change_tags';
 import type { coreGraph } from '../../core/graph';

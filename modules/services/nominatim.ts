@@ -42,6 +42,13 @@ export default {
     },
 
 
+    /** the place search asked, where it isn't the one built in (the URL ends in a slash) */
+    setUrl: function (url: string) {
+        apibase = url;
+        this.reset();
+    },
+
+
     countryCode: function (location: Vec2, callback: Callback<string | undefined>) {
         this.reverse(location, function(err, result) {
             if (err) {

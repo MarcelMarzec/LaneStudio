@@ -8,7 +8,7 @@ import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import type { coreGraph } from '../../core/graph';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
-import * as countryCoder from '@rapideditor/country-coder';
+import * as countryCoder from '../../core/country_coder';
 import { connectivityProblems } from '../geometry/connectivity';
 import { destinationProblems, destinationSignProblems, type SignMember } from '../model/destinations';
 import { limitProblems } from '../model/limits';

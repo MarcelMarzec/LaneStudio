@@ -47,6 +47,11 @@ export const measures = ['redrawMs', 'noLanesMs', 'canvasMs'];
 
 const PANS = 6;
 const PAN_PX = 400;
+/**
+ * The pause between two pans: iD draws its map at most once every 750 ms, so pans closer together than that are drawn or
+ * not as the machine's speed has it, and the median jumps between the two
+ */
+const PAUSE = 800;
 const CACHE = 'test/speed/cache';
 
 /** the middle value (the mean of the two middle ones for an even count), or null for none */
@@ -111,7 +116,7 @@ export async function routeRequests(page) {
 
 /** times PANS redraws in the page, panning back and forth, with the lanes layer on or off */
 function timePans(page, lanes) {
-  return page.evaluate(async ({ pans, px, lanes }) => {
+  return page.evaluate(async ({ pans, px, pause, lanes }) => {
     const map = window.context.map();
     window.context.layers().layer('lanes')?.enabled(lanes);
     const engine = window.LaneStudio?.engine;
@@ -133,12 +138,12 @@ function timePans(page, lanes) {
       const canvas = engine?.stats?.()?.canvas;
       rows.push({ redrawMs: panMs + b - a, canvasMs: canvas?.on ? canvas.lastFrameMs : null });
       await new Promise(resolve => {
-        setTimeout(resolve, 100);
+        setTimeout(resolve, pause);
       });
     }
     window.context.layers().layer('lanes')?.enabled(true);
     return rows;
-  }, { pans: PANS, px: PAN_PX, lanes });
+  }, { pans: PANS, px: PAN_PX, pause: PAUSE, lanes });
 }
 
 async function measure(browser, baseUrl, place, zoom, cpu) {

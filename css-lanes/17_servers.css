@@ -1,0 +1,63 @@
+/* The server chip, the Server section in Preferences and the dialog before a switch (rework step 8g) */
+.ideditor.lane-studio .lanes-server-other button {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .lanes-server-other button:hover {
+    background: var(--ls-accent-hover);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .lanes-server-about {
+    display: block;
+    color: var(--muted-text-color);
+    font-size: 11px;
+}
+.ideditor.lane-studio .lanes-server .layer-list label {
+    height: auto;
+    padding-block: 5px;
+    white-space: normal;
+}
+.ideditor.lane-studio .lanes-server-input {
+    display: block;
+    margin: 8px 0;
+}
+.ideditor.lane-studio .lanes-server-input > span {
+    display: block;
+    margin-bottom: 3px;
+    font-weight: 600;
+}
+.ideditor.lane-studio .lanes-server-input input,
+.ideditor.lane-studio .lanes-server-input select {
+    width: 100%;
+}
+.ideditor.lane-studio .lanes-server-redirect {
+    color: var(--muted-text-color);
+}
+.ideditor.lane-studio .lanes-server-other-button {
+    margin: 8px 0 4px;
+}
+.ideditor.lane-studio .lanes-server-wrong:empty {
+    display: none;
+}
+.ideditor.lane-studio .lanes-server-wrong {
+    color: #c4321c;
+}
+.ideditor.lane-studio .lanes-server-buttons {
+    display: flex;
+    gap: 8px;
+}
+.ideditor.lane-studio .lanes-server-buttons button {
+    padding: 0 12px;
+}
+.ideditor.lane-studio .lanes-server-dialog .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ideditor.lane-studio .lanes-server-dialog .buttons button {
+    float: none;
+    flex: 1 1 auto;
+    width: auto;
+    margin: 0;
+    padding: 0 14px;
+}

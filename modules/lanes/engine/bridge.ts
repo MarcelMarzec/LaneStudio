@@ -264,6 +264,10 @@ function coloursOf(entities: Iterable<OsmEntity>, graph: coreGraph): Float64Arra
     return Float64Array.from(out);
 }
 
+let sendAgain: () => void = () => {};
+/** Has the engine read every road again, when what it is told beside the tags (its country and side) has changed */
+export const laneEngineSendAgain = () => sendAgain();
+
 /** A country's region profile as the engine reads it (null without the engine); a country with none gets the world's */
 export function laneEngineRegionRules(country: string): Promise<RegionRules | null> {
     if (!connection) return Promise.resolve(null);
@@ -507,6 +511,13 @@ export function laneEngine(context: coreContext) {
         }
     };
 
+    const sendAll = () => {
+        reset = true;
+        pending.clear();
+        queue(allIds(context.graph()), false);
+    };
+    sendAgain = sendAll;
+
     const history = context.history();
     // data loaded from OpenStreetMap; a feature edited since keeps its edit, so it is read from the current graph
     history.on('merge.lane-engine', (entities: OsmEntity[]) => queue(entities.map(entity => entity.id), false));
@@ -518,9 +529,7 @@ export function laneEngine(context: coreContext) {
             queue(ids, true);
         } else {
             // iD's history was reset or restored: start again from the whole graph
-            reset = true;
-            pending.clear();
-            queue(allIds(context.graph()), false);
+            sendAll();
         }
     });
 

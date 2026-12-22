@@ -29,6 +29,11 @@ import { uiVersionSetProduct } from '../../ui/version';
 import { svgVerticesSetImportance } from '../../svg/vertices';
 import { offerProposedTags } from './proposed';
 import { services } from '../../services';
+import { currentServer } from './servers';
+import { loadPageAt, serverSwitcher, setServerSwitcher } from './server_switch';
+import { connectServer, onWorldChange, placeWorld, startOnServer } from './server_world';
+import { followTerritory } from './territory';
+import { askBeforeSwitch, redirectAddress, uiChipServer } from '../ui/server';
 import { utilStringQs } from '../../util';
 import { laneKeys } from './lane_keys';
 import { laneStudioLaneHash } from './lane_hash';
@@ -75,7 +80,9 @@ import { uiLevelPicker } from '../ui/level_picker';
 import { laneMemory } from './memory';
 import { uiPanelLaneMemory } from '../ui/panel_memory';
 import { uiInfoAddPanel } from '../../ui/panels';
-import { laneEngine, laneEngineOnChecks } from '../engine/bridge';
+import { laneEngine, laneEngineOnChecks, laneEngineSendAgain } from '../engine/bridge';
+import { forgetPlaces } from './drive_side';
+import { forgetUnits } from './speed_unit';
 import { laneEngineCanvas } from '../engine/canvas';
 import { laneStudioRepository, laneStudioVersion } from '../version';
 
@@ -100,6 +107,8 @@ export interface LaneStudioOptions {
 export function laneStudioInit(container: HTMLElement, options: LaneStudioOptions = {}): Context {
     // Keep saved edits, preferences and the edit lock apart from a plain iD on the same origin
     prefs.prefix('lanes_');
+    // which map this page edits: the address's, else the one last used; everything kept for it apart from the others'
+    const { unknown: unknownServer } = startOnServer(window.location.hash);
 
     // Lane Studio's own strings, read with `t('_lanes.…')`. Stamped with the version, as the code is, so a browser
     // fetches them again after a deploy rather than run the new code with its cached copy of the old strings
@@ -123,6 +132,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
         .containerNode(container)
         .createdBy(`LaneStudio ${laneStudioVersion}`)
         .documentTitleBase('Lane Studio');
+    if (currentServer().fictional) placeWorld(() => context.inIntro());
 
     // one sidebar: the Lanes section (and the sign and street feature sections) after the issues and before iD's
     // Fields, where Lane Studio's road fields (number of lanes, centre line, speed limits, roadside, parking, active
@@ -191,7 +201,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     mapTimeFromAddress();
     uiInitAddFooterItem(uiMapTime);
     // the region's rules, the area fill, the guesses in view and the to-do list
-    for (const item of [uiChipRegion, uiChipAreaFill, uiChipGuesses, uiChipTodo]) uiInitAddFooterItem(item);
+    for (const item of [uiChipServer, uiChipRegion, uiChipAreaFill, uiChipGuesses, uiChipTodo]) uiInitAddFooterItem(item);
 
     // the footer names Lane Studio's version, linking to its repository and changelog
     uiVersionSetProduct({
@@ -205,6 +215,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     initLabelLanguage();
     // ⇧W hides iD's lines and points under lanes (W alone is iD's wireframe)
     laneSettingsKeys(context);
+    const cannotSignIn = () => (context.ui() as any).flash.duration(6000).label(t.append('_lanes.server.no_client', { server: currentServer().name }))();
+    const unknownLink = (name: string) => (context.ui() as any).flash.duration(8000).label(t.append('_lanes.server.unknown', { server: name }))();
     context.init();
     laneStudioModes(context);
     checkCarParksWithSpaces(context);
@@ -237,22 +249,25 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // iD sends logins back to `<page path>land.html`, which only works for a page served as a folder
     // index; Lane Studio may also be served as /lanes.html, so point it at land.html next to the page
-    const osm = services.osm;
-    if (osm) {
-        // one OpenStreetMap server (the first configured: openstreetmap.org unless the build sets its own),
-        // so iD's footer has no live / dev switch
-        osm.apiConnections((osm.apiConnections() as { url: string }[]).slice(0, 1));
-        const redirect = new URL('land.html', window.location.href);
-        redirect.search = '';
-        redirect.hash = '';
-        osm.switch({ url: osm.getUrlRoot(), apiUrl: osm.getApiUrlRoot(), redirect_uri: redirect.href });
+    connectServer(currentServer(), redirectAddress(), cannotSignIn);
+    setServerSwitcher(serverSwitcher(context, { ask: server => askBeforeSwitch(context, server), unknown: unknownLink, load: loadPageAt }));
+    if (unknownServer) context.ui().ensureLoaded().then(() => unknownLink(unknownServer));
+    if (currentServer().fictional) {
+        followTerritory(context);
+        // the rules or the side of the road changed: every road is read, drawn and sent to the engine again
+        onWorldChange('map', () => {
+            forgetPlaces();
+            forgetUnits();
+            laneEngineSendAgain();
+            laneSettings(context).redraw();
+        });
     }
 
     // the locator overlay from the page's own source, else the build's (ID_LOCATOR_OVERLAY_URL): Mapbox serves iD's own
     // overlay only to iD's sites, so without one nothing is shown over the imagery below zoom 16
     const locatorOverlay = options.locatorOverlay ?? locatorOverlayUrl ?? undefined;
     const locatorCredit = options.locatorOverlayCredit ?? locatorOverlayCredit ?? undefined;
-    if (locatorOverlay) {
+    if (locatorOverlay && !currentServer().fictional) {
         context.background().ensureLoaded().then(() => {
             const background = context.background() as any;
             const iDs = background.overlayLayerSources().find((source: any) => source.isLocatorOverlay());

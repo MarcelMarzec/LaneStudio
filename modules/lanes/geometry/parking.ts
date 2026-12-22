@@ -6,7 +6,7 @@ import type { osmWay } from '../../osm/way';
 import { isLaneRoad } from '../core/roads';
 import { isStreetParking, parkingOnCarriageway } from '../model/street_features';
 import { metricFrame, sub, add, scale, dot, len, unit, rightNormal, pointAlong, cumulativeLengths } from './frame';
-import { laneWidthScale } from './layout';
+import { layoutsKey } from './layout';
 import { cachedLayout } from './road_geometry';
 
 /*
@@ -141,12 +141,12 @@ export function parkingGeometry(entities: OsmEntity[], graph: coreGraph): Parkin
             ...near.flatMap(road => [road, ...road.nodes.map(id => graph.entity(id))])];
         const cached = cache.get(area);
         // (the Lane width setting moves the kerbs)
-        if (cached && cached.scale === laneWidthScale() && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) {
+        if (cached && cached.scale === layoutsKey() && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) {
             result.push(cached.shape);
             continue;
         }
         const shape = parkingShape(area, near, graph);
-        cache.set(area, { deps, shape, scale: laneWidthScale() });
+        cache.set(area, { deps, shape, scale: layoutsKey() });
         result.push(shape);
     }
     return result;

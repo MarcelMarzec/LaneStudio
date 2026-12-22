@@ -473,6 +473,15 @@ export function laneWidthScale(): number {
     return _widthScale;
 }
 
+let _epoch = 0;
+/** What every cached layout was made with beside its entities: the Lane width setting, and which side traffic keeps to and
+ *  whose rules hold where (`dropLayouts` when those change) */
+export const layoutsKey = () => _epoch * 1000 + _widthScale;
+/** Has every layout made again */
+export function dropLayouts() {
+    _epoch++;
+}
+
 /** Sets how many times its width every lane is drawn, kept within the setting's range and step */
 export function setLaneWidthScale(value: number) {
     const { min, max, step } = laneWidthScaleRange;

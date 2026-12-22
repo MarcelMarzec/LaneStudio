@@ -40,6 +40,16 @@ To save edits you must log into your OpenStreetMap account. Logging in happens o
 (or a login service you choose there) and is governed by its privacy policy; Lane Studio never sees
 your password, only a token that lets it save edits on your behalf.
 
+### Other servers
+
+If you switch to another server (OpenGeofiction, OpenStreetMap's dev server or one whose address you give), your browser
+fetches the map from it, signs in there and sends your edits there instead, under that server's own privacy policy. On
+[OpenGeofiction](https://opengeofiction.net) the background maps, the place search and the look-up of which territory is
+in view are its own too (`tile.opengeofiction.net`, `tiles06.opengeofiction.net`, `nominatim.opengeofiction.net`), and no
+aerial imagery, street-level photo, brand or QA service is contacted. Your browser keeps, for each server, your login
+token, unsaved edits, map position, background and changeset comment; also the server used last, the address and client ID
+you give for a server, and the road rules picked for a fictional map. Nothing is contacted on a server you don't pick.
+
 ### Changeset information
 
 When you save, Lane Studio uploads your edits to OpenStreetMap with the OpenStreetMap API. Along with
@@ -121,6 +131,7 @@ law, or want to ask about it, open an issue at
 
 ### Changelog
 
+* _2026-Dec-22_ - Lane Studio can edit OpenGeofiction, OpenStreetMap's dev server or a server you give: the one picked is contacted in place of OpenStreetMap, and what is stored for each is listed under Other servers.
 * _2026-Dec-22_ - The command palette searches Nominatim only when Search worldwide is picked; what you type, the to-do list and measurements stay in the page and aren't stored.
 * _2026-Dec-22_ - Whether gone features are shown (Layers pane) is stored with your settings; the level picked in the level picker is not stored.
 * _2026-Dec-22_ - The language of the map's labels chosen in the Preferences pane (yours, English or local names) is stored with your settings.

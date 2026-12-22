@@ -12,7 +12,7 @@ import {
     dot, pointAlong, slicePolyline, offsetPolyline, filletEnds, cumulativeLengths, polylineLength, pointInPolygon, type MetricFrame
 } from './frame';
 import {
-    hasPlacement as hasPlacementTags, laneLayout, laneWidthScale, parseWidth, placementJoinsNeighbours, stripOnCarriageway, type LaneLayout,
+    hasPlacement as hasPlacementTags, laneLayout, layoutsKey, parseWidth, placementJoinsNeighbours, stripOnCarriageway, type LaneLayout,
     type ParkingLayout, type RoadsideKind, type CycleDetail
 } from './layout';
 import { isTrafficIsland, type SurfaceGroup } from '../model/street_features';
@@ -555,7 +555,7 @@ const layoutCache = new WeakMap<osmWay, { layout: LaneLayout; scale: number }>()
 
 export function cachedLayout(way: osmWay, graph: coreGraph): LaneLayout {
     const cached = layoutCache.get(way);
-    const scale = laneWidthScale();
+    const scale = layoutsKey();
     // transitions depend on their neighbours, so they are not cached; the Lane width setting changes every layout
     if (cached && cached.scale === scale && !placementJoinsNeighbours(way.tags)) return cached.layout;
     const layout = laneLayout(way, graph);
@@ -3233,7 +3233,7 @@ function partsFromAreas(way: osmWay, graph: coreGraph, areas: PartArea[], roads:
     if (!near.length) return undefined;
     const others = roads.filter(road => road !== way && road.extent(graph).intersects(extent));
 
-    const deps: unknown[] = [laneWidthScale(), ...way.nodes.map(id => graph.entity(id)), ...near.flatMap(area => areaDeps(area, graph)),
+    const deps: unknown[] = [layoutsKey(), ...way.nodes.map(id => graph.entity(id)), ...near.flatMap(area => areaDeps(area, graph)),
         ...others.flatMap(road => [road, ...road.nodes.map(id => graph.entity(id))]), fitted?.fit, fitted?.widths];
     const cached = partCache.get(way);
     if (cached && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) return cached.parts;
@@ -3417,7 +3417,7 @@ function fitToAreas(way: osmWay, graph: coreGraph, areas: CarriagewayArea[]): [n
     const near = areas.filter(area => area.extent(graph).intersects(extent));
     if (!near.length) return undefined;
 
-    const deps: unknown[] = [laneWidthScale(), ...way.nodes.map(id => graph.entity(id)), ...near.flatMap(area => areaDeps(area, graph))];
+    const deps: unknown[] = [layoutsKey(), ...way.nodes.map(id => graph.entity(id)), ...near.flatMap(area => areaDeps(area, graph))];
     const cached = fitCache.get(way);
     if (cached && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) return cached.fit;
 
@@ -3805,7 +3805,7 @@ function fitToKerbs(way: osmWay, graph: coreGraph, kerbs: osmWay[], roads: osmWa
     const beside = roads.filter(road => road !== way && !isRing(road) && !road.nodes.some(id => own.has(id)) &&
         road.extent(graph).intersects(extent));
     if (near.length + beside.length < 1) return undefined;
-    const deps: unknown[] = [laneWidthScale(), ...way.nodes.map(id => graph.entity(id)), ...near.flatMap(kerb => [kerb, ...kerb.nodes.map(id => graph.entity(id))]),
+    const deps: unknown[] = [layoutsKey(), ...way.nodes.map(id => graph.entity(id)), ...near.flatMap(kerb => [kerb, ...kerb.nodes.map(id => graph.entity(id))]),
         ...beside.flatMap(road => [road, ...road.nodes.map(id => graph.entity(id))])];
     const cached = kerbFitCache.get(way);
     if (cached && cached.deps.length === deps.length && cached.deps.every((d, i) => d === deps[i])) return cached.result;

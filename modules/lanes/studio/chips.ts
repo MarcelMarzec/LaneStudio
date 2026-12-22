@@ -1,4 +1,4 @@
-import * as countryCoder from '@rapideditor/country-coder';
+import * as countryCoder from '../../core/country_coder';
 
 import { t } from '../../core/localizer';
 import { laneEngineCanvasStats, laneEngineLanes, laneEngineShade, laneEngineShading } from '../engine/canvas';

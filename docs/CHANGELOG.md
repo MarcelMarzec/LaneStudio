@@ -8,6 +8,20 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r15
+##### 2026-Dec-22
+
+#### Editing
+* Edit other maps: the footer names the server you are on (OpenStreetMap, OpenGeofiction, OSM's dev server or one whose address you give), and a click or the Preferences pane switches
+* Nothing crosses from one server to another: each has its own sign-in, unsaved changes, map position, background and undo history, and a switch asks first when there are unsaved changes
+* On OpenGeofiction the backgrounds and search are its own, and nothing of the real world is shown: no aerial imagery, street photos or QA layers
+* Pick whose lane widths, paint, signs and speeds an invented country is drawn by; the side traffic keeps to comes from the territory's `driving_side`
+* Links name their server (`server=ogf`), so they open on the right map
+* The map time button in the footer can be read in the light theme again
+
+#### Behind the scenes
+* The speed check waits for iD's redraw between pans, so it no longer fails commits that aren't slower
+
 # 26.12.22r14
 ##### 2026-Dec-22
 
