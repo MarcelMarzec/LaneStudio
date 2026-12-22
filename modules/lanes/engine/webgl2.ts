@@ -11,7 +11,8 @@ import {
     type PickData, type TileArea
 } from './gpu';
 import type { PatternAtlas } from './patterns';
-import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS } from './protocol';
+import { joinFloats, MapLabelLayer } from './id_labels';
+import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from './protocol';
 import type { SpriteAtlas } from './sprites';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
@@ -36,6 +37,9 @@ interface GlTile {
     /** iD's points and vertices, a record per instance, in groups (vertices, then points) */
     mapPoints: GlBuffer | null;
     pointGroups: number[] | undefined;
+    /** iD's labels, and its points' records (for the marker boxes labels keep clear of), placed each frame */
+    labels: MapLabels | null;
+    pointRecords: Float32Array | null;
     pick: PickData | null;
 }
 
@@ -85,6 +89,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
 
     // the labels: their glyphs' atlas, and one buffer of triangles made again each frame
     const textLayer = new TextLayer();
+    const mapLabels = new MapLabelLayer(textLayer.atlas);
     const atlas = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, atlas);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -143,6 +148,8 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, stride, 16);
         gl.enableVertexAttribArray(3);
         gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, stride, 20);
+        gl.enableVertexAttribArray(4);
+        gl.vertexAttribPointer(4, 2, gl.FLOAT, false, stride, 24);
     }
     gl.bindVertexArray(null);
 
@@ -335,6 +342,8 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                 lineGroups: tile.lineGroups,
                 mapPoints: tile.mapPoints ? pointBuffer(tile.mapPoints) : null,
                 pointGroups: tile.pointGroups,
+                labels: tile.mapLabels ?? null,
+                pointRecords: tile.mapPoints ?? null,
                 tiers: (tile.tiers ?? []).map(tier => ({
                     fills: fillBuffer(tier.fills), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: paintBuffer(tier.lines), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
@@ -469,14 +478,19 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                     gl.bindVertexArray(null);
                     gl.bindTexture(gl.TEXTURE_2D_ARRAY, patternTexture);
                 }
-                // the labels over everything, placed so none overlap
-                if (tier !== null && !style.mapOnly) {
+                // iD's labels, placed as iD places them, then the lane layer's over everything, placed so none overlap
+                if (tier !== null) {
+                    const idLabels = style.labels === false ? null : mapLabels.frame(
+                        placeTiles(tiles.values(), view, POINT_REACH).filter(p => p.entry.labels || p.entry.pointRecords)
+                            .map(p => ({ origin: p.origin, labels: p.entry.labels ?? undefined, points: p.entry.pointRecords ?? undefined })),
+                        { view, zoom, wireframe: areaFill === 'wireframe', hidden: style.hiddenRules ?? 0, lanes: !style.mapOnly });
                     const labelled: TileLabels[] = [];
-                    for (const place of placed) {
+                    for (const place of style.mapOnly ? [] : placed) {
                         const t = place.entry.tiers[tier];
                         if (t?.labels.length) labelled.push({ origin: place.origin, labels: t.labels, text: t.text, key: place.entry.tile.key });
                     }
-                    const vertices = textLayer.frame(labelled, view, zoom);
+                    const laneVertices = textLayer.frame(labelled, view, zoom);
+                    const vertices = idLabels?.vertices.length ? joinFloats(idLabels.vertices, laneVertices) : laneVertices;
                     if (vertices.length) {
                         uploadAtlas();
                         gl.activeTexture(gl.TEXTURE0);
@@ -484,8 +498,20 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                         gl.bindBuffer(gl.ARRAY_BUFFER, textBuffer);
                         gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
                         writeDraw(draw, 0, [0, 0], view, { width: 0, color: OPAQUE });
-                        drawBuffer(textProgram, { buffer: textBuffer, vao: textVao, count: vertices.length / TEXT_WORDS }, false);
-                        triangles += vertices.length / TEXT_WORDS / 3;
+                        const textDraw = { buffer: textBuffer, vao: textVao, count: vertices.length / TEXT_WORDS };
+                        // halos where none is yet (the stencil's top bit), so overlapping halos are drawn once
+                        const halos = idLabels?.halos ?? 0;
+                        if (halos) {
+                            gl.enable(gl.STENCIL_TEST);
+                            gl.stencilMask(0x80);
+                            gl.stencilFunc(gl.NOTEQUAL, 0x80, 0x80);
+                            gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+                            drawBuffer(textProgram, textDraw, false, 0, halos);
+                            gl.stencilMask(0xff);
+                            gl.disable(gl.STENCIL_TEST);
+                        }
+                        drawBuffer(textProgram, textDraw, false, halos, textDraw.count - halos);
+                        triangles += textDraw.count / 3;
                     }
                 }
                 gl.bindVertexArray(null);

@@ -14,6 +14,11 @@ export type EngineRequest =
     | { kind: 'tiles'; keys: number[] }
     /** iD's look for its own map: its style rules for paths (CSS) and its area keys (a line per key, then the values that are not areas, tab separated) */
     | { kind: 'style'; css: string; areaKeys: string }
+    /**
+     * how iD's labels read names: the `name:<code>` keys to try before `name`, and iD's words for a feature known by its
+     * network and number, its number alone or its network alone (with `{network}` and `{ref}`)
+     */
+    | { kind: 'names'; languages: string[]; networkRef: string; ref: string; network: string }
     /** the names of iD's fill patterns, a line each, in the order the renderer holds their pictures */
     | { kind: 'patterns'; names: string }
     /** why a lane is drawn as it is (`ref` as `forward:0`) */
@@ -174,7 +179,27 @@ export interface EngineTile {
     mapPoints?: Float32Array;
     /** how many of `mapPoints`' records are in each of their `POINT_GROUPS` groups */
     pointGroups?: number[];
+    /** the lane layer: iD's labels, when the tile has any (placed on screen each frame: `id_labels.ts`) */
+    mapLabels?: MapLabels;
 }
+
+/**
+ * A tile's labels of iD's map (engine/crates/lane_engine/src/map_labels.rs): a record each (`MAP_LABEL_WORDS`), its
+ * lines' points (x, y pairs, the tile's radians) and each label's words
+ */
+export interface MapLabels {
+    records: Float32Array;
+    coords: Float32Array;
+    text: string[];
+}
+
+/**
+ * What one label of iD's map holds, in 32-bit words (map_labels.rs, LABEL_WORDS): its kind (0 a line's, 1 an area's,
+ * 2 a point's, 3 a vertex's), its place in iD's label stack, its text size, where it is (x, y: a node, an area's
+ * centroid), an area's width (radians) or a node's flags (`map_points.rs`), an area's icon sprite, the feature filter
+ * rules that hide it, a line's first point and how many, and its flags (1: left out with the lane layer)
+ */
+export const MAP_LABEL_WORDS = 12;
 
 /**
  * What one piece of iD's areas holds, in 32-bit words (engine/crates/lane_engine/src/areas.rs, AREA_WORDS): three

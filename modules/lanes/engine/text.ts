@@ -11,18 +11,24 @@ import type { LineView } from './gpu';
 
 /** What one label holds, in 32-bit words (mesh.rs, LABEL_WORDS) */
 export const LABEL_WORDS = 8;
-/** What one vertex of a label's triangles holds, in 32-bit words: x, y (CSS pixels), u, v, fill and halo colours */
-export const TEXT_WORDS = 6;
+/**
+ * What one vertex of a label's triangles holds, in 32-bit words: x, y (CSS pixels), u, v, fill and halo colours, and
+ * where the fill's and the halo's edges fall in the field
+ */
+export const TEXT_WORDS = 8;
 
 /** The atlas's side in texels, and where its solid corner is (boxes sample it) */
 export const ATLAS_SIZE = 1024;
 const SOLID = 4;
-/** Glyphs are made at this size, with this much room round them, their field reaching this far */
-const GLYPH_PX = 24;
-const GLYPH_PAD = 4;
-const RADIUS = 8;
-/** where the edge falls in the field (text.wgsl's EDGE is 1 − this) */
-const CUTOFF = 0.25;
+/** Glyphs are made at this size, with this much room round them (for iD's labels' halos), their field reaching this far */
+export const GLYPH_PX = 24;
+const GLYPH_PAD = 8;
+export const RADIUS = 10;
+/** where the edge falls in the field (a glyph's fill edge is drawn at 1 − this) */
+export const CUTOFF = 0.25;
+/** the lane labels' edges in the field: the glyph's, and its halo's */
+const EDGE = 1 - CUTOFF;
+const HALO = 0.42;
 const FONT = `600 ${GLYPH_PX}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
 
 type Shape = 'box' | 'ring' | 'disc' | 'band' | 'bar' | 'triangle' | 'down' | 'signal' | 'wigwag';
@@ -199,7 +205,17 @@ export class GlyphAtlas {
     glyph(char: string): Glyph | null {
         const known = this.glyphs.get(char);
         if (known !== undefined) return known;
-        const raster = this.draw(char);
+        return this.add(char, this.draw(char));
+    }
+
+    /** a picture's glyph (an icon, a shield: `key` starting with U+0000), added from its raster the first time */
+    picture(key: string, raster: Raster): Glyph | null {
+        const known = this.glyphs.get(key);
+        if (known !== undefined) return known;
+        return this.add(key, raster);
+    }
+
+    private add(char: string, raster: Raster | null): Glyph | null {
         let glyph: Glyph | null = null;
         if (raster) {
             if (this.x + raster.width > ATLAS_SIZE) {
@@ -364,11 +380,11 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
     const quad = (corners: [number, number][], uv: [number, number, number, number], fill: number, halo: number) => {
         const [u0, v0, u1, v1] = uv;
         const uvs: [number, number][] = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-        for (const i of [0, 1, 2, 0, 2, 3]) out.push(corners[i][0], corners[i][1], uvs[i][0], uvs[i][1], fill, halo);
+        for (const i of [0, 1, 2, 0, 2, 3]) out.push(corners[i][0], corners[i][1], uvs[i][0], uvs[i][1], fill, halo, EDGE, HALO);
     };
     const [su, sv] = atlas.solid;
     const triangle = (a: [number, number], b: [number, number], c: [number, number], fill: number) => {
-        for (const p of [a, b, c]) out.push(p[0], p[1], su, sv, fill, none);
+        for (const p of [a, b, c]) out.push(p[0], p[1], su, sv, fill, none, EDGE, HALO);
     };
     for (const label of placed) {
         opacity = label.opacity ?? 1;

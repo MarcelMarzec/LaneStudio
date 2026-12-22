@@ -8,6 +8,8 @@
  *   `key U+0001 value U+0001 …`, empty for no tags.
  * - `iconNodes`, `icons`: the batch's tagged nodes and each one's preset icon, as the renderer's sprite atlas numbers
  *   it (`sprites.ts`; 0 for none), when the caller matched presets.
+ * - `iconWays`, `wayIcons`, `iconRelations`, `relationIcons`: the same for the batch's ways and multipolygons, the
+ *   icon iD's map shows in the middle of an area (0 for none: not an area, or iD shows none).
  * - `deletedNodes`, `deletedWays`: ids.
  * - `leftWays`: the ids of the batch's ways in left-hand traffic (the rest keep right).
  * - `wayCountries`: the country of each of the batch's ways, two letters each in the order of `ways` (two spaces where
@@ -20,6 +22,7 @@
  */
 import type { OsmEntity } from '../../osm';
 import type { osmNode } from '../../osm/node';
+import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import type { WayPlace } from '../core/drive_side';
 
@@ -33,6 +36,11 @@ export interface EngineBatch {
     /** the tagged nodes whose preset icons are known, and their icons' sprites (none when presets weren't matched) */
     iconNodes?: Float64Array;
     icons?: Float64Array;
+    /** the ways and multipolygons whose areas' icons are known, and their icons' sprites */
+    iconWays?: Float64Array;
+    wayIcons?: Float64Array;
+    iconRelations?: Float64Array;
+    relationIcons?: Float64Array;
     deletedNodes: Float64Array;
     deletedWays: Float64Array;
     leftWays: Float64Array;
@@ -49,6 +57,7 @@ export interface BatchTarget {
         deletedNodes: Float64Array, deletedWays: Float64Array, leftWays: Float64Array, wayCountries: string): void;
     applyRelations(relations: Float64Array, relationTags: string, relationRoles: string, deletedRelations: Float64Array): void;
     setNodeIcons?(ids: Float64Array, icons: Float64Array): void;
+    setAreaIcons?(ways: Float64Array, wayIcons: Float64Array, relations: Float64Array, relationIcons: Float64Array): void;
 }
 
 /** Applies a batch to the engine: nodes and ways, then relations */
@@ -57,6 +66,9 @@ export function applyBatch(engine: BatchTarget, batch: EngineBatch) {
         batch.wayCountries);
     if (batch.iconNodes?.length && batch.icons) engine.setNodeIcons?.(batch.iconNodes, batch.icons);
     engine.applyRelations(batch.relations, batch.relationTags, batch.relationRoles, batch.deletedRelations);
+    if ((batch.iconWays?.length || batch.iconRelations?.length) && batch.wayIcons && batch.relationIcons) {
+        engine.setAreaIcons?.(batch.iconWays!, batch.wayIcons, batch.iconRelations!, batch.relationIcons);
+    }
 }
 
 const MEMBER_KINDS: Record<string, number> = { node: 0, way: 1, relation: 2 };
@@ -77,7 +89,8 @@ export const encodeTags = (tags: Record<string, string>) =>
  * is (its side of the road and country). Without it, every way keeps right and has the engine's own default profile.
  */
 export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<string> = [], reset = false,
-    placeOf?: (way: osmWay) => WayPlace, iconOf?: (node: osmNode) => number): EngineBatch {
+    placeOf?: (way: osmWay) => WayPlace, iconOf?: (node: osmNode) => number,
+    areaIconOf?: (entity: osmWay | osmRelation) => number): EngineBatch {
     const nodes: number[] = [];
     const nodeTags: string[] = [];
     const ways: number[] = [];
@@ -85,6 +98,10 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
     const leftWays: number[] = [];
     const iconNodes: number[] = [];
     const icons: number[] = [];
+    const iconWays: number[] = [];
+    const wayIcons: number[] = [];
+    const iconRelations: number[] = [];
+    const relationIcons: number[] = [];
     let wayCountries = '';
     const relations: number[] = [];
     const relationTags: string[] = [];
@@ -102,6 +119,10 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
             ways.push(engineId(entity.id), entity.nodes.length);
             for (const node of entity.nodes) ways.push(engineId(node));
             wayTags.push(encodeTags(entity.tags));
+            if (areaIconOf) {
+                iconWays.push(engineId(entity.id));
+                wayIcons.push(areaIconOf(entity));
+            }
             if (placeOf) {
                 const place = placeOf(entity);
                 if (place.left) leftWays.push(engineId(entity.id));
@@ -113,6 +134,10 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
             for (const member of members) relations.push(MEMBER_KINDS[member.type], engineId(member.id));
             relationTags.push(encodeTags(entity.tags));
             relationRoles.push(members.map(m => clean(m.role ?? '')).join(PAIR));
+            if (areaIconOf && entity.tags.type === 'multipolygon') {
+                iconRelations.push(engineId(entity.id));
+                relationIcons.push(areaIconOf(entity));
+            }
         }
     }
     const deletedNodes: number[] = [];
@@ -130,6 +155,10 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
         ways: Float64Array.from(ways),
         wayTags: wayTags.join(PART),
         ...(iconOf ? { iconNodes: Float64Array.from(iconNodes), icons: Float64Array.from(icons) } : {}),
+        ...(areaIconOf ? {
+            iconWays: Float64Array.from(iconWays), wayIcons: Float64Array.from(wayIcons),
+            iconRelations: Float64Array.from(iconRelations), relationIcons: Float64Array.from(relationIcons)
+        } : {}),
         deletedNodes: Float64Array.from(deletedNodes),
         deletedWays: Float64Array.from(deletedWays),
         leftWays: Float64Array.from(leftWays),
@@ -143,5 +172,6 @@ export function encodeBatch(entities: Iterable<OsmEntity>, deletedIds: Iterable<
 
 /** The arrays a batch carries, for postMessage to hand over rather than copy */
 export const batchBuffers = (batch: EngineBatch): ArrayBuffer[] =>
-    [batch.nodes, batch.ways, batch.deletedNodes, batch.deletedWays, batch.leftWays, batch.relations, batch.deletedRelations, batch.iconNodes, batch.icons]
+    [batch.nodes, batch.ways, batch.deletedNodes, batch.deletedWays, batch.leftWays, batch.relations, batch.deletedRelations, batch.iconNodes, batch.icons,
+        batch.iconWays, batch.wayIcons, batch.iconRelations, batch.relationIcons]
         .filter(array => !!array).map(array => array.buffer as ArrayBuffer);

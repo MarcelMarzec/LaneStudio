@@ -173,8 +173,17 @@ copy of every way as a thin line, to check the plumbing (`#engine=lines`), or th
   icons from 17, cones and minor ways' vertices from 18, every point as a vertex in wireframe, the feature filters
   (a vertex hidden when all its ways are). The page matches each tagged node's preset as iD does and numbers its icon
   in the batch (`iconNodes`, `setNodeIcons`); `sprites.ts` draws each icon from iD's sprite sheets, and iD's pin and
-  cones, into one atlas at the screen's pixel ratio. Address points stay iD's (they are labels, step 7c), and so do a
-  selected way's vertices. A node the lane layer draws itself (signs, signals, crossings) keeps no icon there.
+  cones, into one atlas at the screen's pixel ratio. Address points are labels (below); a selected way's vertices stay
+  iD's. A node the lane layer draws itself (signs, signals, crossings) keeps no icon there.
+- **iD's labels** (step 7c, `map_labels.rs`, `id_labels.ts`): the engine lists each tile's candidates as iD's
+  `svgLabels` chooses them (its label stack, `utilDisplayName`'s words in the language chosen, `name:<code>` then
+  `name`; an interpolation line's range from its end nodes' house numbers) with each area's centroid and preset icon
+  (sent in the batch, `setAreaIcons`) and each line's points. The page places them every frame as iD does: marker boxes
+  round points and interesting vertices, then by stack, a line's words along it at 50 %, 45 %, 55 % … of its length,
+  an area's icon at its centroid and words below, a point's words beside it, an address point's number in its shield
+  from zoom 18; each kept where its boxes overlap nothing kept and lie on the map. They are drawn with the lane labels'
+  glyph atlas (`text.ts`), iD's 2.5 px halos first (the stencil's top bit draws each pixel of halo once); area icons and
+  shields are fields in the same atlas. iD's SVG labels are hidden while the canvas shows iD's map.
 - **The lane layer** (`mesh.rs`): each road is filed under the tile of its first node; a tile's mesh holds its lanes
   as strips of triangles between their edges (coloured by each lane's type, `paint::lane_kind`, with a pattern over restricted, variable and HOV lanes), the lines painted along the edges, and a pick record per lane. Which
   line an edge gets (centre, lane, continuous, double, bus lane, edge line, or none) comes from the tags in

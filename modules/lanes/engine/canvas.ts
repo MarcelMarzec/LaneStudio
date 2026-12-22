@@ -16,6 +16,7 @@ import { t } from '../../core/localizer';
 import { utilStringQs } from '../../util';
 import { laneEngineConnection, type EngineTilesReply } from './bridge';
 import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
+import { onLabelPicture } from './id_labels';
 import type { EngineLayer } from './protocol';
 import { mapPatternNames, mapPatterns, patternAtlas } from './patterns';
 import { Sprites } from './sprites';
@@ -73,6 +74,8 @@ let scheduled = false;
 let shade = false;
 // iD's map alone, without the lane layer's own drawing (golden screenshots against iD)
 let mapOnly = false;
+// iD's labels on the canvas (off for golden screenshots, whose iD side hides its own)
+let labels = true;
 // Compare: where the divider is, as a share of the map's width (today's drawing left of it, the engine's right)
 let compareAt: number | null = null;
 let divider: HTMLDivElement | null = null;
@@ -180,7 +183,7 @@ function frame() {
     context.container().classed(MAP_CLASS, stats.layer === 'lanes' && compareAt === null);
     const start = performance.now();
     const fill = context.map().activeAreaFill() as AreaFill;
-    const drawn = renderer.draw(viewOf(context), { ...STYLE, shade, fill, mapOnly, hiddenRules: hiddenRules(context.features().hidden()), lowZoom: isLowZoom(context) });
+    const drawn = renderer.draw(viewOf(context), { ...STYLE, shade, fill, mapOnly, labels, hiddenRules: hiddenRules(context.features().hidden()), lowZoom: isLowZoom(context) });
     const ms = performance.now() - start;
     // tiles the cache let go and the view needs again
     if (drawn.wanted.length) {
@@ -280,6 +283,8 @@ export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBac
 
     Object.assign(stats, { on: true, layer, backend: made.backend });
     link.onTiles = receive;
+    // an area's icon is drawn once its picture has loaded
+    onLabelPicture(schedule);
     link.send({ kind: 'layer', layer });
     context.map().on(`move.${NAMESPACE}`, schedule).on(`drawn.${NAMESPACE}`, schedule);
     schedule();
@@ -309,6 +314,12 @@ export const laneEngineShading = () => shade;
 /** Draws iD's map alone on the canvas, leaving the lane layer's own drawing out, or both again */
 export function laneEngineMapOnly(on: boolean) {
     mapOnly = on;
+    schedule();
+}
+
+/** Draws iD's labels on the canvas, or leaves them out */
+export function laneEngineLabels(on: boolean) {
+    labels = on;
     schedule();
 }
 

@@ -16,6 +16,9 @@ import type { coreGraph } from '../../core/graph';
 import type { OsmEntity } from '../../osm';
 import { laneStudioVersion } from '../version';
 import { lanePlace } from '../core/drive_side';
+import { labelLanguageCodes } from '../core/label_language';
+import { laneSettings } from '../core/lane_settings';
+import { t } from '../../core/localizer';
 
 import { batchBuffers, encodeBatch } from './encode';
 import { spriteNumber } from './sprites';
@@ -23,6 +26,17 @@ import { prefs } from '../../core/preferences';
 import { osmAreaKeys } from '../../osm/tags';
 import { presetManager } from '../../presets';
 import type { ConnectPlan, EngineReply, EngineRequest, EngineRoute, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, RegionRules, RoadEnd, WayEdges } from './protocol';
+
+/**
+ * The icon iD's map shows in the middle of an area (`svgLabels`), as a sprite: none for what isn't an area, or whose
+ * preset is a building, land use or natural feature
+ */
+function areaIcon(entity: OsmEntity, graph: coreGraph): number {
+    if (!Object.keys(entity.tags).length || entity.geometry(graph) !== 'area') return 0;
+    const preset = presetManager.match(entity, graph);
+    if (!preset?.icon || ['building', 'landuse', 'natural'].some(s => preset.id.includes(s))) return 0;
+    return spriteNumber(preset.icon);
+}
 
 /**
  * iD's style rules for paths on the map, as the browser loaded them (iD's style sheets, then Lane Studio's): the
@@ -431,7 +445,8 @@ export function laneEngine(context: coreContext) {
         }
         // where each way is (its side of the road and its country, which picks its region profile), and each tagged
         // node's preset icon, as iD's map shows it
-        const batch = encodeBatch(present, gone, reset, way => lanePlace(way, graph), node => spriteNumber(presetManager.match(node, graph)?.icon));
+        const batch = encodeBatch(present, gone, reset, way => lanePlace(way, graph), node => spriteNumber(presetManager.match(node, graph)?.icon),
+            entity => areaIcon(entity, graph));
         const request: EngineRequest = { kind: 'batch', seq: ++seq, batch };
         const time = performance.now();
         sent.set(seq, { time, edit });
@@ -472,7 +487,18 @@ export function laneEngine(context: coreContext) {
     queue(allIds(context.graph()), false);
 
     // iD's look for its own map, once its presets (which say what is an area) and style sheets are loaded
+    // how iD's labels read names: in the language chosen in the Lane Studio pane, and iD's words for numbered features
+    const sendNames = () => {
+        const words = (key: string) => t(`inspector.display_name.${key}`, { network: '{network}', ref: '{ref}' });
+        worker.postMessage({
+            kind: 'names', languages: labelLanguageCodes(), networkRef: words('network_ref'), ref: words('ref'), network: words('network')
+        } satisfies EngineRequest);
+    };
+    laneSettings(context).on('change.lane-engine-names', sendNames);
     presetManager.ensureLoaded()
-        .then(() => worker.postMessage({ kind: 'style', css: mapStyleRules(), areaKeys: mapAreaKeys() } satisfies EngineRequest))
+        .then(() => {
+            worker.postMessage({ kind: 'style', css: mapStyleRules(), areaKeys: mapAreaKeys() } satisfies EngineRequest);
+            sendNames();
+        })
         .catch(error => fail(`iD's presets did not load: ${error}`));
 }

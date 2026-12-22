@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r2
+##### 2026-Dec-22
+
+#### Map
+* With the new engine on, iD's labels are drawn on the GPU, placed as iD places them: road names along their roads, an area's icon with its name below, names beside points, and house numbers in their shields from zoom 18
+* An address interpolation line shows its range of house numbers (`addr:interpolation`, from the house numbers at its ends)
+* The Lane Studio pane's **Map labels** setting shows names in your language (then `name:en`, then `name`), in English, or as each place's own local name; iD's own labels follow it too
+* Search finds a feature by its `alt_name`, `old_name`, `official_name` or `short_name` as well as its name
+
 # 26.12.22
 ##### 2026-Dec-22
 

@@ -10,6 +10,7 @@ import { laneSettings, defaultSurfaceOpacity, hideOriginalsKey } from '../core/l
 import { laneStudioLinks } from '../core/links';
 import { laneWidthScaleRange } from '../geometry/layout';
 import type { SpeedUnitSetting } from '../core/speed_unit';
+import type { LabelLanguage } from '../core/label_language';
 import { setWhatsNewEnabled, whatsNewEnabled } from '../core/whats_new';
 import { laneStudioVersion } from '../version';
 import { laneStudioMark } from './logo';
@@ -173,6 +174,22 @@ function uiSectionLaneDisplay(context: iD.Context) {
             unitLabel.append('span').text(t(`_lanes.settings.speed_units.${unit.replace('/', '')}`));
         }
 
+        // the language of the map's labels: yours (then English, then the local name), English, or the local name
+        const languages = enter.append('div').attr('class', 'lanes-label-language');
+        languages.append('h4').text(t('_lanes.settings.label_language'));
+        const languageList = languages.append('ul').attr('class', 'layer-list lanes-settings-list').attr('role', 'radiogroup');
+        for (const language of ['yours', 'english', 'local'] as LabelLanguage[]) {
+            const option = languageList.append('li').attr('class', `lanes-label-language-option lanes-label-language-${language}`)
+                .call((uiTooltip() as any).title(() => t.append(`_lanes.settings.label_languages.${language}_tip`)).placement('top'));
+            const languageLabel = option.append('label');
+            languageLabel.append('input')
+                .attr('type', 'radio')
+                .attr('name', 'lanes-label-language')
+                .attr('value', language)
+                .on('change', () => settings.setLabelLanguage(language));
+            languageLabel.append('span').text(t(`_lanes.settings.label_languages.${language}`));
+        }
+
         // OSM's guidance: the tags describe what is there, whatever the drawing makes of them
         const note = enter.append('p').attr('class', 'lanes-settings-note');
         note.append('span').text(t('_lanes.settings.renderer_note') + ' ');
@@ -206,6 +223,12 @@ function uiSectionLaneDisplay(context: iD.Context) {
             .classed('active', settings.showZoomedOutMap())
             .select('input')
             .property('checked', settings.showZoomedOutMap());
+        container.selectAll<HTMLLIElement, unknown>('.lanes-label-language-option').each(function() {
+            const input = this.querySelector('input')!;
+            const chosen = input.value === settings.labelLanguage();
+            this.classList.toggle('active', chosen);
+            input.checked = chosen;
+        });
         container.selectAll<HTMLLIElement, unknown>('.lanes-speed-unit-option').each(function() {
             const input = this.querySelector('input')!;
             const chosen = input.value === settings.speedUnit();

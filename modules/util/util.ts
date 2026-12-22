@@ -252,12 +252,18 @@ export const utilIsDrawing = (modeId: string) => modeId.startsWith('draw');
  *             - isMapLabel:  If true, this name is for a label on the map.
  *                            If falsy, it's for a label elsewhere in the UI.
  */
+// Lane Studio hook: the map's labels read names in the language chosen in its pane (modules/lanes/core/label_language.ts)
+let _mapLabelLocaleCodes: (() => string[]) | null = null;
+export function utilSetMapLabelLocaleCodes(codes: (() => string[]) | null) {
+    _mapLabelLocaleCodes = codes;
+}
+
 export function utilDisplayName(entity: iD.OsmEntity, flags?: {
     hideNetwork?: boolean,
     hideRef?: boolean,
     isMapLabel?: boolean
 }): string {
-    const name = localizer.expandedLocaleCodes()
+    const name = (flags?.isMapLabel && _mapLabelLocaleCodes ? _mapLabelLocaleCodes() : localizer.expandedLocaleCodes())
         .map(code => entity.tags[`name:${code}`])
         .find(Boolean) || entity.tags.name || '';
 

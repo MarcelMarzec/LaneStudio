@@ -52,7 +52,7 @@ npm run golden -- --places 1 --zooms 18 --fills partial,wireframe,full
 ```
 
 At each place, zoom and area fill it takes iD's own SVG drawing of its areas and lines and the engine's canvas drawing iD's map
-alone (`LaneStudio.engine.mapOnly`) from the same view, and fails a view where more than 3% of the pixels differ
+alone (`LaneStudio.engine.mapOnly`, its labels left out with `labels(false)`, as iD's are) from the same view, and fails a view where more than 3% of the pixels differ
 (`--threshold`, `--tolerance`). The pictures, their differences and `results.json` go to `test/golden/`
 (git-ignored). It reads the speed harness's data cache, and takes `--browser <path>` as it does.
 

@@ -5,7 +5,7 @@ import '../id';
 import { laneStudioInit } from './core/boot';
 import { laneStudioVersion } from './version';
 import { laneEngineStats } from './engine/bridge';
-import { laneEngineCanvasStats, laneEngineLanes, laneEngineLines, laneEngineMapOnly, laneEnginePick } from './engine/canvas';
+import { laneEngineCanvasStats, laneEngineLabels, laneEngineLanes, laneEngineLines, laneEngineMapOnly, laneEnginePick } from './engine/canvas';
 
 export * from './model';
 export { actionChangeLanes } from './actions/change_lanes';
@@ -17,7 +17,8 @@ const LaneStudio = {
      * the new engine (the rework): `LaneStudio.engine.stats()` gives its counts and how fast edits reach it and are
      * drawn; `LaneStudio.engine.lines(true)` draws its copy of the ways on the GPU canvas, `lanes(true)` its lane
      * layer, and `pick(x, y)` names the lane the lane layer drew under a point of the map; `mapOnly(true)` leaves
-     * the lane layer's own drawing out, so iD's map on the canvas can be held against iD's (scripts/golden_map.js)
+     * the lane layer's own drawing out, so iD's map on the canvas can be held against iD's (scripts/golden_map.js),
+     * and `labels(false)` leaves iD's labels out
      */
     engine: {
         stats: () => {
@@ -27,7 +28,8 @@ const LaneStudio = {
         lines: laneEngineLines,
         lanes: laneEngineLanes,
         pick: laneEnginePick,
-        mapOnly: laneEngineMapOnly
+        mapOnly: laneEngineMapOnly,
+        labels: laneEngineLabels
     }
 };
 

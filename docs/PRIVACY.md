@@ -27,7 +27,7 @@ use the [contact form](https://marcelmarzec.com/contact). If you interact with t
 Lane Studio does not set tracking cookies and does not collect analytics. It stores some information
 in your browser's local storage so you don't have to re-enter it: your settings (such as lane opacity and lane width,
 the map layers shown, whether the what's new menu is shown, whether Lane Studio's sections (Look ahead,
-Roundabout, the Map key's sections) and each side's parking and cycle lane details are folded away, whether land use, brand logos and the OpenStreetMap map when zoomed out are shown, the speed unit chosen, the GitHub username you give for reports and whether reports are shown on the map), whether the Report pane's walkthrough has been offered, the Lane Studio version you last used
+Roundabout, the Map key's sections) and each side's parking and cycle lane details are folded away, whether land use, brand logos and the OpenStreetMap map when zoomed out are shown, the speed unit and the map labels' language chosen, the GitHub username you give for reports and whether reports are shown on the map), whether the Report pane's walkthrough has been offered, the Lane Studio version you last used
 (so the what's new menu shows only what changed since) and edits you have not saved yet, under keys
 starting with `lanes_`, and
 your OpenStreetMap login token, under a key named after the OpenStreetMap server. This stays on your
@@ -120,6 +120,7 @@ law, or want to ask about it, open an issue at
 
 ### Changelog
 
+* _2026-Dec-22_ - The language of the map's labels chosen in the Lane Studio pane (yours, English or local names) is stored with your settings.
 * _2026-Dec-06_ - Reports are no longer emailed: the server only opens them as GitHub issues, checks the GitHub username you give with GitHub and assigns the report to you where GitHub allows. Reports already made are read from GitHub's API while they are shown on the map too (on unless turned off), and whether they are shown is stored with your settings; there is no longer a setting to be named.
 * _2026-Dec-06_ - Reports sent from the Report pane go to Lane Studio's server and become public GitHub issues (or emails), with what is listed under Reports; the server keeps a salted hash of the sender's IP address for a day to limit reports. The pane reads the reports already made from GitHub's API. The GitHub username for reports, whether to be named on them, and whether the Report pane's walkthrough was offered are stored with your settings.
 * _2026-Dec-06_ - The lane width chosen in the Lane Studio pane (0.5× to 1.5×) is stored with your settings.

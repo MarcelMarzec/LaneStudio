@@ -35,6 +35,8 @@ export interface LineStyle {
     hiddenRules?: number;
     /** the lane layer: iD's map is at its low zoom (its surface's `low-zoom` class): iD's lines are drawn thinner */
     lowZoom?: boolean;
+    /** the lane layer: iD's labels (on unless false) */
+    labels?: boolean;
 }
 
 /** iD's feature filter rules (`context.features().keys()`), in its order: FEATURE_RULES in the engine's id_style.rs */
@@ -133,6 +135,7 @@ export function tileBytes(tile: EngineTile): number {
     if (tile.map) bytes += tile.map.byteLength;
     if (tile.mapLines) bytes += tile.mapLines.byteLength;
     if (tile.mapPoints) bytes += tile.mapPoints.byteLength;
+    if (tile.mapLabels) bytes += tile.mapLabels.records.byteLength + tile.mapLabels.coords.byteLength;
     return bytes;
 }
 
@@ -304,7 +307,7 @@ export function writeDraw(out: Float32Array, offset: number, origin: [number, nu
 /** whether a tile has anything to draw: the ways' lines, the lane layer's finest tier, or iD's areas or lines */
 export function tileHasDrawing(tile: EngineTile): boolean {
     return !!tile.segments.length || !!tile.tiers?.[tile.tiers.length - 1]?.fills.length || !!tile.map?.length || !!tile.mapLines?.length ||
-        !!tile.mapPoints?.length;
+        !!tile.mapPoints?.length || !!tile.mapLabels;
 }
 
 /** iD's points and vertices reach this far from their nodes, in CSS pixels: a tile is drawn for them this far out */

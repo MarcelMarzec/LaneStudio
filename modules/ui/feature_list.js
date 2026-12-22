@@ -191,7 +191,18 @@ export function uiFeatureList(context) {
 
                 var matched = presetManager.match(entity, graph);
                 var name = utilDisplayName(entity, { hideNetwork: matched.suggestion }) || '';
-                if (name.toLowerCase().indexOf(q) < 0) continue;
+                if (name.toLowerCase().indexOf(q) < 0) {
+                    // Lane Studio hook: a feature is found by its other names too (plan 7c), shown after its name
+                    var other;
+                    for (var key of ['alt_name', 'old_name', 'official_name', 'short_name']) {
+                        if (entity.tags[key] && entity.tags[key].toLowerCase().indexOf(q) >= 0) {
+                            other = entity.tags[key];
+                            break;
+                        }
+                    }
+                    if (!other) continue;
+                    name = name ? name + ' (' + other + ')' : other;
+                }
                 var type = (matched && matched.name()) || utilDisplayType(entity.id);
                 var extent = entity.extent(graph);
                 var distance = extent ? geoSphericalDistance(visibleCenter, extent.center()) : 0;

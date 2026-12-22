@@ -33,6 +33,9 @@ export function spriteNumber(icon: string | undefined | null): number {
     return n;
 }
 
+/** A sprite's name (iD's symbol id for an icon), from its number; empty for none */
+export const spriteName = (n: number): string => names[n] ?? '';
+
 /** How many sprites are numbered */
 export const spriteCount = () => names.length;
 
@@ -68,15 +71,21 @@ const FIXED_MARKUP: Record<string, string> = {
     'viewfield-side-wireframe': cone(SIDE_CONE, true)
 };
 
-/** An icon's markup from iD's sprite sheets, in iD's icon colour; null while its sheet hasn't loaded */
-function iconMarkup(name: string, root: Document): string | null {
+/**
+ * A symbol's markup from iD's sprite sheets, `size` pixels square at x, y, in a colour (iD's map icons are
+ * `currentColor`); null while its sheet hasn't loaded
+ */
+export function symbolMarkup(name: string, root: Document, size: number, x = 0, y = 0, color = '#000'): string | null {
     const symbol = root.getElementById(name);
     if (!symbol || symbol.tagName.toLowerCase() !== 'symbol') return null;
     const viewBox = symbol.getAttribute('viewBox');
-    // (iD's map icons are `currentColor`, inheriting the colour of its map's layers)
+    return `<svg x="${x}" y="${y}" width="${size}" height="${size}"${viewBox ? ` viewBox="${viewBox}"` : ''} style="color: ${color}">${symbol.innerHTML}</svg>`;
+}
+
+/** An icon's markup, in the colour of iD's map layers (which its icons inherit) */
+function iconMarkup(name: string, root: Document): string | null {
     const layer = root.querySelector('.layer-osm');
-    const color = layer ? getComputedStyle(layer).color : '#333';
-    return `<svg x="10" y="10" width="12" height="12"${viewBox ? ` viewBox="${viewBox}"` : ''} style="color: ${color}">${symbol.innerHTML}</svg>`;
+    return symbolMarkup(name, root, 12, 10, 10, layer ? getComputedStyle(layer).color : '#333');
 }
 
 /**

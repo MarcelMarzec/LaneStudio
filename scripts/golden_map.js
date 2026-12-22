@@ -117,6 +117,7 @@ async function main() {
         await page.waitForFunction(() => window.LaneStudio?.engine?.stats?.()?.canvas?.tiles > 0, null, { timeout: 60000 });
         await page.evaluate(() => {
           window.LaneStudio.engine.mapOnly(true);
+          window.LaneStudio.engine.labels(false);
           window.context.layers().layer('lanes')?.enabled(false);
           // (boundaries shown: iD hides them at first, but its map shows a boundary's untagged member ways or not by
           // the order it happened to read them in, where the engine hides them as iD means to)

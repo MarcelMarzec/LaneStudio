@@ -1344,6 +1344,14 @@ en:
       auto: As the country's road signs (mph or km/h)
       mph: Always mph
       kmh: Always km/h
+    label_language: Map labels
+    label_languages:
+      yours: In your language
+      yours_tip: Names in your language (name:<language>), then in English (name:en), then the local name (name)
+      english: In English
+      english_tip: Names in English (name:en), then the local name (name)
+      local: Local names
+      local_tip: Each place's own name (name), as it is signed there
     description: Lane Studio settings
     key: P
     display: Display

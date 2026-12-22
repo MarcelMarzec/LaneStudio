@@ -50,6 +50,7 @@ import { laneStudioReportIntro } from '../ui/report_intro';
 import { uiToolLaneModes } from '../ui/tool_lane_modes';
 import { uiLaneStudioLogo } from '../ui/logo';
 import { laneStudioWhatsNew } from '../ui/whats_new';
+import { initLabelLanguage } from './label_language';
 import { laneSettings, laneSettingsKeys } from './lane_settings';
 import { laneStudioZoomedOutMap } from './zoomed_out_map';
 import { laneEngine, laneEngineOnChecks } from '../engine/bridge';
@@ -147,6 +148,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     context.container().classed('lane-studio', true);
     laneSettings(context);
+    // the map's labels in the language chosen in the Lane Studio pane
+    initLabelLanguage();
     // ⇧W hides iD's lines and points under lanes (W alone is iD's wireframe)
     laneSettingsKeys(context);
     context.init();

@@ -97,6 +97,8 @@ pub struct AreaTiles {
     by_tile: HashMap<TileKey, HashSet<AreaOf>>,
     /// iD's patterns, by name, in the order the page holds their pictures
     patterns: Vec<String>,
+    /// each area's preset icon, as the page numbers it (`map_points::FIRST_ICON` onwards), for its label
+    icons: HashMap<AreaOf, u32>,
 }
 
 impl AreaTiles {
@@ -218,6 +220,32 @@ impl AreaTiles {
     }
 
     /// How many areas there are
+    /// Sets areas' preset icons (sprites in the renderer's atlas; 0 for none), for their labels; returns the tiles
+    /// whose areas' icons changed
+    pub fn set_icons(&mut self, icons: &[(AreaOf, u32)]) -> Vec<TileKey> {
+        let mut tiles = vec![];
+        for &(of, icon) in icons {
+            let old = if icon == 0 {
+                self.icons.remove(&of)
+            } else {
+                self.icons.insert(of, icon)
+            };
+            if old.unwrap_or(0) != icon
+                && let Some((tile, _)) = self.areas.get(&of)
+            {
+                tiles.push(*tile);
+            }
+        }
+        tiles.sort_unstable();
+        tiles.dedup();
+        tiles
+    }
+
+    /// An area's preset icon (0 for none)
+    pub fn icon(&self, of: AreaOf) -> u32 {
+        self.icons.get(&of).copied().unwrap_or(0)
+    }
+
     pub fn count(&self) -> usize {
         self.areas.len()
     }

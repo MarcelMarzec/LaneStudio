@@ -215,6 +215,16 @@ impl LineTiles {
     }
 
     /// How many lines there are
+    /// The lines filed under a tile
+    pub fn in_tile(&self, key: TileKey) -> impl Iterator<Item = &MapLine> {
+        self.by_tile
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .filter_map(|id| self.lines.get(id))
+            .map(|(_, l)| l)
+    }
+
     pub fn count(&self) -> usize {
         self.lines.len()
     }

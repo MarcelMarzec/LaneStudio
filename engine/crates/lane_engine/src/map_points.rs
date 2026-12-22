@@ -91,6 +91,8 @@ pub struct MapPoint {
     pub icon: u32,
     /// its direction cones: their angle (degrees clockwise from north) and whether each is a side cone
     pub directions: Vec<(f64, bool)>,
+    /// its tags, for its label (a new name draws its tile again)
+    pub tags: Tags,
 }
 
 /// Every node iD draws without a selection, by tile
@@ -197,6 +199,16 @@ impl PointTiles {
     }
 
     /// How many nodes are drawn
+    /// The nodes filed under a tile
+    pub fn in_tile(&self, key: TileKey) -> impl Iterator<Item = &MapPoint> {
+        self.by_tile
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .filter_map(|id| self.points.get(id))
+            .map(|(_, p)| p)
+    }
+
     pub fn count(&self) -> usize {
         self.points.len()
     }
@@ -393,6 +405,7 @@ fn map_point(
         rules,
         icon: if tagged { icon } else { 0 },
         directions,
+        tags: node.tags.clone(),
     })
 }
 

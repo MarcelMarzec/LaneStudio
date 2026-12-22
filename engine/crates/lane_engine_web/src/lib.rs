@@ -10,6 +10,7 @@ use lane_engine::id_style::{AreaKeys, MapStyle};
 use lane_engine::json::Json;
 use lane_engine::junctions;
 use lane_engine::layout::{self, way_layout};
+use lane_engine::map_labels::NameRules;
 use lane_engine::map_lines::LineTiles;
 use lane_engine::map_points::PointTiles;
 use lane_engine::markings::MarkingTiles;
@@ -45,6 +46,10 @@ pub struct Engine {
     line_tiles: LineTiles,
     /// iD's points and vertices (step 7b)
     point_tiles: PointTiles,
+    /// how iD's labels read names (step 7c)
+    label_names: NameRules,
+    /// the words of the labels last made ([`Engine::map_labels`]), handed over by [`Engine::map_label_text`]
+    label_text: std::cell::RefCell<String>,
 
     changed_lane_tiles: Vec<TileKey>,
     /// the mesh last made, handed over a part at a time
@@ -1115,6 +1120,78 @@ impl Engine {
         let ids: Vec<Id> = ids.iter().map(|&id| id as Id).collect();
         let icons: Vec<u32> = icons.iter().map(|&i| i as u32).collect();
         self.point_tiles.set_icons(&ids, &icons);
+    }
+
+    /// Sets areas' preset icons, for their labels, as the page matches iD's presets (sprites; 0 for none): ways' and
+    /// multipolygons'. The tiles to draw again are in [`Engine::take_lane_tiles`].
+    #[wasm_bindgen(js_name = setAreaIcons)]
+    pub fn set_area_icons(&mut self, ways: &[f64], way_icons: &[f64], relations: &[f64], relation_icons: &[f64]) {
+        use lane_engine::areas::AreaOf;
+        let mut icons: Vec<(AreaOf, u32)> = ways
+            .iter()
+            .zip(way_icons)
+            .map(|(&id, &icon)| (AreaOf::Way(id as Id), icon as u32))
+            .collect();
+        icons.extend(
+            relations
+                .iter()
+                .zip(relation_icons)
+                .map(|(&id, &icon)| (AreaOf::Relation(id as Id), icon as u32)),
+        );
+        let tiles = self.area_tiles.set_icons(&icons);
+        self.changed_lane_tiles.extend(tiles);
+    }
+
+    /// Sets how iD's labels read names: the `name:<lang>` keys to try first, a line each (none: the local `name`
+    /// only), and iD's words for a feature known by its network and number, its number, or its network
+    /// (`{network}`, `{ref}`). Every tile with labels is drawn again.
+    #[wasm_bindgen(js_name = setLabelNames)]
+    pub fn set_label_names(&mut self, languages: &str, network_ref: &str, reference: &str, network: &str) {
+        let rules = NameRules {
+            languages: languages
+                .lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .map(str::to_owned)
+                .collect(),
+            network_ref: network_ref.to_owned(),
+            reference: reference.to_owned(),
+            network: network.to_owned(),
+        };
+        if rules == self.label_names {
+            return;
+        }
+        self.label_names = rules;
+        self.changed_lane_tiles.extend(self.area_tiles.tiles());
+        self.changed_lane_tiles.extend(self.line_tiles.tiles());
+        self.changed_lane_tiles.extend(self.point_tiles.tiles());
+    }
+
+    /// A tile's labels of iD's map (`map_labels.rs`): its records (`LABEL_WORDS` each), its lines' points (x, y
+    /// pairs), then how many records and how many points. Their words are kept for [`Engine::map_label_text`].
+    #[wasm_bindgen(js_name = mapLabels)]
+    pub fn map_labels(&self, key: f64) -> Vec<f32> {
+        let (mut records, coords, words) = lane_engine::map_labels::mesh(
+            &self.store,
+            &self.area_tiles,
+            &self.line_tiles,
+            &self.point_tiles,
+            &self.label_names,
+            key as TileKey,
+        );
+        let n = (records.len() / lane_engine::map_labels::LABEL_WORDS) as f32;
+        let m = (coords.len() / 2) as f32;
+        records.extend(coords);
+        records.push(n);
+        records.push(m);
+        *self.label_text.borrow_mut() = words.join("\u{1}");
+        records
+    }
+
+    /// The words of the labels [`Engine::map_labels`] made last, in its order, separated by U+0001
+    #[wasm_bindgen(js_name = mapLabelText)]
+    pub fn map_label_text(&self) -> String {
+        self.label_text.take()
     }
 
     /// How many points and vertices of iD's map the engine draws

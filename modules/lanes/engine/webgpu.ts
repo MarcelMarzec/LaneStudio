@@ -10,7 +10,8 @@ import {
     type LineStyle, type PickData, type AreaFill, type TileArea
 } from './gpu';
 import type { PatternAtlas } from './patterns';
-import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS } from './protocol';
+import { joinFloats, MapLabelLayer } from './id_labels';
+import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from './protocol';
 import type { SpriteAtlas } from './sprites';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
 import { engineLabelWords } from './words';
@@ -40,6 +41,9 @@ interface GpuTile {
     /** iD's points and vertices, a record per instance, in groups (vertices, then points) */
     mapPoints: GpuBuffer | null;
     pointGroups: number[] | undefined;
+    /** iD's labels, and its points' records (for the marker boxes labels keep clear of), placed each frame */
+    labels: MapLabels | null;
+    pointRecords: Float32Array | null;
     pick: PickData | null;
 }
 
@@ -296,6 +300,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
 
     // the labels: their glyphs' atlas, sampled smoothly, and a buffer of triangles made again each frame
     const textLayer = new TextLayer();
+    const mapLabels = new MapLabelLayer(textLayer.atlas);
     const atlasSize = textLayer.atlas.size;
     const atlas = device.createTexture({ size: [atlasSize, atlasSize], format: 'r8unorm', usage: TEXTURE.TEXTURE_BINDING | TEXTURE.COPY_DST });
     const atlasSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
@@ -307,7 +312,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         ]
     });
     const textModule = device.createShaderModule({ code: text.wgsl });
-    const textPipeline = device.createRenderPipeline({
+    const textDescriptor: GPURenderPipelineDescriptor = {
         layout: device.createPipelineLayout({ bindGroupLayouts: [textLayout] }),
         vertex: {
             module: textModule,
@@ -319,7 +324,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                     { shaderLocation: 0, offset: 0, format: 'float32x2' },
                     { shaderLocation: 1, offset: 8, format: 'float32x2' },
                     { shaderLocation: 2, offset: 16, format: 'unorm8x4' },
-                    { shaderLocation: 3, offset: 20, format: 'unorm8x4' }
+                    { shaderLocation: 3, offset: 20, format: 'unorm8x4' },
+                    { shaderLocation: 4, offset: 24, format: 'float32x2' }
                 ]
             }]
         },
@@ -327,6 +333,13 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         primitive: { topology: 'triangle-list' },
         depthStencil: NO_DEPTH,
         multisample: { count: SAMPLES }
+    };
+    const textPipeline = device.createRenderPipeline(textDescriptor);
+    // iD's labels' halos: drawn where no halo is yet (the stencil's top bit), so overlapping halos are drawn once
+    const haloFace: GPUStencilFaceState = { compare: 'not-equal', passOp: 'replace', failOp: 'keep', depthFailOp: 'keep' };
+    const haloPipeline = device.createRenderPipeline({
+        ...textDescriptor,
+        depthStencil: { ...NO_DEPTH, stencilFront: haloFace, stencilBack: haloFace, stencilReadMask: 0x80, stencilWriteMask: 0x80 }
     });
     let textBuffer: GPUBuffer | null = null;
     let textGroup: { uniforms: GPUBuffer; group: GPUBindGroup } | null = null;
@@ -424,6 +437,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 lineGroups: tile.lineGroups,
                 mapPoints: tile.mapPoints ? upload(tile.mapPoints, POINT_WORDS) : null,
                 pointGroups: tile.pointGroups,
+                labels: tile.mapLabels ?? null,
+                pointRecords: tile.mapPoints ?? null,
                 tiers: (tile.tiers ?? []).map(tier => ({
                     fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: upload(tier.lines, PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
@@ -498,15 +513,22 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 }
             }
 
-            // the labels over everything, placed so none overlap
+            // iD's labels, placed as iD places them, then the lane layer's over everything, placed so none overlap
             let labelVertices: Float32Array = new Float32Array();
-            if (tier !== null && !style.mapOnly) {
+            let halos = 0;
+            if (tier !== null) {
+                const idLabels = style.labels === false ? null : mapLabels.frame(
+                    placeTiles(tiles.values(), view, POINT_REACH).filter(p => p.entry.labels || p.entry.pointRecords)
+                        .map(p => ({ origin: p.origin, labels: p.entry.labels ?? undefined, points: p.entry.pointRecords ?? undefined })),
+                    { view, zoom, wireframe: areaFill === 'wireframe', hidden: style.hiddenRules ?? 0, lanes: !style.mapOnly });
                 const labelled: TileLabels[] = [];
-                for (const place of placed) {
+                for (const place of style.mapOnly ? [] : placed) {
                     const t = place.entry.tiers[tier];
                     if (t?.labels.length) labelled.push({ origin: place.origin, labels: t.labels, text: t.text, key: place.entry.tile.key });
                 }
-                labelVertices = textLayer.frame(labelled, view, zoom);
+                const laneVertices = textLayer.frame(labelled, view, zoom);
+                labelVertices = idLabels?.vertices.length ? joinFloats(idLabels.vertices, laneVertices) : laneVertices;
+                halos = idLabels?.halos ?? 0;
             }
             if (labelVertices.length) {
                 if (textLayer.atlas.dirty) {
@@ -563,11 +585,17 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                     }
                 });
                 if (labelVertices.length && textBuffer) {
-                    pass.setPipeline(textPipeline);
+                    const count = labelVertices.length / TEXT_WORDS;
                     pass.setBindGroup(0, textBindGroup(buffer), [draws.length * stride]);
                     pass.setVertexBuffer(0, textBuffer, 0, labelVertices.byteLength);
-                    pass.draw(labelVertices.length / TEXT_WORDS);
-                    triangles += labelVertices.length / TEXT_WORDS / 3;
+                    if (halos) {
+                        pass.setPipeline(haloPipeline);
+                        pass.setStencilReference(0x80);
+                        pass.draw(halos, 1, 0);
+                    }
+                    pass.setPipeline(textPipeline);
+                    pass.draw(count - halos, 1, halos);
+                    triangles += count / 3;
                 }
             }
             pass.end();

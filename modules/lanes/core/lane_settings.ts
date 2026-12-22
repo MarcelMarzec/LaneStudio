@@ -6,6 +6,7 @@ import { prefs } from '../../core/preferences';
 import { modeSelect } from '../../modes/select';
 import { utilKeybinding } from '../../util/keybinding';
 import { laneWidthScale, setLaneWidthScale } from '../geometry/layout';
+import { labelLanguageSetting, setLabelLanguageSetting, type LabelLanguage } from './label_language';
 import { setSpeedUnitSetting, speedUnitSetting, type SpeedUnitSetting } from './speed_unit';
 
 /**
@@ -39,6 +40,9 @@ export interface LaneSettings {
     /** the unit speeds are shown and set in: automatic (the country's), mph or km/h */
     speedUnit(): SpeedUnitSetting;
     setSpeedUnit(value: SpeedUnitSetting): void;
+    /** the language of the map's labels: yours (falling back to English, then the local name), English or local */
+    labelLanguage(): LabelLanguage;
+    setLabelLanguage(value: LabelLanguage): void;
     on(type: `change${string}`, listener: (() => void) | null): LaneSettings;
 }
 
@@ -158,6 +162,14 @@ export function laneSettings(context: iD.Context): LaneSettings {
             context.map().pan([0, 0]);
             const selected = context.selectedIDs();
             if (selected.length) context.enter(modeSelect(context, selected));
+        },
+        labelLanguage: labelLanguageSetting,
+        setLabelLanguage(value) {
+            if (value === labelLanguageSetting()) return;
+            setLabelLanguageSetting(value);
+            dispatch.call('change', settings);
+            // iD's labels are placed again with their new words
+            context.map().pan([0, 0]);
         },
         on(type, listener) {
             dispatch.on(type as 'change', listener as () => void);
