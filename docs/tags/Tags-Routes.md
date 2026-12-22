@@ -1,7 +1,7 @@
 # Tags: Routes
 
 The wiki's keys and tags in its group "routes", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-152 keys and tags: 8 rendered, 0 could be, 144 cannot be.
+152 keys and tags: 11 rendered, 0 could be, 141 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ The wiki's keys and tags in its group "routes", and whether Lane Studio draws th
 | [`network=US:WV:HARP`](https://wiki.openstreetmap.org/wiki/Tag:network=US:WV:HARP) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=US:WV:Mason`](https://wiki.openstreetmap.org/wiki/Tag:network=US:WV:Mason) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network:type=*`](https://wiki.openstreetmap.org/wiki/Key:network:type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`network:type=node_network`](https://wiki.openstreetmap.org/wiki/Tag:network:type=node_network) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`network:type=node_network`](https://wiki.openstreetmap.org/wiki/Tag:network:type=node_network) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`pilgrimage=*`](https://wiki.openstreetmap.org/wiki/Key:pilgrimage) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`proposed:route=*`](https://wiki.openstreetmap.org/wiki/Key:proposed:route) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`roundtrip=*`](https://wiki.openstreetmap.org/wiki/Key:roundtrip) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
@@ -128,7 +128,7 @@ The wiki's keys and tags in its group "routes", and whether Lane Studio draws th
 | [`route=foot`](https://wiki.openstreetmap.org/wiki/Tag:route=foot) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`route=funicular`](https://wiki.openstreetmap.org/wiki/Tag:route=funicular) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=historic`](https://wiki.openstreetmap.org/wiki/Tag:route=historic) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=horse`](https://wiki.openstreetmap.org/wiki/Tag:route=horse) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=horse`](https://wiki.openstreetmap.org/wiki/Tag:route=horse) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`route=inline_skates`](https://wiki.openstreetmap.org/wiki/Tag:route=inline_skates) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=minibus`](https://wiki.openstreetmap.org/wiki/Tag:route=minibus) | — | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=mobility_scooter`](https://wiki.openstreetmap.org/wiki/Tag:route=mobility_scooter) | — | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
@@ -148,7 +148,7 @@ The wiki's keys and tags in its group "routes", and whether Lane Studio draws th
 | [`route=transhumance`](https://wiki.openstreetmap.org/wiki/Tag:route=transhumance) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=trolleybus`](https://wiki.openstreetmap.org/wiki/Tag:route=trolleybus) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`route=via_ferrata`](https://wiki.openstreetmap.org/wiki/Tag:route=via_ferrata) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=waterway`](https://wiki.openstreetmap.org/wiki/Tag:route=waterway) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=waterway`](https://wiki.openstreetmap.org/wiki/Tag:route=waterway) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`route=wheelchair`](https://wiki.openstreetmap.org/wiki/Tag:route=wheelchair) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`routing:entrance=*`](https://wiki.openstreetmap.org/wiki/Key:routing:entrance) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`state=*`](https://wiki.openstreetmap.org/wiki/Key:state) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |

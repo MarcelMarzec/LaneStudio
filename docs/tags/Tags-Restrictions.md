@@ -1,7 +1,7 @@
 # Tags: Restrictions
 
 The wiki's keys and tags in its group "restrictions", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-428 keys and tags: 169 rendered, 0 could be, 259 cannot be.
+428 keys and tags: 171 rendered, 0 could be, 257 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -64,7 +64,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`bus=*`](https://wiki.openstreetmap.org/wiki/Key:bus) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bus=designated`](https://wiki.openstreetmap.org/wiki/Tag:bus=designated) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bus=no`](https://wiki.openstreetmap.org/wiki/Tag:bus=no) | in use | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
-| [`bus=school`](https://wiki.openstreetmap.org/wiki/Tag:bus=school) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`bus=school`](https://wiki.openstreetmap.org/wiki/Tag:bus=school) | in use | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bus=yes`](https://wiki.openstreetmap.org/wiki/Tag:bus=yes) | de facto | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`bus:lanes=*`](https://wiki.openstreetmap.org/wiki/Key:bus:lanes) | de facto | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | [`bus:lanes:backward=*`](https://wiki.openstreetmap.org/wiki/Key:bus:lanes:backward) | in use | ✅ Rendered | [Lanes](../guide/Lanes.md) |
@@ -269,7 +269,7 @@ The wiki's keys and tags in its group "restrictions", and whether Lane Studio dr
 | [`motorroad=*`](https://wiki.openstreetmap.org/wiki/Key:motorroad) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`motorroad=no`](https://wiki.openstreetmap.org/wiki/Tag:motorroad=no) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
 | [`motorroad=yes`](https://wiki.openstreetmap.org/wiki/Tag:motorroad=yes) | de facto | ✅ Rendered | [Road Fields](../guide/Road-Fields.md) |
-| [`motorway=*`](https://wiki.openstreetmap.org/wiki/Key:motorway) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
+| [`motorway=*`](https://wiki.openstreetmap.org/wiki/Key:motorway) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`mtb=*`](https://wiki.openstreetmap.org/wiki/Key:mtb) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`nev=*`](https://wiki.openstreetmap.org/wiki/Key:nev) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |
 | [`NSIW=*`](https://wiki.openstreetmap.org/wiki/Key:NSIW) | in use | ❌ Cannot be rendered | A rule or condition with nothing painted or built to draw |

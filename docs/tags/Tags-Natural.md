@@ -1,7 +1,7 @@
 # Tags: Natural
 
 The wiki's keys and tags in its group "natural", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-203 keys and tags: 8 rendered, 0 could be, 195 cannot be.
+203 keys and tags: 90 rendered, 0 could be, 113 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -67,92 +67,92 @@ The wiki's keys and tags in its group "natural", and whether Lane Studio draws t
 | [`landform=esker`](https://wiki.openstreetmap.org/wiki/Tag:landform=esker) | imported | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`landslide=*`](https://wiki.openstreetmap.org/wiki/Key:landslide) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`leaf_cycle=*`](https://wiki.openstreetmap.org/wiki/Key:leaf_cycle) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`leaf_cycle=deciduous`](https://wiki.openstreetmap.org/wiki/Tag:leaf_cycle=deciduous) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`leaf_cycle=evergreen`](https://wiki.openstreetmap.org/wiki/Tag:leaf_cycle=evergreen) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`leaf_cycle=deciduous`](https://wiki.openstreetmap.org/wiki/Tag:leaf_cycle=deciduous) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`leaf_cycle=evergreen`](https://wiki.openstreetmap.org/wiki/Tag:leaf_cycle=evergreen) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`leaf_cycle=mixed`](https://wiki.openstreetmap.org/wiki/Tag:leaf_cycle=mixed) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`leaf_cycle=semi_deciduous`](https://wiki.openstreetmap.org/wiki/Tag:leaf_cycle=semi_deciduous) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`leaf_cycle=semi_evergreen`](https://wiki.openstreetmap.org/wiki/Tag:leaf_cycle=semi_evergreen) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`leaf_type=*`](https://wiki.openstreetmap.org/wiki/Key:leaf_type) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`leaf_type=broadleaved`](https://wiki.openstreetmap.org/wiki/Tag:leaf_type=broadleaved) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`leaf_type=broadleaved`](https://wiki.openstreetmap.org/wiki/Tag:leaf_type=broadleaved) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`leaf_type=leafless`](https://wiki.openstreetmap.org/wiki/Tag:leaf_type=leafless) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`leaf_type=mixed`](https://wiki.openstreetmap.org/wiki/Tag:leaf_type=mixed) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`leaf_type=needleleaved`](https://wiki.openstreetmap.org/wiki/Tag:leaf_type=needleleaved) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`leaf_type=needleleaved`](https://wiki.openstreetmap.org/wiki/Tag:leaf_type=needleleaved) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`leaf_type=palm`](https://wiki.openstreetmap.org/wiki/Tag:leaf_type=palm) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`managed=*`](https://wiki.openstreetmap.org/wiki/Key:managed) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`natural=*`](https://wiki.openstreetmap.org/wiki/Key:natural) | de facto | ✅ Rendered | Only `natural=grassland`, `natural=water` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`natural=anthill`](https://wiki.openstreetmap.org/wiki/Tag:natural=anthill) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=arch`](https://wiki.openstreetmap.org/wiki/Tag:natural=arch) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=arete`](https://wiki.openstreetmap.org/wiki/Tag:natural=arete) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=atoll`](https://wiki.openstreetmap.org/wiki/Tag:natural=atoll) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=bare_ground`](https://wiki.openstreetmap.org/wiki/Tag:natural=bare_ground) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=bare_rock`](https://wiki.openstreetmap.org/wiki/Tag:natural=bare_rock) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=bay`](https://wiki.openstreetmap.org/wiki/Tag:natural=bay) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=beach`](https://wiki.openstreetmap.org/wiki/Tag:natural=beach) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=beaver_dam`](https://wiki.openstreetmap.org/wiki/Tag:natural=beaver_dam) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=birds_nest`](https://wiki.openstreetmap.org/wiki/Tag:natural=birds_nest) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=blockfield`](https://wiki.openstreetmap.org/wiki/Tag:natural=blockfield) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=blowhole`](https://wiki.openstreetmap.org/wiki/Tag:natural=blowhole) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=cape`](https://wiki.openstreetmap.org/wiki/Tag:natural=cape) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=cave_entrance`](https://wiki.openstreetmap.org/wiki/Tag:natural=cave_entrance) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=cliff`](https://wiki.openstreetmap.org/wiki/Tag:natural=cliff) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=coastline`](https://wiki.openstreetmap.org/wiki/Tag:natural=coastline) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=crevasse`](https://wiki.openstreetmap.org/wiki/Tag:natural=crevasse) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=desert`](https://wiki.openstreetmap.org/wiki/Tag:natural=desert) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=dune`](https://wiki.openstreetmap.org/wiki/Tag:natural=dune) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=earth_bank`](https://wiki.openstreetmap.org/wiki/Tag:natural=earth_bank) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=esker`](https://wiki.openstreetmap.org/wiki/Tag:natural=esker) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=fell`](https://wiki.openstreetmap.org/wiki/Tag:natural=fell) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=flowers`](https://wiki.openstreetmap.org/wiki/Tag:natural=flowers) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=fumarole`](https://wiki.openstreetmap.org/wiki/Tag:natural=fumarole) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=geothermal`](https://wiki.openstreetmap.org/wiki/Tag:natural=geothermal) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=geothermal_area`](https://wiki.openstreetmap.org/wiki/Tag:natural=geothermal_area) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=geothermal_field`](https://wiki.openstreetmap.org/wiki/Tag:natural=geothermal_field) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=geyser`](https://wiki.openstreetmap.org/wiki/Tag:natural=geyser) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=glacier`](https://wiki.openstreetmap.org/wiki/Tag:natural=glacier) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=gorge`](https://wiki.openstreetmap.org/wiki/Tag:natural=gorge) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=grass`](https://wiki.openstreetmap.org/wiki/Tag:natural=grass) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`natural=anthill`](https://wiki.openstreetmap.org/wiki/Tag:natural=anthill) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=arch`](https://wiki.openstreetmap.org/wiki/Tag:natural=arch) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=arete`](https://wiki.openstreetmap.org/wiki/Tag:natural=arete) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=atoll`](https://wiki.openstreetmap.org/wiki/Tag:natural=atoll) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=bare_ground`](https://wiki.openstreetmap.org/wiki/Tag:natural=bare_ground) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=bare_rock`](https://wiki.openstreetmap.org/wiki/Tag:natural=bare_rock) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=bay`](https://wiki.openstreetmap.org/wiki/Tag:natural=bay) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=beach`](https://wiki.openstreetmap.org/wiki/Tag:natural=beach) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=beaver_dam`](https://wiki.openstreetmap.org/wiki/Tag:natural=beaver_dam) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=birds_nest`](https://wiki.openstreetmap.org/wiki/Tag:natural=birds_nest) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=blockfield`](https://wiki.openstreetmap.org/wiki/Tag:natural=blockfield) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=blowhole`](https://wiki.openstreetmap.org/wiki/Tag:natural=blowhole) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=cape`](https://wiki.openstreetmap.org/wiki/Tag:natural=cape) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=cave_entrance`](https://wiki.openstreetmap.org/wiki/Tag:natural=cave_entrance) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=cliff`](https://wiki.openstreetmap.org/wiki/Tag:natural=cliff) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=coastline`](https://wiki.openstreetmap.org/wiki/Tag:natural=coastline) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=crevasse`](https://wiki.openstreetmap.org/wiki/Tag:natural=crevasse) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=desert`](https://wiki.openstreetmap.org/wiki/Tag:natural=desert) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=dune`](https://wiki.openstreetmap.org/wiki/Tag:natural=dune) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=earth_bank`](https://wiki.openstreetmap.org/wiki/Tag:natural=earth_bank) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=esker`](https://wiki.openstreetmap.org/wiki/Tag:natural=esker) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=fell`](https://wiki.openstreetmap.org/wiki/Tag:natural=fell) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=flowers`](https://wiki.openstreetmap.org/wiki/Tag:natural=flowers) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=fumarole`](https://wiki.openstreetmap.org/wiki/Tag:natural=fumarole) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=geothermal`](https://wiki.openstreetmap.org/wiki/Tag:natural=geothermal) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=geothermal_area`](https://wiki.openstreetmap.org/wiki/Tag:natural=geothermal_area) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=geothermal_field`](https://wiki.openstreetmap.org/wiki/Tag:natural=geothermal_field) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=geyser`](https://wiki.openstreetmap.org/wiki/Tag:natural=geyser) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=glacier`](https://wiki.openstreetmap.org/wiki/Tag:natural=glacier) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=gorge`](https://wiki.openstreetmap.org/wiki/Tag:natural=gorge) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=grass`](https://wiki.openstreetmap.org/wiki/Tag:natural=grass) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`natural=grassland`](https://wiki.openstreetmap.org/wiki/Tag:natural=grassland) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`natural=gully`](https://wiki.openstreetmap.org/wiki/Tag:natural=gully) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=heath`](https://wiki.openstreetmap.org/wiki/Tag:natural=heath) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=hill`](https://wiki.openstreetmap.org/wiki/Tag:natural=hill) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=hot_spring`](https://wiki.openstreetmap.org/wiki/Tag:natural=hot_spring) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=isthmus`](https://wiki.openstreetmap.org/wiki/Tag:natural=isthmus) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=landform`](https://wiki.openstreetmap.org/wiki/Tag:natural=landform) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=landslide`](https://wiki.openstreetmap.org/wiki/Tag:natural=landslide) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=massif`](https://wiki.openstreetmap.org/wiki/Tag:natural=massif) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=mountain_range`](https://wiki.openstreetmap.org/wiki/Tag:natural=mountain_range) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=mud`](https://wiki.openstreetmap.org/wiki/Tag:natural=mud) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=peak`](https://wiki.openstreetmap.org/wiki/Tag:natural=peak) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=peninsula`](https://wiki.openstreetmap.org/wiki/Tag:natural=peninsula) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=plant`](https://wiki.openstreetmap.org/wiki/Tag:natural=plant) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=ridge`](https://wiki.openstreetmap.org/wiki/Tag:natural=ridge) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=rock`](https://wiki.openstreetmap.org/wiki/Tag:natural=rock) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=saddle`](https://wiki.openstreetmap.org/wiki/Tag:natural=saddle) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=sand`](https://wiki.openstreetmap.org/wiki/Tag:natural=sand) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=scree`](https://wiki.openstreetmap.org/wiki/Tag:natural=scree) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=scrub`](https://wiki.openstreetmap.org/wiki/Tag:natural=scrub) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=shingle`](https://wiki.openstreetmap.org/wiki/Tag:natural=shingle) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=shoal`](https://wiki.openstreetmap.org/wiki/Tag:natural=shoal) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`natural=gully`](https://wiki.openstreetmap.org/wiki/Tag:natural=gully) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=heath`](https://wiki.openstreetmap.org/wiki/Tag:natural=heath) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=hill`](https://wiki.openstreetmap.org/wiki/Tag:natural=hill) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=hot_spring`](https://wiki.openstreetmap.org/wiki/Tag:natural=hot_spring) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=isthmus`](https://wiki.openstreetmap.org/wiki/Tag:natural=isthmus) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=landform`](https://wiki.openstreetmap.org/wiki/Tag:natural=landform) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=landslide`](https://wiki.openstreetmap.org/wiki/Tag:natural=landslide) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=massif`](https://wiki.openstreetmap.org/wiki/Tag:natural=massif) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=mountain_range`](https://wiki.openstreetmap.org/wiki/Tag:natural=mountain_range) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=mud`](https://wiki.openstreetmap.org/wiki/Tag:natural=mud) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=peak`](https://wiki.openstreetmap.org/wiki/Tag:natural=peak) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=peninsula`](https://wiki.openstreetmap.org/wiki/Tag:natural=peninsula) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=plant`](https://wiki.openstreetmap.org/wiki/Tag:natural=plant) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=ridge`](https://wiki.openstreetmap.org/wiki/Tag:natural=ridge) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=rock`](https://wiki.openstreetmap.org/wiki/Tag:natural=rock) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=saddle`](https://wiki.openstreetmap.org/wiki/Tag:natural=saddle) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=sand`](https://wiki.openstreetmap.org/wiki/Tag:natural=sand) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=scree`](https://wiki.openstreetmap.org/wiki/Tag:natural=scree) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=scrub`](https://wiki.openstreetmap.org/wiki/Tag:natural=scrub) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=shingle`](https://wiki.openstreetmap.org/wiki/Tag:natural=shingle) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=shoal`](https://wiki.openstreetmap.org/wiki/Tag:natural=shoal) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`natural=shrub`](https://wiki.openstreetmap.org/wiki/Tag:natural=shrub) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`natural=shrubbery`](https://wiki.openstreetmap.org/wiki/Tag:natural=shrubbery) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=sinkhole`](https://wiki.openstreetmap.org/wiki/Tag:natural=sinkhole) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=spring`](https://wiki.openstreetmap.org/wiki/Tag:natural=spring) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=stone`](https://wiki.openstreetmap.org/wiki/Tag:natural=stone) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=strait`](https://wiki.openstreetmap.org/wiki/Tag:natural=strait) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=termite_mound`](https://wiki.openstreetmap.org/wiki/Tag:natural=termite_mound) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`natural=shrubbery`](https://wiki.openstreetmap.org/wiki/Tag:natural=shrubbery) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=sinkhole`](https://wiki.openstreetmap.org/wiki/Tag:natural=sinkhole) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=spring`](https://wiki.openstreetmap.org/wiki/Tag:natural=spring) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=stone`](https://wiki.openstreetmap.org/wiki/Tag:natural=stone) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=strait`](https://wiki.openstreetmap.org/wiki/Tag:natural=strait) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=termite_mound`](https://wiki.openstreetmap.org/wiki/Tag:natural=termite_mound) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`natural=tree`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`natural=tree_group`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_group) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`natural=tree_group`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_group) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`natural=tree_row`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_row) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`natural=tree_stump`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_stump) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=tree/List_of_Genus,_Leaf_cycle,_Leaf_type`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree/List_of_Genus,_Leaf_cycle,_Leaf_type) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=tree/List_of_Species`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree/List_of_Species) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=tundra`](https://wiki.openstreetmap.org/wiki/Tag:natural=tundra) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=valley`](https://wiki.openstreetmap.org/wiki/Tag:natural=valley) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=volcano`](https://wiki.openstreetmap.org/wiki/Tag:natural=volcano) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=wallow`](https://wiki.openstreetmap.org/wiki/Tag:natural=wallow) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`natural=tree_stump`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree_stump) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=tree/List_of_Genus,_Leaf_cycle,_Leaf_type`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree/List_of_Genus,_Leaf_cycle,_Leaf_type) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=tree/List_of_Species`](https://wiki.openstreetmap.org/wiki/Tag:natural=tree/List_of_Species) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=tundra`](https://wiki.openstreetmap.org/wiki/Tag:natural=tundra) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=valley`](https://wiki.openstreetmap.org/wiki/Tag:natural=valley) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=volcano`](https://wiki.openstreetmap.org/wiki/Tag:natural=volcano) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=wallow`](https://wiki.openstreetmap.org/wiki/Tag:natural=wallow) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`natural=water`](https://wiki.openstreetmap.org/wiki/Tag:natural=water) | approved | ✅ Rendered | [Water](../guide/Water.md) |
-| [`natural=wetland`](https://wiki.openstreetmap.org/wiki/Tag:natural=wetland) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`natural=wood`](https://wiki.openstreetmap.org/wiki/Tag:natural=wood) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`natural=wetland`](https://wiki.openstreetmap.org/wiki/Tag:natural=wetland) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`natural=wood`](https://wiki.openstreetmap.org/wiki/Tag:natural=wood) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`raba:id=1410`](https://wiki.openstreetmap.org/wiki/Tag:raba:id=1410) | imported | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`raba:id=1500`](https://wiki.openstreetmap.org/wiki/Tag:raba:id=1500) | imported | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`refitted=yes`](https://wiki.openstreetmap.org/wiki/Tag:refitted=yes) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
@@ -196,15 +196,15 @@ The wiki's keys and tags in its group "natural", and whether Lane Studio draws t
 | [`volcano:type=shield`](https://wiki.openstreetmap.org/wiki/Tag:volcano:type=shield) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`volcano:type=stratovolcano`](https://wiki.openstreetmap.org/wiki/Tag:volcano:type=stratovolcano) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`wetland=*`](https://wiki.openstreetmap.org/wiki/Key:wetland) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=bog`](https://wiki.openstreetmap.org/wiki/Tag:wetland=bog) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`wetland=bog`](https://wiki.openstreetmap.org/wiki/Tag:wetland=bog) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`wetland=dambo`](https://wiki.openstreetmap.org/wiki/Tag:wetland=dambo) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=fen`](https://wiki.openstreetmap.org/wiki/Tag:wetland=fen) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=mangrove`](https://wiki.openstreetmap.org/wiki/Tag:wetland=mangrove) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=marsh`](https://wiki.openstreetmap.org/wiki/Tag:wetland=marsh) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`wetland=fen`](https://wiki.openstreetmap.org/wiki/Tag:wetland=fen) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`wetland=mangrove`](https://wiki.openstreetmap.org/wiki/Tag:wetland=mangrove) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`wetland=marsh`](https://wiki.openstreetmap.org/wiki/Tag:wetland=marsh) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`wetland=mud`](https://wiki.openstreetmap.org/wiki/Tag:wetland=mud) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=reedbed`](https://wiki.openstreetmap.org/wiki/Tag:wetland=reedbed) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=saltmarsh`](https://wiki.openstreetmap.org/wiki/Tag:wetland=saltmarsh) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=string_bog`](https://wiki.openstreetmap.org/wiki/Tag:wetland=string_bog) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=swamp`](https://wiki.openstreetmap.org/wiki/Tag:wetland=swamp) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=tidalflat`](https://wiki.openstreetmap.org/wiki/Tag:wetland=tidalflat) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`wetland=wet_meadow`](https://wiki.openstreetmap.org/wiki/Tag:wetland=wet_meadow) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`wetland=reedbed`](https://wiki.openstreetmap.org/wiki/Tag:wetland=reedbed) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`wetland=saltmarsh`](https://wiki.openstreetmap.org/wiki/Tag:wetland=saltmarsh) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`wetland=string_bog`](https://wiki.openstreetmap.org/wiki/Tag:wetland=string_bog) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`wetland=swamp`](https://wiki.openstreetmap.org/wiki/Tag:wetland=swamp) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`wetland=tidalflat`](https://wiki.openstreetmap.org/wiki/Tag:wetland=tidalflat) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`wetland=wet_meadow`](https://wiki.openstreetmap.org/wiki/Tag:wetland=wet_meadow) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |

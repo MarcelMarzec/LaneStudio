@@ -1,11 +1,11 @@
 # Tags: Power
 
 The wiki's keys and tags in its group "power", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-224 keys and tags: 21 rendered, 0 could be, 203 cannot be.
+224 keys and tags: 53 rendered, 0 could be, 171 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| [`amenity=power_supply`](https://wiki.openstreetmap.org/wiki/Tag:amenity=power_supply) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`amenity=power_supply`](https://wiki.openstreetmap.org/wiki/Tag:amenity=power_supply) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`busbar=*`](https://wiki.openstreetmap.org/wiki/Key:busbar) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`busbar=flexible`](https://wiki.openstreetmap.org/wiki/Tag:busbar=flexible) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`busbar=rigid`](https://wiki.openstreetmap.org/wiki/Tag:busbar=rigid) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
@@ -30,7 +30,7 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`generator:method=anaerobic_digestion`](https://wiki.openstreetmap.org/wiki/Tag:generator:method=anaerobic_digestion) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:method=barrage`](https://wiki.openstreetmap.org/wiki/Tag:generator:method=barrage) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:method=combustion`](https://wiki.openstreetmap.org/wiki/Tag:generator:method=combustion) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`generator:method=fission`](https://wiki.openstreetmap.org/wiki/Tag:generator:method=fission) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`generator:method=fission`](https://wiki.openstreetmap.org/wiki/Tag:generator:method=fission) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`generator:method=fusion`](https://wiki.openstreetmap.org/wiki/Tag:generator:method=fusion) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:method=gasification`](https://wiki.openstreetmap.org/wiki/Tag:generator:method=gasification) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:method=photovoltaic`](https://wiki.openstreetmap.org/wiki/Tag:generator:method=photovoltaic) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
@@ -69,15 +69,15 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`generator:source=gas`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=gas) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:source=gasoline`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=gasoline) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:source=geothermal`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=geothermal) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`generator:source=hydro`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=hydro) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`generator:source=nuclear`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=nuclear) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`generator:source=hydro`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=hydro) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`generator:source=nuclear`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=nuclear) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`generator:source=oil`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=oil) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:source=osmotic`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=osmotic) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:source=solar`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=solar) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`generator:source=tidal`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=tidal) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:source=waste`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=waste) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:source=wave`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=wave) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`generator:source=wind`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=wind) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`generator:source=wind`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=wind) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`generator:storage=*`](https://wiki.openstreetmap.org/wiki/Key:generator:storage) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:type=*`](https://wiki.openstreetmap.org/wiki/Key:generator:type) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`generator:type=boiler`](https://wiki.openstreetmap.org/wiki/Tag:generator:type=boiler) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
@@ -98,7 +98,7 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`generator:type=steam_generator`](https://wiki.openstreetmap.org/wiki/Tag:generator:type=steam_generator) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:type=steam_turbine`](https://wiki.openstreetmap.org/wiki/Tag:generator:type=steam_turbine) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`generator:type=vertical_axis`](https://wiki.openstreetmap.org/wiki/Tag:generator:type=vertical_axis) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`generator:type=water_wheel`](https://wiki.openstreetmap.org/wiki/Tag:generator:type=water_wheel) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`generator:type=water_wheel`](https://wiki.openstreetmap.org/wiki/Tag:generator:type=water_wheel) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`generator:type=zuppinger_water_wheel`](https://wiki.openstreetmap.org/wiki/Tag:generator:type=zuppinger_water_wheel) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`height:hub=*`](https://wiki.openstreetmap.org/wiki/Key:height:hub) | de facto | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
 | [`line=*`](https://wiki.openstreetmap.org/wiki/Key:line) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
@@ -113,7 +113,7 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`plant:method=combustion`](https://wiki.openstreetmap.org/wiki/Tag:plant:method=combustion) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:method=fission`](https://wiki.openstreetmap.org/wiki/Tag:plant:method=fission) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:method=gasification`](https://wiki.openstreetmap.org/wiki/Tag:plant:method=gasification) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`plant:method=photovoltaic`](https://wiki.openstreetmap.org/wiki/Tag:plant:method=photovoltaic) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`plant:method=photovoltaic`](https://wiki.openstreetmap.org/wiki/Tag:plant:method=photovoltaic) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`plant:method=run-of-the-river`](https://wiki.openstreetmap.org/wiki/Tag:plant:method=run-of-the-river) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:method=stream`](https://wiki.openstreetmap.org/wiki/Tag:plant:method=stream) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:method=thermal`](https://wiki.openstreetmap.org/wiki/Tag:plant:method=thermal) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
@@ -126,18 +126,18 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`plant:source=battery`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=battery) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:source=biogas`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=biogas) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:source=biomass`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=biomass) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`plant:source=coal`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=coal) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`plant:source=coal`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=coal) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`plant:source=diesel`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=diesel) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:source=flywheel`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=flywheel) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`plant:source=gas`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=gas) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`plant:source=gas`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=gas) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`plant:source=geothermal`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=geothermal) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`plant:source=hydro`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=hydro) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`plant:source=nuclear`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=nuclear) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`plant:source=oil`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=oil) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`plant:source=solar`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=solar) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`plant:source=hydro`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=hydro) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`plant:source=nuclear`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=nuclear) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`plant:source=oil`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=oil) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`plant:source=solar`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=solar) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`plant:source=tidal`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=tidal) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`plant:source=waste`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=waste) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`plant:source=wind`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=wind) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`plant:source=waste`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=waste) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`plant:source=wind`](https://wiki.openstreetmap.org/wiki/Tag:plant:source=wind) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`plant:storage=*`](https://wiki.openstreetmap.org/wiki/Key:plant:storage) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:type=*`](https://wiki.openstreetmap.org/wiki/Key:plant:type) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`plant:type=boiler`](https://wiki.openstreetmap.org/wiki/Tag:plant:type=boiler) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
@@ -148,29 +148,29 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`plant:type=steam_turbine`](https://wiki.openstreetmap.org/wiki/Tag:plant:type=steam_turbine) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`pole=switch`](https://wiki.openstreetmap.org/wiki/Tag:pole=switch) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=*`](https://wiki.openstreetmap.org/wiki/Key:power) | approved | ✅ Rendered | Only `power=catenary_mast`, `power=generator` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`power=cable`](https://wiki.openstreetmap.org/wiki/Tag:power=cable) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`power=cable`](https://wiki.openstreetmap.org/wiki/Tag:power=cable) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`power=catenary_mast`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_mast) | approved | ✅ Rendered | [Railways](../guide/Railways.md) |
-| [`power=catenary_portal`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_portal) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=circuit`](https://wiki.openstreetmap.org/wiki/Tag:power=circuit) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=compensator`](https://wiki.openstreetmap.org/wiki/Tag:power=compensator) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=connection`](https://wiki.openstreetmap.org/wiki/Tag:power=connection) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=converter`](https://wiki.openstreetmap.org/wiki/Tag:power=converter) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`power=catenary_portal`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_portal) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`power=circuit`](https://wiki.openstreetmap.org/wiki/Tag:power=circuit) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`power=compensator`](https://wiki.openstreetmap.org/wiki/Tag:power=compensator) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`power=connection`](https://wiki.openstreetmap.org/wiki/Tag:power=connection) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`power=converter`](https://wiki.openstreetmap.org/wiki/Tag:power=converter) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`power=generator`](https://wiki.openstreetmap.org/wiki/Tag:power=generator) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`power=heliostat`](https://wiki.openstreetmap.org/wiki/Tag:power=heliostat) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`power=heliostat`](https://wiki.openstreetmap.org/wiki/Tag:power=heliostat) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`power=insulator`](https://wiki.openstreetmap.org/wiki/Tag:power=insulator) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`power=inverter`](https://wiki.openstreetmap.org/wiki/Tag:power=inverter) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=line`](https://wiki.openstreetmap.org/wiki/Tag:power=line) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=line_section`](https://wiki.openstreetmap.org/wiki/Tag:power=line_section) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=minor_line`](https://wiki.openstreetmap.org/wiki/Tag:power=minor_line) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=outlet`](https://wiki.openstreetmap.org/wiki/Tag:power=outlet) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`power=plant`](https://wiki.openstreetmap.org/wiki/Tag:power=plant) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`power=inverter`](https://wiki.openstreetmap.org/wiki/Tag:power=inverter) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`power=line`](https://wiki.openstreetmap.org/wiki/Tag:power=line) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`power=line_section`](https://wiki.openstreetmap.org/wiki/Tag:power=line_section) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`power=minor_line`](https://wiki.openstreetmap.org/wiki/Tag:power=minor_line) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`power=outlet`](https://wiki.openstreetmap.org/wiki/Tag:power=outlet) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`power=plant`](https://wiki.openstreetmap.org/wiki/Tag:power=plant) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`power=pole`](https://wiki.openstreetmap.org/wiki/Tag:power=pole) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power=portal`](https://wiki.openstreetmap.org/wiki/Tag:power=portal) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`power=substation`](https://wiki.openstreetmap.org/wiki/Tag:power=substation) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`power=substation`](https://wiki.openstreetmap.org/wiki/Tag:power=substation) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`power=switch`](https://wiki.openstreetmap.org/wiki/Tag:power=switch) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`power=switchgear`](https://wiki.openstreetmap.org/wiki/Tag:power=switchgear) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`power=switchgear`](https://wiki.openstreetmap.org/wiki/Tag:power=switchgear) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`power=terminal`](https://wiki.openstreetmap.org/wiki/Tag:power=terminal) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`power=tower`](https://wiki.openstreetmap.org/wiki/Tag:power=tower) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`power=tower`](https://wiki.openstreetmap.org/wiki/Tag:power=tower) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`power=transformer`](https://wiki.openstreetmap.org/wiki/Tag:power=transformer) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`power_supply=*`](https://wiki.openstreetmap.org/wiki/Key:power_supply) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`power_supply:schedule=*`](https://wiki.openstreetmap.org/wiki/Key:power_supply:schedule) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
@@ -219,7 +219,7 @@ The wiki's keys and tags in its group "power", and whether Lane Studio draws the
 | [`transformer=phase_angle_regulator`](https://wiki.openstreetmap.org/wiki/Tag:transformer=phase_angle_regulator) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`transformer=potential`](https://wiki.openstreetmap.org/wiki/Tag:transformer=potential) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`type=power`](https://wiki.openstreetmap.org/wiki/Tag:type=power) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`utility=power`](https://wiki.openstreetmap.org/wiki/Tag:utility=power) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`utility=power`](https://wiki.openstreetmap.org/wiki/Tag:utility=power) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`voltage=*`](https://wiki.openstreetmap.org/wiki/Key:voltage) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`voltage=0`](https://wiki.openstreetmap.org/wiki/Tag:voltage=0) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`voltage:design=*`](https://wiki.openstreetmap.org/wiki/Key:voltage:design) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |

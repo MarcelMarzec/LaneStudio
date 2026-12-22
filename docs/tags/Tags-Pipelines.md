@@ -1,15 +1,15 @@
 # Tags: Pipelines
 
 The wiki's keys and tags in its group "pipelines", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-23 keys and tags: 0 rendered, 0 could be, 23 cannot be.
+23 keys and tags: 5 rendered, 0 could be, 18 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| [`man_made=pipeline`](https://wiki.openstreetmap.org/wiki/Tag:man_made=pipeline) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`pipeline=*`](https://wiki.openstreetmap.org/wiki/Key:pipeline) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
-| [`pipeline=substation`](https://wiki.openstreetmap.org/wiki/Tag:pipeline=substation) | approved | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
-| [`pipeline=surge_tank`](https://wiki.openstreetmap.org/wiki/Tag:pipeline=surge_tank) | approved | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
-| [`pipeline=valve`](https://wiki.openstreetmap.org/wiki/Tag:pipeline=valve) | approved | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
+| [`man_made=pipeline`](https://wiki.openstreetmap.org/wiki/Tag:man_made=pipeline) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`pipeline=*`](https://wiki.openstreetmap.org/wiki/Key:pipeline) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`pipeline=substation`](https://wiki.openstreetmap.org/wiki/Tag:pipeline=substation) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`pipeline=surge_tank`](https://wiki.openstreetmap.org/wiki/Tag:pipeline=surge_tank) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`pipeline=valve`](https://wiki.openstreetmap.org/wiki/Tag:pipeline=valve) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`substance=*`](https://wiki.openstreetmap.org/wiki/Key:substance) | approved | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`substance=gas`](https://wiki.openstreetmap.org/wiki/Tag:substance=gas) | approved | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`substance=hot_water`](https://wiki.openstreetmap.org/wiki/Tag:substance=hot_water) | approved | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |

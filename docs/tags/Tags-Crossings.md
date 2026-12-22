@@ -31,7 +31,7 @@ The wiki's keys and tags in its group "crossings", and whether Lane Studio draws
 | [`cycleway:crossing:priority=*`](https://wiki.openstreetmap.org/wiki/Key:cycleway:crossing:priority) | — | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`footway=crossing`](https://wiki.openstreetmap.org/wiki/Tag:footway=crossing) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`highway=crossing`](https://wiki.openstreetmap.org/wiki/Tag:highway=crossing) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`path=crossing`](https://wiki.openstreetmap.org/wiki/Tag:path=crossing) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`path=crossing`](https://wiki.openstreetmap.org/wiki/Tag:path=crossing) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`pedestrian=crossing`](https://wiki.openstreetmap.org/wiki/Tag:pedestrian=crossing) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`railway=crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway=crossing) | de facto | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway=level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway=level_crossing) | approved | ✅ Rendered | [Railways](../guide/Railways.md) |

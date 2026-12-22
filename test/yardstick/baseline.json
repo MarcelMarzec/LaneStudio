@@ -84,123 +84,123 @@
  },
  "coverage": {
   "total": {
-   "tags": 10042,
-   "drawn": 672,
-   "could": 825,
-   "cannot": 8545
+   "tags": 10061,
+   "drawn": 3723,
+   "could": 0,
+   "cannot": 6338
   },
   "groups": {
    "Accessibility": {
     "tags": 42,
-    "drawn": 4
+    "drawn": 12
    },
    "Addresses": {
-    "tags": 228,
-    "drawn": 0
+    "tags": 218,
+    "drawn": 4
    },
    "Advertising": {
     "tags": 16,
-    "drawn": 0
+    "drawn": 16
    },
    "Aerialways": {
     "tags": 25,
-    "drawn": 0
+    "drawn": 15
    },
    "Aeroways": {
-    "tags": 92,
-    "drawn": 0
+    "tags": 93,
+    "drawn": 32
    },
    "Agriculture": {
     "tags": 33,
     "drawn": 0
    },
    "Amenities": {
-    "tags": 241,
-    "drawn": 3
+    "tags": 245,
+    "drawn": 198
    },
    "Animals": {
     "tags": 21,
-    "drawn": 0
+    "drawn": 16
    },
    "Annotations": {
     "tags": 298,
-    "drawn": 5
+    "drawn": 10
    },
    "Barriers": {
     "tags": 100,
-    "drawn": 59
+    "drawn": 100
    },
    "Bicycles": {
     "tags": 54,
-    "drawn": 0
+    "drawn": 25
    },
    "Boundaries": {
     "tags": 83,
-    "drawn": 0
+    "drawn": 37
    },
    "Bridges": {
     "tags": 43,
-    "drawn": 4
+    "drawn": 42
    },
    "Buildings": {
     "tags": 307,
-    "drawn": 2
+    "drawn": 200
    },
    "Buses": {
     "tags": 1,
-    "drawn": 0
+    "drawn": 1
    },
    "Changeset": {
-    "tags": 6,
+    "tags": 7,
     "drawn": 0
    },
    "Children": {
     "tags": 80,
-    "drawn": 0
+    "drawn": 68
    },
    "Climbing": {
     "tags": 4,
-    "drawn": 0
+    "drawn": 2
    },
    "Clubs": {
     "tags": 50,
-    "drawn": 0
+    "drawn": 42
    },
    "Communications": {
     "tags": 49,
-    "drawn": 0
+    "drawn": 11
    },
    "Crafts": {
     "tags": 114,
-    "drawn": 0
+    "drawn": 107
    },
    "Crossings": {
     "tags": 30,
-    "drawn": 19
+    "drawn": 30
    },
    "Cycleways": {
     "tags": 65,
-    "drawn": 44
+    "drawn": 56
    },
    "Diplomacy": {
     "tags": 30,
-    "drawn": 0
+    "drawn": 3
    },
    "Education": {
     "tags": 79,
-    "drawn": 0
+    "drawn": 24
    },
    "Emergencies": {
     "tags": 110,
-    "drawn": 2
+    "drawn": 53
    },
    "Ferries": {
     "tags": 2,
-    "drawn": 0
+    "drawn": 1
    },
    "Food and beverages": {
     "tags": 190,
-    "drawn": 0
+    "drawn": 51
    },
    "Government": {
     "tags": 4,
@@ -216,31 +216,31 @@
    },
    "Health": {
     "tags": 141,
-    "drawn": 0
+    "drawn": 72
    },
    "Highways": {
-    "tags": 306,
-    "drawn": 144
+    "tags": 307,
+    "drawn": 267
    },
    "Hiking": {
     "tags": 7,
     "drawn": 0
    },
    "Historic": {
-    "tags": 252,
-    "drawn": 0
+    "tags": 251,
+    "drawn": 100
    },
    "Import": {
-    "tags": 19,
+    "tags": 20,
     "drawn": 0
    },
    "Industrial": {
     "tags": 59,
-    "drawn": 0
+    "drawn": 5
    },
    "Infrastructure": {
     "tags": 28,
-    "drawn": 0
+    "drawn": 3
    },
    "Landcover": {
     "tags": 1,
@@ -248,31 +248,31 @@
    },
    "Landuse": {
     "tags": 121,
-    "drawn": 3
+    "drawn": 64
    },
    "Leisure": {
-    "tags": 134,
-    "drawn": 0
+    "tags": 135,
+    "drawn": 111
    },
    "Lifecycle": {
     "tags": 57,
-    "drawn": 7
+    "drawn": 14
    },
    "Man made": {
-    "tags": 357,
-    "drawn": 2
+    "tags": 358,
+    "drawn": 215
    },
    "Marine": {
     "tags": 14,
-    "drawn": 0
+    "drawn": 1
    },
    "Marine navigation": {
     "tags": 410,
-    "drawn": 0
+    "drawn": 73
    },
    "Maritime": {
     "tags": 52,
-    "drawn": 0
+    "drawn": 1
    },
    "Mechanics": {
     "tags": 8,
@@ -280,14 +280,14 @@
    },
    "Military": {
     "tags": 45,
-    "drawn": 0
+    "drawn": 14
    },
    "Motorcycles": {
     "tags": 1,
-    "drawn": 0
+    "drawn": 1
    },
    "Names": {
-    "tags": 516,
+    "tags": 519,
     "drawn": 2
    },
    "NaPTAN": {
@@ -296,119 +296,119 @@
    },
    "Natural": {
     "tags": 203,
-    "drawn": 5
+    "drawn": 90
    },
    "Offices": {
     "tags": 140,
-    "drawn": 0
+    "drawn": 86
    },
    "Parking": {
     "tags": 64,
-    "drawn": 41
+    "drawn": 57
    },
    "Pipelines": {
     "tags": 23,
-    "drawn": 0
+    "drawn": 5
    },
    "Places": {
     "tags": 55,
-    "drawn": 0
+    "drawn": 37
    },
    "Police": {
     "tags": 15,
-    "drawn": 0
+    "drawn": 1
    },
    "Power": {
     "tags": 224,
-    "drawn": 11
+    "drawn": 53
    },
    "Products": {
     "tags": 8,
     "drawn": 0
    },
    "Properties": {
-    "tags": 1184,
-    "drawn": 90
+    "tags": 1186,
+    "drawn": 180
    },
    "Public transport": {
     "tags": 75,
-    "drawn": 2
+    "drawn": 31
    },
    "Railways": {
     "tags": 271,
-    "drawn": 46
+    "drawn": 260
    },
    "References": {
-    "tags": 485,
+    "tags": 490,
     "drawn": 1
    },
    "Religion": {
     "tags": 58,
-    "drawn": 0
+    "drawn": 15
    },
    "Restrictions": {
     "tags": 428,
-    "drawn": 118
+    "drawn": 171
    },
    "Riding": {
     "tags": 1,
-    "drawn": 0
+    "drawn": 1
    },
    "Routes": {
     "tags": 152,
-    "drawn": 2
+    "drawn": 11
    },
    "Shops": {
     "tags": 362,
-    "drawn": 0
+    "drawn": 288
    },
    "Social facilities": {
     "tags": 20,
-    "drawn": 0
+    "drawn": 10
    },
    "Social networks": {
-    "tags": 4,
+    "tags": 7,
     "drawn": 0
    },
    "Sports": {
     "tags": 287,
-    "drawn": 0
+    "drawn": 94
    },
    "Swimming and bathing": {
     "tags": 11,
     "drawn": 0
    },
    "Tourism": {
-    "tags": 212,
-    "drawn": 0
+    "tags": 214,
+    "drawn": 77
    },
    "Transport": {
     "tags": 8,
-    "drawn": 0
+    "drawn": 2
    },
    "Vending machines": {
     "tags": 65,
-    "drawn": 0
+    "drawn": 26
    },
    "Waste processing": {
     "tags": 37,
-    "drawn": 0
+    "drawn": 10
    },
    "Water": {
     "tags": 27,
-    "drawn": 19
+    "drawn": 24
    },
    "Water management": {
     "tags": 60,
-    "drawn": 3
+    "drawn": 6
    },
    "Waterways": {
     "tags": 83,
-    "drawn": 24
+    "drawn": 45
    },
    "Other": {
-    "tags": 450,
-    "drawn": 10
+    "tags": 455,
+    "drawn": 43
    }
   }
  },

@@ -1,7 +1,7 @@
 # Tags: Police
 
 The wiki's keys and tags in its group "police", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-15 keys and tags: 0 rendered, 0 could be, 15 cannot be.
+15 keys and tags: 1 rendered, 0 could be, 14 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ The wiki's keys and tags in its group "police", and whether Lane Studio draws th
 | [`police=barracks`](https://wiki.openstreetmap.org/wiki/Tag:police=barracks) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`police=car_pound`](https://wiki.openstreetmap.org/wiki/Tag:police=car_pound) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`police=car_repair`](https://wiki.openstreetmap.org/wiki/Tag:police=car_repair) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`police=checkpoint`](https://wiki.openstreetmap.org/wiki/Tag:police=checkpoint) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`police=checkpoint`](https://wiki.openstreetmap.org/wiki/Tag:police=checkpoint) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`police=detention`](https://wiki.openstreetmap.org/wiki/Tag:police=detention) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`police=helicopter_unit`](https://wiki.openstreetmap.org/wiki/Tag:police=helicopter_unit) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`police=naval_base`](https://wiki.openstreetmap.org/wiki/Tag:police=naval_base) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

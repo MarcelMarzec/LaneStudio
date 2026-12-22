@@ -1,7 +1,7 @@
 # Tags: Parking
 
 The wiki's keys and tags in its group "parking", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-64 keys and tags: 56 rendered, 0 could be, 8 cannot be.
+64 keys and tags: 57 rendered, 0 could be, 7 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ The wiki's keys and tags in its group "parking", and whether Lane Studio draws t
 | [`parking=shoulder`](https://wiki.openstreetmap.org/wiki/Tag:parking=shoulder) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=street_side`](https://wiki.openstreetmap.org/wiki/Tag:parking=street_side) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking=surface`](https://wiki.openstreetmap.org/wiki/Tag:parking=surface) | approved | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
-| [`parking=underground`](https://wiki.openstreetmap.org/wiki/Tag:parking=underground) | approved | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
+| [`parking=underground`](https://wiki.openstreetmap.org/wiki/Tag:parking=underground) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`parking_space=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking_space=charging`](https://wiki.openstreetmap.org/wiki/Tag:parking_space=charging) | in use | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |
 | [`parking_space=disabled`](https://wiki.openstreetmap.org/wiki/Tag:parking_space=disabled) | de facto | ✅ Rendered | [Street Parking](../guide/Street-Parking.md) |

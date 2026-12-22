@@ -1,7 +1,7 @@
 # Tags: Railways
 
 The wiki's keys and tags in its group "railways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-271 keys and tags: 259 rendered, 0 could be, 12 cannot be.
+271 keys and tags: 260 rendered, 0 could be, 11 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -260,7 +260,7 @@ The wiki's keys and tags in its group "railways", and whether Lane Studio draws 
 | [`railway:twc=*`](https://wiki.openstreetmap.org/wiki/Key:railway:twc) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`railway:zbs=*`](https://wiki.openstreetmap.org/wiki/Key:railway:zbs) | in use | ✅ Rendered | [Railways](../guide/Railways.md) |
 | [`route=light_rail`](https://wiki.openstreetmap.org/wiki/Tag:route=light_rail) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`route=railway`](https://wiki.openstreetmap.org/wiki/Tag:route=railway) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
+| [`route=railway`](https://wiki.openstreetmap.org/wiki/Tag:route=railway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`route=tracks`](https://wiki.openstreetmap.org/wiki/Tag:route=tracks) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`rubber_tires=*`](https://wiki.openstreetmap.org/wiki/Key:rubber_tires) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`service=crossover`](https://wiki.openstreetmap.org/wiki/Tag:service=crossover) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |

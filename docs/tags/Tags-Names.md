@@ -1,7 +1,7 @@
 # Tags: Names
 
 The wiki's keys and tags in its group "names", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-517 keys and tags: 2 rendered, 0 could be, 515 cannot be.
+519 keys and tags: 2 rendered, 0 could be, 517 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -43,6 +43,7 @@ The wiki's keys and tags in its group "names", and whether Lane Studio draws the
 | [`name=Walmart`](https://wiki.openstreetmap.org/wiki/Tag:name=Walmart) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name=Wendy's`](https://wiki.openstreetmap.org/wiki/Tag:name=Wendy's) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:*-fonipa=*`](https://wiki.openstreetmap.org/wiki/Key:name:*-fonipa) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`name:*:signed=*`](https://wiki.openstreetmap.org/wiki/Key:name:*:signed) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:aae=*`](https://wiki.openstreetmap.org/wiki/Key:name:aae) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:aaq=*`](https://wiki.openstreetmap.org/wiki/Key:name:aaq) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:aat=*`](https://wiki.openstreetmap.org/wiki/Key:name:aat) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -191,6 +192,7 @@ The wiki's keys and tags in its group "names", and whether Lane Studio draws the
 | [`name:gsw=*`](https://wiki.openstreetmap.org/wiki/Key:name:gsw) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:gu=*`](https://wiki.openstreetmap.org/wiki/Key:name:gu) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:gv=*`](https://wiki.openstreetmap.org/wiki/Key:name:gv) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`name:gv:signed=*`](https://wiki.openstreetmap.org/wiki/Key:name:gv:signed) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:ha=*`](https://wiki.openstreetmap.org/wiki/Key:name:ha) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:hak=*`](https://wiki.openstreetmap.org/wiki/Key:name:hak) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`name:haw=*`](https://wiki.openstreetmap.org/wiki/Key:name:haw) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

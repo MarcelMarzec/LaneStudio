@@ -1,7 +1,7 @@
 # Tags: Public transport
 
 The wiki's keys and tags in its group "public transport", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-75 keys and tags: 30 rendered, 0 could be, 45 cannot be.
+75 keys and tags: 31 rendered, 0 could be, 44 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ The wiki's keys and tags in its group "public transport", and whether Lane Studi
 | [`kerb:approach_aid=*`](https://wiki.openstreetmap.org/wiki/Key:kerb:approach_aid) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
 | [`light_rail=*`](https://wiki.openstreetmap.org/wiki/Key:light_rail) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`network:guid=*`](https://wiki.openstreetmap.org/wiki/Key:network:guid) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`network:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:network:wikidata) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`network:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:network:wikidata) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`on_demand=yes`](https://wiki.openstreetmap.org/wiki/Tag:on_demand=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator=TEC`](https://wiki.openstreetmap.org/wiki/Tag:operator=TEC) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator=Transport_for_NSW`](https://wiki.openstreetmap.org/wiki/Tag:operator=Transport_for_NSW) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

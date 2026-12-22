@@ -1,7 +1,7 @@
 # Tags: Water management
 
 The wiki's keys and tags in its group "water management", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-60 keys and tags: 4 rendered, 0 could be, 56 cannot be.
+60 keys and tags: 6 rendered, 0 could be, 54 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ The wiki's keys and tags in its group "water management", and whether Lane Studi
 | [`fountain=viktorija_zdenac`](https://wiki.openstreetmap.org/wiki/Tag:fountain=viktorija_zdenac) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`fountain=wallace`](https://wiki.openstreetmap.org/wiki/Tag:fountain=wallace) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`fountain=waterfall`](https://wiki.openstreetmap.org/wiki/Tag:fountain=waterfall) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`historic=fountain`](https://wiki.openstreetmap.org/wiki/Tag:historic=fountain) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`historic=fountain`](https://wiki.openstreetmap.org/wiki/Tag:historic=fountain) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`memorial=fountain`](https://wiki.openstreetmap.org/wiki/Tag:memorial=fountain) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`pump=*`](https://wiki.openstreetmap.org/wiki/Key:pump) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`pump=manual`](https://wiki.openstreetmap.org/wiki/Tag:pump=manual) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
@@ -64,4 +64,4 @@ The wiki's keys and tags in its group "water management", and whether Lane Studi
 | [`water_system=*`](https://wiki.openstreetmap.org/wiki/Key:water_system) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`water_well=*`](https://wiki.openstreetmap.org/wiki/Key:water_well) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`water_works=desalination`](https://wiki.openstreetmap.org/wiki/Tag:water_works=desalination) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`waterway=water_point`](https://wiki.openstreetmap.org/wiki/Tag:waterway=water_point) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`waterway=water_point`](https://wiki.openstreetmap.org/wiki/Tag:waterway=water_point) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |

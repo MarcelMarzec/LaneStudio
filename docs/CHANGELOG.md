@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r8
+##### 2026-Dec-22
+
+#### Website
+* Tag coverage counts what iD's map draws as drawn: with the new engine drawing all of iD's map, 2,212 more documented tags (shops, amenities, land use, power, buildings…) and 239 more proposed ones are drawn as iD draws them, with iD's colours and preset icons. Re-read from the wiki today: 3,723 of 10,061 documented tags and 635 of 3,037 proposed ones are drawn
+
 # 26.12.22r7
 ##### 2026-Dec-22
 

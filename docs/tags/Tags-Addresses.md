@@ -1,14 +1,14 @@
 # Tags: Addresses
 
 The wiki's keys and tags in its group "addresses", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-228 keys and tags: 0 rendered, 0 could be, 228 cannot be.
+218 keys and tags: 4 rendered, 0 could be, 214 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
 | [`addr=*`](https://wiki.openstreetmap.org/wiki/Key:addr) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr=main`](https://wiki.openstreetmap.org/wiki/Tag:addr=main) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr=separate`](https://wiki.openstreetmap.org/wiki/Tag:addr=separate) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:*=*`](https://wiki.openstreetmap.org/wiki/Key:addr:*) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`addr:*=*`](https://wiki.openstreetmap.org/wiki/Key:addr:*) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`addr:block_number=*`](https://wiki.openstreetmap.org/wiki/Key:addr:block_number) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:city=*`](https://wiki.openstreetmap.org/wiki/Key:addr:city) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:city=Batifa`](https://wiki.openstreetmap.org/wiki/Tag:addr:city=Batifa) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -141,27 +141,17 @@ The wiki's keys and tags in its group "addresses", and whether Lane Studio draws
 | [`addr:floor=3`](https://wiki.openstreetmap.org/wiki/Tag:addr:floor=3) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:ghanapostgps=*`](https://wiki.openstreetmap.org/wiki/Key:addr:ghanapostgps) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:hamlet=*`](https://wiki.openstreetmap.org/wiki/Key:addr:hamlet) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=*`](https://wiki.openstreetmap.org/wiki/Key:addr:housename) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=Alte_Post`](https://wiki.openstreetmap.org/wiki/Tag:addr:housename=Alte_Post) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=Altes_Schulhaus`](https://wiki.openstreetmap.org/wiki/Tag:addr:housename=Altes_Schulhaus) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=Bellevue`](https://wiki.openstreetmap.org/wiki/Tag:addr:housename=Bellevue) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=Gemeindehaus`](https://wiki.openstreetmap.org/wiki/Tag:addr:housename=Gemeindehaus) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=Mairie`](https://wiki.openstreetmap.org/wiki/Tag:addr:housename=Mairie) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=Pfarrhaus`](https://wiki.openstreetmap.org/wiki/Tag:addr:housename=Pfarrhaus) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=Rathaus`](https://wiki.openstreetmap.org/wiki/Tag:addr:housename=Rathaus) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=Schulhaus`](https://wiki.openstreetmap.org/wiki/Tag:addr:housename=Schulhaus) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housename=Schützenhaus`](https://wiki.openstreetmap.org/wiki/Tag:addr:housename=Sch%C3%BCtzenhaus) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:housenumber=*`](https://wiki.openstreetmap.org/wiki/Key:addr:housenumber) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`addr:housename=*`](https://wiki.openstreetmap.org/wiki/Key:addr:housename) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`addr:housenumber=*`](https://wiki.openstreetmap.org/wiki/Key:addr:housenumber) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`addr:housenumber:signed=no`](https://wiki.openstreetmap.org/wiki/Tag:addr:housenumber:signed=no) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:inclusion=*`](https://wiki.openstreetmap.org/wiki/Key:addr:inclusion) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:interpolation=*`](https://wiki.openstreetmap.org/wiki/Key:addr:interpolation) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`addr:interpolation=*`](https://wiki.openstreetmap.org/wiki/Key:addr:interpolation) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`addr:khasra=*`](https://wiki.openstreetmap.org/wiki/Key:addr:khasra) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:locality=*`](https://wiki.openstreetmap.org/wiki/Key:addr:locality) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:milestone=*`](https://wiki.openstreetmap.org/wiki/Key:addr:milestone) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:municipality=*`](https://wiki.openstreetmap.org/wiki/Key:addr:municipality) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:neighbourhood=*`](https://wiki.openstreetmap.org/wiki/Key:addr:neighbourhood) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:place=*`](https://wiki.openstreetmap.org/wiki/Key:addr:place) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`addr:place=Ballenberg`](https://wiki.openstreetmap.org/wiki/Tag:addr:place=Ballenberg) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:plot=*`](https://wiki.openstreetmap.org/wiki/Key:addr:plot) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:postcode=*`](https://wiki.openstreetmap.org/wiki/Key:addr:postcode) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`addr:province=*`](https://wiki.openstreetmap.org/wiki/Key:addr:province) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

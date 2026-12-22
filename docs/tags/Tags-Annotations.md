@@ -1,7 +1,7 @@
 # Tags: Annotations
 
 The wiki's keys and tags in its group "annotations", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-297 keys and tags: 7 rendered, 0 could be, 290 cannot be.
+298 keys and tags: 10 rendered, 0 could be, 288 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`flag:type=organisation`](https://wiki.openstreetmap.org/wiki/Tag:flag:type=organisation) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`flag:type=regional`](https://wiki.openstreetmap.org/wiki/Tag:flag:type=regional) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`flag:type=religious`](https://wiki.openstreetmap.org/wiki/Tag:flag:type=religious) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`flag:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:flag:wikidata) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`flag:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:flag:wikidata) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`genus:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:genus:wikidata) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heritage:operator=BLfD`](https://wiki.openstreetmap.org/wiki/Tag:heritage:operator=BLfD) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heritage:operator=jccm`](https://wiki.openstreetmap.org/wiki/Tag:heritage:operator=jccm) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -152,7 +152,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`operator:guid=*`](https://wiki.openstreetmap.org/wiki/Key:operator:guid) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator:instagram=*`](https://wiki.openstreetmap.org/wiki/Key:operator:instagram) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`operator:website=*`](https://wiki.openstreetmap.org/wiki/Key:operator:website) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`operator:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:operator:wikidata) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`operator:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:operator:wikidata) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`operator:wikipedia=*`](https://wiki.openstreetmap.org/wiki/Key:operator:wikipedia) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`period=*`](https://wiki.openstreetmap.org/wiki/Key:period) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`phone=*`](https://wiki.openstreetmap.org/wiki/Key:phone) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -225,6 +225,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`source:addr=GURS`](https://wiki.openstreetmap.org/wiki/Tag:source:addr=GURS) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:addr=ЕГРН`](https://wiki.openstreetmap.org/wiki/Tag:source:addr=%D0%95%D0%93%D0%A0%D0%9D) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:addr:postcode=*`](https://wiki.openstreetmap.org/wiki/Key:source:addr:postcode) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`source:addr:postcode=Isle_of_Man_Government_Companies_Registry`](https://wiki.openstreetmap.org/wiki/Tag:source:addr:postcode=Isle_of_Man_Government_Companies_Registry) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:addr:postcode=Isle_of_Man_Government_Land_Registry_Land_Transactions`](https://wiki.openstreetmap.org/wiki/Tag:source:addr:postcode=Isle_of_Man_Government_Land_Registry_Land_Transactions) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:addr:postcode=Isle_of_Man_Government_Planning_Applications`](https://wiki.openstreetmap.org/wiki/Tag:source:addr:postcode=Isle_of_Man_Government_Planning_Applications) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`source:bicycle=*`](https://wiki.openstreetmap.org/wiki/Key:source:bicycle) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -297,7 +298,7 @@ The wiki's keys and tags in its group "annotations", and whether Lane Studio dra
 | [`website:regulation=*`](https://wiki.openstreetmap.org/wiki/Key:website:regulation) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`website:reservation=*`](https://wiki.openstreetmap.org/wiki/Key:website:reservation) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`website:stock=*`](https://wiki.openstreetmap.org/wiki/Key:website:stock) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:wikidata) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:wikidata) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`wikimedia_commons=*`](https://wiki.openstreetmap.org/wiki/Key:wikimedia_commons) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`wikimedia_commons:path=*`](https://wiki.openstreetmap.org/wiki/Key:wikimedia_commons:path) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`wikipedia=*`](https://wiki.openstreetmap.org/wiki/Key:wikipedia) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

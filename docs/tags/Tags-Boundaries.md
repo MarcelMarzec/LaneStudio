@@ -1,7 +1,7 @@
 # Tags: Boundaries
 
 The wiki's keys and tags in its group "boundaries", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-83 keys and tags: 0 rendered, 0 could be, 83 cannot be.
+83 keys and tags: 37 rendered, 0 could be, 46 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -23,41 +23,41 @@ The wiki's keys and tags in its group "boundaries", and whether Lane Studio draw
 | [`border_type=*`](https://wiki.openstreetmap.org/wiki/Key:border_type) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`border_type=eez`](https://wiki.openstreetmap.org/wiki/Tag:border_type=eez) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`border_type=nation`](https://wiki.openstreetmap.org/wiki/Tag:border_type=nation) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=*`](https://wiki.openstreetmap.org/wiki/Key:boundary) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=aboriginal_lands`](https://wiki.openstreetmap.org/wiki/Tag:boundary=aboriginal_lands) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=administrative`](https://wiki.openstreetmap.org/wiki/Tag:boundary=administrative) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=administrative_cooperation`](https://wiki.openstreetmap.org/wiki/Tag:boundary=administrative_cooperation) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=border_zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=border_zone) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=census`](https://wiki.openstreetmap.org/wiki/Tag:boundary=census) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=civil`](https://wiki.openstreetmap.org/wiki/Tag:boundary=civil) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=disputed`](https://wiki.openstreetmap.org/wiki/Tag:boundary=disputed) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=exclave`](https://wiki.openstreetmap.org/wiki/Tag:boundary=exclave) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=forest`](https://wiki.openstreetmap.org/wiki/Tag:boundary=forest) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=forest_compartment`](https://wiki.openstreetmap.org/wiki/Tag:boundary=forest_compartment) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=hazard`](https://wiki.openstreetmap.org/wiki/Tag:boundary=hazard) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=health`](https://wiki.openstreetmap.org/wiki/Tag:boundary=health) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=historic`](https://wiki.openstreetmap.org/wiki/Tag:boundary=historic) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=indigenous_administration`](https://wiki.openstreetmap.org/wiki/Tag:boundary=indigenous_administration) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=land_area`](https://wiki.openstreetmap.org/wiki/Tag:boundary=land_area) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=limited_traffic_zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=limited_traffic_zone) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=local_authority`](https://wiki.openstreetmap.org/wiki/Tag:boundary=local_authority) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=lot`](https://wiki.openstreetmap.org/wiki/Tag:boundary=lot) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=low_emission_zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=low_emission_zone) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=maritime`](https://wiki.openstreetmap.org/wiki/Tag:boundary=maritime) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=marker`](https://wiki.openstreetmap.org/wiki/Tag:boundary=marker) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=place`](https://wiki.openstreetmap.org/wiki/Tag:boundary=place) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=political`](https://wiki.openstreetmap.org/wiki/Tag:boundary=political) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=postal_code`](https://wiki.openstreetmap.org/wiki/Tag:boundary=postal_code) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=protected_area`](https://wiki.openstreetmap.org/wiki/Tag:boundary=protected_area) | de facto | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=public_transport`](https://wiki.openstreetmap.org/wiki/Tag:boundary=public_transport) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=safety_region`](https://wiki.openstreetmap.org/wiki/Tag:boundary=safety_region) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=special_economic_zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=special_economic_zone) | approved | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=statistical`](https://wiki.openstreetmap.org/wiki/Tag:boundary=statistical) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=timezone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=timezone) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=urban`](https://wiki.openstreetmap.org/wiki/Tag:boundary=urban) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=vice_county`](https://wiki.openstreetmap.org/wiki/Tag:boundary=vice_county) | — | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=water_protection_area`](https://wiki.openstreetmap.org/wiki/Tag:boundary=water_protection_area) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`boundary=zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=zone) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`boundary=*`](https://wiki.openstreetmap.org/wiki/Key:boundary) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=aboriginal_lands`](https://wiki.openstreetmap.org/wiki/Tag:boundary=aboriginal_lands) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=administrative`](https://wiki.openstreetmap.org/wiki/Tag:boundary=administrative) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=administrative_cooperation`](https://wiki.openstreetmap.org/wiki/Tag:boundary=administrative_cooperation) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=border_zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=border_zone) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=census`](https://wiki.openstreetmap.org/wiki/Tag:boundary=census) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=civil`](https://wiki.openstreetmap.org/wiki/Tag:boundary=civil) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=disputed`](https://wiki.openstreetmap.org/wiki/Tag:boundary=disputed) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=exclave`](https://wiki.openstreetmap.org/wiki/Tag:boundary=exclave) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=forest`](https://wiki.openstreetmap.org/wiki/Tag:boundary=forest) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=forest_compartment`](https://wiki.openstreetmap.org/wiki/Tag:boundary=forest_compartment) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=hazard`](https://wiki.openstreetmap.org/wiki/Tag:boundary=hazard) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=health`](https://wiki.openstreetmap.org/wiki/Tag:boundary=health) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=historic`](https://wiki.openstreetmap.org/wiki/Tag:boundary=historic) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=indigenous_administration`](https://wiki.openstreetmap.org/wiki/Tag:boundary=indigenous_administration) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=land_area`](https://wiki.openstreetmap.org/wiki/Tag:boundary=land_area) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=limited_traffic_zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=limited_traffic_zone) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=local_authority`](https://wiki.openstreetmap.org/wiki/Tag:boundary=local_authority) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=lot`](https://wiki.openstreetmap.org/wiki/Tag:boundary=lot) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=low_emission_zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=low_emission_zone) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=maritime`](https://wiki.openstreetmap.org/wiki/Tag:boundary=maritime) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=marker`](https://wiki.openstreetmap.org/wiki/Tag:boundary=marker) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=place`](https://wiki.openstreetmap.org/wiki/Tag:boundary=place) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=political`](https://wiki.openstreetmap.org/wiki/Tag:boundary=political) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=postal_code`](https://wiki.openstreetmap.org/wiki/Tag:boundary=postal_code) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=protected_area`](https://wiki.openstreetmap.org/wiki/Tag:boundary=protected_area) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=public_transport`](https://wiki.openstreetmap.org/wiki/Tag:boundary=public_transport) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=safety_region`](https://wiki.openstreetmap.org/wiki/Tag:boundary=safety_region) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=special_economic_zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=special_economic_zone) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=statistical`](https://wiki.openstreetmap.org/wiki/Tag:boundary=statistical) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=timezone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=timezone) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=urban`](https://wiki.openstreetmap.org/wiki/Tag:boundary=urban) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=vice_county`](https://wiki.openstreetmap.org/wiki/Tag:boundary=vice_county) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=water_protection_area`](https://wiki.openstreetmap.org/wiki/Tag:boundary=water_protection_area) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`boundary=zone`](https://wiki.openstreetmap.org/wiki/Tag:boundary=zone) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`boundary_type=*`](https://wiki.openstreetmap.org/wiki/Key:boundary_type) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`controlled_by=*`](https://wiki.openstreetmap.org/wiki/Key:controlled_by) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`designation=civil_parish`](https://wiki.openstreetmap.org/wiki/Tag:designation=civil_parish) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -71,8 +71,8 @@ The wiki's keys and tags in its group "boundaries", and whether Lane Studio draw
 | [`is_in:county=*`](https://wiki.openstreetmap.org/wiki/Key:is_in:county) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`is_in:state=*`](https://wiki.openstreetmap.org/wiki/Key:is_in:state) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`left:country=*`](https://wiki.openstreetmap.org/wiki/Key:left:country) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`marker=borderpole`](https://wiki.openstreetmap.org/wiki/Tag:marker=borderpole) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`marker=borderstone`](https://wiki.openstreetmap.org/wiki/Tag:marker=borderstone) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
+| [`marker=borderpole`](https://wiki.openstreetmap.org/wiki/Tag:marker=borderpole) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`marker=borderstone`](https://wiki.openstreetmap.org/wiki/Tag:marker=borderstone) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
 | [`political_division=*`](https://wiki.openstreetmap.org/wiki/Key:political_division) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`political_division=congressional_district`](https://wiki.openstreetmap.org/wiki/Tag:political_division=congressional_district) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`political_division=euro_const`](https://wiki.openstreetmap.org/wiki/Tag:political_division=euro_const) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |

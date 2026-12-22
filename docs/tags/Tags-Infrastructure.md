@@ -1,7 +1,7 @@
 # Tags: Infrastructure
 
 The wiki's keys and tags in its group "infrastructure", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-28 keys and tags: 2 rendered, 0 could be, 26 cannot be.
+28 keys and tags: 3 rendered, 0 could be, 25 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -32,4 +32,4 @@ The wiki's keys and tags in its group "infrastructure", and whether Lane Studio 
 | [`man_made=utility_pole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=utility_pole) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
 | [`street_cabinet=*`](https://wiki.openstreetmap.org/wiki/Key:street_cabinet) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`substation=*`](https://wiki.openstreetmap.org/wiki/Key:substation) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`utility=*`](https://wiki.openstreetmap.org/wiki/Key:utility) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`utility=*`](https://wiki.openstreetmap.org/wiki/Key:utility) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |

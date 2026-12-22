@@ -349,6 +349,39 @@ function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
 
 /* ---------- sorting each key and tag ---------- */
 
+/**
+ * What iD's map draws, which the rework's GPU map draws as iD does (plan step 7i): every tag a preset has (its icon on
+ * a point, vertex or area, or its line), every key a preset takes any value of, and every tag and key iD's style
+ * sheets give a look (`tag-<key>` and `tag-<key>-<value>` classes, from svgTagClasses); keys of iD's primary tag
+ * classes (svgTagPrimaries) count for their key page. Relation-only presets (routes, boundaries as relations) are
+ * left out: iD draws their members, not them.
+ */
+function readIdDrawing() {
+    const tags = new Set();
+    const keys = new Set();
+    // keys a preset takes any value of (`shop=*`): iD draws any value with that preset's icon
+    const anyValue = new Set();
+    const presets = JSON.parse(fs.readFileSync('node_modules/@openstreetmap/id-tagging-schema/dist/presets.json', 'utf8'));
+    for (const [id, preset] of Object.entries(presets)) {
+        if (id.startsWith('@') || !preset.tags || !preset.geometry?.some(g => g !== 'relation')) continue;
+        for (const [key, value] of Object.entries(preset.tags)) {
+            if (value === '*') {
+                keys.add(key);
+                anyValue.add(key);
+            } else tags.add(`${key}=${value}`);
+        }
+    }
+    for (const file of fs.readdirSync('css').filter(name => name.endsWith('.css'))) {
+        const text = fs.readFileSync(path.join('css', file), 'utf8');
+        for (const m of text.matchAll(/\.tag-([a-z0-9_:]+)-([a-z0-9_]+)/g)) tags.add(`${m[1]}=${m[2]}`);
+        for (const m of text.matchAll(/\.tag-([a-z0-9_:]+)(?![\w-])/g)) keys.add(m[1]);
+    }
+    const primaries = fs.readFileSync('modules/svg/tag_classes.ts', 'utf8').match(/svgTagPrimaries = \[([^\]]*)\]/)[1];
+    for (const m of primaries.matchAll(/'([^']+)'/g)) keys.add(m[1]);
+    return { draws: (key, value) => (value === null || value === '*' ? keys.has(key) : tags.has(`${key}=${value}`) || anyValue.has(key)) };
+}
+const asId = 'Drawn as iD draws it, on the GPU map: iD\'s look and preset icon';
+
 const RENDERED = '✅ Rendered';
 const COULD = '🟡 Could be rendered';
 const CANNOT = '❌ Cannot be rendered';
@@ -498,7 +531,19 @@ const split = title => {
 };
 const perLane = key => /(^|:)lanes(:|$)/.test(key) && !/^(source|note|fixme)/.test(key);
 
-function sorter(code, groupOf) {
+function sorter(code, groupOf, id = readIdDrawing()) {
+    const street = streetSorter(code, groupOf);
+    // (what the street layer can't draw, iD's map on the GPU draws as iD does, when iD draws it; settled answers stand)
+    return title => {
+        const answer = street(title);
+        if (answer[0] !== CANNOT) return answer;
+        const [key, value] = split(title);
+        if (settledWhy(key, value) || !id.draws(key, value)) return answer;
+        return [RENDERED, asId];
+    };
+}
+
+function streetSorter(code, groupOf) {
     const reads = key => code.keys.has(key) || everyPrefix.some(p => key.startsWith(p)) || routingKeys.has(key) || directional.includes(key) || families.some(f => key.startsWith(f));
     return title => {
         const [key, value] = split(title);
@@ -573,6 +618,14 @@ function guidePage(key, value) {
         'source', 'motorroad', 'toll'].includes(top)) return 'Road-Fields';
     if (['lanes', 'turn', 'width', 'change', 'placement', 'hov', 'bus', 'psv'].includes(top) || /(^|:)lanes(:|$)/.test(key)) return 'Lanes';
     return 'Areas-And-Surfaces';
+}
+
+
+/** A rendered row's guide link: iD's map, drawn as iD draws it, is the Layers pane's; the rest by their page */
+function guideLink(r) {
+    if (r.note === asId) return '[Getting Started](../guide/Getting-Started.md#layers-pane-b)';
+    const page = guidePage(r.key, r.value);
+    return `[${page.replace(/-/g, ' ')}](../guide/${page}.md)`;
 }
 
 
@@ -667,7 +720,7 @@ function writePages(rows, proposed, date, depth) {
             '| --- | --- | --- | --- |',
             ...list.map(r => {
                 // a rendered row says where the guide covers it
-                const where = r.ls === RENDERED ? `[${guidePage(r.key, r.value).replace(/-/g, ' ')}](../guide/${guidePage(r.key, r.value)}.md)` : '';
+                const where = r.ls === RENDERED ? guideLink(r) : '';
                 const note = [cell(r.note), where].filter(Boolean).join('; ');
                 return `| [\`${cell(r.value === null ? `${r.key}=*` : `${r.key}=${r.value}`)}\`](${WIKI}${encodeURI(r.title.replace(/ /g, '_')).replace(/\(/g, '%28').replace(/\)/g, '%29')}) | ${r.status === 'none' ? '—' : r.status} | ${r.ls} | ${note} |`;
             })
@@ -685,7 +738,7 @@ function writePages(rows, proposed, date, depth) {
         '',
         '| Lane Studio | Means |',
         '| --- | --- |',
-        `| ${RENDERED} | Drawn on the map, or used by the Routing tool (said so beside it), with the guide page covering it |`,
+        `| ${RENDERED} | Drawn on the map (on the street, or as iD draws it on the GPU map), or used by the Routing tool (said so beside it), with the guide page covering it |`,
         `| ${COULD} | On or beside the street, where Lane Studio's layer could draw it, but does not yet |`,
         `| ${CANNOT} | Not a shape Lane Studio's street layer could draw; the reason is given |`,
         '',
@@ -720,7 +773,9 @@ function writePages(rows, proposed, date, depth) {
         '- Grouped by the wiki\'s groups (a tag without one takes its key\'s); "Other" has none.',
         '- Lane Studio\'s answer comes from its code (`modules/lanes/`, and on the rework the engine\'s `engine/crates/lane_engine/src/`',
         '  and its table `engine/data/values.yaml`): a key it reads, with the value named in the code or the table, is',
-        '  rendered; the rest is sorted by what it is (on the street, information, a place, land, a rule…). The sort is',
+        '  rendered; the rest is sorted by what it is (on the street, information, a place, land, a rule…). What the street',
+        '  layer can\'t draw but iD\'s map draws (a tag of one of iD\'s presets, or styled by iD\'s style sheets) is rendered too,',
+        '  "drawn as iD draws it": the rework\'s GPU map draws iD\'s map with iD\'s look and preset icons. The sort is',
         '  automatic: report a wrong answer as an issue.',
         '- Made by `node scripts/build_tag_coverage.js` (needs network access): run it again when Lane Studio draws a new',
         '  key or value.'
@@ -765,7 +820,7 @@ function writeProposed(rows) {
         '| Key or tag | Proposed in | Lane Studio | Why, or how |',
         '| --- | --- | --- | --- |',
         ...list.sort(order).map(r => {
-            const where = r.ls === RENDERED ? `[${guidePage(r.key, r.value).replace(/-/g, ' ')}](../guide/${guidePage(r.key, r.value)}.md)` : '';
+            const where = r.ls === RENDERED ? guideLink(r) : '';
             const note = [cell(r.note), where].filter(Boolean).join('; ');
             const shown = r.sources.slice(0, 3).map(source).join(', ') + (r.sources.length > 3 ? ` and ${r.sources.length - 3} more` : '');
             return `| \`${cell(r.value === null ? `${r.key}=*` : `${r.key}=${r.value}`)}\` | ${shown} | ${r.ls} | ${note} |`;
