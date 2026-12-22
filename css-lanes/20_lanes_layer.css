@@ -205,14 +205,10 @@
     pointer-events: fill;
     cursor: pointer;
 }
-.ideditor.lane-studio.lanes-tool-paint .lanes-layer .shoulder-target,
+.ideditor.lane-studio.lanes-applying .lanes-layer .shoulder-target,
 .ideditor.lane-studio.lanes-tool-width .lanes-layer .shoulder-target,
-.ideditor.lane-studio.lanes-tool-marking .lanes-layer .shoulder-target,
-.ideditor.lane-studio.lanes-tool-sign .lanes-layer .shoulder-target,
-.ideditor.lane-studio.lanes-tool-paint .lanes-layer .entity-target,
-.ideditor.lane-studio.lanes-tool-width .lanes-layer .entity-target,
-.ideditor.lane-studio.lanes-tool-marking .lanes-layer .entity-target,
-.ideditor.lane-studio.lanes-tool-sign .lanes-layer .entity-target {
+.ideditor.lane-studio.lanes-applying .lanes-layer .entity-target,
+.ideditor.lane-studio.lanes-tool-width .lanes-layer .entity-target {
     pointer-events: none;
 }
 .ideditor.lane-studio .lanes-layer .divider-target {
@@ -246,11 +242,11 @@
     stroke-width: 7px !important;
 }
 
-/* Paint tool: lanes look paintable */
-.ideditor.lane-studio.lanes-tool-paint .lanes-layer .lane-target {
+/* a mode's pick is on: lanes look like a click lands on them */
+.ideditor.lane-studio.lanes-applying .lanes-layer .lane-target {
     cursor: copy;
 }
-.ideditor.lane-studio.lanes-tool-paint .lanes-layer .lane-target:hover {
+.ideditor.lane-studio.lanes-applying .lanes-layer .lane-target:hover {
     fill: rgba(112, 146, 255, 0.35);
 }
 
@@ -266,10 +262,8 @@
     touch-action: none;
 }
 
-/* Paint and Marking tools act on lanes: iD's own road and node targets step aside */
-.ideditor.lane-studio.lanes-tool-paint .layer-touch .target,
-.ideditor.lane-studio.lanes-tool-marking .layer-touch .target,
-.ideditor.lane-studio.lanes-tool-sign .layer-touch .target {
+/* a mode's pick acts on lanes: iD's own road and node targets step aside */
+.ideditor.lane-studio.lanes-applying .layer-touch .target {
     pointer-events: none;
 }
 
@@ -336,10 +330,8 @@
     fill: rgba(246, 99, 79, 0.45);
     stroke: #f6634f;
 }
-.ideditor.lane-studio.lanes-tool-paint .lanes-layer .short-way-marker,
-.ideditor.lane-studio.lanes-tool-width .lanes-layer .short-way-marker,
-.ideditor.lane-studio.lanes-tool-marking .lanes-layer .short-way-marker,
-.ideditor.lane-studio.lanes-tool-sign .lanes-layer .short-way-marker {
+.ideditor.lane-studio.lanes-applying .lanes-layer .short-way-marker,
+.ideditor.lane-studio.lanes-tool-width .lanes-layer .short-way-marker {
     pointer-events: none;
 }
 
@@ -361,9 +353,9 @@
 .ideditor.lane-studio .lanes-layer .lanes-channel-lanes .lane {
     fill-opacity: 1;
 }
-/* the Speed Limit tool's colours are not faded with the road */
-.ideditor.lane-studio.lanes-speed .lanes-layer .lanes-general-lanes,
-.ideditor.lane-studio.lanes-speed .lanes-layer .lanes-channel-lanes {
+/* a mode's colours (speed limits, access, vehicle limits) are not faded with the road */
+.ideditor.lane-studio:is(.lanes-speed, .lanes-access, .lanes-limits) .lanes-layer .lanes-general-lanes,
+.ideditor.lane-studio:is(.lanes-speed, .lanes-access, .lanes-limits) .lanes-layer .lanes-channel-lanes {
     opacity: 1;
 }
 

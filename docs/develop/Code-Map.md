@@ -13,6 +13,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | State: selected lanes, tools, keyboard, settings, roadside detection, what's new, links; fields, a preset for every road marking (`markingPresets`) and for the other features iD has none for (`featurePresets`) added to iD's presets (`preset_fields.ts`) | `core/` |
 | Geometry in metres: lane layout, roads and junctions, street features (crossings, UK crossings, tactile paving, advanced stop lines, multipolygon areas), road markings, symbols along lanes, parking, parking spaces, railways, water, building work, signs, routing | `geometry/` |
 | Look-ahead corridor, roundabouts | `osm/` |
+| The top bar's modes and tools: the two rows, their keys, drop-downs and footer line, applying a pick by clicking, and a file for each mode (`mode_*.ts`) | `studio/` |
 | Map drawing and click targets | `svg/` |
 | Sidebar sections; road fields in iD's Fields (`road_fields.ts`); the way line on the lanes strip and the placement field's picks (`placement.ts`); shared field parts (`lane_fields.ts`); i button topics (`field_info.ts`); parking (`parking_fields.ts`) and cycle lane (`cycleway_fields.ts`) details; the + menu (`roadside_menu.ts`); iD's Allowed Access field as Lane Studio draws it (`access_field.ts`); the field filter (`field_filter.ts`); panes (settings, Map key `pane_key.ts`, Report `pane_report.ts`, the rework's Why `pane_why.ts`); Lanes › Place on the map (`place_on_map.ts`); the rework's Connect on the map (`connect_on_map.ts`) and junction panel (`section_junction.ts`); the rework's Along the road section (`section_corridor.ts`) and Paint and Width on the model (`width_on_map.ts`); Line per lane on a stop, give way or signals node (`section_lane_control.ts`); welcome screen, what's new, walkthrough (`intro.ts`), help pages (`help.ts`), logo, speed roundels | `ui/` |
 | Lane tags rule; the Lane graph rule, showing the engine's lane graph checks (rework) | `validations/` |
@@ -21,9 +22,10 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 
 | Feature | Files |
 | --- | --- |
-| Routing | `geometry/routing.ts`, `core/lane_routing.ts`, `core/mode_routing.ts`, `core/route_access.ts` (roads coloured by access), `ui/routing_panel.ts`, `svg/routing.ts`; Route from A to B with the new engine, `ui/route_ab.ts` |
-| Speed Limit tool | `core/lane_speed.ts`, `core/mode_speed.ts`, `ui/speed_panel.ts`, `ui/speed_roundels.ts`, `model/speed_limits.ts` |
-| Connectivity tool | `geometry/connectivity.ts` (connections at a node, relations read and checked), `actions/connect_lanes.ts`, `core/lane_connectivity.ts`, `core/mode_connectivity.ts`, `ui/connectivity_panel.ts`, `svg/connectivity.ts`, `css-lanes/45_connectivity.css` |
+| Route mode | `studio/mode_route.ts`, `geometry/routing.ts`, `core/lane_routing.ts`, `core/mode_routing.ts`, `core/route_access.ts` (roads coloured by access), `ui/routing_panel.ts`, `svg/routing.ts`; Route from A to B with the new engine, `ui/route_ab.ts` |
+| Limits and Access modes | `studio/mode_limits.ts`, `studio/mode_access.ts`, `studio/rule_panel.ts`, `studio/region_signs.ts` (the country's signs), `model/vehicle_limits.ts`, `model/road_limits.ts`, `model/access_picks.ts`, `svg/limit_signs.ts` |
+| Speed mode | `studio/mode_speed.ts`, `core/lane_speed.ts`, `ui/speed_panel.ts`, `ui/speed_roundels.ts`, `model/speed_limits.ts` |
+| Connect mode | `studio/mode_connect.ts`, `geometry/connectivity.ts` (connections at a node, relations read and checked), `actions/connect_lanes.ts`, `core/lane_connectivity.ts`, `core/mode_connectivity.ts`, `ui/connectivity_panel.ts`, `svg/connectivity.ts`, `css-lanes/45_connectivity.css` |
 | Railways | `geometry/railway.ts`, `geometry/rail_features.ts`, `svg/railway.ts` |
 | Water | `geometry/water.ts` (watercourses at width, water areas, weirs, dams, gates), `svg/water.ts` |
 | Building work | `core/lifecycle.ts` (what is being built, the two mistakes read as meant), `geometry/works.ts` (sites, scaffolding, works areas, roadworks cones), `svg/works.ts`; the fixes in `validations/lane_tags.ts` |
@@ -109,7 +111,7 @@ iD needed only small hooks that keep its behaviour by default, so plain iD (`ind
 | `svgVerticesSetImportance()`, which vertices are drawn unselected | `modules/svg/vertices.js` | iD's choice |
 | The pick step (`svgPick`, `modules/svg/pick.ts`): iD's drawing files its touch targets and area fills (`modules/svg/areas.js`, `lines.js`, `vertices.js`, `points.js`, `midpoints.ts`; `modules/renderer/map.js` forgets them), and hover, select, draw, drag and drag node ask it what is under the pointer (`modules/behavior/hover.js`, `select.js`, `draw.js`, `drag.js`, `modules/modes/drag_node.js`) | those files | off: the SVG element answers |
 | An `address` class on address points, which the golden screenshots leave out with the labels | `modules/svg/points.js` | unused |
-| `utilSetMapLabelLocaleCodes()`: the map's labels read names in the language chosen in the Lane Studio pane | `modules/util/util.ts` | iD's locale |
+| `utilSetMapLabelLocaleCodes()`: the map's labels read names in the language chosen in the Preferences pane | `modules/util/util.ts` | iD's locale |
 | Search finds a feature by its `alt_name`, `old_name`, `official_name` or `short_name` too | `modules/ui/feature_list.js` | always on |
 | A second esbuild entry, CSS bundle and strings file | `config/`, `scripts/` | iD unchanged |
 | `fas-tools` always in the icon sprite, for report pins | `scripts/build_data.js` | iD's icons |

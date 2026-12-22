@@ -226,7 +226,7 @@ function uiSectionLaneAbout(context: iD.Context) {
 }
 
 
-/** The Lane Studio pane, beside iD's Background, Map Data and Issues panes */
+/** The Preferences pane, beside iD's Background, Map Data and Issues panes */
 export function uiPaneLaneStudio(context: iD.Context) {
     ensurePaneIcon();
     return (uiPane('lane-studio', context) as any)

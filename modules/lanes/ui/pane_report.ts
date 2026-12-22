@@ -5,6 +5,7 @@ import type { EntityId } from '../../osm';
 import { svgIcon } from '../../svg/icon';
 import { uiPane } from '../../ui/pane';
 import { uiSection } from '../../ui/section';
+import { uiCmd } from '../../ui/cmd';
 import { uiTooltip } from '../../ui/tooltip';
 import { showFeature } from '../core/lane_hash';
 import { laneReports, reportEndpoint, reportGithubName, reportsOnMap, setReportGithubName, type LaneReports, type ReportStatus } from '../core/lane_reports';
@@ -463,7 +464,7 @@ export function uiPaneReport(context: iD.Context) {
     const store = laneReports(context);
     store.setOpener(() => openReportPane(context));
     const pane = (uiPane('lanes-report', context) as any)
-        .key(t('_lanes.report.key'))
+        .key(uiCmd(t('_lanes.report.key')))
         .label(t.append('_lanes.report.title'))
         .description(t.append('_lanes.report.pane_description'))
         .iconName('lanes-icon-report')

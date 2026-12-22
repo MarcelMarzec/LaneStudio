@@ -170,7 +170,6 @@
     height: auto;
     padding: 3px 8px;
 }
-.ideditor.lane-studio.lanes-tool-marking .lanes-layer .lane-target { cursor: crosshair; }
 
 /* along the road: the ways of the road from junction to junction */
 .ideditor.lane-studio .lanes-corridor {

@@ -6,8 +6,23 @@ import { select as d3_select } from 'd3-selection';
 import { actionChangeLanes } from '../actions/change_lanes';
 import { laneDriveSide } from './drive_side';
 import { laneState } from './lane_state';
-import { laneTools } from './lane_tools';
 import { parseLanes, laneRefsInWayOrder, laneCount, removeLane, sameLaneRef } from '../model';
+
+/** Removes the selected lanes from their road, which keeps at least one; false when there is nothing to remove */
+export function removeSelectedLanes(context: iD.Context): boolean {
+    const state = laneState(context);
+    const selected = state.selected();
+    if (!selected) return false;
+    const way = context.entity(selected.wayID) as osmWay;
+    const model = parseLanes(way.tags, { driveSide: laneDriveSide(way, context.graph()) });
+    if (selected.refs.length >= laneCount(model)) return false;
+    // remove from the end of each direction first, so earlier indexes stay valid
+    const refs = [...selected.refs].sort((a, b) => b.index - a.index);
+    context.perform(actionChangeLanes(way.id, m => refs.reduce((acc, ref) => removeLane(acc, ref), m)),
+        t('_lanes.annotation.remove_lane'));
+    state.clear();
+    return true;
+}
 
 /**
  * Keyboard and edit-menu behaviour while lanes are selected:
@@ -36,17 +51,7 @@ export function laneKeys(context: iD.Context) {
         fn();
     };
 
-    const removeSelected = () => {
-        const selected = active()!;
-        const way = context.entity(selected.wayID) as osmWay;
-        const model = parseLanes(way.tags, { driveSide: laneDriveSide(way, context.graph()) });
-        if (selected.refs.length >= laneCount(model)) return;   // a road keeps at least one lane
-        // remove from the end of each direction first, so earlier indexes stay valid
-        const refs = [...selected.refs].sort((a, b) => b.index - a.index);
-        context.perform(actionChangeLanes(way.id, m => refs.reduce((acc, ref) => removeLane(acc, ref), m)),
-            t('_lanes.annotation.remove_lane'));
-        state.clear();
-    };
+    const removeSelected = () => removeSelectedLanes(context);
 
     const step = (by: number) => () => {
         const selected = active()!;
@@ -56,15 +61,6 @@ export function laneKeys(context: iD.Context) {
         const next = order[Math.max(0, Math.min(order.length - 1, i + by))];
         if (next) state.select(way.id, [next]);
     };
-
-    // Esc leaves a tool first (keeping the selection); a second Esc is iD's own
-    const tools = laneTools(context);
-    keybinding.on('⎋', (event: KeyboardEvent) => {
-        if (tools.tool() === 'select') return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        tools.setTool('select');
-    }, true);
 
     keybinding
         .on(['⌫', '⌦', uiCmd('⌘⌫'), uiCmd('⌘⌦')], handle(removeSelected), true)

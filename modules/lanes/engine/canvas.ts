@@ -443,8 +443,6 @@ function labelPointer(context: coreContext): LabelPointer | null {
 
 /** the modes in which iD's area fills take clicks (css/70_fills.css) */
 const FILL_MODES = new Set(['browse', 'select', 'select-data', 'select-error', 'select-note']);
-/** Lane Studio's tools that step iD's touch targets aside (css-lanes/20_lanes_layer.css) */
-const TOOLS_WITHOUT_TARGETS = ['lanes-tool-paint', 'lanes-tool-marking', 'lanes-tool-sign'];
 
 /** how iD's pick step sees the map, the pointer and the settings that decide what takes it */
 function pickContext(context: coreContext): PickContext {
@@ -458,7 +456,8 @@ function pickContext(context: coreContext): PickContext {
         pointer: () => container.attr('pointer') || 'mouse',
         fill: () => context.map().activeAreaFill() as AreaFill,
         fillsClickable: () => FILL_MODES.has(context.mode()?.id),
-        touchAllowed: () => !TOOLS_WITHOUT_TARGETS.some(name => container.classed(name)),
+        // (a mode's pick acts on lanes, so iD's touch targets step aside: css-lanes/20_lanes_layer.css)
+        touchAllowed: () => !container.classed('lanes-applying'),
         // (Lane Studio leaves places' fills out, and those its lanes layer fills or draws: css-lanes/20_lanes_layer.css)
         fillAllowed: (entity, classes) => !classes.split(' ').includes('tag-place') && !(context.surface().classed('lanes-visible') &&
             lanesHideIdFill(entity.id, container.classed('lanes-hide-originals')))

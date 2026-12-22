@@ -4,7 +4,6 @@ import { select as d3_select } from 'd3-selection';
 
 import { laneRouting } from '../../../../modules/lanes/core/lane_routing';
 import { routingPanel } from '../../../../modules/lanes/ui/routing_panel';
-import { uiToolLaneModes } from '../../../../modules/lanes/ui/tool_lane_modes';
 import { isDrag } from '../../../../modules/lanes/core/mode_routing';
 import { metricFrame } from '../../../../modules/lanes/geometry/frame';
 import { roadGeometry } from '../../../../modules/lanes/geometry/road_geometry';
@@ -44,36 +43,14 @@ describe('Lane Studio routing tool', () => {
 
     afterEach(() => laneRouting(context).setActive(false));
 
-    it('puts Selection, Routing, Speed Limit and Connectivity in the top bar, Selection on to begin with', () => {
-        const bar = d3_select(document.createElement('div'));
-        uiToolLaneModes(context).render(bar as any);
-        const buttons = bar.selectAll<HTMLButtonElement, unknown>('button.lanes-mode-button').nodes();
-        expect(buttons.map(b => b.querySelector('.label')?.textContent)).toEqual(['Selection', 'Routing', 'Speed Limit', 'Connectivity']);
-        expect(buttons.map(b => b.classList.contains('active'))).toEqual([true, false, false, false]);
-        laneRouting(context).setActive(true);
-        expect(buttons.map(b => b.classList.contains('active'))).toEqual([false, true, false, false]);
-        expect(container.classed('lanes-routing')).toBe(true);
-    });
-
     it('lists the routes from the lane pinned in the sidebar, in place of the feature search', () => {
         const routing = laneRouting(context);
         routing.setActive(true);
-        // iD's sidebar, standing in for the rendered one: the panel replaces what it shows
         const sidebarNode = d3_select(document.createElement('div'));
-        const sidebar = (context.ui() as any).sidebar;
-        let expanded = false;
-        sidebar.show = (component: any) => {
-            sidebarNode.selectAll('*').remove();
-            component(sidebarNode.append('div').attr('class', 'sidebar-component'));
-        };
-        sidebar.hide = () => sidebarNode.selectAll('*').remove();
-        sidebar.expand = () => { expanded = true; };
-
         const panel = routingPanel(context);
-        panel.show();
-        expect(expanded).toBe(true);
+        panel.render(sidebarNode as any);
         // built like iD's own sidebar panels: a header with a close button, then the body
-        expect(sidebarNode.select('.header h2').text()).toBe('Routing');
+        expect(sidebarNode.select('.header h2').text()).toBe('Route');
         expect(sidebarNode.select('.header button.close').empty()).toBe(false);
         const text = () => sidebarNode.select('.body').text();
         expect(text()).toContain('Hover over a lane');
@@ -92,9 +69,10 @@ describe('Lane Studio routing tool', () => {
         bus.click();
         expect(routing.profile()).toBe('bus');
         expect(sidebarNode.selectAll('.routing-vehicles button.active').text()).toBe('Bus');
-        // leaving gives the sidebar back
-        panel.hide();
-        expect(sidebarNode.select('.sidebar-component').empty()).toBe(true);
+        // once it is put away it follows nothing more
+        panel.remove();
+        routing.setPinned(null);
+        expect(sidebarNode.selectAll('.routing-list li').size()).toBeGreaterThan(0);
     });
 
     it('finds the lane under the pointer from the lanes drawn, or a road\'s nearest lane', () => {

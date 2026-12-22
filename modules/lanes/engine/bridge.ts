@@ -14,7 +14,9 @@ import type { coreContext } from '../../core/context';
 import type { coreDifference } from '../../core/difference';
 import type { coreGraph } from '../../core/graph';
 import type { OsmEntity } from '../../osm';
+import type { osmWay } from '../../osm/way';
 import { laneStudioVersion } from '../version';
+import { isLaneRoad } from '../core/roads';
 import { lanePlace } from '../core/drive_side';
 import { labelLanguageCodes } from '../core/label_language';
 import { laneSettings } from '../core/lane_settings';
@@ -239,6 +241,26 @@ export function laneEngineSetTime(at: string) {
     connection?.send({ kind: 'time', at });
 }
 
+/** A road's colours for the engine (`lane_colours.rs`): its number, its lane counts, its own colour and its lanes' */
+export type WayColourer = (way: osmWay, graph: coreGraph) => number[];
+
+let colourer: WayColourer | null = null;
+let sendColours: (() => void) | null = null;
+
+/** Lays a mode's colours over the lanes the engine draws, worked out by `colourOf` now and for each road that changes; none with null */
+export function laneEngineSetColours(colourOf: WayColourer | null) {
+    if (!colourer && !colourOf) return;
+    colourer = colourOf;
+    sendColours?.();
+}
+
+/** the colours of the lane roads among some features, in one list */
+function coloursOf(entities: Iterable<OsmEntity>, graph: coreGraph): Float64Array {
+    const out: number[] = [];
+    if (colourer) for (const entity of entities) if (isLaneRoad(entity)) out.push(...colourer(entity, graph));
+    return Float64Array.from(out);
+}
+
 /** A country's region profile as the engine reads it (null without the engine); a country with none gets the world's */
 export function laneEngineRegionRules(country: string): Promise<RegionRules | null> {
     if (!connection) return Promise.resolve(null);
@@ -448,7 +470,7 @@ export function laneEngine(context: coreContext) {
         // node's preset icon, as iD's map shows it
         const batch = encodeBatch(present, gone, reset, way => lanePlace(way, graph), node => spriteNumber(presetManager.match(node, graph)?.icon),
             entity => areaIcon(entity, graph));
-        const request: EngineRequest = { kind: 'batch', seq: ++seq, batch };
+        const request: EngineRequest = { kind: 'batch', seq: ++seq, batch, colours: colourer ? coloursOf(present, graph) : undefined };
         const time = performance.now();
         sent.set(seq, { time, edit });
         if (edit) lastEdit = { seq, time };
@@ -489,8 +511,16 @@ export function laneEngine(context: coreContext) {
     // whatever iD already holds
     queue(allIds(context.graph()), false);
 
+    // a mode's colours over the lanes: every road's when they change, then each changed road's with its batch
+    sendColours = () => {
+        const graph = context.graph();
+        const roads = colourer ? [...allIds(graph)].flatMap(id => (id[0] === 'w' ? graph.hasEntity(id as OsmEntity['id']) ?? [] : [])) : [];
+        worker.postMessage({ kind: 'colours', colours: colourer ? coloursOf(roads, graph) : null } satisfies EngineRequest);
+    };
+    if (colourer) sendColours();
+
     // iD's look for its own map, once its presets (which say what is an area) and style sheets are loaded
-    // how iD's labels read names: in the language chosen in the Lane Studio pane, and iD's words for numbered features
+    // how iD's labels read names: in the language chosen in the Preferences pane, and iD's words for numbered features
     const sendNames = () => {
         const words = (key: string) => t(`inspector.display_name.${key}`, { network: '{network}', ref: '{ref}' });
         worker.postMessage({

@@ -1,8 +1,9 @@
 # Connectivity
 
-**Connectivity**, in the top bar, shows how lanes connect through junctions and edits the connections, as
+**Connect** (`⇧C`, [Modes](Modes.md)) shows how lanes connect through junctions and edits the connections, as
 [`type=connectivity`](https://wiki.openstreetmap.org/wiki/Relation:connectivity) relations. Esc lets go of a lane,
-then leaves.
+then leaves. With the new engine drawing lanes, you connect by dragging at the selected junction
+([Why](Tools.md#why-the-new-engine-on-the-rework-branch)); what follows is under **More**, as **Every connection in view**.
 
 ## On the map
 

@@ -1,14 +1,11 @@
 import { select as d3_select } from 'd3-selection';
 
 import { t } from '../../core/localizer';
-import { modeBrowse } from '../../modes/browse';
 import type { WayId } from '../../osm';
 import type { osmWay } from '../../osm/way';
-import { utilKeybinding } from '../../util';
 import { walkable } from '../geometry/routing';
 import type { LaneRef } from '../model';
 import { routeABFor } from '../ui/route_ab';
-import { routingPanel } from '../ui/routing_panel';
 import { isLaneRoad } from './roads';
 import { laneRouting, type RoutingFocus } from './lane_routing';
 
@@ -52,25 +49,18 @@ function focusOf(target: EventTarget | null): RoutingFocus | null {
 
 /**
  * The Routing tool: editing is off, and hovering over a lane or a footway shows the routes through it (drawn by
- * the lanes layer, listed in a panel). Clicking keeps them on screen; Esc goes back to selecting.
+ * the lanes layer, listed in the Route mode's panel). Clicking keeps them on screen.
  */
 export function modeLaneRouting(context: iD.Context) {
     const routing = laneRouting(context);
-    const panel = routingPanel(context);
-    const keybinding = utilKeybinding('lanes-routing');
 
     const mode = {
         id: 'lanes-routing',
         button: 'lanes-routing',
         title: t.append('_lanes.routing.title'),
-        description: t.append('_lanes.toolbar.routing.tooltip'),
+        description: t.append('_lanes.studio.tips.from_lane'),
         enter() {
             routing.setActive(true);
-            keybinding.on('⎋', () => {
-                if (routing.pinned()) routing.setPinned(null);
-                else context.enter(modeBrowse(context) as any);
-            }, true);
-            d3_select(document).call(keybinding);
             // what is under the pointer: the lane drawn there (whatever is on top of it), else a footway's or path's line
             const focusAt = (event: PointerEvent | MouseEvent): RoutingFocus | null => {
                 const point = context.map().mouse(event) as [number, number] | null;
@@ -109,16 +99,13 @@ export function modeLaneRouting(context: iD.Context) {
                     // clicking what is pinned, or empty map, lets go
                     routing.setPinned(focus && JSON.stringify(focus) !== JSON.stringify(routing.pinned()) ? focus : null);
                 });
-            panel.show();
         },
         exit() {
-            d3_select(document).call(keybinding.unbind);
             context.surface()
                 .on('pointermove.lanes-routing', null)
                 .on('pointerleave.lanes-routing', null)
                 .on('pointerdown.lanes-routing', null)
                 .on('click.lanes-routing', null);
-            panel.hide();
             routing.setActive(false);
         },
         selectedIDs: () => [] as string[]

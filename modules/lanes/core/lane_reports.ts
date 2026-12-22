@@ -16,7 +16,7 @@ import {
 /*
  * Rendering reports, shared by the Report pane, its walkthrough chapter and the map: the report being written (its
  * features drawn in red on the map while the pane is open), the reports already on GitHub (drawn on the map as
- * markers, a setting in the Lane Studio pane), and sending a report to the website, which opens it as an issue.
+ * markers, a setting in the Preferences pane), and sending a report to the website, which opens it as an issue.
  */
 
 /** Where the editor posts reports: the website's /report on Lane Studio's own site, unless the page sets its own */

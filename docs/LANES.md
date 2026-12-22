@@ -6,7 +6,7 @@ features) works as in iD.
 
 > **Tag what is on the ground, not what makes the drawing look right** (wiki: [Tagging for the renderer](https://wiki.openstreetmap.org/wiki/Tagging_for_the_renderer)). Where the
 > tags leave something out, Lane Studio's drawing is a guess. If the tags are right and the drawing is wrong,
-> report it from the Report pane (`K`).
+> report it from the Report pane (`Alt+K`).
 
 > **Made for UK roads.** Lane Studio has been built around UK roads: lane widths, signs and markings follow British
 > practice; speed limits are in each country's unit (mph or km/h). Support for other countries will come later
@@ -17,9 +17,9 @@ features) works as in iD.
 | Page | What it covers |
 | --- | --- |
 | [Getting started](guide/Getting-Started.md) | Zoom levels, the top bar, the sidebar, the panes, settings, brand logos |
-| [Lanes](guide/Lanes.md) | Selecting and editing lanes, the lane tools, lane types, turn arrows, widths, labels |
+| [Lanes](guide/Lanes.md) | Selecting and editing lanes, the Lanes mode, lane types, turn arrows, widths, labels |
 | [Road fields](guide/Road-Fields.md) | Number of lanes, centre line, speed limits, structure, active traffic management |
-| [Access](guide/Access.md) | Who may use a road: the Allowed Access field, and the roads coloured by it |
+| [Access](guide/Access.md) | Who may use a road: the Allowed Access field, the Access mode, and the roads coloured by it |
 | [Roadside](guide/Roadside.md) | Pavements, cycle lanes and tracks, hard shoulders, bus bays, the + menu |
 | [Street parking](guide/Street-Parking.md) | Parking per side, no-waiting lines, parking spaces and car parks |
 | [Junctions](guide/Junctions.md) | How junctions are drawn, roundabouts, look ahead |
@@ -30,7 +30,9 @@ features) works as in iD.
 | [Water](guide/Water.md) | Rivers, streams, drains and ditches at their width, water areas, weirs, dams, lock gates |
 | [Routing](guide/Routing.md) | Where traffic in a lane can go, for each vehicle |
 | [Connectivity](guide/Connectivity.md) | How lanes connect through junctions, and `type=connectivity` relations |
-| [Tools](guide/Tools.md) | Speed Limit and the Map key |
+| [Modes](guide/Modes.md) | The top bar's thirteen modes, their keys and tools |
+| [Speed and Limits](guide/Speed-And-Limits.md) | Roads coloured by speed limit, or by the limits a vehicle meets, and setting them |
+| [Tools](guide/Tools.md) | The Map key, proposed tags and the Why pane |
 | [Checks](guide/Checks.md) | The Lane tags rule in the Issues pane |
 | [Reporting](guide/Reporting.md) | The Report pane: sending a drawing problem, the reports already made, and Ground truth |
 

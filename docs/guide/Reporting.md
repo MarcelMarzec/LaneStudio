@@ -1,7 +1,7 @@
 # Reporting
 
 Something drawn or routed wrongly? Report it from the **Report** pane: the flag button at the top right, above the zoom
-buttons, or `K`. Don't change correct tags to make the drawing look right
+buttons, or `Alt+K`. Don't change correct tags to make the drawing look right
 ([Tagging for the renderer](https://wiki.openstreetmap.org/wiki/Tagging_for_the_renderer)): report the drawing.
 
 ## Sending a report
@@ -30,7 +30,7 @@ browser.
 
 ## Your GitHub username
 
-Add it in the Lane Studio pane (`P`) → **Reports** → **GitHub username**, or when the walkthrough asks. The reports you
+Add it in the Preferences pane (`P`) → **Reports** → **GitHub username**, or when the walkthrough asks. The reports you
 send then name you and GitHub tells you when they change:
 
 | GitHub | The report |
@@ -54,7 +54,7 @@ on GitHub**.
 | The map | A red pin with a tools icon for each open report, from zoom 12; green with a tick for fixed ones while **Show fixed reports** is ticked. Click one (or Tab to it and Enter) to open it at the top of the list |
 
 Check them before sending, so the same problem isn't reported twice. **All reports on GitHub** lists every one.
-**Show reports on the map** in the Lane Studio pane → **Reports** turns the pins off.
+**Show reports on the map** in the Preferences pane → **Reports** turns the pins off.
 
 ## Ground truth
 

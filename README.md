@@ -76,7 +76,12 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   take from it, following turn arrows, lane connections and turn restrictions; hover a footway to see
   where people can walk. The roads turn the colour of their access for the vehicle picked (no,
   yes, discouraged, destination or delivery only, private), with a key in the panel.
-* **Speed limits**: the Speed Limit tool colours every lane by its limit, with roads missing one in
+* **Modes**: a top bar of thirteen modes, one a job (draw, lanes, roadside, markings, signs, speed, limits, access,
+  connect, route, transit, relations), each with its own row of tools and a key; click to apply a value to one road
+  after another. iD's keys stay as they are.
+* **Weight, height, width and length limits**: roads coloured by whether a lorry, van, bus or caravan fits, and the
+  country's restriction signs to click onto them, for a direction, a lane or some hours too.
+* **Speed limits**: the Speed mode colours every lane by its limit, with roads missing one in
   red; pick a limit (roundels in mph or km/h, as the country's signs) and click roads or lanes to set it.
   Minimum speeds work the same way, and limit types (the UK's national, motorway and restricted road
   limits, or another country's urban, rural and motorway limits) are set with their limit.
@@ -105,7 +110,7 @@ junctions, crossings, tools and more.
 
 Lane Studio draws what the tags say. Tag what is on the ground, not what makes the drawing look right
 ([don't tag for the renderer](https://wiki.openstreetmap.org/wiki/Tagging_for_the_renderer)); if the tags
-are right and the drawing is wrong, please report it from the Report pane (`K`).
+are right and the drawing is wrong, please report it from the Report pane (`Alt+K`).
 
 ## Getting started
 

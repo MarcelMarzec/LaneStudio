@@ -8,7 +8,7 @@ import { utilSetMapLabelLocaleCodes } from '../../util/util';
  */
 export type LabelLanguage = 'yours' | 'english' | 'local';
 
-/** The label language chosen in the Lane Studio pane (saved in the browser as `lanes-label-language`) */
+/** The label language chosen in the Preferences pane (saved in the browser as `lanes-label-language`) */
 export function labelLanguageSetting(): LabelLanguage {
     const value = prefs('lanes-label-language');
     return value === 'english' || value === 'local' ? value : 'yours';

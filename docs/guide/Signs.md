@@ -9,7 +9,8 @@ Select a sign or camera to edit it in Lane Studio's section (in place of iD's si
 - the value on it, and the way it faces ([`direction=*`](https://wiki.openstreetmap.org/wiki/Key:direction), typed or with **Turn round**);
 - for cameras, the enforced speed.
 
-The **Signs** tool places a sign beside the road facing the clicked lane's traffic.
+The **Signs** mode (`⇧G`, [Modes](Modes.md)) places a sign or camera beside the road facing the clicked lane's traffic, and message
+signs, gantries, street lamps, milestones and mirrors.
 
 On the rework branch:
 

@@ -26,6 +26,7 @@ pub mod id_style;
 pub mod json;
 pub mod junctions;
 pub mod labels;
+pub mod lane_colours;
 pub mod lane_route;
 pub mod layout;
 pub mod limits;

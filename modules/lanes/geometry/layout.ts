@@ -468,7 +468,7 @@ export const laneWidthScaleRange = { min: 0.5, max: 1.5, step: 0.05 };
 
 let _widthScale = 1;
 
-/** How many times its width every lane is drawn (the Lane Studio pane's Lane width; 1 when not set) */
+/** How many times its width every lane is drawn (the Preferences pane's Lane width; 1 when not set) */
 export function laneWidthScale(): number {
     return _widthScale;
 }

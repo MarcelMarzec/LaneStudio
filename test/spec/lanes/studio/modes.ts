@@ -1,0 +1,175 @@
+import fs from 'node:fs';
+import { load as loadYaml } from 'js-yaml';
+import { select as d3_select } from 'd3-selection';
+
+import { laneStudioModes } from '../../../../modules/lanes/studio';
+import { freeKey, idKeyStrings, modeLetters, numbered, studioKeys } from '../../../../modules/lanes/studio/keys';
+import { uiToolStudioModes, modesThatFit } from '../../../../modules/lanes/studio/row_modes';
+import { sharedTools } from '../../../../modules/lanes/studio/shared';
+import { laneStudio, studioModeIds, type StudioTool } from '../../../../modules/lanes/studio/studio';
+
+const strings = loadYaml(fs.readFileSync('data/lanes.yaml', 'utf8')) as any;
+const core = (loadYaml(fs.readFileSync('data/core.yaml', 'utf8')) as any).en;
+const nextFrame = () => new Promise(resolve => { requestAnimationFrame(() => resolve(null)); });
+
+describe('Lane Studio\'s modes', () => {
+    let context: iD.Context;
+    let container: d3.Selection<HTMLDivElement>;
+
+    beforeAll(async () => {
+        const cache: any = iD.fileFetcher.cache();
+        cache.locales_index_lanes = { en: { rtl: false, pct: 1 } };
+        cache.locale_lanes_en = strings;
+        iD.localizer.addLocaleDir('lanes', 'locales/lanes');
+        await iD.localizer.ensureLoaded();
+    });
+
+    beforeEach(async () => {
+        context = iD.coreContext().assetPath('../dist/').init();
+        container = d3_select(document.body.appendChild(document.createElement('div')));
+        (context as any).container(container);
+        container.append('div').attr('class', 'top-toolbar-wrap').append('div').attr('class', 'top-toolbar').append('div').attr('class', 'bar');
+        container.append('div').attr('class', 'main-map').call(context.map() as any);
+        laneStudioModes(context);
+        context.enter(iD.modeBrowse(context) as any);
+        await iD.localizer.ensureLoaded();
+        await nextFrame();
+    });
+
+    afterEach(() => {
+        laneStudio(context).setMode('select');
+        // (the page's keys go too: they would take Shift and a letter from the specs after this one)
+        d3_select(document).on('keydown.capture.lanes-studio', null).on('keydown.bubble.lanes-studio', null);
+        container.remove();
+    });
+
+    const press = (key: string, more: KeyboardEventInit = {}) => {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more });
+        document.body.dispatchEvent(event);
+        return event;
+    };
+
+    it('moves none of iD\'s keys: every one of its own is a letter, a digit or a sign with no Shift, and Lane Studio\'s all have Shift', () => {
+        const read = (path: string) => path.split('.').reduce((at, part) => at?.[part], core);
+        const iDs = idKeyStrings.map(name => ({ name, key: read(name) }));
+        // (each string exists in iD, so that one renamed by an update is noticed)
+        expect(iDs.filter(({ key }) => typeof key !== 'string').map(({ name }) => name)).toEqual([]);
+        const ours = [...studioKeys(context)];
+        expect(ours.length).toBeGreaterThan(12);
+        for (const [id, key] of ours) {
+            expect(key, id).toMatch(/⇧|Shift/);
+            expect(iDs.map(({ key: theirs }) => theirs), id).not.toContain(key);
+        }
+        expect(new Set(ours.map(([, key]) => key)).size).toBe(ours.length);
+        // the panes that took letters of iD's have given them back: the Map key is K, and G highlights edits again
+        expect(strings.en.key.key).toBe('K');
+        expect(core.map_data.highlight_edits.key).toBe('G');
+        expect(strings.en.settings.key).toBe(core.preferences.key);
+    });
+
+    it('gives a key that clashes with one of iD\'s, in another language, Alt as well', () => {
+        expect(freeKey('⇧P', new Set(['⇧P']))).toBe('⌥⇧P');
+        expect(freeKey('⇧S', new Set(['⇧P']))).toBe('⇧S');
+    });
+
+    it('turns a mode on with Shift and its letter, and back off with the same key or Esc', () => {
+        const studio = laneStudio(context);
+        for (const [id, letter] of Object.entries(modeLetters)) {
+            const event = press(letter, { shiftKey: true });
+            expect(studio.mode(), id).toBe(id);
+            expect(event.defaultPrevented).toBe(true);
+            press('Escape');
+            expect(studio.mode(), id).toBe('select');
+        }
+        press('L', { shiftKey: true });
+        press('L', { shiftKey: true });
+        expect(studio.mode()).toBe('select');
+        // the letter alone is iD's
+        expect(press('s').defaultPrevented).toBe(false);
+        expect(studio.mode()).toBe('select');
+    });
+
+    it('leaves keys alone while text is typed', () => {
+        const input = document.body.appendChild(document.createElement('input'));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'L', shiftKey: true, bubbles: true }));
+        expect(laneStudio(context).mode()).toBe('select');
+        input.remove();
+    });
+
+    it('picks a mode\'s tools with 1 to 9, lets go of one with Esc, and keeps the mode', () => {
+        const studio = laneStudio(context);
+        studio.setMode('access');
+        press('2');
+        expect(studio.tools().find(tool => tool.active?.())?.id).toBe('access_no_lorries');
+        expect(context.mode()!.id).toBe('lanes-apply');
+        press('Escape');
+        expect(studio.tools().some(tool => tool.active?.())).toBe(false);
+        expect(studio.mode()).toBe('access');
+        expect(context.mode()!.id).toBe('browse');
+    });
+
+    it('names and explains every tool of every mode', () => {
+        const studio = laneStudio(context);
+        const missing: string[] = [];
+        const check = (mode: string, tool: StudioTool) => {
+            for (const text of [tool.label, tool.tip, tool.heading, tool.disabled?.() ?? undefined]) {
+                if (text !== undefined && (!text || /Missing/.test(text))) missing.push(`${mode} ${tool.id}: ${text}`);
+            }
+            tool.items?.().forEach(item => check(mode, item));
+        };
+        for (const id of studioModeIds) {
+            studio.setMode(id);
+            studio.tools().forEach(tool => check(id, tool));
+            // no two tools of a mode have one id: the row and the keys find them by it
+            const ids = studio.tools().map(tool => tool.id);
+            expect(new Set(ids).size, id).toBe(ids.length);
+            expect(numbered(studio.tools()).length).toBeLessThanOrEqual(9);
+        }
+        sharedTools(context).forEach(tool => check('shared', tool));
+        expect(missing).toEqual([]);
+    });
+
+    it('greys a shared tool that doesn\'t fit what is selected, saying why', () => {
+        context.history().merge([
+            new iD.osmNode({ id: 'n1', loc: [0, 0] }), new iD.osmNode({ id: 'n2', loc: [0.001, 0] }), new iD.osmNode({ id: 'n3', loc: [0.002, 0] }),
+            new iD.osmWay({ id: 'w1', nodes: ['n1', 'n2', 'n3'], tags: { highway: 'residential' } })
+        ]);
+        const why = (menu: string, id: string) => sharedTools(context).find(tool => tool.id === menu)!.items!().find(tool => tool.id === id)!.disabled!();
+        expect(why('shared_shape', 'op-circularize')).toBe('Select a feature first');
+        expect(why('shared_tags', 'paste_tags')).toBe('Select a feature first');
+        context.enter(iD.modeSelect(context, ['w1']) as any);
+        expect(why('shared_split', 'op-merge')).toBe('Not for what is selected');
+        expect(why('shared_tags', 'copy_tags')).toBeNull();
+    });
+
+    it('draws the modes in the top bar, the second row with a mode on, and its drop-downs', async () => {
+        const studio = laneStudio(context);
+        uiToolStudioModes(context).render(container.select('.bar') as any);
+        expect(container.selectAll('.lanes-mode-label').nodes().map((n: any) => n.textContent).slice(0, 13))
+            .toEqual(studioModeIds.map(id => strings.en.studio.modes[id]));
+        expect(container.select('.lanes-tool-row').classed('shown')).toBe(false);
+        container.select<HTMLButtonElement>('.lanes-mode-roadside').node()!.click();
+        expect(studio.mode()).toBe('roadside');
+        expect(container.select('.lanes-mode-roadside').attr('aria-pressed')).toBe('true');
+        expect(container.select('.lanes-tool-row').classed('shown')).toBe(true);
+        const parking = container.select<HTMLButtonElement>('.lanes-tool[data-tool=parking]').node()!;
+        expect(parking.textContent).toBe('5Parking ▾');
+        parking.click();
+        const items = container.selectAll<HTMLButtonElement, unknown>('.lanes-tool-menu button').nodes();
+        expect(items.map(item => item.textContent)).toEqual(['Parallel', 'Diagonal', 'Perpendicular', 'On the kerb']);
+        items[0].click();
+        await nextFrame();
+        expect(container.select('.lanes-tool-menu').empty()).toBe(true);
+        expect(container.select('.lanes-tool[data-tool=parking]').classed('active')).toBe(true);
+        studio.setMode('select');
+        expect(container.select('.lanes-tool-row').classed('shown')).toBe(false);
+    });
+
+    it('folds the modes there is no room for into More', () => {
+        expect(modesThatFit(800)).toBe(13);
+        expect(modesThatFit(715)).toBe(13);
+        expect(modesThatFit(714)).toBe(11);
+        expect(modesThatFit(300)).toBe(4);
+        expect(modesThatFit(0)).toBe(1);
+    });
+});

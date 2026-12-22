@@ -4,9 +4,8 @@ import type { Action } from '../../core/history';
 import type { osmWay } from '../../osm/way';
 import type { WayId } from '../../osm';
 import { actionChangeLanes } from '../actions/change_lanes';
-import { actionPaintLane } from '../actions/paint_lane';
 import { laneLayout, placementKey } from '../geometry/layout';
-import { laneEngineCanvasStats, laneEnginePick } from '../engine/canvas';
+import { laneEngineCanvasStats } from '../engine/canvas';
 import { laneEngineWayEdges } from '../engine/bridge';
 import type { WayEdges } from '../engine/protocol';
 import { laneTools } from '../core/lane_tools';
@@ -310,33 +309,7 @@ export function uiWidthOnMap(context: iD.Context) {
         });
     }
 
-    // Paint on the model: the lane the engine draws under the pointer, before today's drawing under it hears the click
-    const paintOnModel = (event: MouseEvent) => {
-        if (!running() || tools.tool() !== 'paint') return;
-        const map = context.container().select<HTMLElement>('.main-map').node();
-        if (!map) return;
-        const box = map.getBoundingClientRect();
-        const picked = laneEnginePick(event.clientX - box.left, event.clientY - box.top);
-        const wayID = picked?.way as WayId | undefined;
-        if (!picked || !wayID || !context.hasEntity(wayID)) return;
-        const paint = actionPaintLane(context.graph(), wayID, laneRefOf(picked.ref), tools.paint());
-        event.preventDefault();
-        event.stopPropagation();
-        if (paint) context.perform(paint.action, paint.annotation);
-    };
-    let listening: HTMLElement | null = null;
-    const listen = () => {
-        const map = context.container().select<HTMLElement>('.main-map').node();
-        if (!map || map === listening) return;
-        listening?.removeEventListener('click', paintOnModel, true);
-        map.addEventListener('click', paintOnModel, true);
-        listening = map;
-    };
-
-    context.map().on(`drawn.${NAMESPACE}`, () => {
-        listen();
-        draw();
-    }).on(`move.${NAMESPACE}`, draw);
+    context.map().on(`drawn.${NAMESPACE}`, draw).on(`move.${NAMESPACE}`, draw);
     context.on(`enter.${NAMESPACE}`, ask);
     context.history().on(`change.${NAMESPACE}`, ask);
     tools.on(`change.${NAMESPACE}`, ask);

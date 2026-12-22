@@ -19,7 +19,7 @@ Two rules:
 | `actions/` | iD actions for lane edits, markings, signs, copying and connecting lanes |
 | `geometry/` | Everything drawn, in metres: `laneLayout`, `roadGeometry`, `streetGeometry`, `laneSymbols`, `parkingGeometry`, `parkingSpaceGeometry`, `railGeometry`, `railFeatures`, `waterGeometry`, `worksGeometry`, `signGeometry`, `routing.ts` |
 | `svg/` | The `lanes` layer (`svgLanes`) that runs the geometry and draws it, with click targets; `vertices.ts` |
-| `core/` | State with d3 dispatch: selected lanes, tools, settings, the tools' modes (Routing, Speed Limit, Connectivity), brand logos, what's new, boot (`laneStudioInit`) |
+| `core/` | State with d3 dispatch: selected lanes, tools, settings, the iD modes of Routing and Connectivity, the lanes' colours for a mode, brand logos, what's new, boot (`laneStudioInit`) |
 | `osm/` | Looking along roads: the corridor ahead, roundabouts |
 | `ui/` | Sidebar sections and fields, panes, panels, welcome screen, what's new, walkthrough, help pages |
 | `validations/` | The Lane tags rule |
@@ -88,8 +88,16 @@ its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accen
 
 ## Tools
 
-- **Speed Limit** (`lanes-speed` mode): `laneSpeed` holds the measure and pick; the layer colours lanes by
-  `speedClassOf`; clicks write `maxspeed` or `maxspeed:lanes`.
+- **Modes** (`studio/`): Lane Studio's modes are state of their own beside iD's modes (`studio.ts`), so selecting and
+  drawing work in each. A mode is an object (`mode_*.ts`) with its tools, sidebar panel, Esc and what it does on
+  entering and leaving; `row_modes.ts` and `row_tools.ts` draw the two rows from it, `tool_menu.ts` the drop-downs,
+  `status.ts` the footer's words. `keys.ts` binds the keys ahead of iD and moves one that clashes with iD's in the
+  language in use to Alt as well.
+- **Apply by clicking** (`studio/apply.ts`, iD mode `lanes-apply`): a click finds the lane under it (the engine's pick
+  on the GPU map, the SVG layer's target else) and runs the pick's action once; Speed, Limits, Access, Roadside and Paint use it.
+- **Colours for a mode** (`core/lane_look.ts`): a class for each lane from Speed, Limits, Access or Route; the SVG lanes
+  take it as a class, the engine as the colours sent by the bridge (`lane_colours.rs`).
+- **Speed**: `laneSpeed` holds the measure and pick; lanes are coloured by `speedClassOf`.
 - **Routing** (`lanes-routing` mode): `vehicleRoutes` explores junction by junction with the drawing's junction rules,
   per vehicle profile, blocked by restrictions and limits; `drawRoutes` (`svg/routing.ts`) draws a route through a
   junction along its `LaneTurn` where there is one; the lanes layer colours each lane by `laneAccess`
@@ -368,8 +376,8 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   to junction, as `roads.rs` chains them) a way is on, each with whether it runs against it. **Along the road** selects
   them, or sets the selected way's lanes on them all as one undo (`actionLanesAlongRoad` in `actions/copy_lanes.ts`,
   the same lane tags **Copy lanes to the next road** copies).
-- **Paint and Width on the model** (step 3f, `ui/width_on_map.ts`): Paint listens for clicks on the map before iD's
-  SVG does and paints the lane the lane layer picks there (`actions/paint_lane.ts`, shared with the SVG lanes). Width
+- **Paint and Width on the model** (step 3f, `ui/width_on_map.ts`): Paint is applied by clicking (above)
+  with `actions/paint_lane.ts`. Width
   asks the engine's `wayEdges` (the way's lane edges half way along it as drawn, the fit's move included) and draws a
   handle on each; the SVG lanes' own width drag stands down. A kerb keeps the other kerb in place and snaps to mapped
   kerbs crossing the rail; `actionWidthOnModel` writes `width:lanes`, and `placement` (`placementAfterDrag`) only where

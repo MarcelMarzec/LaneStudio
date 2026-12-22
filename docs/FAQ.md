@@ -14,15 +14,15 @@ Lanes appear from zoom 17, lines and arrows from 18. A road without [`lanes`](ht
 type, so tag it to get it right.
 
 **The lanes at a junction don't line up, or a route goes the wrong way. Is the data wrong?**
-Often: lanes line up from `turn:lanes`, connectivity relations and turn restrictions, and the Routing tool shows what
-Lane Studio reads. If the tags are right, report it from the Report pane (`K`): pick the kind of problem, add the
+Often: lanes line up from `turn:lanes`, connectivity relations and turn restrictions, and the Route mode shows what
+Lane Studio reads. If the tags are right, report it from the Report pane (`Alt+K`): pick the kind of problem, add the
 roads or lanes, say what is wrong and send it ([Reporting](guide/Reporting.md)). Don't change correct tags to fix the
 drawing: other maps and routers read them too.
 
 **Has this already been reported? How do I follow my report?**
 The Report pane lists the reports made for what is in view or selected, open or fixed, each linked to its issue on
 GitHub, and pins them on the map with a tools icon. To be told when yours changes, add your GitHub username in the
-Lane Studio pane → **Reports**: your reports are assigned to you, or name you where GitHub can't assign you. No GitHub
+Preferences pane → **Reports**: your reports are assigned to you, or name you where GitHub can't assign you. No GitHub
 token is needed.
 
 **Can I link to a lane?**
@@ -36,7 +36,7 @@ No. Lining up and tapers are drawing only; tags change only when you edit, one u
 It has been built around UK roads and their limits; support for other countries will come later. It edits roads
 anywhere, with left- and right-hand traffic. Lane widths, sign pictures, shields, roundels, crossing zig-zags, level
 crossings and railway signals follow UK practice; elsewhere signs are a plate with their code. Speeds are in the
-unit the country's road signs use (mph or km/h, or the one set in the Lane Studio pane), with the country's limit
+unit the country's road signs use (mph or km/h, or the one set in the Preferences pane), with the country's limit
 types (`PL:urban`, `DE:motorway`…) where the wiki lists them.
 
 **How many people use Lane Studio, and where?**
@@ -44,22 +44,22 @@ The website's [statistics](https://lanestudio.marcelmarzec.com/statistics) map e
 the latest ones, figures and a leaderboard, updated every few minutes from OpenStreetMap's changeset feed.
 
 **What do the colours and symbols mean?**
-Open the Map key pane (`G`).
+Open the Map key pane (`K`).
 
 **How do I set speed limits?**
-Use the Speed Limit tool ([Tools](guide/Tools.md#speed-limit)), or the road's Speed limit field
+Use the Speed mode (`⇧S`, [Speed and Limits](guide/Speed-And-Limits.md)), or the road's Speed limit field
 ([Road fields](guide/Road-Fields.md#speed-limits)).
 
 **How do I set a road's width?**
-Type it in iD's Width field, or drag the lane lines and kerbs with the Width lane tool ([Lanes](guide/Lanes.md#lane-tools-lanes-section)).
+Type it in iD's Width field, or drag the lane lines and kerbs with Width in the Lanes mode ([Lanes](guide/Lanes.md#lanes-mode)).
 [`width`](https://wiki.openstreetmap.org/wiki/Key:width) is kerb to kerb, parking and cycle lanes on the road included. iD's Measurement panel
 (Ctrl+Shift+M) measures a selected line.
 
 **Where did the Measure tool go?**
-It was taken out; its place in the top bar is the Connectivity tool.
+It was taken out; its place in the top bar is the Connect mode.
 
 **Which lane leads where at a junction, and how do I change it?**
-Use the Connectivity tool ([Connectivity](guide/Connectivity.md)): blue lines are worked out from the turn arrows,
+Use the Connect mode (`⇧C`, [Connectivity](guide/Connectivity.md)): blue lines are worked out from the turn arrows,
 orange ones come from `type=connectivity` relations. Click a lane, then the lanes it leads into. Add a relation only
 where the arrows and lane counts don't already say it.
 
@@ -89,14 +89,14 @@ Motorways are presumed to have one. Tag `shoulder=no`, or use Active traffic man
 Yes, with track, level crossings, platforms and signals ([Railways](guide/Railways.md)).
 
 **What is the window after an update?**
-What's new since your last visit. Turn it off under About in the Lane Studio pane.
+What's new since your last visit. Turn it off under About in the Preferences pane.
 
 **How do I report bad imagery?**
 Bing: Bing Maps → Feedback → Report a map problem. Esri: the
 [Imagery Map Feedback tool](https://www.arcgis.com/home/item.html?id=ebdfa4146680410bb952c7d532ea5407).
 
 **Can I change the colours?**
-The Lane Studio pane sets lane opacity and hides iD's lines; the theme follows your system. The rest is CSS
+The Preferences pane sets lane opacity and hides iD's lines; the theme follows your system. The rest is CSS
 variables (`css-lanes/05_theme.css`), so restyling extensions work.
 
 **Can I use it offline, or with my own OSM server?**

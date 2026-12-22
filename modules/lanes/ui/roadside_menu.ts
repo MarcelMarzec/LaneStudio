@@ -47,7 +47,7 @@ function forwardSideOf(road: osmWay, graph: iD.Graph): ParkingSide {
 }
 
 /** The side a one-way road's plain `shoulder=yes` is on: its driving side */
-function shoulderSideOf(road: osmWay, graph: iD.Graph): ParkingSide | null {
+export function shoulderSideOf(road: osmWay, graph: iD.Graph): ParkingSide | null {
     const oneway = laneOneway(road.tags);
     const driveSide = laneDriveSide(road, graph);
     if (oneway === 'forward') return driveSide;

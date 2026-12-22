@@ -2,7 +2,7 @@ import { t } from '../../core/localizer';
 import { mapTime } from '../core/map_time';
 import { laneEngineRoute, laneEngineRouteTimes, laneEngineRunning, localTime } from '../engine/bridge';
 import type { EngineRoute, RouteStep } from '../engine/protocol';
-import { choiceButtons, laneArrowIcon } from './lane_fields';
+import { laneArrowIcon } from './lane_fields';
 
 type Div = d3.Selection<HTMLDivElement>;
 type Point = [number, number];
@@ -123,6 +123,8 @@ export function routeAB(context: iD.Context) {
     let stops: Point[] = [];
     /** what the next click (or Enter, for the map's centre) sets: A, B, a new stop, or stop i moved */
     let picking: 'start' | 'end' | 'stop' | number | null = null;
+    /** whether the panel lists each junction's guidance */
+    let guided = true;
     let mode: RouteMode = 'car';
     let departure = '';
     const avoid = new Set<RouteAvoid>();
@@ -213,7 +215,7 @@ export function routeAB(context: iD.Context) {
         changed();
     }
 
-    // picking by keyboard: Enter sets the point at the map's centre (the arrow keys move the map), Esc stops
+    // picking by keyboard: Enter sets the point at the map's centre (the arrow keys move the map); Esc stops (the mode's)
     const keys = (event: KeyboardEvent) => {
         if (picking === null) return;
         const target = event.target as HTMLElement | null;
@@ -223,9 +225,6 @@ export function routeAB(context: iD.Context) {
         if (event.key === 'Enter') {
             event.preventDefault();
             pick(context.map().center() as Point);
-        } else if (event.key === 'Escape') {
-            picking = null;
-            changed();
         }
     };
 
@@ -310,7 +309,27 @@ export function routeAB(context: iD.Context) {
     return {
         /** whether the next click on the map sets a point (A, B or a stop) */
         picking: () => picking,
+        /** picks where a point goes with the next click, or stops */
+        togglePicking,
         pick,
+        mode: () => mode,
+        setMode(value: RouteMode) {
+            mode = value;
+            find();
+            changed();
+        },
+        /** whether the panel lists each junction's guidance */
+        guided: () => guided,
+        toggleGuided() {
+            guided = !guided;
+            changed();
+        },
+        avoids: (what: RouteAvoid) => avoid.has(what),
+        toggleAvoid(what: RouteAvoid) {
+            if (!avoid.delete(what)) avoid.add(what);
+            find();
+            changed();
+        },
         clear() {
             start = null;
             end = null;
@@ -338,11 +357,6 @@ export function routeAB(context: iD.Context) {
             if (!laneEngineRunning()) return;
             const section = body.append('div').attr('class', 'routing-section route-ab');
             section.append('h4').text(t('_lanes.routing.ab.title'));
-            choiceButtons(section as any, routeModes.map(value => ({ value, label: t(`_lanes.routing.ab.modes.${value}`) })), mode, value => {
-                mode = value;
-                find();
-                changed();
-            });
             const pins = section.append('div').attr('class', 'lane-buttons route-ab-pins');
             const pinButton = (parent: Div, which: 'start' | 'end' | 'stop' | number, label: string) => parent.append('button')
                 .attr('type', 'button')
@@ -422,11 +436,7 @@ export function routeAB(context: iD.Context) {
                 label.append('input')
                     .attr('type', 'checkbox')
                     .property('checked', avoid.has(what))
-                    .on('change', (event: Event) => {
-                        if ((event.target as HTMLInputElement).checked) avoid.add(what);
-                        else avoid.delete(what);
-                        find();
-                    });
+                    .on('change', () => this.toggleAvoid(what));
                 label.append('span').text(t(`_lanes.routing.ab.avoids.${what}`));
             }
 
@@ -441,6 +451,7 @@ export function routeAB(context: iD.Context) {
             if (!route) return;
             section.append('p').attr('class', 'route-ab-summary')
                 .text(t('_lanes.routing.ab.summary', { distance: distance(route.metres), time: duration(route.seconds) }));
+            if (!guided) return;
             if (route.lanes === null) section.append('p').attr('class', 'routing-hint').text(t('_lanes.routing.ab.no_lanes'));
             const list = section.append('ol').attr('class', 'routing-list route-ab-steps');
             for (const step of route.steps) guidance(list, step);

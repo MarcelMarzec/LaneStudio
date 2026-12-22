@@ -192,6 +192,7 @@ require __DIR__ . '/includes/head.php';
           <li>Roads missing a limit shown in red</li>
           <li>Pick a limit in mph or km/h, as the country's signs, or its limit types</li>
           <li>Click roads or lanes to set it</li>
+          <li>Weight, height and width limits: which roads a lorry, bus or caravan fits</li>
         </ul>
       </article>
 
@@ -246,6 +247,7 @@ require __DIR__ . '/includes/head.php';
         <div class="feature-icon"><?php icon_flag(); ?></div>
         <h3>Read the map, report what's wrong</h3>
         <ul>
+          <li>Thirteen modes, one a job, each with its own tools and key</li>
           <li>Map key explains every colour and symbol</li>
           <li>Walkthrough and Help show what's new over iD</li>
           <li>OpenStreetMap map fades in when zoomed out</li>

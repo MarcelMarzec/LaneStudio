@@ -8,6 +8,27 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.22r10
+##### 2026-Dec-22
+
+#### Modes
+* The top bar has two rows: thirteen modes, one a job (Select, Draw, Lanes, Roadside, Markings, Signs, Speed, Limits, Access, Connect, Route, Transit, Relations), and under them the tools of the one you are in, with drop-downs
+* Each mode has a key, Shift and a letter (`⇧L` Lanes, `⇧S` Speed, `⇧H` Limits); `1` to `9` pick its tools, `Esc` lets go, then goes back to Select. iD's own keys stay as they are in every language
+* Limits: roads coloured by whether a lorry, dangerous load, van, bus or caravan fits their weight, axle, height, width and length limits; pick the country's sign (`GB:622.1A` writes `maxweightrating:hgv`) and click roads
+* Access: roads coloured by who may use them; pick No motor vehicles, No lorries, Buses only, Private and others, then click roads
+* Limits and access can hold for one direction, one lane, some hours, or with the plate Except for access; rules already in a `:conditional` keep their order
+* Roadside: pavements, cycleways, parking, no-waiting lines, bus bays, hard shoulders and verges put on the side of the road you click, one road after another
+* Transit and Relations light up and list the public transport lines, or every relation, in view
+* The footer says which mode and tool are on
+
+#### Lanes and junctions
+* Lanes: Lane section here splits a road where its lanes change; Place drags a road's lanes to where they are
+* Connect on the map shows its handles in the Connect mode only, so they are out of the way elsewhere
+
+#### Editing
+* Copy tags (`⌘⇧C`) and Paste tags (`⌘⇧V`); a road pasted onto keeps its own `oneway`, cycleway and parking tags
+* Report opens with `Alt+K` and the Map key with `K`; Lane Studio's settings pane is called Preferences
+
 # 26.12.22r9
 ##### 2026-Dec-22
 

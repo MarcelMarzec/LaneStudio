@@ -38,7 +38,7 @@ or from the lane beside it. **Lorries overtaking** sets `overtaking:hgv=no|yes` 
 
 **Units**: speeds are shown and set in the unit the country's road signs use (country-coder, as in iD): mph in the UK,
 the US and a few others, written `30 mph`; km/h elsewhere, written as a bare number (`50`), as
-[Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed) says. The Lane Studio pane's **Speed unit** sets mph or km/h
+[Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed) says. The Preferences pane's **Speed unit** sets mph or km/h
 everywhere instead. A value tagged in the other unit is shown as tagged.
 
 | Offered | Values |

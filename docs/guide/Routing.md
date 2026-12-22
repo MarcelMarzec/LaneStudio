@@ -1,6 +1,6 @@
 # Routing
 
-The Routing tool (top bar) shows where traffic in a lane can go. Editing is off while it is on; Esc leaves.
+**Route** (`⇧R`, [Modes](Modes.md)) shows where traffic in a lane can go. Editing is off while it is on; Esc leaves.
 
 ## Using it
 
@@ -98,7 +98,7 @@ With the new engine on (`#engine=lanes`), a junction's lanes lead only into turn
 - Ferries ([`route=ferry`](https://wiki.openstreetmap.org/wiki/Tag:route=ferry)) are crossed in their
   [`duration`](https://wiki.openstreetmap.org/wiki/Key:duration) (else at 5 km/h), by whoever their `motor_vehicle`,
   `hgv`, `bicycle`, `foot`… tags don't keep off.
-- **Route from A to B** (at the foot of the Routing panel, with the new engine on): pick a traveller, **Set A** and
+- **Route from A to B** (with the new engine on: **Start**, **Via**, **End**, **Avoid** and **Guidance** on the row, and at the foot of the panel): pick a traveller, **Set A** and
   click the map, then click where the route ends (**Move A**/**Move B** to change them), and optionally a time to leave
   at. Instead of clicking, press Enter to put the point at the map's centre (a cross marks it; the arrow keys move
   the map). **+ Add stop** adds up to ten stops between A and B, each moved, put earlier or later (↑ ↓) or taken

@@ -19,7 +19,7 @@ export function zoomedOutOpacity(zoom: number, editable: number): number {
 /**
  * Zoomed out too far to edit, the imagery gives way to the standard OpenStreetMap map, which fades in over it as the
  * map zooms out past where editing ends, and out again as it zooms back in. It is an overlay of the background
- * (kept out of the URL, the Background pane and the changeset's imagery), turned off in the Lane Studio pane, and
+ * (kept out of the URL, the Background pane and the changeset's imagery), turned off in the Preferences pane, and
  * not shown over a background that is already an OpenStreetMap map. Lane Studio's locator overlay, which draws the
  * roads over the imagery when zoomed out, fades out as the map fades in.
  */

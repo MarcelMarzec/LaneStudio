@@ -1,0 +1,222 @@
+/* Lane Studio's modes and tools (rework step 8b): the top row, the second row under it and their drop-downs */
+
+/* ---- the modes, in the place of iD's Point, Line, Area and Note, which are Draw's tools on the same keys ---- */
+.ideditor.lane-studio .top-toolbar .toolbar-item.old-modes,
+.ideditor.lane-studio .top-toolbar .toolbar-item.notes {
+    display: none;
+}
+.ideditor.lane-studio .lanes-modes {
+    display: flex;
+    gap: 0;
+}
+.ideditor.lane-studio .top-toolbar button.lanes-mode {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: 53px;
+    min-width: 0;
+    height: 35px;
+    margin: 0 1px;
+    padding: 0;
+    color: var(--text-color);
+}
+.ideditor.lane-studio .top-toolbar button.lanes-mode.hide {
+    display: none;
+}
+.ideditor.lane-studio .top-toolbar button.lanes-mode .icon {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+}
+.ideditor.lane-studio .top-toolbar button.lanes-mode .lanes-mode-label {
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 13px;
+    white-space: nowrap;
+}
+.ideditor.lane-studio .top-toolbar button.lanes-mode .tooltip {
+    white-space: normal;
+}
+
+/* ---- the second row, over the map so that it stays where it is ---- */
+.ideditor.lane-studio .lanes-tool-row {
+    display: none;
+    container: lanes-tool-row / inline-size;
+    position: absolute;
+    inset: 100% 0 auto 0;
+    z-index: 100;
+    align-items: center;
+    height: 40px;
+    padding: 0 8px;
+    background: var(--ls-page);
+    border-block: 1px solid var(--ls-card-border);
+}
+.ideditor.lane-studio .lanes-tool-row.shown {
+    display: flex;
+}
+.ideditor.lane-studio .lanes-tool-row-own {
+    display: flex;
+    flex: 1 1 0;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+}
+.ideditor.lane-studio .lanes-tool-row-shared {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+    margin-inline-start: 8px;
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid var(--border-color);
+}
+.ideditor.lane-studio .lanes-tool-row-hint {
+    flex: 0 0 auto;
+    margin-inline-start: 10px;
+    font-size: 12px;
+    color: var(--passive-text-color);
+}
+.ideditor.lane-studio button.lanes-tool {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 7px;
+    border-radius: var(--ls-radius);
+    background: transparent;
+    color: var(--text-color);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ideditor.lane-studio .lanes-tool-row-own button.lanes-tool {
+    background: var(--bg-color-3);
+}
+.ideditor.lane-studio button.lanes-tool:not(.disabled):hover {
+    background: var(--border-color);
+}
+.ideditor.lane-studio button.lanes-tool.active,
+.ideditor.lane-studio button.lanes-tool.active:hover {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio button.lanes-tool.disabled {
+    color: var(--passive-text-color);
+    cursor: not-allowed;
+}
+.ideditor.lane-studio button.lanes-tool kbd,
+.ideditor.lane-studio .lanes-tool-menu kbd {
+    margin: 0;
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 16px;
+}
+.ideditor.lane-studio button.lanes-tool.active kbd,
+.ideditor.lane-studio .lanes-tool-menu button.active kbd {
+    border-color: currentColor;
+    background: transparent;
+    color: inherit;
+}
+/* (Esc is said again in each panel) */
+@container lanes-tool-row (max-width: 1100px) {
+    .ideditor.lane-studio .lanes-tool-row-hint { display: none; }
+}
+/* what lies at the top of the map keeps clear of the row */
+.ideditor.lane-studio.lanes-tool-row-shown .map-controls,
+.ideditor.lane-studio.lanes-tool-row-shown .map-panes,
+.ideditor.lane-studio.lanes-tool-row-shown .info-panels,
+.ideditor.lane-studio.lanes-tool-row-shown .lanes-level-picker {
+    margin-top: 40px;
+}
+
+/* ---- the drop-downs ---- */
+.ideditor.lane-studio .lanes-tool-menu {
+    position: absolute;
+    z-index: 1100;
+    min-width: 200px;
+    max-width: 420px;
+    padding: 6px;
+    overflow-y: auto;
+    background: var(--ls-card);
+    border: 1px solid var(--ls-card-border);
+    border-radius: var(--ls-radius-card);
+    box-shadow: var(--ls-shadow);
+}
+.ideditor.lane-studio .lanes-tool-menu button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: var(--ls-radius);
+    background: transparent;
+    color: var(--text-color);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: start;
+}
+.ideditor.lane-studio .lanes-tool-menu button:not(.disabled):hover,
+.ideditor.lane-studio .lanes-tool-menu button:focus-visible {
+    background: var(--bg-color-3);
+}
+.ideditor.lane-studio .lanes-tool-menu button.active {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio .lanes-tool-menu button.disabled {
+    color: var(--passive-text-color);
+    cursor: not-allowed;
+}
+.ideditor.lane-studio .lanes-tool-menu-label {
+    flex: 1 1 auto;
+}
+.ideditor.lane-studio .lanes-tool-menu-why {
+    display: none;
+    flex: 0 1 200px;
+    font-size: 11px;
+    font-weight: 400;
+}
+.ideditor.lane-studio .lanes-tool-menu button:hover .lanes-tool-menu-why,
+.ideditor.lane-studio .lanes-tool-menu button:focus-visible .lanes-tool-menu-why {
+    display: block;
+}
+.ideditor.lane-studio .lanes-tool-menu-heading {
+    padding: 8px 10px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--passive-text-color);
+}
+
+/* ---- the modes' panels ---- */
+.ideditor.lane-studio .lanes-mode-panel .lane-buttons button {
+    flex: 1 1 auto;
+}
+.ideditor.lane-studio .lanes-mode-panel > .routing-hint,
+.ideditor.lane-studio .lanes-mode-panel .lanes-scope {
+    margin-bottom: 12px;
+}
+.ideditor.lane-studio .lanes-limit-sign {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+}
+.ideditor.lane-studio .lanes-access-own {
+    margin-top: 8px;
+    padding: 6px 10px;
+    height: auto;
+    width: 100%;
+}
+.ideditor.lane-studio .lanes-limits-list button,
+.ideditor.lane-studio .lanes-relations-list button {
+    height: auto;
+    text-align: start;
+}
+.ideditor.lane-studio .lanes-studio-status {
+    white-space: nowrap;
+    font-weight: 600;
+}

@@ -1,13 +1,8 @@
-import { select as d3_select } from 'd3-selection';
-
 import { t } from '../../core/localizer';
-import { modeBrowse } from '../../modes/browse';
 import type { NodeId } from '../../osm';
 import type { osmWay } from '../../osm/way';
-import { utilKeybinding } from '../../util';
 import { actionConnectLanes, connectionChange, connectionNode, type ConnectChange } from '../actions/connect_lanes';
 import { respot, type LaneSpot } from '../geometry/connectivity';
-import { connectivityPanel } from '../ui/connectivity_panel';
 import { laneConnectivity, sameSpot } from './lane_connectivity';
 import { laneRouting, type RoutingFocus } from './lane_routing';
 import { isDrag, roadOf } from './mode_routing';
@@ -23,15 +18,12 @@ export function spotFromFocus(graph: iD.Graph, focus: RoutingFocus | null): Lane
 /**
  * The Connectivity tool: every lane connection through junctions is drawn (Lane Studio's own in one colour, those
  * relations declare in another). Pointing at a lane shows its connections; clicking picks it, and clicking a lane it
- * can lead into connects the two, or disconnects them (shift-click: a connection needing a lane change). Esc lets go
- * of the lane, then leaves.
+ * can lead into connects the two, or disconnects them (shift-click: a connection needing a lane change).
  */
 export function modeLaneConnectivity(context: iD.Context) {
     const state = laneConnectivity(context);
     // the lanes layer finds the lane under the pointer for the Routing tool; this tool asks it too
     const lanes = laneRouting(context);
-    const panel = connectivityPanel(context);
-    const keybinding = utilKeybinding('lanes-connectivity');
 
     const laneAt = (event: MouseEvent): LaneSpot | null => {
         const point = context.map().mouse(event) as [number, number] | null;
@@ -85,14 +77,9 @@ export function modeLaneConnectivity(context: iD.Context) {
         id: 'lanes-connectivity',
         button: 'lanes-connectivity',
         title: t.append('_lanes.connectivity.title'),
-        description: t.append('_lanes.toolbar.connectivity.tooltip'),
+        description: t.append('_lanes.studio.tips.lane_links'),
         enter() {
             state.setActive(true);
-            keybinding.on('⎋', () => {
-                if (state.picked()) state.setPicked(null);
-                else context.enter(modeBrowse(context) as any);
-            }, true);
-            d3_select(document).call(keybinding);
             let down: [number, number] | null = null;
             context.surface()
                 .on('pointerdown.lanes-connectivity', (event: PointerEvent) => {
@@ -111,17 +98,14 @@ export function modeLaneConnectivity(context: iD.Context) {
                 const picked = state.picked();
                 if (picked) state.setPicked(respot(context.graph(), picked));
             });
-            panel.show();
         },
         exit() {
-            d3_select(document).call(keybinding.unbind);
             context.surface()
                 .on('pointerdown.lanes-connectivity', null)
                 .on('pointermove.lanes-connectivity', null)
                 .on('pointerleave.lanes-connectivity', null)
                 .on('click.lanes-connectivity', null);
             context.history().on('change.lanes-connectivity', null);
-            panel.hide();
             state.setActive(false);
         },
         selectedIDs: () => [] as string[]

@@ -17,6 +17,7 @@ use std::f64::consts::PI;
 use crate::fit::SectionLines;
 use crate::geo::EARTH_RADIUS_M;
 use crate::junctions::{self, Control, Geometry};
+use crate::lane_colours::{self, LaneColours};
 use crate::markings::{Fill, Marking, MarkingTiles, Pattern};
 use crate::movements::{self, Weights};
 use crate::network::{Changes, RoadId};
@@ -144,6 +145,19 @@ impl LaneTiles {
         self.tile_roads.clear();
     }
 
+    /// The tiles of the roads any of these ways is part of
+    pub fn tiles_of(&self, roads: &Roads, ways: &HashSet<Id>) -> Vec<TileKey> {
+        self.road_tile
+            .iter()
+            .filter(|(id, _)| {
+                roads
+                    .shape(**id)
+                    .is_some_and(|shape| shape.sections.iter().any(|s| ways.contains(&s.way)))
+            })
+            .map(|(_, tile)| *tile)
+            .collect()
+    }
+
     /// Every tile with roads in it, in order
     pub fn tiles(&self) -> Vec<TileKey> {
         let mut tiles: Vec<TileKey> = self.tile_roads.keys().copied().collect();
@@ -162,13 +176,15 @@ impl LaneTiles {
         ids
     }
 
-    /// A tile's mesh for a tier (an index into [`TIER_ZOOMS`])
+    /// A tile's mesh for a tier (an index into [`TIER_ZOOMS`]), its lanes in a mode's `colours` where they are on
+    #[allow(clippy::too_many_arguments)]
     pub fn mesh(
         &self,
         roads: &Roads,
         junctions: &JunctionTiles,
         markings: &MarkingTiles,
         signs: &SignTiles,
+        colours: &LaneColours,
         key: TileKey,
         tier: usize,
     ) -> TileMesh {
@@ -182,12 +198,13 @@ impl LaneTiles {
         }
         // (junction paint filled as shapes, as teeth, goes over the roads' ends)
         let mut over = vec![];
-        for g in junctions.in_tile(key) {
-            mesh_junction(g, (ox, oy), zoom, &mut mesh, &mut over);
+        for (ways, g) in junctions.in_tile(key) {
+            let surface = colours.junction(ways).map_or(JUNCTION_COLOUR, lane_colours::rgba);
+            mesh_junction(g, surface, (ox, oy), zoom, &mut mesh, &mut over);
         }
         for id in self.roads(key) {
             if let Some(shape) = roads.shape(id) {
-                mesh_road(shape, (ox, oy), zoom, &mut mesh);
+                mesh_road(shape, colours, (ox, oy), zoom, &mut mesh);
             }
         }
         mesh.over = mesh.fills.len() / FILL_WORDS;
@@ -218,6 +235,8 @@ impl LaneTiles {
 #[derive(Debug, Default)]
 pub struct JunctionTiles {
     junctions: HashMap<Id, (TileKey, Geometry)>,
+    /// each junction's roads, the most major first: a mode's colours paint it as that road ([`LaneColours::junction`])
+    roads: HashMap<Id, Vec<Id>>,
 }
 
 impl JunctionTiles {
@@ -229,12 +248,22 @@ impl JunctionTiles {
     pub fn update(&mut self, store: &Store, weights: &Weights) -> Vec<TileKey> {
         let regions = Regions::solve(store);
         let mut next: HashMap<Id, (TileKey, Geometry)> = HashMap::new();
+        self.roads.clear();
         for j in movements::solve(store, &regions, weights) {
             let (Some(&first), Some(g)) = (j.nodes.first(), junctions::geometry(store, &j)) else {
                 continue;
             };
             let Some(node) = store.node(first) else { continue };
             next.insert(first, (tile_of(node.lon, node.lat), g));
+            let mut ways: Vec<Id> = j.arms.iter().map(|arm| arm.way).collect();
+            let rank = |way: &Id| {
+                let tags = store.way(*way).map(|w| &w.tags);
+                let highway = tags.and_then(|t| t.iter().find(|(k, _)| k == "highway").map(|(_, v)| v.as_str()));
+                std::cmp::Reverse(junctions::highway_rank(highway.unwrap_or("")))
+            };
+            ways.sort_by_key(|way| (rank(way), *way));
+            ways.dedup();
+            self.roads.insert(first, ways);
         }
         let mut changed = HashSet::new();
         for (id, (tile, g)) in &next {
@@ -269,7 +298,7 @@ impl JunctionTiles {
     }
 
     /// The junctions filed under a tile, in order of their first node
-    fn in_tile(&self, key: TileKey) -> Vec<&Geometry> {
+    fn in_tile(&self, key: TileKey) -> Vec<(&[Id], &Geometry)> {
         let mut here: Vec<(&Id, &Geometry)> = self
             .junctions
             .iter()
@@ -277,7 +306,22 @@ impl JunctionTiles {
             .map(|(id, (_, g))| (id, g))
             .collect();
         here.sort_unstable_by_key(|(id, _)| **id);
-        here.into_iter().map(|(_, g)| g).collect()
+        here.into_iter()
+            .map(|(id, g)| (self.roads.get(id).map_or(&[][..], Vec::as_slice), g))
+            .collect()
+    }
+
+    /// The tiles of the junctions any of these ways meets at
+    pub fn tiles_of(&self, ways: &HashSet<Id>) -> Vec<TileKey> {
+        self.junctions
+            .iter()
+            .filter(|(id, _)| {
+                self.roads
+                    .get(id)
+                    .is_some_and(|roads| roads.iter().any(|way| ways.contains(way)))
+            })
+            .map(|(_, (tile, _))| *tile)
+            .collect()
     }
 }
 
@@ -287,7 +331,14 @@ const JUNCTION_COLOUR: [u8; 4] = [96, 97, 104, 224];
 /// Adds a junction's surfaces, stop lines and connectors to a tile's mesh
 ///
 /// Filled paint drawn over the roads' ends (a give-way line of teeth) goes in `over`, in [`FILL_WORDS`] as the fills
-fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh, over: &mut Vec<f32>) {
+fn mesh_junction(
+    g: &Geometry,
+    surface: [u8; 4],
+    tile: (f64, f64),
+    zoom: u32,
+    mesh: &mut TileMesh,
+    over: &mut Vec<f32>,
+) {
     let Some(&(lon0, lat0)) = g.surface.first().and_then(|r| r.first()) else {
         return;
     };
@@ -300,7 +351,7 @@ fn mesh_junction(g: &Geometry, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh,
     };
     let pixels_per_radian = 256.0 * f64::from(1u32 << zoom) / (2.0 * PI);
     let tolerance = SIMPLIFY_PX / pixels_per_radian * EARTH_RADIUS_M * lat0.to_radians().cos();
-    let bits = f32::from_bits(u32::from_le_bytes(JUNCTION_COLOUR));
+    let bits = f32::from_bits(u32::from_le_bytes(surface));
     // each node's surface: a fan from its middle (the surfaces are drawn round their node, so each sees it whole)
     for ring in &g.surface {
         let points: Vec<[f64; 2]> = ring.iter().map(|p| to_tile(&to_m(p))).collect();
@@ -658,6 +709,43 @@ fn mesh_lane_pattern(
     }
 }
 
+/// The stripes over a lane in a mode's colour
+fn mesh_laid_pattern(
+    pattern: lane_colours::Pattern,
+    left: &[Point],
+    right: &[Point],
+    to_tile: &dyn Fn(&Point) -> [f64; 2],
+    per_radian: f64,
+    mesh: &mut TileMesh,
+) {
+    use lane_colours::Pattern;
+    let colour = match pattern {
+        Pattern::Stripes | Pattern::Crossed => [0, 0, 0, 120],
+        Pattern::BlueStripes => [29, 91, 191, 255],
+        Pattern::WhiteStripes => [255, 255, 255, 200],
+    };
+    let stroke = Stroke {
+        offset: 0.0,
+        dash: Dash {
+            width: if pattern == Pattern::Crossed { 0.2 } else { 0.5 },
+            mark: 0.0,
+            gap: 0.0,
+        },
+        colour,
+    };
+    let ring: Vec<Point> = left.iter().chain(right.iter().rev()).copied().collect();
+    let angles: &[f64] = if pattern == Pattern::Crossed {
+        &[45.0, 135.0]
+    } else {
+        &[45.0]
+    };
+    for &angle in angles {
+        for segment in hatch(&ring, &[], Fill::Stripes, 3.0, angle) {
+            push_stroke(mesh, &segment, to_tile, &stroke, per_radian);
+        }
+    }
+}
+
 /// A lane's colour as four bytes (red, green, blue, alpha), by the way it carries traffic
 fn colour(direction: Direction) -> u32 {
     let [r, g, b, a]: [u8; 4] = match direction {
@@ -677,7 +765,7 @@ fn direction_code(direction: Direction) -> f64 {
 }
 
 /// Adds a road's lanes to a tile's mesh
-fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
+fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
     let metres_per_degree = EARTH_RADIUS_M.to_radians();
     let east = metres_per_degree * shape.origin.1.to_radians().cos();
     // metres east and north of the road's first node to the tile's own Web Mercator
@@ -720,8 +808,18 @@ fn mesh_road(shape: &RoadShape, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh
             };
             let first = mesh.fills.len() / FILL_WORDS;
             let look = shape.looks.get(s).and_then(|l| l.get(k)).copied();
-            let bits = f32::from_bits(look.map_or(colour(lane.direction), |l| look_colour(l, lane.direction)));
-            if zoom >= MARKING_DETAIL_ZOOM
+            let laid = colours.lane(section.way, lane.direction, lane.index);
+            let bits = f32::from_bits(match laid {
+                Some(packed) => u32::from_le_bytes(lane_colours::rgba(packed)),
+                None => look.map_or(colour(lane.direction), |l| look_colour(l, lane.direction)),
+            });
+            if let Some(pattern) = laid.and_then(lane_colours::pattern)
+                && let (Some(l), Some(r)) = (lines.edges.get(k), lines.edges.get(k + 1))
+            {
+                mesh_laid_pattern(pattern, l, r, &to_tile, per_radian, mesh);
+            }
+            if laid.is_none()
+                && zoom >= MARKING_DETAIL_ZOOM
                 && let Some(look) = look
                 && let (Some(l), Some(r)) = (lines.edges.get(k), lines.edges.get(k + 1))
             {
@@ -1938,7 +2036,8 @@ mod tests {
         assert!(junctions.update(&store, &Weights::default()).is_empty());
         let mut mesh = TileMesh::default();
         mesh_junction(
-            junctions.in_tile(tiles[0])[0],
+            junctions.in_tile(tiles[0])[0].1,
+            JUNCTION_COLOUR,
             tile_origin(tiles[0]),
             18,
             &mut mesh,
@@ -2000,11 +2099,11 @@ mod tests {
             roads.update(&store, &dirty);
             let mut junctions = JunctionTiles::new();
             let tiles = junctions.update(&store, &Weights::default());
-            let g = junctions.in_tile(tiles[0])[0];
+            let g = junctions.in_tile(tiles[0])[0].1;
             assert!(g.controls.contains(&Control::GiveWay), "{:?}", g.controls);
             let mut mesh = TileMesh::default();
             let mut over = vec![];
-            mesh_junction(g, tile_origin(tiles[0]), zoom, &mut mesh, &mut over);
+            mesh_junction(g, JUNCTION_COLOUR, tile_origin(tiles[0]), zoom, &mut mesh, &mut over);
             mesh.fills.extend(over);
             mesh
         };
@@ -2099,7 +2198,7 @@ mod tests {
         let tile = tile_origin(tile_of(0.1, 51.5));
         let fills = |zoom| {
             let mut mesh = TileMesh::default();
-            mesh_road(shape, tile, zoom, &mut mesh);
+            mesh_road(shape, &LaneColours::default(), tile, zoom, &mut mesh);
             mesh.fills
         };
         let (low, high) = (fills(16), fills(18));
@@ -2146,7 +2245,13 @@ mod tests {
             roads.update(&store, &dirty);
             let shape = roads.shape(roads.ids()[0]).unwrap();
             let mut mesh = TileMesh::default();
-            mesh_road(shape, tile_origin(tile_of(0.1, 51.5)), 18, &mut mesh);
+            mesh_road(
+                shape,
+                &LaneColours::default(),
+                tile_origin(tile_of(0.1, 51.5)),
+                18,
+                &mut mesh,
+            );
             mesh.fills
         };
         let (both, against) = (fills("no"), fills("-1"));
@@ -2325,7 +2430,7 @@ mod tests {
         let tile = tile_origin(tile_of(0.1, 51.5));
         let mesh = |zoom| {
             let mut mesh = TileMesh::default();
-            mesh_road(shape, tile, zoom, &mut mesh);
+            mesh_road(shape, &LaneColours::default(), tile, zoom, &mut mesh);
             mesh
         };
         let (low, high) = (mesh(16), mesh(18));

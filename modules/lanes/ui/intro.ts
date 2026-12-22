@@ -172,7 +172,7 @@ export function lanesIntroLanes(context: iD.Context, reveal: Reveal): Chapter {
     return chapterOf(context, reveal, 'lanes', [
         { at: () => target('.entity-editor-pane .section-lanes'), key: 'lanes.section' },
         { at: () => target('.lanes-strip', '.entity-editor-pane .section-lanes'), key: 'lanes.strip' },
-        { at: () => target('.entity-editor-pane .section-lanes .lanes-tools', '.entity-editor-pane .section-lanes'), key: 'lanes.tools' },
+        { at: () => target('.lanes-mode-lanes', '.lanes-mode-more'), key: 'lanes.tools' },
         { at: () => target('.form-field-lanes_counts', '.entity-editor-pane .section-preset-fields'), key: 'lanes.fields' },
         { at: () => target('.form-field-lanes_maxspeed', '.entity-editor-pane .section-preset-fields'), key: 'lanes.speed' }
     ], first);
@@ -189,9 +189,9 @@ export function lanesIntroRoadside(context: iD.Context, reveal: Reveal): Chapter
 
 export function lanesIntroTools(context: iD.Context, reveal: Reveal): Chapter {
     return chapterOf(context, reveal, 'tools', [
-        { at: () => target('.lanes-mode-routing'), key: 'tools.routing', before: () => context.enter(modeBrowse(context) as any) },
-        { at: () => target('.lanes-mode-speed'), key: 'tools.speed' },
-        { at: () => target('.lanes-mode-connectivity'), key: 'tools.connectivity' },
+        { at: () => target('.lanes-mode-route', '.lanes-mode-more'), key: 'tools.routing', before: () => context.enter(modeBrowse(context) as any) },
+        { at: () => target('.lanes-mode-speed', '.lanes-mode-more'), key: 'tools.speed' },
+        { at: () => target('.lanes-mode-connect', '.lanes-mode-more'), key: 'tools.connectivity' },
         { at: () => target('.map-pane-control.lanes-key-control'), key: 'tools.key' },
         { at: () => target('.map-pane-control.lane-studio-control'), key: 'tools.settings' },
         { at: () => target('.map-control.issues-control'), key: 'tools.checks' }
@@ -206,7 +206,7 @@ function reportPane(context: iD.Context, open: boolean) {
     if (!open && !pane.empty() && pane.classed('shown')) ui.togglePanes();
 }
 
-/** Opens the Lane Studio pane at its Reports settings (or, with `open` false, closes it) */
+/** Opens the Preferences pane at its Reports settings (or, with `open` false, closes it) */
 function reportSettings(context: iD.Context, open: boolean) {
     const ui = context.ui() as any;
     const pane = context.container().select('.map-pane.lane-studio-pane');

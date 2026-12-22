@@ -3,12 +3,9 @@ import type { WayId } from '../../osm';
 import type { osmWay } from '../../osm/way';
 import { actionChangeTags } from '../../actions/change_tags';
 import { uiSection } from '../../ui/section';
-import { markingTypes, type MarkingType } from '../model/markings';
-import { signChoices, signNameKey, type SignChoice } from '../model/signs';
 import { actionChangeLanes } from '../actions/change_lanes';
 import { laneDriveSide } from '../core/drive_side';
 import { laneState } from '../core/lane_state';
-import { laneTools } from '../core/lane_tools';
 import { builtHighway } from '../core/roads';
 import {
     choiceButtons, fieldNote, fieldShell, laneArrowIcon, laneChangeIcon, laneField, laneSuggestions, moreFields,
@@ -72,23 +69,6 @@ const handledKeys = new Set([
     ...Object.values(laneKindKeys).filter((k): k is string => !!k)
 ]);
 
-/** What the Paint tool can write */
-const paintKeys = [
-    { key: 'kind', label: 'inspector.kind' },
-    { key: 'turn:lanes', label: 'inspector.turn' },
-    { key: 'change:lanes', label: 'inspector.change' },
-    { key: 'maxspeed:lanes', label: 'field.maxspeed' },
-    { key: 'access:lanes', label: 'field.access' },
-    { key: 'surface:lanes', label: 'field.surface' },
-    { key: 'width:lanes', label: 'field.width' }
-];
-
-const paintChoices: Record<string, { value: string; label: string }[]> = {
-    'kind': Object.keys(laneKindKeys).map(kind => ({ value: kind, label: `_lanes.kind.${kind}` })),
-    'turn:lanes': turnValues.map(value => ({ value, label: `_lanes.turn.${value}` })),
-    'change:lanes': ['yes', 'no', 'not_left', 'not_right'].map(value => ({ value, label: `_lanes.change.${value}` }))
-};
-
 /** What is beside a lane on one side, for its drivers: another lane its way, the centre line, or the kerb */
 type Beside = 'lane' | 'centre' | 'kerb';
 
@@ -120,12 +100,11 @@ function drawnKind(model: LaneModel, ref: LaneRef, tags: Tags): string {
 
 /**
  * The "Lanes" section in iD's entity editor, shown for one selected road, above iD's Fields (where Lane Studio's road
- * fields are, among iD's): the tools, the lanes along the road with the + menu for the roadside, and the selected
+ * fields are, among iD's): the lanes along the road with the + menu for the roadside, and the selected
  * lanes' own fields
  */
 export function uiSectionLanes(context: iD.Context) {
     const state = laneState(context);
-    const tools = laneTools(context);
     let _entityIDs: string[] = [];
 
     const way = (): osmWay | undefined => selectedLaneRoad(context, _entityIDs);
@@ -137,9 +116,6 @@ export function uiSectionLanes(context: iD.Context) {
         .disclosureContent(render);
 
     // keep the inspector in step with lanes picked on the map
-    tools.on('change.section', () => {
-        if (way()) section.reRender();
-    });
     state.on('change.section', () => {
         if (way()) section.reRender();
     });
@@ -167,7 +143,6 @@ export function uiSectionLanes(context: iD.Context) {
             .filter(ref => model.lanes[ref.direction][ref.index]);
 
         const wrap = selection.append('div').attr('class', 'lanes-editor');
-        renderTools(wrap);
         renderStrip(wrap, model, wayID, selected, road.tags);
         renderRoadside(wrap, road);
 
@@ -554,83 +529,6 @@ export function uiSectionLanes(context: iD.Context) {
             laneChangeIcon(button as any, toLeft, kind === 'kerb' ? false : isAllowed || mixed, 24, kind);
         }
         fieldNote(body, t('_lanes.inspector.change_hint'));
-    }
-
-
-    /** Select, Paint, Width, Markings and Signs, and what the tool picked needs */
-    function renderTools(wrap: Div) {
-        const tool = tools.tool();
-        const { wrap: body } = fieldShell(wrap, { id: 'tools', label: t('_lanes.tools.title'), info: 'tools', wrapClass: 'lane-field-body' });
-        const bar = body.append('div').attr('class', 'lane-buttons lanes-tools');
-        for (const id of ['select', 'paint', 'width', 'marking', 'sign'] as const) {
-            bar.append('button')
-                .attr('type', 'button')
-                .attr('class', `lanes-tool-${id}` + (tool === id ? ' active' : ''))
-                .attr('aria-pressed', tool === id)
-                .attr('title', t(`_lanes.tools.${id}_tip`))
-                .text(t(`_lanes.tools.${id}`))
-                .on('click', () => tools.setTool(id));
-        }
-        if (tool === 'width') fieldNote(body, t('_lanes.tools.width_hint'));
-        if (tool === 'marking') {
-            laneField(context, wrap, {
-                id: 'tool-marking',
-                label: t('_lanes.tools.marking_type'),
-                info: 'marking_tool',
-                value: tools.marking(),
-                present: false,
-                strict: true,
-                suggestions: markingTypes.filter(v => v !== 'none').map(type => ({ value: type, title: t(`_lanes.markings.types.${type}`) })),
-                onChange: value => tools.setMarking(value as MarkingType)
-            });
-            fieldNote(wrap, t('_lanes.markings.placing', { type: t(`_lanes.markings.types.${tools.marking()}`) }));
-        }
-        if (tool === 'sign') {
-            laneField(context, wrap, {
-                id: 'tool-sign',
-                label: t('_lanes.tools.sign_type'),
-                info: 'sign_tool',
-                value: tools.sign(),
-                present: false,
-                strict: true,
-                suggestions: signChoices.map(choice => ({ value: choice, title: t(`_lanes.signs.names.${signNameKey(choice)}`) })),
-                onChange: value => tools.setSign(value as SignChoice)
-            });
-            fieldNote(wrap, t('_lanes.signs.placing', { type: t(`_lanes.signs.names.${signNameKey(tools.sign())}`) }));
-        }
-        if (tool !== 'paint') return;
-
-        const paint = tools.paint();
-        const palette = wrap.append('div').attr('class', 'lanes-palette');
-        laneField(context, palette, {
-            id: 'paint-key',
-            label: t('_lanes.tools.paint_key'),
-            info: 'paint',
-            value: paint.key,
-            present: false,
-            strict: true,
-            suggestions: paintKeys.map(key => ({ value: key.key, title: t(`_lanes.${key.label}`) })),
-            onChange: key => {
-                const value = key === 'kind' ? 'bus' : key === 'turn:lanes' ? 'left' : key === 'change:lanes' ? 'no' : '';
-                tools.setPaint({ key, value });
-            }
-        });
-
-        // a fixed choice of values, or any value with suggestions for the selected road
-        const choices = paintChoices[paint.key];
-        const road = way();
-        laneField(context, palette, {
-            id: 'paint-value',
-            label: t('_lanes.tools.paint_value'),
-            info: 'paint',
-            value: paint.value,
-            present: false,
-            strict: !!choices,
-            suggestions: choices ? choices.map(choice => ({ value: choice.value, title: t(choice.label) }))
-                : road ? laneSuggestions(context, road, paint.key) : [],
-            onChange: value => tools.setPaint({ key: paint.key, value })
-        });
-        fieldNote(wrap, t('_lanes.tools.paint_hint'));
     }
 
 

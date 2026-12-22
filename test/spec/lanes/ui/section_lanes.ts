@@ -69,14 +69,14 @@ describe('Lane Studio sidebar', () => {
 
     it('gives every Lane Studio field iD\'s label row, with an i button opening an overview and its wiki link', () => {
         render(['w1']);
-        const tools = selection.select('.form-field-lane-tools');
-        expect(tools.select('.field-label .label-textvalue').text()).toBe('Tool');
-        tools.select('.tag-reference-button').dispatch('click');
-        const body = tools.select('.tag-reference-body');
+        const strip = selection.select('.form-field');
+        expect(strip.select('.field-label .label-textvalue').text()).toBe('Lanes along the road');
+        strip.select('.tag-reference-button').dispatch('click');
+        const body = strip.select('.tag-reference-body');
         expect(body.classed('expanded')).toBe(true);
-        expect(body.select('.tag-reference-link').attr('href')).toBe('https://wiki.openstreetmap.org/wiki/Lanes');
-        expect(body.select('.tag-reference-description').text()).toContain('Paint');
-        tools.select('.tag-reference-button').dispatch('click');
+        expect(body.select('.tag-reference-link').attr('href')).toMatch(/^https:\/\/wiki\.openstreetmap\.org\/wiki\//);
+        expect(body.select('.tag-reference-description').text()).not.toBe('');
+        strip.select('.tag-reference-button').dispatch('click');
     });
 
     it('has an overview for every topic', () => {

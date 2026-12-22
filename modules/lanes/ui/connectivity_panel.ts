@@ -1,11 +1,11 @@
 import { actionDeleteRelation } from '../../actions/delete_relation';
 import { t } from '../../core/localizer';
-import { modeBrowse } from '../../modes/browse';
 import { modeSelect } from '../../modes/select';
 import type { NodeId, RelationId } from '../../osm';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import { svgIcon } from '../../svg/icon';
+import { panelHeader } from '../studio/panel';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionConnectLanes, actionDeclareConnectivity, type ConnectChange } from '../actions/connect_lanes';
 import { laneConnectivity } from '../core/lane_connectivity';
@@ -45,13 +45,7 @@ export function connectivityPanel(context: iD.Context) {
     let _frame = 0;
 
     function panel(selection: Div) {
-        const header = selection.append('div').attr('class', 'header fillL');
-        header.append('button')
-            .attr('class', 'close')
-            .attr('title', t('_lanes.routing.close'))
-            .on('click', () => context.enter(modeBrowse(context) as any))
-            .call(svgIcon('#iD-icon-close', ''));
-        header.append('h2').text(t('_lanes.connectivity.title'));
+        panelHeader(context, selection, t('_lanes.connectivity.title'));
         _body = selection.append('div').attr('class', 'body')
             .append('div').attr('class', 'lanes-routing-sidebar lanes-connectivity-sidebar') as unknown as Div;
         render();
@@ -219,22 +213,18 @@ export function connectivityPanel(context: iD.Context) {
     };
 
     return {
-        panel,
-        render,
-        show() {
-            const sidebar = (context.ui() as any).sidebar;
-            sidebar.show(panel);
-            sidebar.expand?.();
+        /** the panel in the sidebar, following the lane pointed at, the edits and the map */
+        render(selection: Div) {
+            panel(selection);
             state.on('change.connectivity-panel', later);
             context.history().on('change.connectivity-panel', later);
             context.map().on('move.connectivity-panel', later);
         },
-        hide() {
+        remove() {
             cancelAnimationFrame(_frame);
             state.on('change.connectivity-panel', null);
             context.history().on('change.connectivity-panel', null);
             context.map().on('move.connectivity-panel', null);
-            (context.ui() as any).sidebar.hide();
             _body = null;
         }
     };

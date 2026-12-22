@@ -9,7 +9,7 @@ import type { SpeedUnit } from '../model/speed_limits';
 /** The speed unit setting: as the country where the road is uses (automatic), or always mph or km/h */
 export type SpeedUnitSetting = 'auto' | SpeedUnit;
 
-/** The speed unit chosen in the Lane Studio pane (saved in the browser as `lanes-speed-unit`) */
+/** The speed unit chosen in the Preferences pane (saved in the browser as `lanes-speed-unit`) */
 export function speedUnitSetting(): SpeedUnitSetting {
     const value = prefs('lanes-speed-unit');
     return value === 'mph' || value === 'km/h' ? value : 'auto';

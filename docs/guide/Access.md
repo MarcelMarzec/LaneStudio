@@ -1,7 +1,7 @@
 # Access
 
 Who may use a road, path, gate or car park (wiki: [Key:access](https://wiki.openstreetmap.org/wiki/Key:access)): [`access=*`](https://wiki.openstreetmap.org/wiki/Key:access) for everyone, overridden by a key per
-transport mode. Lane Studio edits it in the Allowed Access field and colours the roads by it in the Routing tool.
+transport mode. Lane Studio edits it in the Allowed Access field and in the Access mode, which colours the roads by it as the Route mode does.
 
 ## How it is read
 
@@ -35,9 +35,26 @@ lists:
   | HGVs: Backward | `hgv:backward` | Only traffic going against the way the line is drawn |
   | HGVs: Conditional | [`hgv:conditional`](https://wiki.openstreetmap.org/wiki/Key:hgv:conditional) | At times or for some vehicles: `no @ (Mo-Fr 07:00-19:00)`, `destination @ (weight>7.5)` |
 
-## On the map (Routing)
+## Access mode
 
-With the [Routing tool](Routing.md) on, each lane takes the colour of the access the vehicle picked has there, from
+**Access** (`⇧A`, [Modes](Modes.md)) colours roads as below for the vehicle picked in the sidebar, and sets access by
+clicking. Pick what a sign says, then click roads:
+
+| Tool | Writes |
+| --- | --- |
+| No motor vehicles | `motor_vehicle=no` |
+| No lorries | `hgv=no` |
+| Buses only | `access=no` + `bus=yes` |
+| Private, Permissive | `access=private`, `access=permissive` |
+| Destination, Delivery | `motor_vehicle=destination`, `motor_vehicle=delivery` |
+| Clear access (More) | Takes every access tag off |
+
+Any other vehicle and value: **Who** and **May they use it** in the sidebar. For one direction, one lane or at times, see
+[Speed and Limits](Speed-And-Limits.md#for-part-of-a-road-or-part-of-the-day).
+
+## On the map (Access and Route)
+
+In the Access and [Route](Routing.md) modes, each lane takes the colour of the access the vehicle picked has there, from
 its most specific key tagged:
 
 | Colour | Values |

@@ -8,8 +8,8 @@ en:
     steps:
       zoom: Zoom in to street level. Lanes appear from zoom 17 and can be edited from zoom 18.
       click: Click a lane to edit it in the Lanes section of the sidebar; shift-click to pick more lanes.
-      tools: Use Paint to apply one value to many lanes and Width to drag lane widths. Connectivity, in the top bar, shows and sets how lanes connect through junctions.
-      markings: Use Markings to place crossings, stop and give way signs, signals and traffic calming.
+      tools: "The top bar's modes each have their own tools and a key: Lanes (⇧L) to paint and widen lanes, Speed (⇧S) and Limits (⇧H) to click limits onto roads, Connect (⇧C) for how lanes lead through junctions."
+      markings: Use Markings (⇧M) to place crossings, stop and give way signs, signals and traffic calming.
       save: Every change can be undone. Save uploads your changes with a changeset comment.
     rules: "Map what is on the ground: use your own survey, the aerial imagery offered here and street-level photos you are allowed to use. Never copy from Google or other maps. Change one road at a time and check it before saving. Don't tag for the renderer: tag what is there, not what makes Lane Studio draw it the way you would like. If a road looks wrong but its tags match what is there, report it rather than changing the tags."
     wiki: "Read more on the wiki:"
@@ -26,27 +26,27 @@ en:
     lanes:
       title: Lanes
       select: "Main Street runs down the middle of the map. **Click Main Street to select it.**"
-      section: "The Lanes section, above iD's fields, holds the road's lanes, the lane tools and the selected lanes' fields."
+      section: "The Lanes section, above iD's fields, holds the road's lanes and the selected lanes' fields."
       strip: "Lanes along the road shows the lanes left to right: click one here or on the map to edit it. The orange line is where the way runs; drag its handle to move it."
-      tools: "The lane tools: Paint values onto lanes, drag Widths, place Markings and Signs. Esc returns to Select."
+      tools: "The top bar's modes each put their own tools on a second row. Lanes (Shift+L) paints values onto lanes, drags widths, and adds and removes lanes; Markings and Signs place them. Esc returns to Select."
       fields: "Lane Studio's road fields sit among iD's, such as Number of lanes and Centre line. Each field's i button gives an overview and a wiki link."
       speed: "Speed limit lists limits in the unit of the country's signs (mph or km/h). Type a number, or nsl, zone or motorway; a lane can have its own limit in the Lanes section."
     roadside:
       title: Roadside
       plus: "The + at each kerb adds a lane, hard shoulder, pavement, cycleway, parking or no-waiting lines to that side."
       fields: "Pavement, Cycleway, Hard shoulder and Parking have a dropdown for each side; cycle lanes and parking fold more details under them."
-      drawn: "What you tag is drawn at once. The Map key (G) explains every colour."
+      drawn: "What you tag is drawn at once. The Map key (K) explains every colour."
     tools:
       title: Tools
-      routing: "Routing shows every route a vehicle can take from the lane under the pointer, following turn arrows, lane connections and restrictions. Roads take the colour of their access for the vehicle picked."
-      speed: "Speed Limit colours lanes by their limit, roads missing one in red. Pick a limit and click roads to set it."
-      connectivity: "Connectivity draws lane connections through junctions: blue where Lane Studio works them out, orange where a relation declares them. Click a lane, then the lanes it leads into."
-      key: "The Map key (G) explains every colour, line and symbol on the map."
-      settings: "The Layers pane (B) holds imagery, views (Everything, Streets, Transit, Rail and water, Past and future) and what the map shows; the Lane Studio pane (P) the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes. Where indoor features are mapped, the level picker at the map's top left shows one level. Cmd+Shift+Y shows the Memory panel."
+      routing: "Route (Shift+R) shows every route a vehicle can take from the lane under the pointer, following turn arrows, lane connections and restrictions. Roads take the colour of their access for the vehicle picked."
+      speed: "Speed (Shift+S) colours lanes by their limit, roads missing one in red. Pick a limit and click roads to set it. Limits and Access work the same way."
+      connectivity: "Connect (Shift+C) draws lane connections through junctions: blue where Lane Studio works them out, orange where a relation declares them. Click a lane, then the lanes it leads into."
+      key: "The Map key (K) explains every colour, line and symbol on the map."
+      settings: "The Layers pane (B) holds imagery, views (Everything, Streets, Transit, Rail and water, Past and future) and what the map shows; the Preferences pane (P) the display, privacy and report settings, what's new and links. W hides lane surfaces; Shift+W hides iD's lines under lanes. Where indoor features are mapped, the level picker at the map's top left shows one level. Cmd+Shift+Y shows the Memory panel."
       checks: "The Issues pane checks lane tags as you edit: lane counts, widths, old values, turns into dead ends, lanes that lead nowhere at junctions and more."
     report:
       title: Reporting
-      button: "Something drawn or routed wrongly? The Report pane (K), the flag at the top, sends it to Lane Studio's developer."
+      button: "Something drawn or routed wrongly? The Report pane (Alt+K), the flag at the top, sends it to Lane Studio's developer."
       kind: "Pick the kind of problem. If the tags are right, report the drawing rather than changing them."
       features: "Select the roads, points or lanes on the map, then add them here. They are outlined in red while this pane is open."
       description: "Say what is wrong and how it should look; photos and links help."
@@ -57,7 +57,7 @@ en:
       title: Start editing
       help: "Help (H) has Lane Studio's pages first, then iD's; the full guide is on the wiki."
       save: "Save uploads your edits to OpenStreetMap, tagged created_by=LaneStudio."
-      rules: "Map what is on the ground. If the tags are right but the drawing is wrong, report it (K) rather than changing them."
+      rules: "Map what is on the ground. If the tags are right but the drawing is wrong, report it (Alt+K) rather than changing them."
       start: Start mapping!
   help:
     lane_studio:
@@ -67,8 +67,8 @@ en:
 
         - **Roads drawn lane by lane** at their real width over the imagery (from zoom 17; editing from zoom 18).
         - The **Lanes** section in the sidebar, and road fields among iD's (number of lanes, centre line, speed limits, pavements, cycleways, hard shoulders, parking).
-        - **Tools** in the top bar: Routing, Speed Limit and Connectivity.
-        - The **Layers** pane (`B`, or `U` at its feature groups) with views and a count of each group, the **Lane Studio** pane (`P`) for settings, the **Map key** pane (`G`), and the **Report** pane (`K`) to report drawing problems.
+        - **Modes** in the top bar, one a job, each with its own row of tools: Draw, Lanes, Roadside, Markings, Signs, Speed, Limits, Access, Connect, Route, Transit and Relations.
+        - The **Layers** pane (`B`, or `U` at its feature groups) with views and a count of each group, the **Preferences** pane (`P`) for settings, the **Map key** pane (`K`), and the **Report** pane (`Alt+K`) to report drawing problems.
         - On the rework branch, the **Why** pane (**?**) to try the new engine's lanes, see where each lane came from, shade guesses, compare with today's drawing, place the way on the map and connect lanes by dragging at a junction.
         - **Zoomed out** too far to edit (below zoom 16), the OpenStreetMap map fades in over the imagery.
         - **Checks** of lane tags in the Issues pane.
@@ -79,7 +79,7 @@ en:
       text: |
         - **Select lanes**: click a lane on the map or in *Lanes along the road*; shift-click adds lanes. `[` and `]` step left and right; Delete removes the selected lanes.
         - **Edit them** in the Lanes section: direction, turn arrows, lane change, speed limit, lane type, destination, access, width and any other `*:lanes` tag.
-        - **Lane tools**: Paint a value onto lanes, Width (drag lane lines), Markings (crossings, stop and give way, signals, calming), Signs.
+        - **Lanes mode** (`⇧L`): Paint a value onto lanes, Width (drag lane lines), Place, Add and Remove lane, and Lane section here to split a road where its lanes change.
         - **Lines between lanes**: click one to cycle it (dashed, solid, crossable one way); click a side of the centre line to ban or allow overtaking.
         - **Road fields** in iD's Fields: Number of lanes, Centre line, Speed limit (roundels in mph or km/h, as the country's signs, and its limit types; or type a number or nsl), Minimum speed, Advisory and Practical speed, Structure, Active traffic management.
         - **Allowed Access**: All, HGVs, Cars, Bicycles and Pedestrians, biggest first, and a row per other mode tagged; **+ Add access type** adds any mode the wiki lists (HGVs, vans, buses…), one direction of it, or times and conditions.
@@ -95,17 +95,20 @@ en:
     tools:
       title: Tools
       text: |
-        - **Routing**: hover a lane to see every route from it for a car, motorcycle, van, lorry, bus, taxi or bicycle; click to pin. Hover a footway for routes on foot. Roads are coloured by their access for the vehicle picked (red no, green yes, yellow discouraged, blue destination, orange private), keyed in the panel.
-        - **Speed Limit**: lanes coloured by their limit, roads without one in red. Pick a limit (`1` to `7`), click a road to set it, shift-click a lane.
-        - **Connectivity**: every lane connection through junctions, blue where Lane Studio works it out, orange where a `type=connectivity` relation declares it, dashed where a lane change is needed. Click a lane, then click the lanes it leads into to connect or disconnect them; shift-click for a lane change. The panel lists the lane's connections and checks the relations in view.
-        - **Map key** (`G`): what every colour, line and symbol means.
-        - **Report** (`K`): send a drawing problem to Lane Studio's developer, and see what is already reported.
+        - **Modes** are in the top bar and their tools under them. A mode's key is Shift and a letter; `1` to `9` pick its tools, and `Esc` lets go, then goes back to Select. iD's own keys are unchanged.
+        - **Click to apply**: in Roadside, Speed, Limits, Access and Lanes, pick a value, then click roads or lanes. Each click is one undo step.
+        - **Route** (`⇧R`): hover a lane to see every route from it for a car, motorcycle, van, lorry, bus, taxi or bicycle; click to pin. Hover a footway for routes on foot. Roads are coloured by their access for the vehicle picked (red no, green yes, yellow discouraged, blue destination, orange private), keyed in the panel.
+        - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red. Pick a limit, click a road to set it, shift-click a lane.
+        - **Limits** (`⇧H`): roads coloured by whether a lorry, van, bus or caravan fits their weight, height, width and length limits. Pick the country's sign, then click roads.
+        - **Access** (`⇧A`): roads coloured by who may use them. Pick a restriction, then click roads.
+        - **Connect** (`⇧C`): every lane connection through junctions, blue where Lane Studio works it out, orange where a `type=connectivity` relation declares it, dashed where a lane change is needed. Click a lane, then click the lanes it leads into to connect or disconnect them; shift-click for a lane change. The panel lists the lane's connections and checks the relations in view.
+        - **Map key** (`K`): what every colour, line and symbol means.
+        - **Report** (`Alt+K`): send a drawing problem to Lane Studio's developer, and see what is already reported.
         - **Proposed tags**: the Tags list suggests keys and values proposed on the wiki after the documented ones, marked Proposed.
-        - Esc leaves a tool.
     report:
       title: Reporting a problem
       text: |
-        If the tags are right but the drawing or routes are wrong, report it rather than changing the tags. Open the **Report** pane (`K`, the flag at the top right):
+        If the tags are right but the drawing or routes are wrong, report it rather than changing the tags. Open the **Report** pane (`Alt+K`, the flag at the top right):
 
         - Pick **what kind of problem** it is: tagged right but drawn wrong, tags wrong too, tags not drawn yet, a suggestion, or routes.
         - **Add the features**: select roads, points or lanes on the map, then *Add*. Lanes are sent as in the address, `id=w123&lane=1,2`.
@@ -120,7 +123,7 @@ en:
       text: |
         Lane Studio draws, from the tags: lanes by type, lane lines and turn arrows; junctions with the lanes lined up and guide lines; pavements, cycle lanes, hard shoulders, parking bays and UK yellow lines; crossings with UK zig-zags, beacons and tactile paving; stop and give way lines, signals, traffic calming, mini-roundabouts and turning heads; signs, cameras and road numbers; mapped road areas and surfaces; bridges, tunnels and roads being built; construction sites, scaffolding and roadworks cones; rivers, streams, drains and ditches at their width, water areas, weirs, dams and lock gates; railways with level crossings and signals.
 
-        Every feature it draws on or beside the road (markings, calming, barriers, parking…) has a preset in Add Feature, tagged as the OpenStreetMap wiki documents it. Where tags are missing the drawing is a guess (fainter lines, hatched pavements). The **Map key** (`G`) explains it, and the wiki's guide has every tag Lane Studio reads.
+        Every feature it draws on or beside the road (markings, calming, barriers, parking…) has a preset in Add Feature, tagged as the OpenStreetMap wiki documents it. Where tags are missing the drawing is a guess (fainter lines, hatched pavements). The **Map key** (`K`) explains it, and the wiki's guide has every tag Lane Studio reads.
   section:
     title: Lanes
     summary:
@@ -174,21 +177,7 @@ en:
     readonly: "{key} is kept as tagged because its values do not match the lanes. Fix it in the tag editor."
     other_keys: Other lane tags
   tools:
-    title: Tool
-    select: Select
-    select_tip: Click lanes to edit them
-    paint: Paint
-    paint_tip: Pick a value, then click lanes on the map to apply it
     paint_hint: Click lanes on the map to apply this value. Each click is one undo step.
-    width: Width
-    width_tip: Drag lane lines and kerbs of the selected road to set lane widths
-    width_hint: Drag a lane line or kerb of the selected road. Widths are written to width:lanes in metres. With the new engine drawing lanes, drag the handles across the road (or focus one and use the arrow keys); a kerb snaps to a mapped kerb and keeps the other kerb in place, writing placement where the way line then sits.
-    marking: Markings
-    marking_tip: Place crossings, stop and give way signs, signals and traffic calming by clicking a road
-    sign: Signs
-    sign_tip: Place traffic signs, message signs and cameras beside a road by clicking a lane
-    marking_type: Marking to place
-    sign_type: Sign to place
     paint_key: Paint
     paint_value: Value
   change:
@@ -869,7 +858,7 @@ en:
   key:
     title: Map key
     description: What the colours, lines and symbols on the map mean
-    key: G
+    key: K
     groups:
       lanes: Lanes
       lines: Lines
@@ -916,8 +905,8 @@ en:
       single_yellow: No waiting at times
       red: No stopping (red route)
       connection: Lane connection (type=connectivity), with its road selected
-      link_default: "Connectivity tool: a connection Lane Studio works out"
-      link_declared: "Connectivity tool: a connection a relation declares"
+      link_default: "Connect mode: a connection Lane Studio works out"
+      link_declared: "Connect mode: a connection a relation declares"
       guide: Guide line through a junction
       sidewalk: Pavement
       sidewalk_unknown: Pavement not tagged
@@ -1273,7 +1262,7 @@ en:
     now: Now
     now_button: Now
     field: Show the map at this date and time
-    tip: "The time the map is shown at: the Routing tool's access colours, the new engine's conditional lanes, and a route with no departure time. Click to pick another."
+    tip: "The time the map is shown at: the Access and Route colours, the new engine's conditional lanes, and a route with no departure time. Click to pick another."
   connect_map:
     annotation: Connected a lane.
     annotation_remove: Took away a lane connection.
@@ -1411,7 +1400,7 @@ en:
     hidden_auto_tip: "Hidden while there are too many to draw (zoom in), or more groups: click to see them in the Layers pane."
     hidden_more: "{n} more"
   settings:
-    title: Lane Studio
+    title: Preferences
     speed_unit: Speed unit
     speed_units:
       auto: As the country's road signs (mph or km/h)
@@ -1449,7 +1438,7 @@ en:
   report:
     title: Report
     pane_description: Report a drawing problem
-    key: K
+    key: "⌥K"
     new: New report
     truth:
       title: Ground truth
@@ -1479,7 +1468,7 @@ en:
         tip: An idea for drawing something more clearly or more like it is on the ground.
       routing:
         title: Routes or lane connections wrong
-        tip: The Routing or Connectivity tool sends traffic the wrong way, or misses a way it can go.
+        tip: The Route or Connect mode sends traffic the wrong way, or misses a way it can go.
       other:
         title: Something else
         tip: Anything else about how Lane Studio draws the map.
@@ -1720,6 +1709,10 @@ en:
     remove_all_junction: Removed every lane connection and turn restriction at a junction.
     lanes_along_road: Set lanes along a road.
     trace_road_area: Traced a road area.
+    lane_section: Split a road where its lanes change.
+    limit: Changed a road's limits.
+    access: Changed who may use a road.
+    paste_tags: Pasted tags.
     add_lane: Added a lane.
     remove_lane: Removed a lane.
     move_lane: Changed a lane's direction.
@@ -1728,20 +1721,347 @@ en:
     kind: Changed a lane's type.
     value: Changed a lane's tags.
     width: Changed lane widths.
-  toolbar:
-    tools: Tool
-    select:
-      title: Selection
-      tooltip: Select and edit roads, lanes and other features
-    routing:
-      title: Routing
-      tooltip: "See every route through a lane or footway. Editing is off while this is on; Esc leaves."
-    speed:
-      title: Speed Limit
-      tooltip: "Colour lanes by their speed limit and set limits by clicking roads. Keys 1 to 9 pick the first nine limits; Esc leaves."
-    connectivity:
-      title: Connectivity
-      tooltip: "See how lanes connect through junctions and connect them: click a lane, then the lanes it leads into. Esc leaves."
+  studio:
+    title: Modes
+    tool_row: Tools
+    esc_hint: "Esc: Select"
+    more: More
+    more_tip: The mode's other tools
+    no_tools: Nothing here
+    applying: Click a road to apply
+    modes:
+      select: Select
+      draw: Draw
+      lanes: Lanes
+      roadside: Roadside
+      markings: Markings
+      signs: Signs
+      speed: Speed
+      limits: Limits
+      access: Access
+      connect: Connect
+      route: Route
+      transit: Transit
+      relations: Relations
+    mode_tips:
+      select: Click to select and edit, as in iD
+      draw: Add points, lines, areas and notes
+      lanes: Paint, widen, place, add and remove lanes
+      roadside: Pavements, cycleways, parking and what else is beside the lanes
+      markings: Crossings, lines across the road, signals, calming and painted markings
+      signs: Traffic signs, cameras, gantries and lamps
+      speed: Lanes coloured by their speed limit; click roads to set one
+      limits: Weight, height, width and length limits; roads coloured by the tightest for a vehicle
+      access: Roads coloured by who may use them; click roads to restrict them
+      connect: Which lane leads into which at a junction, and which turns are banned
+      route: Test the routes through a lane, or from A to B
+      transit: Public transport lines in view
+      relations: Every relation in view
+    tools:
+      point: Point
+      line: Line
+      area: Area
+      building: Building
+      note: Note
+      recent: Recent
+      trace_area: Trace road area
+      traffic_island: Traffic island
+      select_lanes: Select lanes
+      paint: Paint
+      width: Width
+      place: Place
+      add_lane: Add lane
+      remove_lane: Remove lane
+      lane_section: Lane section here
+      pavement: Pavement
+      cycle_lane: Cycle lane
+      cycle_track: Cycle track
+      separation: Separation
+      separation_flex_post: Flexible posts
+      separation_bollard: Bollards
+      separation_vertical_panel: Vertical panels
+      separation_bump: Bumps
+      separation_kerb: Kerb
+      separation_planter: Planters
+      separation_greenery: Greenery
+      separation_hedge: Hedge
+      separation_tree_row: Row of trees
+      parking: Parking
+      parking_parallel: Parallel
+      parking_diagonal: Diagonal
+      parking_perpendicular: Perpendicular
+      parking_on_kerb: On the kerb
+      no_waiting: No waiting
+      bus_bay: Bus bay
+      hard_shoulder: Hard shoulder
+      verge: Verge
+      kerb: Kerb
+      kerb_raised: Raised
+      kerb_lowered: Lowered
+      kerb_flush: Flush
+      median_stripes: Painted median
+      median_surface: Median of another surface
+      crossing: Crossing
+      stop: Stop line
+      give_way: Give way
+      signals: Signals
+      calming: Calming
+      tactile: Tactile paving
+      arrow: Arrow
+      text: Text
+      symbol: Symbol
+      hatching: Hatching
+      chevrons: Chevrons
+      box_junction: Box junction
+      stop_line: Stop line as a line
+      sign: Sign
+      camera: Speed camera
+      red_light_camera: Red light camera
+      message_sign: Message sign
+      gantry: Gantry
+      toll_gantry: Toll gantry
+      street_lamp: Street lamp
+      milestone: Milestone
+      mirror: Mirror
+      variable: Variable limit
+      minimum: Minimum speeds
+      except: Except
+      except_none: No exception
+      except_destination: Except for access
+      except_delivery: Except for deliveries
+      at_times: "At times…"
+      per_lane: One lane
+      per_direction: One direction
+      access_no_motor: No motor vehicles
+      access_no_lorries: No lorries
+      access_buses_only: Buses only
+      access_private: Private
+      access_destination: Destination
+      access_delivery: Delivery
+      access_permissive: Permissive
+      access_clear: Clear access
+      lane_connections: Lane connections
+      turn_restrictions: Turn restrictions
+      via_ways: Via ways
+      no_u_turns: Remove U-turns
+      remove_connections: Remove all
+      reset_junction: Reset to the tags
+      lane_links: Every connection in view
+      from_lane: From a lane
+      route_start: Start
+      route_via: Via
+      route_end: End
+      avoid: Avoid
+      guidance: Guidance
+      show_lines: Show lines
+      new_relation: New relation
+      shared_draw: Draw
+      shared_shape: Shape
+      shared_split: Split
+      shared_arrange: Arrange
+      shared_tags: Tags
+      copy_tags: Copy tags
+      paste_tags: Paste tags
+    tips:
+      point: Click the map to add a point
+      line: Click the map to draw a line
+      area: Click the map to draw an area
+      building: "Draw a building (building=yes)"
+      note: Leave a note for other mappers
+      recent: The presets you used last
+      trace_area: "Add the selected road's surface as an area (area:highway=*)"
+      traffic_island: "Draw a traffic island (area:highway=traffic_island)"
+      select_lanes: Click lanes to edit them in the sidebar
+      paint: Pick a value in the sidebar, then click lanes to give it to them
+      width: "Drag the lane lines and kerbs of the selected road (width:lanes)"
+      place: "Drag the lanes to where the road is on the imagery (placement)"
+      add_lane: Add a lane beside the one selected, or on the right of the road
+      remove_lane: Remove the selected lanes
+      lane_section: Click a road where its lanes change; it is split there
+      pavement: "Click a side of a road: sidewalk=*"
+      cycle_lane: "Click a side of a road: cycleway:<left|right>=lane"
+      cycle_track: "Click a side of a road: cycleway:<left|right>=track"
+      separation: What keeps a cycleway apart from the traffic
+      parking: Street parking on the side clicked
+      parking_parallel: "parking:<left|right>=lane, orientation=parallel"
+      parking_diagonal: "parking:<left|right>=lane, orientation=diagonal"
+      parking_perpendicular: "parking:<left|right>=lane, orientation=perpendicular"
+      parking_on_kerb: "parking:<left|right>=on_kerb"
+      no_waiting: "parking:<left|right>=no, restriction=no_parking (double yellow lines in the UK)"
+      bus_bay: "Click a side of a road: bus_bay=left, right or both"
+      hard_shoulder: "Click a side of a road: shoulder=*"
+      verge: "Click a side of a road: verge=left, right or both"
+      kerb: The pavement's kerb on the side clicked
+      kerb_raised: "sidewalk:<left|right>:kerb=raised"
+      kerb_lowered: "sidewalk:<left|right>:kerb=lowered"
+      kerb_flush: "sidewalk:<left|right>:kerb=flush"
+      median_stripes: "median=stripes, a proposed tag"
+      median_surface: "median=surface, a proposed tag"
+      crossing: "Click a road: highway=crossing"
+      stop: "Click a road where traffic stops: highway=stop"
+      give_way: "Click a road where traffic gives way: highway=give_way"
+      signals: "Click a road at its stop line: highway=traffic_signals"
+      calming: "Click a road: traffic_calming=*"
+      tactile: "Click a crossing: tactile_paving=yes"
+      arrow: "Draw a painted arrow the way it points (road_marking=arrow)"
+      text: "Place painted words (road_marking=text)"
+      symbol: "Place a painted symbol (road_marking=symbol)"
+      hatching: "Draw a hatched area (road_marking=restriction)"
+      chevrons: "Draw a chevroned area (road_marking=restriction)"
+      box_junction: "Draw a box junction (road_marking=restriction)"
+      stop_line: "Draw the line across the lanes (road_marking=stop_line)"
+      sign: Pick one of the country's signs, then click the lane it faces
+      camera: "Click the lane it watches (highway=speed_camera)"
+      red_light_camera: "Click the lane it watches (enforcement=traffic_signals)"
+      message_sign: "Click the lane it faces (traffic_sign=variable_message)"
+      gantry: "Draw a gantry across the road (man_made=gantry)"
+      toll_gantry: "Place a toll gantry on the road (highway=toll_gantry)"
+      street_lamp: "Place a street lamp (highway=street_lamp)"
+      milestone: "Place a milestone (highway=milestone)"
+      mirror: "Place a traffic mirror (highway=traffic_mirror)"
+      speed: "Click roads to set {speed}; shift-click a lane to set it on that lane only"
+      variable: "Limits set by signs over the road (maxspeed:variable=yes)"
+      minimum: "Show and set minimum speeds (minspeed)"
+      except: The plate under the sign
+      except_none: The limit is for everyone
+      except_destination: "none @ destination"
+      except_delivery: "none @ delivery"
+      at_times: The days and hours it holds (:conditional)
+      per_lane: For the lane clicked alone (:lanes)
+      per_direction: For the clicked lane's direction alone (:forward or :backward)
+      access_clear: "Click a road to take away every access tag on it"
+      lane_connections: Drag a lane at the selected junction onto the lane it leads into
+      turn_restrictions: Ban or allow each turn from a road (type=restriction)
+      via_ways: Turns across a junction of several nodes, through the ways inside it
+      no_u_turns: "Ban every U-turn at the junction (restriction=no_u_turn)"
+      remove_connections: Take away the junction's connections, turn restrictions and turn arrows
+      reset_junction: Take away the junction's connectivity relations, so its lanes follow their arrows
+      lane_links: "See every lane connection in view and connect lanes: click a lane, then the lanes it leads into"
+      from_lane: Point at a lane or a footway to see every route through it; click to keep it
+      route_vehicle: Who the routes and the lanes' colours are for
+      route_start: Click the map where the route starts
+      route_via: Click the map where the route stops on the way
+      route_end: Click the map where the route ends
+      avoid: What the route keeps off
+      guidance: List the turns and the lanes to use
+      show_lines: Hide buildings, nature and land use, to see the streets the lines run on
+      new_relation: Make a relation of the selected features
+      shared_draw: Add a feature
+      shared_shape: Change the selection's shape
+      shared_split: Split, join and detach what is selected
+      shared_arrange: Move, turn and reverse what is selected
+      shared_tags: Copy tags from one feature to others
+      copy_tags: Copy the selected feature's tags
+      paste_tags: Put the copied tags on the selection; roads keep their own oneway, cycleway and parking tags
+    calming:
+      hump: Hump
+      bump: Bump
+      table: Table
+      painted_table: Painted table
+      cushion: Cushion
+      mini_bumps: Mini bumps
+      rumble_strip: Rumble strip
+      dip: Dip
+      double_dip: Double dip
+      dynamic_bump: Dynamic bump
+      chicane: Chicane
+      choker: Choker
+      island: Island
+      choked_table: Choked table
+      choked_island: Choked island
+    median: Median (proposed)
+    zoom_in: Zoom in to add features
+    notes_hidden: Turn on notes in the Layers pane first
+    no_recent: No presets used yet
+    needs_engine: Needs the new engine
+    needs_engine_map: Needs the new engine's map
+    select_feature: Select a feature first
+    select_features: Select features first
+    select_road: Select a road first
+    select_lane: Select a lane first
+    select_junction: Select a junction first
+    does_not_fit: Not for what is selected
+    last_lane: A road keeps at least one lane
+    read_only: This road's lane tags don't match its number of lanes
+    at_the_end: Click further from the end of the road
+    no_cycleway: No cycle lane or track on this side
+    no_pavement: No pavement on this side
+    no_crossing: Click a crossing
+    whole_road_only: Only for the whole road
+    click_lane: Click one of the road's lanes
+    click_roads: Click a road to put it on, and again to take it off. Esc lets go.
+    one_node: This junction is a single node
+    no_u_turns_left: No U-turns to ban here
+    nothing_tagged: Nothing is tagged here
+    no_relations: No connectivity relations here
+    no_tags_copied: Copy a feature's tags first
+    needs_number: Type the number on the sign first
+    speed_types: Type of limit
+    speed_other: Also
+    advisory: Advisory speed
+    shown: Show
+    take_away: Take away
+    sign_hint: Pick a sign, then click the lane it faces.
+    sign_filter: Search signs
+    more_signs: More of the country's signs
+    limits_hint: "Pick a sign, then click roads to put its limit on them. Roads are coloured by their tightest limit for the vehicle below."
+    limit_number: "Number on the sign ({unit})"
+    limits_for: Colours for
+    limits_in_view: Limits in view
+    writes: "Writes {tags}"
+    units:
+      t: tonnes
+      m: metres
+      ft: feet and inches
+      st: short tons
+      lt: long tons
+      lbs: pounds
+    limits:
+      maxweightrating_hgv: Lorries
+      maxweightrating_goods: Goods vehicles
+      maxweightrating: Weight rating
+      maxweight: Weight
+      maxheight: Height
+      maxwidth: Width
+      maxlength: Length
+      maxaxleload: Axle load
+      hazmat: Dangerous loads
+      hazmat_water: Water polluting loads
+      hazmat_explosive: Explosives
+      unsuitable: Unsuitable for lorries
+    limit_classes:
+      over: Too tight for it
+      tight: Only just fits
+      fits: Fits
+      unsuitable: Signed unsuitable
+    vehicles:
+      lorry: Lorry
+      hazmat: Dangerous load
+      van: Van
+      bus: Bus
+      caravan: Caravan
+    scope: Where and when
+    scopes:
+      road: Whole road
+      direction: One direction
+      lane: One lane
+    times: At times
+    times_always: Always
+    times_note: "Days and hours as opening_hours has them, such as Mo-Fr 07:00-10:00. Empty: always."
+    connect_hint: "Select a junction on the map to see which lane leads into which. Drag a lane's dot onto a ring to connect them; Turn restrictions bans and allows turns."
+    access_hint: "Pick a restriction, then click roads to put it on them. Roads are coloured by who may use them."
+    access_own: Another restriction
+    access_who: Who
+    access_value: May they use it
+    access_apply: "Apply {tag}"
+    access_for: Colours for
+    access_in_view: Access tags in view
+    transit_hint: Click a line or stop to open it in the sidebar; pointing at one lights it up.
+    no_lines: No public transport lines or stops in view
+    relations_hint: Click a relation to open it in the sidebar; pointing at one lights it up.
+    no_relations_in_view: No relations in view
+    no_type: No type
+    members: "{n} members"
   brand:
     tooltip: Lane Studio, a lane editor for OpenStreetMap
   speed_tool:
@@ -1776,7 +2096,7 @@ en:
     ways: "{n} ways"
   routing:
     title: Routing
-    close: Back to Selection
+    close: Back to Select
     vehicle: Vehicle
     access:
       title: "Access ({vehicle})"
@@ -2090,9 +2410,8 @@ en:
     lanes: "How many traffic lanes the road has: lanes, and on two-way roads lanes:forward, lanes:backward and lanes:both_ways. A one-way road with a lane against its traffic (a contraflow bus lane, with oneway:bus=no) counts it too, in lanes:backward. Parking, hard shoulders and cycle lanes are not counted."
     lookahead: "The roads this one leads on to, with their lanes and the exits at its end. A turn or destination from an exit is only written to the selected lanes when you click it."
     managed: "Smart motorways and other roads where signs change the limit or open a lane (active_traffic_management=yes). All lanes running has no hard shoulder (shoulder=no); a dynamic hard shoulder is a lane opened by signs (access:lanes=…|variable)."
-    marking_tool: "Click a road to put a crossing, stop or give way line, traffic signals, traffic calming, a mini-roundabout, a passing place or an emergency bay on it, as a node with that feature's tags."
     maxheight: "The tallest vehicle the lane takes (maxheight:lanes), in metres or feet and inches."
-    maxspeed: "The road's speed limit (maxspeed): a number in km/h, or with mph where signs are in mph (the unit is the country's, or the Lane Studio pane's). none is no limit, walk walking pace. Limits set by the type of road (PL:urban, DE:motorway) go in source:maxspeed (maxspeed:type in the UK, where the national limit, motorway limit, restricted road and 20 zone are signs of their own)."
+    maxspeed: "The road's speed limit (maxspeed): a number in km/h, or with mph where signs are in mph (the unit is the country's, or the Preferences pane's). none is no limit, walk walking pace. Limits set by the type of road (PL:urban, DE:motorway) go in source:maxspeed (maxspeed:type in the UK, where the national limit, motorway limit, restricted road and 20 zone are signs of their own)."
     maxweight: "The heaviest vehicle the lane takes (maxweight:lanes), in tonnes."
     maxwidth: "The widest vehicle the lane takes (maxwidth:lanes), in metres or feet and inches."
     minspeed: "The lowest speed allowed on the road (minspeed), signed with blue roundels."
@@ -2125,13 +2444,11 @@ en:
     sidewalk: "Pavements along the road, per side (sidewalk:left, sidewalk:right, sidewalk:both): yes, no, mapped separately as a way of its own, or lane for a pedestrian lane painted on the road. sidewalk:<side>:surface and sidewalk:<side>:kerb are drawn too."
     sign: "Which sign this is (traffic_sign=*), such as GB:670[40] for a 40 mph limit. UK signs are drawn as their pictures; several on one post are separated by semicolons."
     sign_direction: "The compass bearing the sign faces (direction=*), towards the traffic that reads it."
-    sign_tool: "Pick a sign, a message sign or a camera, then click a lane: it is placed beside the road, facing that lane's traffic."
     sign_road: "What the sign means for the road it stands by, from the region's sign table (the wiki's Road signs in the United Kingdom for GB): the tags it writes on the road, a turn restriction relation or a point of its own."
     sign_value: "The number on the sign, written in its code's brackets or, for a speed limit, as the node's maxspeed."
     street_parking: "Parking mapped as an area of its own (amenity=parking with parking=street_side, lane, layby, on_kerb, half_on_kerb or shoulder), joined to the road beside it."
     section_roundabout: "The wiki says to split a roundabout's ring as needed for different tags or route relations. This splits it at each arm (or exit), copies the ring's tags to each section and keeps every relation through it right."
     surface: "The lane's own surface (surface:lanes), where it differs from the road's."
-    tools: "Select edits lanes; Paint applies one value to many lanes; Width drags lane widths; Markings and Signs place features on the road. Lane connections have their own tool in the top bar, Connectivity."
     turbo: "A turbo roundabout (roundabout=turbo with change:lanes=no) keeps traffic in its lane round the ring. Tag every ring segment."
     turn: "The arrows painted on the lane (turn:lanes): left, through, right, slight and sharp turns, U-turn and merges, several per lane separated by semicolons."
     variable_speed: "Signs can lower the speed limit (maxspeed:variable=*); the limit tagged is the highest it can be. The reasons, if known, are listed in the value."

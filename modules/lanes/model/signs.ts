@@ -13,9 +13,8 @@ export const ukSignCodes = [
 /** Signs that carry a number or measure: speed limits, zones, weight, width and height limits */
 export const signsWithValue = new Set(['GB:670', 'GB:672', 'GB:674', 'GB:626.2', 'GB:629', 'GB:629.2']);
 
-/** What the Signs tool places: a traffic sign code, a variable message sign, or a camera */
-export type SignChoice = typeof ukSignCodes[number] | 'message' | 'camera:speed' | 'camera:red_light';
-export const signChoices: SignChoice[] = [...ukSignCodes, 'message', 'camera:speed', 'camera:red_light'];
+/** What the Signs mode places: a traffic sign code (`DE:274`), a variable message sign, or a camera */
+export type SignChoice = `${string}:${string}` | 'message';
 
 /** The key a sign's name is translated under: `GB:601.1` → `gb_601_1` */
 export const signNameKey = (choice: string) => choice.toLowerCase().replace(/[:.]/g, '_');

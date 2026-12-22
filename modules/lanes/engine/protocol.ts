@@ -9,7 +9,8 @@ export type EngineLayer = 'lines' | 'lanes';
  * tiles to send again that the canvas's cache let go
  */
 export type EngineRequest =
-    | { kind: 'batch'; seq: number; batch: EngineBatch }
+    /** (`colours`: the changed roads' colours while a mode colours the lanes, as in `colours` below) */
+    | { kind: 'batch'; seq: number; batch: EngineBatch; colours?: Float64Array }
     | { kind: 'layer'; layer: EngineLayer | null }
     | { kind: 'tiles'; keys: number[] }
     /** iD's look for its own map: its style rules for paths (CSS) and its area keys (a line per key, then the values that are not areas, tab separated) */
@@ -21,6 +22,11 @@ export type EngineRequest =
     | { kind: 'names'; languages: string[]; networkRef: string; ref: string; network: string }
     /** what the Layers pane hides of iD's map beyond iD's filters: land use (car parks kept), nature, the lanes' own */
     | { kind: 'hide'; landuse: boolean; natural: boolean; originals: boolean; gone: boolean; level: number | null }
+    /**
+     * a mode's colours over the lanes (Speed, Limits, Access; plan step 8b), on with every road's (`lane_colours.rs`
+     * says how they are laid out) or off
+     */
+    | { kind: 'colours'; colours: Float64Array | null }
     /** the names of iD's fill patterns, a line each, in the order the renderer holds their pictures */
     | { kind: 'patterns'; names: string }
     /** why a lane is drawn as it is (`ref` as `forward:0`) */

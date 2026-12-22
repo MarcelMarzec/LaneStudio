@@ -20,6 +20,15 @@ section). Pick a side and what to add, fill in its tags, and **Add** writes it a
 
 What a side already has is ticked; picking it changes it.
 
+## Roadside mode
+
+**Roadside** (`⇧K`, [Modes](Modes.md)) puts a pavement, cycle lane or track, parking, no-waiting lines, bus bay, hard
+shoulder or verge on the side of the road you click, one road after another. **Separation** sets what keeps a cycleway
+apart (`cycleway:<side>:separation`); under **More**, the pavement's kerb and a painted or surfaced median (`median`, a
+proposed tag).
+
+## In the new engine
+
 On the rework branch the new engine draws the roadside too, kerb outwards, at the same widths as today: hard
 shoulder, cycle lane buffer (striped) and cycle lane (solid line, or the warning line where `advisory`), parking, bus
 bay, cycle track, pavement. A side tagged `separate` draws no pavement on the road; an untagged side of a road that

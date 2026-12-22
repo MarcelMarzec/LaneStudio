@@ -6,10 +6,11 @@ import type { Vec2 } from '../../geo/vector';
 import type { osmWay } from '../../osm/way';
 import { modeSelect } from '../../modes/select';
 import { actionChangeLanes } from '../actions/change_lanes';
-import { actionAddMarking } from '../actions/add_marking';
-import { actionAddSign } from '../actions/add_sign';
 import { laneState } from '../core/lane_state';
 import { laneRouting } from '../core/lane_routing';
+import { laneLook } from '../core/lane_look';
+import { mapTime } from '../core/map_time';
+import { tightestLimit } from '../model/vehicle_limits';
 import { accessClassNames, laneAccess } from '../core/route_access';
 import { junctionSpeedClass, laneSpeed, speedClassOf, speedTypeKind, type SpeedClass, type SpeedMeasure } from '../core/lane_speed';
 import type { SpeedUnit } from '../model/speed_limits';
@@ -30,7 +31,6 @@ import {
     conditionalSlot, parseLaneConditional,
     type LaneDirection, type LaneRef
 } from '../model';
-import { actionPaintLane } from '../actions/paint_lane';
 import { laneEngineCanvasStats } from '../engine/canvas';
 import { laneTools } from '../core/lane_tools';
 import { laneLayout } from '../geometry/layout';
@@ -780,6 +780,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     const tools = laneTools(context);
     const routing = laneRouting(context);
     const speed = laneSpeed(context);
+    const look = laneLook(context);
     const connectivity = laneConnectivity(context);
     const settings = laneSettings(context);
     // the pieces last drawn, for redrawing routes alone as the pointer moves
@@ -1148,7 +1149,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             .each(function(d) {
                 // the Routing tool colours a road area by its own access tags, else its road's
                 for (const name of [...this.classList].filter(c => c.startsWith('access-'))) this.classList.remove(name);
-                if (routing.active()) {
+                if (look.by() === 'access') {
                     const roadID = areaRoads.get(d.id);
                     const access = laneAccess(tagsOf(d.id), routing.profile()) ?? (roadID ? laneAccess(tagsOf(roadID), routing.profile()) : null);
                     for (const name of accessClassNames(access).trim().split(' ').filter(Boolean)) this.classList.add(name);
@@ -1186,8 +1187,13 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             return ` speed-${cls}` + (kind ? ` speed-kind-${kind}` : '');
         };
         // (the Routing tool colours each lane by the access the vehicle picked has there; untagged lanes as usual)
-        const routeAccessClass = (piece: RoadPiece, lane: LaneInfo) => !routing.active() ? ''
+        // (the Access mode too; the Limits mode colours each by its tightest limit for the vehicle chosen)
+        const routeAccessClass = (piece: RoadPiece, lane: LaneInfo) => look.by() === 'limits' ? limitClass(piece, lane) : look.by() !== 'access' ? ''
             : accessClassNames(laneAccess(tagsOf(piece.wayID), routing.profile(), { values: lane.values, kind: lane.kind, direction: lane.ref.direction }));
+        const limitClass = (piece: RoadPiece, lane: LaneInfo) => {
+            const limit = tightestLimit(tagsOf(piece.wayID), look.vehicle(), { values: lane.values, direction: lane.ref.direction }, mapTime());
+            return limit ? ` limit-${limit.cls}` + (limit.conditional ? ' limit-conditional' : '') : '';
+        };
         const laneClass = (piece: RoadPiece, lane: LaneInfo) => {
             const surface = surfaceGroup(lane.values['surface:lanes']) ?? surfaceOf(piece);
             // (a coloured surface, `surface:colour` or `surface:colour:lanes`, such as a red bus lane)
@@ -1201,7 +1207,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             piece.layout.lanes.forEach((lane, i) => {
                 // (inside a road mapped as an area, its surface stands for the general lanes, except in the Speed Limit tool)
                 // (but for its stretch outside the area)
-                const polygons = outsideParts.has(piece) && lane.kind === 'general' && !speed.active() && !routing.active() ? clip.lane(piece, i)
+                const polygons = outsideParts.has(piece) && lane.kind === 'general' && !look.by() ? clip.lane(piece, i)
                     : [piece.lanes[i]];
                 if (!polygons.length) return;
                 const cls = laneClass(piece, lane);
@@ -1385,7 +1391,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             .each(classChanged('lanes-covered', d => !!d && isCovered(tagsOf(d.key))))
             // (and paths, for a bicycle, by their access in the Routing tool)
             .each(function(d) {
-                const names = d && routing.active() ? accessClassNames(laneAccess(tagsOf(d.key), routing.profile())).trim().split(' ').filter(Boolean) : [];
+                const names = d && look.by() === 'access' ? accessClassNames(laneAccess(tagsOf(d.key), routing.profile())).trim().split(' ').filter(Boolean) : [];
                 for (const name of [...this.classList].filter(c => c.startsWith('access-') && !names.includes(c))) this.classList.remove(name);
                 for (const name of names) this.classList.add(name);
             });
@@ -1673,34 +1679,6 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     }
 
 
-    /** Applies the Paint tool's value to one lane, as one undo step */
-    function paintLane(d: LaneTarget) {
-        const paint = actionPaintLane(context.graph(), d.wayID, d.ref, tools.paint());
-        if (paint) context.perform(paint.action, paint.annotation);
-    }
-
-
-    /** Marking tool: puts a crossing, stop sign, … on the road where it was clicked, then selects it */
-    function placeMarking(event: MouseEvent, d: LaneTarget) {
-        const type = tools.marking();
-        if (type === 'none') return;
-        const loc = context.projection.invert(context.map().mouse(event));
-        const { action, nodeID } = actionAddMarking(d.wayID, loc, type, context.graph());
-        context.perform(action, t('_lanes.annotation.marking'));
-        context.enter(modeSelect(context, [nodeID]));
-    }
-
-
-    /** Sign tool: puts a sign or camera beside the road, facing the traffic of the clicked lane, then selects it */
-    function placeSign(event: MouseEvent, d: LaneTarget) {
-        const loc = context.projection.invert(context.map().mouse(event));
-        const travel = d.ref.direction === 'backward' ? 'backward' : 'forward';
-        const { action, nodeID } = actionAddSign(d.wayID, loc, travel, tools.sign(), context.graph());
-        context.perform(action, t('_lanes.annotation.sign'));
-        context.enter(modeSelect(context, [nodeID]));
-    }
-
-
     /**
      * Width tool: drags a lane line or kerb sideways. The lanes either side of a line trade width;
      * a kerb widens or narrows its outer lane. All lane widths are then written to `width:lanes`.
@@ -1788,22 +1766,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         lanes.enter().append('path')
             .each(attrChanged('class', 'lane-target'))
             .on('click.lanes', (event: MouseEvent, d: LaneTarget) => {
-                // the Routing tool edits nothing: it pins the routes itself
-                // (nor do the Speed Limit and Connectivity tools: they set limits and connect lanes themselves)
-                if (routing.active() || speed.active() || connectivity.active()) return;
-                if (tools.tool() === 'paint') {
-                    paintLane(d);
-                    return;
-                }
-                if (tools.tool() === 'marking') {
-                    placeMarking(event, d);
-                    return;
-                }
-                if (tools.tool() === 'sign') {
-                    placeSign(event, d);
-                    return;
-                }
-                // while drawing a line or area (or in any other mode), the click is iD's: it adds a point
+                // while drawing a line or area, or with a mode's pick on (which takes the click itself), it is iD's
                 if (!selectingMode()) return;
                 const ids = context.selectedIDs();
                 if (event.shiftKey) {
@@ -1944,7 +1907,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     function drawRoadsideAdd(target: Selection, shownPieces: RoadPiece[], selected: Set<string>, show: boolean) {
         const graph = context.graph();
         const ids = [...selected];
-        const editing = show && ids.length === 1 && context.mode()?.id === 'select' && tools.tool() === 'select' && !routing.active() && !speed.active();
+        const editing = show && ids.length === 1 && context.mode()?.id === 'select' && tools.tool() === 'select';
         const longest = editing ? shownPieces.filter(piece => piece.wayID === ids[0]).sort((a, b) => b.length - a.length)[0] : undefined;
         const way = longest ? graph.hasEntity(longest.wayID) as osmWay | undefined : undefined;
         const data = !longest || !way ? [] : (['left', 'right'] as const).flatMap(side => {
@@ -2066,6 +2029,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     state.on('corridor.layer', draw);
     tools.on('change.layer', draw);
     speed.on('change.layer', draw);
+    look.on('change.layer', draw);
     // the Connectivity tool's lines: turning it on or off redraws the lanes (relation lines give way to its own),
     // picking or pointing at a lane only its lines
     let _connecting = false;

@@ -1,14 +1,13 @@
 import { t } from '../../core/localizer';
-import { modeBrowse } from '../../modes/browse';
 import type { osmWay } from '../../osm/way';
-import { svgIcon } from '../../svg/icon';
+import { panelHeader } from '../studio/panel';
 import { laneRouting, routeColours, routesFor } from '../core/lane_routing';
 import { isLaneRoad } from '../core/roads';
 import { accessClasses, accessClassValues, laneAccess } from '../core/route_access';
 import type { AccessClass } from '../model/access';
-import { describeMove, routingProfiles, type Route, type RoutingProfile } from '../geometry/routing';
+import { describeMove, type Route, type RoutingProfile } from '../geometry/routing';
 import { parseTurn } from '../model';
-import { routeABFor } from './route_ab';
+import { routeABFor, type RouteMode } from './route_ab';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -33,6 +32,37 @@ function laneArrows(way: osmWay, direction: string, index: number): string {
     return parseTurn(slot).map(v => v.replace(/_/g, ' ')).join(', ');
 }
 
+/** Who routes are for: the routes from a lane know them by a profile, Route from A to B by a mode */
+export interface RouteVehicle {
+    id: string;
+    /** (from a footway, the routes are always on foot, whatever the profile) */
+    profile?: RoutingProfile;
+    mode: RouteMode;
+    label: () => string;
+}
+
+const profileVehicle = (id: string, profile: RoutingProfile, mode: RouteMode): RouteVehicle =>
+    ({ id, profile, mode, label: () => t(`_lanes.routing.profiles.${profile}`) });
+const modeVehicle = (id: RouteMode, profile?: RoutingProfile): RouteVehicle => ({ id, profile, mode: id, label: () => t(`_lanes.routing.ab.modes.${id}`) });
+
+export const routeVehicles: RouteVehicle[] = [
+    profileVehicle('car', 'car', 'car'), profileVehicle('motorcycle', 'motorcycle', 'motorcycle'), profileVehicle('van', 'van', 'van'),
+    profileVehicle('lorry', 'hgv', 'lorry'), modeVehicle('hazmat', 'hgv'), profileVehicle('bus', 'bus', 'bus'), profileVehicle('taxi', 'taxi', 'car'),
+    profileVehicle('bicycle', 'bicycle', 'bicycle'), modeVehicle('foot')
+];
+
+/** The vehicle picked */
+export function routeVehicle(context: iD.Context): RouteVehicle {
+    const mode = routeABFor(context).mode();
+    const profile = laneRouting(context).profile();
+    return routeVehicles.find(v => v.mode === mode && (!v.profile || v.profile === profile)) ?? routeVehicles.find(v => v.profile === profile)!;
+}
+
+export function setRouteVehicle(context: iD.Context, vehicle: RouteVehicle) {
+    routeABFor(context).setMode(vehicle.mode);
+    if (vehicle.profile) laneRouting(context).setProfile(vehicle.profile);
+}
+
 /**
  * The Routing tool's panel, in the sidebar in place of the feature search while the tool is on, built like iD's
  * own sidebar panels: the vehicle, and the routes from the lane or footway the pointer is over, in the colours
@@ -45,13 +75,7 @@ export function routingPanel(context: iD.Context) {
 
     /** The sidebar component: iD's header with a close button, and a body re-rendered as the routes change */
     function panel(selection: Div) {
-        const header = selection.append('div').attr('class', 'header fillL');
-        header.append('button')
-            .attr('class', 'close')
-            .attr('title', t('_lanes.routing.close'))
-            .on('click', () => context.enter(modeBrowse(context) as any))
-            .call(svgIcon('#iD-icon-close', ''));
-        header.append('h2').text(t('_lanes.routing.title'));
+        panelHeader(context, selection, t('_lanes.studio.modes.route'));
         _body = selection.append('div').attr('class', 'body')
             .append('div').attr('class', 'lanes-routing-sidebar') as unknown as Div;
         render();
@@ -67,13 +91,17 @@ export function routingPanel(context: iD.Context) {
         vehicle.append('h4').text(t('_lanes.routing.vehicle'));
         const vehicles = vehicle.append('div').attr('class', 'lane-buttons routing-vehicles').attr('role', 'radiogroup')
             .attr('aria-label', t('_lanes.routing.vehicle'));
-        for (const profile of Object.keys(routingProfiles) as RoutingProfile[]) {
+        const now = routeVehicle(context);
+        for (const choice of routeVehicles) {
             vehicles.append('button')
                 .attr('role', 'radio')
-                .attr('aria-checked', routing.profile() === profile)
-                .classed('active', routing.profile() === profile)
-                .text(t(`_lanes.routing.profiles.${profile}`))
-                .on('click', () => routing.setProfile(profile));
+                .attr('aria-checked', choice === now)
+                .classed('active', choice === now)
+                .text(choice.label())
+                .on('click', () => {
+                    setRouteVehicle(context, choice);
+                    render();
+                });
         }
 
         accessKey(body);
@@ -171,24 +199,20 @@ export function routingPanel(context: iD.Context) {
     return {
         /** the component for iD's sidebar, rendered into the selection given */
         panel,
-        /** puts the panel in the sidebar, in place of the feature search, and opens the sidebar if it is closed */
-        show() {
-            const sidebar = (context.ui() as any).sidebar;
-            sidebar.show(panel);
-            sidebar.expand?.();
+        /** the panel in the sidebar, following the pointer, the edits and the map */
+        render(selection: Div) {
+            panel(selection);
             routing.on('change.routing-panel', render);
             ab.listen(render);
             context.history().on('change.routing-panel', render);
             context.map().on('move.routing-panel', later);
         },
-        /** gives the sidebar back to the feature search */
-        hide() {
+        remove() {
             cancelAnimationFrame(_frame);
             routing.on('change.routing-panel', null);
             ab.listen(null);
             context.history().on('change.routing-panel', null);
             context.map().on('move.routing-panel', null);
-            (context.ui() as any).sidebar.hide();
             _body = null;
         }
     };

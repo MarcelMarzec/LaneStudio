@@ -49,12 +49,15 @@ import { uiPaneReport } from '../ui/pane_report';
 import { setReportEndpoint } from './lane_reports';
 import { svgLaneReports } from '../svg/reports';
 import { laneStudioReportIntro } from '../ui/report_intro';
-import { uiToolLaneModes } from '../ui/tool_lane_modes';
+import { laneStudioModes } from '../studio';
+import { uiToolStudioModes } from '../studio/row_modes';
+import { uiStudioStatus } from '../studio/status';
 import { uiLaneStudioLogo } from '../ui/logo';
 import { laneStudioWhatsNew } from '../ui/whats_new';
 import { initLabelLanguage } from './label_language';
 import { laneSettings, laneSettingsKeys } from './lane_settings';
 import { laneStudioZoomedOutMap } from './zoomed_out_map';
+import { laneLookOnEngine } from './lane_look';
 import { laneMapFilter } from './map_filter';
 import { uiLevelPicker } from '../ui/level_picker';
 import { laneMemory } from './memory';
@@ -149,8 +152,10 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // Lane Studio's name and mark, top left above the sidebar
     uiInitSetSidebarHeader(uiLaneStudioLogo);
 
-    // Selection, Routing, Speed Limit and Connectivity, in the top bar before iD's Point, Line and Area
-    uiTopToolbarAddTool(uiToolLaneModes);
+    // Lane Studio's modes, in the top bar in the place of iD's Point, Line, Area and Note (Draw's tools, on their keys)
+    uiTopToolbarAddTool(uiToolStudioModes);
+    // the mode and the tool in use, in the footer
+    uiInitAddFooterItem(uiStudioStatus);
 
     // the footer's Now ▾: the time the map is shown at (conditional access, lanes, departures)
     mapTimeFromAddress();
@@ -164,11 +169,12 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     context.container().classed('lane-studio', true);
     laneSettings(context);
-    // the map's labels in the language chosen in the Lane Studio pane
+    // the map's labels in the language chosen in the Preferences pane
     initLabelLanguage();
     // ⇧W hides iD's lines and points under lanes (W alone is iD's wireframe)
     laneSettingsKeys(context);
     context.init();
+    laneStudioModes(context);
     // (read before the welcome screen marks Lane Studio as used)
     const usedBefore = !!prefs('lanes-sawWelcome');
     // after init (it needs the UI), but before iD's UI renders and decides on its own splash
@@ -242,6 +248,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiPlaceOnMap(context);
     uiWidthOnMap(context);
     uiConnectOnMap(context);
+    // the lanes' colours for Speed, Limits, Access and Route, on the new engine's map as on the lanes layer
+    laneLookOnEngine(context);
 
     // the lanes layer, drawn under iD's own data
     context.layers().add([{ id: 'lanes', layer: svgLanes(context.projection, context) }]);

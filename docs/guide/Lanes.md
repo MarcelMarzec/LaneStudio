@@ -22,18 +22,21 @@
 - Lane fields work like iD's: type or pick a suggestion; fixed lists are dropdowns; "Multiple Values" when the
   selected lanes differ.
 
-## Lane tools (Lanes section)
+## Lanes mode
+
+**Lanes** (`⇧L`) in the top bar ([Modes](Modes.md)):
 
 | Tool | Does |
 | --- | --- |
-| Select | Click lanes to edit them |
-| Paint | Pick a lane type or a value, then click lanes to apply it (one undo step a click); with the new engine drawing lanes, the lane it draws under the pointer |
+| Select lanes | Click lanes to edit them |
+| Paint | Pick a key and value in the sidebar (lane type, turn arrows, lane change, speed limit, access, surface, width), then click lanes to give it to them |
 | Width | Drag lane lines and kerbs; writes `width:lanes` in metres. With the new engine drawing lanes: handles across the selected road (zoom 18 and closer) on its lane edges as drawn; a kerb keeps the other kerb in place, snaps to a mapped kerb (`barrier=kerb`, `area:highway`) and writes `placement` where the way line then sits on another lane edge or middle |
-| Markings | Click a road to place a crossing, stop, give way, signals, traffic calming, mini-roundabout, emergency bay |
-| Signs | Pick a sign or camera, then click a lane to place it beside the road facing that lane's traffic |
+| Place | Drag the selected road's lanes to where they are on the imagery (`placement`; with the new engine drawing lanes) |
+| Add lane, Remove lane | Beside the selected lane (else on the right of the road); the selected lanes |
+| Lane section here | Click a road where its lanes change: it is split there, ready for each part's own lanes |
 
-Esc, or clicking empty map, returns to Select. Lane connections across junctions have their own tool in the top
-bar: [Connectivity](Connectivity.md).
+`Esc` lets go of a tool, then goes back to Select. Lane connections across junctions have a mode of their own:
+[Connectivity](Connectivity.md).
 
 ## Lanes when none are tagged
 

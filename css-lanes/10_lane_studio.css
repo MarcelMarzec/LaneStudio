@@ -3,24 +3,6 @@
  * the same container (the CSS build prefixes every other selector with `.ideditor `).
  */
 
-/* iD's Point, Line and Area are kept; notes are left to iD */
-.ideditor.lane-studio .top-toolbar button.add-note {
-    display: none;
-}
-
-/* Selection and Routing in the top bar */
-.ideditor.lane-studio .top-toolbar .lanes-mode-button svg.icon {
-    flex: 0 0 auto;
-    margin-right: 4px;
-}
-/* while routing, nothing can be edited: drawing, undo and save wait */
-.ideditor.lane-studio.lanes-routing .top-toolbar .add-button,
-.ideditor.lane-studio.lanes-routing .top-toolbar .undo-redo button,
-.ideditor.lane-studio.lanes-routing .top-toolbar .save button {
-    opacity: 0.4;
-    pointer-events: none;
-}
-
 /* Lane Studio's name and mark, top left above the sidebar; what the sidebar shows starts below it */
 .ideditor.lane-studio .sidebar .lanes-brand {
     position: absolute;

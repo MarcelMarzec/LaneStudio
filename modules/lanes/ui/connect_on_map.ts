@@ -6,6 +6,7 @@ import { actionConnectPlan } from '../actions/connect_on_model';
 import { laneEngineConnectPlan, laneEngineDisconnectPlan, laneEngineJunctionAt, laneEngineRestrictPlan } from '../engine/bridge';
 import { laneEngineCanvasStats } from '../engine/canvas';
 import type { ConnectPlan, JunctionHandles, LaneEnd } from '../engine/protocol';
+import { laneStudio } from '../studio/studio';
 
 type Vec = [number, number];
 type End = JunctionHandles['laneEnds'][number];
@@ -205,7 +206,7 @@ export function uiConnectOnMap(context: iD.Context) {
         const ids = context.selectedIDs();
         return ids.length === 1 && ids[0].startsWith('n') ? ids[0] : null;
     };
-    const shown = () => enabled && laneEngineCanvasStats().layer === 'lanes' && context.map().zoom() >= 17;
+    const shown = () => enabled && laneStudio(context).mode() === 'connect' && laneEngineCanvasStats().layer === 'lanes' && context.map().zoom() >= 17;
     const roadName = (way: number) => {
         const entity = context.hasEntity(`w${way}` as WayId);
         return entity ? utilDisplayLabel(entity, context.graph()) || t('_lanes.connect_map.unnamed') : `w${way}`;
@@ -839,5 +840,6 @@ export function uiConnectOnMap(context: iD.Context) {
     context.map().on(`drawn.${NAMESPACE}`, draw).on(`move.${NAMESPACE}`, draw);
     context.on(`enter.${NAMESPACE}`, refresh);
     context.history().on(`change.${NAMESPACE}`, refresh);
+    laneStudio(context).on('mode.lanes-connect', refresh);
     redraw = refresh;
 }

@@ -2,7 +2,8 @@
 
 Road features on a road node are set with iD's own presets and fields, plus what Lane Studio's drawing reads: a
 **Traffic signals** check on crossings ([`crossing:signals`](https://wiki.openstreetmap.org/wiki/Key:crossing:signals), also setting [`crossing=traffic_signals|uncontrolled`](https://wiki.openstreetmap.org/wiki/Key:crossing)),
-and **Type** and **Direction Affected** on traffic calming and passing places. The **Markings** tool places them.
+and **Type** and **Direction Affected** on traffic calming and passing places. The **Markings** mode (`⇧M`, [Modes](Modes.md))
+places them, and paints arrows, words, symbols and hatched areas.
 
 Everything on a node follows its direction ([`direction=forward|backward|both`](https://wiki.openstreetmap.org/wiki/Key:direction) or [`traffic_signals:direction`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:direction)). A stop
 or give way with no direction on a two-way road faces the nearest junction along the road.

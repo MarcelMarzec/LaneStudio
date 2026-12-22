@@ -4,7 +4,7 @@ Everyone involved follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting issues
 
-Something drawn or routed wrongly: use the editor's **Report** pane (`K`), which sends the features, their lanes and a
+Something drawn or routed wrongly: use the editor's **Report** pane (`Alt+K`), which sends the features, their lanes and a
 link to the map, and lists what is already reported ([Reporting](guide/Reporting.md)). Its issues are labelled
 `rendering`.
 

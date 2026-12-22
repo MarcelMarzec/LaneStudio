@@ -9,6 +9,7 @@ use lane_engine::graph::{self, Check};
 use lane_engine::id_style::{AreaKeys, MapStyle};
 use lane_engine::json::Json;
 use lane_engine::junctions;
+use lane_engine::lane_colours::LaneColours;
 use lane_engine::layout::{self, way_layout};
 use lane_engine::map_labels::NameRules;
 use lane_engine::map_lines::LineTiles;
@@ -52,6 +53,8 @@ pub struct Engine {
     label_text: std::cell::RefCell<String>,
 
     changed_lane_tiles: Vec<TileKey>,
+    /// a mode's colours over the lanes (step 8b)
+    lane_colours: LaneColours,
     /// the mesh last made, handed over a part at a time
     mesh: TileMesh,
     /// the movement solver's weights (fitted defaults; the yardstick sets others to fit them)
@@ -1035,6 +1038,28 @@ impl Engine {
         tiles.into_iter().map(f64::from).collect()
     }
 
+    /// Turns a mode's colours over the lanes on (with none yet: [`Engine::set_lane_colours`] gives them) or off; the
+    /// tiles to draw again are in [`Engine::take_lane_tiles`]
+    #[wasm_bindgen(js_name = startLaneColours)]
+    pub fn start_lane_colours(&mut self, on: bool) {
+        if self.lane_colours.start(on) {
+            self.changed_lane_tiles.extend(self.lane_tiles.tiles());
+            self.changed_lane_tiles.extend(self.junction_tiles.tiles());
+        }
+    }
+
+    /// Sets ways' colours while a mode colours the lanes, as `lane_colours::LaneColours::set` reads them
+    #[wasm_bindgen(js_name = setLaneColours)]
+    pub fn set_lane_colours(&mut self, data: &[f64]) {
+        let changed = self.lane_colours.set(data);
+        if changed.is_empty() {
+            return;
+        }
+        self.changed_lane_tiles
+            .extend(self.lane_tiles.tiles_of(&self.roads, &changed));
+        self.changed_lane_tiles.extend(self.junction_tiles.tiles_of(&changed));
+    }
+
     /// How many zoom tiers the lane layer has, and the lowest zoom of each
     #[wasm_bindgen(js_name = laneTierZooms)]
     pub fn lane_tier_zooms() -> Vec<u32> {
@@ -1050,6 +1075,7 @@ impl Engine {
             &self.junction_tiles,
             &self.marking_tiles,
             &self.sign_tiles,
+            &self.lane_colours,
             key as TileKey,
             tier as usize,
         );

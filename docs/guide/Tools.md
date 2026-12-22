@@ -1,25 +1,10 @@
 # Tools
 
-Routing, Speed Limit and Connectivity are in the top bar. Esc leaves each. Routing and Connectivity have pages of
-their own: [Routing](Routing.md), [Connectivity](Connectivity.md).
-
-## Speed Limit
-
-- Every lane is coloured by its limit (`maxspeed:lanes`, else its direction's `maxspeed:forward|backward`, else
-  [`maxspeed`](https://wiki.openstreetmap.org/wiki/Key:maxspeed), or the limit [`maxspeed:type`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:type) sets), in the unit used where the map is: mph 10 to 70, or km/h in bands (20 or less, 30, 40–50, 60–70, 80–90,
-  100–110, 120 or more); other limits grey; roads with none red with a dashed edge.
-- Junctions take the colour of the roads meeting there; where their limits differ, each road's part of the junction is
-  its own colour (the more major road's where two cross).
-- Limit types have a pattern too: black bands a national or default limit (`GB:nsl_single`, `PL:urban`…), blue stripes
-  motorway, white dots a zone (`GB:zone20`, `FR:zone30`), cross-hatching restricted road.
-- The sidebar shows the colours with counts, and lists roads in view with no limit (click one to go to it).
-- Pick a limit (or press `1`–`9` for the first nine: 10–70 mph, or 20–100 km/h), then click a road to set `maxspeed`, or shift-click a lane to set
-  `maxspeed:lanes`. Limit types are set on whole roads only. Esc lets go of the limit, then leaves.
-- **Minimum speed** does the same with [`minspeed`](https://wiki.openstreetmap.org/wiki/Key:minspeed) and blue roundels.
+The top bar's modes and tools: [Modes](Modes.md).
 
 ## Map key
 
-The Map key pane (`G`) shows every colour, line, symbol and surface on the map beside what it means.
+The Map key pane (`K`) shows every colour, line, symbol and surface on the map beside what it means.
 
 ## Proposed tags in the tag editor
 
@@ -47,7 +32,7 @@ The Why pane (the **?** button) tries out the new engine:
 - **Place the way on the map**: with a road selected, a rail across it with a tick at every lane edge and middle the
   way line can be on ([`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement)); drag the handle, click a
   tick, or use the arrow keys, Home and End; Delete takes the tag off. It writes the same tags as Position of the way.
-- **Connect lanes on the map**: with a junction node selected (zoom 17 and closer), a filled node at each lane's stop
+- **Connect lanes on the map**: in the Connect mode (`⇧C`) with a junction node selected (zoom 17 and closer), a filled node at each lane's stop
   line and a ring at each lane leaving the junction. Drag a node to a ring: rings it can't reach are dimmed and say why
   (a U-turn, a banned turn, no road leading there), and the tooltip says what the drop writes before it is written:
   the lane's arrow ([`turn:lanes`](https://wiki.openstreetmap.org/wiki/Key:turn)) when that says it, otherwise a
@@ -58,7 +43,7 @@ The Why pane (the **?** button) tries out the new engine:
   dot where they cross (lanes from one road shouldn't). One undo takes each back. The node's
   **Lane connections** section lists every connection in words, each with a bin, and **Reset to the tags** deletes
   the connectivity relations through the junction.
-- **Connect's sub tools**, at the top of the Lane connections section:
+- **Connect's sub tools**, on the Connect mode's row and at the top of the Lane connections section:
 
   | Sub tool | What it does | Writes |
   | --- | --- | --- |
@@ -70,5 +55,3 @@ The Why pane (the **?** button) tries out the new engine:
 
   A from or to way running on through the junction is split there, as the wiki asks. Ban a turn only where a sign
   says so.
-
-On the OpenStreetMap wiki: [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed), [Key:minspeed](https://wiki.openstreetmap.org/wiki/Key:minspeed).

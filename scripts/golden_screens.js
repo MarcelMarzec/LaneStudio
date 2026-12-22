@@ -74,6 +74,22 @@ const screens = {
     await select(entities => entities.find(d => d.tags.building && d.tags.name))(page);
     await page.mouse.click(820, 480, { button: 'right' });
   },
+  // Lane Studio's modes, each with a tool of its second row picked where it has one that stays on
+  ...Object.fromEntries(Object.entries({
+    draw: 'D', lanes: 'L2', roadside: 'K1', markings: 'M1', signs: 'G1', speed: 'S2', limits: 'H1', access: 'A2', connect: 'C', route: 'R', transit: 'T',
+    relations: 'O'
+  }).map(([id, keys]) => [`mode_${id}`, async page => {
+    await page.keyboard.press(`Shift+${keys[0]}`);
+    await page.waitForTimeout(900);
+    if (keys[1]) await page.keyboard.press(keys[1]);
+    await page.waitForTimeout(900);
+  }])),
+  mode_menu: async page => {
+    await select(road)(page);
+    await page.keyboard.press('Shift+S');
+    await page.waitForTimeout(500);
+    await page.click('.lanes-tool[data-tool=shared_shape]');
+  },
   layers: pane('lanes-layers'),
   settings: pane('lane-studio'),
   map_key: pane('lanes-key'),
@@ -128,6 +144,7 @@ async function reset(page) {
     document.querySelectorAll('.info-panels .panel-container .close, .info-panels button.close').forEach(node => node.click());
     context.ui().togglePanes();
     context.ui().closeEditMenu();
+    document.querySelector('.lanes-mode-select')?.click();
     context.enter(window.iD.modeBrowse(context));
     // (an added point goes again)
     while (context.history().hasChanges()) context.pop();
@@ -135,7 +152,8 @@ async function reset(page) {
     context.map().centerZoom([lon, lat], zoom);
   }, VIEW);
   await page.fill('.feature-list-pane input', '').catch(() => { /* the sidebar shows something else */ });
-  await page.mouse.move(900, 20);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(5, 855);
   await page.waitForTimeout(400);
 }
 

@@ -151,6 +151,13 @@ scope.onmessage = event => {
             if (layer === 'lanes') sendTiles(engine, changed);
             return;
         }
+        if (request.kind === 'colours') {
+            engine.startLaneColours(!!request.colours);
+            if (request.colours) engine.setLaneColours(request.colours);
+            const changed = engine.takeLaneTiles();
+            if (layer === 'lanes') sendTiles(engine, changed);
+            return;
+        }
         if (request.kind === 'patterns') {
             engine.setMapPatterns(request.names);
             const changed = engine.takeLaneTiles();
@@ -245,6 +252,7 @@ scope.onmessage = event => {
         const changed = engine.updateTiles(dirty);
         // the roads, their reference lines and lanes, rebuilt where the batch changed them
         engine.updateRoads(dirty);
+        if (request.colours) engine.setLaneColours(request.colours);
         const changedLanes = engine.takeLaneTiles();
         const lengths = dirty.length <= 50 ? Array.from(dirty, (id): [number, number] => [id, engine.wayLength(id)]) : [];
         scope.postMessage({

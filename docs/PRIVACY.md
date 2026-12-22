@@ -57,7 +57,7 @@ The Report pane sends a report only when you press **Send report**. It goes to t
 lanestudio.marcelmarzec.com, which opens it as a public issue on GitHub (labelled `rendering`). A report holds what
 you wrote, the kind of problem, the features and lanes you added, a link to the map where you were, the Lane Studio
 version, the imagery shown, and your browser's name, version and operating system. It carries your GitHub username
-only if you gave one in the Lane Studio pane: the server asks GitHub whether the name exists, names you on the issue
+only if you gave one in the Preferences pane: the server asks GitHub whether the name exists, names you on the issue
 and assigns it to you where GitHub allows, so GitHub tells you when it changes. Otherwise it carries no name. Issues on
 GitHub are public, under [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
@@ -68,7 +68,7 @@ web server's access log records the request, as it does any page.
 **Open it on GitHub yourself** opens GitHub's form in your browser, to send from your own account. Nothing is sent
 until you send it there.
 
-While the Report pane is open, or reports are shown on the map (Lane Studio pane → **Reports**, on unless turned off)
+While the Report pane is open, or reports are shown on the map (Preferences pane → **Reports**, on unless turned off)
 and you are zoomed in to edit (zoom 12 or more), your browser reads the reports already made from GitHub's API
 (api.github.com), at most every ten minutes, so GitHub receives your IP address; nothing else about you is sent with
 it.
@@ -110,7 +110,7 @@ content delivery network, governed by its
 iD's Name Suggestion Index helps map brand names consistently. It can fetch information and brand
 logos from third-party sites, including Wikidata and Wikimedia Commons, governed by their privacy
 policies such as [https://foundation.wikimedia.org/wiki/Privacy_policy](https://foundation.wikimedia.org/wiki/Privacy_policy).
-You can turn this off in the Lane Studio pane → Privacy.
+You can turn this off in the Preferences pane → Privacy.
 
 ### Contact
 
@@ -121,15 +121,15 @@ law, or want to ask about it, open an issue at
 ### Changelog
 
 * _2026-Dec-22_ - Whether gone features are shown (Layers pane) is stored with your settings; the level picked in the level picker is not stored.
-* _2026-Dec-22_ - The language of the map's labels chosen in the Lane Studio pane (yours, English or local names) is stored with your settings.
+* _2026-Dec-22_ - The language of the map's labels chosen in the Preferences pane (yours, English or local names) is stored with your settings.
 * _2026-Dec-06_ - Reports are no longer emailed: the server only opens them as GitHub issues, checks the GitHub username you give with GitHub and assigns the report to you where GitHub allows. Reports already made are read from GitHub's API while they are shown on the map too (on unless turned off), and whether they are shown is stored with your settings; there is no longer a setting to be named.
 * _2026-Dec-06_ - Reports sent from the Report pane go to Lane Studio's server and become public GitHub issues (or emails), with what is listed under Reports; the server keeps a salted hash of the sender's IP address for a day to limit reports. The pane reads the reports already made from GitHub's API. The GitHub username for reports, whether to be named on them, and whether the Report pane's walkthrough was offered are stored with your settings.
-* _2026-Dec-06_ - The lane width chosen in the Lane Studio pane (0.5× to 1.5×) is stored with your settings.
-* _2026-Nov-28_ - The speed unit chosen in the Lane Studio pane (automatic, mph or km/h) is stored with your settings.
+* _2026-Dec-06_ - The lane width chosen in the Preferences pane (0.5× to 1.5×) is stored with your settings.
+* _2026-Nov-28_ - The speed unit chosen in the Preferences pane (automatic, mph or km/h) is stored with your settings.
 * _2026-Nov-21_ - Below zoom 16, the standard OpenStreetMap map's tiles are loaded from tile.openstreetmap.org; whether this is turned off is stored with your settings.
 * _2026-Nov-15_ - The hide road areas and traffic islands setting, added and taken out the same day, is no longer stored.
 * _2026-Nov-10_ - The website's statistics keep public changeset data from OpenStreetMap (number, username, time, comment, area and what changed) for changesets made with Lane Studio, and show them on a map and leaderboard; their pages load MapLibre from jsDelivr and map tiles from OpenFreeMap.
-* _2026-Nov-08_ - The roads overlay shown when zoomed out can also be set when the site is built. The third-party icons setting moved from iD's Preferences pane to the Lane Studio pane.
+* _2026-Nov-08_ - The roads overlay shown when zoomed out can also be set when the site is built. The third-party icons setting moved from iD's Preferences pane to the Preferences pane.
 * _2026-Nov-08_ - Whether the Map key's sections and each side's cycle lane details are folded away is stored with your settings. The Measure tool measures in your browser and sends nothing anywhere.
 
 * _2026-Nov-07_ - Whether each side's parking details are folded away is stored with your settings. The i button on Lane Studio's fields shows text built into Lane Studio, so nothing is fetched from the OpenStreetMap wiki until you follow its link (iD's own i buttons still look the field up on the wiki).
