@@ -7,7 +7,7 @@
  * what they draw, and any tile the canvas asks for again.
  */
 import init, { Engine, engineVersion, openingHoursState, regionRules, tileOrigin } from './pkg/lane_engine.js';
-import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, HoursState, LaneGraphCheck, LaneTier, RouteLines } from '../modules/lanes/engine/protocol';
+import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, HoursState, LaneGraphCheck, LaneRoutes, LaneTier, RouteLines } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
 import { AREA_WORDS, LINE_GROUPS, LINE_WORDS, MAP_LABEL_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from '../modules/lanes/engine/protocol';
 
@@ -71,11 +71,11 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
             const tiers: LaneTier[] = [];
             for (let tier = 0; tier < tierCount; tier++) {
                 engine.meshLaneTile(key, tier);
-                const over = engine.meshOver();
+                const over = engine.meshOver(), [under, underLines] = engine.meshUnder();
                 const fills = engine.meshFills();
                 const labels = engine.meshLabels();
                 const text = engine.meshLabelText();
-                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [], over });
+                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [], under, underLines, over });
                 grow(box, fills, 4);
             }
             // iD's areas and lines, the same at every zoom
@@ -198,7 +198,7 @@ scope.onmessage = event => {
         }
         if (request.kind === 'connect') {
             const { from, to } = request;
-            const plan = JSON.parse(engine.connectPlan(from.way, from.node, from.next, from.lane, to.way, to.node, to.next, to.lane)) as ConnectPlan;
+            const plan = JSON.parse(engine.connectPlan(from.way, from.node, from.next, from.lane, to.way, to.node, to.next, to.lane, request.want)) as ConnectPlan;
             scope.postMessage({ kind: 'connect', id: request.id, plan });
             return;
         }
@@ -224,6 +224,12 @@ scope.onmessage = event => {
             scope.postMessage({ kind: 'route', id: request.id, route });
             return;
         }
+        if (request.kind === 'laneRoutes') {
+            const { way, at, direction, index, mode } = request;
+            const routes = JSON.parse(engine.laneRoutes(way, at, direction, index, mode)) as LaneRoutes | null;
+            scope.postMessage({ kind: 'laneRoutes', id: request.id, routes });
+            return;
+        }
         if (request.kind === 'routeTimes') {
             const { points, mode, departure, avoid } = request;
             const times = JSON.parse(engine.routeTimes(JSON.stringify(points), mode, departure, avoid)) as (number | null)[][] | null;
@@ -240,6 +246,10 @@ scope.onmessage = event => {
             scope.postMessage({ kind: 'outline', id: request.id, rings: JSON.parse(engine.wayOutline(request.way)) });
             return;
         }
+        if (request.kind === 'pieces') {
+            scope.postMessage({ kind: 'pieces', id: request.id, pieces: JSON.parse(engine.wayPieces(Float64Array.from(request.ways))) });
+            return;
+        }
         if (request.kind === 'road') {
             scope.postMessage({ kind: 'road', id: request.id, ways: JSON.parse(engine.roadOf(request.way)) });
             return;
@@ -247,6 +257,11 @@ scope.onmessage = event => {
         if (request.kind === 'junction') {
             const junction = JSON.parse(engine.junctionAt(request.node)) as JunctionHandles | null;
             scope.postMessage({ kind: 'junction', id: request.id, junction });
+            return;
+        }
+        if (request.kind === 'junctions') {
+            const junctions = JSON.parse(engine.junctionsIn(...request.box)) as JunctionHandles[];
+            scope.postMessage({ kind: 'junctions', id: request.id, junctions });
             return;
         }
         if (request.kind === 'checks') {

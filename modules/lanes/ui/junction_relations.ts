@@ -8,12 +8,11 @@ import type { osmWay } from '../../osm/way';
 import { presetManager } from '../../presets';
 import { uiFields } from '../../ui/fields';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
-import { defaultConnectivity } from '../actions/connect_lanes';
-import { defaultLinks, resolveConnectivity } from '../geometry/connectivity';
-import { cachedLayout } from '../geometry/road_geometry';
+import { laneEngineCrossingAt } from '../engine/bridge';
 import { connectionState, connectivityLane, setConnection, type LaneRef } from '../model';
 import { enforcementLimits, enforcementValues, restrictionExcepts, restrictionKeys, restrictionModes, restrictionTurns, restrictionValue, withEnforcement } from '../model/junction_checks';
 import { readConditional } from '../model/conditional';
+import { lanesOf, resolveConnectivity } from '../osm/connectivity';
 import { accessModeName } from './access_field';
 import { conditionalValues } from './conditional_values';
 import type { InfoTopic } from './field_info';
@@ -123,13 +122,13 @@ function drawConnectivity(context: iD.Context, wrap: Selection, relation: osmRel
     const write = (next: string) => context.perform(actionChangeTags(relation.id, clean({ ...relation.tags, connectivity: next })), t('_lanes.annotation.connect'));
     if ('problem' in read) fieldNote(wrap, say(`connect.${read.problem}`));
     else {
-        const lanesOf = (way: osmWay, direction: 'forward' | 'backward'): LaneRef[] => {
-            const { lanes } = cachedLayout(way, graph).model;
+        const lanesTowards = (way: osmWay, direction: 'forward' | 'backward'): LaneRef[] => {
+            const lanes = lanesOf(way, graph);
             const refs = (from: 'forward' | 'backward' | 'both_ways') => lanes[from].map((_lane: unknown, index: number): LaneRef => ({ direction: from, index }));
             // (from the driver's left, as the tag counts them)
             return [...refs(direction), ...refs('both_ways')].sort((a, b) => connectivityLane(a).localeCompare(connectivityLane(b), undefined, { numeric: true }));
         };
-        const [from, to] = [lanesOf(read.from, read.fromDirection), lanesOf(read.to, read.toDirection)];
+        const [from, to] = [lanesTowards(read.from, read.fromDirection), lanesTowards(read.to, read.toDirection)];
         fieldNote(wrap, say('connect.hint', { from: utilDisplayLabel(read.from, graph), to: utilDisplayLabel(read.to, graph) }));
         const table = wrap.append('table').attr('class', 'lanes-connect-table');
         const head = table.append('tr');
@@ -148,11 +147,14 @@ function drawConnectivity(context: iD.Context, wrap: Selection, relation: osmRel
                     .on('click', () => write(setConnection(value, a, b, nextState[state])));
             }
         }
-        const worked = read.viaWays.length ? '' : defaultConnectivity(defaultLinks(graph, read.from.id, read.fromNode, read.to.id));
-        if (worked && worked !== value) {
-            wrap.append('div').attr('class', 'lanes-hours-actions').append('button').attr('type', 'button').attr('title', `connectivity=${worked}`)
+        // (what the engine works out without the relation arrives a moment later)
+        const actions = wrap.append('div').attr('class', 'lanes-hours-actions');
+        laneEngineCrossingAt(read.fromNode).then(junction => {
+            const worked = junction?.relations.find(([, , id]) => `r${id}` === relation.id)?.[3];
+            if (!worked || worked === value || !actions.node()?.isConnected || !actions.select('button').empty()) return;
+            actions.append('button').attr('type', 'button').attr('title', `connectivity=${worked}`)
                 .text(say('connect.work_out')).on('click', () => write(worked));
-        }
+        });
     }
     roleRows(context, wrap, relation, throughRoles);
 }

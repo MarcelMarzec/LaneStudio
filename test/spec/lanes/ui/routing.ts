@@ -7,7 +7,7 @@ import { routingPanel } from '../../../../modules/lanes/ui/routing_panel';
 import { isDrag } from '../../../../modules/lanes/core/mode_routing';
 import { metricFrame } from '../../../../modules/lanes/geometry/frame';
 import { roadGeometry } from '../../../../modules/lanes/geometry/road_geometry';
-import { laneUnder } from '../../../../modules/lanes/svg/routing';
+import { laneUnder } from '../../../../modules/lanes/svg/lane_under';
 
 // near Skegness (left-hand traffic); 1 m ≈ 1/111320° of latitude
 const m = 1 / 111320;
@@ -53,16 +53,28 @@ describe('Lane Studio routing tool', () => {
         expect(sidebarNode.select('.header h2').text()).toBe('Route');
         expect(sidebarNode.select('.header button.close').empty()).toBe(false);
         const text = () => sidebarNode.select('.body').text();
-        expect(text()).toContain('Hover over a lane');
+        // (no engine here: its panel says it needs one)
+        expect(text()).toContain('Needs the new engine');
 
-        routing.setPinned({ kind: 'lane', wayID: 'w1', ref: { direction: 'forward', index: 0 }, from: 0, to: 1 });
+        // (the engine finds the routes, in its worker: engine/crates/lane_engine/tests/lane_routes.rs)
+        const focus = { kind: 'lane' as const, wayID: 'w1' as const, ref: { direction: 'forward' as const, index: 0 }, from: 0, to: 1 };
+        const { routes: ask } = routing;
+        routing.routes = () => (routing.focus() ? { kind: 'lane', focus, result: {
+            routes: [
+                { turns: [{ node: 0, way: 3, turn: 'left' }], metres: 99.6, end: 'dead_end', line: [at(-100, 0), at(0, 0), at(0, 100)] },
+                { turns: [{ node: 0, way: 2, turn: 'through' }], metres: 100, end: 'limit', line: [at(-100, 0), at(100, 0)] }
+            ],
+            incoming: [], blocked: [{ node: 0, from: 1, way: 4, why: 'no_right_turn', line: [at(0, 0), at(0, -9)] }]
+        } } : null);
+        routing.setPinned(focus);
         const items = sidebarNode.selectAll<HTMLLIElement, unknown>('.routing-list li').nodes().map(li => li.textContent ?? '');
         expect(items).toHaveLength(2);
-        expect(items.some(item => item.includes('left onto North Road'))).toBe(true);
-        expect(items.some(item => item.includes('ahead onto East Road'))).toBe(true);
+        expect(items.some(item => item.includes('Turn left onto North Road100 m, road ends'))).toBe(true);
+        expect(items.some(item => item.includes('Straight on onto East Road'))).toBe(true);
         expect(text()).toContain('High Street, lane 1');
         expect(text()).toContain('arrows: left, through');
         expect(sidebarNode.select('.routing-swatch').text()).toBe('1');
+        expect(sidebarNode.select('.routing-blocked li').text()).toBe('South Road: no_right_turn');
 
         // the vehicle buttons choose the vehicle
         const bus = sidebarNode.selectAll<HTMLButtonElement, unknown>('.routing-vehicles button').nodes().find(b => b.textContent === 'Bus')!;
@@ -73,6 +85,7 @@ describe('Lane Studio routing tool', () => {
         panel.remove();
         routing.setPinned(null);
         expect(sidebarNode.selectAll('.routing-list li').size()).toBeGreaterThan(0);
+        routing.routes = ask;
     });
 
     it('finds the lane under the pointer from the lanes drawn, or a road\'s nearest lane', () => {

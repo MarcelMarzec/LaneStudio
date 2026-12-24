@@ -2,7 +2,7 @@ import { select as d3Select } from 'd3-selection';
 
 import type { Projection } from '../../geo/raw_mercator';
 import type { SignFace, SignGeometry, SignShape } from '../geometry/signs';
-import { pathFor, pxPerMetre, withIdState, attrChanged } from './street';
+import { pathFor, pxPerMetre, withIdState, attrChanged } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 type G = d3.Selection<SVGGElement>;

@@ -605,9 +605,11 @@ mod tests {
                 reversed: false,
                 from: 0,
                 to: 1,
+                span: (0, 1),
                 along: vec![0.0, 1.0],
                 placed: false,
                 fitted: 0.0,
+                leads: vec![],
             },
             way_tags,
         )

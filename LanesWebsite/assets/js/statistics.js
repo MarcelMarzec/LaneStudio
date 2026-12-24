@@ -1,14 +1,17 @@
 // The statistics' map and chart. The map is MapLibre GL on OpenFreeMap's dark style (OpenStreetMap data), recoloured
-// to the site's surfaces, with a dot for each changeset in /data/changesets.geojson, grouped when zoomed out. Zoomed
-// further out, to the size of a country, a heatmap shows where most is changed in their place.
+// to the site's surfaces. A heatmap of the changesets in /data/changesets.geojson shows where most is changed; zoomed
+// in to a few streets, it gives way to a dot for each changeset.
 ;(function () {
   'use strict'
 
   var STYLE = 'https://tiles.openfreemap.org/styles/dark'
   var ACCENT = 'rgb(255, 146, 43)'
   var SURFACE = 'rgb(9, 9, 9)'
-  // Below DOTS_FROM the heatmap is shown; the groups and dots fade in over the next zoom level as it fades out
-  var DOTS_FROM = 7
+  // Below DOTS_FROM the heatmap is shown; the dots fade in over the next zoom level as it fades out
+  var DOTS_FROM = 12
+  // Clicking the heatmap within this many pixels of a changeset zooms in on it, by ZOOM_STEP levels
+  var NEAR = 30
+  var ZOOM_STEP = 3
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // The site's colours in place of the style's own, by layer
@@ -94,19 +97,18 @@
       .then(function (response) { return response.json() })
       .then(function (data) {
         map.addSource('changesets', {
-          type: 'geojson', data: data, cluster: true, clusterRadius: 40, clusterMaxZoom: 13
+          type: 'geojson', data: data
         })
-        // The heatmap reads every changeset on its own, not the groups
-        map.addSource('changesets-heat', { type: 'geojson', data: data })
         map.addSource('highlight', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
 
         map.addLayer({
-          id: 'heatmap', type: 'heatmap', source: 'changesets-heat', maxzoom: DOTS_FROM + 1,
+          id: 'heatmap', type: 'heatmap', source: 'changesets', maxzoom: DOTS_FROM + 1,
           paint: {
             // A changeset of many changes counts for more, up to three times one of a single change
             'heatmap-weight': ['interpolate', ['linear'], ['to-number', ['get', 'changes'], 1], 1, 0.35, 50, 0.7, 500, 1],
-            'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 1, DOTS_FROM + 1, 3],
-            'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 8, DOTS_FROM + 1, 28],
+            // Stronger and wider as the changesets spread apart when zooming in
+            'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 1, DOTS_FROM + 1, 4],
+            'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 10, 6, 20, DOTS_FROM + 1, 36],
             'heatmap-color': [
               'interpolate', ['linear'], ['heatmap-density'],
               0, 'rgba(255, 146, 43, 0)',
@@ -123,23 +125,7 @@
           paint: { 'line-color': ACCENT, 'line-width': 2 }
         })
         map.addLayer({
-          id: 'clusters', type: 'circle', source: 'changesets', filter: ['has', 'point_count'], minzoom: DOTS_FROM,
-          paint: {
-            'circle-color': ACCENT,
-            'circle-opacity': fadeIn(0.9),
-            'circle-stroke-opacity': fadeIn(1),
-            'circle-radius': ['step', ['get', 'point_count'], 13, 10, 17, 50, 22, 200, 28],
-            'circle-stroke-width': 4,
-            'circle-stroke-color': 'rgba(255, 146, 43, 0.25)'
-          }
-        })
-        map.addLayer({
-          id: 'cluster-count', type: 'symbol', source: 'changesets', filter: ['has', 'point_count'], minzoom: DOTS_FROM,
-          layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Regular'], 'text-size': 12 },
-          paint: { 'text-color': 'rgb(28, 14, 2)', 'text-opacity': fadeIn(1) }
-        })
-        map.addLayer({
-          id: 'changesets', type: 'circle', source: 'changesets', filter: ['!', ['has', 'point_count']], minzoom: DOTS_FROM,
+          id: 'changesets', type: 'circle', source: 'changesets', minzoom: DOTS_FROM,
           paint: {
             'circle-color': ACCENT,
             'circle-opacity': fadeIn(1),
@@ -150,18 +136,44 @@
           }
         })
 
-        // Start with every changeset in view
+        // Start with every changeset in view, on the heatmap
         if (data.features.length) {
           var bounds = new maplibregl.LngLatBounds()
           data.features.forEach(function (f) { bounds.extend(f.geometry.coordinates) })
-          map.fitBounds(bounds, { padding: 48, maxZoom: 11, duration: 0 })
+          map.fitBounds(bounds, { padding: 48, maxZoom: DOTS_FROM - 2, duration: 0 })
         }
 
-        map.on('click', 'clusters', function (event) {
-          var feature = event.features[0]
-          map.getSource('changesets').getClusterExpansionZoom(feature.properties.cluster_id).then(function (zoom) {
-            map.easeTo({ center: feature.geometry.coordinates, zoom: zoom, duration: reducedMotion ? 0 : 500 })
+        // The changeset nearest a point on the heatmap, if one is within NEAR pixels
+        function nearest (point) {
+          var best = null
+          var bestDistance = NEAR * NEAR
+          data.features.forEach(function (f) {
+            var p = map.project(f.geometry.coordinates)
+            var d = (p.x - point.x) * (p.x - point.x) + (p.y - point.y) * (p.y - point.y)
+            if (d < bestDistance) {
+              best = f
+              bestDistance = d
+            }
           })
+          return best
+        }
+        function onHeatmap () { return map.getZoom() < DOTS_FROM }
+
+        // Click the heatmap to zoom in where it was clicked, until the dots show
+        map.on('click', function (event) {
+          if (!onHeatmap() || !nearest(event.point)) return
+          map.easeTo({
+            center: event.lngLat,
+            zoom: Math.min(map.getZoom() + ZOOM_STEP, DOTS_FROM + 1),
+            duration: reducedMotion ? 0 : 500
+          })
+        })
+        map.on('mousemove', function (event) {
+          if (!onHeatmap()) return
+          map.getCanvas().style.cursor = nearest(event.point) ? 'zoom-in' : ''
+        })
+        map.on('zoomend', function () {
+          if (!onHeatmap()) map.getCanvas().style.cursor = ''
         })
         map.on('click', 'changesets', function (event) {
           var feature = event.features[0]
@@ -170,10 +182,8 @@
             .setHTML(popupHtml(feature.properties))
             .addTo(map)
         })
-        ;['clusters', 'changesets'].forEach(function (id) {
-          map.on('mouseenter', id, function () { map.getCanvas().style.cursor = 'pointer' })
-          map.on('mouseleave', id, function () { map.getCanvas().style.cursor = '' })
-        })
+        map.on('mouseenter', 'changesets', function () { map.getCanvas().style.cursor = 'pointer' })
+        map.on('mouseleave', 'changesets', function () { map.getCanvas().style.cursor = '' })
 
         // The latest changesets: show each one's area on the map
         if (!layout) return

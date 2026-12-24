@@ -31,12 +31,13 @@ const EDGE = 1 - CUTOFF;
 const HALO = 0.42;
 const FONT = `600 ${GLYPH_PX}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
 
-type Shape = 'box' | 'ring' | 'disc' | 'band' | 'bar' | 'triangle' | 'down' | 'signal' | 'wigwag';
+type Shape = 'box' | 'ring' | 'disc' | 'band' | 'bar' | 'triangle' | 'down' | 'signal' | 'wigwag' | 'head' | 'saltire';
 
 /**
  * each kind of label: its text size, the room round its words in CSS pixels, and its shape. 0 is a lane's label, 1 a
  * shield; 2 to 8 are sign faces (signs.rs `Face`: 8 a plate), round ones at least `min` pixels across; 9 a traffic
- * signal's head, 10 a level crossing's lights
+ * signal's head, 10 a level crossing's lights, 11 a railway signal's head with its words on a plate under it, 12 a
+ * level crossing's saltire
  */
 const KINDS: { size: number; padX: number; padY: number; shape: Shape; min?: number }[] = [
     { size: 11, padX: 3, padY: 2, shape: 'box' },
@@ -49,8 +50,21 @@ const KINDS: { size: number; padX: number; padY: number; shape: Shape; min?: num
     { size: 9, padX: 6, padY: 6, shape: 'down', min: 26 },
     { size: 10, padX: 3, padY: 2, shape: 'box' },
     { size: 18, padX: 5, padY: 3, shape: 'signal' },
-    { size: 6, padX: 11, padY: 2, shape: 'wigwag' }
+    { size: 6, padX: 11, padY: 2, shape: 'wigwag' },
+    { size: 9, padX: 3, padY: 2, shape: 'head' },
+    { size: 8, padX: 12, padY: 3, shape: 'saltire' }
 ];
+/** a railway signal's head: each lamp's room, and a semaphore's or shunting signal's height, in CSS pixels */
+const LAMP_PX = 8, ARM_PX = 16;
+const RAIL_LAMPS: Record<string, number> = { R: 0xff2e10e8, Y: 0xff00c8ff, G: 0xff50c800 };
+
+/** A railway signal's label (signs.rs `Face::RailSignal`): its head's letters, its words, and how tall its head is */
+export function railSignal(text: string): { head: string; words: string; height: number } {
+    const bar = text.indexOf('|');
+    const head = text.slice(0, bar), words = text.slice(bar + 1);
+    return { head, words, height: /^[RYG]+$/.test(head) ? head.length * LAMP_PX + 3 : ARM_PX };
+}
+
 const SIGN_WHITE = 0xffffffff;
 /** a signal head's red, amber and green, as a colour's four bytes (red first) read as one number */
 const SIGNAL_LIGHTS = [0xff2e10c8, 0xff00b0f2, 0xff50aa00];
@@ -306,7 +320,10 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
             if (angle > Math.PI / 2) angle -= Math.PI;
             if (angle < -Math.PI / 2) angle += Math.PI;
             const bits = new Uint32Array(labels.buffer, labels.byteOffset + (o + 6) * 4, 2);
-            const across = width(words, kind.size) + 2 * kind.padX;
+            const signal = kind.shape === 'head' ? railSignal(words) : null;
+            const across = signal
+                ? Math.max(ARM_PX, signal.words ? width(signal.words, kind.size) + 2 * kind.padX : 0)
+                : width(words, kind.size) + 2 * kind.padX;
             const round = kind.min !== undefined ? Math.max(kind.min, across) : 0;
             wanted.push({
                 id: `${tile.key ?? ''}:${labels[o]}:${labels[o + 1]}:${labels[o + 3]}:${words}`,
@@ -316,7 +333,8 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
                 y: tile.origin[1] - labels[o + 1] * view.k,
                 angle,
                 width: round || across,
-                height: round || kind.size + 2 * kind.padY,
+                height: signal ? signal.height + (signal.words ? kind.size + 2 * kind.padY : 0)
+                    : round || kind.size + 2 * kind.padY,
                 kind: labels[o + 3],
                 text: words,
                 colour: bits[0],
@@ -412,6 +430,17 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
             triangle(at(0, -r * k), at(r * 0.87, r * 0.5 * k), at(-r * 0.87, r * 0.5 * k), fill);
         };
         const white = asFloat(SIGN_WHITE);
+        const box = (x0: number, y0: number, x1: number, y1: number, fill: number) =>
+            quad([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)], [su, sv, su, sv], fill, none);
+        const lamp = (cx: number, cy: number, r: number, fill: number) => {
+            const n = 16;
+            for (let k = 0; k < n; k++) {
+                const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
+                triangle(at(cx, cy), at(cx + r * Math.cos(a0), cy + r * Math.sin(a0)), at(cx + r * Math.cos(a1), cy + r * Math.sin(a1)), fill);
+            }
+        };
+        // the words, and where their middle is
+        let words = label.text, middle = 0;
         switch (kind.shape) {
         case 'ring': disc(hw, background); disc(hw * 0.74, white); break;
         case 'disc': disc(hw, background); break;
@@ -420,26 +449,44 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
         case 'signal': {
             // a dark upright box, its red, amber and green lights top to bottom
             quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
-            const r = hw * 0.62, step = hh * 0.62;
-            SIGNAL_LIGHTS.forEach((light, i) => {
-                const n = 16, cy = (i - 1) * step;
-                for (let k = 0; k < n; k++) {
-                    const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
-                    triangle(at(0, cy), at(r * Math.cos(a0), cy + r * Math.sin(a0)), at(r * Math.cos(a1), cy + r * Math.sin(a1)), asFloat(light));
-                }
-            });
+            SIGNAL_LIGHTS.forEach((light, i) => lamp(0, (i - 1) * hh * 0.62, hw * 0.62, asFloat(light)));
             break;
         }
         case 'wigwag': {
             // a dark box, its two red lights side by side
             quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
-            const r = hh * 0.7;
-            for (const cx of [-hw / 2, hw / 2]) {
-                const n = 16;
-                for (let k = 0; k < n; k++) {
-                    const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
-                    triangle(at(cx, 0), at(cx + r * Math.cos(a0), r * Math.sin(a0)), at(cx + r * Math.cos(a1), r * Math.sin(a1)), asFloat(SIGNAL_LIGHTS[0]));
-                }
+            for (const cx of [-hw / 2, hw / 2]) lamp(cx, 0, hh * 0.7, asFloat(SIGNAL_LIGHTS[0]));
+            break;
+        }
+        case 'head': {
+            const signal = railSignal(label.text);
+            const top = -hh, bottom = top + signal.height;
+            if (/^[RYG]+$/.test(signal.head)) {
+                // a colour-light signal: its lamps top to bottom
+                box(-LAMP_PX / 2 - 1.5, top, LAMP_PX / 2 + 1.5, bottom, background);
+                [...signal.head].forEach((c, i) => lamp(0, top + 1.5 + LAMP_PX * (i + 0.5), LAMP_PX * 0.4, asFloat(RAIL_LAMPS[c])));
+            } else if (signal.head === 'W') {
+                // a shunting signal: two white lights at an angle on a disc's lower half
+                box(-ARM_PX / 2, top, ARM_PX / 2, bottom, background);
+                lamp(-4, bottom - 4.5, 2.5, white);
+                lamp(4, top + 4.5, 2.5, white);
+            } else {
+                // a semaphore: its post, and its arm across it, red (yellow a distant's) with a stripe of white (black)
+                const distant = signal.head === 'D';
+                box(-ARM_PX / 2 + 1, top + 1, -ARM_PX / 2 + 3, bottom, background);
+                box(-ARM_PX / 2 + 1, top + 2, ARM_PX / 2, top + 8, asFloat(RAIL_LAMPS[distant ? 'Y' : 'R']));
+                box(ARM_PX / 2 - 5, top + 2, ARM_PX / 2 - 3, top + 8, distant ? background : white);
+            }
+            if (signal.words) box(-hw, bottom, hw, hh, background);
+            words = signal.words;
+            middle = (bottom + hh) / 2;
+            break;
+        }
+        case 'saltire': {
+            // two white arms, edged red
+            for (const turn of [0.45, -0.45]) {
+                bar(hw, 2.6, turn, background);
+                bar(hw - 1, 1.5, turn, white);
             }
             break;
         }
@@ -453,11 +500,11 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
         }
         const scale = kind.size / GLYPH_PX;
         // words on a sign's face are centred; a box's start at its padding
-        let pen = kind.shape === 'box' ? -hw + kind.padX : -textWidth(atlas, label.text, kind.size) / 2;
+        let pen = kind.shape === 'box' ? -hw + kind.padX : -textWidth(atlas, words, kind.size) / 2;
         // the baseline, so capitals sit in the middle of the box
-        const baseline = kind.size * 0.36;
+        const baseline = middle + kind.size * 0.36;
         const fill = asFloat(label.colour);
-        for (const char of label.text) {
+        for (const char of words) {
             const g = atlas.glyph(char);
             if (!g) continue;
             if (g.width && g.height) {

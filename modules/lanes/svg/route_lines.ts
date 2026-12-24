@@ -14,7 +14,7 @@ import { transitRoutes } from '../model/relation_kinds';
 import { recreationalRoutes } from '../model/relation_types';
 import { isColour } from '../model/route_tags';
 import { numberedRelation } from './members';
-import { attrChanged } from './street';
+import { attrChanged } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 
@@ -245,7 +245,7 @@ export function svgRouteLines(projection: Projection, context: iD.Context) {
         enter.merge(items).order().each(attrChanged('transform', d => `translate(${d.at.map(v => v.toFixed(1)).join()})`));
     }
 
-    laneEngineOnApplied(() => askSoon(ASK_AFTER_MS));
+    laneEngineOnApplied('route-lines', () => askSoon(ASK_AFTER_MS));
     settings.on('change.route-lines', check);
     (context.features() as any).on('change.route-lines', check);
     context.on('enter.route-lines', check);

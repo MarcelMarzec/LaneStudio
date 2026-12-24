@@ -3,7 +3,7 @@ import zlib from 'node:zlib';
 
 import { laneDriveSide } from '../../../../modules/lanes/core/drive_side';
 import { applyBatch, encodeBatch } from '../../../../modules/lanes/engine/encode';
-import { PAINT_WORDS, pickLane, type LineView } from '../../../../modules/lanes/engine/gpu';
+import { PAINT_WORDS, pickDrawn, type LineView } from '../../../../modules/lanes/engine/gpu';
 import { loadEngine } from '../../../yardstick/engine';
 import { graphOf } from '../../../yardstick/today';
 
@@ -53,19 +53,21 @@ describe('the engine\'s lane layer', () => {
                 expect(fills.length % 12).toBe(0);
                 expect(lines.length % PAINT_WORDS).toBe(0);
                 if (tier < tiers.length - 1) continue;
-                records += picks.length / 9;
                 // a point inside each lane's middle triangle names that lane
-                for (let r = 0; r < picks.length; r += 9) {
-                    const v = picks[r + 7] + 3 * Math.floor(picks[r + 8] / 6);
+                for (let r = 0; r < picks.length; r += 11) {
+                    // (shoulders and turning heads have records of their own: kinds 3 and 4)
+                    if (picks[r + 1] > 2) continue;
+                    records++;
+                    const v = picks[r + 9] + 3 * Math.floor(picks[r + 10] / 6);
                     const centre = [0, 1].map(axis => (fills[v * 4 + axis] + fills[(v + 1) * 4 + axis] + fills[(v + 2) * 4 + axis]) / 3);
                     // a view at zoom 20 with the tile's corner at its top left
                     const k = 2 ** 20 * 256 / (2 * Math.PI);
                     const [ox, oy] = glue.tileOrigin(key);
                     const view: LineView = { k, x: -ox * k, y: oy * k, width: 1000, height: 1000, pixelRatio: 1 };
-                    const lane = pickLane([{ origin: [ox, oy], fills, picks }], view, centre[0] * k, -centre[1] * k);
+                    const lane = pickDrawn([{ origin: [ox, oy], fills, picks }], view, centre[0] * k, -centre[1] * k);
                     const direction = ['forward', 'backward', 'both_ways'][picks[r + 1]];
                     // (a lane overlapping its neighbour at a join may be found first: same way or not, it is a lane)
-                    if (lane?.way === `w${picks[r]}` && lane.ref === `${direction}:${picks[r + 2]}`) picked++;
+                    if (lane?.kind === 'lane' && lane.way === `w${picks[r]}` && lane.ref === `${direction}:${picks[r + 2]}`) picked++;
                 }
             }
         }

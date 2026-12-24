@@ -2,7 +2,7 @@ import { t } from '../../core/localizer';
 import { laneLook } from '../core/lane_look';
 import { laneRouting } from '../core/lane_routing';
 import { accessClasses, laneAccess } from '../core/route_access';
-import { routingProfiles, type RoutingProfile } from '../geometry/routing';
+import { routingProfiles, type RoutingProfile } from '../core/route_rules';
 import { accessModes, accessValuesFor, taggedAccessKeys, type AccessClass } from '../model/access';
 import { accessPicks, withoutAccess } from '../model/access_picks';
 import { accessModeName } from '../ui/access_field';

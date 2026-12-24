@@ -5,7 +5,7 @@ import type { Vec2 } from '../../geo/vector';
 import type { TrackShape } from '../geometry/railway';
 import type { RailFeatures, RailShape, RailSymbol } from '../geometry/rail_features';
 import { signSize } from './signs';
-import { attrChanged, joinPaths, pathFor, pxPerMetre, withIdState } from './street';
+import { attrChanged, joinPaths, pathFor, pxPerMetre, withIdState } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 

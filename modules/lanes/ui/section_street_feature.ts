@@ -4,12 +4,11 @@ import type { OsmEntity, WayId } from '../../osm';
 import type { osmWay } from '../../osm/way';
 import { uiSection } from '../../ui/section';
 import { utilDisplayName } from '../../util';
-import { parkingGeometry } from '../geometry/parking';
+import { parkingRoad } from '../geometry/parking_road';
 import {
     isTrafficIsland, isStreetParking, parkingOnCarriageway, islandSurface,
-    roadMarkingValues, strokeValues, patternValues, markingColours, streetParkingValues, arrowValues, restrictionReasons, symbolValues
+    markingKind, roadMarkingValues, strokeValues, patternValues, markingColours, streetParkingValues, arrowValues, restrictionReasons, symbolValues
 } from '../model/street_features';
-import { markingKind } from '../geometry/road_marking';
 import type { InfoTopic } from './field_info';
 import { fieldNote, laneField, tagChrome } from './lane_fields';
 import { areaParkingScope, parkingDetails } from './parking_fields';
@@ -130,9 +129,8 @@ export function uiSectionStreetFeature(context: iD.Context) {
         parkingDetails(context, wrap, areaParkingScope(context, e));
 
         const graph = context.graph();
-        const nearby = context.history().intersects(e.extent(graph).padByMeters(40));
-        const shape = parkingGeometry([e, ...nearby.filter(n => n.id !== e.id)], graph).find(p => p.id === e.id);
-        const road = shape?.roadID ? graph.hasEntity(shape.roadID as WayId) as osmWay | undefined : undefined;
+        const nearby = context.history().intersects(e.extent(graph).padByMeters(40)).filter(n => n.type === 'way' && n.id !== e.id) as osmWay[];
+        const road = parkingRoad(e as osmWay, nearby, graph);
         fieldNote(wrap, !road
             ? t('_lanes.street_feature.not_joined')
             : t(parkingOnCarriageway(e.tags) ? '_lanes.street_feature.joined_lane' : '_lanes.street_feature.joined',

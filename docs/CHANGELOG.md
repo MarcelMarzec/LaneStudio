@@ -8,11 +8,61 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.24
+##### 2026-Dec-24
+
+#### Behind the scenes
+* Merged the rework up to 26.12.22r37 into the wiki's branch: the new engine draws the map from the start
+
 # 26.12.22r38
 ##### 2026-Dec-22
 
 #### Behind the scenes
 * The speed check times both versions of a view side by side in short turns, so a busy spell on the machine no longer counts against one of them
+
+# 26.12.22r37
+##### 2026-Dec-22
+
+#### Behind the scenes
+* Every change to the rework is timed against the last version approved, not only the one before, so small slowdowns can't add up, and a long session checks that speed and memory hold
+* Compare and Route from A to B are worded for the new engine being the usual one
+
+# 26.12.22r36
+##### 2026-Dec-22
+
+#### Routing tool
+* Routes from a lane are found and drawn by the new engine, along the lanes as it lays them: the same turns, restrictions and limits as Route from A to B
+* Each route reads in plain words (Turn left onto North Road, Take exit 2 onto…), and ways a vehicle may not take say which tag or restriction closes them
+
+#### Lanes and junctions
+* Every connection in view, in Connect, is drawn and edited by the new engine; a click writes the turn arrows where they can say it, and a `type=connectivity` relation only where they can't
+* A `type=connectivity` relation where two ways of a road simply join is now followed: its lanes are drawn leading as it says
+* Lanes can be connected by dragging where two ways join, not only at junctions
+
+#### Behind the scenes
+* The old drawing is used by nothing but Compare and browsers the new engine can't start in, checked by a test, so it can be deleted without taking anything else with it
+
+# 26.12.22r35
+##### 2026-Dec-22
+
+#### Roads and signs
+* Speed limits are painted in the lanes where they change along a road, with the national limit's sign, the motorway sign and blue minimum speeds, now by the new engine
+* Roads being built are striped with dashed orange kerbs, and roadworks (`construction=minor`) have cones
+* Smart motorways have their dotted blue edges and a board naming the scheme (`active_traffic_management`, `maxspeed:variable`)
+* Stretches timed by average speed cameras are dashed amber (`enforcement=average_speed`)
+
+#### Lanes and junctions
+* BUS LANE is painted in bus lanes, BUS STOP in bus bays, and cycle symbols in cycle lanes, bus lanes shared with cycles, shared lanes and advanced stop lines
+* Pictures mapped on the road are drawn (`road_marking=symbol` with `symbol=bicycle`, `pedestrian`, `wheelchair`, `hov`, `airport` or `motorway`)
+
+#### Railways
+* Level crossings have their panels by `crossing:surface`, gates, stop and give way lines, saltires, miniature lights and whistle boards; two tracks side by side have one pair of barriers
+* Railway signals are drawn as their heads: lamps, semaphore arms or shunting lights, with their words under them
+* The wire of an overhead line runs over its track (`electrified=contact_line`); its masts are drawn where they are mapped, no longer guessed every 60 m
+* A road crossing a track is always drawn over it, and `crossing=uncontrolled` on a level crossing is no longer drawn as a zebra
+
+#### Areas and surfaces
+* Construction sites, buildings going up, other areas being built and solar panels are drawn
 
 # 26.12.22r34
 ##### 2026-Dec-22
@@ -47,6 +97,23 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * Tests check the documents' links, layout, pictures, tag status, examples and size, and that every changelog line can be read by the what's new menu
 * The rules say where the wiki is, how it is written and published, and the privacy policy what it stores
 
+# 26.12.22r31
+##### 2026-Dec-22
+
+#### Roads and signs
+* Turning circles and loops, mini-roundabouts, passing places and emergency bays are drawn by the new engine (`highway=turning_loop`, `mini_roundabout`, `passing_place`, `emergency_bay`)
+* Barriers on a road are posts or a bar across it with their name, advanced stop lines (`cycleway=asl`) have their green box, and stop lines away from a junction are drawn
+
+#### Lanes and junctions
+* Where driveways and parking aisles meet a road there is no gap in the surface: the road runs on past them, and aisles join each other (Broadway, Belfast)
+
+#### Editing
+* Pointing at a lane lights it, and a click anywhere on it selects it, on the lanes the new engine draws; shift-click adds or removes a lane
+* Lines between lanes, the + at each kerb, car parks and turning circles are clicked on the new engine's drawing
+
+#### Performance
+* The old drawing of the lanes is no longer made behind the new one, only for Compare and the Route and Connectivity tools
+
 # 26.12.22r30
 ##### 2026-Dec-22
 
@@ -60,6 +127,18 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 #### Behind the scenes
 * MediaWiki is set up and updated on the web host by one script (`wiki/setup.php`), and `docs/` is published to it by a bot that sends only what changed (`scripts/build_mediawiki.js`)
 * The deploy can publish the wiki too, and the checks build every page of it
+
+# 26.12.22r29
+##### 2026-Dec-22
+
+#### Lanes and junctions
+* The new engine draws the map from the start: lanes, junctions, markings, signs, areas and labels, on the GPU. Add `engine=off` to the address for the old drawing, which is still there until the switch
+
+# 26.12.22r28
+##### 2026-Dec-22
+
+#### Behind the scenes
+* Merged main into the rework up to 26.12.11r6: the website's statistics map as a heatmap
 
 # 26.12.22r27
 ##### 2026-Dec-22
@@ -1050,6 +1129,13 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 #### Behind the scenes
 * All 213 junction region labels checked by hand (127 right, 74 corrected, 12 wrong), so the yardstick scores
   201 junctions' regions: today's drawing finds 111 of them exactly, sharing 73% of their nodes on average
+
+# 26.12.11r6
+##### 2026-Dec-11
+
+#### Website
+* The statistics map is a heatmap at every zoom in place of the numbered groups: click it to zoom in, and close in each changeset is a dot to click for its details
+* The statistics map's script is fetched again with this change, so browsers no longer keep showing the old groups
 
 # 26.12.11r5
 ##### 2026-Dec-11

@@ -3,7 +3,7 @@
 //! that is drawn is a lane that can be driven.
 //!
 //! - **Successors** run along a road, across each way join: a lane carries on into the lane the fit lines it up with
-//!   ([`matching`]); a lane gained forks from its neighbour and a lane lost merges into its neighbour, on the side the
+//!   ([`crate::fit::matching`], or as a connectivity relation there says, [`leads`]); a lane gained forks from its neighbour and a lane lost merges into its neighbour, on the side the
 //!   tags give.
 //! - **Lane changes** link neighbouring lanes going the same way, where `change:lanes` (or `change`) allows: `no`,
 //!   `not_left` and `not_right` as the wiki's Key:change documents (the deprecated `only_left` and `only_right` read as
@@ -18,8 +18,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::fit::{Section, matching};
-use crate::movements::{Junction, RelationProblem};
+use crate::fit::Section;
+use crate::leads;
+use crate::movements::{Junction, RelationProblem, turn_matches};
 use crate::regions::{Regions, tag};
 use crate::roads::Roads;
 use crate::store::{Id, Store};
@@ -105,7 +106,16 @@ pub struct LaneGraph {
     pub arrows: usize,
     /// by node: the arrows on lanes arriving there and the checked lanes ending there, for measuring near a place
     pub units: HashMap<Id, (usize, usize)>,
+    /// each connector by the lanes it joins: its junction's first node, and the arm and lane it leaves and enters
+    /// (as [`crate::junctions::Connector`] names them)
+    pub crossings: HashMap<(usize, usize), Crossing>,
+    /// turns a restriction bans, from the lanes that would make them: no link of the graph, but a mode it excepts
+    /// (`except=bus`) may take them ([`crate::lane_routes`])
+    pub excepted: Vec<Link>,
 }
+
+/// A connector as its junction draws it: the junction's first node, and (arm, lane) at each end
+pub type Crossing = (Id, (usize, usize), (usize, usize));
 
 impl LaneGraph {
     fn add(&mut self, id: LaneId, end: usize) -> usize {
@@ -156,75 +166,15 @@ fn changes(store: &Store, section: &Section, lane: LaneRef) -> (bool, bool) {
     }
 }
 
-/// Links lane sections `a` and `b` (in order along the road) across their join. A lane used both ways (a road of one
-/// shared lane, a centre turn lane) carries on into lanes going either way, and they into it.
+/// Links lane sections `a` and `b` (in order along the road) across their join ([`leads::across`])
 fn join(graph: &mut LaneGraph, a: &Section, b: &Section, ids_a: &[usize], ids_b: &[usize]) {
-    let (pairs, known) = matching(a, b);
-    let edge: HashMap<usize, usize> = pairs.into_iter().collect();
-    let (na, nb) = (ids_a.len(), ids_b.len());
-    let fits = |x: Option<bool>, y: Option<bool>| x.is_none() || y.is_none() || x == y;
-    let mut carry_a: Vec<Option<usize>> = (0..na)
-        .map(|k| match (edge.get(&k), edge.get(&(k + 1))) {
-            (Some(&j), Some(&j2)) if j2 == j + 1 && j < nb && fits(a.with_road(k), b.with_road(j)) => Some(j),
-            _ => None,
-        })
-        .collect();
-    // (never two lanes carrying on into one)
-    let mut carry_b: Vec<Option<usize>> = vec![None; nb];
-    for (k, c) in carry_a.iter_mut().enumerate() {
-        if let Some(j) = *c {
-            if carry_b[j].is_some() {
-                *c = None;
-            } else {
-                carry_b[j] = Some(k);
-            }
-        }
-    }
-    // links lane k of `a` and lane j of `b` the way traffic goes: (a to b, b to a)
-    let ways = |k: usize, j: usize| match (a.with_road(k), b.with_road(j)) {
-        (Some(w), _) | (None, Some(w)) => (w, !w),
-        (None, None) => (true, true),
-    };
-    let mut both = |k: usize, j: usize, gained_in_b: bool| {
-        let (forward, backward) = ways(k, j);
-        let (into_b, into_a) = match carry_a[k] {
-            Some(x) if x == j => (Kind::Along, Kind::Along),
-            _ if gained_in_b => (Kind::Fork, Kind::Merge),
-            _ => (Kind::Merge, Kind::Fork),
+    for l in leads::across(a, b) {
+        let (from, to) = if l.with_road {
+            (ids_a[l.a], ids_b[l.b])
+        } else {
+            (ids_b[l.b], ids_a[l.a])
         };
-        if forward {
-            graph.link(ids_a[k], ids_b[j], into_b, !known);
-        }
-        if backward {
-            graph.link(ids_b[j], ids_a[k], into_a, !known);
-        }
-    };
-    let nearest = |k: usize, carry: &[Option<usize>], same: &dyn Fn(usize) -> bool| -> Option<usize> {
-        (0..carry.len())
-            .filter(|&q| carry[q].is_some() && same(q))
-            .min_by_key(|&q| q.abs_diff(k))
-    };
-    for k in 0..na {
-        match carry_a[k] {
-            Some(j) => both(k, j, false),
-            None => {
-                let w = a.with_road(k);
-                let Some(q) = nearest(k, &carry_a, &|q| fits(a.with_road(q), w)) else {
-                    continue;
-                };
-                both(k, carry_a[q].unwrap_or_default(), false);
-            }
-        }
-    }
-    for j in 0..nb {
-        if carry_b[j].is_some() {
-            continue;
-        }
-        let w = b.with_road(j);
-        let Some(q) = nearest(j, &carry_b, &|q| fits(b.with_road(q), w)) else {
-            continue;
-        };
-        both(carry_b[q].unwrap_or_default(), j, true);
+        graph.link(from, to, l.kind, l.guessed);
     }
 }
 
@@ -358,10 +308,40 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
                 .copied()
         };
         let mut found = vec![];
+        let mut excepted = vec![];
         for approach in &junction.approaches {
             for p in &approach.pairs {
                 if let (Some(from), Some(to)) = (lane_of(approach.arm, true, p.lane), lane_of(p.exit, false, p.to)) {
                     found.push((from, to, p.guessed));
+                    if let Some(&first) = junction.nodes.first() {
+                        let ends = ((approach.arm, p.lane), (p.exit, p.to));
+                        graph.crossings.insert((from, to), (first, ends.0, ends.1));
+                    }
+                }
+            }
+            let arrows = &junction.arms[approach.arm].approach;
+            for &(exit, angle) in &approach.banned {
+                let points = |lane: usize| arrows[lane].iter().any(|a| turn_matches(a, angle) == Some(true));
+                let left = angle > 0.0;
+                // (no lane pointing there: the one on its side)
+                let mut from: Vec<usize> = (0..arrows.len()).filter(|&k| points(k)).collect();
+                if from.is_empty() {
+                    from.push(if left { 0 } else { arrows.len().saturating_sub(1) });
+                }
+                let to = if left {
+                    0
+                } else {
+                    junction.arms[exit].exit_lanes.saturating_sub(1)
+                };
+                for lane in from {
+                    if let (Some(from), Some(to)) = (lane_of(approach.arm, true, lane), lane_of(exit, false, to)) {
+                        excepted.push(Link {
+                            from,
+                            to,
+                            kind: Kind::Connector,
+                            guessed: true,
+                        });
+                    }
                 }
             }
             for (lane, arrow) in &approach.missing {
@@ -378,7 +358,7 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
                 .approach
                 .iter()
                 .flatten()
-                .filter(|v| v.as_str() != "reverse" && crate::movements::turn_matches(v, 0.0).is_some())
+                .filter(|v| v.as_str() != "reverse" && turn_matches(v, 0.0).is_some())
                 .count();
             graph.arrows += arrows;
             graph.units.entry(junction.arms[approach.arm].node).or_default().0 += arrows;
@@ -386,6 +366,7 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
         for (from, to, guessed) in found.into_iter().filter(|f| f.1 != usize::MAX) {
             graph.link(from, to, Kind::Connector, guessed);
         }
+        graph.excepted.extend(excepted);
         relation_checks.extend(junction.problems.iter().copied());
     }
 

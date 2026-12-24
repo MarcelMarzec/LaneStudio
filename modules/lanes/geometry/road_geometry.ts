@@ -6,7 +6,7 @@ import type { NodeId, WayId } from '../../osm';
 import type { osmNode } from '../../osm/node';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
-import { isLaneRoad } from '../core/roads';
+import { highwayRank, isLaneRoad } from '../core/roads';
 import {
     metricFrame, sub, add, scale, rightNormal, len, unit,
     dot, pointAlong, slicePolyline, offsetPolyline, filletEnds, cumulativeLengths, polylineLength, pointInPolygon, type MetricFrame
@@ -1008,13 +1008,6 @@ function travelOffset(arm: Arm, direction: LaneDirection, index: number): number
 const hasPlacement = (way: osmWay) => hasPlacementTags(way.tags);
 
 const isRing = (way: osmWay) => way.tags.junction === 'roundabout' || way.tags.junction === 'circular';
-
-/** How major a road is, to pick the main road at a junction */
-export const highwayRank: Record<string, number> = {
-    motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 5, unclassified: 4, residential: 3,
-    motorway_link: 6, trunk_link: 5, primary_link: 5, secondary_link: 4, tertiary_link: 3,
-    living_street: 2, service: 1, road: 1, busway: 2, track: 0
-};
 
 /** The angle between two directions, in degrees */
 function angleBetween(a: Vec2, b: Vec2): number {

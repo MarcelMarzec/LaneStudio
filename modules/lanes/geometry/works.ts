@@ -6,7 +6,7 @@ import type { osmWay } from '../../osm/way';
 import { futureFeature, hasRoadworks, isBuildingUnderConstruction, isConstructionSite } from '../core/lifecycle';
 import { add, cumulativeLengths, dot, len, metricFrame, offsetPolyline, pointAlong, rightNormal, scale, slicePolyline, sub, unit } from './frame';
 import type { RoadPiece } from './road_geometry';
-import { multipolygonRings } from './street';
+import { multipolygonRings } from './rings';
 
 /*
  * Building work (wiki: Key:construction): construction sites (`landuse=construction`) behind their fence, buildings

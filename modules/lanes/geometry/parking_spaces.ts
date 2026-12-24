@@ -5,7 +5,7 @@ import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
 import { add, dot, len, metricFrame, scale, sub } from './frame';
 import { asBuiltFeature } from '../core/lifecycle';
-import { multipolygonRings } from './street';
+import { multipolygonRings } from './rings';
 
 /** What a parking space is for, by `parking_space=*`: each kind has its own colour */
 export type ParkingSpaceKind = 'normal' | 'disabled' | 'charging' | 'parent' | 'motorcycle' | 'other';

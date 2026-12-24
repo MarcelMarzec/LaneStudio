@@ -10,9 +10,10 @@ use std::collections::HashMap;
 
 use crate::crossings;
 use crate::fit::{Section, SectionLines, guessed, lay, placement_errors, sections};
-use crate::geo::EARTH_RADIUS_M;
+use crate::geo::{EARTH_RADIUS_M, distance_m};
+use crate::heads::{self, Head};
 use crate::json::Json;
-use crate::junctions;
+use crate::junctions::{self, Stop};
 use crate::labels;
 use crate::network::{Changes, Network, Road, RoadId, is_lane_road};
 use crate::paint::{self, Stroke};
@@ -63,8 +64,8 @@ pub struct RoadShape {
     pub lanes: Vec<SectionLines>,
     /// for each section, how far its lanes are from where placement puts them, at each end it fixes
     pub placement: Vec<Vec<f64>>,
-    /// how far its lanes stop short of its first and last node, at the mouths of the junctions there
-    pub trim: (f64, f64),
+    /// where its lanes stop at its first and last node: short of them, at the mouths of the junctions there
+    pub stops: [Stop; 2],
     /// for each section, the lines painted along each of its lane edges, left kerb first (step 4a, [`crate::paint`])
     pub paint: Vec<Vec<Vec<Stroke>>>,
     /// for each section, the lines along its roadside on the road's left and right: the lanes' outer edge first, then
@@ -72,6 +73,8 @@ pub struct RoadShape {
     pub roadside: Vec<[Vec<Vec<Stroke>>; 2]>,
     /// the crossings and traffic calming on its nodes ([`crossings::road_marks`])
     pub marks: Vec<crossings::Mark>,
+    /// the turning heads, passing places and emergency bays on its nodes ([`crate::heads`])
+    pub heads: Vec<Head>,
     /// for each section, the structures it is on or in ([`crate::structures`]), seen along the road
     pub structures: Vec<Vec<crate::structures::Structure>>,
     /// the signs on its nodes, beside the road ([`crate::signs`])
@@ -79,6 +82,8 @@ pub struct RoadShape {
     /// words painted on it at its nodes (`road_marking=text`, a symbol's name, a painted speed limit): where, a point
     /// a metre further the way they are read, and the words in the paint's colour
     pub words: Vec<(Point, Point, crate::labels::Label)>,
+    /// for each section, whether it is a road being built, drawn striped ([`crate::works`])
+    pub building: Vec<bool>,
     /// for each section, how long its lanes' turn arrows are, and their colour
     pub arrows: Vec<(f64, [u8; 4])>,
     /// for each section, each lane's arrows (as `looks`): its `turn:lanes` value, else a vehicle's own
@@ -261,19 +266,6 @@ impl Roads {
         for id in &changes.removed {
             self.shapes.remove(id);
         }
-        // where each road stops at its junctions: a road is rebuilt when an edit nearby moves its junction's mouths
-        let mouths = junctions::mouths(store, &Regions::solve(store));
-        let mut trims: HashMap<RoadId, (f64, f64)> = HashMap::new();
-        for road in self.network.roads() {
-            let trim = trim(store, road, &mouths);
-            if self.shapes.get(&road.id).is_some_and(|s| s.trim != trim)
-                && !changes.added.contains(&road.id)
-                && !changes.reshaped.contains(&road.id)
-            {
-                changes.reshaped.push(road.id);
-            }
-            trims.insert(road.id, trim);
-        }
         // carriageway areas edited: the roads they held or hold are laid again
         let mut touched: Vec<[f64; 4]> = Vec::new();
         for &id in dirty {
@@ -316,6 +308,21 @@ impl Roads {
                 self.multipolygons.insert(id, area);
             }
         }
+        // where each road stops at its junctions: a road is rebuilt when an edit nearby moves its junction's mouths
+        let mouths = junctions::mouths(store, &Regions::solve(store));
+        let mut stops: HashMap<RoadId, [Stop; 2]> = HashMap::new();
+        for road in self.network.roads() {
+            stops.insert(road.id, stops_of(store, road, &mouths, &|p| self.in_area(p)));
+        }
+        carry_on(store, &self.network, &mut stops);
+        for road in self.network.roads() {
+            if self.shapes.get(&road.id).is_some_and(|s| s.stops != stops[&road.id])
+                && !changes.added.contains(&road.id)
+                && !changes.reshaped.contains(&road.id)
+            {
+                changes.reshaped.push(road.id);
+            }
+        }
         if !touched.is_empty() {
             for road in self.network.roads() {
                 let b = bounds(road.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat)));
@@ -330,7 +337,7 @@ impl Roads {
         let mut widths = HashMap::new();
         for &id in changes.added.iter().chain(&changes.reshaped) {
             if let Some(road) = self.network.road(id) {
-                let trim = trims.get(&id).copied().unwrap_or((0.0, 0.0));
+                let ends = stops.get(&id).copied().unwrap_or_default();
                 let b = bounds(road.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat)));
                 let areas: Vec<&Vec<Vec<(f64, f64)>>> = self
                     .areas
@@ -339,7 +346,7 @@ impl Roads {
                     .filter(|(a, _)| overlaps(a, &b))
                     .map(|(_, ring)| ring)
                     .collect();
-                if let Some(shape) = shape(store, road, &mut widths, trim, &areas) {
+                if let Some(shape) = shape(store, road, &mut widths, ends, &areas) {
                     self.shapes.insert(id, shape);
                 } else {
                     self.shapes.remove(&id);
@@ -347,6 +354,90 @@ impl Roads {
             }
         }
         changes
+    }
+
+    /// Whether a mapped carriageway area holds a point (longitude and latitude)
+    fn in_area(&self, p: (f64, f64)) -> bool {
+        self.areas
+            .values()
+            .chain(self.multipolygons.values())
+            .any(|(b, rings)| {
+                b[0] <= p.0 && p.0 <= b[2] && b[1] <= p.1 && p.1 <= b[3] && {
+                    let rings: Vec<Vec<Point>> = rings
+                        .iter()
+                        .map(|ring| ring.iter().map(|&(x, y)| [x, y]).collect())
+                        .collect();
+                    crate::fit::inside_area([p.0, p.1], &rings)
+                }
+            })
+    }
+
+    /// A way's pieces as the lane layer draws them, as JSON (`WayPiece` in `engine/protocol.ts`), for what the page
+    /// draws over the lanes (the selected lanes, their dividers, the roadside + buttons) and follows (the Route tool's
+    /// lines): the places in the way's nodes each runs between, its lanes and their edges left to right, and each
+    /// side's strips with their outer lines, all in the way's order, in longitude and latitude
+    pub fn way_pieces(&self, way: Id) -> Json {
+        let mut out: Vec<((usize, usize), Json)> = vec![];
+        for &id in self.network.roads_of(way) {
+            let Some(shape) = self.shapes.get(&id) else { continue };
+            for (section, lines) in shape.sections.iter().zip(&shape.lanes) {
+                if section.way != way || out.iter().any(|(span, _)| *span == section.span) {
+                    continue;
+                }
+                let line = |points: &Vec<Point>| {
+                    let point = |p: &Point| {
+                        let (lon, lat) = shape.lon_lat(*p);
+                        Json::Arr(vec![Json::Num(lon), Json::Num(lat)])
+                    };
+                    Json::Arr(if section.reversed {
+                        points.iter().rev().map(point).collect()
+                    } else {
+                        points.iter().map(point).collect()
+                    })
+                };
+                let mut edges: Vec<Json> = lines.edges.iter().map(line).collect();
+                let mut sides: Vec<Json> = section
+                    .road_strips()
+                    .iter()
+                    .zip(&lines.sides)
+                    .map(|(strips, outer)| {
+                        Json::Arr(
+                            strips
+                                .iter()
+                                .zip(outer)
+                                .map(|(strip, outer)| {
+                                    Json::obj([
+                                        ("kind", Some(strip.kind.as_str().into())),
+                                        ("outer", Some(line(outer))),
+                                    ])
+                                })
+                                .collect(),
+                        )
+                    })
+                    .collect();
+                if section.reversed {
+                    edges.reverse();
+                    sides.reverse();
+                }
+                let refs = section.layout.refs.iter();
+                let refs = refs.map(|r| Json::Str(format!("{}:{}", r.direction.as_str(), r.index)));
+                let right = sides.pop().unwrap_or(Json::Arr(vec![]));
+                let left = sides.pop().unwrap_or(Json::Arr(vec![]));
+                out.push((
+                    section.span,
+                    Json::obj([
+                        ("from", Some(Json::Num(section.span.0 as f64))),
+                        ("to", Some(Json::Num(section.span.1 as f64))),
+                        ("refs", Some(Json::Arr(refs.collect()))),
+                        ("edges", Some(Json::Arr(edges))),
+                        ("left", Some(left)),
+                        ("right", Some(right)),
+                    ]),
+                ));
+            }
+        }
+        out.sort_by_key(|(span, _)| *span);
+        Json::Arr(out.into_iter().map(|(_, json)| json).collect())
     }
 
     /// Every road's id, ways and shape in brief, as JSON, for tests and the yardstick
@@ -588,28 +679,88 @@ pub fn way_width(tags: &Tags, profile: Option<&Profile>) -> f64 {
     lanes.max(1) as f64 * lane
 }
 
-/// A road's shape, or `None` when a node is missing
 /// How far a road's lanes stop short of its first and last node: the mouth of the junction there (or, at a junction
 /// node in no region, half the widest road meeting there)
-fn trim(store: &Store, road: &Road, mouths: &HashMap<(Id, Id, Id), f64>) -> (f64, f64) {
+fn stops_of(
+    store: &Store,
+    road: &Road,
+    mouths: &HashMap<(Id, Id, Id), Stop>,
+    in_area: &dyn Fn((f64, f64)) -> bool,
+) -> [Stop; 2] {
     if road.is_loop() || road.nodes.len() < 2 || road.pieces.is_empty() {
-        return (0.0, 0.0);
+        return Default::default();
     }
     let n = road.nodes.len();
     let at = |node: Id, way: Id, next: Id| {
-        mouths
-            .get(&(node, way, next))
-            .copied()
-            .unwrap_or_else(|| half_widest(store, node))
+        mouths.get(&(node, way, next)).copied().unwrap_or_else(|| Stop {
+            mouth: half_widest(store, node).max(head_trim(store, road, node, way, in_area)),
+            mitre: None,
+        })
     };
-    (
+    [
         at(road.nodes[0], road.pieces[0].way, road.nodes[1]),
         at(
             road.nodes[n - 1],
             road.pieces[road.pieces.len() - 1].way,
             road.nodes[n - 2],
         ),
-    )
+    ]
+}
+
+/// A junction's mouth further out than the road there is long, where that road runs straight on past a driveway, stops
+/// the road it runs on into: its lanes start at the mouth, not at the driveway inside the junction
+fn carry_on(store: &Store, network: &Network, stops: &mut HashMap<RoadId, [Stop; 2]>) {
+    // the two roads' ends at each driveway one runs straight past
+    let mut across: HashMap<Id, Vec<(RoadId, usize)>> = HashMap::new();
+    for road in network.roads() {
+        for (end, node) in [road.nodes.first(), road.nodes.last()].into_iter().enumerate() {
+            if let Some(&node) = node
+                && stops.get(&road.id).is_some_and(|s| s[end].mitre.is_some())
+            {
+                across.entry(node).or_default().push((road.id, end));
+            }
+        }
+    }
+    let long = |road: &Road| -> f64 {
+        let at = |n: &Id| store.node(*n).map(|n| (n.lon, n.lat));
+        let legs = road.nodes.windows(2);
+        legs.filter_map(|w| Some(distance_m(at(&w[0])?, at(&w[1])?))).sum()
+    };
+    let mut from: Vec<(RoadId, usize)> = across.values().flatten().map(|&(id, end)| (id, 1 - end)).collect();
+    while let Some((id, end)) = from.pop() {
+        let Some(road) = network.road(id) else { continue };
+        let over = stops[&id][end].mouth - long(road);
+        let node = [road.nodes.first(), road.nodes.last()][1 - end];
+        let next = node.and_then(|n| across.get(n)?.iter().find(|&&r| r != (id, 1 - end)));
+        if let Some(&(next, at)) = next
+            && let Some(ends) = stops.get_mut(&next)
+            && over > ends[at].mouth
+        {
+            ends[at] = Stop {
+                mouth: over,
+                mitre: None,
+            };
+            from.push((next, at));
+        }
+    }
+}
+
+/// How far a dead end stops short of a turning head at `node`, its end ([`heads::end_trim`]), at most half its length;
+/// 0 where a road area is mapped round the node, drawn in place of the head
+fn head_trim(store: &Store, road: &Road, node: Id, way: Id, in_area: &dyn Fn((f64, f64)) -> bool) -> f64 {
+    let (Some(n), Some(w)) = (store.node(node), store.way(way)) else {
+        return 0.0;
+    };
+    if !heads::is_head(&n.tags) || heads::arms_at(store, node) != 1 || in_area((n.lon, n.lat)) {
+        return 0.0;
+    }
+    let length: f64 = road
+        .nodes
+        .windows(2)
+        .filter_map(|p| Some((store.node(p[0])?, store.node(p[1])?)))
+        .map(|(a, b)| crate::geo::distance_m((a.lon, a.lat), (b.lon, b.lat)))
+        .sum();
+    heads::end_trim(&n.tags, way_width(&w.tags, store.profile(way))).min(length / 2.0)
 }
 
 /// Half the widest lane road meeting at a node where three or more road ends meet, else 0
@@ -633,11 +784,12 @@ fn half_widest(store: &Store, node: Id) -> f64 {
     if ends >= 3 { widest / 2.0 } else { 0.0 }
 }
 
+/// A road's shape, or `None` when a node is missing
 fn shape(
     store: &Store,
     road: &Road,
     widths: &mut HashMap<Id, f64>,
-    trim: (f64, f64),
+    stops: [Stop; 2],
     areas: &[&Vec<Vec<(f64, f64)>>],
 ) -> Option<RoadShape> {
     let first = store.node(*road.nodes.first()?)?;
@@ -689,7 +841,7 @@ fn shape(
                 .collect()
         })
         .collect();
-    let lanes = lay(&sections, &line, &points, trim, &rings);
+    let lanes = lay(&sections, &line, &points, stops, &rings);
     let placement = placement_errors(&sections, &lanes, &line, &points);
     let paint = sections
         .iter()
@@ -699,10 +851,19 @@ fn shape(
             };
             let profile = store.profile(section.way);
             let edge = paint::has_edge_line(&way.tags, profile);
-            (0..=section.refs().len())
-                .map(|k| paint::strokes(paint::line_at(section, &way.tags, k, edge), &way.tags, profile))
+            let lanes = section.refs().len();
+            let works = crate::works::being_built(&way.tags);
+            (0..=lanes)
+                .map(|k| match works && (k == 0 || k == lanes) {
+                    true => vec![crate::works::works_kerb()],
+                    false => paint::strokes(paint::line_at(section, &way.tags, k, edge), &way.tags, profile),
+                })
                 .collect()
         })
+        .collect();
+    let building = sections
+        .iter()
+        .map(|s| store.way(s.way).is_some_and(|w| crate::works::being_built(&w.tags)))
         .collect();
     let structures = sections
         .iter()
@@ -715,7 +876,10 @@ fn shape(
         })
         .collect();
     let mut signs = Vec::new();
-    let marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes, &mut signs);
+    let mut marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes, &mut signs);
+    // (a head mapped as an area is drawn as that area)
+    let mapped = |i: usize| rings.iter().any(|rings| crate::fit::inside_area(points[i], rings));
+    let heads = heads::heads(store, &road.nodes, &points, &sections, &lanes, &mapped);
     crossings::limit_signs(store, &points, &sections, &lanes, &mut signs);
     // a bridge's name and kind, and what the road's tags say that its lanes don't, on a board at the middle of its
     // section (step 5i)
@@ -786,7 +950,7 @@ fn shape(
                 .collect()
         })
         .collect();
-    let looks = sections
+    let looks: Vec<Vec<paint::Look>> = sections
         .iter()
         .map(|section| {
             let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
@@ -802,6 +966,24 @@ fn shape(
                 .collect()
         })
         .collect();
+    // the words, symbols and limits painted in its lanes, and what its state adds: works' cones, a managed road's edges
+    // and board; under the crossings
+    let kinds: Vec<Vec<paint::Kind>> = looks.iter().map(|l| l.iter().map(|l| l.kind).collect()).collect();
+    let mut painted = crate::symbols::lane_symbols(store, &sections, &lanes, &kinds);
+    painted.extend(crate::symbols::speed_marks(store, &sections, &lanes));
+    for ((section, laid), kinds) in sections.iter().zip(&lanes).zip(&kinds) {
+        let Some(way) = store.way(section.way) else { continue };
+        crate::works::road_marks(&way.tags, kinds, laid, &mut painted);
+        if let Some(label) = crate::works::board(&way.tags, kinds) {
+            let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
+            // (past the board of what its tags say, where it has one)
+            let at = [at[0], at[1] + 6.0];
+            let face = crate::signs::Face::Plate;
+            signs.push((at, crate::signs::Sign { face, label }));
+        }
+    }
+    painted.append(&mut marks);
+    let marks = painted;
     let lane_labels = sections
         .iter()
         .map(|section| {
@@ -843,13 +1025,15 @@ fn shape(
         sections,
         lanes,
         placement,
-        trim,
+        stops,
         paint,
         roadside,
         marks,
+        heads,
         structures,
         signs,
         words,
+        building,
         arrows,
         turns,
         looks,
@@ -1073,6 +1257,59 @@ mod tests {
         let dirty = store.take_dirty();
         let changes = roads.update(&store, &dirty);
         assert_eq!((changes.removed.len(), roads.count()), (1, 0));
+    }
+
+    #[test]
+    fn a_mouth_past_a_driveway_stops_the_road_beyond_it() {
+        // a main road crosses at node 2; a driveway leaves the side road 4 m from it, inside the junction
+        let mut store = Store::new();
+        let east = 1.0 / (111_195.0 * 51f64.to_radians().cos());
+        let north = 1.0 / 111_195.0;
+        for (id, x, y) in [
+            (1, 0.0, -80.0),
+            (2, 0.0, 0.0),
+            (3, 0.0, 80.0),
+            (4, 4.0, 0.0),
+            (5, 60.0, 0.0),
+            (6, 4.0, 30.0),
+        ] {
+            let (lon, lat) = (x * east, 51.0 + y * north);
+            store.set_node(
+                id,
+                Node {
+                    lon,
+                    lat,
+                    tags: Tags::new(),
+                },
+            );
+        }
+        let mut way = |id, nodes: &[i64], t: &[(&str, &str)]| {
+            store.set_way(
+                id,
+                Way {
+                    nodes: nodes.to_vec(),
+                    tags: tags(t),
+                },
+            );
+        };
+        way(10, &[1, 2, 3], &[("highway", "primary"), ("lanes", "4")]);
+        way(11, &[2, 4, 5], &[("highway", "residential")]);
+        way(12, &[4, 6], &[("highway", "service")]);
+        let mut roads = Roads::new();
+        roads.update(&store, &[1, 2, 3, 4, 5, 6, 10, 11, 12]);
+        let beyond = roads
+            .ids()
+            .into_iter()
+            .filter_map(|id| roads.shape(id))
+            .find(|s| s.sections[0].way == 11 && s.points.len() == 2 && s.points[1][0].abs() > 50.0)
+            .expect("the side road past the driveway");
+        // the mouth is past the main road's 4 lanes, 4 m of it before the driveway
+        let short = beyond.stops[0].mouth.max(beyond.stops[1].mouth);
+        assert!(
+            short > 3.0 && beyond.stops.iter().all(|s| s.mitre.is_none()),
+            "{:?}",
+            beyond.stops
+        );
     }
 
     #[test]

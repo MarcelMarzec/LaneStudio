@@ -206,7 +206,7 @@ require __DIR__ . '/includes/head.php';
           <li>Hover a lane to see every route from it</li>
           <li>For cars, vans, lorries, buses, taxis and bicycles</li>
           <li>Follows turn arrows, connections and restrictions</li>
-          <li>Drawn into every lane it may use, easing across where roads widen</li>
+          <li>Drawn lane by lane, through every junction on the way</li>
           <li>Roads coloured by access for that vehicle</li>
         </ul>
       </article>
@@ -244,7 +244,7 @@ require __DIR__ . '/includes/head.php';
           <li>Every lane connection drawn through junctions</li>
           <li>Blue from turn arrows, orange from relations</li>
           <li>Dashed where a lane change is needed</li>
-          <li>Click lanes to write a connectivity relation</li>
+          <li>Click lanes to connect them, written as turn arrows or a connectivity relation</li>
         </ul>
       </article>
 

@@ -4,7 +4,7 @@ import { geoPointInPolygon } from '../../geo/geom';
 import type { OsmEntity } from '../../osm';
 import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
-import { multipolygonRings } from '../geometry/street';
+import { multipolygonRings } from '../geometry/rings';
 
 /*
  * Car parks and the parking spaces mapped in them (wiki: Tag:amenity=parking, Key:capacity): `capacity` is all the

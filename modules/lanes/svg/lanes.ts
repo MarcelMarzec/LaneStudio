@@ -15,11 +15,12 @@ import { accessClassNames, laneAccess } from '../core/route_access';
 import { junctionSpeedClass, laneSpeed, speedClassOf, speedTypeKind, type SpeedClass, type SpeedMeasure } from '../core/lane_speed';
 import type { SpeedUnit } from '../model/speed_limits';
 import { shareJunction, type JunctionShare } from '../geometry/junction_shares';
-import { drawRoutes, laneUnder } from './routing';
+import { laneUnder } from './lane_under';
+import { drawRoutes } from './routing';
 import { drawConnectivity } from './connectivity';
 import { laneConnectivity } from '../core/lane_connectivity';
-import { isLaneRoad, isUnderConstruction } from '../core/roads';
-import { cachedLayout, highwayRank, isLanePart, roadGeometry, type CarriagewayArea, type PartArea, type LaneSwap, type LineTrim, type RoadGeometry, type RoadPiece, type LaneMark, type LaneTurn, type WayVisual } from '../geometry/road_geometry';
+import { highwayRank, isLaneRoad, isUnderConstruction } from '../core/roads';
+import { cachedLayout, isLanePart, roadGeometry, type CarriagewayArea, type PartArea, type LaneSwap, type LineTrim, type RoadGeometry, type RoadPiece, type LaneMark } from '../geometry/road_geometry';
 import type { CycleDetail, LaneInfo, ParkingLayout } from '../geometry/layout';
 import type { SurfaceGroup } from '../model/street_features';
 import { laneSymbols } from '../geometry/lane_symbols';
@@ -28,22 +29,24 @@ import { ukMarkings } from '../core/drive_side';
 import { t } from '../../core/localizer';
 import {
     parseLanes, parseTurn, dividerAt, setDivider, nextDivider, setLaneValue,
-    conditionalSlot, parseLaneConditional,
+    conditionalSlot, parseLaneConditional, laneRefOf, sameLaneRef,
     type LaneDirection, type LaneRef
 } from '../model';
-import { laneEngineCanvasStats } from '../engine/canvas';
+import { laneEngineCanvasStats, laneEngineDrawsLanes, laneEngineOnDrawing } from '../engine/canvas';
+import { laneEngineOnPieces, laneEnginePieces } from '../engine/pieces';
 import { laneTools } from '../core/lane_tools';
 import { laneLayout } from '../geometry/layout';
 import { offsetFromWay } from '../geometry/way_offset';
 import { svgLaneDefs, turnArrowSymbol } from './defs';
-import { drawStreet, drawParking, drawRoadMarkings, joinPaths, pathFor, classChanged, withIdState, attrChanged } from './street';
+import { joinPaths, pathFor, classChanged, withIdState, attrChanged } from './paths';
+import { drawStreet, drawParking, drawRoadMarkings } from './street';
 import { streetGeometry, carriagewayAreaEdges, isCarriagewayArea, type StreetGeometry } from '../geometry/street';
 import { parkingGeometry, type ParkingShape } from '../geometry/parking';
 import { roadMarkingGeometry, roadMarkingIDs } from '../geometry/road_marking';
 import { isStreetParking, isTrafficIsland, markingColour, overtakingBanned, surfaceGroup, withOvertaking } from '../model/street_features';
 import { metricFrame, offsetPolyline, pointAlong, pointInPolygon, polylineLength } from '../geometry/frame';
 import { parkingBadgeParts, parkingUse, parkingValue } from '../model/parking';
-import { openRoadsideMenu } from '../ui/roadside_menu';
+import { clickableDividers, drawDividers, drawLaneRings, drawRoadsideAdd, followLaneClicks, followLaneHover, laneDrawnAt, laneRings, roadsideEdges } from './lane_overlay';
 import { actionChangeTags } from '../../actions/change_tags';
 import { edgeStructures, isCovered, ringEdges, type StructureShape } from '../geometry/structures';
 import { managedBadge } from '../model/managed';
@@ -59,7 +62,7 @@ import { drawBadges, drawJunctionLabels, drawManagedBadges, drawShields } from '
 import type { AreaShape } from '../geometry/street';
 import type { osmNode } from '../../osm/node';
 import type { NodeId, OsmEntity } from '../../osm';
-import { onBrandLogos } from '../core/brand_logos';
+import { brandOf, onBrandLogos } from '../core/brand_logos';
 import { laneSettings } from '../core/lane_settings';
 import { drawBrandLogos } from './brand_logos';
 import { waterGeometry, type WaterGeometry } from '../geometry/water';
@@ -757,17 +760,6 @@ function trimLine(line: Vec2[], atStart: boolean, by: number): Vec2[] {
 }
 
 /** The road pieces the lanes layer last drew, by way (none while it draws nothing): for outlining a way or its lanes */
-/** the areas whose iD fill Lane Studio hides (its own surface is shown), and the ways whose drawing it draws itself */
-let _filledAreas = new Set<string>();
-let _drawnWays = new Set<string>();
-/**
- * Whether iD's fill of an area is hidden while the lanes layer shows (css-lanes/20_lanes_layer.css): an area it fills
- * itself, and with the "hide iD's lines" setting one it draws; the lanes layer's own targets take the pointer there
- */
-export function lanesHideIdFill(id: string, hideOriginals: boolean): boolean {
-    return _filledAreas.has(id) || (hideOriginals && _drawnWays.has(id));
-}
-
 let _drawnPieces = new Map<string, RoadPiece[]>();
 export function drawnRoadPieces(wayID: string): RoadPiece[] {
     return _drawnPieces.get(wayID) ?? [];
@@ -786,10 +778,6 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     // the pieces last drawn, for redrawing routes alone as the pointer moves
     let _pieces: RoadPiece[] = [];
     // what the routes were last drawn over, to redraw them alone as the pointer moves
-    let _routePieces: RoadPiece[] = [];
-    let _routeInner = new Set<RoadPiece>();
-    let _routeVisuals: Map<string, WayVisual> | undefined;
-    let _routeTurns: LaneTurn[] = [];
 
     const path = pathFor(projection);
 
@@ -860,7 +848,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             .data([
                 'water', 'water-banks', 'water-features', 'works-sites', 'areas', 'car-parks', 'works-areas', 'rail-beds', 'rail-sleepers', 'rails', 'rail-ground', 'rail-trackside', 'roadside', 'parking-bays', 'parking', 'parking-spaces', 'parking-space-symbols', 'paths', 'carriageway', 'general-lanes', 'lanes', 'calming-ways', 'junctions', 'cycle-links', 'heads', 'works', 'channel-lanes', 'node-surfaces', 'area-markings', 'islands', 'dividers', 'ghost-islands', 'lane-swaps', 'tram-rails', 'kerbs', 'kerb-markings', 'managed-edges',
                 'paths-over', 'rail-over-road', 'kerb-lines', 'works-cones', 'structures', 'barriers', 'crossings', 'markings', 'road-markings', 'lane-boxes', 'arrows', 'lane-symbols', 'connectivity', 'enforcement', 'labels', 'symbols', 'gantries', 'signs', 'rail-symbols',
-                'shields', 'managed-badges', 'parking-badges', 'junction-labels', 'short', 'selection', 'routes', 'lane-links',
+                'shields', 'managed-badges', 'parking-badges', 'junction-labels', 'short', 'ahead', 'selection', 'hover', 'routes', 'lane-links',
                 'surface-targets', 'area-targets', 'targets', 'node-targets', 'short-targets', 'divider-targets'
             ])
             .enter()
@@ -881,7 +869,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             context.features().hidden(), settings.laneWidth()].join('|');
     };
     let _drawn: { graph: iD.Graph; key: string } | null = null;
-    let _marked: { drawn: Set<string>; drawnWays: Set<string>; drawnNodes: Set<string>; renderedNodes: Set<string>; filledAreas: Set<string>; spaces: Set<string>; logos: Set<string> } | null = null;
+    let _marked: { drawn: { has(id: string): boolean }; drawnWays: Set<string>; drawnNodes: Set<string>; renderedNodes: Set<string>; filledAreas: Set<string>; spaces: Set<string>; logos: Set<string> } | null = null;
     let _geometry: { graph: iD.Graph; ids: string; roads: RoadGeometry; street: StreetGeometry; water: WaterGeometry; works: WorksShape[] } | null = null;
     let _frame = 0;
 
@@ -895,6 +883,96 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         });
     }
 
+    /** Whether the + buttons are shown: with the Select tool, while one road is selected */
+    const addTo = (show: boolean) => show && context.selectedIDs().length === 1 && context.mode()?.id === 'select' && tools.tool() === 'select';
+
+    // the lane pointed at, once the map is there to follow the pointer over
+    let _over: ReturnType<typeof followLaneHover> | null = null;
+    // whether the lanes last drawn were the engine's, with only what goes over them here
+    let _overEngine = false;
+
+    /**
+     * What goes over the lanes the engine draws (svg/lane_overlay.ts): the roads of the look-ahead corridor, the lanes
+     * selected and pointed at, the lines between the selected road's lanes, its + buttons, and brands' logos
+     */
+    function drawOverEngine() {
+        if (!_over && !context.container().select('.main-map').empty()) {
+            _over = followLaneHover(context, drawHover);
+            followLaneClicks(context);
+        }
+        if (!_overEngine) {
+            clear();
+            _overEngine = true;
+            _geometry = null;
+            _pieces = [];
+        }
+        const map = context.map();
+        const zoom = map.zoom() as number;
+        const graph = context.graph();
+        const group = groups();
+        markSurface(true);
+
+        const road = (id: string) => {
+            const entity = graph.hasEntity(id as osmWay['id']);
+            return entity && isLaneRoad(entity) ? entity as osmWay : undefined;
+        };
+        const selecting = context.mode()?.id === 'select';
+        const selected = context.selectedIDs().filter(id => road(id));
+        const ahead = selecting ? [...state.corridor()].filter(id => !selected.includes(id as osmWay['id'])) : [];
+        drawLaneRings(group('ahead') as any, projection, 'lane-ahead', ahead.flatMap(id => laneEnginePieces(id).map(piece => ({
+            key: `${id}-${piece.from}`, ring: [...piece.edges[0], ...piece.edges[piece.edges.length - 1].slice().reverse()] as Vec2[]
+        }))));
+        const chosen = state.selected();
+        drawLaneRings(group('selection') as any, projection, 'lane-selected',
+            chosen ? laneRings(chosen.wayID, ref => state.isSelected(chosen.wayID, laneRefOf(ref))) : []);
+        drawHover();
+        drawToolLines();
+
+        const editing = zoom >= laneZooms.markings;
+        drawDividers(group('divider-targets') as any, context, projection,
+            editing ? selected.flatMap(id => clickableDividers(road(id)!, laneEnginePieces(id))) : []);
+        const add = addTo(editing) && selected[0];
+        drawRoadsideAdd(addLayer() as any, context, projection, add ? roadsideEdges(add as osmWay['id'], laneEnginePieces(add)) : []);
+
+        const features = context.features();
+        const branded = !settings.showLogos() ? [] : context.history().intersects(map.extent())
+            .filter(entity => brandOf(entity.tags) && !features.isHidden(entity, graph, entity.geometry(graph)));
+        const logos = drawBrandLogos(logoLayer(), branded, graph, projection, settings.showLogos());
+        const drawn = { has: (id: string) => !!road(id) };
+        const none = new Set<string>();
+        _marked = { drawn, drawnWays: none, drawnNodes: none, renderedNodes: none, filledAreas: none, spaces: none, logos };
+        markIdFeatures();
+    }
+
+    /** The lane pointed at, lit */
+    function drawHover() {
+        if (_layer.empty() || !_overEngine) return;
+        const over = _over?.();
+        drawLaneRings(_layer.select<SVGGElement>('g.lanes-hover') as any, projection, 'lane-hover', over ? laneRings(over.way, ref => ref === over.ref) : []);
+    }
+
+    const toPixels = (loc: Vec2) => projection(loc) as Vec2;
+
+    /** The Route tool's routes, from the engine, with the lane they are from outlined */
+    function drawRouteLines() {
+        if (_layer.empty()) return;
+        const focus = routing.focus();
+        const from = focus?.kind === 'lane' ? Math.min(focus.from, focus.to) : 0;
+        const ring = focus?.kind !== 'lane' ? undefined
+            : laneRings(focus.wayID, ref => sameLaneRef(laneRefOf(ref), focus.ref), from)[0]?.ring;
+        drawRoutes(_layer.select<SVGGElement>('g.lanes-routes') as any, context, toPixels, ring);
+    }
+
+    /** The Connect tool's lane connections, from the engine */
+    function drawLinkLines() {
+        if (!_layer.empty()) drawConnectivity(_layer.select<SVGGElement>('g.lanes-lane-links') as any, context, toPixels);
+    }
+
+    function drawToolLines() {
+        drawRouteLines();
+        drawLinkLines();
+    }
+
     function draw() {
         _layer = host();
         if (_layer.empty()) return;
@@ -905,6 +983,12 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             clear();
             return;
         }
+        if (laneEngineDrawsLanes()) {
+            drawOverEngine();
+            return;
+        }
+        if (_overEngine) clear();
+        _overEngine = false;
 
         const graph = context.graph();
         const features = context.features();
@@ -1529,20 +1613,21 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             .each(attrChanged('d', d => path(d.polygon, true)));
 
 
-        /* the Routing tool's routes */
+        /* the Route and Connect tools' lines */
         _pieces = pieces;
-        // (along the links drawn in a junction holding islands; the other inner links' runs are curved across)
-        _routePieces = [...pieces.filter(piece => !replaced.has(piece)), ...channelled];
-        _routeInner = new Set([...innerPieces].filter(piece => !replaced.has(piece)));
-        _routeVisuals = _geometry.roads.visuals;
-        _routeTurns = _geometry.roads.turns;
-        drawRoutes(group('routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals, _routeTurns);
-        drawConnectivity(group('lane-links'), context, pieces, loc => projection(loc) as Vec2);
+        drawToolLines();
 
         /* click targets: lanes and shoulders wherever lanes are drawn, dividers of the selected road from the editing zoom */
         drawTargets(group('targets'), group('divider-targets'), [...pieces.filter(piece => !replaced.has(piece)), ...channelled], markings, selected);
         // the + at each kerb of the selected road, for the roadside menu
-        drawRoadsideAdd(addLayer(), shown, selected, markings);
+        const longest = addTo(markings) ? shown.filter(piece => piece.wayID === [...selected][0]).sort((a, b) => b.length - a.length)[0] : undefined;
+        drawRoadsideAdd(addLayer() as any, context, projection, !longest ? [] : (['left', 'right'] as const).map(side => {
+            const strips = longest.roadside.filter(strip => strip.side === side);
+            return {
+                wayID: longest.wayID, side,
+                outer: strips.length ? ringEdges(strips[strips.length - 1].polygon)[1] : longest.boundaries[side === 'left' ? 0 : longest.boundaries.length - 1]
+            };
+        }));
         // mini-roundabouts and turning heads select their node
         drawEntityTargets(group('node-targets'), [
             ...street.surfaces.map(surface => ({ key: surface.key, entityID: surface.nodeID, d: path(surface.points, true) })),
@@ -1598,8 +1683,6 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         // the areas drawn here as a surface (car parks, parking spaces, highway areas, islands): iD's fill is not needed
         const filledAreas = new Set<string>([...parkingSpaces.carParks, ...parkingSpaces.spaces, ...street.areas, ...water.areas,
             ..._geometry.works.filter(shape => shape.kind === 'site')].map(area => area.id));
-        _filledAreas = filledAreas;
-        _drawnWays = drawnWays;
         _marked = { drawn, drawnWays, drawnNodes, renderedNodes, filledAreas, spaces: new Set(parkingSpaces.spaces.map(space => space.id)), logos };
         markIdFeatures();
     }
@@ -1901,61 +1984,6 @@ export function svgLanes(projection: Projection, context: iD.Context) {
 
 
     /**
-     * The + at each kerb of the selected road, just outside its outermost strip, halfway along its longest stretch in
-     * view: it opens the roadside menu for that side. Only with the Select tool, while the road is the one selected.
-     */
-    function drawRoadsideAdd(target: Selection, shownPieces: RoadPiece[], selected: Set<string>, show: boolean) {
-        const graph = context.graph();
-        const ids = [...selected];
-        const editing = show && ids.length === 1 && context.mode()?.id === 'select' && tools.tool() === 'select';
-        const longest = editing ? shownPieces.filter(piece => piece.wayID === ids[0]).sort((a, b) => b.length - a.length)[0] : undefined;
-        const way = longest ? graph.hasEntity(longest.wayID) as osmWay | undefined : undefined;
-        const data = !longest || !way ? [] : (['left', 'right'] as const).flatMap(side => {
-            const strips = longest.roadside.filter(strip => strip.side === side);
-            const outer = strips.length ? ringEdges(strips[strips.length - 1].polygon)[1] : longest.boundaries[side === 'left' ? 0 : longest.boundaries.length - 1];
-            if (outer.length < 2) return [];
-            const frame = metricFrame(outer[0]);
-            const metres = outer.map(frame.toMetres);
-            const middle = pointAlong(metres, polylineLength(metres) / 2);
-            const p = projection(frame.toLoc(middle.point));
-            const q = projection(frame.toLoc([middle.point[0] + middle.direction[0], middle.point[1] + middle.direction[1]]));
-            const dx = q[0] - p[0];
-            const dy = q[1] - p[1];
-            const length = Math.hypot(dx, dy) || 1;
-            // outwards on the screen: the left of the way's direction for its left side (the screen's y runs down)
-            const nx = (side === 'left' ? dy : -dy) / length;
-            const ny = (side === 'left' ? -dx : dx) / length;
-            return [{ key: `${way.id}-${side}`, wayID: way.id, side, x: p[0] + nx * 18, y: p[1] + ny * 18 }];
-        });
-        const open = (event: Event, d: typeof data[number]) => {
-            event.preventDefault();
-            event.stopPropagation();
-            const rect = (event.currentTarget as Element).getBoundingClientRect();
-            openRoadsideMenu(context, { wayID: d.wayID, side: d.side, at: [rect.right, rect.top + rect.height / 2] });
-        };
-        const buttons = target.selectAll<SVGGElement, typeof data[number]>('g.roadside-add-button').data(data, d => d.key);
-        buttons.exit().remove();
-        const enter = buttons.enter().append('g')
-            .attr('class', 'roadside-add-button')
-            .attr('role', 'button')
-            .attr('tabindex', 0)
-            .attr('aria-label', t('_lanes.add_menu.plus_tip'))
-            // (iD's map would take the press as panning or as a click on empty map)
-            .on('pointerdown.lanes', (event: PointerEvent) => event.stopPropagation())
-            .on('mousedown.lanes', (event: MouseEvent) => event.stopPropagation())
-            .on('click.lanes', open)
-            .on('keydown.lanes', (event: KeyboardEvent, d) => {
-                if (event.key === 'Enter' || event.key === ' ') open(event, d);
-            });
-        enter.append('title').text(t('_lanes.add_menu.plus_tip'));
-        enter.append('circle').attr('r', 11);
-        enter.append('path').attr('d', 'M-5.5 0H5.5M0 -5.5V5.5');
-        enter.merge(buttons)
-            .each(attrChanged('transform', d => `translate(${d.x.toFixed(1)},${d.y.toFixed(1)})`));
-    }
-
-
-    /**
      * Click targets that select a feature: mini-roundabout and turning head surfaces select their node,
      * a road's carriageway area its road (iD's select and hover behaviours read `properties.entity`)
      */
@@ -2023,6 +2051,9 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     // iD redraws edited features without redrawing layers, so follow map draws (those that change anything)
     context.map().on('drawn.lanes', drawWhenChanged);
     state.on('change.layer', draw);
+    // the engine starts or stops drawing the lanes, or the pieces drawn over them arrive
+    laneEngineOnDrawing('lanes', draw);
+    laneEngineOnPieces('lanes', () => { if (_overEngine) draw(); });
     // logos as they arrive from Wikidata, and when they are turned on or off
     onBrandLogos('change.layer', () => { if (_enabled) draw(); });
     settings.on('change.layer', draw);
@@ -2037,12 +2068,20 @@ export function svgLanes(projection: Projection, context: iD.Context) {
         if (connectivity.active() !== _connecting) {
             _connecting = connectivity.active();
             draw();
-        } else if (!_layer.empty()) {
-            drawConnectivity(_layer.select<SVGGElement>('g.lanes-lane-links'), context, _pieces, loc => projection(loc) as Vec2);
+        } else {
+            drawLinkLines();
         }
     });
     // the Routing tool finds the lane under the pointer from the pieces drawn
-    routing.setLaneLocator((point, wayID) => laneUnder(_pieces, context.graph(), loc => projection(loc) as Vec2, point, wayID ? Infinity : 8, wayID));
+    routing.setLaneLocator((point, wayID) => {
+        if (laneEngineCanvasStats().layer !== 'lanes') return laneUnder(_pieces, context.graph(), toPixels, point, wayID ? Infinity : 8, wayID);
+        const drawn = laneDrawnAt(point, projection, wayID);
+        if (!drawn) return null;
+        const ref = laneRefOf(drawn.ref);
+        // (the stretch in the order the lane is driven)
+        const [from, to] = ref.direction === 'backward' ? [drawn.to, drawn.from] : [drawn.from, drawn.to];
+        return { kind: 'lane', wayID: drawn.way as osmWay['id'], ref, from, to };
+    });
     // the routes follow the pointer: only they are redrawn
     // (the roads are coloured by access for the vehicle picked: turning the tool on or off, or picking another vehicle,
     // redraws them; the pointer moving redraws only the routes)
@@ -2053,9 +2092,7 @@ export function svgLanes(projection: Projection, context: iD.Context) {
             _routeColours = colours;
             draw();
         }
-        if (!_layer.empty()) {
-            drawRoutes(_layer.select<SVGGElement>('g.lanes-routes'), context, _routePieces, loc => projection(loc) as Vec2, _routeInner, _routeVisuals, _routeTurns);
-        }
+        drawRouteLines();
     });
 
     drawLanes.enabled = function(val?: boolean) {

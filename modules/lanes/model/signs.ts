@@ -54,3 +54,9 @@ export function turnedRound(tags: Tags): Tags {
     }
     return next;
 }
+
+/** The number in a speed value (`30 mph` → `30`) */
+export const speedNumber = (value: string | undefined) => value?.match(/\d+/)?.[0];
+
+/** Whether a sign's code is a speed limit's (`GB:670`, `DE:274`…) */
+export const isSpeedLimit = (code: string) => code === 'GB:670' || code === 'maxspeed' || /^[A-Z]{2}:(274|R2-1|C14)$/.test(code);

@@ -5,7 +5,7 @@ import type { OsmEntity } from '../../osm';
 import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
 import { brandLogo, brandOf, requestBrandLogos } from '../core/brand_logos';
-import { attrChanged, withIdState } from './street';
+import { attrChanged, withIdState } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 

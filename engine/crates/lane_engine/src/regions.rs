@@ -115,8 +115,13 @@ pub(crate) struct Arm {
 
 /// Every node's arms on the junctions' roads
 pub(crate) fn junction_arms(store: &Store) -> HashMap<Id, Vec<Arm>> {
+    arms_of(store, is_junction_road)
+}
+
+/// Every node's arms on the roads that pass a test
+pub(crate) fn arms_of(store: &Store, road: fn(&Way) -> bool) -> HashMap<Id, Vec<Arm>> {
     let mut arms: HashMap<Id, Vec<Arm>> = HashMap::new();
-    for (id, way) in store.ways().filter(|(_, w)| is_junction_road(w)) {
+    for (id, way) in store.ways().filter(|(_, w)| road(w)) {
         let last = way.nodes.len() - 1;
         for (at, node) in way.nodes.iter().enumerate() {
             let entry = arms.entry(*node).or_default();

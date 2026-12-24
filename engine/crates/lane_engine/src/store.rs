@@ -59,6 +59,8 @@ pub struct Store {
     nodes: HashMap<Id, Node>,
     ways: HashMap<Id, Way>,
     relations: HashMap<Id, Relation>,
+    /// the connectivity relations (`type=connectivity`) through each node, by their via node
+    connects: HashMap<Id, Vec<Id>>,
     /// the ways each node is in, whether or not the node itself is loaded
     node_ways: HashMap<Id, Vec<Id>>,
     /// ways changed (added, reshaped, retagged or deleted) since the last [`Store::take_dirty`]
@@ -71,6 +73,18 @@ pub struct Store {
     profiles: HashMap<Id, &'static Profile>,
     /// the time the map shows, for conditional values (plan step 5e); `None` shows every way as its base tags say
     time: Option<chrono::NaiveDateTime>,
+}
+
+/// The via nodes of a connectivity relation; none for another relation
+fn connects_at(relation: &Relation) -> Vec<Id> {
+    if !relation.tags.iter().any(|(k, v)| k == "type" && v == "connectivity") {
+        return vec![];
+    }
+    let vias = relation
+        .members
+        .iter()
+        .filter(|m| m.kind == MemberKind::Node && m.role == "via");
+    vias.map(|m| m.id).collect()
 }
 
 impl Store {
@@ -87,6 +101,7 @@ impl Store {
         self.nodes.clear();
         self.ways.clear();
         self.relations.clear();
+        self.connects.clear();
         self.node_ways.clear();
         self.left.clear();
         self.profiles.clear();
@@ -124,14 +139,34 @@ impl Store {
         if self.relations.get(&id) == Some(&relation) {
             return;
         }
+        self.forget_connects(id);
+        for node in connects_at(&relation) {
+            self.connects.entry(node).or_default().push(id);
+        }
         self.mark_members(id);
         self.relations.insert(id, relation);
         self.mark_members(id);
     }
 
+    fn forget_connects(&mut self, id: Id) {
+        for node in self.relations.get(&id).map(connects_at).unwrap_or_default() {
+            if let Some(ids) = self.connects.get_mut(&node) {
+                ids.retain(|&r| r != id);
+            }
+        }
+    }
+
+    /// The connectivity relations whose via node this is, in id order
+    pub fn connectivity_at(&self, node: Id) -> Vec<Id> {
+        let mut ids = self.connects.get(&node).cloned().unwrap_or_default();
+        ids.sort_unstable();
+        ids
+    }
+
     /// Removes a relation; the ways it had as members are marked
     pub fn delete_relation(&mut self, id: Id) {
         self.mark_members(id);
+        self.forget_connects(id);
         self.relations.remove(&id);
     }
 
@@ -150,8 +185,13 @@ impl Store {
                 .iter()
                 .filter(|m| m.kind == MemberKind::Node)
                 .map(|m| m.id);
-            self.dirty_nodes
-                .extend(nodes.filter(|n| self.nodes.contains_key(n)).collect::<Vec<_>>());
+            let nodes: Vec<Id> = nodes.filter(|n| self.nodes.contains_key(n)).collect();
+            // (a stretch timed by average speed cameras is drawn along the way its nodes are on)
+            if crate::works::is_timed(relation) {
+                let ways = nodes.iter().filter_map(|n| self.node_ways.get(n)).flatten();
+                self.dirty.extend(ways.copied());
+            }
+            self.dirty_nodes.extend(nodes);
         }
     }
 

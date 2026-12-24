@@ -13,6 +13,7 @@ import { roadMaxspeed, speedTypeOf } from '../model/speed_limits';
 import { cachedLayout, distancesAlong, edgesAt, miniRoundaboutRadius, type WayVisual } from './road_geometry';
 
 const noShift: WayVisual = { start: 0, end: 0, taperStart: [], taperEnd: [] };
+import { multipolygonRings } from './rings';
 import { isFord } from './structures';
 import { isTrafficIsland, islandSurface, kerbKind, markingColour, surfaceGroup, type MarkingColour, type SurfaceGroup } from '../model/street_features';
 import { ukMarkings } from '../core/drive_side';
@@ -192,19 +193,6 @@ export interface AreaShape {
     rings?: Vec2[][];
     /** solar panels: the direction their rows run, in radians anticlockwise from east (the grid of modules follows it) */
     rows?: number;
-}
-
-/**
- * A multipolygon relation's rings (`type=multipolygon`): its first outer ring, and the rest (other outers and every
- * inner), as iD joins its member ways
- */
-export function multipolygonRings(relation: OsmEntity, graph: coreGraph): { outer: Vec2[]; rings: Vec2[][] } | undefined {
-    const rel = relation as unknown as { isMultipolygon(): boolean; multipolygon(graph: coreGraph): Vec2[][][] };
-    if (relation.type !== 'relation' || !rel.isMultipolygon()) return undefined;
-    const polygons = rel.multipolygon(graph).filter(p => p[0]?.length > 3);
-    if (!polygons.length) return undefined;
-    const [first, ...others] = polygons;
-    return { outer: first[0], rings: [...first.slice(1), ...others.flat()] };
 }
 
 export interface KerbLine {

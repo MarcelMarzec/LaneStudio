@@ -11,7 +11,7 @@ use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
 
 use crate::access::{self, Question};
-use crate::graph::{Kind, LaneGraph};
+use crate::graph::{Kind, LaneGraph, LaneId};
 use crate::regions::{Regions, tag};
 use crate::route::{Graph, Route};
 use crate::store::Store;
@@ -22,7 +22,7 @@ const CHANGE_S: f64 = 2.0;
 const SHORT_BLOCK_S: f64 = 60.0;
 const SHORT_BLOCK_M: f64 = 50.0;
 /// no lane change with less room than this before a junction (never at the line)
-const LAST_CHANGE_M: f64 = 10.0;
+pub(crate) const LAST_CHANGE_M: f64 = 10.0;
 /// a lane that ends, merging into its neighbour
 const MERGE_S: f64 = 1.0;
 /// lanes within this many seconds of the cheapest are lanes to use
@@ -100,6 +100,53 @@ impl PartialOrd for Entry {
     }
 }
 
+/// Whether a road graph's mode may drive in a lane: open to it, or to one it is part of
+pub(crate) fn may_use(store: &Store, road: &Graph, lane: &LaneId) -> bool {
+    store.way(lane.way).is_none_or(|w| {
+        let forward = match lane.lane.direction {
+            Direction::Forward => Some(true),
+            Direction::Backward => Some(false),
+            Direction::BothWays => None,
+        };
+        let q = Question {
+            mode: road.mode.key,
+            forward,
+            lane: Some(lane.lane.index),
+            at: road.at,
+            ..Default::default()
+        };
+        tag(&w.tags, "highway").is_some()
+            && !access::access(&w.tags, &q).is_some_and(|a| matches!(a.value.as_str(), "no" | "use_sidepath"))
+    })
+}
+
+/// A road graph's arcs along a lane, the way it is driven; none where the mode can't drive it
+pub(crate) fn along(store: &Store, lanes: &LaneGraph, road: &Graph, lane: usize) -> Vec<usize> {
+    let id = lanes.lanes[lane];
+    let (low, high) = lanes.spans[lane];
+    let Some(nodes) = store.way(id.way).and_then(|w| w.nodes.get(low..=high)) else {
+        return vec![];
+    };
+    let run = |forward: bool| -> Vec<usize> {
+        let pairs = nodes.windows(2);
+        let mut arcs: Vec<usize> = pairs
+            .filter_map(|n| match forward {
+                true => road.arc(id.way, n[0], n[1]),
+                false => road.arc(id.way, n[1], n[0]),
+            })
+            .collect();
+        if !forward {
+            arcs.reverse();
+        }
+        if arcs.len() + 1 == nodes.len() { arcs } else { vec![] }
+    };
+    match id.lane.direction {
+        Direction::Forward => run(true),
+        Direction::Backward => run(false),
+        Direction::BothWays => Some(run(true)).filter(|a| !a.is_empty()).unwrap_or_else(|| run(false)),
+    }
+}
+
 /// The road route `route` (over `road`'s arcs) lane by lane, starting in `start` (a lane of the route's first piece)
 /// or else its best lane; `None` where no lane on the route leads to the destination
 pub fn lanes_along(
@@ -148,22 +195,7 @@ pub fn lanes_along(
             continue;
         };
         let last = arcs.iter().rposition(covers).unwrap_or(i);
-        let allowed = store.way(lane.way).is_none_or(|w| {
-            let forward = match lane.lane.direction {
-                Direction::Forward => Some(true),
-                Direction::Backward => Some(false),
-                Direction::BothWays => None,
-            };
-            let q = Question {
-                mode: road.mode.key,
-                forward,
-                lane: Some(lane.lane.index),
-                at: road.at,
-                ..Default::default()
-            };
-            tag(&w.tags, "highway").is_some()
-                && !access::access(&w.tags, &q).is_some_and(|a| matches!(a.value.as_str(), "no" | "use_sidepath"))
-        });
+        let allowed = may_use(store, road, lane);
         if allowed {
             on_route.insert(id, i);
             reach.insert(id, (i, last));
@@ -290,40 +322,77 @@ fn part(line: &[(f64, f64)], from: f64, to: f64) -> Vec<(f64, f64)> {
     out
 }
 
-/// A route drawn lane by lane (the Route tool's line): each lane's middle in turn, as the lane layer lays it, easing
-/// across in an S-bend over the middle of a piece where the route changes lane, and on across each junction from one
-/// lane's end to the next one's start; in longitude and latitude
-pub fn drawn(store: &Store, roads: &crate::roads::Roads, lg: &LaneGraph, lr: &LaneRoute) -> Vec<(f64, f64)> {
-    let mut pieces: Vec<Vec<(f64, f64)>> = vec![];
-    for (i, &l) in lr.lanes.iter().enumerate() {
-        let id = lg.lanes[l];
-        let Some(way) = store.way(id.way) else { continue };
-        let line = roads.lane_line(id.way, &way.nodes, lg.spans[l], id.lane);
-        if line.len() < 2 {
-            continue;
-        }
-        let changed = i > 0 && lr.links[i - 1] == Kind::Change;
-        match pieces.last_mut() {
-            Some(before) if changed && before.len() >= 2 => {
-                // (smoothstep across, the two lanes taken at the same share of the piece)
-                let mut bend = part(before, 0.0, CHANGE_FROM);
-                let steps = 12;
-                for s in 1..steps {
-                    let f = CHANGE_FROM + (CHANGE_TO - CHANGE_FROM) * s as f64 / steps as f64;
-                    let u = (s as f64 / steps as f64).clamp(0.0, 1.0);
-                    let w = u * u * (3.0 - 2.0 * u);
-                    let (p, q) = (point_at(before, f), point_at(&line, f));
-                    bend.push((p.0 + (q.0 - p.0) * w, p.1 + (q.1 - p.1) * w));
-                }
-                bend.extend(part(&line, CHANGE_TO, 1.0));
-                *before = bend;
-            }
-            _ => pieces.push(line),
-        }
+/// Lanes as the lane layer draws them, and a junction's connectors as it lays them: `across` gives the line of the one
+/// between two lanes of the lane graph
+pub struct LaneLines<'a> {
+    pub store: &'a Store,
+    pub roads: &'a crate::roads::Roads,
+    pub lanes: &'a LaneGraph,
+    pub across: &'a dyn Fn(usize, usize) -> Option<Vec<(f64, f64)>>,
+}
+
+impl LaneLines<'_> {
+    /// A lane's middle, the way it is driven; empty where it isn't drawn
+    fn line(&self, lane: usize) -> Vec<(f64, f64)> {
+        let id = self.lanes.lanes[lane];
+        let nodes = self.store.way(id.way).map(|w| &w.nodes[..]).unwrap_or_default();
+        self.roads.lane_line(id.way, nodes, self.lanes.spans[lane], id.lane)
     }
-    let mut out: Vec<(f64, f64)> = pieces.into_iter().flatten().collect();
-    out.dedup();
-    out
+
+    /// A route drawn lane by lane (the Route tool's line): each lane's middle in turn, easing across in an S-bend over
+    /// the middle of a piece where the route changes lane, and across each junction on the connector it takes; in
+    /// longitude and latitude
+    pub fn drawn(&self, lanes: &[usize], links: &[Kind]) -> Vec<(f64, f64)> {
+        let mut pieces: Vec<Vec<(f64, f64)>> = vec![];
+        for (i, &l) in lanes.iter().enumerate() {
+            let link = i.checked_sub(1).and_then(|k| links.get(k));
+            if link == Some(&Kind::Connector)
+                && let Some(line) = (self.across)(lanes[i - 1], l)
+            {
+                pieces.push(line);
+            }
+            let line = self.line(l);
+            if line.len() < 2 {
+                continue;
+            }
+            match pieces.last_mut() {
+                Some(before) if link == Some(&Kind::Change) && before.len() >= 2 => {
+                    // (smoothstep across, the two lanes taken at the same share of the piece)
+                    let mut bend = part(before, 0.0, CHANGE_FROM);
+                    let steps = 12;
+                    for s in 1..steps {
+                        let f = CHANGE_FROM + (CHANGE_TO - CHANGE_FROM) * s as f64 / steps as f64;
+                        let u = (s as f64 / steps as f64).clamp(0.0, 1.0);
+                        let w = u * u * (3.0 - 2.0 * u);
+                        let (p, q) = (point_at(before, f), point_at(&line, f));
+                        bend.push((p.0 + (q.0 - p.0) * w, p.1 + (q.1 - p.1) * w));
+                    }
+                    bend.extend(part(&line, CHANGE_TO, 1.0));
+                    *before = bend;
+                }
+                _ => pieces.push(line),
+            }
+        }
+        let mut out: Vec<(f64, f64)> = pieces.into_iter().flatten().collect();
+        out.dedup();
+        out
+    }
+
+    /// The same up to the start of the last lane: what leads into it
+    pub fn drawn_to(&self, lanes: &[usize], links: &[Kind]) -> Vec<(f64, f64)> {
+        let Some((&last, before)) = lanes.split_last() else {
+            return vec![];
+        };
+        let mut line = self.drawn(before, links);
+        if links.last() == Some(&Kind::Connector)
+            && let Some(&from) = before.last()
+        {
+            line.extend((self.across)(from, last).unwrap_or_default());
+        }
+        line.extend(self.line(last).first());
+        line.dedup();
+        line
+    }
 }
 
 #[cfg(test)]
@@ -487,7 +556,13 @@ mod tests {
             .iter()
             .position(|l| l.way == 9 && l.lane.direction == Direction::Forward && l.lane.index == 1);
         let r = lanes_along(&s, &lanes, &regions, &road, &route, first).unwrap();
-        let line = drawn(&s, &roads, &lanes, &r);
+        let lines = LaneLines {
+            store: &s,
+            roads: &roads,
+            lanes: &lanes,
+            across: &|_, _| None,
+        };
+        let line = lines.drawn(&r.lanes, &r.links);
         assert!(line.len() > 10);
         // way 9's two lanes: the line starts on the right one and leaves way 9 on the left one
         let way = s.way(9).unwrap().nodes.clone();

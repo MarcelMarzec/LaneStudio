@@ -6,6 +6,7 @@ import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import { laneDriveSide } from '../core/drive_side';
 import { isLaneRoad } from '../core/roads';
+import { isSpeedLimit, speedNumber } from '../model/signs';
 import { add, metricFrame, rightNormal, scale, sub, unit, cumulativeLengths, slicePolyline } from './frame';
 import { cachedLayout, distancesAlong, edgesAt, type WayVisual } from './road_geometry';
 
@@ -207,9 +208,6 @@ function cameraLimit(node: osmNode, graph: coreGraph, road: osmWay | undefined):
     return road?.tags.maxspeed;
 }
 
-/** The number in a speed value (`30 mph` → `30`) */
-export const speedNumber = (value: string | undefined) => value?.match(/\d+/)?.[0];
-
 
 /* ---------- all of it ---------- */
 
@@ -289,7 +287,6 @@ export function signGeometry(entities: OsmEntity[], graph: coreGraph, visuals?: 
     return { signs, gantries, sections };
 }
 
-export const isSpeedLimit = (code: string) => code === 'GB:670' || code === 'maxspeed' || /^[A-Z]{2}:(274|R2-1|C14)$/.test(code);
 
 /** The road an enforcement relation covers: its `section` ways, else the road between its `from` and `to` */
 function enforcementSections(relation: osmRelation, graph: coreGraph): EnforcementSection[] {

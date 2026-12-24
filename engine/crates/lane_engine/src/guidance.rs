@@ -33,6 +33,8 @@ pub struct GuideLane {
 pub struct Refused {
     pub way: Id,
     pub why: String,
+    /// the node it would lead to
+    pub to: Id,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -83,7 +85,7 @@ pub fn turn_word(angle: f64) -> &'static str {
     }
 }
 
-fn wrap(angle: f64) -> f64 {
+pub(crate) fn wrap(angle: f64) -> f64 {
     let a = angle.rem_euclid(360.0);
     if a > 180.0 { a - 360.0 } else { a }
 }
@@ -138,7 +140,7 @@ fn against_one_way(why: &str) -> bool {
 
 /// The ways out of `node` the route could not take from arc `a` (other than going back), each with why: turn
 /// restrictions, barriers, access and limits; not one-way roads leading in
-fn refused_at(store: &Store, g: &Graph, a: usize, taken: usize) -> Vec<Refused> {
+pub(crate) fn refused_at(store: &Store, g: &Graph, a: usize, taken: Option<usize>) -> Vec<Refused> {
     let x = &g.arcs[a];
     let node = x.to;
     let mut out = vec![];
@@ -154,7 +156,8 @@ fn refused_at(store: &Store, g: &Graph, a: usize, taken: usize) -> Vec<Refused> 
             }
             for (next, forward) in [(k + 1, true), (k.wrapping_sub(1), false)] {
                 let Some(&to) = way.nodes.get(next) else { continue };
-                if to == x.from || (w == g.arcs[taken].way && to == g.arcs[taken].to) {
+                let going = taken.is_some_and(|t| w == g.arcs[t].way && to == g.arcs[t].to);
+                if to == x.from || going {
                     continue;
                 }
                 let why = match g.arc(w, node, to) {
@@ -187,7 +190,7 @@ fn refused_at(store: &Store, g: &Graph, a: usize, taken: usize) -> Vec<Refused> 
                     }
                 };
                 if !out.iter().any(|r: &Refused| r.way == w && r.why == why) {
-                    out.push(Refused { way: w, why });
+                    out.push(Refused { way: w, why, to });
                 }
             }
         }
@@ -232,9 +235,9 @@ pub fn steps(
         }
         // through a junction of several nodes to the arc that leaves it
         let mut j = i + 1;
-        let mut refused = refused_at(store, g, a, arcs[j]);
+        let mut refused = refused_at(store, g, a, Some(arcs[j]));
         while here.is_some() && j + 1 < arcs.len() && region(g.arcs[arcs[j]].to) == here {
-            for r in refused_at(store, g, arcs[j], arcs[j + 1]) {
+            for r in refused_at(store, g, arcs[j], Some(arcs[j + 1])) {
                 if !refused.contains(&r) {
                     refused.push(r);
                 }
@@ -569,7 +572,8 @@ mod tests {
             steps[0].refused,
             vec![Refused {
                 way: 13,
-                why: "no_right_turn (r100)".to_owned()
+                why: "no_right_turn (r100)".to_owned(),
+                to: 5,
             }]
         );
         // a sign seen before a roundabout, whose own ways are its `via` members

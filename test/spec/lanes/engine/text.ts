@@ -1,6 +1,6 @@
 import type { LineView } from '../../../../modules/lanes/engine/gpu';
 import {
-    ATLAS_SIZE, FADE_MS, GlyphAtlas, LABEL_WORDS, TEXT_WORDS, TextLayer, labelVertices, placeLabels, signedDistance, type Raster,
+    ATLAS_SIZE, FADE_MS, GlyphAtlas, LABEL_WORDS, TEXT_WORDS, TextLayer, labelVertices, placeLabels, railSignal, signedDistance, type Raster,
     type TileLabels
 } from '../../../../modules/lanes/engine/text';
 
@@ -108,6 +108,19 @@ describe('the lane layer\'s labels', () => {
         expect(vertices.length).toBe(3 * 6 * TEXT_WORDS);
         // the box samples the solid corner
         expect(vertices[2]).toBeCloseTo(atlas.solid[0]);
+    });
+
+    it('draws a railway signal as its head, with its words on a plate under it', () => {
+        expect(railSignal('GYR|C12 · main')).toEqual({ head: 'GYR', words: 'C12 · main', height: 27 });
+        const place = (text: string) => placeLabels([tile([{ x: 100, y: 100, text, kind: 11 }])], view, 19, width);
+        const [three] = place('GYR|C12'), [bare] = place('GYR|'), [arm] = place('S|S1');
+        expect(three.height).toBeGreaterThan(bare.height);
+        // no letter of the head is written: the lamps, the box, the plate and three glyphs
+        const atlas = new GlyphAtlas(square);
+        const count = (label: typeof three) => labelVertices([label], atlas).length / TEXT_WORDS;
+        expect(count(three) - count(bare)).toBe(6 + 3 * 6);
+        // a semaphore: its post, its arm and the arm's stripe
+        expect(count(arm)).toBe(3 * 6 + 6 + 2 * 6);
     });
 
     it('fades a label in when it is placed and out when another takes its place', () => {

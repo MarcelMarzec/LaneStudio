@@ -38,7 +38,7 @@ describe('connecting lanes on the engine\'s model', () => {
         return engine;
     }
     const plan = async (graph: coreGraph, lane: number, to: number, toLane: number) =>
-        JSON.parse((await engineOf(graph)).connectPlan(10, 1, 0, lane, to, 1, 0, toLane)) as ConnectPlan;
+        JSON.parse((await engineOf(graph)).connectPlan(10, 1, 0, lane, to, 1, 0, toLane, 'lead')) as ConnectPlan;
     /** where the engine's connectors from w10 run: [lane, way, lane] */
     async function connections(graph: coreGraph) {
         const engine = await engineOf(graph);

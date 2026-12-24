@@ -728,7 +728,7 @@ en:
     none: This lane leads nowhere here.
     into: "Into {road}"
     into_via: "Into {road}, past the via ways"
-    worked_out: Worked out from the turn arrows, lane counts and turn restrictions. Connecting or disconnecting a lane writes a relation.
+    worked_out: Worked out from the turn arrows, lane counts and turn restrictions. Connecting or disconnecting a lane writes the turn arrows, or a relation where arrows can't say it.
     declared_by: "Declared by relation r{id}: connectivity={value}"
     declared_new: "Declared by a relation you added in this edit, not saved yet: connectivity={value}. Undo takes it away."
     conditional: "At times it changes: connectivity:conditional={value}"
@@ -758,8 +758,6 @@ en:
       no_to: a statement leading to no lane
       from_lane: a lane the from road does not have
       to_lane: a lane the to road does not have
-    use_restriction: "That is the last lane from this road into that one. To ban the turn, add a turn restriction on the junction node."
-    cannot_split: "This road can't be split at the junction, so its lanes can't be connected here."
   roundabout:
     title: Roundabout
     summary: "This ring has {segments} segments and {approaches} roads joining it."
@@ -924,10 +922,10 @@ en:
     options:
       lanes: Draw the new engine's lanes
       shade: Shade guesses
-      compare: Compare with today's drawing
+      compare: Compare with the old drawing
       place: Place the way on the map (with a road selected)
       connect: Connect lanes on the map (with a junction node selected)
-    compare_divider: Today's drawing on the left, the new engine's on the right
+    compare_divider: The old drawing on the left, the new engine's on the right
     off: Turn on the new engine's lanes to see where each one came from.
     point: Point at a lane on the map to see where it came from.
     lane: "{way}: {direction} lane {number}"
@@ -1155,6 +1153,10 @@ en:
     hgv_limit: "HGV {limit}"
     advisory: "advised {limit}"
     no_hgv_overtaking: no HGV overtaking
+    controlled: Controlled
+    all_lanes_running: All lanes running
+    dynamic_hard_shoulder: Dynamic hard shoulder
+    variable_speed: Variable limit
   roadside:
     title: Roadside
     hint: "Forward is the side beside traffic going along the way's drawing direction, backward the side beside traffic going the other way."
@@ -2711,6 +2713,7 @@ en:
     incoming: Traffic comes from
     blocked: Not allowed
     length: "{n} m"
+    exit: "Take exit {n}"
     walk_title: "On foot from {road}"
     walk_reach: "Within {n} m: {streets}"
     walk_crossings: "{n} crossings"
@@ -2719,7 +2722,7 @@ en:
       dead_end: road ends
       blocked: no way on
     ab:
-      title: Route from A to B (new engine)
+      title: Route from A to B
       modes:
         car: Car
         motorcycle: Motorcycle

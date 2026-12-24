@@ -3,9 +3,10 @@ import type { WayId } from '../../osm';
 import type { osmWay } from '../../osm/way';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionConnectPlan } from '../actions/connect_on_model';
-import { laneEngineConnectPlan, laneEngineDisconnectPlan, laneEngineJunctionAt, laneEngineRestrictPlan } from '../engine/bridge';
+import { laneEndOf } from '../core/lane_connectivity';
+import { laneEngineConnectPlan, laneEngineCrossingAt, laneEngineDisconnectPlan, laneEngineRestrictPlan } from '../engine/bridge';
 import { laneEngineCanvasStats } from '../engine/canvas';
-import type { ConnectPlan, JunctionHandles, LaneEnd } from '../engine/protocol';
+import type { ConnectPlan, JunctionHandles } from '../engine/protocol';
 import { laneStudio } from '../studio/studio';
 
 type Vec = [number, number];
@@ -145,12 +146,6 @@ export function compassPoint(out: number): string {
     return ['north', 'north_east', 'east', 'south_east', 'south', 'south_west', 'west', 'north_west'][Math.round(bearing / 45) % 8];
 }
 
-/** the engine's lane end for a node or ring: its way, the junction node the way reaches, its place from the left */
-export function laneEndOf(junction: JunctionHandles, end: { arm: number; lane: number }): LaneEnd {
-    const arm = junction.arms[end.arm];
-    return { way: arm.way, node: arm.node, next: arm.next, lane: end.lane };
-}
-
 /** the exits an approach can't lead into, and why, by exit arm */
 export function refusalsFrom(junction: JunctionHandles, arm: number): Map<number, string> {
     return new Map(junction.refused.filter(r => r[0] === arm).map(r => [r[1], r[2]]));
@@ -215,7 +210,7 @@ export function uiConnectOnMap(context: iD.Context) {
     const endLabel = (e: End) => t(e.leaving ? '_lanes.connect_map.ring_label' : '_lanes.connect_map.node_label',
         { n: e.lane + 1, road: roadName(junction!.arms[e.arm].way) });
 
-    /** asks the engine for the selected node's junction (after any batch the change queued has gone) */
+    /** asks the engine for the junction, or the join of two ways, at the selected node (after any batch the change queued has gone) */
     function refresh() {
         const node = shown() ? selectedNode() : null;
         if (node !== junctionNode) {
@@ -232,7 +227,7 @@ export function uiConnectOnMap(context: iD.Context) {
         const id = ++asked;
         setTimeout(() => {
             if (id !== asked) return;
-            laneEngineJunctionAt(node).then(answer => {
+            laneEngineCrossingAt(node).then(answer => {
                 if (id !== asked) return;
                 junction = answer;
                 draw();

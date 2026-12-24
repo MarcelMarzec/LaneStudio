@@ -7,18 +7,19 @@
  *   wireframe (W), whose lines should run down the middle of the engine's.
  * - `lanes` (step 2d): the lane layer, each road's lanes as the engine lays them, by zoom tier, from zoom 16, over
  *   iD's areas in iD's look (step 7a), outlined, partly or fully filled as iD's area fill setting says.
- * Turn one on with `engine=lines` or `engine=lanes` in the address (`engine_gpu=webgl2` or `webgpu` to pick a GPU),
- * or `LaneStudio.engine.lines(true)` / `LaneStudio.engine.lanes(true)`. `LaneStudio.engine.pick(x, y)` names the lane
+ * The lane layer is shown from the start. `engine=lines` in the address shows the other, `engine=off` neither (the old
+ * drawing, until step 10b takes it out), and `engine_gpu=webgl2` or `webgpu` picks a GPU; so do
+ * `LaneStudio.engine.lines(true)` and `LaneStudio.engine.lanes(true)`. `LaneStudio.engine.pick(x, y)` names the lane
  * under a point of the map.
  */
 import type { coreContext } from '../../core/context';
 import { t } from '../../core/localizer';
 import type { OsmEntity } from '../../osm';
 import { svgPick, type PickContext } from '../../svg/pick';
-import { lanesHideIdFill } from '../svg/lanes';
+import { isDrawnSurface } from '../model/street_features';
 import { utilStringQs } from '../../util';
-import { laneEngineConnection, type EngineTilesReply } from './bridge';
-import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LabelPointer, type LineRenderer, type LineStyle, type PickedLane } from './gpu';
+import { laneEngineConnection, laneEngineOnFailed, type EngineTilesReply } from './bridge';
+import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LabelPointer, type LineRenderer, type LineStyle, type Picked, type PickedLane } from './gpu';
 import { onLabelPicture } from './id_labels';
 import type { EngineLayer } from './protocol';
 import { mapPatternNames, mapPatterns, patternAtlas } from './patterns';
@@ -86,6 +87,27 @@ let keepSvg = false;
 let compareAt: number | null = null;
 let divider: HTMLDivElement | null = null;
 let editSentAt: number | undefined;
+// the layer asked for, from when it is asked for (its renderer takes a moment to start) until it is turned off or fails
+let wanted: EngineLayer | null = null;
+let drawing = false;
+const drawingListeners = new Map<string,() => void>();
+
+/**
+ * Whether the engine's lane layer is what draws the lanes: on, or starting, and not beside today's drawing in Compare.
+ * Today's drawing then needs no working out.
+ */
+export const laneEngineDrawsLanes = () => wanted === 'lanes' && compareAt === null;
+
+/** Calls `listener` (one per `name`) when the engine starts or stops drawing the lanes (`laneEngineDrawsLanes`) */
+export function laneEngineOnDrawing(name: string, listener: () => void) {
+    drawingListeners.set(name, listener);
+}
+
+function drawingChanged() {
+    if (drawing === laneEngineDrawsLanes()) return;
+    drawing = !drawing;
+    for (const listener of drawingListeners.values()) listener();
+}
 
 /** The canvas's counts and timings */
 export const laneEngineCanvasStats = (): LaneEngineCanvasStats => ({ ...stats });
@@ -265,6 +287,8 @@ export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBac
     stop();
     const context = contextRef;
     const link = laneEngineConnection();
+    wanted = link && context ? layer : null;
+    drawingChanged();
     if (!on || !context) return laneEngineCanvasStats();
     if (!link) {
         stats.error = 'the engine is not running';
@@ -289,6 +313,8 @@ export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBac
     if (!made) {
         stats.error ??= prefer ? `this browser has no ${prefer}` : 'this browser has neither WebGPU nor WebGL2';
         console.warn(`Lane Studio's engine: ${stats.error}`);
+        wanted = null;
+        drawingChanged();
         return laneEngineCanvasStats();
     }
 
@@ -372,6 +398,7 @@ export async function laneEngineCompare(on: boolean): Promise<void> {
         const map = context.container().select<HTMLElement>('.main-map').node();
         if (!map) return;
         compareAt = 0.5;
+        drawingChanged();
         const handle = document.createElement('div');
         handle.className = 'lanes-compare-divider';
         handle.tabIndex = 0;
@@ -409,7 +436,10 @@ export async function laneEngineCompare(on: boolean): Promise<void> {
         move(visibleMiddle(context, map));
     }
     schedule();
-    if (!on) applyCompare(context, context.map().dimensions()[0]);
+    if (!on) {
+        applyCompare(context, context.map().dimensions()[0]);
+        drawingChanged();
+    }
 }
 
 export const laneEngineComparing = () => compareAt !== null;
@@ -458,9 +488,11 @@ function pickContext(context: coreContext): PickContext {
         fillsClickable: () => FILL_MODES.has(context.mode()?.id),
         // (a mode's pick acts on lanes, so iD's touch targets step aside: css-lanes/20_lanes_layer.css)
         touchAllowed: () => !container.classed('lanes-applying'),
-        // (Lane Studio leaves places' fills out, and those its lanes layer fills or draws: css-lanes/20_lanes_layer.css)
-        fillAllowed: (entity, classes) => !classes.split(' ').includes('tag-place') && !(context.surface().classed('lanes-visible') &&
-            lanesHideIdFill(entity.id, container.classed('lanes-hide-originals')))
+        // (Lane Studio leaves places' fills out)
+        // (where lanes are drawn, the areas the lane layer fills are selected anywhere on them)
+        fillAllowed: (entity, classes) => !classes.split(' ').includes('tag-place') &&
+            (context.surface().classed('lanes-visible') && isDrawnSurface(entity.tags) ? 'whole' : true),
+        drawn: ([x, y]) => laneEngineDatum(context, x, y)
     };
 }
 
@@ -504,20 +536,47 @@ export function laneEngineKeepSvg(on: boolean) {
 /** What iD's pick step finds at a point of the map (CSS pixels from its top left): the datum and its classes */
 export function laneEngineMapPick(x: number, y: number) {
     if (!contextRef || !svgPick.enabled) return null;
-    return svgPick.index.pick([x, y], { ...pickContext(contextRef), mouse: () => [x, y] });
+    return svgPick.at([x, y]);
 }
 
 /** The lane under a point of the map (CSS pixels from its top left), as the lane layer last drew it */
 export function laneEnginePick(x: number, y: number): PickedLane | null {
-    return renderer && contextRef ? renderer.pick(viewOf(contextRef), x, y) : null;
+    const picked = laneEnginePickDrawn(x, y);
+    return picked?.kind === 'lane' ? { way: picked.way, ref: picked.ref, from: picked.from, to: picked.to } : null;
 }
 
-/** Sets the canvas up for this context, and shows a layer when the address asks for one */
+/** What the lane layer last drew under a point of the map: a lane, a shoulder, or a turning head or mini-roundabout's node */
+export function laneEnginePickDrawn(x: number, y: number): Picked | null {
+    return renderer && contextRef && stats.layer === 'lanes' ? renderer.pick(viewOf(contextRef), x, y) : null;
+}
+
+/** What the pick step finds on the lane layer (`PickContext.drawn`): the feature a click selects, and what is there */
+export interface DrawnDatum { properties: { entity: OsmEntity }; drawn: Picked }
+
+/** What the lane layer draws under a point of the map, once lanes are drawn at this zoom, as the pick step's datum */
+function laneEngineDatum(context: coreContext, x: number, y: number): DrawnDatum | null {
+    // (a mode's pick that acts on a lane takes only the lanes, as its touch targets step aside)
+    if (!context.surface().classed('lanes-visible')) return null;
+    const drawn = laneEnginePickDrawn(x, y);
+    if (!drawn || (drawn.kind !== 'lane' && context.container().classed('lanes-applying'))) return null;
+    const entity = context.hasEntity((drawn.kind === 'node' ? drawn.node : drawn.way) as OsmEntity['id']);
+    return entity ? { properties: { entity }, drawn } : null;
+}
+
+/** The layer the address asks for: the lane layer unless it names the other or `engine=off` */
+export function layerFromAddress(hash: string): EngineLayer | null {
+    const { engine } = utilStringQs(hash);
+    return engine === 'off' ? null : engine === 'lines' ? 'lines' : 'lanes';
+}
+
+/** Sets the canvas up for this context, and shows the lane layer, or what the address asks for in its place */
 export function laneEngineCanvas(context: coreContext) {
     contextRef = context;
-    const q = utilStringQs(window.location.hash);
-    if (q.engine === 'lines' || q.engine === 'lanes') {
-        const prefer = q.engine_gpu === 'webgl2' || q.engine_gpu === 'webgpu' ? q.engine_gpu : undefined;
-        laneEngineLayer(q.engine, prefer).catch(error => console.warn(`Lane Studio's engine: ${error}`));
-    }
+    // (an engine that can't load leaves the lanes to today's drawing)
+    laneEngineOnFailed(() => laneEngineLayer(null));
+    const layer = layerFromAddress(window.location.hash);
+    if (!layer) return;
+    const gpu = utilStringQs(window.location.hash).engine_gpu;
+    const prefer = gpu === 'webgl2' || gpu === 'webgpu' ? gpu : undefined;
+    laneEngineLayer(layer, prefer).catch(error => console.warn(`Lane Studio's engine: ${error}`));
 }

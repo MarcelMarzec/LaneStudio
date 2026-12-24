@@ -172,3 +172,16 @@ export function pointInPolygon(p: Vec2, polygon: Vec2[]): boolean {
     }
     return inside;
 }
+
+/** How far a point is from a line, both on screen */
+export function distanceToLine(line: Vec2[], p: Vec2): number {
+    let best = Infinity;
+    for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1], line[i]];
+        const d: Vec2 = [b[0] - a[0], b[1] - a[1]];
+        const l2 = d[0] * d[0] + d[1] * d[1] || 1;
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l2));
+        best = Math.min(best, Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1]));
+    }
+    return best;
+}

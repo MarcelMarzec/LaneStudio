@@ -1,7 +1,6 @@
 import { t } from '../../core/localizer';
 import { actionAddSign } from '../actions/add_sign';
-import { ukSignCodes, type SignChoice } from '../model/signs';
-import { isSpeedLimit } from '../geometry/signs';
+import { isSpeedLimit, ukSignCodes, type SignChoice } from '../model/signs';
 import { drawFace } from '../svg/signs';
 import { lookAtSign, pickSignRoad, signBuilder, signRoad } from '../ui/sign_builder';
 import { applying } from './apply';

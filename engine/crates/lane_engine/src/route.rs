@@ -262,6 +262,10 @@ impl Mode {
         },
         ..Mode::CAR
     };
+    pub const TAXI: Mode = Mode {
+        key: "taxi",
+        ..Mode::CAR
+    };
     /// 15 km/h, turns as OSRM's bicycle profile costs them
     pub const BICYCLE: Mode = Mode {
         key: "bicycle",
@@ -298,6 +302,7 @@ impl Mode {
             "lorry" | "hgv" => Some(Mode::LORRY),
             "hazmat" => Some(Mode::HAZMAT_LORRY),
             "bus" => Some(Mode::BUS),
+            "taxi" => Some(Mode::TAXI),
             "bicycle" => Some(Mode::BICYCLE),
             "foot" => Some(Mode::FOOT),
             _ => None,

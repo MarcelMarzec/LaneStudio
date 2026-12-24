@@ -1,6 +1,7 @@
 import {
-    DRAW_FLOATS, TileCache, pickLane, placeTiles, tierAt, writeDraw, type LineView, type TileArea
+    DRAW_FLOATS, TileCache, pickDrawn, placeTiles, tierAt, writeDraw, type LineView, type TileArea
 } from '../../../../modules/lanes/engine/gpu';
+import { layerFromAddress } from '../../../../modules/lanes/engine/canvas';
 import type { EngineTile } from '../../../../modules/lanes/engine/protocol';
 
 /** What the WebGPU and WebGL2 renderers share: which tiles are in view, and each draw's uniforms */
@@ -70,8 +71,26 @@ describe('the GPU renderer', () => {
         const origin: [number, number] = [-view.x / view.k, view.y / view.k];
         const corners = [[0, 0], [10, 0], [10, -10], [0, 0], [10, -10], [0, -10]];
         const fills = new Float32Array(corners.flatMap(([x, y]) => [x * px, y * px, 0, 0]));
-        const picks = new Float64Array([42, 0, 1, 0, -10 * px, 10 * px, 0, 0, 6]);
-        expect(pickLane([{ origin, fills, picks }], view, 5, 5)).toEqual({ way: 'w42', ref: 'forward:1' });
-        expect(pickLane([{ origin, fills, picks }], view, 15, 5)).toBeNull();
+        const box = [0, -10 * px, 10 * px, 0];
+        const picks = new Float64Array([42, 0, 1, 2, 5, ...box, 0, 6]);
+        expect(pickDrawn([{ origin, fills, picks }], view, 5, 5)).toEqual({ kind: 'lane', way: 'w42', ref: 'forward:1', from: 2, to: 5 });
+        expect(pickDrawn([{ origin, fills, picks }], view, 15, 5)).toBeNull();
+        // a shoulder, and a turning head's node, where no lane lies over them
+        const shoulder = [42, 3, 1, 2, 5, ...box, 0, 6];
+        const head = [7, 4, 0, 0, 0, ...box, 0, 6];
+        const pick = (...records: number[][]) => pickDrawn([{ origin, fills, picks: new Float64Array(records.flat()) }], view, 5, 5);
+        expect(pick(shoulder)).toEqual({ kind: 'shoulder', way: 'w42', side: 'right' });
+        expect(pick(head)).toEqual({ kind: 'node', node: 'n7' });
+        expect(pick(head, Array.from(picks))).toMatchObject({ kind: 'lane' });
+    });
+});
+
+describe('the canvas\'s layer', () => {
+    it('is the lane layer unless the address says otherwise', () => {
+        expect(layerFromAddress('#map=18/51.5/-0.1')).toBe('lanes');
+        expect(layerFromAddress('')).toBe('lanes');
+        expect(layerFromAddress('#engine=lanes')).toBe('lanes');
+        expect(layerFromAddress('#engine=lines')).toBe('lines');
+        expect(layerFromAddress('#engine=off')).toBeNull();
     });
 });

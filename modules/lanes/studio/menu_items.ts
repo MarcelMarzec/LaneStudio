@@ -23,16 +23,15 @@ import { laneDriveSide } from '../core/drive_side';
 import { removeSelectedLanes } from '../core/lane_keys';
 import { laneRouting } from '../core/lane_routing';
 import { laneNumbers, laneState } from '../core/lane_state';
-import { isLaneRoad } from '../core/roads';
+import { highwayRank, isLaneRoad } from '../core/roads';
 import { roadCountry, roadSpeedUnit } from '../core/speed_unit';
 import { laneEngineJunctionAt, laneEngineRoadOf } from '../engine/bridge';
 import { laneEngineCanvasStats, laneEnginePick } from '../engine/canvas';
 import type { JunctionHandles } from '../engine/protocol';
 import type { LineUp, Spread } from '../geometry/arrange';
-import { highwayRank } from '../geometry/road_geometry';
 import { offsetFromWay } from '../geometry/way_offset';
 import {
-    formatTurn, insertLane, laneCount, laneKindOf, laneValue, parseLanes, parseTurn, sameLaneRef, setLaneKind,
+    formatTurn, insertLane, laneCount, laneKindOf, laneRefOf, laneValue, parseLanes, parseTurn, sameLaneRef, setLaneKind,
     setLaneValue, type LaneRef
 } from '../model';
 import { accessPicks, withoutAccess } from '../model/access_picks';
@@ -42,7 +41,7 @@ import { pieceEnd, routePieces } from '../osm/route_gaps';
 import {
     pickValue, speedPickLabel, speedText, speedTypesFor, withRoadSpeed, type SpeedPick
 } from '../ui/speed_roundels';
-import { laneRefOf } from '../ui/width_on_map';
+
 import { alignNeeds } from './arrange_tools';
 import { applyTo, flash, type ApplyTarget, type Applied } from './apply';
 import type { Command } from './command_list';

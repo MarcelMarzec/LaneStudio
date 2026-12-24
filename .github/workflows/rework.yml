@@ -1,6 +1,8 @@
 # Checks the rework (mm/lane-studio-rework) on every push and pull request to it, as CLAUDE.md asks before pushing:
 # the engine's own checks (formatting, clippy, its tests), then the build, lint, types and tests. Then the speed
 # harness times this commit against the one before it on the same machine, and fails it if it is more than 10% slower.
+# On the rework branch itself it is also timed against the last version approved at a gate, so many small slowdowns can't
+# add up unseen, and a long session checks that memory and speed hold (plan step 10a, the two weeks of use).
 # The rework is never deployed before the switch.
 name: Check the rework
 
@@ -15,6 +17,8 @@ permissions:
 
 env:
   FORCE_COLOR: 2
+  # the last version approved at a gate: phase 9's, v26.12.22r27
+  APPROVED: 16b0e79f4f53aa663bfe6955fd300f4118a4b9dc
 
 jobs:
   check:
@@ -98,3 +102,58 @@ jobs:
         with:
           name: speed
           path: test/speed/results.json
+
+  hold:
+    name: Speed against the approved version, and a long session
+    needs: check
+    runs-on: ubuntu-latest
+    # a pull request into the rework is timed against the branch itself, above
+    if: github.event_name == 'push'
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: ./.github/actions/setup-engine
+
+      - name: Check out the approved version beside this one
+        run: git worktree add "$RUNNER_TEMP/approved" "$APPROVED"
+
+      - name: Build this commit
+        run: npm ci && npm run build
+
+      - name: Build the approved version
+        working-directory: ${{ runner.temp }}/approved
+        run: npm ci && npm run build
+
+      - name: Install Chromium for Playwright
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Reuse the OpenStreetMap data and presets fetched by earlier runs
+        uses: actions/cache@v4
+        with:
+          path: test/speed/cache
+          key: speed-data-${{ hashFiles('scripts/speed_harness.js') }}
+          restore-keys: speed-data-
+
+      - name: Time both, and fail this commit if it is more than 10% slower
+        run: npm run speed -- --chromium --compare "$RUNNER_TEMP/approved"
+
+      - name: A long session, whose last frame must be as quick as its first and whose memory must stay in its budget
+        if: always()
+        run: npm run speed -- --chromium --memory --out test/speed/long-session.json
+
+      - name: Keep the timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: speed-approved
+          path: |
+            test/speed/results.json
+            test/speed/long-session.json

@@ -430,7 +430,7 @@ mod tests {
         assert_eq!(wall.words.as_deref(), Some("WALL DRY STONE"));
         assert!(wall.dash[0] > 0.0);
         assert_eq!(line(&tags(&[("barrier", "hedge")])).unwrap().words, None);
-        assert_eq!(line(&tags(&[("barrier", "bollard")])), None);
+        assert_eq!(line(&tags(&[("barrier", "kerb")])), None);
         assert!(read("barrier:\n  wall: \"line | x |  | documented\"\n").is_err());
         // every row of the table reads
         let table = read(VALUES).unwrap();

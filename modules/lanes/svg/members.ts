@@ -3,7 +3,7 @@ import type { Vec2 } from '../../geo/vector';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
 import { memberLoc, isStopRole } from '../osm/route_order';
-import { attrChanged } from './street';
+import { attrChanged } from './paths';
 
 type Group = d3.Selection<SVGGElement>;
 

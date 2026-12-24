@@ -15,7 +15,9 @@
 //! round where a piece runs against its way).
 
 use crate::geo::distance_m;
+use crate::junctions::Stop;
 use crate::layout::{WayLayout, way_layout};
+use crate::leads::{self, Lead};
 use crate::network::Road;
 use crate::reference::{Point, ReferenceLine, add, dot, len, scale, sub, unit};
 use crate::roadside::{KerbMark, Strip};
@@ -46,12 +48,16 @@ pub struct Section {
     /// its first and last node, as indexes into the road's nodes
     pub from: usize,
     pub to: usize,
+    /// its first and last node's places in its way's nodes, in the way's order
+    pub span: (usize, usize),
     /// how far along its way each of its nodes is (0 at the way's first node, 1 at its last), in road order
     pub along: Vec<f64>,
     /// whether placement fixes it
     pub placed: bool,
     /// the fit's move across the road, in the way's own frame (right positive looking along the way)
     pub fitted: f64,
+    /// what a connectivity relation says of the join to the next section: which of its lanes lead into which
+    pub leads: Vec<Lead>,
 }
 
 impl Section {
@@ -170,19 +176,32 @@ pub fn sections(store: &Store, road: &Road) -> Vec<Section> {
             reversed: piece.reversed,
             from: at,
             to: at + span,
+            span: (piece.from.min(piece.to), piece.from.max(piece.to)),
             along,
             placed,
             fitted: 0.0,
+            leads: vec![],
         });
         at += span;
+    }
+    for k in 0..out.len() {
+        let next = if k + 1 < out.len() { k + 1 } else { 0 };
+        let node = |i: usize| road.nodes.get(i).copied();
+        if let Some(at) = node(out[k].to).filter(|&n| next != k && node(out[next].from) == Some(n)) {
+            out[k].leads = leads::declared(store, at, &out[k], &out[next]);
+        }
     }
     fit(&mut out);
     out
 }
 
 /// Which lanes carry on across a join: pairs of edge indexes (the earlier section's, the later's), and whether the
-/// lanes are known to line up that way (by their arrows or by having as many lanes) rather than guessed
+/// lanes are known to line up that way (by a relation, their arrows or having as many lanes) rather than guessed
 pub fn matching(a: &Section, b: &Section) -> (Vec<(usize, usize)>, bool) {
+    // a connectivity relation says which lanes carry on
+    if let Some(pairs) = leads::edge_pairs(a, b) {
+        return (pairs, true);
+    }
     let (na, nb) = (a.layout.refs.len(), b.layout.refs.len());
     // placement fixing both sides of the join says where each lane is: the edges that line up there carry on (a
     // lane may open on one side and close on the other, where lanes change direction)
@@ -489,9 +508,10 @@ pub fn lay(
     sections: &[Section],
     line: &ReferenceLine,
     nodes: &[Point],
-    trim: (f64, f64),
+    stops: [Stop; 2],
     areas: &[Vec<Vec<Point>>],
 ) -> Vec<SectionLines> {
+    let trim = (stops[0].mouth, stops[1].mouth);
     let (s_line, s_node) = node_positions(&line.points, nodes);
     let total = *s_line.last().unwrap_or(&0.0);
     let mut eases: Vec<Ease> = Vec::new();
@@ -666,7 +686,16 @@ pub fn lay(
             ];
             for s in samples {
                 let offs = fitted(s, offsets(s));
+                // (at an end where the road runs straight on into another, both take the bisector between them)
+                let mitre = if s < 1e-6 {
+                    stops[0].mitre
+                } else if s > total - 1e-6 {
+                    stops[1].mitre.map(|m| scale(m, -1.0))
+                } else {
+                    None
+                };
                 for (p, normal) in frames(&line.points, &s_line, &line.cusps, s.clamp(0.0, total)) {
+                    let normal = mitre.unwrap_or(normal);
                     centre.push(p);
                     for (e, off) in offs.iter().enumerate() {
                         edges[e].push(add(p, scale(normal, *off)));

@@ -9,8 +9,8 @@ import { laneEngineCanvasStats } from '../engine/canvas';
 import { laneEngineWayEdges } from '../engine/bridge';
 import type { WayEdges } from '../engine/protocol';
 import { laneTools } from '../core/lane_tools';
-import { parseLanes, setLaneValue } from '../model';
-import type { LaneDirection, LaneRef } from '../model/types';
+import { laneRefOf, parseLanes, setLaneValue } from '../model';
+import type { LaneRef } from '../model/types';
 import { alongWay } from './place_on_map';
 import { placementPicks, withPlacement, type PlacementPick } from './placement';
 
@@ -28,12 +28,6 @@ export const SNAP_M = 0.5;
 export const ON_M = 0.3;
 /** how far a key press moves a handle, in metres */
 const STEP_M = 0.1;
-
-/** `forward:0` as a lane ref */
-export function laneRefOf(text: string): LaneRef {
-    const [direction, index] = text.split(':');
-    return { direction: direction as LaneDirection, index: Number(index) };
-}
 
 /**
  * The lane edges after edge `k` is dragged to `p` (metres across the road from the way line, right positive): an edge
@@ -120,7 +114,7 @@ export function kerbsCrossing(lines: Vec[][], a: Vec, b: Vec): number[] {
 
 /**
  * Paint and Width on the model (plan step 3f), while the new engine draws lanes. Paint: a click paints the lane the
- * engine draws under the pointer (the lane layer's pick), not today's drawing under it. Width: handles across the
+ * engine draws under the pointer (the lane layer's pick), not the old drawing under it. Width: handles across the
  * selected way half way along it, on each lane edge where the engine draws it; drag one (or focus it and use the arrow
  * keys) to trade width between the lanes either side, or drag a kerb to widen or narrow its lane, the other kerb
  * staying put and snapping to mapped kerbs. It writes `width:lanes`, and `placement` where the way line now sits on

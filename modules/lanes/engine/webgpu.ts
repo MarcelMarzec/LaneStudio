@@ -5,8 +5,8 @@
  */
 import { areas, fills, lines, map_lines as mapLinesShader, map_points as mapPointsShader, paint, text } from '../../../engine/pkg/shaders.js';
 import {
-    areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_WORDS, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
-    lineGroupRanges, lineShade, pickLane, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
+    areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_PASSES, FILL_WORDS, fillRange, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
+    lineGroupRanges, lineShade, pickDrawn, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
     type LineStyle, type PickData, type AreaFill, type TileArea
 } from './gpu';
 import type { PatternAtlas } from './patterns';
@@ -32,7 +32,7 @@ interface GpuBuffer {
 interface GpuTile {
     tile: TileArea;
     lines: GpuBuffer | null;
-    tiers: { fills: GpuBuffer | null; over: number; lines: GpuBuffer | null; labels: Float32Array; text: string[] }[];
+    tiers: { fills: GpuBuffer | null; under: number; over: number; underLines: GpuBuffer | null; lines: GpuBuffer | null; labels: Float32Array; text: string[] }[];
     /** iD's areas, a piece per instance */
     map: GpuBuffer | null;
     /** iD's lines, a segment per instance, in groups (layers, casings then strokes) */
@@ -397,6 +397,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         tile.lines?.buffer.destroy();
         for (const tier of tile.tiers) {
             tier.fills?.buffer.destroy();
+            tier.underLines?.buffer.destroy();
             tier.lines?.buffer.destroy();
         }
         tile.map?.buffer.destroy();
@@ -440,7 +441,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 labels: tile.mapLabels ?? null,
                 pointRecords: tile.mapPoints ?? null,
                 tiers: (tile.tiers ?? []).map(tier => ({
-                    fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, lines: upload(tier.lines, PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
+                    fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, under: tier.under ?? 0, underLines: upload(tier.lines.subarray(0, (tier.underLines ?? 0) * PAINT_WORDS), PAINT_WORDS), lines: upload(tier.lines.subarray((tier.underLines ?? 0) * PAINT_WORDS), PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
                 })),
                 pick: finest?.fills.length ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
             }, tileBytes(tile), frame);
@@ -481,17 +482,21 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             if (areaFill === 'partial') areaDraws(areaPartialPipeline, AREAS_PARTIAL);
             else if (areaFill === 'full') areaDraws(areaFullPipeline, AREAS_FULL);
             areaDraws(areaPlainPipeline, areaFill === 'wireframe' ? AREAS_WIREFRAME : AREAS_OUTLINE);
-            // the lanes, then what is filled over the roads after every tile's lanes (no surfaces in iD's wireframe, as
-            // W hides them)
-            for (const over of areaFill === 'wireframe' || style.mapOnly ? [] : [false, true]) {
-                for (const place of placed) {
-                    const t = tier === null ? null : place.entry.tiers[tier];
-                    const fill = t?.fills;
-                    if (!t || !fill) continue;
-                    const [first, count] = over ? [t.over, fill.count - t.over] : [0, Math.min(t.over, fill.count)];
-                    if (count > 0) draws.push({ pipeline: fillPipeline, buffer: fill, origin: place.origin, style: { width: 0, color: OPAQUE, shade: style.shade }, instances: false, first, count });
+            // what is under the roads (its fills, then its lines: a track's sleepers and rails), the lanes, then what is
+            // filled over the roads after every tile's lanes (no surfaces in iD's wireframe, as W hides them)
+            const passDraws = (pass: typeof FILL_PASSES[number], tier: number) => {
+                for (const { entry, origin } of areaFill === 'wireframe' ? [] : placed) {
+                    const t = entry.tiers[tier];
+                    if (!t?.fills) continue;
+                    const [first, count] = fillRange(pass, t, t.fills.count);
+                    if (count > 0) draws.push({ pipeline: fillPipeline, buffer: t.fills, origin, style: { width: 0, color: OPAQUE, shade: style.shade }, instances: false, first, count });
                 }
-            }
+                for (const { entry, origin } of pass === 0 && zoom >= LANE_LINES_ZOOM ? placed : []) {
+                    const lower = entry.tiers[tier]?.underLines;
+                    if (lower) draws.push({ pipeline: paintPipeline, buffer: lower, origin, style: { width: 0, color: OPAQUE }, instances: true });
+                }
+            };
+            if (tier !== null && !style.mapOnly) FILL_PASSES.forEach(pass => passDraws(pass, tier));
             for (const place of style.mapOnly ? [] : placed) {
                 const { lines: wayLines, tiers } = place.entry;
                 if (wayLines) draws.push({ pipeline: linePipeline, buffer: wayLines, origin: place.origin, style, instances: true });
@@ -609,7 +614,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
 
         pick(view, x, y) {
             const near = placeTiles(tiles.values(), view, 0).filter(p => p.entry.pick);
-            return pickLane(near.map(p => p.entry.pick!), view, x, y);
+            return pickDrawn(near.map(p => p.entry.pick!), view, x, y);
         },
 
         held() {

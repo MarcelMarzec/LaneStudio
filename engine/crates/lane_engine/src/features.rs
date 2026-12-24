@@ -118,6 +118,7 @@ fn water_area(tags: &Tags, points: Vec<(f64, f64)>) -> Marking {
         fill: Fill::Solid,
         hatch: (0.0, 0.0, 0.0),
         colour,
+        ground: None,
         arrows: vec![],
         words: vec![],
         detail_only: false,
@@ -150,7 +151,7 @@ fn raised(tags: &Tags) -> bool {
             .is_some_and(|l| l > 0)
 }
 
-fn metres(tags: &Tags, key: &str) -> Option<f64> {
+pub(crate) fn metres(tags: &Tags, key: &str) -> Option<f64> {
     tag(tags, key)
         .and_then(|v| units::parse_value("width", v))
         .and_then(|v| v.number())
@@ -259,6 +260,7 @@ fn line(points: Vec<(f64, f64)>, band: f64, colour: [u8; 4], lines: Vec<(Stroke,
         fill: Fill::None,
         hatch: (0.0, 0.0, 0.0),
         colour,
+        ground: None,
         arrows: vec![],
         words: vec![],
         detail_only: false,
@@ -322,6 +324,7 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
                 fill: Fill::Solid,
                 hatch: (0.0, 0.0, 0.0),
                 colour: PLATFORM,
+                ground: None,
                 arrows: vec![],
                 words: vec![],
                 detail_only: true,
@@ -491,6 +494,8 @@ pub fn rail_words(tags: &Tags) -> String {
     text.chars().take(RAIL_WORDS_CHARS).collect()
 }
 
+/// an overhead line's contact wire
+const WIRE: [u8; 4] = [24, 26, 32, 220];
 const RAIL_LABEL: [u8; 4] = [44, 47, 54, 235];
 const RAIL_TEXT: [u8; 4] = [255, 255, 255, 255];
 
@@ -556,6 +561,10 @@ fn rail(tags: &Tags, kind: &str, status: &str, points: Vec<(f64, f64)>) -> Marki
             }
             _ => {}
         }
+    }
+    // the wire over each track of an overhead line (its masts are drawn where they are mapped)
+    if tag(tags, "electrified") == Some("contact_line") && !building {
+        lines.extend(centres.iter().map(|&c| dashed(c, 0.06, 1.2, 0.8, faded(WIRE, fade))));
     }
     let band = if embedded { 0.0 } else { across + 2.0 * half };
     let mut m = line(

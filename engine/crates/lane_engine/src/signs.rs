@@ -38,6 +38,27 @@ pub enum Face {
     Signal = 9,
     /// a level crossing's lights: a dark box with two red lights side by side
     Wigwag = 10,
+    /// a railway signal: its head, given by the first part of the words before a `|` (a letter for each lamp from the
+    /// top, `G`, `Y` and `R`; `S` a semaphore's stop arm, `D` a distant's, `W` a shunting signal's two white lights),
+    /// with the rest on a plate under it
+    RailSignal = 11,
+    /// two crossed arms: a railway crosses here
+    Saltire = 12,
+}
+
+/// The saltire at an open level crossing
+pub fn saltire() -> Sign {
+    sign(Face::Saltire, "", RED, WHITE)
+}
+
+/// The miniature red and green lights at a crossing worked by its users
+pub fn miniature_lights() -> Sign {
+    sign(Face::RailSignal, "RG|", BLACK, WHITE)
+}
+
+/// A board telling a train's driver to sound the horn
+pub fn whistle_board() -> Sign {
+    sign(Face::Plate, "W", WHITE, BLACK)
 }
 
 /// A level crossing's pair of red lights, at the kerb where traffic stops for them
@@ -157,6 +178,9 @@ fn stop(tags: &Tags) -> Option<Sign> {
     }
     if tag(tags, "railway") == Some("signal") {
         let (text, low) = signal_words(tags);
+        if let Some(head) = signal_kind(tags) {
+            return Some(sign(Face::RailSignal, &format!("{head}|{text}"), BLACK, WHITE));
+        }
         return Some(sign(if low { Face::Disc } else { Face::Plate }, &text, BLACK, WHITE));
     }
     if matches!(tag(tags, "railway"), Some("station" | "halt")) || tag(tags, "public_transport") == Some("station") {
@@ -175,6 +199,38 @@ fn stop(tags: &Tags) -> Option<Sign> {
         return Some(sign(Face::Plate, &name, BLUE, WHITE));
     }
     None
+}
+
+/// A railway signal's head ([`Face::RailSignal`]), for a main, distant or shunting signal: as many lights as
+/// `railway:signal:main:states` lists (3 when it doesn't), in the order a Network Rail head has them, and red over
+/// green for other countries' (`DE-ESO:hp`)
+fn signal_kind(tags: &Tags) -> Option<String> {
+    let set = |key: &str| tag(tags, key).filter(|v| *v != "no");
+    let (kind, code) = match (set("railway:signal:main"), set("railway:signal:distant")) {
+        (Some(code), _) => ("main", code),
+        (None, Some(code)) => ("distant", code),
+        (None, None) => {
+            let shunting = set("railway:signal:shunting").or(set("railway:signal:minor"));
+            return shunting.map(|_| "W".to_owned());
+        }
+    };
+    let distant = kind == "distant";
+    let of = |part: &str| tag(tags, &format!("railway:signal:{kind}:{part}"));
+    if of("form") == Some("semaphore") {
+        return Some(if distant { "D" } else { "S" }.to_owned());
+    }
+    let states = of("states").map_or(0, |s| s.split(';').filter(|s| !s.trim().is_empty()).count());
+    let abroad = code.contains(':') && !code.starts_with("GB");
+    let head = match (distant, states) {
+        (true, _) if abroad => "YG",
+        (true, _) => "GY",
+        (false, 1..=2) if abroad => "RG",
+        (false, _) if abroad => "RGY",
+        (false, 1 | 2) => "GR",
+        (false, 0 | 3) => "GYR",
+        (false, _) => "YGYR",
+    };
+    Some(head.to_owned())
 }
 
 /// A railway signal's words (step 5i, wiki: OpenRailwayMap/Tagging/Signal): its `ref`, then each
@@ -600,7 +656,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             (main.face, main.label.text.as_str()),
-            (Face::Plate, "C12 · main CARRE C/VL/A")
+            (Face::RailSignal, "RGY|C12 · main CARRE C/VL/A")
         );
         let dwarf = face(&tags(&[
             ("railway", "signal"),
@@ -610,8 +666,20 @@ mod tests {
         .unwrap();
         assert_eq!(
             (dwarf.face, dwarf.label.text.as_str()),
-            (Face::Disc, "shunting sh dwarf")
+            (Face::RailSignal, "W|shunting sh dwarf")
         );
+        let head = |t: &[(&str, &str)]| signal_kind(&tags(t));
+        assert_eq!(head(&[("railway:signal:main", "GB-NR:colour")]).as_deref(), Some("GYR"));
+        assert_eq!(head(&[("railway:signal:distant", "GB-NR:d")]).as_deref(), Some("GY"));
+        assert_eq!(
+            head(&[
+                ("railway:signal:main", "yes"),
+                ("railway:signal:main:form", "semaphore")
+            ])
+            .as_deref(),
+            Some("S")
+        );
+        assert_eq!(head(&[("railway:signal:speed_limit", "yes")]), None);
     }
 
     #[test]

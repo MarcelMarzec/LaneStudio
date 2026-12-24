@@ -1,5 +1,9 @@
 import { speedPatternClasses, type SpeedTypeKind } from '../core/lane_speed';
-import { markingColourValues } from './street';
+import type { MarkingColour } from '../model/street_features';
+
+export const markingColourValues: Record<MarkingColour, string> = {
+    white: '#f4f4f4', yellow: '#f6c700', red: '#d6342c', blue: '#2f6fd6', green: '#3a9a4a', orange: '#f08a24'
+};
 
 /**
  * SVG symbols and patterns for the lanes layer.

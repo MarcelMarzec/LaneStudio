@@ -6,7 +6,7 @@ import type { osmWay } from '../../osm/way';
 import { add, metricFrame, offsetPolyline, pointInPolygon, rightNormal, scale, sub, unit, type MetricFrame } from './frame';
 import { parseWidth } from './layout';
 import { isCovered } from './structures';
-import { multipolygonRings } from './street';
+import { multipolygonRings } from './rings';
 
 /*
  * Water: watercourses drawn as lines (`waterway=river`, `stream`, `canal`, `drain`, `ditch`…) at their width, water

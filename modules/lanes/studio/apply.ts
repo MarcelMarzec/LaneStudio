@@ -10,8 +10,7 @@ import { isLaneRoad } from '../core/roads';
 import { laneRouting } from '../core/lane_routing';
 import { laneEngineCanvasStats, laneEnginePick } from '../engine/canvas';
 import { offsetFromWay } from '../geometry/way_offset';
-import type { LaneRef } from '../model';
-import { laneRefOf } from '../ui/width_on_map';
+import { laneRefOf, type LaneRef } from '../model';
 
 /*
  * Applying a pick to roads with clicks: what Speed, Limits, Access, Roadside, Paint and the markings and signs share. A

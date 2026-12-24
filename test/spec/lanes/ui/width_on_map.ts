@@ -1,8 +1,9 @@
 import { actionPaintLane } from '../../../../modules/lanes/actions/paint_lane';
 import { laneLayout } from '../../../../modules/lanes/geometry/layout';
+import { laneRefOf } from '../../../../modules/lanes/model';
 import { placementPicks } from '../../../../modules/lanes/ui/placement';
 import {
-    actionWidthOnModel, edgesAfterDrag, kerbsCrossing, laneRefOf, placementAfterDrag
+    actionWidthOnModel, edgesAfterDrag, kerbsCrossing, placementAfterDrag
 } from '../../../../modules/lanes/ui/width_on_map';
 
 const m = 1 / 111320;
