@@ -48,6 +48,14 @@ Traffic signs, cameras, gantries, road numbers and the furniture that stands in 
   `IE:RUS-053` and `IE:RUS-015` (`maxweightrating:hgv=3.5`), and the United States'
   (`US:R12-1` to `R12-3` in short tons and pounds, `US:W12-2` heights), as [Key:maxweight](https://wiki.openstreetmap.org/wiki/Key:maxweight) gives them.
 
+### Speed limits on the road
+
+- Where the limit changes along a road, each lane has a roundel painted 10 m in. A lane with a limit of its own (`maxspeed:lanes`)
+  has its own. The national limit and a motorway have their sign instead of a number.
+- A minimum speed ([`minspeed`](https://wiki.openstreetmap.org/wiki/Key:minspeed)) is a blue disc.
+- A stretch timed by average speed cameras
+  ([`enforcement=average_speed`](https://wiki.openstreetmap.org/wiki/Relation:enforcement)) is a dashed amber line.
+
 ### Priority on a narrow stretch, toll gantries
 
 - [`priority=forward|backward`](https://wiki.openstreetmap.org/wiki/Key:priority) on a road: "priority over oncoming vehicles" (GB 811) where the traffic with priority
@@ -109,8 +117,6 @@ junction numbers.
 ## Not drawn yet
 
 - The signs' full pictures: other than the common ones, a sign is a plate with its code.
-- Speed limits painted on the road where they change.
-- The stretch an average-speed camera covers.
 
 ## See also
 

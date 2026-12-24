@@ -38,10 +38,11 @@ railway:track_ref=1
   miniature.
 - Ballast, concrete sleepers (timber on heritage and narrow gauge lines, `railway:preserved=yes`), steel rails;
   `tracks=n` side by side; conductor rails for [`electrified=rail`](https://wiki.openstreetmap.org/wiki/Tag:electrified=rail) and `4th_rail`.
+- Overhead lines ([`electrified=contact_line`](https://wiki.openstreetmap.org/wiki/Tag:electrified=contact_line)) have their wire over each track.
 - Trams run in the road over its lanes unless `embedded=no`.
 - Tunnels are faded; disused track is rusty on weedy ballast; track being built has dashed rails and no sleepers; abandoned,
   razed and proposed lines are a dashed bed; heritage track has timber sleepers.
-- Railways pass under roads, except at crossings.
+- Railways pass under roads; at a crossing the road is drawn over the track.
 - A track's facts are written at its middle from zoom 19: `railway:track_ref`, `railway:ref`, `usage`, [`railway:track_type`](https://wiki.openstreetmap.org/wiki/Key:railway:track_type), `service`
   (siding, spur, yard, crossover), `highspeed`, train protection (`railway:etcs`, `railway:pzb`, `railway:lzb`,
   `railway:aws`, `railway:tpws` and the other systems), power (`voltage`, `frequency`, `electrified:contact_line`,
@@ -51,13 +52,20 @@ railway:track_ref=1
 
 ### Level crossings (`railway=level_crossing`)
 
-A warning triangle beside the road, then what the tags add:
+A warning triangle beside the road and panels between the rails, then what the tags add. Tracks
+side by side share one pair of barriers:
 
 | Tag | Drawn |
 | --- | --- |
-| `crossing:barrier=full`, `double_half`, `gate`, `yes` | Red and white booms across all lanes, 4 m either side of the track |
+| [`crossing:surface`](https://wiki.openstreetmap.org/wiki/Key:crossing:surface) | The panels' colour (dark rubber untagged; none with `crossing=informal`) |
+| `crossing:barrier=full`, `double_half`, `yes` | Red and white booms across all lanes, 4 m either side of the track |
+| `crossing:barrier=gate` | Gates |
 | `crossing:barrier=half` | A boom across the lanes coming in |
 | [`crossing:light`](https://wiki.openstreetmap.org/wiki/Key:crossing:light), or barriers that lower themselves | A pair of red lights at the kerb |
+| Barriers or lights | A stop line; a give way line at an open crossing with its saltire |
+| `crossing:saltire=yes`; or no barriers, with lights or `crossing=uncontrolled` | A saltire (`crossing:saltire=no` for none) |
+| `crossing:activation=user` with lights | Miniature red and green lights |
+| `crossing:whistle` | Whistle boards beside the track 40 m before a road's crossing |
 | `crossing:bell`, `crossing:chicane`, `crossing:on_demand`, `crossing:supervision`, `level_crossing=*` | A red plate saying so, in place of the triangle |
 
 ### Platforms, signals and equipment
@@ -65,9 +73,9 @@ A warning triangle beside the road, then what the tags add:
 - Platforms ([`railway=platform`](https://wiki.openstreetmap.org/wiki/Tag:railway=platform), an area, or a line at its `width`)
   have a yellow edge line.
 - Signals ([`railway=signal`](https://wiki.openstreetmap.org/wiki/Tag:railway=signal), tagged as
-  [OpenRailwayMap/Tagging/Signal](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging/Signal) says): a plate
-  with the `ref` and each `railway:signal:<kind>` as its kind and code, with its sub keys' values (`:states`,
-  `:shape`, `:caption`…); a disc for a dwarf or low signal (`:height=dwarf|low`).
+  [OpenRailwayMap/Tagging/Signal](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging/Signal) says) are their heads: lamps for a main or distant signal, as many as `:states` lists; an arm with `:form=semaphore`;
+  two white lights for shunting. Their `ref`, kind and code are on a plate under them; other kinds are the plate alone
+  (a disc for a dwarf or low signal, `:height=dwarf|low`).
 - Stations are a name board (`name`, else `uic_name`, with its `station=subway|light_rail|…` kind).
 - Masts ([`power=catenary_mast`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_mast)) are grey discs where they stand.
 - Signal boxes, points (`railway:switch`, `railway:turnout_side`), buffer stops, milestones, electrification points
@@ -85,9 +93,8 @@ A warning triangle beside the road, then what the tags add:
 
 ## Not drawn yet
 
-- Signals as pictures of their lamps and arms: each is a plate with its number and codes.
-- Overhead wires, and masts that aren't mapped.
-- `crossing:surface` as panels across the road, `crossing:saltire` and `crossing:whistle`.
+- Overhead masts that aren't mapped.
+- Whistle boards at footpath crossings.
 
 ## See also
 

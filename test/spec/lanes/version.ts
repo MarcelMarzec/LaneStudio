@@ -78,7 +78,7 @@ describe('Lane Studio version', () => {
     });
 
     it('is written so the app, the website and the wiki can read every line', () => {
-        const known = ['Website', 'Routing tool', 'Lanes and junctions', 'Junctions', 'Roads and signs', 'Railways', 'Water', 'Public transport',
+        const known = ['Website', 'Routing tool', 'Lanes and junctions', 'Junctions', 'Roads and signs', 'Railways', 'Areas and surfaces', 'Water', 'Public transport',
             'Relations', 'Map', 'Map key', 'Editing', 'Reporting', 'Performance', 'Behind the scenes'];
         for (const section of changelog.split(/^# /m).slice(2)) {
             const [version, , ...lines] = section.trim().split('\n');

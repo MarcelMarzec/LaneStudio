@@ -100,6 +100,8 @@ painted table, hump, or hatched for rumble strips and the rest.
 
 ### Other features on roads
 
+- **Turning circles and loops** ([`highway=turning_circle`](https://wiki.openstreetmap.org/wiki/Tag:highway=turning_circle), [`turning_loop`](https://wiki.openstreetmap.org/wiki/Tag:highway=turning_loop)): the shape
+  [`turning_circle=*`](https://wiki.openstreetmap.org/wiki/Key:turning_circle) gives (oval, square, hammer, knuckle), `diameter` across; a loop has its island.
 - **Passing places** ([`highway=passing_place`](https://wiki.openstreetmap.org/wiki/Tag:highway=passing_place)): a bay on the side `direction` (or `passing_place=left|right|both`)
   gives, both when untagged.
 - **Emergency bays** ([`highway=emergency_bay`](https://wiki.openstreetmap.org/wiki/Tag:highway=emergency_bay) node): an orange layby 100 m long past any hard shoulder; as its own way,
@@ -132,7 +134,7 @@ the Painted marking section:
 | Hatched area, Chevron area, Box junction, Bus stop marking, Crossed-out area, Crossing marking area | [`road_marking=restriction\|crossing`](https://wiki.openstreetmap.org/wiki/Key:road_marking) on a closed way ([`area=yes`](https://wiki.openstreetmap.org/wiki/Tag:area=yes)) or multipolygon | `pattern=stripes`, `crosshatch`, `x` (corner to corner), `chevron`, `zigzag` (end to end), `chessboard`, `solid`, `none` (outline only); holes (islands) left out |
 | Painted arrow | `road_marking=arrow`, a way from base to tip | Each [`arrow=*`](https://wiki.openstreetmap.org/wiki/Key:arrow) value (`through;right`, `merge_to_left`…); banned turns (`no_right_turn`, `no_u_turn`) crossed out |
 | Painted text | `road_marking=text`, [`inscription=*`](https://wiki.openstreetmap.org/wiki/Key:inscription) | The words, read along the road or `direction` |
-| Painted symbol (not drawn yet, but for symbols drawn as words) | `road_marking=symbol`, [`symbol=bicycle\|pedestrian\|wheelchair\|hov\|airport\|motorway`](https://wiki.openstreetmap.org/wiki/Key:symbol) | The pictogram ([`hov`](https://wiki.openstreetmap.org/wiki/Key:hov) a diamond), [`length`](https://wiki.openstreetmap.org/wiki/Key:length) metres long; other symbols by name |
+| Painted symbol | `road_marking=symbol`, [`symbol=bicycle\|pedestrian\|wheelchair\|hov\|airport\|motorway`](https://wiki.openstreetmap.org/wiki/Key:symbol) | The pictogram ([`hov`](https://wiki.openstreetmap.org/wiki/Key:hov) a diamond), [`length`](https://wiki.openstreetmap.org/wiki/Key:length) metres long (2 untagged), in its `colour`; other symbols by name |
 | Painted traffic sign | `road_marking=traffic_sign`, [`traffic_sign=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_sign) | A speed limit (`GB:670[30]`, or [`maxspeed`](https://wiki.openstreetmap.org/wiki/Key:maxspeed)) as its number in a red ring |
 
 The presets add the wiki's example tags (Box junction: `pattern=crosshatch`, `reason=junction`, `colour=yellow`; Bus stop
@@ -159,7 +161,6 @@ Legacy values are read but never written: `solid_stop_line`, `dash` (dashed `lan
 
 ## Not drawn yet
 
-- Painted symbols such as a bicycle or a wheelchair (`road_marking=symbol`).
 - Double, shark's teeth and zigzag outlines of a painted area: one line.
 - The way past traffic calming for bicycles (`bicycle_bypass`).
 

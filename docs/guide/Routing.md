@@ -43,7 +43,8 @@ Where traffic in a lane can go, for each kind of vehicle, and the way from one p
 
 - A route's line runs along its lanes and curves through each junction from the lane driven in by to the lane driven out by.
 - Roads take the colour of their access for the vehicle picked, as in the Access mode.
-- A route that may be driven in more than one lane is drawn in each, in its colour, and listed once.
+- A route that may be driven in more than one lane is drawn and listed once, with the fewest lane changes.
+- Each reads in words: Turn left onto North Road, Take exit 2 onto…
 
 ### How routes are found
 

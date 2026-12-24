@@ -9,7 +9,7 @@ wiki: Relation:connectivity, Relation:restriction, Key:turn
 
 Which lane leads into which across a junction, seen as lines and edited by dragging them.
 
-![The Connect mode at a crossroads: a line from each lane arriving to the lane it leads into](../img/guide/connectivity-light.webp)
+![The Connect mode with a junction selected: a line from each lane arriving to the lanes it leads into](../img/guide/connectivity-light.webp)
 
 ## How to use
 
@@ -53,8 +53,8 @@ says so.
 1. Click a lane to pick it. The lanes it can lead into are outlined, numbered (not roads a turn restriction bans from
    it); those it leads into now are filled in the connection's colour.
 2. Click an outlined lane to connect into it; click a filled one to disconnect it. **Shift-click** connects (or
-   disconnects) it as needing a lane change. Each writes a relation: the panel says when it is one you added and
-   haven't saved, which Undo takes away.
+   disconnects) it as needing a lane change. Each writes the turn arrows where they can say it, else a relation: the
+   panel says when it is one you added and haven't saved, which Undo takes away.
 3. Click another lane on a road it can't reach to pick that lane instead; click the picked lane, or press Esc, to let go.
 
 Each click is one undo step. The panel lists the picked lane's connections road by road, each with **Lane change**
@@ -74,8 +74,9 @@ and a bin, and per road:
 | Orange | Declared by a `type=connectivity` relation |
 | Dashed | Needs a lane change (`(n)` in the tag) |
 
-- Every connection is a line from the end of one lane to the start of the next, with an arrowhead. Where two roads
-  simply join with as many lanes each way, lanes carry on and no line is drawn.
+- Every connection is a line from the end of one lane to the start of the next, with an arrowhead.
+- Where two ways of a road simply join, lanes carry on, or lead as a `type=connectivity` relation there says. They can be
+  dragged there too.
 - Point at a lane to see its connections; the rest fade. Its number, as the tag counts it, is shown where it arrives.
 - The panel's key hides either colour.
 
@@ -111,7 +112,7 @@ flowchart LR
 - A road running through the junction is split there first, as the relation's roads must end at the via node.
 - The last lane from one road into another can't be disconnected: that is a turn restriction (the Turn Restrictions
   field on the junction node).
-- Relations with via ways (over an unmarked stretch) are drawn and can be edited, not created.
+- A junction of several nodes gets a relation with via ways, over the ways inside it.
 - `connectivity:conditional` is shown in the panel, and kept.
 
 ### Checks

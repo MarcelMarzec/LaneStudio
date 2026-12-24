@@ -84,6 +84,10 @@ Bus lanes are red, taxi and PSV lanes amber, cycle lanes green and
 pedestrian lanes sand. A coloured surface (`surface:colour:lanes`, or the road's `surface:colour`) shows in its colour. From zoom 18 there are white
 stripes over a lane with no access, amber stripes over a variable lane and diamonds along an HOV lane.
 
+In Great Britain, BUS LANE is painted in bus lanes and BUS STOP in bus bays. A cycle symbol is painted down cycle lanes and bus
+lanes shared with cycles ([`cycleway=share_busway`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=share_busway)), with chevrons in a shared lane
+([`cycleway=shared_lane`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=shared_lane)).
+
 Making such a lane general traffic again opens its access too.
 
 ### Lanes when none are tagged

@@ -97,6 +97,24 @@ const type = text => async page => {
 };
 const steps = { keys, pane, select, tagged, click, menu, point, press, type };
 
+/**
+ * the engine done with all it was asked, such as every road in a mode's colours: its worker answers in turn, so once it
+ * answers this the rest is drawn
+ */
+async function answered(page) {
+  await page.evaluate(() => new Promise(resolve => {
+    const id = -1;
+    const listen = ({ data }) => {
+      if (data.kind !== 'rules' || data.id !== id) return;
+      window.engineWorker.removeEventListener('message', listen);
+      resolve();
+    };
+    window.engineWorker.addEventListener('message', listen);
+    window.engineWorker.postMessage({ kind: 'rules', id, country: 'GB' });
+  }));
+  await pause(page, 700);
+}
+
 /** the map at rest: its data read and the canvas's triangles no longer changing */
 async function settled(page) {
   await page.evaluate(() => { window.lastTriangles = null; });
@@ -162,6 +180,13 @@ async function shoot(browser, base, theme, names, places) {
     for (const key of ['sawSplash', 'lanes-sawWelcome', 'lanes-sawReportIntro']) localStorage.setItem(`lanes_${key}`, 'true');
     localStorage.setItem('lanes_sawPrivacyVersion', '99');
     localStorage.setItem('lanes_lanes-whatsNew', 'off');
+    // the engine's worker, for `answered`
+    window.Worker = class extends Worker {
+      constructor(url, options) {
+        super(url, options);
+        if (String(url).includes('lane_engine')) window.engineWorker = this;
+      }
+    };
   });
   const scratch = await context.newPage();
   const page = await context.newPage();
@@ -181,6 +206,7 @@ async function shoot(browser, base, theme, names, places) {
       await settled(page);
       for (const [step, ...given] of picture.do ?? []) await steps[step](...given)(page);
       await pause(page, 700);
+      await answered(page);
       // the map alone, without what floats over it
       await page.evaluate(shown => {
         const levels = document.querySelector('.lanes-level-picker');

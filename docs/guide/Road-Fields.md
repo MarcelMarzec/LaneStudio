@@ -109,7 +109,8 @@ lane is the running hard shoulder.
 
 - The number of lanes, the centre line and the structure are drawn on the road ([Lanes](Lanes.md),
   [Areas and surfaces](Areas-And-Surfaces.md#structures)).
-- Speed limits colour the roads in the [Speed mode](Speed-And-Limits.md).
+- Speed limits colour the roads in the [Speed mode](Speed-And-Limits.md), and are painted where they change ([Signs](Signs.md#speed-limits-on-the-road)).
+- A managed road has dotted blue edges and a board naming its scheme; a road with only `maxspeed:variable` has the board.
 
 ### Road facts
 
@@ -148,7 +149,6 @@ Paths say the same of themselves at their middle from zoom 19, with what they ar
 
 ## Not drawn yet
 
-- Which scheme a managed road has.
 - What divides a road (`divider=solid_line`, `dashed_line`): said on its facts; the centre line follows `overtaking`.
 
 ## See also

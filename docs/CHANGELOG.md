@@ -8,6 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.24r2
+##### 2026-Dec-24
+
+#### Website
+* The guide says what the new engine draws: building work, solar panels, level crossings with their panels and gates, railway signals as their heads, limits painted on the road, average speed stretches, and cycle, BUS LANE and BUS STOP markings
+* It says how connections and routes work on the new engine: a click writes the turn arrows where they can say it, and a relation only where they can't
+* Every picture in it is taken again with the new engine; the Connect, Route and Speed pictures show the connections, routes and colours their captions describe
+
+#### Behind the scenes
+* The pictures' script waits until the engine has drawn all it was asked before it takes one
+
 # 26.12.24
 ##### 2026-Dec-24
 

@@ -133,6 +133,18 @@ mapped as its own outline (`man_made=bridge`, `man_made=tunnel`) a grey line, da
 - [`highway=escape`](https://wiki.openstreetmap.org/wiki/Tag:highway=escape): one lane of gravel (a runaway lorry ramp).
 - [`highway=emergency_bay`](https://wiki.openstreetmap.org/wiki/Tag:highway=emergency_bay) as a way: a one-lane orange road.
 
+### Building work
+
+| Tag | Drawn |
+| --- | --- |
+| [`highway=construction`](https://wiki.openstreetmap.org/wiki/Tag:highway=construction) | The road it will be, striped yellow, with dashed orange kerbs |
+| [`construction=minor`](https://wiki.openstreetmap.org/wiki/Tag:construction=minor) on an open road | Cones along both kerbs |
+| [`landuse=construction`](https://wiki.openstreetmap.org/wiki/Tag:landuse=construction) | Bare ground behind a fence |
+| [`building=construction`](https://wiki.openstreetmap.org/wiki/Tag:building=construction) | Scaffolding |
+| Other areas being built (`construction:amenity=parking`…) | Striped as works |
+
+Solar panels ([`generator:source=solar`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=solar)) show their modules.
+
 ## Tags
 
 | Tag | Status | Lane Studio |
@@ -142,13 +154,10 @@ mapped as its own outline (`man_made=bridge`, `man_made=tunnel`) a grey line, da
 | [`segregated`](https://wiki.openstreetmap.org/wiki/Key:segregated), `cycleway:width`, [`cycleway:surface`](https://wiki.openstreetmap.org/wiki/Key:cycleway:surface) | Documented | A path's cycle part |
 | [`bridge`](https://wiki.openstreetmap.org/wiki/Key:bridge), [`tunnel`](https://wiki.openstreetmap.org/wiki/Key:tunnel), [`cutting`](https://wiki.openstreetmap.org/wiki/Key:cutting), [`embankment`](https://wiki.openstreetmap.org/wiki/Key:embankment), [`ford`](https://wiki.openstreetmap.org/wiki/Key:ford) | Documented | The structure the road is on or in |
 | [`barrier=wall`](https://wiki.openstreetmap.org/wiki/Tag:barrier=wall), [`barrier=fence`](https://wiki.openstreetmap.org/wiki/Tag:barrier=fence), [`barrier=hedge`](https://wiki.openstreetmap.org/wiki/Tag:barrier=hedge) | Documented | Lines beside the road |
-| [`highway=construction`](https://wiki.openstreetmap.org/wiki/Tag:highway=construction), [`landuse=construction`](https://wiki.openstreetmap.org/wiki/Tag:landuse=construction), [`building=construction`](https://wiki.openstreetmap.org/wiki/Tag:building=construction) | Documented | Work under way, as iD draws it |
-| [`generator:source=solar`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=solar) | Documented | Solar panels, as iD draws them |
+| [`highway=construction`](https://wiki.openstreetmap.org/wiki/Tag:highway=construction), [`landuse=construction`](https://wiki.openstreetmap.org/wiki/Tag:landuse=construction), [`building=construction`](https://wiki.openstreetmap.org/wiki/Tag:building=construction) | Documented | Work under way |
+| [`generator:source=solar`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=solar) | Documented | Solar panels |
 
-## Not drawn yet
-
-- Building work's stripes, cones and scaffolding: iD's own lines and areas are shown.
-- The modules of a solar panel.
+### Checks
 
 Two mistakes in tagging building work have a fix in Issues: `amenity=construction` + `construction=parking`
 (→ `construction:amenity=parking`), and a `service=*` value as the road type (`construction=drive-through` →
