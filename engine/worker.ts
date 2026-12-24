@@ -182,6 +182,7 @@ scope.onmessage = event => {
         }
         if (request.kind === 'view') {
             queue.view = request.box;
+            sendTiles(engine, queue.takeInView());
             return;
         }
         if (request.kind === 'style') {

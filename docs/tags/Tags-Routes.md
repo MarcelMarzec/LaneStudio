@@ -1,6 +1,6 @@
 # Tags: Routes
 
-The wiki's keys and tags in its group "routes", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "routes", and whether Lane Studio draws them.
 152 keys and tags: 23 rendered, 0 could be, 129 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
@@ -9,7 +9,7 @@ The wiki's keys and tags in its group "routes", and whether Lane Studio draws th
 | [`bus=minibus`](https://wiki.openstreetmap.org/wiki/Tag:bus=minibus) | in use | ✅ Rendered | Routing tool: which vehicles may use the road or lane; [Access](../guide/Access.md) |
 | [`descent=*`](https://wiki.openstreetmap.org/wiki/Key:descent) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`detour=*`](https://wiki.openstreetmap.org/wiki/Key:detour) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`distance=*`](https://wiki.openstreetmap.org/wiki/Key:distance) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`distance=*`](https://wiki.openstreetmap.org/wiki/Key:distance) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`educational=*`](https://wiki.openstreetmap.org/wiki/Key:educational) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`educational=planet_trail`](https://wiki.openstreetmap.org/wiki/Tag:educational=planet_trail) | — | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`european_cultural_path=*`](https://wiki.openstreetmap.org/wiki/Key:european_cultural_path) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
@@ -111,7 +111,7 @@ The wiki's keys and tags in its group "routes", and whether Lane Studio draws th
 | [`network=US:WV:HARP`](https://wiki.openstreetmap.org/wiki/Tag:network=US:WV:HARP) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=US:WV:Mason`](https://wiki.openstreetmap.org/wiki/Tag:network=US:WV:Mason) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network:type=*`](https://wiki.openstreetmap.org/wiki/Key:network:type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`network:type=node_network`](https://wiki.openstreetmap.org/wiki/Tag:network:type=node_network) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`network:type=node_network`](https://wiki.openstreetmap.org/wiki/Tag:network:type=node_network) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`pilgrimage=*`](https://wiki.openstreetmap.org/wiki/Key:pilgrimage) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`proposed:route=*`](https://wiki.openstreetmap.org/wiki/Key:proposed:route) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`roundtrip=*`](https://wiki.openstreetmap.org/wiki/Key:roundtrip) | de facto | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |

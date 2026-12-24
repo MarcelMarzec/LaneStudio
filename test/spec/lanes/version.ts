@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 
+import { nextVersion, withSection } from '../../../scripts/new_version.js';
 import { laneStudioVersion } from '../../../modules/lanes/version';
 
 // The version rules in CLAUDE.md: every commit is a new version, its date, YY.MM.DD (with r2, r3 … for later
@@ -74,6 +75,33 @@ describe('Lane Studio version', () => {
             const releasedOn = Date.UTC(release.year, release.month - 1, release.day);
             expect(times.every(t => t <= releasedOn), `${name}: work dated after its version`).toBe(true);
         }
+    });
+
+    it('is written so the app, the website and the wiki can read every line', () => {
+        const known = ['Website', 'Routing tool', 'Lanes and junctions', 'Junctions', 'Roads and signs', 'Railways', 'Areas and surfaces', 'Water', 'Public transport',
+            'Relations', 'Map', 'Map key', 'Editing', 'Reporting', 'Performance', 'Behind the scenes'];
+        for (const section of changelog.split(/^# /m).slice(2)) {
+            const [version, , ...lines] = section.trim().split('\n');
+            // from the version these rules came with: older sections are never edited
+            if (parseVersion(version)!.sort < parseVersion('26.12.22r30')!.sort) break;
+            for (const line of lines.filter(l => l.trim())) {
+                const said = `${version}: ${line}`;
+                // a known group, a bullet, or a long one carried on, indented
+                expect(known.some(group => line === `#### ${group}`) || /^(\* \S| {2,}[^\s*-])/.test(line), said).toBe(true);
+                // `code`, **bold** and links with a full address; nothing else, as it would show as plain text
+                const plain = line.replace(/^\* /, '').replace(/`[^`]+`/g, '').replace(/\*\*[^*]+\*\*/g, '').replace(/\[[^\]]+\]\(https:\/\/[^)\s]+\)/g, '');
+                expect(plain, said).not.toMatch(/[`*|]|\]\(|!\[|<\w+/);
+            }
+        }
+    });
+
+    it('is worked out for the workflows\' commits as for any other', () => {
+        expect(nextVersion('2027-01-01', ['26.12.31', '26.12.31r2'])).toBe('27.01.01');
+        expect(nextVersion('2027-01-01', ['27.01.01'])).toBe('27.01.01r2');
+        // the highest on any branch, not the newest listed
+        expect(nextVersion('2027-01-01', ['27.01.01r2', '27.01.01r10', '27.01.01'])).toBe('27.01.01r11');
+        const written = withSection('# Changelog\n\nWords.\n\n# 26.12.31\n##### 2026-Dec-31\n', '27.01.01', '2027-01-01', 'Website', ['One', 'Two']);
+        expect(written).toBe('# Changelog\n\nWords.\n\n# 27.01.01\n##### 2027-Jan-01\n\n#### Website\n* One\n* Two\n\n# 26.12.31\n##### 2026-Dec-31\n');
     });
 
     it('leaves package.json with iD\'s version', () => {

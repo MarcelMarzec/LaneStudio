@@ -120,7 +120,7 @@ The website is Lane Studio only; iD's own page is still in the repository for de
 * **What's new**: after an update, a menu lists what changed since the version you last used.
 
 New here? Help (`H`) → **Start the walkthrough**. The guide ([LANES.md](docs/LANES.md), also the
-[wiki](https://github.com/MarcelMarzec/LaneStudio/wiki)) has a short page for each part: lanes, roadside, parking,
+[wiki](https://lanestudio.marcelmarzec.com/wiki/Main_Page)) has a short page for each part: lanes, roadside, parking,
 junctions, crossings, tools and more.
 
 Lane Studio draws what the tags say. Tag what is on the ground, not what makes the drawing look right

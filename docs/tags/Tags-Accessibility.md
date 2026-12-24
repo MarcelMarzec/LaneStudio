@@ -1,6 +1,6 @@
 # Tags: Accessibility
 
-The wiki's keys and tags in its group "accessibility", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "accessibility", and whether Lane Studio draws them.
 42 keys and tags: 12 rendered, 0 could be, 30 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
@@ -8,7 +8,7 @@ The wiki's keys and tags in its group "accessibility", and whether Lane Studio d
 | [`audio_loop=yes`](https://wiki.openstreetmap.org/wiki/Tag:audio_loop=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`blind=*`](https://wiki.openstreetmap.org/wiki/Key:blind) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`brand=Changing_Places`](https://wiki.openstreetmap.org/wiki/Tag:brand=Changing_Places) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`button_operated=*`](https://wiki.openstreetmap.org/wiki/Key:button_operated) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`button_operated=*`](https://wiki.openstreetmap.org/wiki/Key:button_operated) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`deaf=*`](https://wiki.openstreetmap.org/wiki/Key:deaf) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fee:disabled=*`](https://wiki.openstreetmap.org/wiki/Key:fee:disabled) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`fee:disabled_assistant=*`](https://wiki.openstreetmap.org/wiki/Key:fee:disabled_assistant) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -33,17 +33,17 @@ The wiki's keys and tags in its group "accessibility", and whether Lane Studio d
 | [`speech_output=*`](https://wiki.openstreetmap.org/wiki/Key:speech_output) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`step:condition=*`](https://wiki.openstreetmap.org/wiki/Key:step:condition) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`step:contrast=*`](https://wiki.openstreetmap.org/wiki/Key:step:contrast) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tactile_indicator=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tactile_paving=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_paving) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tactile_paving=incorrect`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=incorrect) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tactile_paving=no`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=no) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tactile_paving=partial`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=partial) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tactile_paving=yes`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=yes) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_indicator=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_paving=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_paving) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_paving=incorrect`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=incorrect) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_paving=no`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=no) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_paving=partial`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=partial) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_paving=yes`](https://wiki.openstreetmap.org/wiki/Tag:tactile_paving=yes) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tactile_paving:*=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_paving:*) | in use | ❌ Cannot be rendered | A family of keys: each of its keys is listed on its own |
-| [`traffic_signals:arrow=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:arrow) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`traffic_signals:floor_vibration=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:floor_vibration) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`traffic_signals:minimap=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:minimap) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`traffic_signals:sound=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:sound) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`traffic_signals:vibration=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:vibration) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`traffic_signals:arrow=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:arrow) | de facto | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
+| [`traffic_signals:floor_vibration=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:floor_vibration) | in use | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
+| [`traffic_signals:minimap=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:minimap) | in use | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
+| [`traffic_signals:sound=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:sound) | de facto | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
+| [`traffic_signals:vibration=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:vibration) | de facto | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | [`wheelchair=*`](https://wiki.openstreetmap.org/wiki/Key:wheelchair) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`wheelchair:turning_circle=*`](https://wiki.openstreetmap.org/wiki/Key:wheelchair:turning_circle) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

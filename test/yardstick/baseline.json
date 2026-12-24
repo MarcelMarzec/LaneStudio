@@ -84,10 +84,10 @@
  },
  "coverage": {
   "total": {
-   "tags": 10061,
-   "drawn": 3723,
+   "tags": 10063,
+   "drawn": 3741,
    "could": 0,
-   "cannot": 6338
+   "cannot": 6322
   },
   "groups": {
    "Accessibility": {
@@ -103,7 +103,7 @@
     "drawn": 16
    },
    "Aerialways": {
-    "tags": 25,
+    "tags": 26,
     "drawn": 15
    },
    "Aeroways": {
@@ -327,16 +327,16 @@
     "drawn": 0
    },
    "Properties": {
-    "tags": 1186,
+    "tags": 1187,
     "drawn": 180
    },
    "Public transport": {
     "tags": 75,
-    "drawn": 31
+    "drawn": 34
    },
    "Railways": {
     "tags": 271,
-    "drawn": 260
+    "drawn": 261
    },
    "References": {
     "tags": 490,
@@ -348,7 +348,7 @@
    },
    "Restrictions": {
     "tags": 428,
-    "drawn": 171
+    "drawn": 173
    },
    "Riding": {
     "tags": 1,
@@ -356,7 +356,7 @@
    },
    "Routes": {
     "tags": 152,
-    "drawn": 11
+    "drawn": 23
    },
    "Shops": {
     "tags": 362,

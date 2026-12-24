@@ -1,11 +1,28 @@
+---
+zoom: 16
+keys: waterway, natural=water, water, width
+wiki: Key:waterway, Key:water, Waterways
+---
+
 # Water
 
-Water is drawn under the roads, faded with the Lane surface opacity setting (and hidden in wireframe, `W`).
-The new engine (`#engine=lanes`) draws watercourses at the same widths (culverts and pipes faded with dashed walls,
-water that dries up paler with dashed banks), weirs, dams, lock gates, sluice gates and waterfalls mapped as lines,
-and water areas (closed ways and multipolygons, islands left dry), filled with a bank line round them.
+Rivers, streams, drains and ditches at their width, water areas, and what stands in the water.
 
-## Watercourses
+![A canal and a river running under motorway bridges](../img/guide/water.webp)
+
+## How to use
+
+1. Draw a river or stream along its flow, as in iD, and give it its **Width**. Untagged, it is drawn at a usual one.
+2. Map wide water as an area; its line is then left out of the drawing.
+3. Put a weir, lock gate or sluice on the watercourse's node, or draw it as a line across. **Add Point**, **Add Line** and
+   **Add Area** find each of them.
+4. `W` (wireframe) hides the water; **Natural features** in the Layers pane hides areas of it.
+
+## What's drawn
+
+Water is under the roads, faded with the Lane surface opacity setting.
+
+### Watercourses
 
 A [`waterway=*`](https://wiki.openstreetmap.org/wiki/Key:waterway) line is drawn as water at its width
 ([`width`](https://wiki.openstreetmap.org/wiki/Key:width), `est_width`), with its banks; untagged, a UK width:
@@ -25,7 +42,7 @@ A [`waterway=*`](https://wiki.openstreetmap.org/wiki/Key:waterway) line is drawn
 - Where its water is mapped as an area, the area is drawn and the line left out.
 - `link`, `fairway` and `flowline` are routes over water: left to iD.
 
-## Water areas
+### Water areas
 
 [`natural=water`](https://wiki.openstreetmap.org/wiki/Tag:natural=water) with any [`water=*`](https://wiki.openstreetmap.org/wiki/Key:water)
 (river, pond, lake, reservoir, basin, canal, lock, ditch, drain…), and [`waterway=dock`](https://wiki.openstreetmap.org/wiki/Tag:waterway=dock):
@@ -33,7 +50,7 @@ water, its edge drawn faintly; wastewater tanks grey-green. The replaced `waterw
 `landuse=basin` are read as water. Dry part of the year (`intermittent=yes`, `seasonal`): paler, dashed bank; covered
 ([`covered=yes`](https://wiki.openstreetmap.org/wiki/Key:covered), `location=underground`): faint. Unticking Natural features (`natural=water`) or Land use in the Layers pane hides them.
 
-## In the water
+### In the water
 
 On a watercourse's node, laid across it (to the banks of the water area it is in, else at the watercourse's width);
 mapped as a line or area, along it:
@@ -52,4 +69,13 @@ Waterways are drawn with the flow, so "below" is downstream. Add Point, Line and
 presets where iD has none: Rapids, Sluice gate, Floodgate, Flood barrier, Check dam, Debris screen, Pressurised
 waterway, Canoe pass, Lock chamber, Lagoon…).
 
-On the OpenStreetMap wiki: [Key:waterway](https://wiki.openstreetmap.org/wiki/Key:waterway), [Key:water](https://wiki.openstreetmap.org/wiki/Key:water), [Waterways](https://wiki.openstreetmap.org/wiki/Waterways).
+## Tags
+
+| Tag | Status | Lane Studio |
+| --- | --- | --- |
+| [`waterway`](https://wiki.openstreetmap.org/wiki/Key:waterway), [`width`](https://wiki.openstreetmap.org/wiki/Key:width), [`est_width`](https://wiki.openstreetmap.org/wiki/Key:est_width) | Documented | The watercourse, and how wide it is |
+| [`natural=water`](https://wiki.openstreetmap.org/wiki/Tag:natural=water), [`water`](https://wiki.openstreetmap.org/wiki/Key:water) | Documented | Water areas |
+| [`tunnel=culvert`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=culvert), [`covered=yes`](https://wiki.openstreetmap.org/wiki/Tag:covered=yes), [`intermittent=yes`](https://wiki.openstreetmap.org/wiki/Tag:intermittent=yes) | Documented | Under the ground, or dry part of the year |
+| [`waterway=weir`](https://wiki.openstreetmap.org/wiki/Tag:waterway=weir), [`waterway=dam`](https://wiki.openstreetmap.org/wiki/Tag:waterway=dam), [`waterway=waterfall`](https://wiki.openstreetmap.org/wiki/Tag:waterway=waterfall), [`waterway=rapids`](https://wiki.openstreetmap.org/wiki/Tag:waterway=rapids) | Documented | In the water |
+| [`waterway=lock_gate`](https://wiki.openstreetmap.org/wiki/Tag:waterway=lock_gate), [`waterway=sluice_gate`](https://wiki.openstreetmap.org/wiki/Tag:waterway=sluice_gate) | Documented | Gates across it |
+| [`waterway=riverbank`](https://wiki.openstreetmap.org/wiki/Key:waterway) | Deprecated | Read as water, never written |

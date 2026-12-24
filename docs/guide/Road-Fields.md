@@ -1,7 +1,24 @@
+---
+zoom: 18 (editing)
+keys: lanes, maxspeed, overtaking, bridge, tunnel
+wiki: Key:maxspeed, Key:maxspeed:type, Key:overtaking
+---
+
 # Road fields
 
-Lane Studio's road fields sit in iD's **Fields** section, in place of iD's fields for the same tags (one field per
-tag). With several roads selected, iD's own fields come back to set a value on all of them.
+What a whole road is: its number of lanes, centre line, speed limit, structure and more, edited in iD's **Fields** section.
+
+![A selected road with its lanes in the sidebar, and its road fields under them](../img/guide/road-fields-light.webp)
+
+## How to use
+
+1. Select one road. Lane Studio's fields are in the sidebar's **Fields** section, in place of iD's for the same tags. With
+   several roads selected, iD's own come back, to set one value on all of them.
+2. Pick from a field's drop-down, or type: a name, a number (`35`, in the unit used there; `50 km/h` for another) or a short
+   name (`nsl`, `urban`, `zone`, `motorway`, `double`, `tunnel`).
+3. A field you don't see is in **Add field**. The bin takes its tags off, and **i** says what it is for.
+
+### The fields
 
 | Field | Tags | Shown from the start on |
 | --- | --- | --- |
@@ -23,20 +40,13 @@ tag). With several roads selected, iD's own fields come back to set a value on a
 | Position of the way | [`placement`](https://wiki.openstreetmap.org/wiki/Proposal:Placement), `placement:forward`, `placement:backward`, `placement:start`, `placement:end`: where the way is drawn on the road, also set by dragging the way line in Lanes along the road (see [Lanes](Lanes.md#where-the-way-is-on-the-road-placement)) | Once tagged |
 | Active traffic management | [`active_traffic_management`](https://wiki.openstreetmap.org/wiki/Key:active_traffic_management), [`maxspeed:variable`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:variable) | Motorways, or once tagged |
 
-Everything else is in **Add field**.
-
-Centre line, the speeds, Structure and Active traffic management show only the value chosen, with its sign; the
-dropdown lists them all. Type to pick one: its name, a number (`35`, in the unit used there; `35 mph` or `50 km/h`
-for another) or a short name (`nsl`, `urban`, `zone`,
-[`motorway`](https://wiki.openstreetmap.org/wiki/Key:motorway), `double`, `tunnel`). Text naming nothing goes back to the value chosen.
-
-## Centre line
+### Centre line
 
 Dashed (`overtaking=yes`), double white line solid on the forward or backward side (`overtaking:forward=no`,
 `overtaking:backward=no`), or double solid (`overtaking=no`). Also set by clicking a side of the line on the map,
 or from the lane beside it. **Lorries overtaking** sets `overtaking:hgv=no|yes` where lorries differ.
 
-## Speed limits
+### Speed limits
 
 **Units**: speeds are shown and set in the unit the country's road signs use (country-coder, as in iD): mph in the UK,
 the US and a few others, written `30 mph`; km/h elsewhere, written as a bare number (`50`), as
@@ -70,7 +80,7 @@ everywhere instead. A value tagged in the other unit is shown as tagged.
 - A lane's own limit (`maxspeed:lanes`, `minspeed:lanes`) is set in the Lanes section; lanes without one follow the
   road. [`maxspeed:forward`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:forward) and [`maxspeed:backward`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:backward) are read per direction.
 
-## Structure
+### Structure
 
 | Choice | Writes |
 | --- | --- |
@@ -81,7 +91,7 @@ everywhere instead. A value tagged in the other unit is shown as tagged.
 
 The Layer row under it sets `layer` on a bridge or in a tunnel.
 
-## Active traffic management
+### Active traffic management
 
 | Scheme | Writes |
 | --- | --- |
@@ -90,13 +100,19 @@ The Layer row under it sets `layer` on a bridge or in a tunnel.
 | All lanes running | Also `shoulder=no` |
 | Dynamic hard shoulder | Also a variable lane (`access:lanes=…\|variable`) on the driving side; one-way roads only |
 
-**Variable speed limit** sets `maxspeed:variable=yes` or the reasons ticked. A managed road has a dotted blue line
-along its lanes and, from zoom 18, a badge naming its scheme.
+**Variable speed limit** sets `maxspeed:variable=yes` or the reasons ticked.
 
-Motorways are drawn with a 2.5 m hard shoulder on the driving side unless that side is tagged ([`shoulder=*`](https://wiki.openstreetmap.org/wiki/Key:shoulder)) or a
+A motorway is drawn with a 2.5 m hard shoulder on the driving side unless that side is tagged ([`shoulder=*`](https://wiki.openstreetmap.org/wiki/Key:shoulder)) or a
 lane is the running hard shoulder.
 
-## Road facts (new engine)
+## What's drawn
+
+- The number of lanes, the centre line and the structure are drawn on the road ([Lanes](Lanes.md),
+  [Areas and surfaces](Areas-And-Surfaces.md#structures)).
+- Speed limits colour the roads in the [Speed mode](Speed-And-Limits.md), and are painted where they change ([Signs](Signs.md#speed-limits-on-the-road)).
+- A managed road has dotted blue edges and a board naming its scheme; a road with only `maxspeed:variable` has the board.
+
+### Road facts
 
 What a road's tags say that its lanes don't show is written on a board at the middle of each section from zoom 18
 (with a bridge's name, where it has one); a road whose tags add nothing gets none:
@@ -119,4 +135,24 @@ What a road's tags say that its lanes don't show is written on a board at the mi
 Paths say the same of themselves at their middle from zoom 19, with what they are for ([`footway=residential`](https://wiki.openstreetmap.org/wiki/Tag:footway=residential),
 `footway=service`, [`bridleway=*`](https://wiki.openstreetmap.org/wiki/Key:bridleway), `path=climbing_access`, [`pedestrian=crossing`](https://wiki.openstreetmap.org/wiki/Key:pedestrian), [`bicycle:designated:type=mtb`](https://wiki.openstreetmap.org/wiki/Key:bicycle:designated:type)).
 
-On the OpenStreetMap wiki: [Key:maxspeed](https://wiki.openstreetmap.org/wiki/Key:maxspeed), [Key:maxspeed:type](https://wiki.openstreetmap.org/wiki/Key:maxspeed:type), [Key:overtaking](https://wiki.openstreetmap.org/wiki/Key:overtaking).
+## Tags
+
+| Tag | Status | Lane Studio |
+| --- | --- | --- |
+| [`maxspeed`](https://wiki.openstreetmap.org/wiki/Key:maxspeed), [`maxspeed:forward`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:forward), [`maxspeed:backward`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:backward) | Documented | The limit, in the country's unit |
+| [`maxspeed:type`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:type), [`source:maxspeed`](https://wiki.openstreetmap.org/wiki/Key:source:maxspeed) | Documented | What kind of limit it is |
+| [`maxspeed:advisory`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:advisory), [`maxspeed:hgv`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:hgv), [`maxspeed:conditional`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:conditional), [`minspeed`](https://wiki.openstreetmap.org/wiki/Key:minspeed) | Documented | Other limits, each a field of its own |
+| [`overtaking`](https://wiki.openstreetmap.org/wiki/Key:overtaking), `overtaking:forward`, `overtaking:backward` | Documented | The centre line |
+| [`bridge`](https://wiki.openstreetmap.org/wiki/Key:bridge), [`tunnel`](https://wiki.openstreetmap.org/wiki/Key:tunnel), [`layer`](https://wiki.openstreetmap.org/wiki/Key:layer), [`embankment`](https://wiki.openstreetmap.org/wiki/Key:embankment), [`cutting`](https://wiki.openstreetmap.org/wiki/Key:cutting), [`ford`](https://wiki.openstreetmap.org/wiki/Key:ford), [`covered`](https://wiki.openstreetmap.org/wiki/Key:covered) | Documented | The Structure field |
+| [`active_traffic_management`](https://wiki.openstreetmap.org/wiki/Key:active_traffic_management), [`maxspeed:variable`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:variable) | Documented | The scheme on a managed road |
+| [`roundabout:shape`](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) | Proposed | Offered on a roundabout, marked Proposed |
+
+## Not drawn yet
+
+- What divides a road (`divider=solid_line`, `dashed_line`): said on its facts; the centre line follows `overtaking`.
+
+## See also
+
+- [Roadside](Roadside.md)
+- [Street parking](Street-Parking.md)
+- [Times and conditions](Times-And-Conditions.md)

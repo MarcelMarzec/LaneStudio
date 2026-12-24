@@ -1,6 +1,6 @@
 # Tags: Hazards
 
-The wiki's keys and tags in its group "hazards", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "hazards", and whether Lane Studio draws them.
 73 keys and tags: 0 rendered, 0 could be, 73 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |

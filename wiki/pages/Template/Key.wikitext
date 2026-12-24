@@ -1,0 +1,3 @@
+<includeonly><code class="ls-tag">[https://wiki.openstreetmap.org/wiki/Key:{{urlencode:{{{on|{{{1}}}}}}|WIKI}} {{{1}}}]</code></includeonly><noinclude>
+A key, linked to the OpenStreetMap wiki. <code><nowiki>{{Key|1=lanes}}</nowiki></code> makes {{Key|1=lanes}}; <code>on</code> is the key whose page describes it.
+[[Category:Templates]]</noinclude>

@@ -1,7 +1,7 @@
 # Customising
 
 Lane Studio runs on iD's core, so iD's CSS classes and customisation hooks work in it too. Make changes to the `iD`
-global after the bundle loads and before `LaneStudio.init` (see [API](../API.md)).
+global after the bundle loads and before `LaneStudio.init`.
 
 ## CSS classes
 

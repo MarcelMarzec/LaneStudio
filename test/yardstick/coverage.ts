@@ -15,7 +15,7 @@ export function tagCoverage(file = 'docs/TAGS.md'): Coverage {
     const groups: Coverage['groups'] = {};
     const total = { tags: 0, drawn: 0, could: 0, cannot: 0 };
     for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-        const row = /^\| \[([^\]]+)\]\([^)]+\) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$/.exec(line);
+        const row = /^\| \[([^\]]+)\]\([^)]+\)(?: \([^|]+\))? \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$/.exec(line);
         if (!row) continue;
         const [tags, drawn, could, cannot] = row.slice(2).map(Number);
         groups[row[1]] = { tags, drawn };

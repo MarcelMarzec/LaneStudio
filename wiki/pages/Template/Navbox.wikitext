@@ -1,0 +1,5 @@
+<includeonly><div class="navbox" role="navigation"><div class="navbox-title">{{{title}}}</div>
+{{#if:{{{list1|}}}|<div class="navbox-group">{{#if:{{{group1|}}}|<span class="navbox-name">{{{group1}}}</span>&#32;}}{{{list1}}}</div>}}{{#if:{{{list2|}}}|<div class="navbox-group">{{#if:{{{group2|}}}|<span class="navbox-name">{{{group2}}}</span>&#32;}}{{{list2}}}</div>}}{{#if:{{{list3|}}}|<div class="navbox-group">{{#if:{{{group3|}}}|<span class="navbox-name">{{{group3}}}</span>&#32;}}{{{list3}}}</div>}}{{#if:{{{list4|}}}|<div class="navbox-group">{{#if:{{{group4|}}}|<span class="navbox-name">{{{group4}}}</span>&#32;}}{{{list4}}}</div>}}{{#if:{{{list5|}}}|<div class="navbox-group">{{#if:{{{group5|}}}|<span class="navbox-name">{{{group5}}}</span>&#32;}}{{{list5}}}</div>}}{{#if:{{{list6|}}}|<div class="navbox-group">{{#if:{{{group6|}}}|<span class="navbox-name">{{{group6}}}</span>&#32;}}{{{list6}}}</div>}}
+</div></includeonly><noinclude>
+The links at the foot of an area's pages: <code>title</code>, then <code>group1</code> and <code>list1</code> up to 6.
+[[Category:Templates]]</noinclude>

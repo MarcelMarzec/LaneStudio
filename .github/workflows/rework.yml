@@ -47,6 +47,13 @@ jobs:
       - run: npx tsc
       - run: npm run test:once
 
+      # every page of the wiki converts, and every link, heading and picture in docs/ is there
+      - name: Build the wiki's pages (nothing is sent)
+        run: |
+          sudo apt-get update && sudo apt-get install -y pandoc
+          npx playwright-core install --with-deps chromium
+          node scripts/build_mediawiki.js --out "$RUNNER_TEMP/wiki"
+
   speed:
     name: Speed against the commit before
     needs: check

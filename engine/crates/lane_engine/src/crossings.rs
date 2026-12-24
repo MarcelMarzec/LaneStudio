@@ -625,7 +625,7 @@ fn way_shear(store: &Store, node: Id, c: &Cross, way: &[Id]) -> Option<f64> {
         (None, None) => return None,
     };
     let (along, across) = (dot(v, c.dir), dot(v, c.normal));
-    (across.abs() > 1e-12).then(|| along / across)
+    (across.abs() > 1e-12).then_some(along / across)
 }
 
 /// Whether a crossing has signals

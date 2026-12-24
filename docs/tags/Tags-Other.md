@@ -1,6 +1,6 @@
 # Tags: Other
 
-The wiki's keys and tags in its group "other", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "other", and whether Lane Studio draws them.
 455 keys and tags: 43 rendered, 0 could be, 412 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
@@ -28,7 +28,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`app_operated=only`](https://wiki.openstreetmap.org/wiki/Tag:app_operated=only) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`app:*=*`](https://wiki.openstreetmap.org/wiki/Key:app:*) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`appointment=*`](https://wiki.openstreetmap.org/wiki/Key:appointment) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`arrow=*`](https://wiki.openstreetmap.org/wiki/Key:arrow) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`arrow=*`](https://wiki.openstreetmap.org/wiki/Key:arrow) | approved | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | [`artwork_type=living_sculpture`](https://wiki.openstreetmap.org/wiki/Tag:artwork_type=living_sculpture) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`artwork_type=stolperstein`](https://wiki.openstreetmap.org/wiki/Tag:artwork_type=stolperstein) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`at_bev:addr_date=*`](https://wiki.openstreetmap.org/wiki/Key:at_bev:addr_date) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -100,7 +100,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`currency:*/data=*`](https://wiki.openstreetmap.org/wiki/Key:currency:*/data) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`currency:XLT=*`](https://wiki.openstreetmap.org/wiki/Key:currency:XLT) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`currency:XLT/data=*`](https://wiki.openstreetmap.org/wiki/Key:currency:XLT/data) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`dasharray=*`](https://wiki.openstreetmap.org/wiki/Key:dasharray) | undefined | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`dasharray=*`](https://wiki.openstreetmap.org/wiki/Key:dasharray) | undefined | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | [`dcgis:captureyear=*`](https://wiki.openstreetmap.org/wiki/Key:dcgis:captureyear) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`deep_draft=*`](https://wiki.openstreetmap.org/wiki/Key:deep_draft) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`diet:carnivore=*`](https://wiki.openstreetmap.org/wiki/Key:diet:carnivore) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -168,15 +168,15 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`lightning_protection=*`](https://wiki.openstreetmap.org/wiki/Key:lightning_protection) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`limited_service=*`](https://wiki.openstreetmap.org/wiki/Key:limited_service) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`lit_by_gaslight=*`](https://wiki.openstreetmap.org/wiki/Key:lit_by_gaslight) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`locked=*`](https://wiki.openstreetmap.org/wiki/Key:locked) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`locked=yes`](https://wiki.openstreetmap.org/wiki/Tag:locked=yes) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`locked=*`](https://wiki.openstreetmap.org/wiki/Key:locked) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`locked=yes`](https://wiki.openstreetmap.org/wiki/Tag:locked=yes) | — | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`locker=*`](https://wiki.openstreetmap.org/wiki/Key:locker) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`logainm:ref=No_entry`](https://wiki.openstreetmap.org/wiki/Tag:logainm:ref=No_entry) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`logainm:url=No_entry`](https://wiki.openstreetmap.org/wiki/Tag:logainm:url=No_entry) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`logainm:url=No_entry_exist`](https://wiki.openstreetmap.org/wiki/Tag:logainm:url=No_entry_exist) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`loyalty_card=*`](https://wiki.openstreetmap.org/wiki/Key:loyalty_card) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`man_made=guy_insulator`](https://wiki.openstreetmap.org/wiki/Tag:man_made=guy_insulator) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`man_made=mast_guying`](https://wiki.openstreetmap.org/wiki/Tag:man_made=mast_guying) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`man_made=guy_insulator`](https://wiki.openstreetmap.org/wiki/Tag:man_made=guy_insulator) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`man_made=mast_guying`](https://wiki.openstreetmap.org/wiki/Tag:man_made=mast_guying) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`mascot=*`](https://wiki.openstreetmap.org/wiki/Key:mascot) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`mascot:iconography=*`](https://wiki.openstreetmap.org/wiki/Key:mascot:iconography) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`massage=*`](https://wiki.openstreetmap.org/wiki/Key:massage) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -239,7 +239,7 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`parcel_locker:type=*`](https://wiki.openstreetmap.org/wiki/Key:parcel_locker:type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`parcel_mail_in=*`](https://wiki.openstreetmap.org/wiki/Key:parcel_mail_in) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`parcel_pickup=*`](https://wiki.openstreetmap.org/wiki/Key:parcel_pickup) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`pattern=*`](https://wiki.openstreetmap.org/wiki/Key:pattern) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`pattern=*`](https://wiki.openstreetmap.org/wiki/Key:pattern) | approved | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | [`payment:*/Campus_cards_data=*`](https://wiki.openstreetmap.org/wiki/Key:payment:*/Campus_cards_data) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`payment:*/Fuel_cards_data=*`](https://wiki.openstreetmap.org/wiki/Key:payment:*/Fuel_cards_data) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`payment:*/Parking_payment_apps_data=*`](https://wiki.openstreetmap.org/wiki/Key:payment:*/Parking_payment_apps_data) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -325,11 +325,11 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`steps=*`](https://wiki.openstreetmap.org/wiki/Key:steps) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`stopsign=*`](https://wiki.openstreetmap.org/wiki/Key:stopsign) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`storage_area=*`](https://wiki.openstreetmap.org/wiki/Key:storage_area) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`street_lamp=*`](https://wiki.openstreetmap.org/wiki/Key:street_lamp) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`street_lamp=*`](https://wiki.openstreetmap.org/wiki/Key:street_lamp) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`street:name=*`](https://wiki.openstreetmap.org/wiki/Key:street:name) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`stroke=*`](https://wiki.openstreetmap.org/wiki/Key:stroke) | approved | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`stroke=*`](https://wiki.openstreetmap.org/wiki/Key:stroke) | approved | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | [`studio=*`](https://wiki.openstreetmap.org/wiki/Key:studio) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`studio=television`](https://wiki.openstreetmap.org/wiki/Tag:studio=television) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`studio=television`](https://wiki.openstreetmap.org/wiki/Tag:studio=television) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`submarine=*`](https://wiki.openstreetmap.org/wiki/Key:submarine) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`submarine=yes`](https://wiki.openstreetmap.org/wiki/Tag:submarine=yes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`summit:cross=*`](https://wiki.openstreetmap.org/wiki/Key:summit:cross) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -338,9 +338,9 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`survey_point:datum_aligned=*`](https://wiki.openstreetmap.org/wiki/Key:survey_point:datum_aligned) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`survey_point:purpose=*`](https://wiki.openstreetmap.org/wiki/Key:survey_point:purpose) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`survey_point:structure=*`](https://wiki.openstreetmap.org/wiki/Key:survey_point:structure) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tactile_indicator=guide`](https://wiki.openstreetmap.org/wiki/Tag:tactile_indicator=guide) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tactile_indicator:misplaced=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:misplaced) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tactile_indicator:pattern:design=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:pattern:design) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_indicator=guide`](https://wiki.openstreetmap.org/wiki/Tag:tactile_indicator=guide) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_indicator:misplaced=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:misplaced) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tactile_indicator:pattern:design=*`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator:pattern:design) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`tank_cleaning_truck=*`](https://wiki.openstreetmap.org/wiki/Key:tank_cleaning_truck) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tattoo=*`](https://wiki.openstreetmap.org/wiki/Key:tattoo) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`telescope:construction=*`](https://wiki.openstreetmap.org/wiki/Key:telescope:construction) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -408,8 +408,8 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`traffic_sign=CH:4.62`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=CH:4.62) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_sign=DE:250,1020-30`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=DE:250,1020-30) | — | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`traffic_sign=give_way`](https://wiki.openstreetmap.org/wiki/Tag:traffic_sign=give_way) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
-| [`traffic_signals:haptic=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:haptic) | — | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
-| [`traffic_signals:operating_times=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:operating_times) | in use | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`traffic_signals:haptic=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:haptic) | — | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
+| [`traffic_signals:operating_times=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_signals:operating_times) | in use | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | [`trail_running=*`](https://wiki.openstreetmap.org/wiki/Key:trail_running) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`trolleybus_class:length=*`](https://wiki.openstreetmap.org/wiki/Key:trolleybus_class:length) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`trough=*`](https://wiki.openstreetmap.org/wiki/Key:trough) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -428,19 +428,19 @@ The wiki's keys and tags in its group "other", and whether Lane Studio draws the
 | [`trough:format=square`](https://wiki.openstreetmap.org/wiki/Tag:trough:format=square) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`trough:material=*`](https://wiki.openstreetmap.org/wiki/Key:trough:material) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`truck_wash=*`](https://wiki.openstreetmap.org/wiki/Key:truck_wash) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`trunk=*`](https://wiki.openstreetmap.org/wiki/Key:trunk) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`trunk=*`](https://wiki.openstreetmap.org/wiki/Key:trunk) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`ts_calle=*`](https://wiki.openstreetmap.org/wiki/Key:ts_calle) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ts_codigo=*`](https://wiki.openstreetmap.org/wiki/Key:ts_codigo) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ts_desde=*`](https://wiki.openstreetmap.org/wiki/Key:ts_desde) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ts_hacia=*`](https://wiki.openstreetmap.org/wiki/Key:ts_hacia) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`ts_orientacion=*`](https://wiki.openstreetmap.org/wiki/Key:ts_orientacion) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tsunami=*`](https://wiki.openstreetmap.org/wiki/Key:tsunami) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tunnel=*`](https://wiki.openstreetmap.org/wiki/Key:tunnel) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tunnel=avalanche_protector`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=avalanche_protector) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tunnel=building_passage`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=building_passage) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tunnel=flooded`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=flooded) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tunnel=wildlifecrossing`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=wildlifecrossing) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`tunnel=yes`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=yes) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tunnel=*`](https://wiki.openstreetmap.org/wiki/Key:tunnel) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tunnel=avalanche_protector`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=avalanche_protector) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tunnel=building_passage`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=building_passage) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tunnel=flooded`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=flooded) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tunnel=wildlifecrossing`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=wildlifecrossing) | — | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`tunnel=yes`](https://wiki.openstreetmap.org/wiki/Tag:tunnel=yes) | — | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`typhoon:damage=*`](https://wiki.openstreetmap.org/wiki/Key:typhoon:damage) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`typhoon:reviewed=*`](https://wiki.openstreetmap.org/wiki/Key:typhoon:reviewed) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`university=*`](https://wiki.openstreetmap.org/wiki/Key:university) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

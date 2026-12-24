@@ -21,8 +21,9 @@
 //
 // A redraw is timed from the pan (iD redraws at once, its layers with it) to the end of the animation frame after it,
 // where the lanes layer finishes; once with the lanes layer and once without it, as the plan measured. With the
-// engine's canvas showing the lane layer (`#engine=lanes`), its frame time too. The median of six pans is kept. Timing
-// starts once iD has read all of the view's data.
+// engine's canvas showing the lane layer (`#engine=lanes`), its frame time too. The median of eight pans is kept. Timing
+// starts once iD has read all of the view's data. Both checkouts of a view are open together and timed in short turns,
+// so that a spell when the machine is busy with something else weighs on both.
 // OpenStreetMap's data and iD's presets (from its CDN) are fetched once and kept in test/speed/cache/, so every run,
 // and both checkouts, draw the same data; everything else from outside (imagery, taginfo) is blocked.
 import crypto from 'node:crypto';
@@ -46,7 +47,9 @@ export const zooms = [17, 18, 19];
 /** the measures compared between checkouts */
 export const measures = ['redrawMs', 'noLanesMs', 'canvasMs'];
 
-const PANS = 6;
+/** pans in a turn, there and back, and the turns each checkout takes at a view */
+const PANS = 2;
+const TURNS = 4;
 const PAN_PX = 400;
 /**
  * The pause between two pans: iD draws its map at most once every 750 ms, so pans closer together than that are drawn or
@@ -58,6 +61,8 @@ const PAUSE = 800;
  * that when the machine is busy, so one a pan is too few to tell two checkouts apart
  */
 const CANVAS_FRAMES = 3;
+/** the longest wait for a view's data: two pages read theirs at once, on a machine that may be slow */
+const LOADING = 300000;
 const CACHE = 'test/speed/cache';
 
 /** the middle value (the mean of the two middle ones for an even count), or null for none */
@@ -130,13 +135,13 @@ export async function routeRequests(page) {
 }
 
 /**
- * times PANS redraws in the page, panning back and forth, with the lanes layer on or off; with it on, the canvas is
+ * times some redraws in the page, panning back and forth, with the lanes layer on or off; with it on, the canvas is
  * drawn on its own a few more times where each pan ends (`canvasMs` lists them all)
  */
-function timePans(page, lanes) {
+function timePans(page, lanes, pans = PANS) {
   return page.evaluate(async ({ pans, px, pause, lanes, frames }) => {
     const map = window.context.map();
-    window.context.layers().layer('lanes')?.enabled(lanes);
+    const layer = window.context.layers().layer('lanes');
     const engine = window.LaneStudio?.engine;
     const nextFrame = () => new Promise(resolve => {
       requestAnimationFrame(() => resolve(performance.now()));
@@ -152,6 +157,9 @@ function timePans(page, lanes) {
     const drawCanvas = map.on('move.lane-engine-canvas');
     const extra = lanes && drawCanvas ? frames : 0;
     const rows = [];
+    // turning the layer off or on redraws the map, so the first pan waits its turn as the others do
+    layer?.enabled(lanes);
+    await wait(pause);
     for (let i = 0; i < pans; i++) {
       // frames already asked for (the lanes layer's after data loaded, say) run first, so the next one is the pan's
       await nextFrame();
@@ -172,9 +180,9 @@ function timePans(page, lanes) {
       }
       rows.push({ redrawMs: panMs + b - a, canvasMs });
     }
-    window.context.layers().layer('lanes')?.enabled(true);
+    layer?.enabled(true);
     return rows;
-  }, { pans: PANS, px: PAN_PX, pause: PAUSE, lanes, frames: CANVAS_FRAMES });
+  }, { pans, px: PAN_PX, pause: PAUSE, lanes, frames: CANVAS_FRAMES });
 }
 
 /**
@@ -190,37 +198,57 @@ export async function settled(page) {
     const quiet = last && last.entities === entities && last.triangles === triangles ? last.quiet + 1 : 0;
     window.speedSettled = { entities, triangles, quiet };
     return quiet >= 3;
-  }, null, { timeout: 120000, polling: 700 });
+  }, null, { timeout: LOADING, polling: 700 });
 }
 
-async function measure(browser, baseUrl, place, zoom, cpu) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  try {
-    await routeRequests(page);
-    await page.goto(`${baseUrl}/lanes.html#map=${zoom}.00/${place.lat}/${place.lon}&engine=lanes`);
-    await page.waitForFunction(() => window.context?.history().intersects(window.context.map().extent()).length > 20, null, { timeout: 60000 });
-    // once there and back, so both views' data is loaded before timing
-    await settled(page);
-    await page.evaluate(() => window.context.map().pan([400, 0]));
-    await settled(page);
-    await page.evaluate(() => window.context.map().pan([-400, 0]));
-    await settled(page);
+/** a page of a checkout at a view, with all its data read */
+async function openView(page, baseUrl, place, zoom, cpu) {
+  await routeRequests(page);
+  await page.goto(`${baseUrl}/lanes.html#map=${zoom}.00/${place.lat}/${place.lon}&engine=lanes`);
+  await page.waitForFunction(() => window.context?.history().intersects(window.context.map().extent()).length > 20, null, { timeout: LOADING });
+  // once there and back, so both views' data is loaded before timing
+  await settled(page);
+  await page.evaluate(() => window.context.map().pan([400, 0]));
+  await settled(page);
+  await page.evaluate(() => window.context.map().pan([-400, 0]));
+  await settled(page);
 
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
-    const rows = await timePans(page, true);
-    const noLanes = await timePans(page, false);
-    const features = await page.evaluate(() => window.context.history().intersects(window.context.map().extent()).length);
-    const backend = await page.evaluate(() => window.LaneStudio?.engine?.stats?.()?.canvas?.backend ?? null);
-    return {
-      redrawMs: median(rows.map(row => row.redrawMs)),
-      noLanesMs: median(noLanes.map(row => row.redrawMs)),
-      canvasMs: quickQuarter(rows.flatMap(row => row.canvasMs)),
-      features,
-      backend
-    };
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
+}
+
+/**
+ * The order the checkouts take their turns in: each goes first as often as the others, so that a machine slowing down
+ * weighs on all alike
+ */
+export function turnsOf(count, turns, first = 0) {
+  return Array.from({ length: turns }, (_, turn) => Array.from({ length: count }, (_, i) => (first + turn + i) % count)).flat();
+}
+
+/** times every checkout at a view: one result each, in the order of `urls` */
+async function measure(browser, urls, place, zoom, cpu, first) {
+  const pages = [];
+  try {
+    while (pages.length < urls.length) pages.push(await browser.newPage({ viewport: { width: 1440, height: 900 } }));
+    await Promise.all(pages.map((page, i) => openView(page, urls[i], place, zoom, cpu)));
+
+    const timed = pages.map(() => ({ rows: [], noLanes: [] }));
+    for (const [rows, lanes] of [['rows', true], ['noLanes', false]]) {
+      for (const i of turnsOf(pages.length, TURNS, first)) {
+        await pages[i].bringToFront();
+        timed[i][rows].push(...await timePans(pages[i], lanes));
+      }
+    }
+
+    return await Promise.all(pages.map(async (page, i) => ({
+      redrawMs: median(timed[i].rows.map(row => row.redrawMs)),
+      noLanesMs: median(timed[i].noLanes.map(row => row.redrawMs)),
+      canvasMs: quickQuarter(timed[i].rows.flatMap(row => row.canvasMs)),
+      features: await page.evaluate(() => window.context.history().intersects(window.context.map().extent()).length),
+      backend: await page.evaluate(() => window.LaneStudio?.engine?.stats?.()?.canvas?.backend ?? null)
+    })));
   } finally {
-    await page.close();
+    await Promise.all(pages.map(page => page.close()));
   }
 }
 
@@ -229,7 +257,7 @@ const ms = value => (value === null || value === undefined ? '–' : value.toFix
 /* ---------- the long session ---------- */
 
 /** The yardstick's junctions with their data as OpenStreetMap's API gives it (JSON), in the list's order */
-function yardstickPlaces() {
+export function yardstickPlaces() {
   const list = JSON.parse(fs.readFileSync('test/yardstick/junctions.json', 'utf8'));
   const junctions = Array.isArray(list) ? list : list.junctions;
   const data = {};
@@ -252,7 +280,7 @@ function yardstickPlaces() {
 
 /** OpenStreetMap's API answered from the yardstick (the junctions near the box asked for), iD's presets from its
  * own package, the page's files served, and everything else blocked */
-async function routeYardstick(page, junctions) {
+export async function routeYardstick(page, junctions) {
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1') return route.continue();
@@ -302,7 +330,7 @@ async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
     for (const [i, place] of [...route, first].entries()) {
       await page.evaluate(([lon, lat]) => window.context.map().centerZoom([lon, lat], 17), [place.lon, place.lat]);
       await page.waitForTimeout(600);
-      const pans = await timePans(page, false);
+      const pans = await timePans(page, false, PANS * TURNS);
       // (iD lets go of far data two seconds after the map settles)
       await page.waitForTimeout(2200);
       const stats = await page.evaluate(() => ({
@@ -370,15 +398,13 @@ async function main() {
   const results = checkouts.map(() => ({}));
 
   try {
-    console.log(`Timing a redraw after a ${PAN_PX} px pan, median of ${PANS} (the canvas: the quick quarter of ${PANS * (1 + CANVAS_FRAMES)} frames), CPU slowdown ${cpu}×`);
+    console.log(`Timing a redraw after a ${PAN_PX} px pan, median of ${PANS * TURNS} (the canvas: the quick quarter of ${PANS * TURNS * (1 + CANVAS_FRAMES)} frames), CPU slowdown ${cpu}×`);
     let turn = 0;
     for (const place of chosen) {
       for (const zoom of zooms) {
         const key = `${place.name} @${zoom}`;
-        // the checkouts take turns going first, so a machine slowing down over the run weighs on both alike
-        const order = checkouts.map((_, i) => i);
-        if (turn++ % 2) order.reverse();
-        for (const i of order) results[i][key] = await measure(browser, urls[i], place, zoom, cpu);
+        const measured = await measure(browser, urls, place, zoom, cpu, turn++ % checkouts.length);
+        measured.forEach((result, i) => { results[i][key] = result; });
         const line = results.map((result, i) => {
           const r = result[key];
           return `${checkouts[i].name}: ${ms(r.redrawMs)} ms, lanes off ${ms(r.noLanesMs)}, canvas ${ms(r.canvasMs)}`;
@@ -391,7 +417,7 @@ async function main() {
     servers.forEach(server => server.close());
   }
 
-  const report = { cpu, pans: PANS, panPx: PAN_PX, results: Object.fromEntries(checkouts.map((checkout, i) => [checkout.name, results[i]])) };
+  const report = { cpu, pans: PANS * TURNS, panPx: PAN_PX, results: Object.fromEntries(checkouts.map((checkout, i) => [checkout.name, results[i]])) };
   fs.mkdirSync(path.dirname(args.out), { recursive: true });
   fs.writeFileSync(args.out, `${JSON.stringify(report, null, 2)}\n`);
   console.log(`Results written to ${args.out}`);

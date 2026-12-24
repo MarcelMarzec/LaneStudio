@@ -1,7 +1,7 @@
 # iD accessibility
 
 iD's own accessibility and compatibility, which Lane Studio inherits (from iD's ACCESSIBILITY document). Lane Studio's
-features are in [Accessibility](../ACCESSIBILITY.md).
+features are in the Accessibility page.
 
 ✅ full support · 🟩 assumed, not well tested · 🟠 partial · ❌ none · 🤷 unknown
 

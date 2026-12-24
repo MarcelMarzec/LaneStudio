@@ -13,6 +13,7 @@ $navLinks = [
     ['label' => 'The problem', 'href' => '#problem'],
     ['label' => 'Features', 'href' => '#features'],
     ['label' => 'Screenshots', 'href' => '#screens'],
+    ['label' => 'Wiki', 'href' => $site['wiki']],
     ['label' => 'Statistics', 'href' => '/statistics'],
     ['label' => 'Changelog', 'href' => '/changelog'],
     ['label' => 'Contact', 'href' => $site['contact']],

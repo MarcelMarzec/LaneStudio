@@ -1,6 +1,6 @@
 # Tags: Agriculture
 
-The wiki's keys and tags in its group "agriculture", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "agriculture", and whether Lane Studio draws them.
 33 keys and tags: 0 rendered, 0 could be, 33 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |

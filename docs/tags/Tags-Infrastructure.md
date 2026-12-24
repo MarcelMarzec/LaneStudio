@@ -1,6 +1,6 @@
 # Tags: Infrastructure
 
-The wiki's keys and tags in its group "infrastructure", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "infrastructure", and whether Lane Studio draws them.
 28 keys and tags: 3 rendered, 0 could be, 25 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
@@ -28,8 +28,8 @@ The wiki's keys and tags in its group "infrastructure", and whether Lane Studio 
 | [`line_management=termination`](https://wiki.openstreetmap.org/wiki/Tag:line_management=termination) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`line_management=transition`](https://wiki.openstreetmap.org/wiki/Tag:line_management=transition) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`line_management=transpose`](https://wiki.openstreetmap.org/wiki/Tag:line_management=transpose) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`man_made=street_cabinet`](https://wiki.openstreetmap.org/wiki/Tag:man_made=street_cabinet) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`man_made=utility_pole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=utility_pole) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`man_made=street_cabinet`](https://wiki.openstreetmap.org/wiki/Tag:man_made=street_cabinet) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`man_made=utility_pole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=utility_pole) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`street_cabinet=*`](https://wiki.openstreetmap.org/wiki/Key:street_cabinet) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`substation=*`](https://wiki.openstreetmap.org/wiki/Key:substation) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`utility=*`](https://wiki.openstreetmap.org/wiki/Key:utility) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`utility=*`](https://wiki.openstreetmap.org/wiki/Key:utility) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |

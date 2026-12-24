@@ -1,0 +1,57 @@
+/* Lane Studio's wiki: the website's orange on Vector 2022, in light and dark. Written from the repository's
+   wiki/pages/MediaWiki/Common.css. */
+:root {
+  --ls-accent: rgb(214, 104, 0);
+  --ls-accent-soft: rgba(255, 146, 43, 0.12);
+  --ls-accent-line: rgba(255, 146, 43, 0.45);
+}
+html.skin-theme-clientpref-night { --ls-accent: rgb(255, 146, 43); }
+@media (prefers-color-scheme: dark) { html.skin-theme-clientpref-os { --ls-accent: rgb(255, 146, 43); } }
+
+.mw-body h1.firstHeading { border-bottom-color: var(--ls-accent-line); }
+
+/* tags */
+code.ls-tag { white-space: normal; overflow-wrap: anywhere; }
+code.ls-tag a.external { background: none; padding: 0; }
+.ls-proposed { background: var(--ls-accent-soft); border: 1px solid var(--ls-accent-line); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.ls-proposed a.external { background: none; padding: 0; }
+
+/* the note at the top of a page */
+.ls-note { background: var(--ls-accent-soft); border-left: 3px solid var(--ls-accent); border-radius: 4px; padding: 2px 14px; margin: 12px 0; }
+
+/* pictures: the light one, or its dark twin for readers in dark mode */
+.ls-picture { margin: 14px 0; }
+.ls-picture img { max-width: 100%; height: auto; border-radius: 6px; }
+.ls-caption { color: var(--color-subtle, #54595d); font-size: 0.875em; margin-top: 4px; }
+.ls-pair .ls-dark { display: none; }
+html.skin-theme-clientpref-night .ls-pair .ls-light { display: none; }
+html.skin-theme-clientpref-night .ls-pair .ls-dark { display: inline; }
+@media (prefers-color-scheme: dark) {
+  html.skin-theme-clientpref-os .ls-pair .ls-light { display: none; }
+  html.skin-theme-clientpref-os .ls-pair .ls-dark { display: inline; }
+}
+
+/* the feature box */
+table.ls-feature { float: right; clear: right; width: 316px; margin: 0 0 14px 20px; border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 6px; background: var(--background-color-neutral-subtle, #f8f9fa); font-size: 0.875em; padding: 4px; }
+table.ls-feature th, table.ls-feature td { text-align: left; vertical-align: top; padding: 4px 6px; }
+table.ls-feature .ls-feature-name { text-align: center; font-size: 1.1em; border-bottom: 2px solid var(--ls-accent); }
+table.ls-feature .ls-picture { margin: 4px 0; }
+@media (max-width: 639px) { table.ls-feature { float: none; width: 100%; margin: 0 0 14px; } }
+
+/* tables scroll sideways on a phone rather than widen the page */
+@media (max-width: 639px) { .mw-parser-output table.wikitable { display: block; overflow-x: auto; } }
+
+/* the links at the foot */
+.navbox { clear: both; border: 1px solid var(--border-color-subtle, #c8ccd1); border-top: 3px solid var(--ls-accent); border-radius: 4px; margin: 28px 0 8px; padding: 8px 12px; font-size: 0.875em; }
+.navbox-title { font-weight: bold; margin-bottom: 4px; }
+.navbox-group { padding: 3px 0; }
+.navbox-name { font-weight: bold; margin-right: 6px; }
+.ls-source { color: var(--color-subtle, #54595d); font-size: 0.875em; margin: 8px 0; }
+
+/* the Main Page's title says what the page's first line does */
+body.page-Main_Page .mw-body h1.firstHeading { display: none; }
+
+/* long commands and paths: they break or scroll on a phone, never the page */
+.mw-parser-output code { overflow-wrap: anywhere; }
+.mw-parser-output pre { overflow-x: auto; }
+.mw-parser-output pre code { overflow-wrap: normal; }

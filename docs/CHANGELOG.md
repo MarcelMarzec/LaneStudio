@@ -8,12 +8,48 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.24r5
+##### 2026-Dec-24
+
+#### Behind the scenes
+* Merged the rework up to 26.12.24r3: the guide on the new engine, and the engine passing Rust 1.101's checks
+* Tiles still waiting to be sent when the map moves to them are sent at once
+
 # 26.12.24r4
 ##### 2026-Dec-24
 
 #### Performance
 * Edits and newly loaded roads show quickly however many places you have visited: only the junctions a change touches are worked out again, where every junction loaded was before
 * Speed, Limits, Access and Route colours show first on the part of the map you are looking at, then on the rest
+
+# 26.12.24r3
+##### 2026-Dec-24
+
+#### Behind the scenes
+* The engine passes the checks of Rust 1.101, which GitHub now builds it with
+
+# 26.12.24r2
+##### 2026-Dec-24
+
+#### Website
+* The guide says what the new engine draws: building work, solar panels, level crossings with their panels and gates, railway signals as their heads, limits painted on the road, average speed stretches, and cycle, BUS LANE and BUS STOP markings
+* It says how connections and routes work on the new engine: a click writes the turn arrows where they can say it, and a relation only where they can't
+* Every picture in it is taken again with the new engine; the Connect, Route and Speed pictures show the connections, routes and colours their captions describe
+
+#### Behind the scenes
+* The pictures' script waits until the engine has drawn all it was asked before it takes one
+
+# 26.12.24
+##### 2026-Dec-24
+
+#### Behind the scenes
+* Merged the rework up to 26.12.22r37 into the wiki's branch: the new engine draws the map from the start
+
+# 26.12.22r38
+##### 2026-Dec-22
+
+#### Behind the scenes
+* The speed check times both versions of a view side by side in short turns, so a busy spell on the machine no longer counts against one of them
 
 # 26.12.22r37
 ##### 2026-Dec-22
@@ -59,6 +95,39 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 #### Areas and surfaces
 * Construction sites, buildings going up, other areas being built and solar panels are drawn
 
+# 26.12.22r34
+##### 2026-Dec-22
+
+#### Website
+* Long commands and paths on the wiki's pages break or scroll on a phone, instead of making the page wider than the screen
+
+# 26.12.22r33
+##### 2026-Dec-22
+
+#### Website
+* The OpenStreetMap wiki is checked once a month for changes to the tags Lane Studio draws. The wiki's Wiki check page says what changed and what was done about it, and Tag coverage and the front page when it was last checked. The first check, of the 30 days to 22 December, found 223 of 3,754 pages changed, 7 of them about lane tags
+* The guide says that `verge`, `divider` and `bicycle_bypass` aren't drawn yet
+
+#### Behind the scenes
+* The monthly check opens a pull request with its report, and an issue for each lane tag whose page changed; the wiki's own lane examples are tests
+* Each deploy of the editor takes the guide's pictures again, and opens a pull request with those that look different
+
+# 26.12.22r32
+##### 2026-Dec-22
+
+#### Website
+* Every page of the guide is rewritten in one short layout: what it is, a picture, how to use it, what is drawn, its tags with their status on the OpenStreetMap wiki, and what isn't drawn yet
+* Each has a picture of the editor, in light and dark, with a description for screen readers
+* Tag coverage is read afresh from the OpenStreetMap wiki, and its long pages (`Properties`, `Proposed`, `Marine navigation`) are split by letter so they open quickly
+
+#### Editing
+* The Preferences pane and the command palette link to the guide
+
+#### Behind the scenes
+* The guide's pictures are taken by a script (`npm run wiki:pictures`)
+* Tests check the documents' links, layout, pictures, tag status, examples and size, and that every changelog line can be read by the what's new menu
+* The rules say where the wiki is, how it is written and published, and the privacy policy what it stores
+
 # 26.12.22r31
 ##### 2026-Dec-22
 
@@ -75,6 +144,20 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Performance
 * The old drawing of the lanes is no longer made behind the new one, only for Compare and the Route and Connectivity tools
+
+# 26.12.22r30
+##### 2026-Dec-22
+
+#### Website
+* Lane Studio has a wiki of its own at https://lanestudio.marcelmarzec.com/wiki/ once this version is deployed: the guide, tag coverage, changelog and developer pages, with a search, light and dark, and talk pages. It is in the website's menu, footer and sitemap
+* Every page of the old GitHub wiki points to the page's new address
+
+#### Editing
+* The Help pages link to the new wiki
+
+#### Behind the scenes
+* MediaWiki is set up and updated on the web host by one script (`wiki/setup.php`), and `docs/` is published to it by a bot that sends only what changed (`scripts/build_mediawiki.js`)
+* The deploy can publish the wiki too, and the checks build every page of it
 
 # 26.12.22r29
 ##### 2026-Dec-22

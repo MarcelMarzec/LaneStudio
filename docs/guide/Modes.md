@@ -1,7 +1,18 @@
 # Modes
 
-The top bar has two rows: the **modes**, one a job, and under them the **tools** of the mode you are in. Where the
-window is too narrow, the rest wait under **More**.
+The top bar has two rows: the **modes**, one for each job, and under them the **tools** of the mode you are in.
+
+![The Roadside mode: its tools in the second row of the top bar, its settings in the sidebar](../img/guide/modes-light.webp)
+
+## How to use
+
+1. Click a mode, or press its key. Its colours, lists and settings are in the sidebar while nothing is selected.
+2. Pick a tool with `1` to `9`, left to right, or click it. Then pick a value.
+3. Click roads, lanes or sides of a road to give them the value. Each click is one undo step, and the pick stays until you
+   let go of it.
+4. `Esc` lets go of the tool or value. `Esc` again, or the mode's key, goes back to Select.
+
+### The modes
 
 | Mode | Key | For | Tools |
 | --- | --- | --- | --- |
@@ -13,22 +24,20 @@ window is too narrow, the rest wait under **More**.
 | Signs | `⇧G` | [Signs](Signs.md) | Sign, [Direction sign](Direction-Signs.md), cameras, Message sign, gantries, Street lamp, Milestone, Mirror |
 | Speed | `⇧S` | [Speed limits](Speed-And-Limits.md#speed) | The country's limits, [Split here](Shape-Tools.md#editing); limit types, variable, advisory, minimum |
 | Limits | `⇧H` | [Weight, height, width and length](Speed-And-Limits.md#limits) | The country's restriction signs, Except, Split here |
-| Access | `⇧A` | [Who may use a road](Access.md#access-mode) | No motor vehicles, No lorries, Buses only, Private, Destination, Delivery, Permissive, Split here |
+| Access | `⇧A` | [Who may use a road](Access.md#the-modes-tools) | No motor vehicles, No lorries, Buses only, Private, Destination, Delivery, Permissive, Split here |
 | Connect | `⇧C` | [Which lane leads into which](Connectivity.md) | Lane connections, Turn restrictions, Via ways, Remove U-turns, Remove all, Reset |
 | Route | `⇧R` | [Testing routes](Routing.md) | From a lane, Start, Via, End, Vehicle, Avoid, Guidance |
 | Transit | `⇧T` | [Public transport](Transit.md): the lines and stops in view, and making routes | Show lines, New route ▾, Add stops, Add ways, Sort, Check, Route master, Stop area |
 | Relations | `⇧O` | Every relation in view, grouped by type ([Relations](Relations.md)) | New relation ▾ (one of each type), Add selected, Add on map, Members, Check gaps |
 
-- **The mode's key again**, or `Esc`, goes back to Select. `Esc` lets go of a picked tool or value first.
-- **`1` to `9`** pick the row's tools, left to right; a tool's key is on its button. In Select, `1`, `2` and `3` add a
-  point, a line and an area as in iD.
-- **iD's keys stay iD's.** In a language where iD uses one of these with Shift, the mode's key takes `⌥` (Alt) too.
-- **Click to apply**: pick a value, then click roads, lanes or sides of a road. Each click is one undo step; the pick
-  stays until you let go of it.
-- A greyed tool's tooltip says what it needs. The footer says which mode and tool are on.
-- A mode's settings, colours and lists are in the sidebar while nothing is selected.
+### Good to know
 
-## In every mode
+- In Select, `1`, `2` and `3` add a point, a line and an area, as in iD.
+- Where the window is too narrow, the rest of a row waits under **More**.
+- iD's keys stay iD's. In a language where iD uses one of these with Shift, the mode's key takes `⌥` (Alt) too.
+- A greyed tool's tooltip says what it needs. The footer says which mode and tool are on.
+
+### In every mode
 
 Every tool is also in the [right-click menu or the command palette](Menu-And-Search.md) (`⌘K`), whatever the mode.
 
@@ -45,3 +54,8 @@ are Lane Studio's, the rest iD's own operations on iD's keys):
 
 Pasting onto roads leaves each road its own `oneway`, cycleway and parking
 tags, which depend on which way it was drawn.
+
+## See also
+
+- [Menu and search](Menu-And-Search.md)
+- [Tools](Tools.md)

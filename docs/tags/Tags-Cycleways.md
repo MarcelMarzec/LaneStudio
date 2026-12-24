@@ -1,20 +1,20 @@
 # Tags: Cycleways
 
-The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws them.
 65 keys and tags: 56 rendered, 0 could be, 9 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| [`bicycle_road=*`](https://wiki.openstreetmap.org/wiki/Key:bicycle_road) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`bicycle_road=yes`](https://wiki.openstreetmap.org/wiki/Tag:bicycle_road=yes) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`bicycle_road=*`](https://wiki.openstreetmap.org/wiki/Key:bicycle_road) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`bicycle_road=yes`](https://wiki.openstreetmap.org/wiki/Tag:bicycle_road=yes) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`cycle_highway=*`](https://wiki.openstreetmap.org/wiki/Key:cycle_highway) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`cycle_network=BE-BRU:cycle_highway`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=BE-BRU:cycle_highway) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`cycle_network=BE-VLG:cycle_highway`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=BE-VLG:cycle_highway) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`cycle_network=US`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=US) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
 | [`cycle_network=US:USA`](https://wiki.openstreetmap.org/wiki/Tag:cycle_network=US:USA) | in use | ❌ Cannot be rendered | A route or relation grouping other features, with no shape of its own |
-| [`cyclestreet=*`](https://wiki.openstreetmap.org/wiki/Key:cyclestreet) | in use | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`cyclestreet=*`](https://wiki.openstreetmap.org/wiki/Key:cyclestreet) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`cycleway=*`](https://wiki.openstreetmap.org/wiki/Key:cycleway) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
-| [`cycleway=asl`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=asl) | de facto | ✅ Rendered | [Crossings And Markings](../guide/Crossings-And-Markings.md) |
+| [`cycleway=asl`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=asl) | de facto | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | [`cycleway=lane`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=lane) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=link`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=link) | in use | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway=no`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=no) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
@@ -63,9 +63,9 @@ The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws
 | [`cycleway:separation=*`](https://wiki.openstreetmap.org/wiki/Key:cycleway:separation) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway:surface=*`](https://wiki.openstreetmap.org/wiki/Key:cycleway:surface) | in use | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | [`cycleway:surface:colour=*`](https://wiki.openstreetmap.org/wiki/Key:cycleway:surface:colour) | de facto | ✅ Rendered | [Roadside](../guide/Roadside.md) |
-| [`cycling_width=*`](https://wiki.openstreetmap.org/wiki/Key:cycling_width) | — | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`highway=cycleway`](https://wiki.openstreetmap.org/wiki/Tag:highway=cycleway) | de facto | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
-| [`highway=cyclist_waiting_aid`](https://wiki.openstreetmap.org/wiki/Tag:highway=cyclist_waiting_aid) | approved | ✅ Rendered | [Areas And Surfaces](../guide/Areas-And-Surfaces.md) |
+| [`cycling_width=*`](https://wiki.openstreetmap.org/wiki/Key:cycling_width) | — | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`highway=cycleway`](https://wiki.openstreetmap.org/wiki/Tag:highway=cycleway) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`highway=cyclist_waiting_aid`](https://wiki.openstreetmap.org/wiki/Tag:highway=cyclist_waiting_aid) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`network=icn`](https://wiki.openstreetmap.org/wiki/Tag:network=icn) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=lcn`](https://wiki.openstreetmap.org/wiki/Tag:network=lcn) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`network=ncn`](https://wiki.openstreetmap.org/wiki/Tag:network=ncn) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

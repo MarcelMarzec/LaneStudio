@@ -1,7 +1,7 @@
-# Tags: Names
+# Tags: Names (0–R)
 
-The wiki's keys and tags in its group "names", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
-519 keys and tags: 2 rendered, 0 could be, 517 cannot be.
+The wiki's keys and tags in its group "names", from 0–R, and whether Lane Studio draws them.
+512 keys and tags: 2 rendered, 0 could be, 510 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -517,10 +517,3 @@ The wiki's keys and tags in its group "names", and whether Lane Studio draws the
 | [`proposed:name=*`](https://wiki.openstreetmap.org/wiki/Key:proposed:name) | de facto | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`ref_name=*`](https://wiki.openstreetmap.org/wiki/Key:ref_name) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`reg_name=*`](https://wiki.openstreetmap.org/wiki/Key:reg_name) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`short_name=*`](https://wiki.openstreetmap.org/wiki/Key:short_name) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`short_name:pl=*`](https://wiki.openstreetmap.org/wiki/Key:short_name:pl) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`sorting_name=*`](https://wiki.openstreetmap.org/wiki/Key:sorting_name) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`strapline=*`](https://wiki.openstreetmap.org/wiki/Key:strapline) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`thatcher_name=*`](https://wiki.openstreetmap.org/wiki/Key:thatcher_name) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`unsigned=*`](https://wiki.openstreetmap.org/wiki/Key:unsigned) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`waterbody:name=*`](https://wiki.openstreetmap.org/wiki/Key:waterbody:name) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

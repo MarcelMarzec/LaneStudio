@@ -30,8 +30,8 @@ The full rules are in [CLAUDE.md](../CLAUDE.md); `test/spec/lanes/version.ts` ch
 
 ## Deploying
 
-1. Actions → **Deploy LaneStudio to server** → Run workflow: **editor and website**, **editor** or **website**. It
-   builds `mm/lane-studio-main` only; the rework branch is never deployed before the switch.
+1. Actions → **Deploy LaneStudio to server** → Run workflow, and what to deploy: the editor, the website, the wiki or
+   all three. It builds `mm/lane-studio-main` only; the rework branch is never deployed before the switch.
    - The editor: `npm run all` packages `dist-lanes/` (`index.html`, `land.html`, `dist/`, `.htaccess`), uploaded to
      `/editor/`. The code and styles are loaded with a stamp of their contents, and Lane Studio's strings and changelog with
      its version, so visitors get the new version, and its text, at once.
@@ -63,10 +63,13 @@ Reports need a GitHub token (or a mailbox) on the server, set up once: [Reports]
 
 ## The wiki
 
-The GitHub wiki is a copy of `docs/`, rebuilt on every push that changes `docs/` by the **Sync docs to the wiki**
-workflow (`scripts/build_wiki.js`). Pages in `docs/guide/` and `docs/develop/` are sub pages under the Guide and
-Developers pages in the wiki's sidebar; page names must be unique. Turn the wiki on and make one page by hand before
-the first run; try it with `node scripts/build_wiki.js <folder>`.
+The wiki at `/wiki/` is published from `docs/` by the **Publish the wiki** workflow, on every push to main that changes
+`docs/` and from the deploy. It needs the secret `WIKI_BOT_PASSWORD`; [The wiki](develop/Wiki.md) says how it is set up. The
+old GitHub wiki's pages are signposts to the new addresses, written by `scripts/build_wiki.js`.
+
+Two workflows open pull requests of their own, each a version like any commit (`scripts/new_version.js`): the deploy, with
+the guide's pictures that changed, and the monthly check of the OpenStreetMap wiki. Look at them and merge them
+([The wiki](develop/Wiki.md#the-monthly-check-of-the-openstreetmap-wiki)).
 
 ## Taking in a new iD version
 

@@ -1,78 +1,63 @@
+---
+mode: Route (⇧R)
+zoom: 17
+keys: turn:lanes, access, oneway, maxspeed
+wiki: Relation:restriction, Key:turn, Key:access, OSM tags for routing
+---
+
 # Routing
 
-**Route** (`⇧R`, [Modes](Modes.md)) shows where traffic in a lane can go. Editing is off while it is on; Esc leaves.
+Where traffic in a lane can go, for each kind of vehicle, and the way from one place to another lane by lane.
 
-## Using it
+![The Route mode, with the routes from one lane in numbered colours and the vehicles to pick from in the sidebar](../img/guide/routing-light.webp)
 
-- Hover a lane to see every route a vehicle in it can take, up to 450 m and four junctions on, in numbered colours,
-  with the lanes traffic comes from and the turns it may not take (red, with the reason). Click to pin; click the map
-  to let go.
-- A route's line runs along the lanes and curves through each junction from the lane driven in by to the lane
-  driven out by, as the turn is driven: across a dual carriageway's middle link, round a U-turn, and into a road whose
-  lanes begin behind the turning lane (a slip lane joining beyond the node) further on. Over a link whose lanes are
-  not drawn (inside a junction), it keeps to where its lane would be, not the road's middle, and where lanes are drawn
-  right up to a node it rounds the corner rather than turning on the spot. Where the junction draws a lane's guide
-  line through it, the route follows that line, lane for lane (Mytnaya Street into Apakov Passage, Moscow).
-- Hover a footway or pavement to see the streets reachable on foot and the crossings used.
-- The roads take the colour of their access for the vehicle picked: see [Access](Access.md#on-the-map-access-and-route).
+## How to use
 
-## Vehicles
+1. Press `⇧R` for the Route mode and pick a vehicle. Editing is off until you press `Esc`.
+2. Point at a lane to see every route from it, up to 450 m and four junctions on, in numbered colours. Turns it may not take
+   are red, with the reason. Click to pin; click the map to let go.
+3. Point at a footway or pavement to see the streets reachable on foot and the crossings used.
+4. For a route between two places, use **Start**, **Via** and **End** on the row.
+
+### From one place to another
+
+1. Pick a traveller, press **Start** and click the map, then **End** and click where the route goes. Pressing `Enter` puts the
+   point at the map's centre instead (a cross marks it; the arrow keys move the map).
+2. **Via** adds a stop between, up to ten. Move one, put it earlier or later (↑ ↓) or take it away (×). **Best order** puts
+   them in the quickest order.
+3. **Avoid** keeps off tolls ([`toll`](https://wiki.openstreetmap.org/wiki/Key:toll), `toll:hgv`…), ferries or motorways, and you can give a time to leave at.
+4. The route is drawn lane by lane, bending across where it changes lane. **Guidance** lists each junction's step with its
+   lanes, the ones to use filled, and the turns it couldn't take with the tag or relation that refuses each.
+
+### Vehicles
 
 **Car, Motorcycle, Van, Lorry, Bus, Taxi, Bicycle**: each keeps to the lanes, access tags, height and weight limits
 ([`maxheight`](https://wiki.openstreetmap.org/wiki/Key:maxheight), [`maxweight`](https://wiki.openstreetmap.org/wiki/Key:maxweight)) and roads open to it, its access keys read down the wiki's hierarchy ([`hgv`](https://wiki.openstreetmap.org/wiki/Key:hgv), then
-[`motor_vehicle`](https://wiki.openstreetmap.org/wiki/Key:motor_vehicle), [`vehicle`](https://wiki.openstreetmap.org/wiki/Key:vehicle), [`access`](https://wiki.openstreetmap.org/wiki/Key:access); [`goods`](https://wiki.openstreetmap.org/wiki/Key:goods) is vans only, see [Access](Access.md)).
+[`motor_vehicle`](https://wiki.openstreetmap.org/wiki/Key:motor_vehicle), [`vehicle`](https://wiki.openstreetmap.org/wiki/Key:vehicle), [`access`](https://wiki.openstreetmap.org/wiki/Key:access); [`goods`](https://wiki.openstreetmap.org/wiki/Key:goods) is vans only).
 
 - Cycles may ride a one-way road against it with `oneway:bicycle=no` or a contraflow cycle lane
   ([`cycleway=opposite*`](https://wiki.openstreetmap.org/wiki/Key:cycleway), `cycleway:<side>:oneway=-1`), buses with [`oneway:bus=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway:bus=no) or [`oneway:psv=no`](https://wiki.openstreetmap.org/wiki/Tag:oneway:psv=no); drawn along
   the road's line. Cycles keep off [`motorroad=yes`](https://wiki.openstreetmap.org/wiki/Tag:motorroad=yes) and motorways.
 
-## How routes are found
+## What's drawn
 
-- Routes follow turn arrows (`turn:lanes`), lane connections ([`type=connectivity`](https://wiki.openstreetmap.org/wiki/Tag:type=connectivity)) and turn restrictions
-  ([`type=restriction`](https://wiki.openstreetmap.org/wiki/Tag:type=restriction), via nodes and via ways, lifted by [`except=*`](https://wiki.openstreetmap.org/wiki/Key:except)), and keep to their lane through short links.
-- A route that turned into the link between the halves of a dual carriageway carries on across it: the link's arrows
-  are for the traffic driving straight into it (a link without arrows may still be turned in, as a gap for U-turns).
-- Where a road divides into one-way roads (a fork, see [Junctions](Junctions.md)), each lane leads into its own
-  branch, by the branches' own arrows or else in order.
-- An arrow leads into the road nearest its angle. A left or right arrow with none within 70° takes the road leaving
-  furthest to that side (a slip road parting at a shallow angle); an ordinary turn wins over a hairpin sharper than 120°.
-- On a stretch too short to change lanes, a route enters a lane that leads on, not one whose only way on is banned
-  (a right turn lane whose turn is a banned U-turn).
-- Unmarked lanes all carry on along a road bending through a junction (the exit nearest straight on, within 60°, with
-  every other exit at least 30° further round), so two right-turn lanes each keep to their own lane beyond it.
-- A lane added where a road widens (a turn lane opening beside the lanes going on) can be entered from the lane beside
-  it, whether or not that lane's arrow says so (Ropewalk, Lincoln: `through|through;slight_right` into
-  `through|through|right`). Where a road gains lanes, a route going on into a lane beside the one it leaves eases
-  across over a lane change's length, rather than stepping sideways at the node. A lane fed by another road's turn
-  (Apakov Passage's left lanes, taking Mytnaya Street's left turns) is not one of these added lanes.
-- A route that may be driven in more than one lane along a road (two right-turn lanes side by side) is drawn into
-  each of them, in its colour, and listed once (Ropewalk, Lincoln: `through|through|right|right`).
+- A route's line runs along its lanes and curves through each junction from the lane driven in by to the lane driven out by.
+- Roads take the colour of their access for the vehicle picked, as in the Access mode.
+- A route that may be driven in more than one lane is drawn and listed once, with the fewest lane changes.
+- Each reads in words: Turn left onto North Road, Take exit 2 onto…
 
-## Roundabouts
+### How routes are found
 
-An entry's arrows name exits in order round the ring, not by angle:
-
-| Entry lane | Leaves by |
-| --- | --- |
-| `left` (nearside) | The first exit |
-| `through` | The exits between, shared in order across the `through` lanes, nearside lane first |
-| `right` (offside), or the offside lane when none is | The last exit before going back |
-| `reverse` | Back round to the road it came from (no other lane may) |
-
-Arrows on the ring's own ways (`through|right|right`, or `left|through`) say which lanes leave at its next exit and
-which go on round, matched in order the same way.
-
-On the OpenStreetMap wiki: [Relation:restriction](https://wiki.openstreetmap.org/wiki/Relation:restriction), [Relation:connectivity](https://wiki.openstreetmap.org/wiki/Relation:connectivity), [Key:turn](https://wiki.openstreetmap.org/wiki/Key:turn), [Key:access](https://wiki.openstreetmap.org/wiki/Key:access).
-
-## In the new engine
-
-With the new engine on (`#engine=lanes`), a junction's lanes lead only into turns its router can drive:
-
+- Routes follow turn arrows (`turn:lanes`), lane connections
+  ([`type=connectivity`](https://wiki.openstreetmap.org/wiki/Relation:connectivity)) and turn restrictions
+  ([`type=restriction`](https://wiki.openstreetmap.org/wiki/Relation:restriction), via nodes and via ways, lifted by
+  [`except=*`](https://wiki.openstreetmap.org/wiki/Key:except)).
+- An arrow leads into the road nearest its angle.
 - A turn restriction on a road inside the junction (from the link between two signals, say) holds for the lanes
   arriving before it, and an exit closed to cars and buses (`access=no`, `motor_vehicle=no`) gets no lanes. An arrow
-  into such a turn is flagged by the **Lane graph** check.
+  into such a turn is flagged by the **Lane graph** check in Issues.
 - Travel times come from [`maxspeed`](https://wiki.openstreetmap.org/wiki/Key:maxspeed) (a road or zone type such as
-  `GB:nsl_single` read as its limit), else a guess by road class shown in the Why pane's Region rules.
+  `GB:nsl_single` read as its limit), else a guess by road class shown in the Region pane.
 - Its routes keep to lanes: a lane change is made early, never across a solid line
   ([`change:lanes`](https://wiki.openstreetmap.org/wiki/Key:change)) or in the last metres before a junction, and
   never into a lane the vehicle may not use (`bus:lanes`, `motor_vehicle:lanes`…).
@@ -90,19 +75,42 @@ With the new engine on (`#engine=lanes`), a junction's lanes lead only into turn
   `restriction:<vehicle>:conditional` on turn restrictions, and gates with `access:conditional` all apply as their
   [conditions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions) say. The old `day_on`, `day_off`,
   `hour_on` and `hour_off` keys on restrictions (deprecated since 2013) are read as a condition too.
+- Ferries ([`route=ferry`](https://wiki.openstreetmap.org/wiki/Tag:route=ferry)) are crossed in their
+  [`duration`](https://wiki.openstreetmap.org/wiki/Key:duration) (else at 5 km/h), by whoever their `motor_vehicle`,
+  `hgv`, `bicycle`, `foot`… tags don't keep off.
 - At each junction a route gives guidance: the turn, the road and where it leads (a
   [`destination_sign`](https://wiki.openstreetmap.org/wiki/Relation:destination_sign) relation, else the exit's
   [`destination`](https://wiki.openstreetmap.org/wiki/Key:destination), else `destination:lanes`), the approach's lanes
   with the ones to use highlighted, and each turn it couldn't take with the relation or tag that refuses it (not a
   one-way road coming in: its arrows show that).
-- Ferries ([`route=ferry`](https://wiki.openstreetmap.org/wiki/Tag:route=ferry)) are crossed in their
-  [`duration`](https://wiki.openstreetmap.org/wiki/Key:duration) (else at 5 km/h), by whoever their `motor_vehicle`,
-  `hgv`, `bicycle`, `foot`… tags don't keep off.
-- **Route from A to B** (with the new engine on: **Start**, **Via**, **End**, **Avoid** and **Guidance** on the row, and at the foot of the panel): pick a traveller, **Set A** and
-  click the map, then click where the route ends (**Move A**/**Move B** to change them), and optionally a time to leave
-  at. Instead of clicking, press Enter to put the point at the map's centre (a cross marks it; the arrow keys move
-  the map). **+ Add stop** adds up to ten stops between A and B, each moved, put earlier or later (↑ ↓) or taken
-  away (×); **Best order** puts them in the quickest order, A first and B last. **Avoid** keeps off tolls
-  ([`toll`](https://wiki.openstreetmap.org/wiki/Key:toll), `toll:hgv`…), ferries or motorways. The route is drawn
-  over the map lane by lane, bending across where it changes lane; the panel lists each junction's step with its lanes (the ones to use filled) and the turns it
-  couldn't take, each with its tag or relation.
+
+### Roundabouts
+
+An entry's arrows name exits in order round the ring, not by angle:
+
+| Entry lane | Leaves by |
+| --- | --- |
+| `left` (nearside) | The first exit |
+| `through` | The exits between, shared in order across the `through` lanes, nearside lane first |
+| `right` (offside), or the offside lane when none is | The last exit before going back |
+| `reverse` | Back round to the road it came from (no other lane may) |
+
+Arrows on the ring's own ways (`through|right|right`, or `left|through`) say which lanes leave at its next exit and
+which go on round, matched in order the same way.
+
+## Tags
+
+| Tag | Status | Lane Studio |
+| --- | --- | --- |
+| [`turn:lanes`](https://wiki.openstreetmap.org/wiki/Key:turn:lanes), `change:lanes` | Documented | Which way a lane goes, and where lanes may be changed |
+| [`type=restriction`](https://wiki.openstreetmap.org/wiki/Tag:type=restriction), [`type=connectivity`](https://wiki.openstreetmap.org/wiki/Tag:type=connectivity) | Documented | Banned turns, and lanes joined by hand |
+| [`oneway`](https://wiki.openstreetmap.org/wiki/Key:oneway), [`oneway:bicycle`](https://wiki.openstreetmap.org/wiki/Key:oneway:bicycle), [`oneway:bus`](https://wiki.openstreetmap.org/wiki/Key:oneway:bus) | Documented | Which way a road runs, and for whom |
+| [`access`](https://wiki.openstreetmap.org/wiki/Key:access), [`motor_vehicle`](https://wiki.openstreetmap.org/wiki/Key:motor_vehicle), [`hgv`](https://wiki.openstreetmap.org/wiki/Key:hgv), [`bicycle`](https://wiki.openstreetmap.org/wiki/Key:bicycle), [`foot`](https://wiki.openstreetmap.org/wiki/Key:foot) | Documented | Who may use it |
+| [`maxheight`](https://wiki.openstreetmap.org/wiki/Key:maxheight), [`maxweight`](https://wiki.openstreetmap.org/wiki/Key:maxweight), [`maxwidth`](https://wiki.openstreetmap.org/wiki/Key:maxwidth), [`hazmat`](https://wiki.openstreetmap.org/wiki/Key:hazmat) | Documented | What fits |
+| [`maxspeed`](https://wiki.openstreetmap.org/wiki/Key:maxspeed), [`maxspeed:type`](https://wiki.openstreetmap.org/wiki/Key:maxspeed:type) | Documented | How long it takes |
+| [`route=ferry`](https://wiki.openstreetmap.org/wiki/Tag:route=ferry), [`duration`](https://wiki.openstreetmap.org/wiki/Key:duration), [`toll`](https://wiki.openstreetmap.org/wiki/Key:toll) | Documented | Ferries and tolls |
+
+## See also
+
+- [Speed and limits](Speed-And-Limits.md)
+- [Connectivity](Connectivity.md)

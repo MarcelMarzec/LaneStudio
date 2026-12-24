@@ -1,6 +1,9 @@
 /* eslint-disable no-console */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { wikiAll, wikiCall as call } from './osm_wiki.js';
 
 /**
  * Writes the Tag coverage pages (`docs/TAGS.md` and `docs/tags/`): every key and tag the OpenStreetMap wiki documents,
@@ -20,40 +23,14 @@ import path from 'node:path';
  * (needs network access; `--cache` keeps what was read from the wiki in a file, and reads it from there next time)
  */
 
-const API = 'https://wiki.openstreetmap.org/w/api.php';
-const AGENT = 'tag-coverage-builder/1.0';
 const WIKI = 'https://wiki.openstreetmap.org/wiki/';
 
 /** The statuses kept: documented and in use (proposed and voting are listed apart; deprecated, obsolete, discardable and imaginary left out) */
 const kept = new Set(['approved', 'de facto', 'in use', 'imported', 'none', 'undefined']);
 const statuses = ['approved', 'de facto', 'in use', 'imported', 'undefined', 'proposed', 'voting', 'deprecated', 'obsolete', 'discardable', 'imaginary'];
 
-const sleep = ms => new Promise(resolve => {
-    setTimeout(resolve, ms);
-});
-
-async function call(params) {
-    const url = `${API}?${new URLSearchParams({ ...params, format: 'json', formatversion: '2' })}`;
-    for (let attempt = 0; attempt < 5; attempt++) {
-        try {
-            const response = await fetch(url, { headers: { 'User-Agent': AGENT } });
-            if (response.ok) return await response.json();
-        } catch { /* tried again below */ }
-        await sleep(2000 + attempt * 3000);
-    }
-    throw new Error(`could not read ${url}`);
-}
-
-async function members(category, type) {
-    const out = [];
-    let more = {};
-    for (;;) {
-        const data = await call({ action: 'query', list: 'categorymembers', cmtitle: category, cmtype: type, cmlimit: '500', ...more });
-        out.push(...data.query.categorymembers.map(m => m.title));
-        if (!data.continue) return out;
-        more = data.continue;
-    }
-}
+const members = (category, type) => wikiAll({ action: 'query', list: 'categorymembers', cmtitle: category, cmtype: type, cmlimit: '500' },
+    query => query.categorymembers.map(m => m.title));
 
 const english = /^(Key|Tag):/;
 // translations, and categories of pages not yet agreed
@@ -75,15 +52,12 @@ async function readWiki() {
             const before = Object.keys(pages).length;
             level++;
             const next = [];
-            // four categories at a time
-            for (let i = 0; i < frontier.length; i += 4) {
-                const batch = await Promise.all(frontier.slice(i, i + 4).map(async c => [await members(c, 'page'), await members(c, 'subcat')]));
-                for (const [found, subs] of batch) {
-                    found.forEach(t => add(t, root));
-                    for (const sub of subs) {
-                        if (seen.has(sub) || skipped(sub)) continue;
-                        seen.add(sub);
-                        next.push(sub);
+            for (const category of frontier) {
+                for (const found of await members(category, 'page|subcat')) {
+                    if (!found.startsWith('Category:')) add(found, root);
+                    else if (!seen.has(found) && !skipped(found)) {
+                        seen.add(found);
+                        next.push(found);
                     }
                 }
             }
@@ -129,7 +103,7 @@ const valueName = /^[^\s<>{}[\]|=*"'(),/]+$/;
 const asideSection = /vot|comment|discussion|see also|external|alternative|rejected|related|compar|history|links|references|affected|issues|question|faq|previous|deprecat|replace/i;
 
 /** The templates in wikitext, nested ones too: each one's name (lower case) and its parameters */
-function templates(text) {
+export function templates(text) {
     const out = [];
     for (let i = text.indexOf('{{'); i >= 0; i = text.indexOf('{{', i)) {
         let depth = 0;
@@ -648,9 +622,9 @@ function guidePage(key, value) {
 
 /** A rendered row's guide link: iD's map, drawn as iD draws it, is the Layers pane's; the rest by their page */
 function guideLink(r) {
-    if (r.note === asId) return '[Getting Started](../guide/Getting-Started.md#layers-pane-b)';
+    if (r.note === asId) return '[Getting started](../guide/Getting-Started.md#layers-pane-b)';
     const page = guidePage(r.key, r.value);
-    return `[${page.replace(/-/g, ' ')}](../guide/${page}.md)`;
+    return `[${page[0]}${page.slice(1).replace(/-/g, ' ').toLowerCase()}](../guide/${page}.md)`;
 }
 
 
@@ -725,42 +699,97 @@ const pageName = group => `Tags-${group.replace(/[^A-Za-z0-9]+/g, ' ').trim().sp
 const title = group => group[0].toUpperCase() + group.slice(1);
 const cell = text => String(text).replace(/\|/g, '\\|');
 
+// a table over the first size, in bytes, is split over pages, which are split afresh only over the second, so their
+// names stay as they are while they grow a little (no page may be over 100 KB: test/spec/lanes/docs.ts)
+const SPLIT = 85_000;
+const LARGEST = 98_000;
+
+/**
+ * A table's rows shared out over pages small enough, in order: [{ letters, rows }], `letters` the keys' first letters
+ * each holds (`A–F`), or none where one page holds them all. A page ends where the first letter changes, or, for a letter
+ * too long for one page, at a key (`S 1`, `S 2`). `before` is the letters of the pages there were (`A-F`).
+ */
+function parts(list, row, before = []) {
+    const letter = r => (/[a-z]/i.test(r.key[0]) ? r.key[0].toUpperCase() : '0');
+    const size = rows => rows.reduce((sum, r) => sum + Buffer.byteLength(row(r)) + 1, 0);
+    const grouped = by => [...list.reduce((map, r) => map.set(by(r), [...(map.get(by(r)) ?? []), r]), new Map()).values()];
+    const share = starts => {
+        const pages = [];
+        for (const rows of grouped(letter)) {
+            const first = letter(rows[0]);
+            const long = size(rows) > LARGEST;
+            // one key's rows are never parted
+            for (const some of long ? grouped(r => (letter(r) === first ? r.key : first)).filter(some => letter(some[0]) === first) : [rows]) {
+                const page = pages[pages.length - 1];
+                const apart = !page || (long ? page.from !== first || size([...page.rows, ...some]) > SPLIT
+                    : page.long || (starts ? starts.includes(first) : size([...page.rows, ...some]) > SPLIT));
+                if (apart) pages.push({ from: first, to: first, long, rows: [...some] });
+                else {
+                    page.rows.push(...some);
+                    page.to = first;
+                }
+            }
+        }
+        return pages;
+    };
+    const kept = before.length ? share(before.map(letters => letters[0])) : null;
+    const pages = kept?.every(page => size(page.rows) < LARGEST) ? kept : size(list) < SPLIT ? share([]) : share();
+    return pages.map(({ from, to, long, rows }, i) => ({
+        letters: pages.length === 1 ? '' : long ? `${from} ${pages.slice(0, i + 1).filter(page => page.long && page.from === from).length}` : from === to ? from : `${from}–${to}`,
+        rows
+    }));
+}
+/** the letters in a file's name (`S 1` is `S-1`) */
+const inName = letters => letters && `-${letters.replace(/[– ]/, '-')}`;
+
 function writePages(rows, proposed, date, depth) {
     const byGroup = new Map();
     for (const row of rows) byGroup.set(row.group, [...(byGroup.get(row.group) ?? []), row]);
     const groups = [...byGroup.keys()].sort((a, b) => (a === 'other') - (b === 'other') || a.localeCompare(b));
     const count = (list, status) => list.filter(r => r.ls === status).length;
 
-    fs.rmSync('docs/tags', { recursive: true, force: true });
-    fs.mkdirSync('docs/tags');
+    // the pages there were, by the letters in their names (the wiki check's own files stay)
+    fs.mkdirSync('docs/tags', { recursive: true });
+    const were = fs.readdirSync('docs/tags').filter(file => /^Tags-.*\.md$/.test(file));
+    const lettersOf = name => were.map(file => file.startsWith(`${name}-`) && file.slice(name.length + 1).match(/^([0A-Z](?:-[0-9A-Z])?)\.md$/)?.[1]).filter(Boolean);
+    were.forEach(file => fs.rmSync(`docs/tags/${file}`));
+    const row = r => {
+        // a rendered row says where the guide covers it
+        const where = r.ls === RENDERED ? guideLink(r) : '';
+        const note = [cell(r.note), where].filter(Boolean).join('; ');
+        return `| [\`${cell(r.value === null ? `${r.key}=*` : `${r.key}=${r.value}`)}\`](${WIKI}${encodeURI(r.title.replace(/ /g, '_')).replace(/\(/g, '%28').replace(/\)/g, '%29')}) | ${r.status === 'none' ? '—' : r.status} | ${r.ls} | ${note} |`;
+    };
+    // each group's pages, for the table that leads to them
+    const pagesOf = new Map();
     for (const group of groups) {
         const list = byGroup.get(group).sort((a, b) => a.key.localeCompare(b.key) || (a.value === null ? -1 : b.value === null ? 1 : a.value.localeCompare(b.value)));
-        const lines = [
-            `# Tags: ${title(group)}`,
-            '',
-            `The wiki's keys and tags in its group "${group}", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).`,
-            `${list.length} keys and tags: ${count(list, RENDERED)} rendered, ${count(list, COULD)} could be, ${count(list, CANNOT)} cannot be.`,
-            '',
-            '| Key or tag | Wiki status | Lane Studio | Why, or how |',
-            '| --- | --- | --- | --- |',
-            ...list.map(r => {
-                // a rendered row says where the guide covers it
-                const where = r.ls === RENDERED ? guideLink(r) : '';
-                const note = [cell(r.note), where].filter(Boolean).join('; ');
-                return `| [\`${cell(r.value === null ? `${r.key}=*` : `${r.key}=${r.value}`)}\`](${WIKI}${encodeURI(r.title.replace(/ /g, '_')).replace(/\(/g, '%28').replace(/\)/g, '%29')}) | ${r.status === 'none' ? '—' : r.status} | ${r.ls} | ${note} |`;
-            })
-        ];
-        fs.writeFileSync(`docs/tags/${pageName(group)}.md`, lines.join('\n') + '\n');
+        pagesOf.set(group, parts(list, row, lettersOf(pageName(group))).map(({ letters, rows: some }) => {
+            const name = `${pageName(group)}${inName(letters)}`;
+            fs.writeFileSync(`docs/tags/${name}.md`, [
+                `# Tags: ${title(group)}${letters && ` (${letters})`}`,
+                '',
+                `The wiki's keys and tags in its group "${group}"${letters && `, from ${letters}`}, and whether Lane Studio draws them.`,
+                `${some.length} keys and tags: ${count(some, RENDERED)} rendered, ${count(some, COULD)} could be, ${count(some, CANNOT)} cannot be.`,
+                '',
+                '| Key or tag | Wiki status | Lane Studio | Why, or how |',
+                '| --- | --- | --- | --- |',
+                ...some.map(row)
+            ].join('\n') + '\n');
+            return { name, letters };
+        }));
     }
-    const proposals = writeProposed(proposed);
+    const proposals = writeProposed(proposed, lettersOf);
 
     const total = rows.length;
+    // when the wiki was last checked, and what had changed (scripts/wiki_check.js)
+    const check = fs.existsSync('docs/tags/wiki-revisions.json') ? JSON.parse(fs.readFileSync('docs/tags/wiki-revisions.json', 'utf8')).checked : null;
     const lines = [
         '# Tag coverage',
         '',
         `Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: ${total} in all, ` +
         `${count(rows, RENDERED)} rendered, ${count(rows, COULD)} could be, ${count(rows, CANNOT)} cannot be. One page per wiki group.`,
         '',
+        ...(check ? [`Last checked against the wiki on ${check}: [what changed](tags/Wiki-Check.md).`, ''] : []),
         '| Lane Studio | Means |',
         '| --- | --- |',
         `| ${RENDERED} | Drawn on the map (on the street, or as iD draws it on the GPU map), or used by the Routing tool (said so beside it), with the guide page covering it |`,
@@ -771,7 +800,9 @@ function writePages(rows, proposed, date, depth) {
         '| --- | --- | --- | --- | --- |',
         ...groups.map(g => {
             const list = byGroup.get(g);
-            return `| [${title(g)}](tags/${pageName(g)}.md) | ${list.length} | ${count(list, RENDERED)} | ${count(list, COULD)} | ${count(list, CANNOT)} |`;
+            const [first, ...more] = pagesOf.get(g);
+            const others = more.length ? ` (${first.letters}, ${more.map(p => `[${p.letters}](tags/${p.name}.md)`).join(', ')})` : '';
+            return `| [${title(g)}](tags/${first.name}.md)${others} | ${list.length} | ${count(list, RENDERED)} | ${count(list, COULD)} | ${count(list, CANNOT)} |`;
         }),
         '',
         '## Proposed tags',
@@ -836,49 +867,43 @@ function writeProposedTable(rows) {
 }
 
 /** The proposed keys and tags' page, the ones that could be rendered first; returns how many proposals they come from */
-function writeProposed(rows) {
+function writeProposed(rows, lettersOf) {
     const proposals = new Set(rows.flatMap(r => r.sources.filter(s => s.page.startsWith('Proposal:')).map(s => s.page)));
     const link = page => `${WIKI}${encodeURI(page.replace(/ /g, '_')).replace(/\(/g, '%28').replace(/\)/g, '%29')}`;
     const source = s => `[${cell(s.page.startsWith('Proposal:') ? s.page.slice('Proposal:'.length) : 'Wiki page')}](${link(s.page)}) (${s.status})`;
     const order = (a, b) => a.key.localeCompare(b.key) || (a.value === null ? -1 : b.value === null ? 1 : a.value.localeCompare(b.value));
-    const table = list => [
-        '| Key or tag | Proposed in | Lane Studio | Why, or how |',
-        '| --- | --- | --- | --- |',
-        ...list.sort(order).map(r => {
-            const where = r.ls === RENDERED ? guideLink(r) : '';
-            const note = [cell(r.note), where].filter(Boolean).join('; ');
-            const shown = r.sources.slice(0, 3).map(source).join(', ') + (r.sources.length > 3 ? ` and ${r.sources.length - 3} more` : '');
-            return `| \`${cell(r.value === null ? `${r.key}=*` : `${r.key}=${r.value}`)}\` | ${shown} | ${r.ls} | ${note} |`;
-        })
-    ];
+    const row = r => {
+        const where = r.ls === RENDERED ? guideLink(r) : '';
+        const note = [cell(r.note), where].filter(Boolean).join('; ');
+        const shown = r.sources.slice(0, 3).map(source).join(', ') + (r.sources.length > 3 ? ` and ${r.sources.length - 3} more` : '');
+        return `| \`${cell(r.value === null ? `${r.key}=*` : `${r.key}=${r.value}`)}\` | ${shown} | ${r.ls} | ${note} |`;
+    };
+    const table = list => ['| Key or tag | Proposed in | Lane Studio | Why, or how |', '| --- | --- | --- | --- |', ...list.map(row)];
     const lines = [
         '# Tags: Proposed',
         '',
-        'Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them',
-        '([Tag coverage](../TAGS.md)): those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and',
+        'Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them:',
+        'those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and',
         '`Tag:` pages with the status proposed. A proposal\'s tags can still change before it is approved.',
         `${rows.length} keys and tags from ${proposals.size} proposals: ${rows.filter(r => r.ls === RENDERED).length} rendered, ` +
         `${rows.filter(r => r.ls === COULD).length} could be, ${rows.filter(r => r.ls === CANNOT).length} cannot be.`
     ];
-    for (const [heading, status] of [['Could be rendered', COULD], ['Rendered', RENDERED]]) {
-        lines.push('', `## ${heading}`, '', ...table(rows.filter(r => r.ls === status)));
-    }
-    // the rest on pages of their own, a range of letters each, small enough for the wiki to show
-    const cannot = rows.filter(r => r.ls === CANNOT).sort(order);
-    lines.push('', '## Cannot be rendered', '');
-    for (let i = 0; i < cannot.length; i += 1000) {
-        const part = cannot.slice(i, i + 1000);
-        const letters = [part[0], part[part.length - 1]].map(r => r.key[0].toUpperCase());
-        const name = `Tags-Proposed-Cannot-${letters.join('-')}`;
-        const range = letters.join('–');
-        fs.writeFileSync(`docs/tags/${name}.md`, [
-            `# Tags: Proposed, cannot be rendered (${range})`,
-            '',
-            `The [proposed](Tags-Proposed.md) keys and tags from ${range} that Lane Studio's street layer could not draw, with the reason.`,
-            '',
-            ...table(part)
-        ].join('\n') + '\n');
-        lines.push(`- [${range}](${name}.md): ${part.length} keys and tags`);
+    lines.push('', '## Could be rendered', '', ...table(rows.filter(r => r.ls === COULD).sort(order)));
+    // the rest on pages of their own, a range of letters each
+    for (const [heading, status, said] of [['Rendered', RENDERED, 'that Lane Studio draws'], ['Cannot be rendered', CANNOT, 'that Lane Studio\'s street layer could not draw, with the reason']]) {
+        lines.push('', `## ${heading}`, '');
+        const page = `Tags-Proposed-${heading.split(' ')[0]}`;
+        for (const { letters, rows: some } of parts(rows.filter(r => r.ls === status).sort(order), row, lettersOf(page))) {
+            const name = `${page}${inName(letters)}`;
+            fs.writeFileSync(`docs/tags/${name}.md`, [
+                `# Tags: Proposed, ${heading.toLowerCase()}${letters && ` (${letters})`}`,
+                '',
+                `The proposed keys and tags${letters && ` from ${letters}`} ${said}.`,
+                '',
+                ...table(some)
+            ].join('\n') + '\n');
+            lines.push(`- [${letters || heading}](${name}.md): ${some.length} keys and tags`);
+        }
     }
     fs.writeFileSync('docs/tags/Tags-Proposed.md', lines.join('\n') + '\n');
     writeProposedTable(rows.filter(r => r.ls !== CANNOT).sort(order));
@@ -916,7 +941,10 @@ async function main() {
     writePages(rows, proposedRows(wiki, documented, sort, code), wiki.date, wiki.depth);
 }
 
-main().catch(error => {
-    console.error(error);
-    process.exit(1);
-});
+/** Whether Lane Studio draws a tag (`Tag:turn=left`), by its code alone: for the wiki check */
+export function drawnBy() {
+    const sort = sorter(readCode(), () => undefined);
+    return tag => sort(tag)[0] === RENDERED;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

@@ -1,6 +1,6 @@
 # Tags: Communications
 
-The wiki's keys and tags in its group "communications", and whether Lane Studio draws them ([Tag coverage](../TAGS.md)).
+The wiki's keys and tags in its group "communications", and whether Lane Studio draws them.
 49 keys and tags: 11 rendered, 0 could be, 38 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
@@ -39,17 +39,17 @@ The wiki's keys and tags in its group "communications", and whether Lane Studio 
 | [`radio_transponder:category=direction_finding`](https://wiki.openstreetmap.org/wiki/Tag:radio_transponder:category=direction_finding) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`radio_transponder:category=directional`](https://wiki.openstreetmap.org/wiki/Tag:radio_transponder:category=directional) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`radio_transponder:category=rotating_pattern`](https://wiki.openstreetmap.org/wiki/Tag:radio_transponder:category=rotating_pattern) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`telecom=*`](https://wiki.openstreetmap.org/wiki/Key:telecom) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=antenna`](https://wiki.openstreetmap.org/wiki/Tag:telecom=antenna) | imported | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=cable_landing_station`](https://wiki.openstreetmap.org/wiki/Tag:telecom=cable_landing_station) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=connection_point`](https://wiki.openstreetmap.org/wiki/Tag:telecom=connection_point) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=cross-connect`](https://wiki.openstreetmap.org/wiki/Tag:telecom=cross-connect) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=data_center`](https://wiki.openstreetmap.org/wiki/Tag:telecom=data_center) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=distribution_point`](https://wiki.openstreetmap.org/wiki/Tag:telecom=distribution_point) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=exchange`](https://wiki.openstreetmap.org/wiki/Tag:telecom=exchange) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=line`](https://wiki.openstreetmap.org/wiki/Tag:telecom=line) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=remote_terminal`](https://wiki.openstreetmap.org/wiki/Tag:telecom=remote_terminal) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=service_device`](https://wiki.openstreetmap.org/wiki/Tag:telecom=service_device) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting Started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=*`](https://wiki.openstreetmap.org/wiki/Key:telecom) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=antenna`](https://wiki.openstreetmap.org/wiki/Tag:telecom=antenna) | imported | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=cable_landing_station`](https://wiki.openstreetmap.org/wiki/Tag:telecom=cable_landing_station) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=connection_point`](https://wiki.openstreetmap.org/wiki/Tag:telecom=connection_point) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=cross-connect`](https://wiki.openstreetmap.org/wiki/Tag:telecom=cross-connect) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=data_center`](https://wiki.openstreetmap.org/wiki/Tag:telecom=data_center) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=distribution_point`](https://wiki.openstreetmap.org/wiki/Tag:telecom=distribution_point) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=exchange`](https://wiki.openstreetmap.org/wiki/Tag:telecom=exchange) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=line`](https://wiki.openstreetmap.org/wiki/Tag:telecom=line) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=remote_terminal`](https://wiki.openstreetmap.org/wiki/Tag:telecom=remote_terminal) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`telecom=service_device`](https://wiki.openstreetmap.org/wiki/Tag:telecom=service_device) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`telecom:medium=*`](https://wiki.openstreetmap.org/wiki/Key:telecom:medium) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`telecom:medium=coaxial`](https://wiki.openstreetmap.org/wiki/Tag:telecom:medium=coaxial) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`telecom:medium=copper`](https://wiki.openstreetmap.org/wiki/Tag:telecom:medium=copper) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |

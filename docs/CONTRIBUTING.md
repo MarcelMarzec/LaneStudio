@@ -29,7 +29,7 @@ your way with the [Code map](develop/Code-Map.md) and [Architecture](ARCHITECTUR
 | Lane Studio features | `modules/lanes/` (TypeScript), styles `css-lanes/`, strings `data/lanes.yaml`, tests `test/spec/lanes/` |
 | The engine (the rework) | `engine/` (Rust, with its tests), the page's side in `modules/lanes/engine/`, tests `test/spec/lanes/engine/` |
 | The rework's test junctions and checks | `test/yardstick/`, `scripts/yardstick_junctions.js` ([Yardstick](develop/Yardstick.md)) |
-| Documents | `docs/` (the wiki is copied from it); README, CLAUDE and LICENSE stay at the root |
+| Documents | `docs/` ([the wiki](develop/Wiki.md) is written from it); README, CLAUDE and LICENSE stay at the root |
 | Website | `LanesWebsite/` |
 | iD | Only small hooks that keep iD's behaviour by default |
 
@@ -52,7 +52,7 @@ after. On the rework, a change to the engine is also measured with `npm run yard
    [CLAUDE.md](../CLAUDE.md)).
 2. Make the change with tests, and check it in the browser (light and dark themes for the sidebar).
 3. Update every document, the walkthrough, the help pages and the website that no longer describe it accurately
-   ([CLAUDE.md](../CLAUDE.md) lists what each covers). Keep them short.
+   ([CLAUDE.md](../CLAUDE.md) lists what each covers), as [Writing the docs](develop/Writing-Docs.md) says.
 4. Keep the sidebar one menu with iD's ([CLAUDE.md](../CLAUDE.md) § One sidebar).
 5. Give the commit its version and changelog section ([Releasing](RELEASING.md)).
 6. Open a pull request against the branch you started from.

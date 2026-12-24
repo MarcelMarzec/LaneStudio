@@ -1,7 +1,19 @@
+---
+mode: Every mode
+wiki: OpenGeofiction
+---
+
 # Servers
 
-Lane Studio edits OpenStreetMap unless you pick another map: the chip at the left of the footer names the one you are on.
-Click it, or open Preferences (`P`) → **Server**.
+Lane Studio edits OpenStreetMap unless you pick another map, such as OpenGeofiction or your own server.
+
+![The Preferences pane, with the server to edit at the top](../img/guide/servers-light.webp)
+
+## How to use
+
+1. Click the server's name at the left of the footer, or open Preferences (`P`) → **Server**.
+2. Pick one. With unsaved changes it asks first: **Save, then switch**, **Discard and switch** or **Cancel** (`Esc`).
+3. The page loads again on the other map.
 
 | Server | What it is |
 | --- | --- |
@@ -10,16 +22,15 @@ Click it, or open Preferences (`P`) → **Server**.
 | OSM dev server | For practice: nothing there reaches the real map |
 | **Another server…** | One more running the OpenStreetMap software, by its web address |
 
-## Switching
+### Switching
 
-- The page loads again on the other map. With unsaved changes it asks first: **Save, then switch**, **Discard and switch** or **Cancel** (`Esc`).
 - Nothing crosses from one map to another. Each server has its own sign-in, unsaved changes, map position, background,
   changeset comment and undo history.
 - The page's address names the server (`server=ogf`), so a copied link opens on the right map ([API](../API.md#url-parameters)).
   A link for another server asks before it leaves unsaved changes.
 - Next time, Lane Studio opens on the server you used last.
 
-## On OpenGeofiction
+### On OpenGeofiction
 
 The world is invented, so nothing of the real one is shown or asked for:
 
@@ -31,7 +42,7 @@ The world is invented, so nothing of the real one is shown or asked for:
 - **The side traffic keeps to** is the territory's, from [`driving_side`](https://wiki.openstreetmap.org/wiki/Key:driving_side) on
   its boundary; where that isn't tagged, the rules picked decide.
 
-## Saving to another server
+### Saving to another server
 
 Each server only takes edits from applications registered on it. If Lane Studio has none on yours, it says so when you save:
 

@@ -1,18 +1,23 @@
+---
+zoom: 16
+wiki: ID, Tagging for the renderer
+---
+
 # Getting started
 
-New to Lane Studio? Open **Help** (`H`) → **Start the walkthrough**: it shows the lanes, the modes, the roadside, the
-tools and the panes in a few minutes; click a chapter at the bottom to go straight to it.
+Lane Studio is iD with the road drawn lane by lane: this page says where everything is.
 
-## Zoom levels
+![The editor: modes and tools along the top, the sidebar on the left, the map with its lanes, and the Layers pane on the right](../img/guide/getting-started-light.webp)
 
-| Zoom | Drawn |
-| --- | --- |
-| below 16 | Nothing can be edited: the standard OpenStreetMap map fades in over the imagery from 16 to 15 |
-| 17 | Lanes, pavements, footways, railways, mapped areas, brand logos |
-| 18 | Lane lines, turn arrows, crossings, stop and give way lines, sleepers, parking bays; editing starts |
-| 19 | Lane labels, painted words (STOP, BUS LANE), give way triangles, parking badges |
+## How to use
 
-## The screen
+1. Open **Help** (`H`) → **Start the walkthrough**. It shows the lanes, modes, roadside, tools and panes in a few minutes;
+   click a chapter at the bottom to go straight to it.
+2. Zoom to 18 or closer on a road you know, and click a lane.
+3. Pick a [mode](Modes.md) in the top bar for the job in hand, or press `⌘K` (Ctrl+K) and type what you want to do.
+4. **Save** as in iD. Tag what is on the ground, not what makes the drawing look right.
+
+### The screen
 
 - **Top bar**: the [modes](Modes.md) (Select, Draw, Lanes, Roadside, Markings, Signs, Speed, Limits, Access, Connect, Route,
   Transit, Relations), and under them the tools of the mode you are in.
@@ -20,8 +25,8 @@ tools and the panes in a few minutes; click a chapter at the bottom to go straig
   ([Lanes](Lanes.md)); iD's **Fields** with Lane Studio's road fields among them ([Road fields](Road-Fields.md),
   [Roadside](Roadside.md)); **Roundabout**, **Along the road** or **Look ahead** ([Junctions](Junctions.md)); iD's tags.
 - **Panes** on the right: **Layers** (`B`, in place of iD's Background and Map Data panes: see below), **Preferences** (`P`,
-  settings and About, in place of iD's own), **Map key** (`K`, what every colour and symbol means) and, on the
-  rework branch, **Why** (the new engine's lanes), **Region** (the country's rules) and **Route** ([Tools](Tools.md#region-pane)),
+  settings and About, in place of iD's own), **Map key** (`K`, what every colour and symbol means), **Why** (where each lane's
+  drawing comes from), **Region** (the country's rules) and **Route** ([Tools](Tools.md#region-pane)),
   then iD's.
 - **Right-click** the map for what can be done there, and `⌘K` (Ctrl+K) to find anything by name or look up a tag
   ([Right-click menu and search](Menu-And-Search.md)).
@@ -30,7 +35,7 @@ tools and the panes in a few minutes; click a chapter at the bottom to go straig
 Every Lane Studio field is built like iD's: a bin (removes its tags), undo (back to the last save) and an **i**
 button (a short overview and a link to the wiki page). Rarely needed fields wait in **Add field**.
 
-## Settings (Preferences pane, `P`)
+### Settings (Preferences pane, `P`)
 
 | Setting | Does |
 | --- | --- |
@@ -41,7 +46,7 @@ button (a short overview and a link to the wiki page). Rarely needed fields wait
 | Privacy | iD's third-party icons setting (iD's Preferences pane is left out) |
 | About | What's new, and links to the website, the [OpenStreetMap wiki page](https://wiki.openstreetmap.org/wiki/Lane_Studio), the [forum post](https://community.openstreetmap.org/t/introducing-lane-studio-a-visual-lane-editor-for-openstreetmap-built-on-id/150572), the GitHub repository, privacy policy and contact page |
 
-## Layers pane (`B`)
+### Layers pane (`B`)
 
 One pane for what the map shows, in iD's design; `U` opens it at Map Features.
 
@@ -61,7 +66,7 @@ while there are too many open the pane instead.
 On iD's map, disused things ([`disused:*`](https://wiki.openstreetmap.org/wiki/Key:disused:)) are drawn faded and
 abandoned ones ([`abandoned:*`](https://wiki.openstreetmap.org/wiki/Key:abandoned:)) faint, as they are still there.
 
-## Level picker
+### Level picker
 
 While indoor features with levels are in view ([Simple Indoor Tagging](https://wiki.openstreetmap.org/wiki/Simple_Indoor_Tagging)),
 a column of buttons at the map's top left picks one level, top first: only that level's rooms, areas, corridors, walls,
@@ -69,16 +74,31 @@ doors and entrances are drawn. It reads [`level`](https://wiki.openstreetmap.org
 (`0;1`, `-2-32`), [`repeat_on`](https://wiki.openstreetmap.org/wiki/Key:repeat_on) and names each level by an
 `indoor=level`'s [`level:ref`](https://wiki.openstreetmap.org/wiki/Key:level:ref). **All** shows every level.
 
-## Memory
+## What's drawn
+
+### Zoom levels
+
+| Zoom | Drawn |
+| --- | --- |
+| below 16 | Nothing can be edited: the standard OpenStreetMap map fades in over the imagery from 16 to 15 |
+| 17 | Lanes, pavements, footways, railways, mapped areas, brand logos |
+| 18 | Lane lines, turn arrows, crossings, stop and give way lines, sleepers, parking bays; editing starts |
+| 19 | Lane labels, painted words (STOP, BUS LANE), give way triangles, parking badges |
+
+### Vertices
+
+iD's grey points on ways show only where they matter: tagged nodes, way ends and where ways meet. Below zoom 18,
+fences, hedges and other ways that aren't roads, railways or waterways show none. A selected way shows them all.
+
+### Memory
 
 Long sessions stay as quick as the start: once more than 400 areas of map data are loaded, those more than three
 screens from the view are let go, and load again when you come back. Nothing you edited, deleted, selected or can
 undo or redo is ever let go. The **Memory** info panel (`⌘I`, then `⌘⇧Y`, or under Data Layers in the Layers pane)
 shows what is loaded, kept and let go.
 
-## Vertices
+## See also
 
-iD's grey points on ways show only where they matter: tagged nodes, way ends and where ways meet. Below zoom 18,
-fences, hedges and other ways that aren't roads, railways or waterways show none. A selected way shows them all.
-
-On the OpenStreetMap wiki: [iD](https://wiki.openstreetmap.org/wiki/ID), [Tagging for the renderer](https://wiki.openstreetmap.org/wiki/Tagging_for_the_renderer).
+- [Lanes](Lanes.md)
+- [Shape tools](Shape-Tools.md)
+- [Reporting](Reporting.md)

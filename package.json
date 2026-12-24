@@ -57,7 +57,8 @@
     "test:engine": "node scripts/build_engine.js --check",
     "translations": "node scripts/update_locales.js",
     "golden": "node scripts/golden_map.js",
-    "golden:screens": "node scripts/golden_screens.js"
+    "golden:screens": "node scripts/golden_screens.js",
+    "wiki:pictures": "node scripts/wiki_pictures.js"
   },
   "dependencies": {
     "@mapbox/geojson-area": "^0.3.0",

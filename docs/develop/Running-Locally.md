@@ -42,7 +42,8 @@ The harness drives the Chrome installed on this computer (Playwright, `--chromiu
 The first run fetches OpenStreetMap's data and iD's presets into `test/speed/cache/` (about 50 MB, git-ignored), so
 later runs and both checkouts draw the same data; results go to `test/speed/results.json`. The **Check the rework**
 workflow runs it on each push against the commit before, and on the rework branch also against the last version
-approved at a gate (`APPROVED` in the workflow), with a long session after it. Redraws are compared by their median; the canvas, whose
+approved at a gate (`APPROVED` in the workflow), with a long session after it. Both checkouts of a view are open
+together and timed in short turns, so a busy spell weighs on both. Redraws are compared by their median; the canvas, whose
 frames take a few milliseconds, by the time the quickest quarter of its frames are within, so a machine's busy
 moments don't count. The long session needs no network: the yardstick's data stands in for OpenStreetMap's
 API. It fails if the canvas's tile cache passes its budget (`--budget`, in MB) or the last frame is more than 10%
@@ -94,8 +95,5 @@ cargo install wasm-bindgen-cli --version 0.2.130 --locked
 
 ## Trying the wiki
 
-```sh
-node scripts/build_wiki.js <folder>
-```
-
-writes the wiki's pages from `docs/` into a folder (see [Releasing](../RELEASING.md#the-wiki)).
+`node scripts/build_mediawiki.js --out <folder>` writes the wiki's pages from `docs/` into a folder and lists what is wrong
+with them ([The wiki](Wiki.md#try-it)). It needs pandoc.

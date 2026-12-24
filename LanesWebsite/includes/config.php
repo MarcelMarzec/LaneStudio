@@ -13,6 +13,8 @@ $site = [
     'contact'   => 'https://marcelmarzec.com/contact',
     'github'    => 'https://github.com/MarcelMarzec/LaneStudio',
     'editor'    => 'https://lanestudio.marcelmarzec.com/editor/',
+    // Lane Studio's own wiki: the guide, tag coverage and developer pages, from docs/ in the repository.
+    'wiki'      => '/wiki/',
     'changelog' => 'https://github.com/MarcelMarzec/LaneStudio/blob/mm/lane-studio-main/docs/CHANGELOG.md',
     // Affiliate link: disclosed wherever it appears.
     'host'      => 'https://portal.fyfeweb.com/aff.php?aff=80',
@@ -21,12 +23,17 @@ $site = [
 // Shown in the footer.
 $socials = [
     [
+        'label' => 'Wiki',
+        'href'  => '/wiki/',
+        'icon'  => 'book',
+    ],
+    [
         'label' => 'GitHub',
         'href'  => 'https://github.com/MarcelMarzec/LaneStudio',
         'icon'  => 'github',
     ],
     [
-        'label' => 'OSM Wiki',
+        'label' => 'OSM Wiki page',
         'href'  => 'https://wiki.openstreetmap.org/wiki/Lane_Studio',
         'icon'  => 'book',
     ],
