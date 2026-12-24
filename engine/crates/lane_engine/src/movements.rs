@@ -423,12 +423,19 @@ fn heading(store: &Store, nodes: &[Id]) -> Option<f64> {
 
 /// Every junction's arms and movements
 pub fn solve(store: &Store, regions: &Regions, weights: &Weights) -> Vec<Junction> {
-    let arms = junction_arms(store);
+    solve_these(store, &junction_arms(store), regions.all().iter(), weights)
+}
+
+/// Some junctions' arms and movements (by their nodes), with every node's arms read once for them all
+pub(crate) fn solve_these<'a>(
+    store: &Store,
+    arms: &HashMap<Id, Vec<Arm>>,
+    asked: impl Iterator<Item = &'a Vec<Id>>,
+    weights: &Weights,
+) -> Vec<Junction> {
     let relations = Relations::read(store);
-    regions
-        .all()
-        .iter()
-        .filter_map(|nodes| junction(store, &arms, nodes, &relations, weights, None))
+    asked
+        .filter_map(|nodes| junction(store, arms, nodes, &relations, weights, None))
         .collect()
 }
 

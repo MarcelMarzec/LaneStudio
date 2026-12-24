@@ -19,11 +19,12 @@ import { svgPick, type PickContext } from '../../svg/pick';
 import { isDrawnSurface } from '../model/street_features';
 import { utilStringQs } from '../../util';
 import { laneEngineConnection, laneEngineOnFailed, type EngineTilesReply } from './bridge';
-import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LabelPointer, type LineRenderer, type LineStyle, type Picked, type PickedLane } from './gpu';
+import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LabelPointer, type LineRenderer, type LineStyle, type LineView, type Picked, type PickedLane } from './gpu';
 import { onLabelPicture } from './id_labels';
 import type { EngineLayer } from './protocol';
 import { mapPatternNames, mapPatterns, patternAtlas } from './patterns';
 import { Sprites } from './sprites';
+import { TILE_SIZE, type ViewBox } from './tile_queue';
 import { webGl2Lines } from './webgl2';
 import { webGpuLines } from './webgpu';
 
@@ -127,6 +128,18 @@ function viewOf(context: coreContext) {
     return { k: t.k, x: t.x, y: t.y, width, height, pixelRatio: window.devicePixelRatio || 1 };
 }
 
+/** the view last sent to the worker, to a quarter of a tile */
+let sentView = '';
+
+/** Tells the worker what the map shows, once it has moved by about a quarter of a tile, so it sends those tiles first */
+function sendView(view: LineView) {
+    const box: ViewBox = [-view.x / view.k, (view.y - view.height) / view.k, (view.width - view.x) / view.k, view.y / view.k];
+    const place = box.map(edge => Math.round(edge / TILE_SIZE * 4)).join();
+    if (place === sentView) return;
+    sentView = place;
+    laneEngineConnection()?.send({ kind: 'view', box });
+}
+
 /** whether iD's map is at its low zoom, as iD's map works it out for its surface's `low-zoom` class: at or below zoom
  *  17 near the poles' side of 60° and 18.5 at the equator, in between in proportion */
 function isLowZoom(context: coreContext): boolean {
@@ -213,7 +226,9 @@ function frame() {
     pickFor(context, showsMap);
     const start = performance.now();
     const fill = context.map().activeAreaFill() as AreaFill;
-    const drawn = renderer.draw(viewOf(context), {
+    const view = viewOf(context);
+    sendView(view);
+    const drawn = renderer.draw(view, {
         ...STYLE, shade, fill, mapOnly, labels, hiddenRules: hiddenRules(context.features().hidden()), lowZoom: isLowZoom(context),
         labelPointer: labelPointer(context)
     });
@@ -325,6 +340,8 @@ export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBac
     link.onTiles = receive;
     // an area's icon is drawn once its picture has loaded
     onLabelPicture(schedule);
+    sentView = '';
+    sendView(viewOf(context));
     link.send({ kind: 'layer', layer });
     context.map().on(`move.${NAMESPACE}`, schedule).on(`drawn.${NAMESPACE}`, schedule);
     // outside browse mode, labels near the pointer are hidden: drawn again as it moves, at most every 100 ms as iD does

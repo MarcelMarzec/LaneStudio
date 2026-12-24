@@ -16,7 +16,7 @@ use lane_engine::map_labels::NameRules;
 use lane_engine::map_lines::LineTiles;
 use lane_engine::map_points::PointTiles;
 use lane_engine::markings::MarkingTiles;
-use lane_engine::mesh::{JunctionTiles, LaneTiles, TIER_ZOOMS, TileMesh};
+use lane_engine::mesh::{JunctionTiles, LaneTiles, TIER_ZOOMS, TileMesh, changed_nodes};
 use lane_engine::movements::{self, Weights};
 use lane_engine::regions::Regions;
 use lane_engine::roads::Roads;
@@ -60,6 +60,8 @@ pub struct Engine {
     mesh: TileMesh,
     /// the movement solver's weights (fitted defaults; the yardstick sets others to fit them)
     weights: Weights,
+    /// the weights changed since the junctions were worked out: every one is worked out again with the next batch
+    weights_changed: bool,
     /// the junction regions and lane graph routes read, kept until the data, roads or time change
     routing: std::cell::RefCell<Option<std::rc::Rc<(Regions, graph::LaneGraph)>>>,
 }
@@ -157,6 +159,7 @@ impl Engine {
             skip_lane,
             straight,
         };
+        self.weights_changed = true;
     }
 
     /// Every junction's arms and movements (plan step 3b), solved afresh, as JSON: `[{nodes, arms: [{way, node,
@@ -989,11 +992,19 @@ impl Engine {
     pub fn update_roads(&mut self, ways: &[f64]) -> u32 {
         self.routing.take();
         let ways: Vec<Id> = ways.iter().map(|&id| id as Id).collect();
-        let changes = self.roads.update(&self.store, &ways);
-        let tiles = self.lane_tiles.update(&self.roads, &changes);
-        self.changed_lane_tiles.extend(tiles);
-        let tiles = self.junction_tiles.update(&self.store, &self.weights);
-        self.changed_lane_tiles.extend(tiles);
+        let mut nodes = self.store.take_dirty_nodes();
+        // a batch of what the engine already had (data loaded with a neighbouring tile's) changes no road
+        let mut rebuilt = 0;
+        if self.weights_changed || !ways.is_empty() || !nodes.is_empty() {
+            let changes = self.roads.update(&self.store, &ways);
+            rebuilt = changes.added.len() + changes.reshaped.len();
+            let tiles = self.lane_tiles.update(&self.roads, &changes);
+            self.changed_lane_tiles.extend(tiles);
+            let changed = changed_nodes(&self.store, &ways, &nodes);
+            let changed = (!std::mem::take(&mut self.weights_changed)).then_some(&changed);
+            let tiles = self.junction_tiles.update(&self.store, &self.weights, changed);
+            self.changed_lane_tiles.extend(tiles);
+        }
         let tiles = self.marking_tiles.update(&self.store, &ways);
         self.changed_lane_tiles.extend(tiles);
         let tiles = self.area_tiles.update(&self.store, &ways, false);
@@ -1001,7 +1012,6 @@ impl Engine {
         let tiles = self.line_tiles.update(&self.store, &ways);
         self.changed_lane_tiles.extend(tiles);
         // signs off the roads, and those whose ways changed (a node joined to or taken off a road)
-        let mut nodes = self.store.take_dirty_nodes();
         for id in &ways {
             if let Some(way) = self.store.way(*id) {
                 nodes.extend(way.nodes.iter().copied());
@@ -1013,7 +1023,7 @@ impl Engine {
         self.changed_lane_tiles.extend(tiles);
         let tiles = self.point_tiles.update(&self.store, &nodes);
         self.changed_lane_tiles.extend(tiles);
-        (changes.added.len() + changes.reshaped.len()) as u32
+        rebuilt as u32
     }
 
     /// The lane layer's tiles whose meshes changed since the last call, in order

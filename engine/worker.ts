@@ -4,12 +4,14 @@
  * dist/lane_engine_bg.wasm beside it.
  *
  * While the canvas shows a layer (the ways' lines, or the lane layer), the tiles each batch changed are sent back with
- * what they draw, and any tile the canvas asks for again.
+ * what they draw, and any tile the canvas asks for again: the tiles in view at once, the rest after them, a few at a time
+ * (`TileQueue`), so a change to every tile (a mode's colours) shows without waiting for places out of view.
  */
 import init, { Engine, engineVersion, openingHoursState, regionRules, tileOrigin } from './pkg/lane_engine.js';
 import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, HoursState, LaneGraphCheck, LaneRoutes, LaneTier, RouteLines } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
 import { AREA_WORDS, LINE_GROUPS, LINE_WORDS, MAP_LABEL_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from '../modules/lanes/engine/protocol';
+import { TileQueue } from '../modules/lanes/engine/tile_queue';
 
 const scope = globalThis as unknown as {
     postMessage(message: EngineReply, transfer?: Transferable[]): void;
@@ -27,6 +29,12 @@ const ready = init({ module_or_path: wasm }).then(() => {
 ready.catch(error => scope.postMessage({ kind: 'error', message: `the engine did not load: ${error}` }));
 
 let layer: EngineLayer | null = null;
+
+/** the tiles changed and not sent yet */
+const queue = new TileQueue(tileOrigin);
+/** tiles out of view are meshed for this long, then sent, so an edit or a question never waits much longer */
+const GROUP_MS = 40;
+let sending = false;
 
 /** grows a box (min x, min y, max x, max y) around points: x and y every `stride` numbers */
 function grow(box: number[], data: ArrayLike<number>, stride: number) {
@@ -108,8 +116,14 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
 
 function sendTiles(engine: Engine, keys: ArrayLike<number>, seq?: number) {
     if (!keys.length) return;
+    queue.remove(keys);
     const start = performance.now();
     const meshed = tiles(engine, keys);
+    postTiles(meshed, performance.now() - start, seq);
+}
+
+function postTiles(meshed: EngineTile[], meshMs: number, seq?: number) {
+    if (!meshed.length) return;
     const buffers: Transferable[] = [];
     for (const tile of meshed) {
         buffers.push(tile.segments.buffer);
@@ -119,7 +133,39 @@ function sendTiles(engine: Engine, keys: ArrayLike<number>, seq?: number) {
         if (tile.mapPoints) buffers.push(tile.mapPoints.buffer);
         if (tile.mapLabels) buffers.push(tile.mapLabels.records.buffer, tile.mapLabels.coords.buffer);
     }
-    scope.postMessage({ kind: 'tiles', seq, tiles: meshed, meshMs: performance.now() - start }, buffers);
+    scope.postMessage({ kind: 'tiles', seq, tiles: meshed, meshMs }, buffers);
+}
+
+/** Sends the tiles that changed: those in view now (`seq`: the batch they follow), the rest once nothing else waits */
+function sendChanged(engine: Engine, keys: ArrayLike<number>, seq?: number) {
+    queue.add(keys);
+    sendTiles(engine, queue.takeInView(), seq);
+    sendRest(engine);
+}
+
+function sendRest(engine: Engine) {
+    if (sending || !queue.size) return;
+    sending = true;
+    // (a task of its own each time, so the requests that came meanwhile are handled first)
+    setTimeout(() => {
+        sending = false;
+        try {
+            // the map may have moved since
+            sendTiles(engine, queue.takeInView());
+            const start = performance.now();
+            const group: EngineTile[] = [];
+            while (performance.now() - start < GROUP_MS) {
+                const key = queue.takeNext();
+                if (key === undefined) break;
+                group.push(...tiles(engine, [key]));
+            }
+            postTiles(group, performance.now() - start);
+        } catch (error) {
+            queue.clear();
+            scope.postMessage({ kind: 'error', message: String(error) });
+        }
+        sendRest(engine);
+    });
 }
 
 // requests are handled in the order they came: each waits for the same promise, and its callbacks run in turn
@@ -130,38 +176,43 @@ scope.onmessage = event => {
             layer = request.layer;
             // changes from before are in the tiles sent now
             engine.takeLaneTiles();
-            if (layer) sendTiles(engine, layer === 'lanes' ? engine.allLaneTiles() : engine.allTiles());
+            queue.clear();
+            if (layer) sendChanged(engine, layer === 'lanes' ? engine.allLaneTiles() : engine.allTiles());
+            return;
+        }
+        if (request.kind === 'view') {
+            queue.view = request.box;
             return;
         }
         if (request.kind === 'style') {
             engine.setMapStyle(request.css, request.areaKeys);
             const changed = engine.takeLaneTiles();
-            if (layer === 'lanes') sendTiles(engine, changed);
+            if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'names') {
             engine.setLabelNames(request.languages.join('\n'), request.networkRef, request.ref, request.network);
             const changed = engine.takeLaneTiles();
-            if (layer === 'lanes') sendTiles(engine, changed);
+            if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'hide') {
             engine.setMapHide(request.landuse, request.natural, request.originals, request.gone, request.level ?? NaN);
             const changed = engine.takeLaneTiles();
-            if (layer === 'lanes') sendTiles(engine, changed);
+            if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'colours') {
             engine.startLaneColours(!!request.colours);
             if (request.colours) engine.setLaneColours(request.colours);
             const changed = engine.takeLaneTiles();
-            if (layer === 'lanes') sendTiles(engine, changed);
+            if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'patterns') {
             engine.setMapPatterns(request.names);
             const changed = engine.takeLaneTiles();
-            if (layer === 'lanes') sendTiles(engine, changed);
+            if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'tiles') {
@@ -174,7 +225,7 @@ scope.onmessage = event => {
             engine.updateTiles(dirty);
             engine.updateRoads(dirty);
             const changedLanes = engine.takeLaneTiles();
-            if (layer === 'lanes') sendTiles(engine, changedLanes);
+            if (layer === 'lanes') sendChanged(engine, changedLanes);
             return;
         }
         if (request.kind === 'hours') {
@@ -290,6 +341,6 @@ scope.onmessage = event => {
             kind: 'applied', seq, nodes: engine.nodeCount(), ways: engine.wayCount(), roads: engine.roadCount(), dirty: dirty.length, lengths,
             engineMs: performance.now() - start
         });
-        if (layer) sendTiles(engine, layer === 'lanes' ? changedLanes : changed, seq);
+        if (layer) sendChanged(engine, layer === 'lanes' ? changedLanes : changed, seq);
     }).catch(error => scope.postMessage({ kind: 'error', seq: request.kind === 'batch' ? request.seq : undefined, message: String(error) }));
 };

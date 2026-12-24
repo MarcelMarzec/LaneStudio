@@ -23,7 +23,7 @@ use crate::movements::{self, Weights};
 use crate::network::{Changes, RoadId};
 use crate::paint::{self, Kind, Stroke};
 use crate::reference::{Point, dot, len, sub};
-use crate::regions::Regions;
+use crate::regions::{Regions, junction_arms};
 use crate::roads::{RoadShape, Roads};
 use crate::roadside::{Orientation, Parking, Strip, StripKind, Use};
 use crate::signs::SignTiles;
@@ -242,6 +242,19 @@ pub struct JunctionTiles {
     junctions: HashMap<Id, (TileKey, Geometry)>,
     /// each junction's roads, the most major first: a mode's colours paint it as that road ([`LaneColours::junction`])
     roads: HashMap<Id, Vec<Id>>,
+    /// what each junction was worked out from: its nodes, then every node of the roads leaving it and inside it, as far
+    /// as they were followed
+    made_from: HashMap<Id, (Vec<Id>, Vec<Id>)>,
+}
+
+/// The nodes near which a batch changed something a junction may be worked out from: those of the ways it changed (as
+/// [`Store::take_dirty`] gives them), and the nodes it changed or took off a way ([`Store::take_dirty_nodes`])
+pub fn changed_nodes(store: &Store, ways: &[Id], nodes: &[Id]) -> HashSet<Id> {
+    let mut changed: HashSet<Id> = nodes.iter().copied().collect();
+    for way in ways.iter().filter_map(|id| store.way(*id)) {
+        changed.extend(way.nodes.iter().copied());
+    }
+    changed
 }
 
 impl JunctionTiles {
@@ -249,13 +262,35 @@ impl JunctionTiles {
         Self::default()
     }
 
-    /// Works out every junction's geometry again and returns the tiles of those that changed, appeared or went
-    pub fn update(&mut self, store: &Store, weights: &Weights) -> Vec<TileKey> {
+    /// Works out the junctions a batch changed something at again ([`changed_nodes`]), or with `None` every one, and
+    /// returns the tiles of those that changed, appeared or went
+    pub fn update(&mut self, store: &Store, weights: &Weights, changed: Option<&HashSet<Id>>) -> Vec<TileKey> {
         let regions = Regions::solve(store);
+        let arms = junction_arms(store);
+        let mut before = std::mem::take(&mut self.junctions);
+        let mut made_from = std::mem::take(&mut self.made_from);
+        let mut roads = std::mem::take(&mut self.roads);
         let mut next: HashMap<Id, (TileKey, Geometry)> = HashMap::new();
-        self.roads.clear();
-        for j in movements::solve(store, &regions, weights) {
-            let (Some(&first), Some(g)) = (j.nodes.first(), junctions::geometry(store, &j)) else {
+        // a junction of the same nodes, with nothing changed on its roads, is as it was
+        let mut again: Vec<&Vec<Id>> = vec![];
+        for nodes in regions.all() {
+            let first = nodes[0];
+            let same = changed.is_some_and(|changed| {
+                made_from
+                    .get(&first)
+                    .is_some_and(|(was, near)| was == nodes && !near.iter().any(|n| changed.contains(n)))
+            });
+            if same && let Some(junction) = before.remove(&first) {
+                next.insert(first, junction);
+                self.made_from.extend(made_from.remove_entry(&first));
+                self.roads.extend(roads.remove_entry(&first));
+            } else {
+                again.push(nodes);
+            }
+        }
+        let kept: HashSet<Id> = next.keys().copied().collect();
+        for j in movements::solve_these(store, &arms, again.into_iter(), weights) {
+            let (Some(&first), Some(g)) = (j.nodes.first(), junctions::geometry_with(store, &arms, &j)) else {
                 continue;
             };
             let Some(node) = store.node(first) else { continue };
@@ -269,6 +304,10 @@ impl JunctionTiles {
             ways.sort_by_key(|way| (rank(way), *way));
             ways.dedup();
             self.roads.insert(first, ways);
+            let mut near = j.nodes.clone();
+            near.extend(j.arms.iter().flat_map(|arm| arm.path.iter().copied()));
+            near.extend(j.links.iter().flat_map(|link| link.nodes.iter().copied()));
+            self.made_from.insert(first, (j.nodes, near));
         }
         // and the roads meeting where no junction is: driveways and parking aisles
         for join in junctions::joins(store, &regions) {
@@ -278,8 +317,8 @@ impl JunctionTiles {
             }
         }
         let mut changed = HashSet::new();
-        for (id, (tile, g)) in &next {
-            match self.junctions.get(id) {
+        for (id, (tile, g)) in next.iter().filter(|(id, _)| !kept.contains(id)) {
+            match before.get(id) {
                 Some((old, before)) if old == tile && before == g => {}
                 Some((old, _)) => {
                     changed.insert(*old);
@@ -290,7 +329,7 @@ impl JunctionTiles {
                 }
             }
         }
-        for (id, (tile, _)) in &self.junctions {
+        for (id, (tile, _)) in &before {
             if !next.contains_key(id) {
                 changed.insert(*tile);
             }
@@ -2197,10 +2236,10 @@ mod tests {
         let dirty = store.take_dirty();
         roads.update(&store, &dirty);
         let mut junctions = JunctionTiles::new();
-        let tiles = junctions.update(&store, &Weights::default());
+        let tiles = junctions.update(&store, &Weights::default(), None);
         assert_eq!(tiles, vec![tile_of(0.1, 51.5)]);
         // nothing changed: no tile to redraw
-        assert!(junctions.update(&store, &Weights::default()).is_empty());
+        assert!(junctions.update(&store, &Weights::default(), None).is_empty());
         let mut mesh = TileMesh::default();
         mesh_junction(
             junctions.in_tile(tiles[0])[0].1,
@@ -2265,7 +2304,7 @@ mod tests {
             let dirty = store.take_dirty();
             roads.update(&store, &dirty);
             let mut junctions = JunctionTiles::new();
-            let tiles = junctions.update(&store, &Weights::default());
+            let tiles = junctions.update(&store, &Weights::default(), None);
             let g = junctions.in_tile(tiles[0])[0].1;
             assert!(g.controls.contains(&Control::GiveWay), "{:?}", g.controls);
             let mut mesh = TileMesh::default();

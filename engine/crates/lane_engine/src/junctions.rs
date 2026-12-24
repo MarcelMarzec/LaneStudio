@@ -405,6 +405,15 @@ fn spokes_at(
 
 /// Solves a junction's geometry
 pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
+    geometry_with(store, &junction_arms(store), junction)
+}
+
+/// Solves a junction's geometry with every node's arms (`junction_arms`), read once for all the junctions solved
+pub(crate) fn geometry_with(
+    store: &Store,
+    all_arms: &HashMap<Id, Vec<crate::regions::Arm>>,
+    junction: &Junction,
+) -> Option<Geometry> {
     let first = store.node(*junction.nodes.first()?)?;
     let origin = (first.lon, first.lat);
     let north = EARTH_RADIUS_M.to_radians();
@@ -424,7 +433,6 @@ pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
 
     // each node of the junction on its own: every road leaving it (spokes: the arms, and the roads inside the
     // junction), where each stops and the surface between them, as `mouths` works them out for the roads
-    let all_arms = junction_arms(store);
     let n = shapes.len();
     let mut mouths = vec![0.0; n];
     let mut ends: Vec<Mouth> = vec![([0.0; 2], [0.0; 2], [0.0; 2], [1.0, 0.0]); n];
@@ -432,7 +440,7 @@ pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
     let mut pavements: Vec<(Vec<P>, bool)> = vec![];
     let mut minis = vec![];
     for &node in &junction.nodes {
-        let (keys, spokes) = spokes_at(store, &all_arms, node, &to_m);
+        let (keys, spokes) = spokes_at(store, all_arms, node, &to_m);
         let refs: Vec<&Shape> = spokes.iter().collect();
         minis.extend(mini(store, node));
         let (reach, polygon, corners) = piece(&refs, mini_radius(store, node).unwrap_or(0.0));

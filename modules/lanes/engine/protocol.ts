@@ -1,18 +1,21 @@
 /* The messages between Lane Studio and the engine's worker (engine/worker.ts). */
 import type { EngineBatch } from './encode';
+import type { ViewBox } from './tile_queue';
 
 /** what the canvas shows: the engine's copy of every way as a line (phase 0), or the lane layer (step 2d) */
 export type EngineLayer = 'lines' | 'lanes';
 
 /**
  * to the worker: a batch of changes, which layer's tiles to send for the canvas (canvas.ts; none when it is off), or
- * tiles to send again that the canvas's cache let go
+ * tiles to send again that the canvas's cache let go, and what the map shows
  */
 export type EngineRequest =
     /** (`colours`: the changed roads' colours while a mode colours the lanes, as in `colours` below) */
     | { kind: 'batch'; seq: number; batch: EngineBatch; colours?: Float64Array }
     | { kind: 'layer'; layer: EngineLayer | null }
     | { kind: 'tiles'; keys: number[] }
+    /** what the map shows now, so the tiles in view are sent before the others */
+    | { kind: 'view'; box: ViewBox }
     /** iD's look for its own map: its style rules for paths (CSS) and its area keys (a line per key, then the values that are not areas, tab separated) */
     | { kind: 'style'; css: string; areaKeys: string }
     /**
@@ -311,7 +314,7 @@ export type EngineReply =
         /** time spent in the engine */
         engineMs: number;
     }
-    /** tiles of the layer shown that changed: all of them when it is turned on, and those asked for again */
+    /** tiles of the layer shown that changed (all of them when it is turned on), those in view first, and those asked for again */
     | { kind: 'tiles'; seq?: number; tiles: EngineTile[]; meshMs: number }
     | { kind: 'why'; id: number; reasons: LaneReason[] | null }
     | { kind: 'checks'; checks: LaneGraphCheck[]; ms: number }

@@ -164,7 +164,9 @@ layer (step 2d) unless the address says otherwise, or phase 0's copy of every wa
 
 - **Tiles.** The engine files each way under the zoom 14 tile of its first node and sends a tile's lines measured from
   the tile's corner, so 32-bit floats on the GPU stay exact at every zoom. After an edit only the tiles it touched are
-  sent again; they move to the page without being copied.
+  sent again; they move to the page without being copied. The page says what the map shows (`view`), and the worker
+  sends the tiles in view first and the rest after them, a few at a time (`tile_queue.ts`), so a mode's colours over
+  every tile held show at once.
 - **One set of shaders, two APIs.** WebGPU draws `engine/shaders/*.wgsl`; where WebGPU is missing, WebGL2 draws the
   same shaders, translated to GLSL by naga when the engine is built (`lane_shaders`). A line's segment is one instance,
   widened in the vertex shader and smoothed over a pixel (`lines.wgsl`); areas are triangles with a colour at each
@@ -231,7 +233,7 @@ chessboards and arrows (a ban's crossed out). A `type=multipolygon` relation tag
 its inner rings as holes (`markings::rings`; `mesh::bridged` joins the holes to the ring for filling). Words painted at
 a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words`). Junctions (step 3c) are
   filed under their first node's tile too: each node's surface as triangles, its stop lines (painted by what each approach stops for, `junctions::control` and `paint::control_strokes`) and connectors as lines;
-  after each batch every junction is worked out again and only the tiles of those that changed are meshed again. One mesh is made for each
+  after each batch the junctions at a node it changed something near (`mesh::changed_nodes`) are worked out again, the rest kept, and only the tiles of those that changed are meshed again. One mesh is made for each
   zoom tier (16–17, 18–19, 20 on), simplified to a quarter of a pixel at the tier's lowest zoom, so zooming within a
   tier never meshes again; line widths and dashes, in metres, are scaled in the shader. Nothing is drawn below
   zoom 16, and only tiles in view are drawn.
