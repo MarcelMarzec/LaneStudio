@@ -383,26 +383,72 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
     return placed;
 }
 
+/** Triangles' vertices, `TEXT_WORDS` numbers each, written straight into floats: a frame's labels take thousands */
+export class VertexList {
+    private data = new Float32Array(TEXT_WORDS * 1024);
+    private length = 0;
+
+    get count() {
+        return this.length / TEXT_WORDS;
+    }
+
+    /** a vertex: where it is on screen and in the atlas, its fill and halo (colours as floats), and where each one's edge is */
+    add(x: number, y: number, u: number, v: number, fill: number, halo: number, fillEdge: number, haloEdge: number) {
+        if (this.length === this.data.length) {
+            const larger = new Float32Array(this.data.length * 2);
+            larger.set(this.data);
+            this.data = larger;
+        }
+        const { data, length: o } = this;
+        data[o] = x;
+        data[o + 1] = y;
+        data[o + 2] = u;
+        data[o + 3] = v;
+        data[o + 4] = fill;
+        data[o + 5] = halo;
+        data[o + 6] = fillEdge;
+        data[o + 7] = haloEdge;
+        this.length = o + TEXT_WORDS;
+    }
+
+    /** a four-cornered shape's two triangles, `uv` its first and third corners' places in the atlas */
+    quad([a, b, c, d]: [number, number][], [u0, v0, u1, v1]: [number, number, number, number], fill: number, halo: number, fillEdge: number, haloEdge: number) {
+        this.add(a[0], a[1], u0, v0, fill, halo, fillEdge, haloEdge);
+        this.add(b[0], b[1], u1, v0, fill, halo, fillEdge, haloEdge);
+        this.add(c[0], c[1], u1, v1, fill, halo, fillEdge, haloEdge);
+        this.add(a[0], a[1], u0, v0, fill, halo, fillEdge, haloEdge);
+        this.add(c[0], c[1], u1, v1, fill, halo, fillEdge, haloEdge);
+        this.add(d[0], d[1], u0, v1, fill, halo, fillEdge, haloEdge);
+    }
+
+    floats(): Float32Array {
+        return this.data.subarray(0, this.length);
+    }
+}
+
+/** the points round a circle of radius 1, from its right and back to it: a disc's, and a lamp's (worked out once, not each frame) */
+const circle = (n: number) => Array.from({ length: n + 1 }, (_, k): [number, number] => [Math.cos(k / n * 2 * Math.PI), Math.sin(k / n * 2 * Math.PI)]);
+const DISC = circle(24), LAMP = circle(16);
+
 /** The triangles of placed labels: each box, then its glyphs, `TEXT_WORDS` a vertex */
 export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32Array {
-    const out: number[] = [];
-    const bits = new Float32Array(1);
+    const out = new VertexList();
+    const bits = new Float32Array(1), bytes = new Uint32Array(bits.buffer);
     // a colour's four bytes as one float, its alpha scaled by the label's opacity while it fades
     let opacity = 1;
     const asFloat = (colour: number) => {
         const alpha = opacity < 1 ? Math.round((colour >>> 24) * opacity) : colour >>> 24;
-        new Uint32Array(bits.buffer)[0] = ((colour & 0xffffff) | (alpha << 24)) >>> 0;
+        bytes[0] = ((colour & 0xffffff) | (alpha << 24)) >>> 0;
         return bits[0];
     };
     const none = 0;
-    const quad = (corners: [number, number][], uv: [number, number, number, number], fill: number, halo: number) => {
-        const [u0, v0, u1, v1] = uv;
-        const uvs: [number, number][] = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-        for (const i of [0, 1, 2, 0, 2, 3]) out.push(corners[i][0], corners[i][1], uvs[i][0], uvs[i][1], fill, halo, EDGE, HALO);
-    };
+    const quad = (corners: [number, number][], uv: [number, number, number, number], fill: number, halo: number) =>
+        out.quad(corners, uv, fill, halo, EDGE, HALO);
     const [su, sv] = atlas.solid;
     const triangle = (a: [number, number], b: [number, number], c: [number, number], fill: number) => {
-        for (const p of [a, b, c]) out.push(p[0], p[1], su, sv, fill, none, EDGE, HALO);
+        out.add(a[0], a[1], su, sv, fill, none, EDGE, HALO);
+        out.add(b[0], b[1], su, sv, fill, none, EDGE, HALO);
+        out.add(c[0], c[1], su, sv, fill, none, EDGE, HALO);
     };
     for (const label of placed) {
         opacity = label.opacity ?? 1;
@@ -412,13 +458,17 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
         const at = (x: number, y: number): [number, number] => [label.x + x * cos - y * sin, label.y + x * sin + y * cos];
         const hw = label.width / 2, hh = label.height / 2;
         const background = asFloat(label.background);
-        const disc = (r: number, fill: number) => {
-            const n = 24;
-            for (let k = 0; k < n; k++) {
-                const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
-                triangle(at(0, 0), at(r * Math.cos(a0), r * Math.sin(a0)), at(r * Math.cos(a1), r * Math.sin(a1)), fill);
+        const round = (cx: number, cy: number, r: number, fill: number, points: [number, number][]) => {
+            const middle = at(cx, cy);
+            let last = at(cx + r * points[0][0], cy + r * points[0][1]);
+            for (let k = 1; k < points.length; k++) {
+                const next = at(cx + r * points[k][0], cy + r * points[k][1]);
+                triangle(middle, last, next, fill);
+                last = next;
             }
         };
+        const disc = (r: number, fill: number) => round(0, 0, r, fill, DISC);
+        const lamp = (cx: number, cy: number, r: number, fill: number) => round(cx, cy, r, fill, LAMP);
         const bar = (half: number, thick: number, turn: number, fill: number) => {
             const c = Math.cos(turn), s = Math.sin(turn);
             const p = (x: number, y: number) => at(x * c - y * s, x * s + y * c);
@@ -432,13 +482,6 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
         const white = asFloat(SIGN_WHITE);
         const box = (x0: number, y0: number, x1: number, y1: number, fill: number) =>
             quad([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)], [su, sv, su, sv], fill, none);
-        const lamp = (cx: number, cy: number, r: number, fill: number) => {
-            const n = 16;
-            for (let k = 0; k < n; k++) {
-                const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
-                triangle(at(cx, cy), at(cx + r * Math.cos(a0), cy + r * Math.sin(a0)), at(cx + r * Math.cos(a1), cy + r * Math.sin(a1)), fill);
-            }
-        };
         // the words, and where their middle is
         let words = label.text, middle = 0;
         switch (kind.shape) {
@@ -516,7 +559,7 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
             pen += g.advance * scale;
         }
     }
-    return new Float32Array(out);
+    return out.floats();
 }
 
 /** The labels of a frame: placed, then as triangles; the atlas grows as new characters come */
