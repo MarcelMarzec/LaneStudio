@@ -21,9 +21,11 @@
 //
 // A redraw is timed from the pan (iD redraws at once, its layers with it) to the end of the animation frame after it,
 // where the lanes layer finishes; once with the lanes layer and once without it, as the plan measured. With the
-// engine's canvas showing the lane layer (`#engine=lanes`), its frame time too. The median of eight pans is kept. Timing
-// starts once iD has read all of the view's data. Both checkouts of a view are open together and timed in short turns,
-// so that a spell when the machine is busy with something else weighs on both.
+// engine's canvas showing the lane layer (`#engine=lanes`), its frame time too. The median of the pans is kept: eight,
+// or sixteen at zoom 17, whose redraws are most of the total and vary the most. Timing starts once iD has read all of the
+// view's data. Both checkouts of a view are open together and timed in short turns, so that a spell when the machine is
+// busy with something else weighs on both. A checkout that comes out slower is timed again at every view, in new pages,
+// and judged on both rounds' timings together: the same build has come out 18% slower than itself in one round.
 // OpenStreetMap's data and iD's presets (from its CDN) are fetched once and kept in test/speed/cache/, so every run,
 // and both checkouts, draw the same data; everything else from outside (imagery, taginfo) is blocked.
 import crypto from 'node:crypto';
@@ -47,9 +49,10 @@ export const zooms = [17, 18, 19];
 /** the measures compared between checkouts */
 export const measures = ['redrawMs', 'noLanesMs', 'canvasMs'];
 
-/** pans in a turn, there and back, and the turns each checkout takes at a view */
+/** pans in a turn, there and back */
 const PANS = 2;
-const TURNS = 4;
+/** the turns each checkout takes at a view */
+export const turnsAt = zoom => zoom <= 17 ? 8 : 4;
 const PAN_PX = 400;
 /**
  * The pause between two pans: iD draws its map at most once every 750 ms, so pans closer together than that are drawn or
@@ -61,6 +64,8 @@ const PAUSE = 800;
  * that when the machine is busy, so one a pan is too few to tell two checkouts apart
  */
 const CANVAS_FRAMES = 3;
+/** the pans at each junction of the long session */
+const VISIT_PANS = 8;
 /** the longest wait for a view's data: two pages read theirs at once, on a machine that may be slow */
 const LOADING = 300000;
 const CACHE = 'test/speed/cache';
@@ -225,7 +230,19 @@ export function turnsOf(count, turns, first = 0) {
   return Array.from({ length: turns }, (_, turn) => Array.from({ length: count }, (_, i) => (first + turn + i) % count)).flat();
 }
 
-/** times every checkout at a view: one result each, in the order of `urls` */
+/** what a view's timings come to: `rows` are its pans with the lanes layer, `noLanes` those without it */
+export function summary({ rows, noLanes }) {
+  return {
+    redrawMs: median(rows.map(row => row.redrawMs)),
+    noLanesMs: median(noLanes.map(row => row.redrawMs)),
+    canvasMs: quickQuarter(rows.flatMap(row => row.canvasMs))
+  };
+}
+
+/** two rounds' timings of a view together */
+export const pooled = (a, b) => ({ ...b, rows: [...a.rows, ...b.rows], noLanes: [...a.noLanes, ...b.noLanes] });
+
+/** times every checkout at a view: each one's timings, in the order of `urls` */
 async function measure(browser, urls, place, zoom, cpu, first) {
   const pages = [];
   try {
@@ -234,16 +251,14 @@ async function measure(browser, urls, place, zoom, cpu, first) {
 
     const timed = pages.map(() => ({ rows: [], noLanes: [] }));
     for (const [rows, lanes] of [['rows', true], ['noLanes', false]]) {
-      for (const i of turnsOf(pages.length, TURNS, first)) {
+      for (const i of turnsOf(pages.length, turnsAt(zoom), first)) {
         await pages[i].bringToFront();
         timed[i][rows].push(...await timePans(pages[i], lanes));
       }
     }
 
     return await Promise.all(pages.map(async (page, i) => ({
-      redrawMs: median(timed[i].rows.map(row => row.redrawMs)),
-      noLanesMs: median(timed[i].noLanes.map(row => row.redrawMs)),
-      canvasMs: quickQuarter(timed[i].rows.flatMap(row => row.canvasMs)),
+      ...timed[i],
       features: await page.evaluate(() => window.context.history().intersects(window.context.map().extent()).length),
       backend: await page.evaluate(() => window.LaneStudio?.engine?.stats?.()?.canvas?.backend ?? null)
     })));
@@ -330,7 +345,7 @@ async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
     for (const [i, place] of [...route, first].entries()) {
       await page.evaluate(([lon, lat]) => window.context.map().centerZoom([lon, lat], 17), [place.lon, place.lat]);
       await page.waitForTimeout(600);
-      const pans = await timePans(page, false, PANS * TURNS);
+      const pans = await timePans(page, false, VISIT_PANS);
       // (iD lets go of far data two seconds after the map settles)
       await page.waitForTimeout(2200);
       const stats = await page.evaluate(() => ({
@@ -395,16 +410,18 @@ async function main() {
   const browser = await chromium.launch(launchOptions(args));
   const servers = await Promise.all(checkouts.map(checkout => staticServer(checkout.root)));
   const urls = servers.map(server => `http://127.0.0.1:${server.address().port}`);
+  const timings = checkouts.map(() => ({}));
   const results = checkouts.map(() => ({}));
-
-  try {
-    console.log(`Timing a redraw after a ${PAN_PX} px pan, median of ${PANS * TURNS} (the canvas: the quick quarter of ${PANS * TURNS * (1 + CANVAS_FRAMES)} frames), CPU slowdown ${cpu}×`);
-    let turn = 0;
+  let turn = 0;
+  const round = async () => {
     for (const place of chosen) {
       for (const zoom of zooms) {
         const key = `${place.name} @${zoom}`;
         const measured = await measure(browser, urls, place, zoom, cpu, turn++ % checkouts.length);
-        measured.forEach((result, i) => { results[i][key] = result; });
+        measured.forEach((timed, i) => {
+          timings[i][key] = timings[i][key] ? pooled(timings[i][key], timed) : timed;
+          results[i][key] = { ...summary(timings[i][key]), features: timed.features, backend: timed.backend };
+        });
         const line = results.map((result, i) => {
           const r = result[key];
           return `${checkouts[i].name}: ${ms(r.redrawMs)} ms, lanes off ${ms(r.noLanesMs)}, canvas ${ms(r.canvasMs)}`;
@@ -412,27 +429,41 @@ async function main() {
         console.log(`${key.padEnd(36)} ${line}  (${results[0][key].features} features)`);
       }
     }
+  };
+  // this checkout against the other: the other is "before"
+  const verdicts = () => {
+    const found = compare(results[1], results[0]);
+    for (const v of found) {
+      const change = v.ratio === null ? 'not measured in both' : `${((v.ratio - 1) * 100).toFixed(1)}%`;
+      console.log(`${v.measure.padEnd(9)} other ${ms(v.before)} ms → this ${ms(v.after)} ms over ${v.count} views: ${change}${v.slower ? '  SLOWER' : ''}`);
+    }
+    return found.some(v => v.slower);
+  };
+
+  let slower;
+  try {
+    console.log(`Timing a redraw after a ${PAN_PX} px pan, median of ${zooms.map(zoom => `${PANS * turnsAt(zoom)} at zoom ${zoom}`).join(', ')} (the canvas: the quick quarter of its frames), CPU slowdown ${cpu}×`);
+    await round();
+    slower = !!args.compare && verdicts();
+    if (slower) {
+      console.log('Slower: timing every view again in new pages, to judge both rounds together');
+      await round();
+      slower = verdicts();
+    }
   } finally {
     await browser.close();
     servers.forEach(server => server.close());
   }
 
-  const report = { cpu, pans: PANS * TURNS, panPx: PAN_PX, results: Object.fromEntries(checkouts.map((checkout, i) => [checkout.name, results[i]])) };
+  const named = lists => Object.fromEntries(checkouts.map((checkout, i) => [checkout.name, lists[i]]));
+  const report = { cpu, panPx: PAN_PX, results: named(results), timings: named(timings) };
   fs.mkdirSync(path.dirname(args.out), { recursive: true });
   fs.writeFileSync(args.out, `${JSON.stringify(report, null, 2)}\n`);
   console.log(`Results written to ${args.out}`);
 
-  if (args.compare) {
-    // this checkout against the other: the other is "before"
-    const verdicts = compare(results[1], results[0]);
-    for (const v of verdicts) {
-      const change = v.ratio === null ? 'not measured in both' : `${((v.ratio - 1) * 100).toFixed(1)}%`;
-      console.log(`${v.measure.padEnd(9)} other ${ms(v.before)} ms → this ${ms(v.after)} ms over ${v.count} views: ${change}${v.slower ? '  SLOWER' : ''}`);
-    }
-    if (verdicts.some(v => v.slower)) {
-      console.error('This checkout is more than 10% slower than the other.');
-      process.exit(1);
-    }
+  if (slower) {
+    console.error('This checkout is more than 10% slower than the other.');
+    process.exit(1);
   }
 }
 

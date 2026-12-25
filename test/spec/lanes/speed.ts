@@ -1,4 +1,4 @@
-import { compare, measures, median, places, quickQuarter, turnsOf, zooms } from '../../../scripts/speed_harness.js';
+import { compare, measures, median, places, pooled, quickQuarter, summary, turnsAt, turnsOf, zooms } from '../../../scripts/speed_harness.js';
 
 /** The speed harness (scripts/speed_harness.js): what it times, and when it fails a checkout */
 describe('the speed harness', () => {
@@ -30,6 +30,21 @@ describe('the speed harness', () => {
         expect(turnsOf(2, 4)).toEqual([0, 1, 1, 0, 0, 1, 1, 0]);
         expect(turnsOf(2, 2, 1)).toEqual([1, 0, 0, 1]);
         expect(turnsOf(1, 3)).toEqual([0, 0, 0]);
+    });
+
+    it('times the views of zoom 17 twice as often: their redraws are most of the total', () => {
+        expect(zooms.map(turnsAt)).toEqual([8, 4, 4]);
+    });
+
+    it('judges two rounds of a view by all their timings together', () => {
+        const round = (redraws: number[]) => ({
+            rows: redraws.map(redrawMs => ({ redrawMs, canvasMs: [redrawMs / 10] })), noLanes: redraws.map(redrawMs => ({ redrawMs: redrawMs / 2 }))
+        });
+        const [first, second] = [round([180, 190, 200]), round([100, 110, 120])];
+        expect(summary(first)).toEqual({ redrawMs: 190, noLanesMs: 95, canvasMs: 18 });
+        expect(summary(pooled(first, second))).toEqual({ redrawMs: 150, noLanesMs: 75, canvasMs: 11 });
+        // (slower in both rounds is still slower)
+        expect(summary(pooled(first, first)).redrawMs).toBe(190);
     });
 
     const view = (redrawMs: number, noLanesMs: number, canvasMs: number | null = null) => ({ redrawMs, noLanesMs, canvasMs });

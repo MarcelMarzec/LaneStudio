@@ -40,7 +40,8 @@ npm run speed -- --memory           # the long session: 60 yardstick junctions a
 
 The harness drives the Chrome installed on this computer (Playwright, `--chromium` for its own) on a built checkout.
 The first run fetches OpenStreetMap's data and iD's presets into `test/speed/cache/` (about 50 MB, git-ignored), so
-later runs and both checkouts draw the same data; results go to `test/speed/results.json`. The **Check the rework**
+later runs and both checkouts draw the same data; results go to `test/speed/results.json`. A checkout that comes out
+slower is timed again at every view, and judged on both rounds together. The **Check the rework**
 workflow runs it on each push against the commit before, and on the rework branch also against the last version
 approved at a gate (`APPROVED` in the workflow), with a long session after it. Both checkouts of a view are open
 together and timed in short turns, so a busy spell weighs on both. Redraws are compared by their median; the canvas, whose
