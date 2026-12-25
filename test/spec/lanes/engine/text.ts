@@ -1,7 +1,7 @@
 import type { LineView } from '../../../../modules/lanes/engine/gpu';
 import {
     ATLAS_SIZE, FADE_MS, GlyphAtlas, LABEL_WORDS, TEXT_WORDS, TextLayer, labelVertices, placeLabels, railSignal, signedDistance, type Raster,
-    type TileLabels
+    type TileLabels, VertexList
 } from '../../../../modules/lanes/engine/text';
 
 /** The lane layer's labels: glyph fields, the atlas, placement without overlaps and the triangles drawn */
@@ -139,5 +139,17 @@ describe('the lane layer\'s labels', () => {
         expect(alpha(v)).toBeLessThan(160);
         layer.frame([both], view, 19, 1000 + 2 * FADE_MS);
         expect(layer.fading).toBe(false);
+    });
+
+    it('keeps every vertex of a long list, and draws a shape as two triangles', () => {
+        const list = new VertexList();
+        for (let i = 0; i < 3000; i++) list.add(i, i + 0.5, 0, 0, 1, 2, 3, 4);
+        list.quad([[0, 0], [10, 0], [10, 5], [0, 5]], [0.1, 0.2, 0.3, 0.4], 1, 2, 3, 4);
+        const floats = list.floats();
+        expect(list.count).toBe(3006);
+        expect(floats).toHaveLength(3006 * TEXT_WORDS);
+        for (const i of [0, 1023, 1024, 2999]) expect([...floats.subarray(i * TEXT_WORDS, (i + 1) * TEXT_WORDS)]).toEqual([i, i + 0.5, 0, 0, 1, 2, 3, 4]);
+        const corners = Array.from({ length: 6 }, (_, k) => [...floats.subarray((3000 + k) * TEXT_WORDS, (3000 + k) * TEXT_WORDS + 2)]);
+        expect(corners).toEqual([[0, 0], [10, 0], [10, 5], [0, 0], [10, 5], [0, 5]]);
     });
 });

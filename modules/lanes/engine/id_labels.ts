@@ -14,7 +14,7 @@ import { localizer } from '../../core/localizer';
 import type { LabelPointer, LineView } from './gpu';
 import { MAP_LABEL_WORDS, POINT_WORDS, type MapLabels } from './protocol';
 import { spriteName, symbolMarkup } from './sprites';
-import { ATLAS_SIZE, CUTOFF, GLYPH_PX, RADIUS, TEXT_WORDS, textWidth, type Glyph, type GlyphAtlas, type Raster } from './text';
+import { ATLAS_SIZE, CUTOFF, GLYPH_PX, RADIUS, textWidth, VertexList, type Glyph, type GlyphAtlas, type Raster } from './text';
 
 /** A tile's labels and its points (for iD's marker boxes), where its corner is on screen */
 export interface TileMapLabels {
@@ -99,37 +99,29 @@ class Boxes {
     }
 }
 
-const length = (a: [number, number], b: [number, number]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+// (these run for every line's name on every frame, and `Math.hypot` takes many times as long as a square root)
+const length = (a: [number, number], b: [number, number]) => Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2);
 
-function pathLength(points: [number, number][]): number {
-    let total = 0;
-    for (let i = 1; i < points.length; i++) total += length(points[i - 1], points[i]);
-    return total;
+/** how far along a path each of its points is */
+function distancesAlong(points: [number, number][]): number[] {
+    const along = [0];
+    for (let i = 1; i < points.length; i++) along.push(along[i - 1] + length(points[i - 1], points[i]));
+    return along;
 }
 
-/** the part of a path from one distance along it to another (iD's `subpath`) */
-function subpath(points: [number, number][], from: number, to: number): [number, number][] {
-    let sofar = 0;
-    let start: [number, number] | undefined, end: [number, number] | undefined;
-    let i0 = 0, i1 = 0;
-    for (let i = 0; i < points.length - 1; i++) {
-        const [a, b] = [points[i], points[i + 1]];
-        const current = length(a, b);
-        if (!start && sofar + current >= from) {
-            const portion = (from - sofar) / current;
-            start = [a[0] + portion * (b[0] - a[0]), a[1] + portion * (b[1] - a[1])];
-            i0 = i + 1;
-        }
-        if (!end && sofar + current >= to) {
-            const portion = (to - sofar) / current;
-            end = [a[0] + portion * (b[0] - a[0]), a[1] + portion * (b[1] - a[1])];
-            i1 = i + 1;
-        }
-        sofar += current;
-    }
-    const result = points.slice(i0, i1);
-    if (start) result.unshift(start);
-    if (end) result.push(end);
+/** the part of a path from one distance along it to another (iD's `subpath`), where `along` is `distancesAlong` it */
+function subpath(points: [number, number][], along: number[], from: number, to: number): [number, number][] {
+    const result: [number, number][] = [];
+    const at = (i: number, distance: number): [number, number] => {
+        const [a, b] = [points[i - 1], points[i]];
+        const portion = (distance - along[i - 1]) / (along[i] - along[i - 1] || 1);
+        return [a[0] + portion * (b[0] - a[0]), a[1] + portion * (b[1] - a[1])];
+    };
+    let i = 1;
+    while (i < points.length && along[i] < from) i++;
+    if (i < points.length) result.push(at(i, from));
+    while (i < points.length && along[i] < to) result.push(points[i++]);
+    if (i < points.length) result.push(at(i, to));
     return result;
 }
 
@@ -245,12 +237,13 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         const first = r[o + 8], count = r[o + 9];
         const points: [number, number][] = [];
         for (let k = first; k < first + count; k++) points.push(screen(tile, c[2 * k], c[2 * k + 1]));
-        const total = pathLength(points);
+        const along = distancesAlong(points);
+        const total = along[along.length - 1];
         if (total < textWidthPx + 20) return;
         for (const offset of LINE_OFFSETS) {
             const start = offset / 100 * total - textWidthPx / 2;
             if (start < 0 || start + textWidthPx > total) continue;
-            let sub = subpath(points, start, start + textWidthPx);
+            let sub = subpath(points, along, start, start + textWidthPx);
             if (sub.length < 2 || sub.every(p => p[0] < 0 || p[1] < 0 || p[0] > w || p[1] > h)) continue;
             if (reversed(sub)) sub = sub.reverse();
             // small collision boxes along the words
@@ -429,14 +422,11 @@ export class LabelPictures {
  * vertices is returned with them.
  */
 export function mapLabelVertices(placed: PlacedMapLabel[], atlas: GlyphAtlas, pictures: LabelPictures): { vertices: Float32Array; halos: number } {
-    const halos: number[] = [];
-    const fills: number[] = [];
+    const halos = new VertexList();
+    const fills = new VertexList();
     const none = 0;
-    const quad = (out: number[], corners: [number, number][], g: Glyph, fill: number, halo: number, fillEdge: number, haloEdge: number) => {
-        const [u0, v0, u1, v1] = [g.x / ATLAS_SIZE, g.y / ATLAS_SIZE, (g.x + g.width) / ATLAS_SIZE, (g.y + g.height) / ATLAS_SIZE];
-        const uvs: [number, number][] = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-        for (const i of [0, 1, 2, 0, 2, 3]) out.push(corners[i][0], corners[i][1], uvs[i][0], uvs[i][1], fill, halo, fillEdge, haloEdge);
-    };
+    const quad = (out: VertexList, corners: [number, number][], g: Glyph, fill: number, halo: number, fillEdge: number, haloEdge: number) =>
+        out.quad(corners, [g.x / ATLAS_SIZE, g.y / ATLAS_SIZE, (g.x + g.width) / ATLAS_SIZE, (g.y + g.height) / ATLAS_SIZE], fill, halo, fillEdge, haloEdge);
     const textFill = asFloat(TEXT_FILL), textHalo = asFloat(TEXT_HALO);
     // a glyph's words, its halo and its fill, at `at` (its pen, on the baseline) turned by `angle`
     const glyph = (g: Glyph, size: number, x: number, y: number, angle: number) => {
@@ -464,8 +454,7 @@ export function mapLabelVertices(placed: PlacedMapLabel[], atlas: GlyphAtlas, pi
         } else if (label.kind === 'path') {
             // each glyph at its middle's place along the path, turned with it (as an SVG textPath)
             const path = label.path;
-            const lengths = [0];
-            for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1] + length(path[i - 1], path[i]));
+            const lengths = distancesAlong(path);
             const total = lengths[lengths.length - 1];
             const scale = label.size / GLYPH_PX;
             let pen = (total - textWidth(atlas, label.text, label.size)) / 2;
@@ -506,7 +495,7 @@ export function mapLabelVertices(placed: PlacedMapLabel[], atlas: GlyphAtlas, pi
             quad(fills, corners, g, asFloat(SHIELD_FILL), asFloat(SHIELD_EDGE), edgeAt(-0.5, PICTURE_SCALE), edgeAt(0.5, PICTURE_SCALE));
         }
     }
-    return { vertices: new Float32Array([...halos, ...fills]), halos: halos.length / TEXT_WORDS };
+    return { vertices: joinFloats(halos.floats(), fills.floats()), halos: halos.count };
 }
 
 /** called when a label's picture (an area icon) has loaded, so the map is drawn again with it */
