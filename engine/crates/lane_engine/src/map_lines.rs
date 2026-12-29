@@ -90,6 +90,8 @@ pub struct MapLine {
     pub features: u32,
     /// a road the lane layer draws: thinned to a centre line over the lanes, as Lane Studio does (`lanes-drawn`)
     pub lanes_drawn: bool,
+    /// a path, kerb, fence or other way the lane layer draws as what it is from [`crate::mesh`]'s detail zoom
+    pub street: bool,
     /// iD's one-way arrows along it, and the colour iD gives them (`onewayArrowColour`)
     pub oneway: Option<(Oneway, Rgba)>,
     /// the sided marker iD draws along it (`sidednessIdentifier`)
@@ -234,7 +236,6 @@ impl LineTiles {
         tiles
     }
 
-    /// How many lines there are
     /// The lines filed under a tile
     pub fn in_tile(&self, key: TileKey) -> impl Iterator<Item = &MapLine> {
         self.by_tile
@@ -245,8 +246,21 @@ impl LineTiles {
             .map(|(_, l)| l)
     }
 
+    /// How many lines there are
     pub fn count(&self) -> usize {
         self.lines.len()
+    }
+
+    /// When iD's own line is drawn, as the shader has it: 0 always, 1 only with iD's map alone, 3 not where the lane layer
+    /// draws it too ("hide iD's own drawing")
+    fn when(&self, line: &MapLine) -> f32 {
+        if line.lanes_drawn {
+            1.0
+        } else if self.hide.originals && line.street {
+            3.0
+        } else {
+            0.0
+        }
     }
 
     /// A tile's lines as segments, [`LINE_WORDS`] each, in [`LINE_GROUPS`] groups; and how many segments each group
@@ -273,9 +287,9 @@ impl LineTiles {
             let before = mesh.len();
             for line in here.iter().filter(|l| l.layer == layer) {
                 match k % 3 {
-                    0 => mesh_line(line, style, true, (ox, oy), &mut mesh),
-                    1 => mesh_line(line, style, false, (ox, oy), &mut mesh),
-                    _ => mesh_markers(line, (ox, oy), &mut mesh),
+                    0 => mesh_line(line, style, true, self.when(line), (ox, oy), &mut mesh),
+                    1 => mesh_line(line, style, false, self.when(line), (ox, oy), &mut mesh),
+                    _ => mesh_markers(line, self.when(line), (ox, oy), &mut mesh),
                 }
             }
             *group = ((mesh.len() - before) / LINE_WORDS) as u32;
@@ -296,6 +310,28 @@ fn parent_relations<'a>(store: &'a Store, ways: &[Id]) -> HashMap<Id, Vec<&'a Ta
         }
     }
     parents
+}
+
+/// Whether the lane layer draws a way as what it is ([`crate::markings::street_feature`]): a path, a kerb, a fence, a
+/// railway; or a crossing over a road, by its markings there
+pub(crate) fn drawn_as_street(store: &Store, way: &Way) -> bool {
+    if is_lane_road(way) {
+        return false;
+    }
+    let crossing = ["footway", "cycleway", "path"]
+        .iter()
+        .any(|k| tag(&way.tags, k) == Some("crossing"));
+    if crossing {
+        let on_road = |n: &Id| {
+            let mut ways = store.ways_of(*n).iter().filter_map(|w| store.way(*w));
+            ways.any(is_lane_road)
+        };
+        return way.nodes.iter().any(on_road);
+    }
+    crate::markings::is_street_feature(&way.tags) && {
+        let points = way.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat));
+        crate::markings::street_feature(&way.tags, points.collect(), None).is_some()
+    }
 }
 
 /// A way as iD draws it, if it is a line (not an area, and not an untagged member of multipolygons only, which iD
@@ -350,6 +386,7 @@ fn map_line(store: &Store, keys: &AreaKeys, id: Id, way: &Way, parents: &[&Tags]
             line_feature_rules(&way.tags, boundary_member)
         },
         lanes_drawn: is_lane_road(way),
+        street: drawn_as_street(store, way),
         oneway: oneway_markers(&way.tags).map(|o| (o, oneway_colour(&way.tags))),
         sided: sidedness(&way.tags),
     })
@@ -396,7 +433,7 @@ fn sided_marker(id: &str) -> (f32, Rgba, f32, [f32; 4]) {
 }
 
 /// A line's one-way and sided markers, as segments ([`MARKER`])
-fn mesh_markers(line: &MapLine, (ox, oy): (f64, f64), mesh: &mut Vec<f32>) {
+fn mesh_markers(line: &MapLine, only: f32, (ox, oy): (f64, f64), mesh: &mut Vec<f32>) {
     let mut pts: Vec<Point> = line
         .points
         .iter()
@@ -410,7 +447,6 @@ fn mesh_markers(line: &MapLine, (ox, oy): (f64, f64), mesh: &mut Vec<f32>) {
         return;
     }
     // (the markers a road the lane layer draws are left to it, but with iD's map alone)
-    let only = if line.lanes_drawn { 1.0 } else { 0.0 };
     let code = MARKER + only + 8.0 * line.features as f32;
     let mut emit = |pts: &[Point], kind: f32, fill: Rgba, spacing: f32, outline: f32, shape: [f32; 4]| {
         let mut along = 0.0;
@@ -467,11 +503,11 @@ fn cap_code(cap: Cap) -> f32 {
 
 /// A line's casing or stroke as segments: as iD draws it, and for a road the lane layer draws, also as Lane Studio
 /// thins it over the lanes
-fn mesh_line(line: &MapLine, style: &MapStyle, casing: bool, (ox, oy): (f64, f64), mesh: &mut Vec<f32>) {
+fn mesh_line(line: &MapLine, style: &MapStyle, casing: bool, only: f32, (ox, oy): (f64, f64), mesh: &mut Vec<f32>) {
     let pass = if casing { "casing" } else { "stroke" };
     let mut classes: Vec<&str> = vec!["way", "line", pass];
     classes.extend(line.classes.iter().map(String::as_str));
-    let mut variants = vec![(classes.clone(), if line.lanes_drawn { 1.0 } else { 0.0 })];
+    let mut variants = vec![(classes.clone(), only)];
     if line.lanes_drawn {
         let mut thin = classes.clone();
         thin.extend(["lanes-drawn"]);

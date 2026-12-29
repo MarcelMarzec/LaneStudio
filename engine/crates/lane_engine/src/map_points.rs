@@ -66,6 +66,9 @@ pub const RENDERED: u32 = 512;
 pub const ADDRESS: u32 = 1024;
 /// a vertex of a road whose lanes the lane layer draws (hidden with "hide iD's own drawing", as `lanes-drawn-feature`)
 pub const LANE_ROAD: u32 = 2048;
+/// a vertex of a way the lane layer draws from its detail zoom (paths, kerbs, fences): hidden from there
+/// with "hide iD's own drawing"
+pub const STREET: u32 = 4096;
 
 /// The zoom from which the vertices of minor ways are shown (`minorVertexZoom`)
 pub const MINOR_ZOOM: f64 = 18.0;
@@ -264,7 +267,11 @@ impl PointTiles {
                 kind,
                 sprite as f32,
                 angle as f32,
-                p.flags as f32,
+                (if self.hide.originals {
+                    p.flags
+                } else {
+                    p.flags & !STREET
+                }) as f32,
                 p.rules as f32,
                 0.0,
             ]);
@@ -411,6 +418,10 @@ fn map_point(
             (minor, MINOR),
             (parents.len() > 1, SHARED),
             (parents.iter().any(|(_, w)| is_lane_road(w)), LANE_ROAD),
+            (
+                parents.iter().any(|(_, w)| crate::map_lines::drawn_as_street(store, w)),
+                STREET,
+            ),
         ] {
             if on {
                 flags |= flag;

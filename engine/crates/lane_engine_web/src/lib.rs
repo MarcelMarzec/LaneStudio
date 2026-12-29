@@ -1000,9 +1000,21 @@ impl Engine {
             rebuilt = changes.added.len() + changes.reshaped.len();
             let tiles = self.lane_tiles.update(&self.roads, &changes);
             self.changed_lane_tiles.extend(tiles);
-            let changed = changed_nodes(&self.store, &ways, &nodes);
+            let mut changed = changed_nodes(&self.store, &ways, &nodes);
+            // (a junction is drawn to meet its roads, so roads laid again are too)
+            for id in changes.added.iter().chain(&changes.reshaped) {
+                changed.extend(
+                    self.roads
+                        .network
+                        .road(*id)
+                        .into_iter()
+                        .flat_map(|r| r.nodes.iter().copied()),
+                );
+            }
             let changed = (!std::mem::take(&mut self.weights_changed)).then_some(&changed);
-            let tiles = self.junction_tiles.update(&self.store, &self.weights, changed);
+            let tiles = self
+                .junction_tiles
+                .update(&self.store, &self.roads, &self.weights, changed);
             self.changed_lane_tiles.extend(tiles);
         }
         let tiles = self.marking_tiles.update(&self.store, &ways);

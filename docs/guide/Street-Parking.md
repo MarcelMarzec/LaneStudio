@@ -62,13 +62,13 @@ parking:right:restriction=no_parking
 | `separate` | Mapped as its own area |
 | `no` | Nobody parks (see no-waiting lines) |
 
-Parking strips are grey, loading yellow, charging green, disabled blue and permit purple. From zoom 18 there is a line every
+Parking strips are grey with a dashed line along the road's side, loading yellow, charging green, disabled blue and permit purple. From zoom 18 there is a line every
 6 m along the kerb, or every 2.4 m across it (leaning for diagonal parking), unless `markings=no`. From zoom 19 a badge
 says P, then what it is kept for, Pay or Free, the time limit, the zone and Disc.
 
 ### No-waiting lines
 
-Painted 50 mm wide just inside the kerb, where the country paints them:
+Painted just inside the kerb, where the country paints them:
 
 | Line | When |
 | --- | --- |

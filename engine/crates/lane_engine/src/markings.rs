@@ -143,9 +143,9 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
     let colour = read_colour(tag(tags, "colour"), white);
     let closed = points.len() > 3 && points.first() == points.last();
     let (base, area) = match kind {
-        "lane_divider" => (paint.map_or(Dash::PLAIN, |p| p.lane), false),
-        "edge_line" => (paint.map_or(Dash::PLAIN, |p| p.edge), false),
-        "stop_line" => (paint.map_or(Dash::PLAIN, |p| p.stop), false),
+        "lane_divider" => (crate::paint::LANE_LINE, false),
+        "edge_line" => (crate::paint::SOLID_LINE, false),
+        "stop_line" => (crate::paint::STOP_LINE, false),
         "crossing_edge" => (paint.map_or(Dash::PLAIN, |p| p.solid), false),
         "restriction" | "crossing" if closed => (paint.map_or(Dash::PLAIN, |p| p.solid), true),
         "arrow" if points.len() >= 2 => {
@@ -190,19 +190,20 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
     if let [mark, gap, ..] = array[..] {
         (dash.mark, dash.gap) = (mark, gap);
     }
-    // continuous unless the tags (or, for a lane divider, the region's lane line) say otherwise
+    // continuous unless the tags say otherwise, or it is a lane divider
     let continuous = Dash { gap: 0.0, ..dash };
-    let dashed = if dash.gap > 0.0 {
+    let dashed = if dash.gap != 0.0 {
         dash
     } else {
         Dash {
-            mark: paint.map_or(1.0, |p| p.lane.mark),
-            gap: paint.map_or(5.0, |p| p.lane.gap),
+            mark: crate::paint::LANE_LINE.mark,
+            gap: crate::paint::LANE_LINE.gap,
             ..dash
         }
     };
     let spacing = paint.map_or(0.15, |p| p.double_spacing);
-    let apart = (dash.width + spacing) / 2.0;
+    // (a width in pixels takes no room of its own)
+    let apart = (dash.width.max(0.0) + spacing) / 2.0;
     let stroke = |d: Dash, offset: f64| Stroke {
         offset,
         dash: d,
@@ -610,8 +611,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
     }
     // a kerb mapped as its own way (`barrier=kerb`, wiki: Key:kerb): a grey line, dashed where lowered or flush
     if tag(tags, "barrier") == Some("kerb") && points.len() >= 2 {
-        let low = matches!(tag(tags, "kerb"), Some("lowered" | "flush" | "no"));
-        let line = plain(0.15, if low { 0.5 } else { 0.0 }, [205, 205, 210, 230]);
+        let line = crate::paint::kerb_stroke(tag(tags, "kerb"));
         return Some(Marking {
             points,
             area: false,
@@ -1084,10 +1084,10 @@ mod tests {
     fn a_marking_way_is_drawn_as_its_stroke_says() {
         let gb = Profile::for_country("GB");
         let m = |t: &[(&str, &str)]| marking(&tags(t), LINE.to_vec(), gb).unwrap();
-        // a lane divider with no stroke is the region's lane line
+        // a lane divider with no stroke is drawn as the roads' lane lines are
         let divider = m(&[("road_marking", "lane_divider")]);
         assert_eq!(divider.lines.len(), 1);
-        assert!(divider.lines[0].0.dash.gap > 0.0);
+        assert_eq!(divider.lines[0].0.dash, crate::paint::LANE_LINE);
         let solid = m(&[("road_marking", "lane_divider"), ("stroke", "solid")]);
         assert_eq!(solid.lines[0].0.dash.gap, 0.0);
         let double = m(&[("road_marking", "lane_divider"), ("stroke", "double_solid")]);
@@ -1100,7 +1100,7 @@ mod tests {
             ("stroke:right", "dashed"),
         ]);
         assert_eq!(sides.lines[0].0.dash.gap, 0.0);
-        assert!(sides.lines[1].0.dash.gap > 0.0);
+        assert!(sides.lines[1].0.dash.gap != 0.0);
         let teeth = m(&[("road_marking", "stop_line"), ("stroke", "sharks_teeth")]);
         assert_eq!(teeth.lines[0].1, Pattern::Teeth);
         // width and colour as tagged
@@ -1371,6 +1371,6 @@ mod tests {
         .unwrap();
         assert_eq!(paid.words[0].text, "P · Pay · 30m");
         let kerb = f(&[("barrier", "kerb"), ("kerb", "lowered")], &LINE).unwrap();
-        assert!(kerb.lines[0].0.dash.gap > 0.0);
+        assert_eq!(kerb.lines[0].0, crate::paint::kerb_stroke(Some("lowered")));
     }
 }

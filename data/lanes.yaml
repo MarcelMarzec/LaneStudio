@@ -883,7 +883,7 @@ en:
       lane: The lane under the pointer
       region: Region rules
     region:
-      description: "The rules in force here: widths, paint, signs and speeds, each with its source"
+      description: "The rules in force here: widths, paint, signs and speeds, each with its source. Lines are drawn the same size everywhere, in this country's colours; the sizes listed are its own."
       loading: Turn on the new engine's lanes to see the rules in force here.
       title: "{name} ({country})"
       world: "No profile for this country yet ({country}): roads are drawn with the world default's plain lines."

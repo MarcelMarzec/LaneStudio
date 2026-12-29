@@ -75,7 +75,7 @@ fn vs(
     @location(0) ab: vec4<f32>,
     // how far along its line it starts (radians), and its ends: the cap, plus 4 at the line's start, 8 at its end
     @location(1) place: vec2<f32>,
-    // 1 drawn only with iD's map alone, 2 only with the lane layer, plus 4 for a casing, plus 8 × feature rules
+    // 1 drawn only with iD's map alone, 2 only with the lane layer, 3 not where the lane layer draws it too, plus 4 for a casing, plus 8 × feature rules
     @location(2) code: f32,
     @location(3) line_color: vec4<f32>,
     // its width, then at iD's low zoom
@@ -106,7 +106,9 @@ fn vs(
     }
     let map_alone = (flags & 0x20000u) != 0u;
     let only = coded & 3u;
-    if ((only == 1u && !map_alone) || (only == 2u && map_alone)) {
+    // (3: the lane layer draws it as what it is from its detail zoom, and iD's own drawing is to be hidden there)
+    let detailed = draw.scale * 6.283185307 / 256.0 > 262000.0;
+    if ((only == 1u && !map_alone) || (only == 2u && map_alone) || (only == 3u && !map_alone && detailed)) {
         return out;
     }
     let shade = u32(draw.shade + 0.5);

@@ -13,9 +13,11 @@
 
 pub mod access;
 pub mod areas;
+pub mod arrows;
 pub mod batch;
 pub mod connect;
 pub mod crossings;
+pub mod dressing;
 pub mod facts;
 pub mod features;
 pub mod fit;

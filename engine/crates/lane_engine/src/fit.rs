@@ -446,6 +446,9 @@ pub struct SectionLines {
 /// slant
 pub const PAINT_BACK_M: f64 = 1.0;
 
+/// A road between two nodes of the same junction with less than this left between their mouths is covered by it
+const COVERED_M: f64 = 8.0;
+
 /// A line with `from_start` metres cut off its start and `from_end` off its end (empty when they meet)
 pub fn cut_ends(line: &[Point], from_start: f64, from_end: f64) -> Vec<Point> {
     let total: f64 = line.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
@@ -689,6 +692,9 @@ pub fn lay(
         }
     }
     let fits = smoothed(&raw);
+    // a short road between two nodes of one junction has nothing of its own to show between their mouths
+    let covered =
+        stops[0].region.is_some() && stops[0].region == stops[1].region && total - trim.0 - trim.1 < COVERED_M;
     sections
         .iter()
         .enumerate()
@@ -696,7 +702,7 @@ pub fn lay(
             let (s0, s1) = (s_node[sec.from], s_node[sec.to]);
             // the part drawn: short of the road's ends at a junction, keeping at least half the section
             let half = (s1 - s0) / 2.0;
-            let squeezed = (k == 0 && trim.0 > half) || (k + 1 == sections.len() && trim.1 > half);
+            let squeezed = covered || (k == 0 && trim.0 > half) || (k + 1 == sections.len() && trim.1 > half);
             let paint_cut = (!squeezed).then(|| {
                 [
                     if k == 0 && trim.0 > 0.0 { PAINT_BACK_M } else { 0.0 },

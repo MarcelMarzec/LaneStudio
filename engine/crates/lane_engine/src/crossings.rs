@@ -606,6 +606,40 @@ fn path_shear(store: &Store, node: Id, c: &Cross) -> f64 {
     }
 }
 
+/// Whether a crossing where roads meet is drawn on this way: once, on the road its path runs across most squarely
+/// (where no path is mapped, on the first)
+fn crossed_here(store: &Store, node: Id, way: Id) -> bool {
+    let ways = || store.ways_of(node).iter().filter_map(|&w| Some((w, store.way(w)?)));
+    let path = ways()
+        .find(|(_, w)| {
+            ["footway", "cycleway", "path"]
+                .iter()
+                .any(|k| tag(&w.tags, k) == Some("crossing"))
+        })
+        .and_then(|(_, w)| heading(store, node, &w.nodes));
+    // (in hundredths, so that a road mapped as two ways has one answer)
+    let off = |nodes: &[Id]| match (path, heading(store, node, nodes)) {
+        (Some(p), Some(r)) => (dot(p, r).abs() * 100.0).round() as i64,
+        _ => 0,
+    };
+    ways()
+        .filter(|(_, w)| crate::network::is_lane_road(w))
+        .min_by_key(|(id, w)| (off(&w.nodes), *id))
+        .is_none_or(|(id, _)| id == way)
+}
+
+/// The way a way runs at one of its nodes, from the nodes either side (a unit vector, east and north)
+fn heading(store: &Store, node: Id, way: &[Id]) -> Option<Point> {
+    let i = way.iter().position(|n| *n == node)?;
+    let (a, b) = (
+        store.node(way[i.saturating_sub(1)])?,
+        store.node(way[(i + 1).min(way.len() - 1)])?,
+    );
+    let v = [(b.lon - a.lon) * a.lat.to_radians().cos(), b.lat - a.lat];
+    let l = len(v);
+    (l > 0.0).then(|| scale(v, 1.0 / l))
+}
+
 /// How far along the road a way through one of its nodes moves for each metre across it (0 square across)
 fn way_shear(store: &Store, node: Id, c: &Cross, way: &[Id]) -> Option<f64> {
     let at = store.node(node)?;
@@ -1305,7 +1339,10 @@ pub fn road_marks(
             continue;
         };
         let paint = profile.and_then(|p| p.paint.as_ref());
-        if let Some(tags) = &crossed {
+        if let Some(tags) = crossed
+            .as_ref()
+            .filter(|_| alone || crossed_here(store, id, section.way))
+        {
             crossing(
                 &Cross {
                     shear: path_shear(store, id, &c),

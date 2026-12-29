@@ -81,7 +81,7 @@ placement:forward=right_of:2
 
 Bus lanes are red, taxi and PSV lanes amber, cycle lanes green and
 pedestrian lanes sand. A coloured surface (`surface:colour:lanes`, or the road's `surface:colour`) shows in its colour. From zoom 18 there are white
-stripes over a lane with no access, amber stripes over a variable lane and diamonds along an HOV lane.
+stripes over a lane with no access, amber stripes over a variable lane and a lattice of small diamonds over an HOV lane.
 
 In Great Britain, BUS LANE is painted in bus lanes and BUS STOP in bus bays. A cycle symbol is painted down cycle lanes and bus
 lanes shared with cycles ([`cycleway=share_busway`](https://wiki.openstreetmap.org/wiki/Tag:cycleway=share_busway)), with chevrons in a shared lane
@@ -114,45 +114,27 @@ alley, drive-through, fuel station lane or emergency access road ([`service=*`](
   line on the map to ban or allow that side overtaking.
 - [`lane_markings=no`](https://wiki.openstreetmap.org/wiki/Tag:lane_markings=no): lanes without painted lines.
 
-The lines are painted by the country's rules, at their real width, with their dashes measured on the ground. In Great Britain, from the Traffic Signs Manual:
+Lines are the same size on screen in every country and at every zoom, so they stay easy to read:
 
-| Line | Up to 40 mph | Over 40 mph (or a motorway or trunk road with no `maxspeed`) |
-| --- | --- | --- |
-| Lane line | 100 mm, 1 m marks, 5 m gaps | 2 m marks, 7 m gaps |
-| Centre line | 100 mm, 2 m marks, 4 m gaps | 3 m marks, 6 m gaps |
-| Hazard warning line ([`overtaking=caution`](https://wiki.openstreetmap.org/wiki/Key:overtaking)) | 100 mm, 4 m marks, 2 m gaps | 6 m marks, 3 m gaps |
-| Double white lines | 150 mm each, 175 mm apart; the broken one 1 m marks, 5 m gaps | the same |
-| Bus lane line | 250 mm, continuous | the same |
-| Edge line (motorways only) | 200 mm, continuous | the same |
-| Turn arrows (`turn:lanes`, from zoom 18) | 4 m long, in the lane near its end | 6 m long |
+| Line | Drawn |
+| --- | --- |
+| Lane line, centre line | Even dashes |
+| Warning line ([`overtaking=caution`](https://wiki.openstreetmap.org/wiki/Key:overtaking)) | Longer dashes, shorter gaps |
+| Double line | Two thin lines, each solid or dashed |
+| Bus lane line | Wide and solid |
+| Edge line (motorways, and the roads the country marks) | Solid |
+| Kerb | Thin and pale; it runs round a road's end where nothing joins it |
 
-Arrows are drawn as plain symbols, one per value in the lane (`left;through` draws two); `none` draws none. Lanes the tags don't count (no `lanes`) get no lines between them unless `lane_markings=yes`. Each road is drawn by the rules
-of the country it is in (Great Britain's also cover Northern Ireland, the Isle of Man and the Channel Islands); a country
-with no profile yet gets plain thin lines and 3 m lanes. In Ireland, from its Traffic Signs Manual, chapter 7:
+The country decides the rest: yellow lines between directions in the United States, yellow edge lines in Ireland, one or two
+give way lines, and rows of triangles in Italy, Belgium and the United States. The sizes its rules give are listed in the
+**Region** pane with their source. Great Britain's rules also cover Northern Ireland, the Isle of Man and the Channel Islands.
 
-| Line | Up to 80 km/h | Over 80 km/h (or a motorway or national primary road with no `maxspeed`) |
-| --- | --- | --- |
-| Lane line (RRM 003A) | 100 mm, 3 m marks, 9 m gaps | the same |
-| Centre line | 100 mm, 3 m marks, 3 m gaps | 150 mm, 3 m marks, 9 m gaps |
-| Warning line ([`overtaking=caution`](https://wiki.openstreetmap.org/wiki/Key:overtaking)) | 100 mm, 3 m marks, 1 m gaps | 150 mm, 4 m marks, 2 m gaps |
-| Edge line (motorways and national roads) | yellow, 150 mm, 2 m marks, 2 m gaps; continuous on motorways | the same |
-| Yield line | one broken line, 200 mm, 1 m marks, 1 m gaps | the same |
-| Turn arrows | 3.6 m | 5 m |
+Arrows stand behind the stop line and repeat along the approach. A value with several turns (`left;through`) draws them as
+one arrow with several heads; `none` draws none. A lane used from both sides has an arrow each way.
 
-Austria (from its Bodenmarkierungsverordnung), Belgium (Flanders' 2025 circular on road markings), Germany (the RMS),
-France (the IISR, 7th part), Spain (its 2025 catalogue of road markings) and Italy (the Codice della Strada's
-regulation, articles 138 and 144) are drawn by their own rules
-too: in Germany lane lines are 120 mm, 3 m marks and 6 m gaps, on the Autobahn 150 mm, 6 m and 12 m, with 500 mm
-stop lines and a single broken Wartelinie; in France lane lines are 3 m marks and 10 m gaps with a single broken
-cédez-le-passage line and hatching sloped 2 along for 1 across; in Austria 3 m and 3 m in towns and 6 m and 12 m on motorways; in Spain 2 m and 5.5 m in towns and 5 m and 12 m on
-autopistas, with 400 mm stop and give-way lines; in Italy 3 m and 3 m up to 50 km/h and 4.5 m and 7.5 m on motorways,
-its give-way line a row of triangles pointing at the traffic (from zoom 18); in Belgium 2.5 m marks and 10 m gaps,
-150 mm wide (200 mm on motorways), with give-way triangles too; in the United States (the MUTCD) lines between the
-two directions are yellow and lane lines white, 10 ft marks and 30 ft gaps, 4 in wide (6 in on freeways), with
-12 in stop lines and yield triangles. Road numbers take their country's colours where
-they are sourced: Germany's Autobahn white on blue and Bundesstraßen black on yellow, Italy's autostrade white on
-green and other numbered roads white on blue, Spain's motorways white on blue, Austria's B roads white on blue;
-elsewhere (and France and Belgium for now) black on white.
+Road numbers take their country's colours where they are sourced: Germany's Autobahn white on blue and Bundesstraßen black
+on yellow, Italy's autostrade white on green and other numbered roads white on blue, Spain's motorways white on blue,
+Austria's B roads white on blue; elsewhere (and France and Belgium for now) black on white.
 
 ### Labels (zoom 19)
 
