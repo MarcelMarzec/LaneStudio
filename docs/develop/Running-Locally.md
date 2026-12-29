@@ -89,7 +89,8 @@ cargo install wasm-bindgen-cli --version 0.2.130 --locked
 ```
 
 - wasm-bindgen's version must match `wasm-bindgen` in `engine/Cargo.lock`; the build says which to install when not.
-- Homebrew's rustup isn't on the `PATH`; the build finds it and `~/.cargo/bin` anyway. For `cargo` in a terminal, add
+- The build looks for rustup's Rust and in `~/.cargo/bin` before the `PATH`, so Homebrew's `rust`, which can't build
+  WebAssembly, can be installed too. For `cargo` in a terminal, add
   `export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"` to `~/.zshrc`.
 - `npm start` and `npm run build` build the engine first (`npm run build:engine`); after changing its Rust, run
   `npm run build:engine` and reload. The engine's tests in `test/spec/lanes/engine/` need it built.

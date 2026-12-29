@@ -11,14 +11,15 @@ import { parseArgs } from 'node:util';
 
 const args = parseArgs({ options: { check: { type: 'boolean' } } }).values;
 
-// Homebrew's rustup is keg-only and cargo installs to ~/.cargo/bin: both are found even when not on the PATH
+// Where rustup's Rust and cargo's installs are, looked in before the PATH: Homebrew's rustup is keg-only, and its `rust`,
+// which can't build WebAssembly, is often on the PATH
 const toolDirs = [
   process.env.CARGO_HOME && path.join(process.env.CARGO_HOME, 'bin'),
   path.join(os.homedir(), '.cargo', 'bin'),
   '/opt/homebrew/opt/rustup/bin',
   '/usr/local/opt/rustup/bin'
 ].filter(Boolean);
-const env = { ...process.env, PATH: [process.env.PATH, ...toolDirs].join(path.delimiter) };
+const env = { ...process.env, PATH: [...toolDirs, process.env.PATH].join(path.delimiter) };
 
 function run(command, commandArgs, { capture = false } = {}) {
   const result = spawnSync(command, commandArgs, { cwd: 'engine', env, stdio: capture ? 'pipe' : 'inherit', encoding: 'utf8' });
