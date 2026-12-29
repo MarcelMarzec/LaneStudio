@@ -105,8 +105,8 @@ function repl_row(SimpleXMLElement $changeset, string $createdBy): ?array
         'min_lon'        => $coordinate('min_lon'),
         'max_lat'        => $coordinate('max_lat'),
         'max_lon'        => $coordinate('max_lon'),
-        'comment'        => isset($tags['comment']) ? mb_substr($tags['comment'], 0, 255) : null,
-        'version'        => mb_substr(trim($match[1]) ?: 'unknown', 0, 32),
+        'comment'        => isset($tags['comment']) ? stats_shorten($tags['comment'], 0, 255) : null,
+        'version'        => stats_shorten(trim($match[1]) ?: 'unknown', 0, 32),
     ];
 }
 

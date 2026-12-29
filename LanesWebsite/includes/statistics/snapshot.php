@@ -175,7 +175,7 @@ function snapshot_write(PDO $pdo, array $config): void
                 'user'    => $name($row),
                 'time'    => snapshot_iso($row['created_at']),
                 'changes' => (int) $row['num_changes'],
-                'comment' => $row['comment'] === null ? null : mb_substr($row['comment'], 0, 140),
+                'comment' => $row['comment'] === null ? null : stats_shorten($row['comment'], 0, 140),
                 'version' => $row['version'],
             ],
         ];

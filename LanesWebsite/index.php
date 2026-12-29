@@ -331,6 +331,8 @@ require __DIR__ . '/includes/head.php';
       </p>
     </div>
 
+    <?php stats_stale_note($stats); ?>
+
     <?php stats_tiles([
         ['Changesets', stats_n($t['changesets']), stats_n($t['week']['changesets']) . ' in the last 7 days'],
         ['Mappers', stats_n($t['mappers']), null],

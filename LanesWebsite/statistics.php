@@ -55,7 +55,8 @@ require __DIR__ . '/includes/head.php';
 
   <section class="stats-section">
     <div class="section-inner">
-      <?php if ($stats['catching_up']): ?>
+      <?php stats_stale_note($stats); ?>
+      <?php if ($stats['catching_up'] && !stats_stale($stats)): ?>
         <div class="alert" role="note">
           Still reading the history: these figures cover changesets up to
           <?= e(gmdate('j F Y, H:i', strtotime($stats['up_to']))) ?> UTC.

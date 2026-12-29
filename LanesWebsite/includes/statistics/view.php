@@ -16,6 +16,30 @@ function stats_data(): ?array
     return $data;
 }
 
+/** Older than this (seconds), the figures are out of date: the collector writes them every few minutes. */
+const STATS_STALE = 3 * 3600;
+
+/** Whether the collector has stopped writing the figures. */
+function stats_stale(array $stats): bool
+{
+    return time() - strtotime($stats['generated']) > STATS_STALE;
+}
+
+/** Says so when the figures are out of date, and since when. */
+function stats_stale_note(array $stats): void
+{
+    if (!stats_stale($stats)) {
+        return;
+    }
+    ?>
+    <div class="alert" role="note">
+      <strong>These figures are out of date.</strong> They stopped updating on
+      <?= e(gmdate('j F Y, H:i', strtotime($stats['generated']))) ?> UTC, so changesets saved since then are
+      missing. They will be added once updates start again.
+    </div>
+    <?php
+}
+
 function stats_n(int|float $n, int $decimals = 0): string
 {
     return number_format($n, $decimals);
