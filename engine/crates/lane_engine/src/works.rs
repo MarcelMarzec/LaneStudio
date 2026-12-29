@@ -10,7 +10,7 @@
 //! - **Solar panels** (`power=generator` with `generator:source=solar`): their modules.
 //! - **Average speed cameras** (wiki: Relation:enforcement, `enforcement=average_speed`): the stretch they time.
 
-use crate::crossings::{Mark, line};
+use crate::crossings::{Mark, line, outlined};
 use crate::fit::SectionLines;
 use crate::labels::Label;
 use crate::markings::{Fill, Marking, Pattern};
@@ -22,6 +22,8 @@ use crate::tags::tag;
 /// an orange works' edge, as today's
 pub const WORKS_EDGE: [u8; 4] = [255, 140, 26, 255];
 const STRIPES: [u8; 4] = [242, 196, 0, 120];
+const FUTURE_STRIPES: [u8; 4] = [242, 196, 0, 60];
+const SCAFFOLD_EDGE: [u8; 4] = [170, 176, 184, 255];
 const GROUND: [u8; 4] = [176, 148, 106, 115];
 const FENCE: [u8; 4] = [205, 210, 214, 240];
 const SCAFFOLD: [u8; 4] = [190, 196, 204, 200];
@@ -29,6 +31,8 @@ const PANEL: [u8; 4] = [28, 48, 92, 235];
 const THERMAL: [u8; 4] = [30, 32, 38, 235];
 const CELLS: [u8; 4] = [190, 205, 230, 140];
 const CONE: [u8; 4] = [255, 106, 0, 255];
+/// half a cone's width, in metres
+const CONE_M: f64 = 0.35;
 const MANAGED: [u8; 4] = [111, 208, 255, 255];
 const MANAGED_BOARD: [u8; 4] = [11, 79, 147, 240];
 const TIMED: [u8; 4] = [255, 140, 0, 153];
@@ -119,23 +123,23 @@ pub fn area(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
         ),
         Area::Building => (
             None,
-            Fill::Crosshatch,
-            (0.08, 1.5, 45.0),
+            Fill::Grid,
+            (0.15, 1.5, 0.0),
             SCAFFOLD,
-            stroke(0.3, 0.0, 0.0, SCAFFOLD),
+            stroke(0.35, 0.0, 0.0, SCAFFOLD_EDGE),
         ),
         Area::Future => (
             None,
             Fill::Stripes,
             (0.6, 2.0, 45.0),
-            STRIPES,
+            FUTURE_STRIPES,
             stroke(0.25, 1.5, 1.0, WORKS_EDGE),
         ),
         // modules of about 1 by 1.7 m, along the area's length
         Area::Panels | Area::Thermal => {
             let face = if kind == Area::Panels { PANEL } else { THERMAL };
             let edge = stroke(0.08, 0.0, 0.0, [170, 186, 210, 255]);
-            (Some(face), Fill::Grid, (0.05, 1.0, 0.0), CELLS, edge)
+            (Some(face), Fill::Grid, (0.05, 1.6, 0.0), CELLS, edge)
         }
     };
     Some(Marking {
@@ -152,6 +156,7 @@ pub fn area(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
         band: 0.0,
         under: kind == Area::Site,
         holes: vec![],
+        faces: None,
     })
 }
 
@@ -198,25 +203,22 @@ pub fn road_marks(tags: &Tags, kinds: &[Kind], laid: &SectionLines, out: &mut Ve
     let (Some(left), Some(right)) = (laid.edges.first(), laid.edges.last()) else {
         return;
     };
-    // (inward: the left kerb's to its right, the right kerb's to its left)
-    let mut both = |inset: f64, width: f64, mark: f64, gap: f64, colour: [u8; 4]| {
-        for (edge, by) in [(left, inset), (right, -inset)] {
-            out.push(line(
-                crate::mesh::offset_line(edge, by),
-                width,
-                mark,
-                gap,
-                colour,
-                false,
-            ));
-        }
-    };
     if tag(tags, "construction") == Some("minor") && tag(tags, "highway") != Some("construction") {
-        // a cone every 6 m, half a metre in from the kerb
-        both(0.5, 0.6, 0.6, 5.4, CONE);
+        // a cone every 6 m, half a metre in from the kerb (the left kerb's to its right, the right kerb's to its left)
+        for (edge, by) in [(left, 0.5), (right, -0.5)] {
+            let places = crate::mesh::along_line(&crate::mesh::offset_line(edge, by), 3.0);
+            for (p, u) in places.into_iter().skip(1).step_by(2) {
+                let [a, n] = [[u[0] * CONE_M, u[1] * CONE_M], [u[1] * CONE_M, -u[0] * CONE_M]];
+                let at = |s: f64, t: f64| [p[0] + a[0] * s + n[0] * t, p[1] + a[1] * s + n[1] * t];
+                let ring = vec![at(-1.0, -1.0), at(1.0, -1.0), at(1.0, 1.0), at(-1.0, 1.0)];
+                out.push(outlined(ring, CONE, [255, 255, 255, 255]));
+            }
+        }
     }
     if scheme(tags, kinds).is_some_and(|s| s != "variable_speed") {
-        both(0.0, 0.2, 0.5, 1.5, MANAGED);
+        for edge in [left, right] {
+            out.push(line(edge.clone(), 0.2, 0.5, 1.5, MANAGED, false));
+        }
     }
 }
 
@@ -279,5 +281,6 @@ pub fn timed_line(points: Vec<(f64, f64)>) -> Marking {
         band: 0.0,
         under: false,
         holes: vec![],
+        faces: None,
     }
 }

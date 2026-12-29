@@ -71,6 +71,16 @@ pub fn signal_head() -> Sign {
     sign(Face::Signal, "", BLACK, WHITE)
 }
 
+/// A signal's head by the kind of signals (wiki: Key:traffic_signals): its label says `blinker` for a single flashing
+/// amber, `emergency` for the two reds of an emergency vehicles' exit, `lane_control` for a lane's arrow and cross, and
+/// nothing for ordinary signals
+pub fn signal_head_for(tags: &Tags) -> Sign {
+    let kind = tag(tags, "traffic_signals")
+        .filter(|kind| matches!(*kind, "blinker" | "emergency" | "lane_control"))
+        .unwrap_or_default();
+    sign(Face::Signal, kind, BLACK, WHITE)
+}
+
 /// A sign's face: its shape, the words on it and its colours
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sign {
@@ -98,7 +108,7 @@ fn sign(face: Face, text: &str, background: [u8; 4], colour: [u8; 4]) -> Sign {
 
 /// Whether a node is a sign this module draws
 pub fn is_sign(tags: &Tags) -> bool {
-    tag(tags, "traffic_sign").is_some_and(|v| v != "no" && v != "none")
+    (tag(tags, "traffic_sign").is_some_and(|v| v != "no" && v != "none") && tag(tags, "road_marking").is_none())
         || tag(tags, "highway") == Some("speed_camera")
         || stop(tags).is_some()
 }
@@ -317,7 +327,8 @@ pub fn face(tags: &Tags) -> Option<Sign> {
         return Some(sign(Face::Plate, &text, DARK, AMBER));
     }
     let value = tag(tags, "traffic_sign")?;
-    if value == "no" || value == "none" {
+    // (one painted on the road is painted: `road_marking=traffic_sign`)
+    if value == "no" || value == "none" || tag(tags, "road_marking").is_some() {
         return None;
     }
     if value == "variable_message" {

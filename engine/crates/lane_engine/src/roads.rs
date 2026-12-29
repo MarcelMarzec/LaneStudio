@@ -909,7 +909,7 @@ fn shape(
             },
         ));
     }
-    let words = painted_words(store, &road.nodes, &points, &sections);
+    let (words, lettering) = painted_words(store, &road.nodes, &points, &sections);
     let roadside = sections
         .iter()
         .map(|section| {
@@ -982,6 +982,7 @@ fn shape(
             signs.push((at, crate::signs::Sign { face, label }));
         }
     }
+    painted.extend(lettering);
     painted.append(&mut marks);
     let marks = painted;
     let lane_labels = sections
@@ -1085,15 +1086,17 @@ pub fn node_words(tags: &crate::store::Tags) -> Option<String> {
     }
 }
 
-/// Words painted on a road's nodes ([`node_words`]), each read the way its way runs (against it with
-/// `direction=backward`)
+/// What is painted on a road's nodes ([`node_words`]), read the way its way runs (against it with
+/// `direction=backward`): words as strokes on the road, a speed limit in its ring; words in a script with no strokes
+/// here ([`crate::symbols`]) are left to the label layer
 fn painted_words(
     store: &Store,
     nodes: &[Id],
     points: &[Point],
     sections: &[Section],
-) -> Vec<(Point, Point, crate::labels::Label)> {
+) -> (Vec<(Point, Point, crate::labels::Label)>, Vec<crate::crossings::Mark>) {
     let mut out = vec![];
+    let mut strokes = vec![];
     for (i, &id) in nodes.iter().enumerate() {
         let Some(node) = store.node(id) else { continue };
         let Some(text) = node_words(&node.tags) else { continue };
@@ -1109,13 +1112,19 @@ fn painted_words(
         let backward = crate::regions::tag(&node.tags, "direction") == Some("backward");
         let sign = if section.reversed != backward { -1.0 } else { 1.0 };
         let p = points[i];
+        let before = strokes.len();
+        let ahead = [sign * d[0] / l, sign * d[1] / l];
+        crate::fixtures::paint(&node.tags, crate::symbols::Spot { at: p, ahead }, &mut strokes);
+        if strokes.len() > before {
+            continue;
+        }
         let white = store
             .profile(section.way)
             .and_then(|p| p.paint.as_ref())
             .map_or([255; 4], |p| p.colour);
         out.push((
             p,
-            [p[0] + sign * d[0] / l, p[1] + sign * d[1] / l],
+            [p[0] + ahead[0], p[1] + ahead[1]],
             crate::labels::Label {
                 text,
                 background: [0, 0, 0, 0],
@@ -1123,7 +1132,7 @@ fn painted_words(
             },
         ));
     }
-    out
+    (out, strokes)
 }
 
 /// The line half way between two lines that run side by side (each taken at the same share of its length)

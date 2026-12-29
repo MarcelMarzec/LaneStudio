@@ -501,6 +501,13 @@ impl Engine {
         time.is_some() || at.trim().is_empty()
     }
 
+    /// Sets how many times its width every lane is drawn (the Lane width setting, 1 as tagged): every road is marked for
+    /// [`Engine::take_dirty`]
+    #[wasm_bindgen(js_name = setLaneWidth)]
+    pub fn set_lane_width(&mut self, scale: f64) {
+        self.store.set_width_scale(scale);
+    }
+
     /// Who may use a way (plan step 5e): `mode` (`bus`, `hgv`…), `direction` 1 along the way, -1 against it, 0 either
     /// way, `lane` the lane in that direction's `:lanes` key (-1 for the road), at the map's time; as JSON
     /// `{ value, key, condition, unsure }`, or `null` where nothing in the mode's chain is tagged
@@ -1019,6 +1026,8 @@ impl Engine {
         }
         nodes.sort_unstable();
         nodes.dedup();
+        let tiles = self.marking_tiles.fixtures.update(&self.store, &ways, &nodes);
+        self.changed_lane_tiles.extend(tiles);
         let tiles = self.sign_tiles.update(&self.store, &nodes);
         self.changed_lane_tiles.extend(tiles);
         let tiles = self.point_tiles.update(&self.store, &nodes);

@@ -88,7 +88,19 @@ pub struct Marking {
     pub under: bool,
     /// an area's holes: a multipolygon relation's inner rings inside its outer one, each closed
     pub holes: Vec<Vec<(f64, f64)>>,
+    /// the way its stripes run or its chevrons point, a bearing in degrees: its `direction=*`, or for chevrons back at
+    /// the traffic on the road beside it; along its long side where `None`
+    pub faces: Option<f64>,
 }
+
+/// Hatching's bars, crosshatching's lines and the bars of an X or a zigzag, as today's layer draws them wherever the
+/// area is: how wide, how far from one to the next, and their angle to the area's long side
+pub(crate) const HATCH: (f64, f64, f64) = (0.3, 1.5, -45.0);
+const CROSSHATCH: (f64, f64, f64) = (0.2, 1.8, 45.0);
+const CROSS: (f64, f64, f64) = (0.3, 1.0, 0.0);
+const ZIGZAG: (f64, f64, f64) = (0.2, 1.0, 0.0);
+/// chevrons are turned to a road this near the area's middle
+const CHEVRON_REACH_M: f64 = 25.0;
 
 /// A colour from `colour=*`: a few names and `#rrggbb`; white is the region's paint
 pub fn read_colour(value: Option<&str>, white: [u8; 4]) -> [u8; 4] {
@@ -166,6 +178,7 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
                 band: 0.0,
                 under: false,
                 holes: vec![],
+                faces: None,
             });
         }
         _ => return None,
@@ -244,7 +257,13 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         (true, None) if kind == "restriction" => Fill::Stripes,
         (true, _) => Fill::None,
     };
-    let hatch = paint.map_or((0.2, 3.0, 45.0), |p| (p.hatch.width, p.hatch_spacing, p.hatch_angle));
+    let hatch = match fill {
+        Fill::Crosshatch => CROSSHATCH,
+        Fill::X => CROSS,
+        Fill::Zigzag => ZIGZAG,
+        _ => HATCH,
+    };
+    let faces = tag(tags, "direction").and_then(crate::fixtures::bearing);
     Some(Marking {
         points,
         area,
@@ -259,6 +278,7 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         band: 0.0,
         under: false,
         holes: vec![],
+        faces,
     })
 }
 
@@ -458,16 +478,13 @@ fn road_area(kind: AreaKind, points: Vec<(f64, f64)>, profile: Option<&Profile>)
     let white = profile
         .and_then(|p| p.paint.as_ref())
         .map_or([235, 235, 235, 235], |p| p.colour);
-    let hatch = profile
-        .and_then(|p| p.paint.as_ref())
-        .map_or((0.2, 3.0, 45.0), |p| (p.hatch.width, p.hatch_spacing, p.hatch_angle));
     let (fill, colour, hatch, under) = match kind {
         AreaKind::Carriageway => (Fill::Solid, ROAD_AREA, (0.0, 0.0, 0.0), true),
         AreaKind::Pavement => (Fill::Solid, PAVEMENT, (0.0, 0.0, 0.0), true),
         AreaKind::Cycleway => (Fill::Solid, CYCLE, (0.0, 0.0, 0.0), true),
         AreaKind::Island => (Fill::Solid, ISLAND, (0.0, 0.0, 0.0), true),
         AreaKind::Verge => (Fill::Solid, VERGE, (0.0, 0.0, 0.0), true),
-        AreaKind::Hatched => (Fill::Stripes, white, hatch, false),
+        AreaKind::Hatched => (Fill::Stripes, white, HATCH, false),
         AreaKind::Bus => (Fill::Solid, BUS_AREA, (0.0, 0.0, 0.0), false),
         AreaKind::Shoulder => (Fill::Solid, SHOULDER, (0.0, 0.0, 0.0), false),
         // zebra bars, half a metre wide and apart, across the way people walk (the area's long side)
@@ -497,6 +514,48 @@ fn road_area(kind: AreaKind, points: Vec<(f64, f64)>, profile: Option<&Profile>)
         band: 0.0,
         under,
         holes: vec![],
+        faces: None,
+    }
+}
+
+/// Turns chevrons with no direction of their own to point back at the traffic on the nearest road
+fn face_traffic(store: &Store, m: &mut Marking) {
+    if m.fill != Fill::Chevron || m.faces.is_some() {
+        return;
+    }
+    let ring = &m.points[..m.points.len() - 1];
+    let n = ring.len() as f64;
+    let middle = ring.iter().fold((0.0, 0.0), |a, p| (a.0 + p.0 / n, a.1 + p.1 / n));
+    let north = crate::geo::EARTH_RADIUS_M.to_radians();
+    let east = north * middle.1.to_radians().cos();
+    let mut best = CHEVRON_REACH_M;
+    for (_, way) in store.ways().filter(|(_, w)| crate::network::is_lane_road(w)) {
+        let place = |id: Id| {
+            store
+                .node(id)
+                .map(|n| [(n.lon - middle.0) * east, (n.lat - middle.1) * north])
+        };
+        for pair in way.nodes.windows(2) {
+            let (Some(a), Some(b)) = (place(pair[0]), place(pair[1])) else {
+                continue;
+            };
+            let e = [b[0] - a[0], b[1] - a[1]];
+            let l2 = e[0] * e[0] + e[1] * e[1];
+            if l2 < 1e-4 {
+                continue;
+            }
+            let t = (-(a[0] * e[0] + a[1] * e[1]) / l2).clamp(0.0, 1.0);
+            let d = (a[0] + e[0] * t).hypot(a[1] + e[1] * t);
+            if d < best {
+                best = d;
+                let sign = if tag(&way.tags, "oneway") == Some("-1") {
+                    1.0
+                } else {
+                    -1.0
+                };
+                m.faces = Some((sign * e[0]).atan2(sign * e[1]).to_degrees());
+            }
+        }
     }
 }
 
@@ -512,7 +571,11 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
     }
     let closed = points.len() > 3 && points.first() == points.last();
     if closed && let Some(kind) = area_kind(tags) {
-        return Some(road_area(kind, points, profile));
+        let mut area = road_area(kind, points, profile);
+        if kind == AreaKind::Hatched {
+            area.faces = tag(tags, "direction").and_then(crate::fixtures::bearing);
+        }
+        return Some(area);
     }
     // a gantry over the road (step 5c): its beam, as wide as a gantry's walkway; its signs are nodes on it
     if tag(tags, "man_made") == Some("gantry") {
@@ -530,6 +593,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             band: GANTRY_M,
             under: false,
             holes: vec![],
+            faces: None,
         });
     }
     let plain = |width: f64, gap: f64, colour: [u8; 4]| Stroke {
@@ -555,6 +619,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         band: 0.0,
         under: false,
         holes: vec![],
+        faces: None,
     };
     match tag(tags, "amenity") {
         Some("parking_space") if closed => {
@@ -626,6 +691,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             band: 0.0,
             under: false,
             holes: vec![],
+            faces: None,
         });
     }
     // a wall, fence, hedge or other line feature from the table of values (step 5i)
@@ -660,6 +726,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             band: 0.0,
             under: false,
             holes: vec![],
+            faces: None,
         });
     }
     if let Some(works) = crate::works::area(tags, points.clone()) {
@@ -786,6 +853,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         band: width,
         under: false,
         holes: vec![],
+        faces: None,
     })
 }
 
@@ -806,6 +874,8 @@ pub struct MarkingTiles {
     by_tile: HashMap<TileKey, Vec<Id>>,
     /// multipolygon relations drawn as markings or street features: each outer ring's, with its tile
     areas: HashMap<Id, Vec<(TileKey, Marking)>>,
+    /// what stands on tracks, in water and on the ground ([`crate::fixtures`])
+    pub fixtures: crate::fixtures::FixtureTiles,
 }
 
 impl MarkingTiles {
@@ -841,7 +911,8 @@ impl MarkingTiles {
             if points.is_empty() {
                 continue;
             }
-            if let Some(m) = street_feature(&way.tags, points, store.profile(*id)) {
+            if let Some(mut m) = street_feature(&way.tags, points, store.profile(*id)) {
+                face_traffic(store, &mut m);
                 let filed = pieces(m);
                 for (tile, _) in &filed {
                     tiles.push(*tile);
@@ -918,6 +989,7 @@ impl MarkingTiles {
                     .collect();
                 if let Some(mut m) = street_feature(&relation.tags, outer, profile) {
                     m.holes = holes;
+                    face_traffic(store, &mut m);
                     let tile = tile_of(lon, lat);
                     tiles.push(tile);
                     drawn.push((tile, m));
@@ -936,12 +1008,14 @@ impl MarkingTiles {
         self.markings.clear();
         self.by_tile.clear();
         self.areas.clear();
+        self.fixtures.clear();
     }
 
     /// Every tile with a marking
     pub fn tiles(&self) -> Vec<TileKey> {
         let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
         tiles.extend(self.areas.values().flatten().map(|(t, _)| *t));
+        tiles.extend(self.fixtures.tiles());
         tiles.sort_unstable();
         tiles.dedup();
         tiles
@@ -1058,7 +1132,7 @@ pub(crate) fn rings(store: &Store, relation: &Relation) -> (Vec<Ring>, Vec<Ring>
 }
 
 /// Whether a point is inside a closed ring of longitudes and latitudes (even-odd)
-fn inside_lonlat(p: (f64, f64), ring: &[(f64, f64)]) -> bool {
+pub(crate) fn inside_lonlat(p: (f64, f64), ring: &[(f64, f64)]) -> bool {
     let mut odd = false;
     for w in ring.windows(2) {
         let (a, b) = (w[0], w[1]);

@@ -373,7 +373,8 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
             const o = i * LABEL_WORDS;
             if (labels[o + 4] > zoom + 1e-9) continue;
             const kind = KINDS[labels[o + 3]] ?? KINDS[0];
-            const words = text[i] ?? '';
+            // (a signal head's words are its kind, not written)
+            const words = kind.shape === 'signal' ? '' : text[i] ?? '';
             // a sign's face may have no words (no entry, the national limit)
             if (!words && kind.shape === 'box') continue;
             // y grows northwards in Web Mercator and downwards on screen, so angles turn the other way

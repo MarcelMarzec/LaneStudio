@@ -8,6 +8,32 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r20
+##### 2026-Dec-29
+
+#### Roads and signs
+* Stop and give way lines, `road_marking=stop_line` nodes and signals away from a junction are drawn on the new engine as before the rework: the line, STOP or a triangle in each lane before it, and the signal's head at the kerb
+* Mini-roundabouts have their see-through disc with a white edge again, also where only one road meets it, with its give way lines
+* Emergency bays are orange, and a ford mapped as a point is a band of water across the road
+* Barriers across a road look as they did: lift gates red and white, bollards and delineators yellow, chains and ropes dashed
+* Cones stand along roadworks (`construction=minor`), and cuttings and embankments have their wedges pointing downhill
+* The Lane width setting works again
+
+#### Lanes and junctions
+* Hatching, box junctions, chevrons, crosses and zigzags have the bars and spacing they had before the rework, and turn to `direction=*`; chevrons point back at the traffic beside them
+* A long painted arrow keeps its width, and painted words (`road_marking=text`) and speed limits are drawn as paint, on a road and off it
+
+#### Railways
+* Sleepers show from zoom 19 again, and tracks, tram rails, disused and planned lines have their colours back
+* Buffer stops, points, derailers, stop boards, turntables, overhead masts and the edges of platforms beside a track are drawn as what they are
+
+#### Water
+* Weirs, waterfalls, rapids, dams, lock gates and screens mapped as points are drawn across the water to its banks
+
+#### Editing
+* Solar panels mapped as a point are drawn as a panel turned the way it faces
+* iD's lines are no longer paler along their last stretch
+
 # 26.12.29r11
 ##### 2026-Dec-29
 

@@ -450,10 +450,14 @@ fn map_point(
 }
 
 /// Whether the lane layer draws a node as what it is: a sign or a point in the street (`signs`), or on a road whose
-/// lanes it draws, a stop or give way line, signals, a crossing, traffic calming, a toll gantry or a level crossing
+/// lanes it draws, a stop or give way line, signals, a crossing, traffic calming, a ford, a mini-roundabout, a bay, a toll gantry or a level crossing
 /// (`crossings`)
 fn drawn_by_lanes(tags: &Tags, parents: &[(Id, &Way)]) -> bool {
     if face(tags).is_some() || point_face(tags).is_some() {
+        return true;
+    }
+    let ways: Vec<&Tags> = parents.iter().map(|(_, w)| &w.tags).collect();
+    if crate::fixtures::draws_node(tags, &ways) {
         return true;
     }
     if !parents.iter().any(|(_, w)| is_lane_road(w)) {
@@ -461,15 +465,25 @@ fn drawn_by_lanes(tags: &Tags, parents: &[(Id, &Way)]) -> bool {
     }
     matches!(
         tag(tags, "highway"),
-        Some("crossing" | "give_way" | "stop" | "traffic_signals" | "toll_gantry")
+        Some(
+            "crossing"
+                | "give_way"
+                | "stop"
+                | "traffic_signals"
+                | "toll_gantry"
+                | "mini_roundabout"
+                | "passing_place"
+                | "emergency_bay"
+        )
     ) || tag(tags, "crossing").is_some_and(|c| c != "no")
         || tag(tags, "traffic_calming").is_some_and(|c| c != "no")
+        || tag(tags, "ford").is_some_and(|f| f != "no")
         || matches!(tag(tags, "railway"), Some("level_crossing" | "tram_level_crossing"))
 }
 
 /* ---------- iD's directions: osmNode.directions ---------- */
 
-const CARDINAL: &[(&str, f64)] = &[
+pub(crate) const CARDINAL: &[(&str, f64)] = &[
     ("north", 0.0),
     ("n", 0.0),
     ("northnortheast", 22.0),

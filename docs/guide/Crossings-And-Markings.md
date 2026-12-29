@@ -36,7 +36,7 @@ drawn round its outline at whatever width it has:
 
 [`area:highway=prohibited`](https://wiki.openstreetmap.org/wiki/Tag:area:highway=prohibited) and [`road_marking=hatched|gore_chevron`](https://wiki.openstreetmap.org/wiki/Key:road_marking) are read too (the wiki prefers the tags above).
 
-- Stripes run at 45° to the area; chevrons point back at the traffic coming towards them on the nearest road, as UK
+- Stripes run at 45° to the area ([`direction=*`](https://wiki.openstreetmap.org/wiki/Key:direction), the way they run, overrides); chevrons point back at the traffic coming towards them on the nearest road, as UK
   chevrons do ([`direction=*`](https://wiki.openstreetmap.org/wiki/Key:direction), the way the points face, overrides).
 
 ## What's drawn
@@ -105,7 +105,8 @@ painted table, hump, or hatched for rumble strips and the rest.
   gives, both when untagged.
 - **Emergency bays** ([`highway=emergency_bay`](https://wiki.openstreetmap.org/wiki/Tag:highway=emergency_bay) node): an orange layby 100 m long past any hard shoulder; as its own way,
   a one-lane orange road. [`emergency=phone`](https://wiki.openstreetmap.org/wiki/Tag:emergency=phone): an orange box with a handset.
-- **Barriers** on roads: gates, bars, steps, wedges and the like across; bollards, blocks, planters, delineators,
+- **Barriers** on roads: gates, bars, steps, wedges and the like across, lift gates and height
+  restrictors as a red and white boom; bollards, blocks, planters, delineators,
   armadillos, tyres and tank traps as posts; cattle grids. On paths, any barrier is a marker. As lines: fences, walls,
   guard rails, jersey barriers, hedges, berms, delineators, bollards and the rest at their width. Not drawn on roads
   yet: `avalanche_protection`, `horse_jump`, `steeplechase_jump`, `floating_boom`, `furrow`, `kent_carriage_gap`,
@@ -140,8 +141,8 @@ The presets add the wiki's example tags (Box junction: `pattern=crosshatch`, `re
 marking: `pattern=zigzag`, `reason=bus_stop`). `reason=*` says why a restriction is painted. An area's outline takes
 `stroke=solid` or `dashed`; double, shark's teeth and zigzag outlines are drawn as one line.
 
-Mapped lines, arrows and outlines are drawn from zoom 16, patterns and words from 18. Where the tags give no size, the
-country's is used: Great Britain's hatching is 200 mm stripes 3 m apart at 45°.
+Mapped lines, arrows and outlines are drawn from zoom 16, patterns and words from 18. Where the tags give no
+size: hatching is 0.3 m bars every 1.5 m, chevrons 0.6 m thick every 5 m.
 
 Legacy values are read but never written: `solid_stop_line`, `dash` (dashed `lane_divider`), `solid_lane_divider`,
 `solid_road_edge`, `solid_crossing_edge`, `gore_chevron` (chevrons), `left|right|through` (arrows), `box_junction`.

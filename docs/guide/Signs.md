@@ -95,7 +95,7 @@ added to their plates; a `traffic_sign=city_limit` with [`city_limit=begin|end`]
 
 A bus stop with [`request_stop=yes`](https://wiki.openstreetmap.org/wiki/Key:request_stop), a [`pole`](https://wiki.openstreetmap.org/wiki/Key:pole), `flag=yes` or `elevator=yes` is a red plate saying so
 instead of the flag's disc; a platform or stop position for `train`, `subway`, `light_rail`, `trolleybus` or `jeepney`
-is a blue plate naming them. Traffic mirrors, turntables, aircraft crossings, ro-ro and seaplane ports are plates.
+is a blue plate naming them. Traffic mirrors, aircraft crossings, ro-ro and seaplane ports are plates.
 
 ### Road numbers
 

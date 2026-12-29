@@ -108,7 +108,7 @@ fn drawing(p: Pictogram) -> Vec<Path> {
     }
 }
 
-/// A letter or digit in a box 4 wide and 6 high, its foot at 0: those that are painted (numbers, BUS LANE, BUS STOP)
+/// A letter or digit in a box 4 wide and 6 high, its foot at 0
 fn letter(c: char) -> Vec<Path> {
     let bowl = |y: f64, r: f64| arc(4.0 - r, y, r, 90.0, -90.0);
     let join = |parts: Vec<Path>| -> Path { parts.into_iter().flatten().collect() };
@@ -151,6 +151,75 @@ fn letter(c: char) -> Vec<Path> {
             ]),
             join(vec![vec![[0.0, 3.0]], bowl(1.5, 1.5), vec![[0.0, 0.0]]]),
         ],
+        'C' | 'G' => {
+            let mut out = vec![vec![
+                [4.0, 4.6],
+                [2.8, 6.0],
+                [1.2, 6.0],
+                [0.0, 4.6],
+                [0.0, 1.4],
+                [1.2, 0.0],
+                [2.8, 0.0],
+                [4.0, 1.4],
+            ]];
+            if c == 'G' {
+                out.push(vec![[4.0, 1.4], [4.0, 2.8], [2.4, 2.8]]);
+            }
+            out
+        }
+        'D' => vec![vec![
+            [0.0, 0.0],
+            [0.0, 6.0],
+            [2.4, 6.0],
+            [4.0, 4.4],
+            [4.0, 1.6],
+            [2.4, 0.0],
+            [0.0, 0.0],
+        ]],
+        'F' => vec![vec![[4.0, 6.0], [0.0, 6.0], [0.0, 0.0]], vec![[0.0, 3.0], [3.2, 3.0]]],
+        'H' => vec![
+            vec![[0.0, 0.0], [0.0, 6.0]],
+            vec![[4.0, 0.0], [4.0, 6.0]],
+            vec![[0.0, 3.0], [4.0, 3.0]],
+        ],
+        'I' => vec![vec![[2.0, 0.0], [2.0, 6.0]]],
+        'J' => vec![vec![[4.0, 6.0], [4.0, 1.4], [2.8, 0.0], [1.2, 0.0], [0.0, 1.4]]],
+        'K' => vec![
+            vec![[0.0, 0.0], [0.0, 6.0]],
+            vec![[4.0, 6.0], [0.0, 2.6]],
+            vec![[1.3, 3.7], [4.0, 0.0]],
+        ],
+        'M' => vec![vec![[0.0, 0.0], [0.0, 6.0], [2.0, 2.4], [4.0, 6.0], [4.0, 0.0]]],
+        'Q' => {
+            let mut out = letter('O');
+            out.push(vec![[2.4, 1.6], [4.0, 0.0]]);
+            out
+        }
+        'R' => {
+            let mut out = letter('P');
+            out.push(vec![[2.0, 3.0], [4.0, 0.0]]);
+            out
+        }
+        'V' => vec![vec![[0.0, 6.0], [2.0, 0.0], [4.0, 6.0]]],
+        'W' => vec![vec![[0.0, 6.0], [1.0, 0.0], [2.0, 4.0], [3.0, 0.0], [4.0, 6.0]]],
+        'X' => vec![vec![[0.0, 0.0], [4.0, 6.0]], vec![[0.0, 6.0], [4.0, 0.0]]],
+        'Y' => vec![vec![[0.0, 6.0], [2.0, 3.0], [4.0, 6.0]], vec![[2.0, 3.0], [2.0, 0.0]]],
+        'Z' => vec![vec![[0.0, 6.0], [4.0, 6.0], [0.0, 0.0], [4.0, 0.0]]],
+        '-' => vec![vec![[0.6, 3.0], [3.4, 3.0]]],
+        '.' => vec![vec![[1.8, 0.0], [2.2, 0.0]]],
+        '/' => vec![vec![[0.4, 0.0], [3.6, 6.0]]],
+        '\'' => vec![vec![[2.0, 6.0], [2.0, 4.6]]],
+        '&' => vec![vec![
+            [4.0, 0.0],
+            [0.8, 4.6],
+            [1.4, 6.0],
+            [2.4, 6.0],
+            [2.8, 4.8],
+            [0.0, 1.8],
+            [0.8, 0.0],
+            [2.4, 0.0],
+            [4.0, 2.4],
+        ]],
         'E' => vec![
             vec![[4.0, 6.0], [0.0, 6.0], [0.0, 0.0], [4.0, 0.0]],
             vec![[0.0, 3.0], [3.2, 3.0]],
@@ -223,7 +292,7 @@ fn word(text: &str, spot: Spot, width: f64, height: f64, colour: [u8; 4], out: &
                 .iter()
                 .map(|[x, y]| spot.p(left + x * k, y * up - height / 2.0))
                 .collect();
-            out.push(line(points, 0.9 * k.min(up), 0.0, 0.0, colour, false));
+            out.push(line(points, 1.1 * k.min(up), 0.0, 0.0, colour, false));
         }
     }
 }
@@ -238,6 +307,50 @@ fn words(text: &str, spot: Spot, width: f64, colour: [u8; 4], out: &mut Vec<Mark
         word(w, spot.on(on), width, height, colour, out);
     }
 }
+
+/// Whether every letter of a text can be painted ([`letter`])
+fn paintable(text: &str) -> bool {
+    text.chars().all(|c| c.is_whitespace() || !letter(c).is_empty())
+}
+
+/// Words mapped as painted on the road (`road_marking=text`, a symbol's name): a word a line, 1.5 m high, no wider than
+/// a lane. `false` where the letters aren't ones painted here (another script).
+pub fn mapped_words(text: &str, spot: Spot, colour: [u8; 4], out: &mut Vec<Mark>) -> bool {
+    let text = text.to_uppercase();
+    let list: Vec<&str> = text.split_whitespace().collect();
+    if list.is_empty() || !paintable(&text) {
+        return false;
+    }
+    let height = 1.5;
+    for (i, w) in list.iter().enumerate() {
+        let on = ((list.len() - 1) as f64 / 2.0 - i as f64) * height * 1.45;
+        let width = (w.chars().count() as f64 * 1.1).min(3.4);
+        word(w, spot.on(on), width, height, colour, out);
+    }
+    true
+}
+
+/// A painted speed limit: its number in a red ring, 2.6 m across
+pub fn painted_limit(number: &str, spot: Spot, out: &mut Vec<Mark>) {
+    sign(&Limit::Number(number.to_owned()), spot, 2.6, out);
+}
+
+/// What is painted in an approach's lane [`APPROACH_M`] before its line (as today): STOP where traffic stops, a
+/// triangle pointing at the driver where it gives way. `spot` is the lane's middle at the line, `width` the lane's.
+pub fn approach_mark(stop: bool, spot: Spot, width: f64, out: &mut Vec<Mark>) {
+    let size = (width * 0.8).min(2.5);
+    let spot = spot.on(-APPROACH_M);
+    if stop {
+        word("STOP", spot, size, size * 0.75, WHITE, out);
+    } else {
+        let k = size / 20.0;
+        let ring = [[-7.0, 10.0], [7.0, 10.0], [0.0, -10.0]].map(|[x, y]| spot.p(x * k, y * k));
+        out.push(line(ring.to_vec(), 2.0 * k, 0.0, 0.0, WHITE, true));
+    }
+}
+
+/// how far before its line an approach's painted word or triangle is
+const APPROACH_M: f64 = 4.0;
 
 /// `road_marking=symbol`'s pictogram for a `symbol=*`
 pub fn pictogram_of(symbol: &str) -> Option<Pictogram> {
@@ -266,16 +379,16 @@ pub(crate) fn node_symbol(c: &Cross, tags: &Tags, out: &mut Vec<Mark>) {
         at: c.at,
         ahead: scale(c.dir, if c.way_forward != backward { 1.0 } else { -1.0 }),
     };
+    mapped_pictogram(p, tags, spot, out);
+}
+
+/// A pictogram mapped on a node, `length` metres long (2 untagged) in its `colour`
+pub fn mapped_pictogram(p: Pictogram, tags: &Tags, spot: Spot, out: &mut Vec<Mark>) {
     let length = crate::features::metres(tags, "length")
         .filter(|l| *l < 10.0)
         .unwrap_or(2.0);
-    pictogram(
-        p,
-        spot,
-        length,
-        crate::markings::read_colour(tag(tags, "colour"), WHITE),
-        out,
-    );
+    let colour = crate::markings::read_colour(tag(tags, "colour"), WHITE);
+    pictogram(p, spot, length, colour, out);
 }
 
 /// A line measured along: how far each of its points is from its start
@@ -632,7 +745,7 @@ mod tests {
 
     #[test]
     fn letters_and_symbols_keep_to_their_boxes() {
-        for c in "0123456789ABELNOPSTU".chars() {
+        for c in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".chars() {
             let paths = letter(c);
             assert!(!paths.is_empty(), "{c}");
             for [x, y] in paths.concat() {

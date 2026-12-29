@@ -73,6 +73,8 @@ pub struct Store {
     profiles: HashMap<Id, &'static Profile>,
     /// the time the map shows, for conditional values (plan step 5e); `None` shows every way as its base tags say
     time: Option<chrono::NaiveDateTime>,
+    /// how many times its width every lane is drawn (the page's Lane width setting); `None` as tagged
+    width_scale: Option<f64>,
 }
 
 /// The via nodes of a connectivity relation; none for another relation
@@ -323,6 +325,24 @@ impl Store {
             .map(|(id, _)| *id)
             .collect();
         self.dirty.extend(timed);
+    }
+
+    /// Sets how many times its width every lane is drawn (the page's Lane width setting); every road with lanes is marked,
+    /// as it looks different
+    pub fn set_width_scale(&mut self, scale: f64) {
+        let scale = Some(scale).filter(|s| s.is_finite() && *s > 0.0 && *s != 1.0);
+        if self.width_scale == scale {
+            return;
+        }
+        self.width_scale = scale;
+        let roads = self.ways.iter().filter(|(_, w)| crate::network::is_lane_road(w));
+        let roads: Vec<Id> = roads.map(|(id, _)| *id).collect();
+        self.dirty.extend(roads);
+    }
+
+    /// How many times its width every lane is drawn
+    pub fn width_scale(&self) -> f64 {
+        self.width_scale.unwrap_or(1.0)
     }
 
     /// The time the map shows

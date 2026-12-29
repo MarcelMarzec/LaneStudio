@@ -129,7 +129,7 @@ pub struct Mini {
 
 /// A mini-roundabout node's radius in metres: from `diameter=*`, else from the widest road there; `None` for any other
 /// node
-fn mini_radius(store: &Store, node: Id) -> Option<f64> {
+pub(crate) fn mini_radius(store: &Store, node: Id) -> Option<f64> {
     let tags = &store.node(node)?.tags;
     if crate::regions::tag(tags, "highway") != Some("mini_roundabout") {
         return None;

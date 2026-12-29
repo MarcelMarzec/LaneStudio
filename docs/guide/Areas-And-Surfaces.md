@@ -142,7 +142,8 @@ mapped as its own outline (`man_made=bridge`, `man_made=tunnel`) a grey line, da
 | [`building=construction`](https://wiki.openstreetmap.org/wiki/Tag:building=construction) | Scaffolding |
 | Other areas being built (`construction:amenity=parking`…) | Striped as works |
 
-Solar panels ([`generator:source=solar`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=solar)) show their modules.
+Solar panels ([`generator:source=solar`](https://wiki.openstreetmap.org/wiki/Tag:generator:source=solar)) show their modules; mapped as a point, a
+panel as big as `generator:solar:modules` says (2 m² each, else 4 by 2 m), turned the way it faces.
 
 ## Tags
 

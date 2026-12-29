@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 import { laneDriveSide } from '../../../../modules/lanes/core/drive_side';
 import { isLaneRoad } from '../../../../modules/lanes/core/roads';
 import { applyBatch, encodeBatch } from '../../../../modules/lanes/engine/encode';
-import { laneLayout, type LaneLayout, type RoadsideStrip } from '../../../../modules/lanes/geometry/layout';
+import { laneLayout, setLaneWidthScale, type LaneLayout, type RoadsideStrip } from '../../../../modules/lanes/geometry/layout';
 
 /** a run over all 500 yardstick junctions: slower on CI than the default 5 s allows */
 const YARDSTICK_MS = 120_000;
@@ -186,6 +186,29 @@ describe('the engine\'s lanes across the road', () => {
                 expect(engines(engine, way.id), `${way.id} ${JSON.stringify(way.tags)}`).toEqual(todays(laneLayout(way as iD.OsmWay, graph)));
             }
         }
+        engine.free();
+    });
+
+    it('draws every lane as many times its width as the Lane width setting says', () => {
+        const engine = new glue.Engine();
+        const graph = placementRoads()[0];
+        const entities = Object.values(graph.base().entities).filter(Boolean) as iD.OsmEntity[];
+        load(engine, graph, entities);
+        const ways = entities.filter(e => e.type === 'way');
+        engine.takeDirty();
+        const tagged = ways.map(way => engines(engine, way.id));
+        try {
+            setLaneWidthScale(0.5);
+            engine.setLaneWidth(0.5);
+            // every road is built again
+            expect(engine.takeDirty().length).toBe(ways.length);
+            for (const way of ways) expect(engines(engine, way.id), way.id).toEqual(todays(laneLayout(way as iD.OsmWay, graph)));
+            expect(ways.map(way => engines(engine, way.id))).not.toEqual(tagged);
+        } finally {
+            setLaneWidthScale(1);
+        }
+        engine.setLaneWidth(1);
+        expect(ways.map(way => engines(engine, way.id))).toEqual(tagged);
         engine.free();
     });
 

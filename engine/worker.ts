@@ -220,8 +220,9 @@ scope.onmessage = event => {
             if (layer) sendTiles(engine, request.keys);
             return;
         }
-        if (request.kind === 'time') {
-            engine.setTime(request.at);
+        if (request.kind === 'time' || request.kind === 'laneWidth') {
+            if (request.kind === 'time') engine.setTime(request.at);
+            else engine.setLaneWidth(request.scale);
             const dirty = engine.takeDirty();
             engine.updateTiles(dirty);
             engine.updateRoads(dirty);

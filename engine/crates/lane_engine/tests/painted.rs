@@ -108,7 +108,7 @@ fn a_symbol_mapped_on_the_road_is_drawn_the_way_it_faces() {
     assert!(marks[0].points.iter().all(|p| p[0] > 50.0));
     let back = at(&[walk[0], walk[1], ("direction", "backward")]);
     assert!(back[0].points.iter().all(|p| p[0] < 50.0));
-    assert!(at(&[walk[0], ("symbol", "bus")]).is_empty(), "a word, not a picture");
+    assert!(!at(&[walk[0], ("symbol", "bus")]).is_empty(), "painted as its word");
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn works_and_managed_roads_look_their_part() {
     assert!(kerb[0].dash.gap > 0.0 && kerb[0].colour[..3] == [255, 140, 26]);
     let open = straight(&[("highway", "secondary"), ("construction", "minor")]);
     assert_eq!(open.building, [false]);
-    assert_eq!(coloured(&open, [255, 106, 0]), 2, "cones along both kerbs");
+    assert!(coloured(&open, [255, 106, 0]) > 10, "cones along both kerbs");
     let managed = |t: &[(&str, &str)]| {
         let base = [("highway", "motorway"), ("oneway", "yes"), ("lanes", "3")];
         let shape = straight(&[&base, t].concat());
@@ -171,7 +171,7 @@ fn areas_of_works_and_solar_panels_are_street_features() {
     let draw = |t: &[(&str, &str)]| street_feature(&tags(t), ring(), None);
     let site = draw(&[("landuse", "construction")]).unwrap();
     assert!(site.ground.is_some() && site.under);
-    assert_eq!(draw(&[("building", "construction")]).unwrap().fill, Fill::Crosshatch);
+    assert_eq!(draw(&[("building", "construction")]).unwrap().fill, Fill::Grid);
     assert_eq!(draw(&[("construction:leisure", "park")]).unwrap().fill, Fill::Stripes);
     let solar = draw(&[("power", "generator"), ("generator:source", "solar")]).unwrap();
     assert!(solar.ground.is_some() && solar.fill == Fill::Grid);

@@ -71,7 +71,9 @@ export type EngineRequest =
     /** the quickest times between every pair of points, for the Route tool's Best order */
     | { kind: 'routeTimes'; id: number; points: [number, number][]; mode: string; departure: string; avoid: string }
     /** the time the map shows, for conditional values (`YYYY-MM-DDTHH:MM`, local; empty for none; plan step 5e) */
-    | { kind: 'time'; at: string };
+    | { kind: 'time'; at: string }
+    /** how many times its width every lane is drawn (the Preferences pane's Lane width) */
+    | { kind: 'laneWidth'; scale: number };
 
 /**
  * a road at a junction: its way, the junction node the way reaches and the way's next node out (which tells apart the

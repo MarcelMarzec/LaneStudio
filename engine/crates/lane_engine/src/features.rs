@@ -19,7 +19,7 @@
 //!   obsolete `water=intermittent`) paler with a dashed bank; covered (`covered=yes`, `location=underground`) faint, its
 //!   bank dashed. A multipolygon's inner rings (islands) are left dry.
 //! - Platforms (`railway=platform`, `public_transport=platform` as an area, or a line at its `width`, else 3 m): paved,
-//!   with a yellow line along the edge.
+//!   with the white coping and yellow safety line on the sides that face a track ([`crate::fixtures`]).
 
 use crate::markings::{Fill, Marking, Pattern};
 use crate::paint::Stroke;
@@ -38,21 +38,24 @@ const RAILWAY_TRACK_KINDS: [&str; 8] = [
     "monorail",
 ];
 
-const BALLAST: [u8; 4] = [150, 141, 126, 230];
+const BALLAST: [u8; 4] = [122, 116, 108, 217];
 const SLAB: [u8; 4] = [170, 170, 166, 230];
-const SLEEPER: [u8; 4] = [104, 82, 60, 255];
-const RAIL: [u8; 4] = [196, 200, 206, 255];
-const CONDUCTOR: [u8; 4] = [222, 196, 70, 255];
+const SLEEPER: [u8; 4] = [184, 182, 175, 230];
+const RAIL: [u8; 4] = [62, 64, 70, 255];
+/// tram rails in the road: bright steel against its surface
+const TRAM_RAIL: [u8; 4] = [200, 205, 212, 255];
+const COURSE: [u8; 4] = [122, 116, 108, 64];
+const COURSE_EDGE: [u8; 4] = [200, 192, 180, 179];
+const CONDUCTOR: [u8; 4] = [236, 196, 80, 255];
 const BEAM: [u8; 4] = [175, 175, 170, 240];
 /// a disused line's rusty rails and weedy ballast, a heritage line's wooden sleepers
 const RUST: [u8; 4] = [150, 88, 52, 255];
 const WEEDY: [u8; 4] = [128, 136, 104, 200];
-const TIMBER: [u8; 4] = [128, 88, 48, 255];
+const TIMBER: [u8; 4] = [116, 86, 60, 230];
 const WATER: [u8; 4] = [84, 146, 214, 220];
 const BANK: [u8; 4] = [60, 110, 170, 255];
 const WASTEWATER: [u8; 4] = [110, 128, 104, 220];
 const PLATFORM: [u8; 4] = [196, 190, 178, 235];
-const PLATFORM_EDGE: [u8; 4] = [236, 200, 60, 255];
 
 /// Whether a way is rail, water or a platform these functions draw
 pub fn is_feature(tags: &Tags) -> bool {
@@ -125,10 +128,62 @@ fn water_area(tags: &Tags, points: Vec<(f64, f64)>) -> Marking {
         band: 0.0,
         under: true,
         holes: vec![],
+        faces: None,
     }
 }
 
-fn is_platform(tags: &Tags) -> bool {
+/// A way with a track laid on it: not only the course of one gone or planned
+pub(crate) fn is_track(tags: &Tags) -> bool {
+    track(tags).is_some_and(|(_, status)| status != "course")
+}
+
+pub(crate) fn is_channel(tags: &Tags) -> bool {
+    channel_width(tag(tags, "waterway").unwrap_or("")).is_some()
+}
+
+/// A watercourse's width, tagged or its kind's usual
+pub(crate) fn channel_across(tags: &Tags) -> Option<f64> {
+    let usual = channel_width(tag(tags, "waterway")?)?;
+    Some(
+        metres(tags, "width")
+            .or_else(|| metres(tags, "est_width"))
+            .unwrap_or(usual),
+    )
+}
+
+/// A track's gauge from its way's tags alone
+pub(crate) fn track_gauge(tags: &Tags) -> f64 {
+    gauge(tags, track(tags).map_or("rail", |(kind, _)| kind))
+}
+
+/// How many tracks a way has, and from the middle of one to the next
+fn tracks(tags: &Tags, gauge: f64) -> (usize, f64) {
+    let count = tag(tags, "tracks").and_then(|t| t.parse::<usize>().ok()).unwrap_or(1);
+    (count.clamp(1, 8), gauge + 1.9)
+}
+
+/// How far the outermost rail is from the way
+pub(crate) fn track_reach(tags: &Tags) -> f64 {
+    let gauge = track_gauge(tags);
+    let (count, spacing) = tracks(tags, gauge);
+    (count - 1) as f64 * spacing / 2.0 + gauge / 2.0
+}
+
+/// Whether a track in the open has an overhead line, laid or in use
+pub(crate) fn has_wire(tags: &Tags) -> bool {
+    tag(tags, "electrified") == Some("contact_line")
+        && !covered(tags)
+        && track(tags).is_some_and(|(_, status)| !matches!(status, "course" | "construction"))
+}
+
+/// The width of a platform mapped as a line
+pub(crate) fn platform_width(tags: &Tags) -> f64 {
+    metres(tags, "width")
+        .or_else(|| metres(tags, "platform:width"))
+        .unwrap_or(3.0)
+}
+
+pub(crate) fn is_platform(tags: &Tags) -> bool {
     tag(tags, "railway") == Some("platform")
         || tag(tags, "public_transport") == Some("platform")
         || tag(tags, "highway") == Some("platform")
@@ -244,10 +299,13 @@ fn channel_width(waterway: &str) -> Option<f64> {
 /// A barrier across the water mapped as a line: its band's width and colour
 fn barrier(waterway: &str) -> Option<(f64, [u8; 4])> {
     Some(match waterway {
-        "weir" => (1.0, [228, 232, 236, 240]),
-        "dam" => (4.0, [150, 150, 148, 245]),
-        "lock_gate" | "sluice_gate" | "floodgate" | "security_lock" => (0.6, [110, 80, 52, 255]),
+        "weir" => (1.0, [206, 206, 200, 255]),
+        "dam" => (4.0, [178, 176, 168, 255]),
+        "lock_gate" => (0.5, [60, 64, 70, 255]),
+        "sluice_gate" | "floodgate" | "security_lock" | "check_dam" => (0.6, [60, 64, 70, 255]),
+        "debris_screen" => (0.3, [60, 64, 70, 179]),
         "waterfall" => (0.8, [240, 248, 255, 240]),
+        "rapids" => (5.0, [120, 190, 225, 217]),
         _ => return None,
     })
 }
@@ -267,6 +325,7 @@ fn line(points: Vec<(f64, f64)>, band: f64, colour: [u8; 4], lines: Vec<(Stroke,
         band,
         under,
         holes: vec![],
+        faces: None,
     }
 }
 
@@ -284,9 +343,7 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
     }
     let waterway = tag(tags, "waterway").unwrap_or("");
     if let Some(usual) = channel_width(waterway) {
-        let width = metres(tags, "width")
-            .or_else(|| metres(tags, "est_width"))
-            .unwrap_or(usual);
+        let width = channel_across(tags).unwrap_or(usual);
         let dry = tag(tags, "intermittent") == Some("yes") || !no(tag(tags, "seasonal"));
         if covered(tags) || waterway == "pressurised" {
             let walls = vec![
@@ -320,7 +377,7 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
             return Some(Marking {
                 points,
                 area: true,
-                lines: vec![solid(0.0, 0.3, PLATFORM_EDGE)],
+                lines: vec![],
                 fill: Fill::Solid,
                 hatch: (0.0, 0.0, 0.0),
                 colour: PLATFORM,
@@ -331,16 +388,10 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
                 band: 0.0,
                 under: true,
                 holes: vec![],
+                faces: None,
             });
         }
-        let width = metres(tags, "width")
-            .or_else(|| metres(tags, "platform:width"))
-            .unwrap_or(3.0);
-        let edges = vec![
-            solid(-width / 2.0 + 0.15, 0.3, PLATFORM_EDGE),
-            solid(width / 2.0 - 0.15, 0.3, PLATFORM_EDGE),
-        ];
-        return Some(line(points, width, PLATFORM, edges, true));
+        return Some(line(points, platform_width(tags), PLATFORM, vec![], true));
     }
     None
 }
@@ -508,11 +559,7 @@ fn rail(tags: &Tags, kind: &str, status: &str, points: Vec<(f64, f64)>) -> Marki
     // sizes scale with the gauge (a standard gauge sleeper is 2.6 m long, laid every 0.65 m)
     let k = (gauge / 1.435).clamp(0.35, 1.0);
     let sleeper = gauge * 1.81;
-    let spacing = gauge + 1.9;
-    let count = tag(tags, "tracks")
-        .and_then(|t| t.parse::<usize>().ok())
-        .unwrap_or(1)
-        .clamp(1, 8);
+    let (count, spacing) = tracks(tags, gauge);
     let centres: Vec<f64> = (0..count)
         .map(|i| (i as f64 - (count - 1) as f64 / 2.0) * spacing)
         .collect();
@@ -521,12 +568,12 @@ fn rail(tags: &Tags, kind: &str, status: &str, points: Vec<(f64, f64)>) -> Marki
     let under = !(embedded || raised(tags));
     let course = status == "course";
     if course {
-        // only the trackbed's outline: dashed, no track
-        let edge = |d: f64| dashed(d, 0.15, 2.0, 2.0, faded(SLEEPER, 0.7 * fade));
+        // only the trackbed, faint, with its outline dashed
+        let edge = |d: f64| dashed(d, 0.15, 1.0, 1.0, faded(COURSE_EDGE, fade));
         return line(
             points,
-            0.0,
-            BALLAST,
+            across + 2.0 * half,
+            faded(COURSE, fade),
             vec![edge(-across / 2.0 - half), edge(across / 2.0 + half)],
             under,
         );
@@ -541,23 +588,25 @@ fn rail(tags: &Tags, kind: &str, status: &str, points: Vec<(f64, f64)>) -> Marki
     let (rail_colour, sleeper_colour) = match status {
         "disused" => (RUST, faded(SLEEPER, 0.7)),
         "preserved" => (RAIL, TIMBER),
+        _ if embedded => (TRAM_RAIL, SLEEPER),
+        _ if matches!(kind, "narrow_gauge" | "miniature") => (RAIL, TIMBER),
         _ => (RAIL, SLEEPER),
     };
-    if !embedded && !slab && !building {
+    if !embedded && !slab {
         for &c in &centres {
             lines.push(dashed(c, sleeper, 0.26 * k, 0.39 * k, faded(sleeper_colour, fade)));
         }
     }
     let (mark, gap) = if building { (2.0, 1.5) } else { (0.0, 0.0) };
     for &c in &centres {
-        lines.push(dashed(c - gauge / 2.0, 0.08, mark, gap, faded(rail_colour, fade)));
-        lines.push(dashed(c + gauge / 2.0, 0.08, mark, gap, faded(rail_colour, fade)));
+        lines.push(dashed(c - gauge / 2.0, 0.12, mark, gap, faded(rail_colour, fade)));
+        lines.push(dashed(c + gauge / 2.0, 0.12, mark, gap, faded(rail_colour, fade)));
         // third rail beside the track; fourth rail in the middle and beside (the Underground)
         match tag(tags, "electrified") {
-            Some("rail") => lines.push(solid(c + gauge / 2.0 + 0.41, 0.08, faded(CONDUCTOR, fade))),
+            Some("rail") => lines.push(solid(c + gauge / 2.0 + 0.41, 0.15, faded(CONDUCTOR, fade))),
             Some("4th_rail") => {
-                lines.push(solid(c, 0.08, faded(CONDUCTOR, fade)));
-                lines.push(solid(c - gauge / 2.0 - 0.41, 0.08, faded(CONDUCTOR, fade)));
+                lines.push(solid(c, 0.15, faded(CONDUCTOR, fade)));
+                lines.push(solid(c - gauge / 2.0 - 0.41, 0.15, faded(CONDUCTOR, fade)));
             }
             _ => {}
         }
@@ -610,7 +659,7 @@ mod tests {
         let rails = |t: &[(&str, &str)]| {
             let m = feature(&tags(t), line_points()).unwrap();
             let sleepers = m.lines.iter().filter(|(s, _)| s.dash.width > 1.0).count();
-            let rail = m.lines.iter().find(|(s, _)| s.dash.width == 0.08).unwrap().0;
+            let rail = m.lines.iter().find(|(s, _)| s.dash.width == 0.12).unwrap().0;
             (rail.colour, rail.dash.mark, sleepers, m.colour)
         };
         let live = rails(&[("railway", "rail")]);
@@ -620,7 +669,7 @@ mod tests {
         let heritage = rails(&[("railway", "rail"), ("usage", "tourism")]);
         assert_eq!((heritage.0, heritage.2), (RAIL, 1));
         let building = rails(&[("railway", "construction"), ("construction", "rail")]);
-        assert_eq!((building.1, building.2), (2.0, 0));
+        assert_eq!((building.1, building.2), (2.0, 1));
     }
 
     #[test]
@@ -640,9 +689,9 @@ mod tests {
         // a tram in the road: rails only, over the road
         let tram = feature(&tags(&[("railway", "tram")]), line_points()).unwrap();
         assert!(!tram.under && tram.band == 0.0 && tram.lines.len() == 2);
-        // a course left: its dashed outline
+        // a course left: its faint bed and dashed outline
         let gone = feature(&tags(&[("railway", "abandoned")]), line_points()).unwrap();
-        assert!(gone.band == 0.0 && gone.lines.iter().all(|(s, _)| s.dash.gap > 0.0));
+        assert!(gone.band > 2.0 && gone.lines.iter().all(|(s, _)| s.dash.gap > 0.0));
         assert!(feature(&tags(&[("railway", "signal")]), line_points()).is_none());
     }
 

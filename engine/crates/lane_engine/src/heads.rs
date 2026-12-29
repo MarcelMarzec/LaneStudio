@@ -37,6 +37,8 @@ pub struct Head {
     pub pavements: Vec<Vec<Point>>,
     /// the island in the middle of a turning loop
     pub island: Option<Vec<Point>>,
+    /// an emergency bay, whose surface is orange
+    pub emergency: bool,
 }
 
 /// Whether a node is a turning head
@@ -320,6 +322,7 @@ fn finish(
         kerbs,
         pavements,
         island,
+        emergency: false,
     }
 }
 
@@ -382,6 +385,7 @@ fn bay(node: Id, at: Point, c: &Cross, side: f64, edge: f64, [half, flat]: [f64;
         kerbs: vec![kerb],
         pavements: vec![],
         island: None,
+        emergency: false,
     }
 }
 
@@ -500,7 +504,10 @@ pub fn heads(
             );
             let side = side_of(&c, !backward);
             let edge = c.kerbs[usize::from(side > 0.0)];
-            out.push(bay(id, c.at, &c, side, edge, [50.0, 20.0], 4.6));
+            out.push(Head {
+                emergency: true,
+                ..bay(id, c.at, &c, side, edge, [50.0, 20.0], 4.6)
+            });
         }
     }
     out

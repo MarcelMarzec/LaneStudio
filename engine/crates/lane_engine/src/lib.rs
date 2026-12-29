@@ -19,6 +19,7 @@ pub mod crossings;
 pub mod facts;
 pub mod features;
 pub mod fit;
+pub mod fixtures;
 pub mod geo;
 pub mod graph;
 pub mod guidance;

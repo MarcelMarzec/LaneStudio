@@ -38,7 +38,7 @@ struct Varyings {
 }
 
 // dashes shorter than this many CSS pixels are drawn as a whole, faint line
-const FINEST_DASH_PX: f32 = 4.0;
+const FINEST_DASH_PX: f32 = 2.5;
 
 @vertex
 fn vs(
@@ -65,7 +65,9 @@ fn vs(
     let side = select(-1.0, 1.0, corner == 2u || corner == 3u || corner == 5u);
     // half the width, and one device pixel more to smooth the edge over
     let reach = width * 0.5 + 1.0 / draw.pixel_ratio;
-    let out_along = select(-reach, reach, at_end);
+    // (a wide stroke, as sleepers are, ends where its line does)
+    let past = min(reach, 2.0);
+    let out_along = select(-past, past, at_end);
     let point = select(start, end, at_end) + along * out_along + normal * side * reach;
 
     var out: Varyings;
