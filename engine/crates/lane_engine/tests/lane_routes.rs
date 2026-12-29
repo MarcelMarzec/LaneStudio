@@ -50,7 +50,8 @@ fn solve(mut store: Store) -> World {
     roads.update(&store, &dirty);
     let regions = Regions::solve(&store);
     let junctions = movements::solve(&store, &regions, &Weights::default());
-    let lanes = graph::build(&store, &roads, &regions, &junctions);
+    let mut lanes = graph::build(&store, &roads, &regions, &junctions);
+    lanes.lead_on(&store, &regions, &Weights::default());
     World { store, regions, lanes }
 }
 
@@ -131,4 +132,133 @@ fn a_lane_kept_for_buses_leads_nowhere_for_cars() {
     let w = solve(crossroads(&[("bus:lanes", "designated|"), ("vehicle:lanes", "no|yes")]));
     assert!(w.from(10, 0, Mode::CAR).onward.is_empty());
     assert!(!w.from(10, 0, Mode::BUS).onward.is_empty());
+}
+
+/// A way: its id, nodes and tags
+type Road<'a> = (i64, &'a [i64], &'a [(&'a str, &'a str)]);
+
+/// Nodes in metres and ways, on a map of their own
+fn map(nodes: &[(i64, f64, f64)], ways: &[Road]) -> Store {
+    let mut s = Store::new();
+    let m = 1.0 / 111_195.0;
+    for &(id, x, y) in nodes {
+        let (lon, lat) = (x * m, y * m);
+        s.set_node(id, Node { lon, lat, tags: vec![] });
+    }
+    for &(id, nodes, t) in ways {
+        let nodes = nodes.to_vec();
+        s.set_way(id, Way { nodes, tags: tags(t) });
+    }
+    s
+}
+
+fn metres(routes: &Routes) -> f64 {
+    routes.onward.iter().map(|r| r.metres).fold(0.0, f64::max)
+}
+
+const ROAD: &[(&str, &str)] = &[("highway", "secondary"), ("lanes", "2"), ("oneway", "yes")];
+const DRIVEWAY: &[(&str, &str)] = &[("highway", "service"), ("service", "driveway")];
+
+#[test]
+fn a_road_goes_on_past_its_driveways() {
+    // six driveways, one every 50 m, off a road 350 m long
+    let mut nodes: Vec<(i64, f64, f64)> = (0..8).map(|k| (k + 1, 50.0 * k as f64, 0.0)).collect();
+    nodes.extend((1..7).map(|k| (20 + k, 50.0 * k as f64, 30.0)));
+    let sides: Vec<[i64; 2]> = (1..7).map(|k| [k + 1, 20 + k]).collect();
+    let mut ways: Vec<Road> = vec![(10, &[1, 2, 3, 4, 5, 6, 7, 8], ROAD)];
+    ways.extend(sides.iter().map(|side| (side[1], &side[..], DRIVEWAY)));
+    let w = solve(map(&nodes, &ways));
+    for lane in 0..2 {
+        let routes = w.from(10, lane, Mode::CAR);
+        assert!(
+            (metres(&routes) - 350.0).abs() < 1.0,
+            "lane {lane}: {}",
+            metres(&routes)
+        );
+        assert!(
+            routes
+                .onward
+                .iter()
+                .any(|r| r.turns.is_empty() && r.end == End::DeadEnd)
+        );
+        // (the first few driveways are routes of their own)
+        assert!(routes.onward.len() <= 5, "{}", routes.onward.len());
+    }
+}
+
+#[test]
+fn a_shared_lane_leads_on_whichever_way_it_was_drawn() {
+    // a one-lane road drawn towards the one it goes on into, and that one against it, with a driveway between
+    let nodes = [(1, 0.0, 0.0), (2, 100.0, 0.0), (3, 200.0, 0.0), (4, 100.0, 30.0)];
+    let one: &[(&str, &str)] = &[("highway", "unclassified"), ("lanes", "1")];
+    let w = solve(map(
+        &nodes,
+        &[(10, &[1, 2], one), (11, &[3, 2], one), (12, &[2, 4], DRIVEWAY)],
+    ));
+    let lane = LaneRef {
+        direction: Direction::BothWays,
+        index: 0,
+    };
+    let start = w.lanes.index[&LaneId {
+        way: 10,
+        start: 0,
+        lane,
+    }];
+    let g = Graph::build(&w.store, Mode::CAR);
+    let routes = from_lane(&w.store, &w.lanes, &w.regions, &g, start);
+    assert!((metres(&routes) - 200.0).abs() < 1.0, "{routes:?}");
+}
+
+/// A roundabout of four ways 20 m across, each quarter a way of its own (31 to 34, driven clockwise from the west), a
+/// road out from each corner, 100 m long
+fn roundabout() -> Store {
+    let ring: &[(&str, &str)] = &[("highway", "primary"), ("junction", "roundabout"), ("lanes", "1")];
+    let road: &[(&str, &str)] = &[("highway", "primary"), ("lanes", "2")];
+    let nodes = [
+        (1, -10.0, 0.0),
+        (2, 0.0, 10.0),
+        (3, 10.0, 0.0),
+        (4, 0.0, -10.0),
+        (5, -110.0, 0.0),
+        (6, 0.0, 110.0),
+        (7, 110.0, 0.0),
+        (8, 0.0, -110.0),
+    ];
+    map(
+        &nodes,
+        &[
+            (31, &[1, 2], ring),
+            (32, &[2, 3], ring),
+            (33, &[3, 4], ring),
+            (34, &[4, 1], ring),
+            (41, &[1, 5], road),
+            (42, &[2, 6], road),
+            (43, &[3, 7], road),
+            (44, &[4, 8], road),
+        ],
+    )
+}
+
+#[test]
+fn a_lane_round_a_roundabout_leads_to_every_exit() {
+    let w = solve(roundabout());
+    assert_eq!(w.regions.of(1).map(<[i64]>::len), Some(4));
+    let routes = w.from(31, 0, Mode::CAR);
+    let mut exits: Vec<i64> = onto(&routes).into_iter().map(|(way, _)| way).collect();
+    exits.dedup();
+    assert_eq!(exits, [41, 42, 43, 44], "{:?}", routes.onward);
+    assert!(routes.onward.iter().all(|r| r.metres > 100.0));
+    assert!(!routes.incoming.is_empty());
+}
+
+#[test]
+fn a_lane_that_becomes_a_bus_lane_leads_on_beside_it() {
+    let nodes = [(1, 0.0, 0.0), (2, 100.0, 0.0), (3, 200.0, 0.0)];
+    let bus: &[(&str, &str)] = &[("bus:lanes", "designated|"), ("vehicle:lanes", "no|yes")];
+    let w = solve(map(
+        &nodes,
+        &[(10, &[1, 2], ROAD), (11, &[2, 3], &[ROAD, bus].concat())],
+    ));
+    assert!(metres(&w.from(10, 0, Mode::CAR)) > 190.0);
+    assert!(metres(&w.from(10, 0, Mode::BUS)) > 190.0);
 }

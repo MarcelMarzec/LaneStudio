@@ -5,19 +5,20 @@
 //! junction it may change lane where `change:lanes` lets it, the fewest changes first. Each stretch and each turn is one
 //! the mode may take: the lanes open to it ([`crate::lane_route::may_use`]) and, through each junction, a path over its
 //! roads that no restriction, barrier or closed road refuses. A route ends after [`REACH_M`] metres or [`JUNCTIONS`]
-//! junctions, or where the road does; two over the same roads count once. What can't be taken says why, as guidance
+//! junctions, or where the road does (a lane inside a junction, such as one round a roundabout, goes on from node to
+//! node to its way out, which counts as one junction, and passing a driveway or a parking aisle counts as none, though
+//! only the first few are routes of their own); two over the same roads count once. What can't be taken says why, as guidance
 //! does ([`crate::guidance`]).
 
-use std::collections::{BinaryHeap, HashSet};
+use std::collections::{BinaryHeap, HashMap, HashSet};
 
-use crate::graph::{Kind, LaneGraph};
+use crate::graph::{Kind, LaneGraph, Link};
 use crate::guidance::{Refused, refused_at, turn_word, wrap};
 use crate::json::Json;
-use crate::lane_route::{LAST_CHANGE_M, LaneLines, along, may_use};
-use crate::regions::{Regions, is_ring};
+use crate::lane_route::{LAST_CHANGE_M, LaneLines, may_use, runs};
+use crate::regions::{Regions, is_junction_road, is_ring};
 use crate::route::{Graph, Search};
 use crate::store::{Id, Store};
-use crate::tags::lanes::Direction;
 
 /// how far a route goes, how many junctions it passes, and how many routes there are at most
 const REACH_M: f64 = 450.0;
@@ -85,14 +86,21 @@ pub struct Routes {
     pub closed: Vec<Closed>,
 }
 
-/// A piece of a road and the way along it: its way, where the piece starts, and the direction
-type PieceId = (Id, usize, Direction);
+/// A piece of a road and the way along it: its way, where the piece starts, and whether it is driven the way's own way
+type PieceId = (Id, usize, bool);
 
 /// A route so far: the fewest lane changes first, then the shortest
 struct Going {
     changes: usize,
     route: Onward,
     junctions: usize,
+    /// the driveways and aisles passed
+    passed: usize,
+    /// whether it is past its first junction, or its first node inside one
+    crossed: bool,
+    /// the road graph's last arc along the lane it is in, and that piece's metres
+    last: usize,
+    length: f64,
     /// the pieces of road driven, whichever lane of each
     roads: Vec<PieceId>,
 }
@@ -165,37 +173,107 @@ fn turn(store: &Store, g: &Graph, regions: &Regions, from: usize, to: usize) -> 
     Some((turn, arcs))
 }
 
+/// The lane graph's links as a lane leads on or is led into: across a junction from outside it by its connectors, inside
+/// it node by node; and which ways a lane may be driven
+struct Ways<'a> {
+    store: &'a Store,
+    lg: &'a LaneGraph,
+    regions: &'a Regions,
+    g: &'a Graph<'a>,
+}
+
+impl Ways<'_> {
+    fn links(&self) -> impl Iterator<Item = &Link> {
+        self.lg.links.iter().chain(&self.lg.excepted).chain(&self.lg.inner)
+    }
+
+    /// Whether a link starts where an arc ends and leads to where the next begins (a lane used both ways has links at
+    /// each of its ends)
+    fn meets(&self, from: usize, to: usize, kind: Kind) -> bool {
+        let (a, b) = (self.g.arcs[from].to, self.g.arcs[to].from);
+        a == b
+            || kind == Kind::Connector
+                && self
+                    .regions
+                    .of(a)
+                    .is_some_and(|r| self.regions.of(b).is_some_and(|s| r == s))
+    }
+
+    fn usable(&self, lane: usize) -> bool {
+        may_use(self.store, self.g, &self.lg.lanes[lane])
+    }
+
+    /// Each way a lane may be driven: its piece, its first and last arcs and its metres
+    fn runs(&self, lane: usize) -> Vec<(PieceId, usize, usize, f64)> {
+        let id = self.lg.lanes[lane];
+        runs(self.store, self.lg, self.g, lane)
+            .into_iter()
+            .map(|(forward, arcs)| {
+                let metres = arcs.iter().map(|&a| self.g.arcs[a].metres).sum();
+                ((id.way, id.start, forward), arcs[0], arcs[arcs.len() - 1], metres)
+            })
+            .collect()
+    }
+
+    /// Whether a link goes on along a road past a driveway or a parking aisle, from the lane whose last arc is `last`
+    fn past(&self, last: usize, link: &Link) -> bool {
+        let road = |lane: usize| self.store.way(self.lg.lanes[lane].way).is_some_and(is_junction_road);
+        link.kind == Kind::Connector
+            && self.regions.of(self.g.arcs[last].to).is_none()
+            && road(link.from)
+            && road(link.to)
+    }
+
+    fn turn(&self, from: usize, to: usize) -> Option<(Turn, Vec<usize>)> {
+        turn(self.store, self.g, self.regions, from, to)
+    }
+}
+
 /// Every route on from a lane of the lane graph, and into it
 pub fn from_lane(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: usize) -> Routes {
+    let (routes, pinched) = search(store, lg, regions, g, start, false);
+    if pinched {
+        search(store, lg, regions, g, start, true).0
+    } else {
+        routes
+    }
+}
+
+/// The same, with lane changes from the start (`change`) or only past the first junction; and whether the lane led only
+/// to one the mode may not use along the road (a bus lane beginning), which its traffic leaves for the lane beside it
+fn search(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: usize, change: bool) -> (Routes, bool) {
     let mut out = Routes::default();
-    let ends = |lane: usize| {
-        let arcs = along(store, lg, g, lane);
-        Some((
-            *arcs.first()?,
-            *arcs.last()?,
-            arcs.iter().map(|&a| g.arcs[a].metres).sum(),
-        ))
-    };
-    let usable = |lane: usize| may_use(store, g, &lg.lanes[lane]);
-    let piece = |lane: usize| {
-        let id = lg.lanes[lane];
-        (id.way, id.start, id.lane.direction)
-    };
-    let Some((_, _, metres)) = ends(start).filter(|_| usable(start)) else {
-        return out;
-    };
-    let mut heap = BinaryHeap::from([Going {
-        changes: 0,
-        route: Onward {
-            lanes: vec![start],
-            links: vec![],
-            turns: vec![],
-            metres,
-            end: End::Limit,
-        },
-        junctions: 0,
-        roads: vec![piece(start)],
-    }]);
+    let mut pinched = false;
+    let ways = Ways { store, lg, regions, g };
+    if !ways.usable(start) {
+        return (out, false);
+    }
+    let mut out_of: HashMap<usize, Vec<&Link>> = HashMap::new();
+    for link in ways.links() {
+        out_of.entry(link.from).or_default().push(link);
+    }
+    let out_of = |lane: usize| out_of.get(&lane).map_or(&[][..], Vec::as_slice);
+    let ring = |arc: usize| store.way(g.arcs[arc].way).is_some_and(|w| is_ring(&w.tags));
+    let mut heap: BinaryHeap<Going> = ways
+        .runs(start)
+        .into_iter()
+        .map(|(piece, _, last, metres)| Going {
+            changes: 0,
+            route: Onward {
+                lanes: vec![start],
+                links: vec![],
+                turns: vec![],
+                metres,
+                end: End::Limit,
+            },
+            junctions: 0,
+            passed: 0,
+            crossed: change,
+            last,
+            length: metres,
+            roads: vec![piece],
+        })
+        .collect();
     let mut seen = HashSet::new();
     let mut finished: HashSet<Vec<PieceId>> = HashSet::new();
     let close = |out: &mut Routes, arc: usize, onto: Option<usize>| {
@@ -220,7 +298,7 @@ pub fn from_lane(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, st
         if !seen.insert((going.roads.clone(), lane)) {
             continue;
         }
-        let Some((_, last, length)) = ends(lane) else { continue };
+        let last = going.last;
         let mut finish = |out: &mut Routes, end: End| {
             if finished.insert(going.roads.clone()) {
                 out.onward.push(Onward {
@@ -234,11 +312,14 @@ pub fn from_lane(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, st
             continue;
         }
         let (mut on, mut refused, mut beyond) = (0, 0, false);
-        let excepted = lg.excepted.iter().filter(|l| l.from == lane);
-        for link in lg.out_of(lane).chain(excepted) {
+        for link in out_of(lane) {
             if link.kind == Kind::Change {
                 // (not in the lane asked about, nor in the last metres)
-                if going.junctions > 0 && length >= LAST_CHANGE_M && usable(link.to) {
+                if going.crossed && going.length >= LAST_CHANGE_M && ways.usable(link.to) {
+                    let forward = going.roads.last().is_some_and(|p| p.2);
+                    let Some((_, _, last, _)) = ways.runs(link.to).into_iter().find(|r| r.0.2 == forward) else {
+                        continue;
+                    };
                     let mut route = going.route.clone();
                     route.lanes.push(link.to);
                     route.links.push(Kind::Change);
@@ -246,46 +327,70 @@ pub fn from_lane(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, st
                         changes: going.changes + 1,
                         route,
                         junctions: going.junctions,
+                        passed: going.passed,
+                        crossed: true,
+                        last,
+                        length: going.length,
                         roads: going.roads.clone(),
                     });
                 }
                 continue;
             }
-            let crossing = link.kind == Kind::Connector;
+            let runs = ways.runs(link.to);
+            let next = runs.iter().find(|r| ways.meets(last, r.1, link.kind));
+            if next.is_none() && !runs.is_empty() {
+                continue;
+            }
+            let connector = link.kind == Kind::Connector;
+            // (a junction is passed on the way out of it, a roundabout on the way into it; a driveway or an aisle off the
+            // road is none, going on past it)
+            let joined = connector && regions.of(g.arcs[last].to).is_none();
+            let past = ways.past(last, link);
+            let round = ring(last) && going.route.lanes.len() > 1;
+            let crossing = connector && !past && !round && !lg.inside.contains(&link.to);
             if crossing && going.junctions >= JUNCTIONS {
                 beyond = true;
                 continue;
             }
-            let next = ends(link.to).filter(|_| usable(link.to));
-            let made = next.and_then(|(first, _, metres)| Some((turn(store, g, regions, last, first)?, metres)));
-            let Some(((turn, arcs), metres)) = made else {
+            if joined && !past && going.passed >= JUNCTIONS {
+                on += 1;
+                continue;
+            }
+            let next = next.filter(|_| ways.usable(link.to));
+            let made = next.and_then(|&next| Some((ways.turn(last, next.1)?, next)));
+            let Some(((turn, arcs), (piece, first, end, metres))) = made else {
                 refused += 1;
                 close(&mut out, last, None);
                 continue;
             };
             on += 1;
-            if crossing {
+            if connector {
                 for pair in arcs.windows(2) {
                     close(&mut out, pair[0], Some(pair[1]));
                 }
             }
-            let mut roads = going.roads.clone();
-            roads.push(piece(link.to));
             // (never round and round)
-            if going.roads.contains(&piece(link.to)) {
+            if going.roads.contains(&piece) {
                 continue;
             }
+            let mut roads = going.roads.clone();
+            roads.push(piece);
             let mut route = going.route.clone();
             route.lanes.push(link.to);
             route.links.push(link.kind);
             route.metres += metres;
-            if crossing {
+            // (going on round a roundabout is no turn)
+            if connector && !past && !(ring(last) && ring(first)) {
                 route.turns.push(turn);
             }
             heap.push(Going {
                 changes: going.changes,
                 route,
                 junctions: going.junctions + usize::from(crossing),
+                passed: going.passed + usize::from(joined),
+                crossed: going.crossed || connector && !past,
+                last: end,
+                length: metres,
                 roads,
             });
         }
@@ -293,14 +398,15 @@ pub fn from_lane(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, st
             finish(&mut out, End::Limit);
         } else if on == 0 {
             // (a lane whose neighbour leads on is no end of the road, past the first junction)
-            let leads_on = |lane: usize| lg.out_of(lane).any(|l| l.kind != Kind::Change);
-            let beside = going.junctions > 0
-                && lg
-                    .out_of(lane)
-                    .any(|l| l.kind == Kind::Change && usable(l.to) && leads_on(l.to));
+            let leads_on = |lane: usize| out_of(lane).iter().any(|l| l.kind != Kind::Change);
+            let beside = going.crossed
+                && out_of(lane)
+                    .iter()
+                    .any(|l| l.kind == Kind::Change && ways.usable(l.to) && leads_on(l.to));
             let node = g.arcs[last].to;
             let stopped = refused > 0 || regions.of(node).is_some();
             if !beside {
+                pinched |= refused > 0 && !going.crossed && regions.of(node).is_none();
                 finish(&mut out, if stopped { End::Blocked } else { End::DeadEnd });
             }
         }
@@ -312,40 +418,36 @@ pub fn from_lane(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, st
         .flat_map(|r| r.turns.iter().map(|t| (t.node, t.way)))
         .collect();
     out.closed.retain(|c| !taken.contains(&(c.node, c.refused.way)));
-    out.incoming = into(store, lg, regions, g, start);
-    out
+    out.incoming = into(&ways, start);
+    pinched &= out.onward.iter().all(|r| r.turns.is_empty());
+    (out, pinched)
 }
 
-/// The lanes that lead into a lane from the junction before it: back along its road, then one connector back
-fn into(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: usize) -> Vec<(Vec<usize>, Vec<Kind>)> {
+/// The lanes that lead into a lane from the junction before it (and the driveways between): back along its road, then
+/// one connector back
+fn into(ways: &Ways, start: usize) -> Vec<(Vec<usize>, Vec<Kind>)> {
     let mut out = vec![];
-    let mut back = vec![(vec![start], vec![])];
+    let mut back: Vec<_> = ways
+        .runs(start)
+        .into_iter()
+        .map(|(_, first, _, _)| (vec![start], vec![], first))
+        .collect();
     let mut seen = HashSet::from([start]);
-    while let Some((lanes, kinds)) = back.pop() {
-        for link in lg
-            .links
-            .iter()
-            .chain(&lg.excepted)
-            .filter(|l| l.to == lanes[0] && l.kind != Kind::Change)
-        {
-            let (Some(&last), Some(&first)) = (
-                along(store, lg, g, link.from).last(),
-                along(store, lg, g, link.to).first(),
-            ) else {
+    while let Some((lanes, kinds, first)) = back.pop() {
+        for link in ways.links().filter(|l| l.to == lanes[0] && l.kind != Kind::Change) {
+            let runs = ways.runs(link.from);
+            let Some(run) = runs.iter().find(|r| ways.meets(r.2, first, link.kind)) else {
                 continue;
             };
-            if !may_use(store, g, &lg.lanes[link.from])
-                || turn(store, g, regions, last, first).is_none()
-                || !seen.insert(link.from)
-            {
+            if !ways.usable(link.from) || ways.turn(run.2, first).is_none() || !seen.insert(link.from) {
                 continue;
             }
             let path = [&[link.from], &lanes[..]].concat();
             let links = [&[link.kind], &kinds[..]].concat();
-            if link.kind == Kind::Connector {
+            if link.kind == Kind::Connector && !ways.past(run.2, link) {
                 out.push((path, links));
             } else {
-                back.push((path, links));
+                back.push((path, links, run.1));
             }
         }
     }

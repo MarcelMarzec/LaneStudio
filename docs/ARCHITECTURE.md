@@ -348,6 +348,10 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   in an edit's own round trip), and Issues' **Lane graph** rule (`validations/lane_graph.ts`) shows them; iD's
   validator reruns the rule on the features whose checks changed (`revalidateRule`, added to iD's validator for it).
   Relations reach the worker with the nodes and ways, so it knows the restrictions and connectivity.
+  For the router alone, `LaneGraph::lead_on` adds what the connectors don't say, solving single nodes as junctions of
+  their own: the lanes of a road carry on past a driveway, a parking aisle or a track (their roads end there, though it
+  is no junction region), and the lanes of roads inside a junction lead from node to node (`LaneGraph::inner`), for a
+  route that starts or ends on one.
 - **Routes over roads** (step 6a, `route.rs`): an edge-based graph of arcs, each a stretch of a way between two of
   its nodes the way a mode (`Mode::CAR`, `Mode::BUS`) may drive it, by `highway=*`, the access hierarchy
   (`access.rs`) and one-way tags (`oneway:<mode>` up the mode's hierarchy, implied on motorways and roundabouts). A

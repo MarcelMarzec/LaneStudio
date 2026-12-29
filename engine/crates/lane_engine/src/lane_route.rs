@@ -11,6 +11,7 @@ use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
 
 use crate::access::{self, Question};
+use crate::geo::distance_m;
 use crate::graph::{Kind, LaneGraph, LaneId};
 use crate::regions::{Regions, tag};
 use crate::route::{Graph, Route};
@@ -120,8 +121,10 @@ pub(crate) fn may_use(store: &Store, road: &Graph, lane: &LaneId) -> bool {
     })
 }
 
-/// A road graph's arcs along a lane, the way it is driven; none where the mode can't drive it
-pub(crate) fn along(store: &Store, lanes: &LaneGraph, road: &Graph, lane: usize) -> Vec<usize> {
+/// A road graph's arcs along a lane, the way it is driven, and whether that is its way's own; none where the mode can't
+/// drive it, one for most lanes, two for a lane used
+/// both ways (a road of one shared lane, a centre turn lane)
+pub(crate) fn runs(store: &Store, lanes: &LaneGraph, road: &Graph, lane: usize) -> Vec<(bool, Vec<usize>)> {
     let id = lanes.lanes[lane];
     let (low, high) = lanes.spans[lane];
     let Some(nodes) = store.way(id.way).and_then(|w| w.nodes.get(low..=high)) else {
@@ -140,11 +143,15 @@ pub(crate) fn along(store: &Store, lanes: &LaneGraph, road: &Graph, lane: usize)
         }
         if arcs.len() + 1 == nodes.len() { arcs } else { vec![] }
     };
-    match id.lane.direction {
-        Direction::Forward => run(true),
-        Direction::Backward => run(false),
-        Direction::BothWays => Some(run(true)).filter(|a| !a.is_empty()).unwrap_or_else(|| run(false)),
-    }
+    let ways: &[bool] = match id.lane.direction {
+        Direction::Forward => &[true],
+        Direction::Backward => &[false],
+        Direction::BothWays => &[true, false],
+    };
+    ways.iter()
+        .map(|&forward| (forward, run(forward)))
+        .filter(|(_, arcs)| !arcs.is_empty())
+        .collect()
 }
 
 /// The road route `route` (over `road`'s arcs) lane by lane, starting in `start` (a lane of the route's first piece)
@@ -203,7 +210,22 @@ pub fn lanes_along(
     }
     // links between them, reversed, with their costs
     let mut into: HashMap<usize, Vec<(usize, f64, Kind)>> = HashMap::new();
-    for link in &lanes.links {
+    // (a route starting or ending inside a junction, on a roundabout or between two carriageways: its lanes there lead
+    // on node by node, as no connector starts or ends on them)
+    let around = |lane: usize| {
+        let nodes = &store.way(lanes.lanes[lane].way)?.nodes;
+        regions.of(*nodes.get(lanes.spans[lane].0)?)
+    };
+    let within: Vec<_> = reach
+        .iter()
+        .filter(|(l, (a, b))| (*a == 0 || *b + 1 == arcs.len()) && lanes.inside.contains(l))
+        .filter_map(|(&l, _)| around(l))
+        .collect();
+    let inner = lanes.inner.iter().filter(|l| {
+        let inside = if lanes.inside.contains(&l.from) { l.from } else { l.to };
+        !within.is_empty() && around(inside).is_some_and(|r| within.contains(&r))
+    });
+    for link in lanes.links.iter().chain(inner) {
         let (Some(&i), Some(&j)) = (on_route.get(&link.from), on_route.get(&link.to)) else {
             continue;
         };
@@ -280,6 +302,9 @@ pub fn lanes_along(
 /// across over the middle and keeps to the new lane after
 const CHANGE_FROM: f64 = 0.35;
 const CHANGE_TO: f64 = 0.65;
+/// lanes whose ends are this near meet; those that don't are joined by a curve over this much of each
+const MEET_M: f64 = 0.5;
+const CURVE_M: f64 = 8.0;
 
 /// The point a share `f` of the way along a line (longitude and latitude, short enough to measure flat)
 fn point_at(line: &[(f64, f64)], f: f64) -> (f64, f64) {
@@ -322,6 +347,42 @@ fn part(line: &[(f64, f64)], from: f64, to: f64) -> Vec<(f64, f64)> {
     out
 }
 
+/// Joins the end of a line to another with a curve, over the last and first few metres of the two, where the lanes they
+/// follow don't meet end to end (across a node inside a junction, which has no connector drawn, or where a road gains
+/// lanes); gives what is left of the other
+fn curve_on(before: &mut Vec<(f64, f64)>, line: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    let metres = |l: &[(f64, f64)]| l.windows(2).map(|w| distance_m(w[0], w[1])).sum::<f64>();
+    let (Some(&end), Some(&start)) = (before.last(), line.first()) else {
+        return line;
+    };
+    if before.len() < 2 || line.len() < 2 || distance_m(end, start) < MEET_M {
+        return line;
+    }
+    let share = |l: &[(f64, f64)]| (CURVE_M / metres(l).max(1e-6)).min(0.45);
+    let (cut, skip) = (share(before), share(&line));
+    let from = part(before, 1.0 - cut, 1.0);
+    let onto = part(&line, 0.0, skip);
+    let (a, c) = (from[0], onto[onto.len() - 1]);
+    // (each end keeps its lane's direction, for a third of the way across)
+    let third = distance_m(a, c) / 3.0;
+    let towards = |p: (f64, f64), q: (f64, f64)| {
+        let k = third / distance_m(p, q).max(1e-6);
+        (p.0 + (q.0 - p.0) * k, p.1 + (q.1 - p.1) * k)
+    };
+    let (p, q) = (towards(a, from[1]), towards(c, onto[onto.len() - 2]));
+    *before = part(before, 0.0, 1.0 - cut);
+    for s in 1..10 {
+        let t = f64::from(s) / 10.0;
+        let u = 1.0 - t;
+        let (k0, k1, k2, k3) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
+        before.push((
+            k0 * a.0 + k1 * p.0 + k2 * q.0 + k3 * c.0,
+            k0 * a.1 + k1 * p.1 + k2 * q.1 + k3 * c.1,
+        ));
+    }
+    part(&line, skip, 1.0)
+}
+
 /// Lanes as the lane layer draws them, and a junction's connectors as it lays them: `across` gives the line of the one
 /// between two lanes of the lane graph
 pub struct LaneLines<'a> {
@@ -344,6 +405,7 @@ impl LaneLines<'_> {
     /// longitude and latitude
     pub fn drawn(&self, lanes: &[usize], links: &[Kind]) -> Vec<(f64, f64)> {
         let mut pieces: Vec<Vec<(f64, f64)>> = vec![];
+        let far = |a: &(f64, f64), b: &(f64, f64)| (a.0 - b.0).hypot(a.1 - b.1);
         for (i, &l) in lanes.iter().enumerate() {
             let link = i.checked_sub(1).and_then(|k| links.get(k));
             if link == Some(&Kind::Connector)
@@ -351,9 +413,25 @@ impl LaneLines<'_> {
             {
                 pieces.push(line);
             }
-            let line = self.line(l);
+            let mut line = self.line(l);
             if line.len() < 2 {
                 continue;
+            }
+            // (a lane used both ways, drawn the way its way goes: turned the way the route goes along it)
+            if self.lanes.lanes[l].lane.direction == Direction::BothWays {
+                let (first, last) = (line[0], line[line.len() - 1]);
+                let turned = match pieces.last().filter(|p| p.len() >= 2 && link != Some(&Kind::Change)) {
+                    Some(before) => far(&before[before.len() - 1], &last) < far(&before[before.len() - 1], &first),
+                    None => lanes.get(i + 1).is_some_and(|&next| {
+                        let next = self.line(next);
+                        next.first()
+                            .zip(next.last())
+                            .is_some_and(|(a, b)| far(&first, a).min(far(&first, b)) < far(&last, a).min(far(&last, b)))
+                    }),
+                };
+                if turned {
+                    line.reverse();
+                }
             }
             match pieces.last_mut() {
                 Some(before) if link == Some(&Kind::Change) && before.len() >= 2 => {
@@ -370,7 +448,11 @@ impl LaneLines<'_> {
                     bend.extend(part(&line, CHANGE_TO, 1.0));
                     *before = bend;
                 }
-                _ => pieces.push(line),
+                Some(before) => {
+                    let rest = curve_on(before, line);
+                    pieces.push(rest);
+                }
+                None => pieces.push(line),
             }
         }
         let mut out: Vec<(f64, f64)> = pieces.into_iter().flatten().collect();

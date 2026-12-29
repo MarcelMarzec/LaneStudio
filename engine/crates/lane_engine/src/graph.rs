@@ -20,8 +20,9 @@ use std::collections::{HashMap, HashSet};
 
 use crate::fit::Section;
 use crate::leads;
-use crate::movements::{Junction, RelationProblem, turn_matches};
-use crate::regions::{Regions, tag};
+use crate::movements::{Approach, ArmEnd, Junction, RelationProblem, Weights, solve_these, turn_matches};
+use crate::network::is_lane_road;
+use crate::regions::{Arm, Regions, arms_of, is_junction_road, junction_arms, tag};
 use crate::roads::Roads;
 use crate::store::{Id, Store};
 use crate::tags::lanes::{Direction, LaneRef};
@@ -112,10 +113,17 @@ pub struct LaneGraph {
     /// turns a restriction bans, from the lanes that would make them: no link of the graph, but a mode it excepts
     /// (`except=bus`) may take them ([`crate::lane_routes`])
     pub excepted: Vec<Link>,
+    /// the lanes of roads inside a junction, which its connectors cross
+    pub inside: HashSet<usize>,
+    /// how those lanes are driven, node by node ([`LaneGraph::lead_on`]): into them, from one to the next and out
+    pub inner: Vec<Link>,
 }
 
 /// A connector as its junction draws it: the junction's first node, and (arm, lane) at each end
 pub type Crossing = (Id, (usize, usize), (usize, usize));
+
+/// The piece of a way leaving one of its nodes (by index) one way: (way, node index, forward) → piece's start
+type Pieces = HashMap<(Id, usize, bool), usize>;
 
 impl LaneGraph {
     fn add(&mut self, id: LaneId, end: usize) -> usize {
@@ -137,6 +145,198 @@ impl LaneGraph {
                 guessed,
             });
         }
+    }
+
+    /// The lane of an arm of a junction: its `index`th arriving, or leaving; `pieces` its way's pieces
+    fn lane_of(&self, store: &Store, pieces: &Pieces, arm: &ArmEnd, arriving: bool, index: usize) -> Option<usize> {
+        let way = store.way(arm.way)?;
+        let start = way
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| **n == arm.node)
+            .find_map(|(i, _)| pieces.get(&(arm.way, i, arm.forward)).copied())?;
+        let direction = if arm.shared {
+            Direction::BothWays
+        } else if arm.forward == arriving {
+            Direction::Backward
+        } else {
+            Direction::Forward
+        };
+        let lane = LaneRef { direction, index };
+        self.index
+            .get(&LaneId {
+                way: arm.way,
+                start,
+                lane,
+            })
+            .copied()
+    }
+
+    /// The turns restrictions ban at an approach, from the lanes that would make them
+    fn banned(&self, store: &Store, pieces: &Pieces, junction: &Junction, approach: &Approach) -> Vec<Link> {
+        let mut out = vec![];
+        let arm = &junction.arms[approach.arm];
+        let arrows = &arm.approach;
+        for &(exit, angle) in &approach.banned {
+            let points = |lane: usize| arrows[lane].iter().any(|a| turn_matches(a, angle) == Some(true));
+            let left = angle > 0.0;
+            // (no lane pointing there: the one on its side)
+            let mut from: Vec<usize> = (0..arrows.len()).filter(|&k| points(k)).collect();
+            if from.is_empty() {
+                from.push(if left { 0 } else { arrows.len().saturating_sub(1) });
+            }
+            let onto = &junction.arms[exit];
+            let to = if left { 0 } else { onto.exit_lanes.saturating_sub(1) };
+            for lane in from {
+                if let (Some(from), Some(to)) = (
+                    self.lane_of(store, pieces, arm, true, lane),
+                    self.lane_of(store, pieces, onto, false, to),
+                ) {
+                    out.push(Link {
+                        from,
+                        to,
+                        kind: Kind::Connector,
+                        guessed: true,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// Finds how lanes lead on where the junctions' connectors don't say, for the router. Where a driveway, a parking
+    /// aisle or a track meets a road there is no junction, but the road's lanes end there all the same: they lead on
+    /// past it, and into and out of it. Inside a junction (round a roundabout, along the link between two carriageways)
+    /// the connectors run across the roads from its approaches to its exits, so a lane there leads on to nothing: they
+    /// are led from node to node ([`LaneGraph::inner`]). Each such node is solved as a junction of its own.
+    pub fn lead_on(&mut self, store: &Store, regions: &Regions, weights: &Weights) {
+        let mut pieces = Pieces::new();
+        let mut inside: Vec<Vec<Id>> = vec![];
+        for (k, (id, &(low, high))) in self.lanes.iter().zip(&self.spans).enumerate() {
+            pieces.insert((id.way, low, true), low);
+            pieces.insert((id.way, high, false), low);
+            if self.inside.contains(&k)
+                && let Some(way) = store.way(id.way)
+            {
+                inside.extend([low, high].iter().filter_map(|&i| Some(vec![*way.nodes.get(i)?])));
+            }
+        }
+        inside.sort_unstable();
+        inside.dedup();
+        inside.retain(|n| regions.of(n[0]).is_some());
+        self.inner = self.solved(store, &pieces, &junction_arms(store), &inside, weights);
+        self.inner
+            .retain(|l| self.inside.contains(&l.from) || self.inside.contains(&l.to));
+
+        let arms = arms_of(store, is_lane_road);
+        let mut joins: Vec<Vec<Id>> = arms
+            .iter()
+            .filter(|(n, a)| a.len() >= 3 && regions.of(**n).is_none())
+            .map(|(&n, _)| vec![n])
+            .collect();
+        joins.sort_unstable();
+        let mut joined = self.solved(store, &pieces, &arms, &joins, weights);
+        // (every lane of a road carries on past a driveway: solved as a junction, one would be for turning into it)
+        let road = |arm: &&Arm| store.way(arm.way).is_some_and(is_junction_road);
+        for node in &joins {
+            let through: Vec<&Arm> = arms[&node[0]].iter().filter(road).collect();
+            let [a, b] = through[..] else { continue };
+            for (from, to) in [(a, b), (b, a)] {
+                let (from, to) = (self.lanes_at(&pieces, from, true), self.lanes_at(&pieces, to, false));
+                let Some(last) = to.len().checked_sub(1) else { continue };
+                let same = from.len() == to.len();
+                if same {
+                    joined.retain(|l| !(from.contains(&l.from) && to.contains(&l.to)));
+                }
+                for (k, &lane) in from.iter().enumerate() {
+                    if lane != to[k.min(last)] && !joined.iter().any(|l| l.from == lane && to.contains(&l.to)) {
+                        joined.push(Link {
+                            from: lane,
+                            to: to[k.min(last)],
+                            kind: Kind::Connector,
+                            guessed: !same,
+                        });
+                    }
+                }
+            }
+        }
+        self.links.extend(joined);
+    }
+
+    /// The lanes of a road's side of a node arriving there, or leaving it, from the driver's left (a road of lanes used
+    /// both ways and no other: those)
+    fn lanes_at(&self, pieces: &Pieces, arm: &Arm, arriving: bool) -> Vec<usize> {
+        let Some(&start) = pieces.get(&(arm.way, arm.at, arm.forward)) else {
+            return vec![];
+        };
+        let of = |direction| -> Vec<usize> {
+            let lane = |index| LaneRef { direction, index };
+            let way = arm.way;
+            (0..)
+                .map_while(|k| {
+                    self.index
+                        .get(&LaneId {
+                            way,
+                            start,
+                            lane: lane(k),
+                        })
+                        .copied()
+                })
+                .collect()
+        };
+        let own = if arm.forward == arriving {
+            Direction::Backward
+        } else {
+            Direction::Forward
+        };
+        let (lanes, other) = (
+            of(own),
+            if own == Direction::Forward {
+                Direction::Backward
+            } else {
+                Direction::Forward
+            },
+        );
+        if lanes.is_empty() && of(other).is_empty() {
+            of(Direction::BothWays)
+        } else {
+            lanes
+        }
+    }
+
+    /// The links across single nodes, each solved as a junction, those a restriction bans among them (the router
+    /// follows restrictions itself, by mode)
+    fn solved(
+        &self,
+        store: &Store,
+        pieces: &Pieces,
+        arms: &HashMap<Id, Vec<Arm>>,
+        nodes: &[Vec<Id>],
+        weights: &Weights,
+    ) -> Vec<Link> {
+        let mut out = vec![];
+        for junction in solve_these(store, arms, nodes.iter(), weights) {
+            for approach in &junction.approaches {
+                let arm = &junction.arms[approach.arm];
+                for p in &approach.pairs {
+                    if let (Some(from), Some(to)) = (
+                        self.lane_of(store, pieces, arm, true, p.lane),
+                        self.lane_of(store, pieces, &junction.arms[p.exit], false, p.to),
+                    ) && from != to
+                    {
+                        out.push(Link {
+                            from,
+                            to,
+                            kind: Kind::Connector,
+                            guessed: p.guessed,
+                        });
+                    }
+                }
+                out.extend(self.banned(store, pieces, &junction, approach));
+            }
+        }
+        out
     }
 
     /// The links out of a lane
@@ -182,8 +382,7 @@ fn join(graph: &mut LaneGraph, a: &Section, b: &Section, ids_a: &[usize], ids_b:
 pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junction]) -> LaneGraph {
     let mut graph = LaneGraph::default();
     let region = |n: Id| regions.of(n).and_then(|r| r.first().copied());
-    // the piece of a way leaving one of its nodes (by index) one way: (way, node index, forward) → piece's start
-    let mut pieces: HashMap<(Id, usize, bool), usize> = HashMap::new();
+    let mut pieces = Pieces::new();
     // each checked lane's first and last node, driving along it, and whether each is a junction
     let mut ends: HashMap<usize, (Id, Id)> = HashMap::new();
     let mut exempt: HashSet<usize> = HashSet::new();
@@ -228,6 +427,9 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
                 road.nodes[section.from],
                 road.nodes[section.to.min(road.nodes.len() - 1)],
             );
+            if inside {
+                graph.inside.extend(&lane_ids);
+            }
             for (k, &id) in lane_ids.iter().enumerate() {
                 match section.with_road(k) {
                     Some(w) if !inside => {
@@ -282,36 +484,17 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
     // connectors, and the junctions' own checks
     let mut relation_checks: Vec<(Id, RelationProblem)> = vec![];
     for junction in junctions {
-        let lane_of = |arm: usize, arriving: bool, index: usize| -> Option<usize> {
-            let arm = &junction.arms[arm];
-            let way = store.way(arm.way)?;
-            let start = way
-                .nodes
-                .iter()
-                .enumerate()
-                .filter(|(_, n)| **n == arm.node)
-                .find_map(|(i, _)| pieces.get(&(arm.way, i, arm.forward)).copied())?;
-            let direction = if arm.shared {
-                Direction::BothWays
-            } else if arm.forward == arriving {
-                Direction::Backward
-            } else {
-                Direction::Forward
-            };
-            graph
-                .index
-                .get(&LaneId {
-                    way: arm.way,
-                    start,
-                    lane: LaneRef { direction, index },
-                })
-                .copied()
+        let lane_of = |g: &LaneGraph, arm: usize, arriving, index| {
+            g.lane_of(store, &pieces, &junction.arms[arm], arriving, index)
         };
         let mut found = vec![];
         let mut excepted = vec![];
         for approach in &junction.approaches {
             for p in &approach.pairs {
-                if let (Some(from), Some(to)) = (lane_of(approach.arm, true, p.lane), lane_of(p.exit, false, p.to)) {
+                if let (Some(from), Some(to)) = (
+                    lane_of(&graph, approach.arm, true, p.lane),
+                    lane_of(&graph, p.exit, false, p.to),
+                ) {
                     found.push((from, to, p.guessed));
                     if let Some(&first) = junction.nodes.first() {
                         let ends = ((approach.arm, p.lane), (p.exit, p.to));
@@ -319,33 +502,9 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
                     }
                 }
             }
-            let arrows = &junction.arms[approach.arm].approach;
-            for &(exit, angle) in &approach.banned {
-                let points = |lane: usize| arrows[lane].iter().any(|a| turn_matches(a, angle) == Some(true));
-                let left = angle > 0.0;
-                // (no lane pointing there: the one on its side)
-                let mut from: Vec<usize> = (0..arrows.len()).filter(|&k| points(k)).collect();
-                if from.is_empty() {
-                    from.push(if left { 0 } else { arrows.len().saturating_sub(1) });
-                }
-                let to = if left {
-                    0
-                } else {
-                    junction.arms[exit].exit_lanes.saturating_sub(1)
-                };
-                for lane in from {
-                    if let (Some(from), Some(to)) = (lane_of(approach.arm, true, lane), lane_of(exit, false, to)) {
-                        excepted.push(Link {
-                            from,
-                            to,
-                            kind: Kind::Connector,
-                            guessed: true,
-                        });
-                    }
-                }
-            }
+            excepted.extend(graph.banned(store, &pieces, junction, approach));
             for (lane, arrow) in &approach.missing {
-                if let Some(id) = lane_of(approach.arm, true, *lane) {
+                if let Some(id) = lane_of(&graph, approach.arm, true, *lane) {
                     found.push((id, usize::MAX, false));
                     graph.checks.push(Check::ArrowNowhere {
                         lane: graph.lanes[id],

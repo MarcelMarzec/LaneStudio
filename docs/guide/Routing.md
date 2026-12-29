@@ -52,6 +52,10 @@ Where traffic in a lane can go, for each kind of vehicle, and the way from one p
   ([`type=restriction`](https://wiki.openstreetmap.org/wiki/Relation:restriction), via nodes and via ways, lifted by
   [`except=*`](https://wiki.openstreetmap.org/wiki/Key:except)).
 - An arrow leads into the road nearest its angle.
+- A roundabout counts as one junction, and passing a driveway or parking aisle counts as none; only the first four
+  driveways are routes of their own.
+- A route stays in the lane you point at to its first junction, unless the lane becomes one the vehicle may not use
+  (a bus lane): then it moves over.
 - A turn restriction on a road inside the junction (from the link between two signals, say) holds for the lanes
   arriving before it, and an exit closed to cars and buses (`access=no`, `motor_vehicle=no`) gets no lanes. An arrow
   into such a turn is flagged by the **Lane graph** check in Issues.

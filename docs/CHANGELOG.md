@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r14
+##### 2026-Dec-29
+
+#### Routing tool
+* Routes from a lane go on to 450 m or four junctions again, rather than ending at the next node: past driveways, parking aisles and tracks, and from lanes on a roundabout, a gyratory (`Hyde Park Corner`) or the link between two carriageways
+* A roundabout counts as one junction and passing a driveway as none, so routes reach further along a street of driveways
+* A lane that becomes a bus lane leads on in the lane beside it
+* A road of one shared lane (`lanes=1`) leads on whichever way it was drawn
+* Route from A to B is drawn lane by lane past driveways, and from or to a point inside a junction
+
 # 26.12.29r10
 ##### 2026-Dec-29
 
