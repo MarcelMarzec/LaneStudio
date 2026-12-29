@@ -53,12 +53,13 @@ export function laneInView(): (selection: Selection, context: iD.Context) => voi
             const node = selection.node() as HTMLElement | null;
             // (hidden behind the inspector or a mode's panel)
             if (!node?.isConnected || (typeof node.checkVisibility === 'function' && !node.checkVisibility())) return;
-            render(selection, context);
+            renderInView(selection, context);
         }, 200);
     };
 }
 
-function render(selection: Selection, context: iD.Context) {
+/** the roads and routes in view, drawn now */
+export function renderInView(selection: Selection, context: iD.Context) {
     const editable = context.editable();
     const groups = editable ? [
         { id: 'roads', rows: namedRoads(roadsInView(context)) },

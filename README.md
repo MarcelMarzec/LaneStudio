@@ -34,9 +34,11 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   changes, lane types, speeds, destinations, access, widths and limits; drag lane widths; paint
   values onto lanes; drag where the way runs across the lanes (`placement`); set the centre line (dashed, or a double white line
   where overtaking is banned) from the sidebar, from a lane beside it, or by clicking it on the map.
+* **One layout**: modes along the top, their tools over the map, what you edit on the left, and every other panel (Layers,
+  Map key, Route, Issues, Report, Preferences, Help…) on the right, one at a time, from a row of named buttons.
 * **One sidebar with iD's**: Lane Studio's road fields (number of lanes, centre line, speed limits,
   advisory and practical speeds, structure, pavements, cycleways, hard shoulders, street parking, active traffic
-  management, the position of the way) sit among iD's own in its Fields section, in place of iD's for the same tags, each with
+  management, the position of the way) sit with iD's own in groups that fold (Road, Roadside, Parking, Access), in place of iD's for the same tags, each with
   iD's bin and undo buttons and an i button giving a short overview and the wiki page. Choices show only
   the value chosen, with its sign, and a dropdown of the rest. Fields a road doesn't usually need wait in
   "Add field". iD's Allowed Access field covers every transport mode and value on the wiki, with
@@ -76,7 +78,7 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   take from it, following turn arrows, lane connections and turn restrictions; hover a footway to see
   where people can walk. The roads turn the colour of their access for the vehicle picked (no,
   yes, discouraged, destination or delivery only, private), with a key in the panel.
-* **Modes**: a top bar of thirteen modes, one a job (draw, lanes, roadside, markings, signs, speed, limits, access,
+* **Modes**: thirteen modes along the top, one a job (draw, lanes, roadside, markings, signs, speed, limits, access,
   connect, route, transit, relations), each with its own row of tools and a key; click to apply a value to one road
   after another. iD's keys stay as they are.
 * **Transit lines**: bus, tram, train and ferry routes drawn side by side where they share a street, ordered to cross

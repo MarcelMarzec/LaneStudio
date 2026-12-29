@@ -7,6 +7,7 @@ import { applying } from './apply';
 import { modePanel, roadLabel } from './panel';
 import { mapCountry, onRegionSigns, regionSigns } from './region_signs';
 import type { StudioMode } from './studio';
+import { toolsPanel } from './tools_panel';
 import { applyTool, drawTool } from './tools';
 
 type Selection = d3.Selection<any>;
@@ -82,6 +83,7 @@ export function signsMode(context: iD.Context): StudioMode {
         body.append('h4').text(roadLabel(context.entity(id) as any));
         signBuilder(context, body, id, { lanes: true });
     });
+    const idle = toolsPanel(context, 'signs');
     const destination = () => applyTool(context, 'destination_sign', ({ way, lane, laneOnly }) => {
         const direction = lane?.direction === 'backward' ? 'backward' : lane?.direction === 'forward' ? 'forward' : undefined;
         lookAtSign(way.id, { direction, lane: laneOnly && lane && lane.direction !== 'both_ways' ? lane.index : undefined });
@@ -99,7 +101,7 @@ export function signsMode(context: iD.Context): StudioMode {
         id: 'signs',
         get panel() {
             const id = applying(context)?.id;
-            return id === 'sign' ? panel : id === 'destination_sign' ? builder : undefined;
+            return id === 'sign' ? panel : id === 'destination_sign' ? builder : idle;
         },
         tools: () => [
             place('sign', choice),

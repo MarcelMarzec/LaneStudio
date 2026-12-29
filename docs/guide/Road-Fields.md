@@ -5,13 +5,14 @@ keys: [lanes, maxspeed, overtaking, bridge, tunnel]
 wiki: [Key:maxspeed, Key:maxspeed:type, Key:overtaking]
 ---
 
-What a whole road is: its number of lanes, centre line, speed limit, structure and more, edited in iD's **Fields** section.
+What a whole road is: its number of lanes, centre line, speed limit, structure and more, edited in groups under its lanes.
 
 ![A selected road with its lanes in the sidebar, and its road fields under them](../img/guide/road-fields-light.webp)
 
 ## How to use
 
-1. Select one road. Lane Studio's fields are in the sidebar's **Fields** section, in place of iD's for the same tags. With
+1. Select one road. Its fields are in groups under its lanes: **Road**, **Roadside**, **Parking** and **Access**. Click a
+   group's name to fold it; it stays folded on the next road. Lane Studio's fields stand in place of iD's for the same tags. With
    several roads selected, iD's own come back, to set one value on all of them.
 2. Pick from a field's drop-down, or type: a name, a number (`35`, in the unit used there; `50 km/h` for another) or a short
    name (`nsl`, `urban`, `zone`, `motorway`, `double`, `tunnel`).

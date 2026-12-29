@@ -151,6 +151,10 @@ checks them:
 Lane Studio's sidebar is one menu with iD's, not two designed separately. **Every change to it keeps it that
 way**:
 
+- **One layout** ([modules/lanes/ui/frame.ts](modules/lanes/ui/frame.ts)): modes along the top, their tools over the map,
+  what is edited on the left, and every other panel on the right, one at a time, opened from the named rail (chosen by the
+  user, 29 December 2026). A new panel gets a place on the rail, and a new road field a group
+  ([modules/lanes/ui/field_groups.ts](modules/lanes/ui/field_groups.ts)); never a floating menu or box of its own.
 - **Build inputs as iD's fields.** An input for a tag on the road is an iD field among iD's own in the Fields
   section ([modules/lanes/ui/road_fields.ts](modules/lanes/ui/road_fields.ts): a `uiFields.lanes_*` type, a
   `lanes/*` field and its place in `arrangeFields`). Anything else is built with `fieldShell`, `laneField`,

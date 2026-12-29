@@ -16,6 +16,7 @@ import { modePanel } from './panel';
 import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, studioTool } from './tools';
+import { toolsPanel } from './tools_panel';
 
 type Selection = d3.Selection<any>;
 
@@ -30,7 +31,7 @@ const paintKeys = [
     { key: 'width:lanes', label: 'field.width' }
 ];
 
-const paintChoices: Record<string, { value: string; label: string }[]> = {
+export const paintChoices: Record<string, { value: string; label: string }[]> = {
     'kind': Object.keys(laneKindKeys).map(kind => ({ value: kind, label: `_lanes.kind.${kind}` })),
     'turn:lanes': turnValues.map(value => ({ value, label: `_lanes.turn.${value}` })),
     'change:lanes': ['yes', 'no', 'not_left', 'not_right'].map(value => ({ value, label: `_lanes.change.${value}` }))
@@ -85,6 +86,7 @@ export function addLane(context: iD.Context) {
 export function lanesMode(context: iD.Context): StudioMode {
     const tools = laneTools(context);
     const panel = modePanel(context, 'lanes', body => paintFields(context, body));
+    const idle = toolsPanel(context, 'lanes');
     const letGo = () => {
         tools.setTool('select');
         applyWithClicks(context, null);
@@ -102,7 +104,7 @@ export function lanesMode(context: iD.Context): StudioMode {
     return {
         id: 'lanes',
         get panel() {
-            return applying(context)?.id === 'paint' ? panel : undefined;
+            return applying(context)?.id === 'paint' ? panel : idle;
         },
         exit: letGo,
         escape() {

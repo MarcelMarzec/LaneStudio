@@ -9,6 +9,7 @@ import type { ApplyTarget, Applied } from './apply';
 import type { StudioMode, StudioTool } from './studio';
 import { shape } from './shape_tools';
 import { applyTool, tagsChange } from './tools';
+import { toolsPanel } from './tools_panel';
 
 export type RoadsideFeature = 'pavement' | 'cycle_lane' | 'cycle_track' | 'no_waiting' | 'bus_bay' | 'hard_shoulder' | 'verge' |
     `separation_${string}` | `parking_${string}` | `kerb_${string}` | `median_${string}`;
@@ -100,6 +101,7 @@ export function roadsideMode(context: iD.Context): StudioMode {
     });
     return {
         id: 'roadside',
+        panel: toolsPanel(context, 'roadside'),
         tools: () => [
             tool('pavement'),
             tool('cycle_lane'),

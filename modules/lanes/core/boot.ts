@@ -5,9 +5,10 @@ import { coreValidatorAddRule } from '../../core/validator';
 import { rendererBackgroundSource } from '../../renderer/background_source';
 import { prefs } from '../../core/preferences';
 import { uiEntityEditorAddSection, uiEntityEditorSetMemberSection } from '../../ui/entity_editor';
+import { uiFormFieldsSetGroups } from '../../ui/form_fields';
 import { uiSectionPresetFieldsSetFilter } from '../../ui/sections/preset_fields';
 import { uiFeatureListSetIdle } from '../../ui/feature_list';
-import { uiInitAddFooterItem, uiInitAddPane, uiInitHidePane, uiInitSetEditMenu, uiInitSetSidebarHeader } from '../../ui/init';
+import { uiInitAddFooterItem, uiInitAddPane, uiInitHidePane, uiInitSetEditMenu, uiInitSetFrame, uiInitSetSidebarHeader } from '../../ui/init';
 import { uiShortcutsAddTab } from '../../ui/shortcuts';
 import { uiMapTime } from '../ui/map_time';
 import { mapTimeFromAddress } from './map_time';
@@ -44,6 +45,7 @@ import { validationLaneGraph } from '../validations/lane_graph';
 import { validationLaneDepth } from '../validations/depth';
 import { checkCarParksWithSpaces, validationCarPark } from '../validations/car_park';
 import { checkRelationsWithMembers, validationRelations } from '../validations/relations';
+import { fieldGroupOf } from '../ui/field_groups';
 import { uiSectionLanes } from '../ui/section_lanes';
 import { laneStudioCrossingSignals, laneStudioPresetFields } from './preset_fields';
 import { laneStudioRouteFields } from './route_fields';
@@ -76,7 +78,7 @@ import { uiToolPalette } from '../studio/palette';
 import { uiToolStudioModes } from '../studio/row_modes';
 import { laneShortcutsTab } from '../studio/shortcuts_tab';
 import { uiStudioStatus } from '../studio/status';
-import { uiLaneStudioLogo } from '../ui/logo';
+import { uiFrame } from '../ui/frame';
 import { laneStudioWhatsNew } from '../ui/whats_new';
 import { initLabelLanguage } from './label_language';
 import { laneSettings, laneSettingsKeys } from './lane_settings';
@@ -152,11 +154,12 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiEntityEditorAddSection(uiSectionRoundabout, { afterFields: true });
     uiEntityEditorAddSection(uiSectionCorridor, { afterFields: true });
     uiEntityEditorAddSection(uiSectionLookAhead, { afterFields: true });
-    uiEntityEditorAddSection(uiSectionJunction, { afterFields: true });
-    uiEntityEditorAddSection(uiSectionLaneControl, { afterFields: true });
+    uiEntityEditorAddSection(uiSectionJunction, { first: true });
+    uiEntityEditorAddSection(uiSectionLaneControl, { first: true });
     // a relation's members, with their order, gaps and roles, in place of iD's list of them
     uiEntityEditorSetMemberSection(uiSectionMembers);
     uiSectionPresetFieldsSetFilter(laneStudioFieldFilter);
+    uiFormFieldsSetGroups((field: Parameters<typeof fieldGroupOf>[1]) => fieldGroupOf(context, field));
     laneStudioRoadFields();
     laneStudioTimeFields();
     laneStudioSignFields();
@@ -190,11 +193,10 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
         id: 'lanes-memory', title: () => t('_lanes.memory_panel.title'), tooltip: () => t('_lanes.memory_panel.tooltip')
     }, uiPanelLaneMemory);
 
-    // Lane Studio's name and mark, top left above the sidebar
-    uiInitSetSidebarHeader((sidebar: d3.Selection<HTMLDivElement>) => {
-        uiLaneStudioLogo(sidebar);
-        uiBreadcrumb(context, sidebar);
-    });
+    // where the sidebar is (Map › road › lane), as the header of what it shows
+    uiInitSetSidebarHeader((sidebar: d3.Selection<HTMLDivElement>) => uiBreadcrumb(context, sidebar));
+    // one frame round the map: a header, a rail of panels, the panel, the map and the status bar
+    uiInitSetFrame(uiFrame(context));
     // with nothing selected or searched for, the roads and routes in view
     uiFeatureListSetIdle(laneInView());
 

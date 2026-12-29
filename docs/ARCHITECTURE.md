@@ -70,16 +70,26 @@ and view are the same, layouts cached per way version (`cachedLayout`), and attr
 
 iD's interface in the website's look, in both themes: `css-lanes/05_theme.css` sets iD's own CSS variables (and a few
 of Lane Studio's, `--ls-*`) to near-black or light surfaces, one orange accent and Google Sans, and
-`css-lanes/15_restyle.css` shapes iD's components by the classes they already have. No markup or file of iD's is copied, so
+`css-lanes/15_restyle.css` shapes iD's components by the classes they already have; `50_frame.css` lays out the screen and
+`52_inspector.css` what is in its panels, with one heading, spacing and button style for all. No markup or file of iD's is copied, so
 its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accent-ink` on it; as text it is
 `--link-color`, darker on the light theme.
+
+## The frame
+
+`uiFrame` (`ui/frame.ts`), called through the hook `uiInitSetFrame` once iD has built its interface and before it measures
+the map, moves iD's parts into one frame: the header (brand, modes, undo and save), the editor (`.sidebar`) on the left,
+the map (`.main-content`) with the tool row over it, the open panel (`.map-panes`) and the rail of named panel buttons on
+the right, and the status bar along the bottom. It moves nodes and copies none, so iD's own code still finds them. Its
+`ui.togglePanes` opens one panel at a time and resizes the map, in place of iD's sliding pane.
 
 ## Editing and the sidebar
 
 - Clicking a lane selects it in `laneState`; the Lanes section edits the road's model and `actionChangeLanes` writes it
   as one action. Tools (`laneTools`) change what a click does; Esc returns to Select.
 - **One menu with iD's**: road fields are iD field types (`uiFields.lanes_*`) and fields (`lanes/*`) placed in road
-  presets by `arrangeFields` (common ones in `fields`, the rest in `moreFields`). `field_filter.ts` leaves out iD's
+  presets by `arrangeFields` (common ones in `fields`, the rest in `moreFields`), then shown in groups
+  (`ui/field_groups.ts`, hook `uiFormFieldsSetGroups`). `field_filter.ts` leaves out iD's
   field for a tag Lane Studio edits. Lane Studio's own sections build fields with `fieldShell` and `laneField`, which
   make iD's markup. Every field's i button (`fieldReference`) shows `_lanes.info.<topic>` and a wiki link
   (`fieldInfoPages`); a test checks each has both.
@@ -96,7 +106,8 @@ its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accen
 
 - **Modes** (`studio/`): Lane Studio's modes are state of their own beside iD's modes (`studio.ts`), so selecting and
   drawing work in each. A mode is an object (`mode_*.ts`) with its tools, sidebar panel, Esc and what it does on
-  entering and leaving; `row_modes.ts` and `row_tools.ts` draw the two rows from it, `tool_menu.ts` the drop-downs,
+  entering and leaving; `row_modes.ts` draws the modes in the header and `row_tools.ts` the tool row over the map from it, `tools_panel.ts` the
+  panel of the modes that have no settings of their own, `tool_menu.ts` the drop-downs,
   `status.ts` the footer's words. `keys.ts` binds the keys ahead of iD and moves one that clashes with iD's in the
   language in use to Alt as well.
 - **Apply by clicking** (`studio/apply.ts`, iD mode `lanes-apply`): a click finds the lane under it (the engine's pick
@@ -140,7 +151,7 @@ list of steps (`Step`): what to point at, its text, and either an OK button or `
 
 - `core/lane_hash.ts` keeps `lane=1,2` in the address with `id` (iD's hash): lanes numbered left to right along the way
   (`laneRefsInWayOrder`), written when `laneState` changes and read back once iD has selected the way.
-- The Report pane (`ui/pane_report.ts`, added with `uiInitAddPane(…, { top: true })`) writes a report from the
+- The Report pane (`ui/pane_report.ts`, added with `uiInitAddPane`) writes a report from the
   features and lanes picked (`core/report.ts`, its state in `core/lane_reports.ts`) and posts it to the website's
   `report.php`, which opens a GitHub issue and assigns the reporter; it lists the `rendering` issues read from GitHub's
   API. A map layer of its own, over iD's (`svg/reports.ts`), pins them and outlines the report's features in red.

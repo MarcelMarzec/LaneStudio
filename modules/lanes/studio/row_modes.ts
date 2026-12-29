@@ -14,6 +14,9 @@ type Div = d3.Selection<HTMLDivElement>;
 /** each mode button's width in the top bar (css-lanes/12_studio.css) */
 const BUTTON = 55;
 
+/** the least the search box beside them takes */
+const SEARCH = 56;
+
 /** How many of the modes fit in a width; the rest fold into More ▾, which takes a button's room itself */
 export const modesThatFit = (width: number, count: number = studioModeIds.length) =>
     (width >= count * BUTTON ? count : Math.max(1, Math.floor(width / BUTTON) - 1));
@@ -73,7 +76,8 @@ export function uiToolStudioModes(context: iD.Context) {
                 const bar = context.container().select<HTMLElement>('.top-toolbar').node();
                 if (!bar?.clientWidth) return;
                 const others = [...bar.querySelectorAll<HTMLElement>('.toolbar-item:not(.spacer):not(.lanes-modes)')]
-                    .reduce((sum, item) => sum + item.offsetWidth, 0);
+                    // (the search box gives way to the modes, down to its icon)
+                    .reduce((sum, item) => sum + (item.classList.contains('lanes-palette-tool') ? SEARCH : item.offsetWidth), 0);
                 const fits = modesThatFit(bar.clientWidth - others - 16);
                 if (fits !== shown) {
                     shown = fits;

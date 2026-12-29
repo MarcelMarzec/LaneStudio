@@ -8,6 +8,21 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r18
+##### 2026-Dec-29
+
+#### Editing
+* The screen is one layout: the modes along the top, their tools over the map, what you edit on the left, and every other panel on the right
+* The panels on the right (Layers, Map key, Route, Why, Region, Issues, Report, Preferences, Help) open one at a time from buttons with their names on, and the map makes room for them
+* Every panel has the same heading, spacing, buttons and lists
+* A road's fields are in groups that fold: Road, Roadside, Parking and Access
+* A selected junction shows its own panel first, named by the roads that meet there
+* Draw, Lanes, Roadside, Markings and Signs have a panel too: what the tool does, then the roads and routes in view
+* Connect lists the junctions in view; click one to go to it
+* The path at the top of the sidebar (Map › road › lane) has a × that closes what is selected
+* `⌘K` finds what to paint on a lane ("bus lane", "paint left"), Section roundabout, Join sections, Ground truth, imagery by name, and settings, which open where they are ("opacity" goes to the slider). Tools are found by their other names too ("distribute", "sign builder", "conditions")
+* Right-clicking a lane under a traffic island or a mapped road area gives the lane's menu
+
 # 26.12.29r11
 ##### 2026-Dec-29
 

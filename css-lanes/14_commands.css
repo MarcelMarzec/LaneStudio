@@ -235,25 +235,7 @@
     line-height: 16px;
 }
 
-/* ---- the sidebar's breadcrumb, under Lane Studio's name ---- */
-.ideditor.lane-studio .sidebar .lanes-crumbs {
-    position: absolute;
-    inset: 48px 0 auto 0;
-    height: 30px;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--ls-card-border);
-    background: var(--ls-page);
-    font-size: 12px;
-}
-.ideditor.lane-studio .sidebar .lanes-crumbs.hide {
-    display: none;
-}
-.ideditor.lane-studio .sidebar.sidebar-with-header:has(> .lanes-crumbs:not(.hide)) {
-    padding-top: 78px;
-}
-.ideditor.lane-studio .sidebar.sidebar-with-header:has(> .lanes-crumbs:not(.hide)) > .sidebar-component {
-    top: 78px;
-}
+/* ---- the sidebar's breadcrumb (its place: 50_frame.css) ---- */
 .ideditor.lane-studio .lanes-crumbs ol {
     display: flex;
     align-items: center;

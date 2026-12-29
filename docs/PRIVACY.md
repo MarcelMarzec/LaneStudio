@@ -35,7 +35,7 @@ automatic) until you clear it, and which parts of the sidebar are open until you
 Lane Studio does not set tracking cookies and does not collect analytics. It stores some information
 in your browser's local storage so you don't have to re-enter it: your settings (such as lane opacity and lane width,
 the map layers shown, whether the what's new menu is shown, whether Lane Studio's sections (Look ahead,
-Roundabout, the Map key's sections) and each side's parking and cycle lane details are folded away, whether land use, gone features, brand logos and the OpenStreetMap map when zoomed out are shown, the speed unit and the map labels' language chosen, the GitHub username you give for reports and whether reports are shown on the map), whether the Report pane's walkthrough has been offered, the Lane Studio version you last used
+Roundabout, the Map key's sections, the groups of a road's fields) and each side's parking and cycle lane details are folded away, whether land use, gone features, brand logos and the OpenStreetMap map when zoomed out are shown, the speed unit and the map labels' language chosen, the GitHub username you give for reports and whether reports are shown on the map), whether the Report pane's walkthrough has been offered, the Lane Studio version you last used
 (so the what's new menu shows only what changed since) and edits you have not saved yet, under keys
 starting with `lanes_`, and
 your OpenStreetMap login token, under a key named after the OpenStreetMap server. This stays on your
@@ -139,6 +139,7 @@ law, or want to ask about it, open an issue at
 
 ## Changelog
 
+* _2026-Dec-29_ - Which groups of a road's fields are folded away is stored with your settings.
 * _2026-Dec-29_ - The wiki is plain pages, with no accounts, talk pages or cookies: your browser keeps only the theme picked there and the state of the sidebar.
 * _2026-Dec-22_ - Lane Studio has a wiki: what it stores about readers, accounts and talk pages is listed under The wiki.
 * _2026-Dec-22_ - Whether transit lines, and walking and cycling routes, are drawn on the map (Layers pane) is stored with your settings.

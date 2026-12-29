@@ -17,9 +17,9 @@ export const laneStudioMark =
     '<path d="M25.5 26v-9l3.3-4.5M29 16.1l-.2-3.6-3.5.85"/>' +
     '</g></svg>';
 
-/** Lane Studio's name and mark, at the top of the sidebar */
-export function uiLaneStudioLogo(sidebar: d3.Selection<HTMLDivElement>) {
-    const brand = sidebar.insert('div', ':first-child').attr('class', 'lanes-brand');
+/** Lane Studio's name and mark, at the start of the header */
+export function uiLaneStudioLogo(head: d3.Selection<HTMLDivElement>) {
+    const brand = head.insert('div', ':first-child').attr('class', 'lanes-brand');
     brand.append('span').attr('class', 'lanes-brand-mark').attr('aria-hidden', 'true').html(laneStudioMark);
     const name = brand.append('span').attr('class', 'lanes-brand-name');
     name.append('strong').text('Lane');

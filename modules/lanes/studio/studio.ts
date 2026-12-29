@@ -103,7 +103,7 @@ export function laneStudio(context: iD.Context): Studio {
     function showPanel() {
         const iDs = context.mode()?.id ?? '';
         // (a shape tool with choices of its own has them there)
-        const wanted = iDs === 'lanes-shape' ? shapeMode()?.panel ?? current().panel : ['browse', 'lanes-apply', 'lanes-routing', 'lanes-connectivity'].includes(iDs) ? current().panel : undefined;
+        const wanted = iDs === 'lanes-shape' ? shapeMode()?.panel ?? current().panel : ['browse', 'add-point', 'add-line', 'add-area', 'add-note', 'lanes-apply', 'lanes-routing', 'lanes-connectivity'].includes(iDs) ? current().panel : undefined;
         const sidebar = (context.ui() as any)?.sidebar;
         if (!sidebar) return;
         if (_panel && _panel !== wanted) {

@@ -142,9 +142,10 @@ require __DIR__ . '/includes/head.php';
 
       <article class="feature-card">
         <div class="feature-icon"><?php icon_sidebar(); ?></div>
-        <h3>One sidebar with iD's</h3>
+        <h3>One layout for everything</h3>
         <ul>
-          <li>Lane fields sit among iD's own, in iD's style</li>
+          <li>What you edit is on the left, every other panel on the right</li>
+          <li>Road, roadside, parking and access fields in groups that fold</li>
           <li>Choices shown with their road sign</li>
           <li><strong>i</strong> button: short overview and wiki link</li>
           <li>Rarely needed fields wait under “Add field”</li>

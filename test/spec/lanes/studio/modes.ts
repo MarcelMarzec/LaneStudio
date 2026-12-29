@@ -33,6 +33,7 @@ describe('Lane Studio\'s modes', () => {
         container = d3_select(document.body.appendChild(document.createElement('div')));
         (context as any).container(container);
         container.append('div').attr('class', 'top-toolbar-wrap').append('div').attr('class', 'top-toolbar').append('div').attr('class', 'bar');
+        container.append('div').attr('class', 'main-content');
         container.append('div').attr('class', 'main-map').call(context.map() as any);
         laneStudioModes(context);
         context.enter(iD.modeBrowse(context) as any);

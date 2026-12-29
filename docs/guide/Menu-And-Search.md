@@ -21,7 +21,7 @@ can't be used is greyed and says why.
 
 | On | First in the menu |
 | --- | --- |
-| A lane | Arrows, Width, Add lane, Remove lane, Make bus lane, Lane section here, Why it is drawn so; then the road's |
+| A lane, also under a traffic island or mapped road area | Arrows, Width, Add lane, Remove lane, Make bus lane, Lane section here, Why it is drawn so; then the road's |
 | A road | Split here, Speed limit, Access, Improve way, Fillet corner, Select corridor, Reverse, Trace road area |
 | A junction | Open its panel, Connect lanes, Section roundabout, Remove U-turns, Reset to the tags, Trace junction area |
 | A building or area | Square, Terrace, Extrude, Scale, Docks along this side, Extract |
@@ -39,8 +39,8 @@ iD's other operations follow, on iD's keys, then Copy tags, Paste tags, Add to t
 
 ### Command palette (`⌘K`, Ctrl+K)
 
-One box that finds everything by name: modes, tools (in any mode), iD's operations, feature types to add, panes, info
-panels, settings, features in view, `w123` ids and coordinates. A tool of another mode turns that mode on. Places are
+One box that finds everything by name: modes, tools (in any mode), what to paint on a lane ("bus lane", "paint left"), iD's
+operations, feature types to add, panels, settings (opened where they are: try "opacity"), imagery, features in view, `w123` ids and coordinates. A tool of another mode turns that mode on. Places are
 searched for worldwide only when you pick **Search worldwide**.
 
 **Look up a tag**: type a key or `key=value` for whether and how it is drawn, its status on the wiki, the tool, feature
@@ -63,7 +63,8 @@ selected one off and goes to the next, also from the footer. It is kept until th
 - **Back**: `⌥Z` (Alt+Z) returns to where the map was before it jumped (a search, the to-do list, an issue, `Z`), one jump a
   press. Panning isn't a jump.
 - **Junction to junction**: `J` and `⇧J` select the next and previous junction along the selected road.
-- **Breadcrumb**, over the sidebar: Map › road › lane; click a part to step back out.
+- **Breadcrumb**, at the top of the sidebar: Map › road › lane, or Map › the roads that meet at a junction; click a part to
+  step back out, or × to close what is selected.
 - **What's in view**: with nothing selected, the sidebar lists the roads and routes on the map; point at one to light it up.
 - **Status bar**: the mode and tool, the map's time, the country whose rules are used (opens the Region pane), the area
   fill, how many roads in view have a guessed number of lanes (click to shade the guesses) and the to-do list. It also says when imagery is slow to load, or didn't (click to try again).

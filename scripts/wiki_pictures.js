@@ -22,9 +22,9 @@ const args = parseArgs({
   }
 }).values;
 
-const VIEW = { width: 1360, height: 860 };
-/** the map beside the sidebar, without the top bar and the footer */
-const MAP = { x: 420, y: 170, width: 900, height: 560 };
+const VIEW = { width: 1400, height: 860 };
+/** the middle of the map, between the sidebar and the panel buttons */
+const MAP = { x: 402, y: 162, width: 900, height: 560 };
 /** the whole window */
 const ALL = { x: 0, y: 0, ...VIEW };
 

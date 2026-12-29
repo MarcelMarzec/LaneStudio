@@ -6,7 +6,7 @@ wiki: [ID, Tagging for the renderer]
 
 Lane Studio is iD with the road drawn lane by lane: this page says where everything is.
 
-![The editor: modes and tools along the top, the sidebar on the left, the map with its lanes, and the Layers pane on the right](../img/guide/getting-started-light.webp)
+![The editor: modes along the top, the sidebar on the left, the map with its lanes, and the Layers pane on the right beside the buttons of the others](../img/guide/getting-started-light.webp)
 
 ## How to use
 
@@ -18,15 +18,16 @@ Lane Studio is iD with the road drawn lane by lane: this page says where everyth
 
 ### The screen
 
-- **Top bar**: the [modes](Modes.md) (Select, Draw, Lanes, Roadside, Markings, Signs, Speed, Limits, Access, Connect, Route,
-  Transit, Relations), and under them the tools of the mode you are in.
-- **Sidebar**, with nothing selected: search, then the roads and routes in view. For a selected road, top to bottom: iD's feature type and issues; the **Lanes** section
-  ([Lanes](Lanes.md)); iD's **Fields** with Lane Studio's road fields among them ([Road fields](Road-Fields.md),
-  [Roadside](Roadside.md)); **Roundabout**, **Along the road** or **Look ahead** ([Junctions](Junctions.md)); iD's tags.
-- **Panes** on the right: **Layers** (`B`, in place of iD's Background and Map Data panes: see below), **Preferences** (`P`,
-  settings and About, in place of iD's own), **Map key** (`K`, what every colour and symbol means), **Why** (where each lane's
-  drawing comes from), **Region** (the country's rules) and **Route** ([Tools](Tools.md#region-pane)),
-  then iD's.
+- **Along the top**: the [modes](Modes.md) (Select, Draw, Lanes, Roadside, Markings, Signs, Speed, Limits, Access, Connect, Route,
+  Transit, Relations), undo, redo and **Save**. The tools of the mode you are in are over the map.
+- **On the left, what you edit**: with nothing selected, search, the mode's panel and the roads in view. For a selected
+  road, top to bottom: what it is and its issues; the [**Lanes**](Lanes.md); its fields in groups
+  (**Road**, **Roadside**, **Parking**, **Access**: [Road fields](Road-Fields.md)), each folding under its name;
+  **Along the road** or **Look ahead** ([Junctions](Junctions.md)); its tags. A junction's own panel comes first.
+- **On the right, everything else**, one panel at a time, each opened by its named button at the edge or its key:
+  **Layers** (`B`: see below), **Map key** (`K`, what every colour and symbol means), **Route**, **Why** (where each lane's
+  drawing comes from), **Region** (the country's rules, [Tools](Tools.md#region-pane)), **Issues** (`I`), **Report** (`Alt+K`),
+  **Preferences** (`P`) and **Help** (`H`). The map makes room for it, and the same button or key closes it.
 - **Right-click** the map for what can be done there, and `⌘K` (Ctrl+K) to find anything by name or look up a tag
   ([Right-click menu and search](Menu-And-Search.md)).
 - **What's new**: after an update, a menu lists what changed since your last visit (turn it off under About).
@@ -41,7 +42,7 @@ button (a short overview and a link to the wiki page). Rarely needed fields wait
 | Server | The map you edit: OpenStreetMap, OpenGeofiction, OSM's dev server or your own ([Servers](Servers.md)) |
 | Lane surface opacity | 35% by default; 100% opaque, 0% invisible. iD's wireframe (`W`) hides lane surfaces and the areas Lane Studio fills (street parking, platforms, traffic calming…), leaving their outlines and markings; `W` again brings them back at this setting |
 | Lane width | Draws every lane 0.5× to 1.5× its width (1× by default, in steps of 0.05), to line the lanes up with the markings on the imagery; only the drawing changes, never the tags |
-| Map labels | The words on the map: **in your language** (`name:<language>`, then [`name:en`](https://wiki.openstreetmap.org/wiki/Key:name:en), then [`name`](https://wiki.openstreetmap.org/wiki/Key:name)), **in English** (`name:en`, then `name`) or **local names** (`name`, as signed there). Search also finds a feature by its [`alt_name`](https://wiki.openstreetmap.org/wiki/Key:alt_name), [`old_name`](https://wiki.openstreetmap.org/wiki/Key:old_name), [`official_name`](https://wiki.openstreetmap.org/wiki/Key:official_name) or [`short_name`](https://wiki.openstreetmap.org/wiki/Key:short_name) |
+| Map labels | The words on the map: **Yours**, in your language (`name:<language>`, then [`name:en`](https://wiki.openstreetmap.org/wiki/Key:name:en), then [`name`](https://wiki.openstreetmap.org/wiki/Key:name)), **English** (`name:en`, then `name`) or **Local** (`name`, as signed there). Search also finds a feature by its [`alt_name`](https://wiki.openstreetmap.org/wiki/Key:alt_name), [`old_name`](https://wiki.openstreetmap.org/wiki/Key:old_name), [`official_name`](https://wiki.openstreetmap.org/wiki/Key:official_name) or [`short_name`](https://wiki.openstreetmap.org/wiki/Key:short_name) |
 | Privacy | iD's third-party icons setting (iD's Preferences pane is left out) |
 | About | What's new, and links to the website, the [OpenStreetMap wiki page](https://wiki.openstreetmap.org/wiki/Lane_Studio), the [forum post](https://community.openstreetmap.org/t/introducing-lane-studio-a-visual-lane-editor-for-openstreetmap-built-on-id/150572), the GitHub repository, privacy policy and contact page |
 

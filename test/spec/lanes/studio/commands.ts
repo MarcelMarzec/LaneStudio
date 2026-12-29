@@ -5,6 +5,8 @@ import { select as d3_select } from 'd3-selection';
 import { nextJunction, isRoadJunction } from '../../../../modules/lanes/osm/next_junction';
 import { pieceEnd, routePieces } from '../../../../modules/lanes/osm/route_gaps';
 import { lookUpTags, setTagTables, typedTag } from '../../../../modules/lanes/core/tag_lookup';
+import { laneRouting } from '../../../../modules/lanes/core/lane_routing';
+import { laneTools } from '../../../../modules/lanes/core/lane_tools';
 import { laneState } from '../../../../modules/lanes/core/lane_state';
 import { guessedRoads } from '../../../../modules/lanes/studio/chips';
 import { commandList, fits, narrowed, type Command } from '../../../../modules/lanes/studio/command_list';
@@ -45,8 +47,10 @@ describe('a list of commands', () => {
         expect(fits(command('Speed limit', { words: 'maxspeed' }), 'maxsp')).toBe(3);
         expect(fits(command('Fußweg à côté'), 'cote')).toBe(1);
         expect(fits(command('Speed limit'), 'lane')).toBeNull();
-        // two words typed in any order
-        expect(fits(command('Speed limit'), 'limit speed')).toBe(3);
+        // the start of each of its words, typed in any order
+        expect(fits(command('Paint: Bus lane'), 'paint bus')).toBe(1);
+        expect(fits(command('Speed limit'), 'limit speed')).toBe(1);
+        expect(fits(command('Speed limit', { words: 'maxspeed' }), 'limit maxsp')).toBe(3);
     });
 
     it('finds what is in a command\'s own list, named after it, but not where it can\'t be used', () => {
@@ -262,6 +266,19 @@ describe('the right-click menu, the command palette and the to-do list', () => {
         expect(menu().items().slice(0, 3).map(({ id }) => id)).toEqual(['duplicate', 'align', 'distribute']);
     });
 
+    it('takes the lane under the pointer over a traffic island drawn there, but not over a building', () => {
+        laneRouting(context).setLaneLocator((_point: unknown, wayID?: string) => (!wayID || wayID === 'w1'
+            ? { kind: 'lane', wayID: 'w1', ref: { direction: 'forward', index: 0 } } : null) as any);
+        const island = way('island', ['b1', 'b2', 'b3', 'b4', 'b1'], { 'area:highway': 'traffic_island', area: 'yes' });
+        context.history().merge([island] as any);
+        select('island');
+        expect(menu().title).toBe('Lane 1 of High Street');
+        expect(context.selectedIDs()).toEqual(['w1']);
+        select('house');
+        expect(menu().items()[0].id).toBe('orthogonalize');
+        laneRouting(context).setLaneLocator(null);
+    });
+
     it('opens on the empty map too, and adds there', () => {
         const editMenu = uiLaneEditMenu(context);
         expect(editMenu.forEmptyMap).toBe(true);
@@ -286,6 +303,19 @@ describe('the right-click menu, the command palette and the to-do list', () => {
         const all = palette.find('High Street');
         expect(all.filter(({ id }) => id.startsWith('feature-w'))).toHaveLength(1);
         expect(palette.find('').slice(0, 13).every(({ id }) => id.startsWith('mode-'))).toBe(true);
+        // a lane type to paint, a setting in its panel, and what a roundabout can be given
+        expect(first('bus lane')).toMatchObject({ label: 'Paint: Bus lane' });
+        expect(first('opacity')).toMatchObject({ id: 'open-lanes-display-opacity', label: words.settings.opacity });
+        expect(first('section round')).toMatchObject({ id: 'section_roundabout' });
+        expect(first('section round').disabled!()).toBe(words.studio.select_roundabout);
+        // by what else people call them, and what is only in a panel
+        for (const [typed, id] of [
+            ['join sections', 'join_sections'], ['compare', 'set-compare'], ['ground truth', 'open-lanes-report-truth'], ['server', 'open-lanes-server'],
+            ['lane width', 'open-lanes-display-lane_width'], ['sign builder', 'signs-destination_sign'], ['space evenly', 'align'], ['distribute', 'align'], ['conditions editor', 'access-at_times']
+        ]) expect(palette.find(typed).slice(0, 3).map(command => command.id), typed).toContain(id);
+        first('paint bus').run!();
+        expect(laneStudio(context).mode()).toBe('lanes');
+        expect(laneTools(context).paint()).toEqual({ key: 'kind', value: 'bus' });
         // a tool of another mode turns that mode on first
         palette.find('one lane').find(({ id }) => id.startsWith('limits-'))!.run!();
         expect(laneStudio(context).mode()).toBe('limits');
@@ -335,6 +365,9 @@ describe('the right-click menu, the command palette and the to-do list', () => {
         expect(crumbs(context).map(({ id }) => id)).toEqual(['map', 'feature']);
         crumbs(context)[0].go!();
         expect(context.selectedIDs()).toEqual([]);
+        // a junction is named by its roads, not as the untagged point it is
+        select('n2');
+        expect(crumbs(context)[1].label).toBe('Junction High Street / North Road');
     });
 
     it('counts the roads in view whose number of lanes is a guess', () => {
