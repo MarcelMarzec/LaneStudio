@@ -76,6 +76,24 @@ describe('the documents', () => {
         for (const file of written) expect(Buffer.byteLength(text.get(file)!), file).toBeLessThan(100 * 1024);
     });
 
+    it('say it in few words', () => {
+        const words = (part: string) => part.replace(/\]\([^)]*\)/g, ']').split(/\s+/).filter(word => /\w/.test(word)).length;
+        const long: string[] = [];
+        for (const file of written) {
+            // the pages scripts write are tables to look things up in, and the code of conduct is not ours to cut
+            if (file.startsWith('tags/') || file === 'TAGS.md' || file === 'CODE_OF_CONDUCT.md') continue;
+            // the privacy policy's own changelog is a record
+            const body = (frontMatter(text.get(file)!).text as string).replace(/```[\s\S]*?```/g, '').split(/^## Changelog/m)[0];
+            const limit = file === 'develop/Code-Map.md' ? 2500 : 1300;
+            if (words(body) > limit) long.push(`${file}: ${words(body)} words, over ${limit}`);
+            // a paragraph, a list item or a table's cell
+            const parts = body.split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )|\n(?=\|)/)
+                .flatMap(part => (part.startsWith('|') ? part.split('|') : [part]));
+            for (const part of parts) if (words(part) > 60) long.push(`${file}: ${words(part)} words together, over 60: ${part.trim().slice(0, 60)}`);
+        }
+        expect(long).toEqual([]);
+    });
+
     it('keep the guide in one layout', () => {
         const order = ['How to use', 'What\'s drawn', 'Tags', 'Not drawn yet', 'See also'];
         for (const file of guide) {

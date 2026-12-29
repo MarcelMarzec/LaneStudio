@@ -18,7 +18,7 @@ export async function laneModel() {
       },
       bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error'
     });
-    model = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
+    model = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
   }
   return model;
 }

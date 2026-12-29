@@ -4,50 +4,41 @@ mode: Every mode
 wiki: [OpenGeofiction]
 ---
 
-Lane Studio edits OpenStreetMap unless you pick another map, such as OpenGeofiction or your own server.
+Edit another map instead of OpenStreetMap, such as OpenGeofiction or your own server.
 
 ![The Preferences pane, with the server to edit at the top](../img/guide/servers-light.webp)
 
 ## How to use
 
-1. Click the server's name at the left of the footer, or open Preferences (`P`) → **Server**.
-2. Pick one. With unsaved changes it asks first: **Save, then switch**, **Discard and switch** or **Cancel** (`Esc`).
-3. The page loads again on the other map.
+1. Click the server's name in the footer, or open Preferences (`P`) → **Server**.
+2. Pick one. With unsaved changes, choose **Save, then switch**, **Discard and switch** or **Cancel**.
 
 | Server | What it is |
 | --- | --- |
-| OpenStreetMap | The map of the real world |
-| [OpenGeofiction](https://wiki.openstreetmap.org/wiki/OpenGeofiction) | The shared map of an invented world |
-| OSM dev server | For practice: nothing there reaches the real map |
-| **Another server…** | One more running the OpenStreetMap software, by its web address |
+| OpenStreetMap | The real world |
+| [OpenGeofiction](https://wiki.openstreetmap.org/wiki/OpenGeofiction) | An invented world |
+| OSM dev server | For practice: nothing reaches the real map |
+| **Another server…** | One running OpenStreetMap's software |
 
 ### Switching
 
-- Nothing crosses from one map to another. Each server has its own sign-in, unsaved changes, map position, background,
-  changeset comment and undo history.
-- The page's address names the server (`server=ogf`), so a copied link opens on the right map ([API](../API.md#url-parameters)).
-  A link for another server asks before it leaves unsaved changes.
-- Next time, Lane Studio opens on the server you used last.
+- Each server keeps its own sign-in, unsaved changes, position and history.
+- The address names the server (`server=ogf`), so links open on the right map.
+- Lane Studio opens on the last server you used.
 
 ### On OpenGeofiction
 
-The world is invented, so nothing of the real one is shown or asked for:
-
-- **Backgrounds** are OpenGeofiction's own maps: OGF Carto, OGF Topo and CyclOGF. There is no aerial imagery, street-level
-  photos, brand suggestions or QA layers.
-- **Search** is OpenGeofiction's.
-- **Draw roads as in** (Preferences → Server) picks whose lane widths, paint, signs and speed units to draw by: a country with
-  its own rules in Lane Studio, or the worldwide ones. It changes the drawing, never the tags.
-- **The side traffic keeps to** is the territory's, from [`driving_side`](https://wiki.openstreetmap.org/wiki/Key:driving_side) on
-  its boundary; where that isn't tagged, the rules picked decide.
+- Backgrounds and search are OpenGeofiction's own. There is no aerial imagery, photos or brand suggestions.
+- **Draw roads as in** picks the country whose lanes, signs and units to draw by.
+- The side traffic keeps to comes from the territory's `driving_side`.
 
 ### Saving to another server
 
-Each server only takes edits from applications registered on it. If Lane Studio has none on yours, it says so when you save:
+A server only takes edits from applications registered on it. If Lane Studio isn't:
 
-1. On the server's website, open your account's **OAuth 2 applications** and register one.
-2. Give it the **Redirect address** shown in Preferences → Server, and permission to modify the map. Leave "Confidential
+1. On that server, open your account's **OAuth 2 applications** and register one.
+2. Give it the **Redirect address** in Preferences → Server and permission to modify the map. Leave "Confidential
    application" off.
-3. Paste its **Client ID** in Preferences → Server. It stays in your browser.
+3. Paste its **Client ID** in Preferences → Server.
 
-Someone who builds Lane Studio can set them for everyone: [build settings](../API.md#build-settings).
+Your own copy of Lane Studio can set these for everyone: [build settings](../API.md#build-settings).
