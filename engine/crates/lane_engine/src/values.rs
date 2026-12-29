@@ -290,6 +290,7 @@ pub struct Space {
 pub fn parking_space(tags: &Tags) -> Space {
     let values = tag(tags, "parking_space").map(split_list).unwrap_or_default();
     let mut fill = None;
+    let mut tint = None;
     let mut symbols = Vec::new();
     let mut band = None;
     let mut unknown = Vec::new();
@@ -301,7 +302,10 @@ pub fn parking_space(tags: &Tags) -> Space {
                         fill = Some(e);
                     }
                 }
-                Layer::Symbol => symbols.push(e.word.clone()),
+                Layer::Symbol => {
+                    symbols.push(e.word.clone());
+                    tint = tint.or(e.colour);
+                }
                 Layer::Band => {
                     if band.is_none() {
                         band = Some((e.word.clone(), e.colour.unwrap_or([240, 140, 30, 255])));
@@ -338,11 +342,12 @@ pub fn parking_space(tags: &Tags) -> Space {
         symbols.push(format!("+{more}"));
     }
     let fill = fill
-        .or_else(|| lookup("parking_space", "normal"))
         .and_then(|e| e.colour)
+        .or(tint)
+        .or_else(|| lookup("parking_space", "normal")?.colour)
         .unwrap_or([106, 110, 120, 255]);
     Space {
-        fill: [fill[0], fill[1], fill[2], 200],
+        fill: [fill[0], fill[1], fill[2], 145],
         symbols,
         band,
         unknown,

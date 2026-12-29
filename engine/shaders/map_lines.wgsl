@@ -287,7 +287,8 @@ fn fs(v: Varyings) -> @location(0) vec4<f32> {
     // how far inside the stroke, in CSS pixels: round past the ends (and at joins), cut square or flush
     var inside = v.half - length(vec2(beyond, v.across));
     if (cap < 0.5) {
-        inside = min(v.half - abs(v.across), -abs(beyond));
+        // (measured from the end itself, so the line up to it keeps its full strength)
+        inside = min(v.half - abs(v.across), select(v.span - v.along, v.along, v.along < 0.0));
     } else if (cap > 1.5) {
         inside = min(v.half - abs(v.across), v.half - abs(beyond));
     }

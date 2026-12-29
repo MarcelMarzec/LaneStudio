@@ -63,6 +63,8 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   symbols, bus stop boxes, advanced stop lines, tactile paving); and brand logos from Wikidata in place of
   shop and restaurant markers. Each has a preset in Add Feature (Lane Studio's where iD has none), tagged as the
   OpenStreetMap wiki documents it.
+* **Surfaces**: roads, pavements, paths, plazas, car parks, buildings and the ground in one style, with paving, setts,
+  gravel and planks as textures, and one slider that fades them all.
 * **Railways**: track at its gauge (ballast, sleepers, rails and conductor rails) for main lines, the
   Underground, light rail, trams, narrow gauge and more; platforms; level crossings with UK-style
   barriers, light signals and road markings; Network Rail colour-light, shunt and semaphore signals

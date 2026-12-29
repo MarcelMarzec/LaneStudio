@@ -188,7 +188,7 @@ The wiki's keys and tags in its group "buildings", and whether Lane Studio draws
 | [`building:*=*`](https://wiki.openstreetmap.org/wiki/Key:building:*) | de facto | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
 | [`building:architecture=*`](https://wiki.openstreetmap.org/wiki/Key:building:architecture) | de facto | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
 | [`building:architecture=craftsman`](https://wiki.openstreetmap.org/wiki/Tag:building:architecture=craftsman) | — | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
-| [`building:colour=*`](https://wiki.openstreetmap.org/wiki/Key:building:colour) | de facto | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
+| [`building:colour=*`](https://wiki.openstreetmap.org/wiki/Key:building:colour) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`building:condition=*`](https://wiki.openstreetmap.org/wiki/Key:building:condition) | in use | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
 | [`building:design=*`](https://wiki.openstreetmap.org/wiki/Key:building:design) | in use | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
 | [`building:fireproof=*`](https://wiki.openstreetmap.org/wiki/Key:building:fireproof) | imported | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
@@ -264,7 +264,7 @@ The wiki's keys and tags in its group "buildings", and whether Lane Studio draws
 | [`min_level=*`](https://wiki.openstreetmap.org/wiki/Key:min_level) | in use | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
 | [`repeat_on=*`](https://wiki.openstreetmap.org/wiki/Key:repeat_on) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`roof:*=*`](https://wiki.openstreetmap.org/wiki/Key:roof:*) | de facto | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
-| [`roof:colour=*`](https://wiki.openstreetmap.org/wiki/Key:roof:colour) | de facto | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
+| [`roof:colour=*`](https://wiki.openstreetmap.org/wiki/Key:roof:colour) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`roof:direction=*`](https://wiki.openstreetmap.org/wiki/Key:roof:direction) | in use | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
 | [`roof:edge=*`](https://wiki.openstreetmap.org/wiki/Key:roof:edge) | in use | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
 | [`roof:height=*`](https://wiki.openstreetmap.org/wiki/Key:roof:height) | de facto | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |

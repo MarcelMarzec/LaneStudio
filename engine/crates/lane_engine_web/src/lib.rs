@@ -1131,9 +1131,20 @@ impl Engine {
 
     /// A tile's areas of iD's map, as pieces (`AREA_WORDS` each: three points, kind, fill or band colour, outline
     /// colour, band and outline widths in CSS pixels, along, dash mark and gap in CSS pixels; see `areas.rs`)
+    /// Then how many pieces each run has: areas in iD's look, the ground, buildings
     #[wasm_bindgen(js_name = mapTile)]
     pub fn map_tile(&self, key: f64) -> Vec<f32> {
-        self.area_tiles.mesh(key as TileKey)
+        let (mut mesh, runs) = self.area_tiles.mesh(key as TileKey);
+        mesh.extend(runs.map(|n| n as f32));
+        mesh
+    }
+
+    /// Draws the ground and buildings in iD's look too (iD's map alone, as the golden screenshots compare it), or as
+    /// surfaces; the tiles to draw again are in [`Engine::take_lane_tiles`]
+    #[wasm_bindgen(js_name = setMapPlain)]
+    pub fn set_map_plain(&mut self, plain: bool) {
+        let tiles = self.area_tiles.set_plain(plain);
+        self.changed_lane_tiles.extend(tiles);
     }
 
     /// How many lines of iD's map the engine draws

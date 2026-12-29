@@ -28,6 +28,7 @@ use crate::roads::{RoadShape, Roads};
 use crate::roadside::{Orientation, Parking, Strip, StripKind, Use};
 use crate::signs::SignTiles;
 use crate::store::{Id, Store};
+use crate::surfaces::{self, Look, Texture};
 use crate::tags::lanes::Direction;
 use crate::tags::profile::Dash;
 use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
@@ -42,8 +43,8 @@ const SIMPLIFY_PX: f64 = 0.25;
 /// a shoulder, 4 for a node drawn as a surface, whose id is in the way's place) and index as the way's tags number them
 /// (a shoulder's 0 on its way's left, 1 on its right), the places in the way's nodes its piece runs between, its box (min x, min y, max x, max y), and its first vertex and vertex count
 pub const PICK_NUMBERS: usize = 11;
-/// What one fill vertex holds, in 32-bit words: x, y, its colour as four bytes, and 1 if its lane is a guess (shaded
-/// when guess shading is on) or 0
+/// What one fill vertex holds, in 32-bit words: x, y, its colour as four bytes, and how it is drawn ([`Texture::word`]):
+/// twice its texture (0 for paint), plus 1 if its lane is a guess (shaded when guess shading is on)
 pub const FILL_WORDS: usize = 4;
 
 /// What one painted segment holds, in 32-bit words: x1, y1, x2, y2; its width, mark, gap and how far along its line
@@ -63,7 +64,7 @@ const LANE_LABEL_ZOOM: u32 = 19;
 /// A tile's mesh for one tier
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TileMesh {
-    /// triangles, three vertices each: x, y, the colour's bits and the guess flag ([`FILL_WORDS`] a vertex)
+    /// triangles, three vertices each: x, y, the colour's bits and how it is drawn ([`FILL_WORDS`] a vertex)
     pub fills: Vec<f32>,
     /// how many vertices of the fills, and segments of the lines, are drawn before every tile's roads (mapped areas
     /// under them, water, the track bed a road crosses)
@@ -80,7 +81,44 @@ pub struct TileMesh {
     pub label_text: Vec<String>,
 }
 
+/// Adds a triangle, in the tile's units, to fill vertices: every fill goes through here, with its [`Look`]
+pub(crate) fn push_look(fills: &mut Vec<f32>, triangle: [[f64; 2]; 3], look: Look, guess: bool) {
+    let bits = f32::from_bits(u32::from_le_bytes(look.colour));
+    let word = look.texture.word(guess);
+    for p in triangle {
+        fills.extend([p[0] as f32, p[1] as f32, bits, word]);
+    }
+}
+
+/// Paint on a surface: never faded with it
+fn paint(colour: [u8; 4]) -> Look {
+    Look {
+        colour,
+        texture: Texture::Paint,
+    }
+}
+
+/// A surface in a mode's colour
+fn laid(colour: u32) -> Look {
+    Look {
+        colour: lane_colours::rgba(colour),
+        texture: Texture::Solid,
+    }
+}
+
 impl TileMesh {
+    /// Adds a triangle of a surface or of paint, in the tile's units
+    pub(crate) fn push_fill(&mut self, triangle: [[f64; 2]; 3], look: Look) {
+        push_look(&mut self.fills, triangle, look, false);
+    }
+
+    /// Fills the band between two lines running the same way
+    fn push_band(&mut self, left: &[[f64; 2]], right: &[[f64; 2]], look: Look) {
+        for triangle in strip_triangles(left, right) {
+            self.push_fill(triangle, look);
+        }
+    }
+
     /// Adds a label at a point of the tile
     fn push_label(
         &mut self,
@@ -196,15 +234,21 @@ impl LaneTiles {
         let (ox, oy) = tile_origin(key);
         let mut mesh = TileMesh::default();
         let filed = markings.in_tile(key);
-        // mapped road areas, pavements and islands under the roads
-        for m in filed.iter().filter(|m| m.under) {
+        // mapped areas under the roads, the largest first, so a car park's spaces and a plaza's islands lie on it; then
+        // the paths, each one's rounded ends before any path, so where two meet neither covers the other
+        let mut under: Vec<(f64, &Marking)> = filed.iter().filter(|m| m.under).map(|m| (m.size(), *m)).collect();
+        under.sort_by(|a, b| b.0.total_cmp(&a.0));
+        for (_, m) in &under {
+            mesh_ends(m, (ox, oy), zoom, &mut mesh);
+        }
+        for (_, m) in &under {
             mesh_marking(m, (ox, oy), zoom, &mut mesh);
         }
         mesh.under = (mesh.fills.len() / FILL_WORDS, mesh.lines.len() / PAINT_WORDS);
         // (junction paint filled as shapes, as teeth, goes over the roads' ends)
         let mut over = vec![];
         for (ways, g) in junctions.in_tile(key) {
-            let surface = colours.junction(ways).map_or(JUNCTION_COLOUR, lane_colours::rgba);
+            let surface = colours.junction(ways).map_or(surfaces::plain(JUNCTION_COLOUR), laid);
             mesh_junction(g, surface, (ox, oy), zoom, &mut mesh, &mut over);
         }
         for id in self.roads(key) {
@@ -216,6 +260,7 @@ impl LaneTiles {
         mesh.fills.extend(over);
         // mapped markings on top of the lanes
         for m in filed.iter().filter(|m| !m.under) {
+            mesh_ends(m, (ox, oy), zoom, &mut mesh);
             mesh_marking(m, (ox, oy), zoom, &mut mesh);
         }
         // signs off the roads, where they stand
@@ -394,14 +439,7 @@ const JUNCTION_COLOUR: [u8; 4] = [96, 97, 104, 224];
 /// Adds a junction's surfaces, stop lines and connectors to a tile's mesh
 ///
 /// Filled paint drawn over the roads' ends (a give-way line of teeth) goes in `over`, in [`FILL_WORDS`] as the fills
-fn mesh_junction(
-    g: &Geometry,
-    surface: [u8; 4],
-    tile: (f64, f64),
-    zoom: u32,
-    mesh: &mut TileMesh,
-    over: &mut Vec<f32>,
-) {
+fn mesh_junction(g: &Geometry, surface: Look, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh, over: &mut Vec<f32>) {
     let Some(&(lon0, lat0)) = g.surface.first().and_then(|r| r.first()) else {
         return;
     };
@@ -414,7 +452,6 @@ fn mesh_junction(
     };
     let pixels_per_radian = 256.0 * f64::from(1u32 << zoom) / (2.0 * PI);
     let tolerance = SIMPLIFY_PX / pixels_per_radian * EARTH_RADIUS_M * lat0.to_radians().cos();
-    let bits = f32::from_bits(u32::from_le_bytes(surface));
     // each node's surface: a fan from its middle (the surfaces are drawn round their node, so each sees it whole)
     for ring in &g.surface {
         let points: Vec<[f64; 2]> = ring.iter().map(|p| to_tile(&to_m(p))).collect();
@@ -427,9 +464,7 @@ fn mesh_junction(
             .fold([0.0, 0.0], |m, p| [m[0] + p[0] / n, m[1] + p[1] / n]);
         for k in 0..points.len() {
             let (a, b) = (points[k], points[(k + 1) % points.len()]);
-            for p in [middle, a, b] {
-                mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
-            }
+            mesh.push_fill([middle, a, b], surface);
         }
     }
     // a mini-roundabout's circle of road, a click on which is its node, and its white disc over the roads' ends
@@ -438,35 +473,29 @@ fn mesh_junction(
         fill_picked(
             &circle,
             &to_tile,
-            bits,
+            surface,
             [mini.node as f64, PICK_NODE, 0.0, 0.0, 0.0],
             mesh,
         );
-        let white = f32::from_bits(u32::from_le_bytes([255, 255, 255, 230]));
         let disc: Vec<Point> = mini.disc.iter().map(to_m).collect();
         for t in ear_clip(&disc) {
-            for p in t {
-                let p = to_tile(&p);
-                over.extend([p[0] as f32, p[1] as f32, white, 0.0]);
-            }
+            push_look(over, t.map(|p| to_tile(&p)), paint([255, 255, 255, 230]), false);
         }
     }
     let per_radian = EARTH_RADIUS_M * lat0.to_radians().cos();
     // the pavements round its corners, as the roads' pavements are filled, and the kerb along each
     for (ring, assumed) in &g.pavements {
-        let [r, gr, b, a] = PAVEMENT_COLOUR;
-        let pavement = f32::from_bits(u32::from_le_bytes([r, gr, b, if *assumed { 128 } else { a }]));
+        let mut pavement = surfaces::PAVEMENT;
+        if *assumed {
+            pavement.colour[3] = 128;
+        }
         let metres: Vec<Point> = ring.iter().map(to_m).collect();
         let half = metres.len() / 2;
         let kerb = &metres[..half];
         let outer: Vec<Point> = metres[half..].iter().rev().copied().collect();
         let (a, b): (Vec<[f64; 2]>, Vec<[f64; 2]>) =
             (kerb.iter().map(to_tile).collect(), outer.iter().map(to_tile).collect());
-        for triangle in strip_triangles(&a, &b) {
-            for p in triangle {
-                mesh.fills.extend([p[0] as f32, p[1] as f32, pavement, 0.0]);
-            }
-        }
+        mesh.push_band(&a, &b, pavement);
         push_stroke(mesh, kerb, &to_tile, &KERB_STROKE, per_radian);
     }
     // each approach's line by what its traffic stops for, as the region paints it; connectors as hairlines, a guide
@@ -498,7 +527,7 @@ fn mesh_junction(
             paint.filter(|p| p.give_way_teeth && control == Control::GiveWay && zoom >= MARKING_DETAIL_ZOOM)
         {
             // the teeth point at the traffic coming: away from the junction's middle
-            let bits = f32::from_bits(u32::from_le_bytes(paint.colour));
+            let look = self::paint(paint.colour);
             let size = (paint.give_way.mark, paint.give_way.width, paint.give_way.gap);
             let ring: Vec<Point> = g.surface.iter().flatten().map(to_m).collect();
             let n = ring.len().max(1) as f64;
@@ -511,10 +540,7 @@ fn mesh_junction(
                 teeth = row(&back);
             }
             for t in teeth {
-                for p in t {
-                    let q = to_tile(&p);
-                    over.extend([q[0] as f32, q[1] as f32, bits, 0.0]);
-                }
+                push_look(over, t.map(|p| to_tile(&p)), look, false);
             }
             continue;
         }
@@ -608,15 +634,10 @@ fn mesh_structure(
         dash: Dash { width, mark, gap },
         colour,
     };
-    let fill = |mesh: &mut TileMesh, colour: [u8; 4]| {
-        let bits = f32::from_bits(u32::from_le_bytes(colour));
+    let fill = |mesh: &mut TileMesh, colour: [u8; 4], (left, right): (&[Point], &[Point])| {
         let l: Vec<[f64; 2]> = simplify(left, tolerance).iter().map(to_tile).collect();
         let r: Vec<[f64; 2]> = simplify(right, tolerance).iter().map(to_tile).collect();
-        for triangle in strip_triangles(&l, &r) {
-            for p in triangle {
-                mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
-            }
-        }
+        mesh.push_band(&l, &r, paint(colour));
     };
     // a line just outside each edge (left outward is to the line's left)
     let outside = |mesh: &mut TileMesh, d: f64, s: &Stroke| {
@@ -669,7 +690,7 @@ fn mesh_structure(
     match structure {
         Structure::Bridge => outside(mesh, 0.25, &stroke(0.35, 0.0, 0.0, PARAPET)),
         Structure::Tunnel | Structure::Covered => {
-            fill(mesh, TUNNEL);
+            fill(mesh, TUNNEL, (left, right));
             outside(mesh, 0.15, &stroke(0.3, 1.0, 1.0, WALL));
         }
         Structure::Cutting { left: l, right: r } | Structure::Embankment { left: l, right: r } => {
@@ -681,7 +702,12 @@ fn mesh_structure(
                 ticks(mesh, right, 1.0, embankment);
             }
         }
-        Structure::Ford => fill(mesh, FORD),
+        // (the water crosses the carriageway, not the pavements)
+        Structure::Ford => {
+            if let (Some(left), Some(right)) = (lines.edges.first(), lines.edges.last()) {
+                fill(mesh, FORD, (left, right));
+            }
+        }
     }
 }
 
@@ -726,6 +752,18 @@ fn look_colour(look: paint::Look, direction: Direction) -> u32 {
         _ => return colour(direction),
     };
     u32::from_le_bytes(c)
+}
+
+/// A lane's surface: its [`look_colour`], or what an ordinary lane is made of (`surface=*`) where that isn't asphalt
+fn lane_surface(look: paint::Look, direction: Direction) -> Look {
+    match look.surface {
+        Some(material)
+            if look.colour.is_none() && look.kind == Kind::General && material != surfaces::Material::Asphalt =>
+        {
+            surfaces::of(material)
+        }
+        _ => surfaces::plain(look_colour(look, direction).to_le_bytes()),
+    }
 }
 
 /// A pattern over a lane by its type, from zoom 18: stripes over a restricted lane (white) or a variable one (amber),
@@ -871,13 +909,10 @@ fn push_pick(id: [f64; 5], first: usize, mesh: &mut TileMesh) {
 }
 
 /// Fills a ring, in metres, with its pick record
-fn fill_picked(ring: &[Point], to_tile: &dyn Fn(&Point) -> [f64; 2], bits: f32, id: [f64; 5], mesh: &mut TileMesh) {
+fn fill_picked(ring: &[Point], to_tile: &dyn Fn(&Point) -> [f64; 2], look: Look, id: [f64; 5], mesh: &mut TileMesh) {
     let first = mesh.fills.len() / FILL_WORDS;
     for t in ear_clip(ring) {
-        for p in t {
-            let p = to_tile(&p);
-            mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
-        }
+        mesh.push_fill(t.map(|p| to_tile(&p)), look);
     }
     push_pick(id, first, mesh);
 }
@@ -895,21 +930,16 @@ fn mesh_heads(
             let (kerb, outer) = ring.split_at(ring.len() / 2);
             let a: Vec<[f64; 2]> = kerb.iter().map(to_tile).collect();
             let b: Vec<[f64; 2]> = outer.iter().rev().map(to_tile).collect();
-            let bits = f32::from_bits(u32::from_le_bytes(PAVEMENT_COLOUR));
-            for triangle in strip_triangles(&a, &b) {
-                for p in triangle {
-                    mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
-                }
-            }
+            mesh.push_band(&a, &b, surfaces::PAVEMENT);
         }
         let ways: Vec<Id> = shape.sections.iter().map(|s| s.way).collect();
-        let surface = colours.junction(&ways).map_or(colour(Direction::Forward), |c| {
-            u32::from_le_bytes(lane_colours::rgba(c))
-        });
+        let surface = colours
+            .junction(&ways)
+            .map_or(surfaces::plain(colour(Direction::Forward).to_le_bytes()), laid);
         fill_picked(
             &head.ring,
             to_tile,
-            f32::from_bits(surface),
+            surface,
             [head.node as f64, PICK_NODE, 0.0, 0.0, 0.0],
             mesh,
         );
@@ -917,12 +947,8 @@ fn mesh_heads(
             push_stroke(mesh, kerb, to_tile, &KERB_STROKE, per_radian);
         }
         if let Some(island) = &head.island {
-            let bits = f32::from_bits(u32::from_le_bytes(crate::markings::ISLAND));
             for t in ear_clip(island) {
-                for p in t {
-                    let p = to_tile(&p);
-                    mesh.fills.extend([p[0] as f32, p[1] as f32, bits, 0.0]);
-                }
+                mesh.push_fill(t.map(|p| to_tile(&p)), surfaces::ISLAND);
             }
             let mut kerb = island.clone();
             kerb.extend(island.first());
@@ -980,7 +1006,7 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
         }
         // lanes left to right along the road; the way numbers them its own way round
         let refs = section.refs();
-        let guess = if lane_guessed(section) { 1.0 } else { 0.0 };
+        let guess = lane_guessed(section);
         for (k, lane) in refs.iter().enumerate() {
             let (Some(left), Some(right)) = (edges.get(k), edges.get(k + 1)) else {
                 continue;
@@ -988,10 +1014,12 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
             let first = mesh.fills.len() / FILL_WORDS;
             let look = shape.looks.get(s).and_then(|l| l.get(k)).copied();
             let laid = colours.lane(section.way, lane.direction, lane.index);
-            let bits = f32::from_bits(match laid {
-                Some(packed) => u32::from_le_bytes(lane_colours::rgba(packed)),
-                None => look.map_or(colour(lane.direction), |l| look_colour(l, lane.direction)),
-            });
+            let surface = match laid {
+                Some(packed) => self::laid(packed),
+                None => look.map_or(surfaces::plain(colour(lane.direction).to_le_bytes()), |l| {
+                    lane_surface(l, lane.direction)
+                }),
+            };
             if let Some(pattern) = laid.and_then(lane_colours::pattern)
                 && let (Some(l), Some(r)) = (lines.edges.get(k), lines.edges.get(k + 1))
             {
@@ -1017,9 +1045,7 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
                 }
             }
             for triangle in strip_triangles(left, right) {
-                for p in triangle {
-                    mesh.fills.extend([p[0] as f32, p[1] as f32, bits, guess]);
-                }
+                push_look(&mut mesh.fills, triangle, surface, guess);
             }
             let (from, to) = (section.span.0 as f64, section.span.1 as f64);
             push_pick(
@@ -1077,12 +1103,8 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
     if zoom >= MARKING_DETAIL_ZOOM {
         for m in &shape.marks {
             if let Some(colour) = m.fill {
-                let bits = f32::from_bits(u32::from_le_bytes(colour));
                 for t in ear_clip(&m.points) {
-                    for p in t {
-                        let q = to_tile(&p);
-                        mesh.fills.extend([q[0] as f32, q[1] as f32, bits, 0.0]);
-                    }
+                    mesh.push_fill(t.map(|p| to_tile(&p)), paint(colour));
                 }
             }
             if let Some(stroke) = &m.line {
@@ -1126,9 +1148,6 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
     }
 }
 
-/// A pavement's colour (today's layer's colours and transparency, css-lanes/20_lanes_layer.css)
-const PAVEMENT_COLOUR: [u8; 4] = [236, 205, 150, 178];
-
 /// The kerb between a road and what lies beyond it
 const KERB_STROKE: Stroke = Stroke {
     offset: 0.0,
@@ -1140,36 +1159,51 @@ const KERB_STROKE: Stroke = Stroke {
     colour: [205, 205, 210, 230],
 };
 
-/// A strip's colour: what it is, a coloured surface where tagged, parking by what it is kept for
-fn strip_colour(strip: &Strip) -> [u8; 4] {
-    let [r, g, b, _] = PAVEMENT_COLOUR;
+/// A roadside strip's look: a pavement's tagged surface (`sidewalk:<side>:surface`), a coloured surface, parking by
+/// what it is kept for, else what the strip is; what is part of the road is the road's colour (`road`)
+fn strip_look(strip: &Strip, road: Look) -> Look {
+    let [r, g, b, a] = surfaces::PAVEMENT.colour;
     if let Some(c) = strip.cycle.as_ref().and_then(|c| c.colour) {
-        return c;
+        return surfaces::plain(c);
     }
-    match strip.kind {
-        StripKind::Shoulder => [104, 106, 112, 224],
-        StripKind::Sidewalk if strip.assumed => [r, g, b, 128],
-        StripKind::Sidewalk => [r, g, b, 178],
-        StripKind::SidewalkUnknown => [r, g, b, 60],
-        StripKind::SidewalkLane => [r, g, b, 115],
+    surfaces::plain(match strip.kind {
+        StripKind::SidewalkUnknown => return surfaces::UNKNOWN_PAVEMENT,
+        StripKind::CycleBuffer | StripKind::BusBay => return road,
+        StripKind::Sidewalk | StripKind::SidewalkLane => {
+            if let Some(look) = surfaces::tagged(strip.surface.as_deref()) {
+                return look;
+            }
+            let lane = strip.kind == StripKind::SidewalkLane;
+            [
+                r,
+                g,
+                b,
+                if lane {
+                    115
+                } else if strip.assumed {
+                    128
+                } else {
+                    a
+                },
+            ]
+        }
+        StripKind::Shoulder => [110, 115, 125, 140],
         StripKind::CycleLane => [45, 170, 95, 140],
-        StripKind::CycleBuffer => [92, 94, 100, 224],
         StripKind::CycleTrack => [45, 170, 95, 178],
         StripKind::BusLane => [204, 51, 51, 140],
-        StripKind::BusBay => [84, 88, 96, 224],
         StripKind::Parking => {
-            let on_kerb = strip.parking.as_ref().is_some_and(|p| p.position == "on_kerb");
+            let position = strip.parking.as_ref().map(|p| p.position);
             match strip.parking.as_ref().and_then(|p| p.kept_for) {
-                Some(Use::Loading) => [150, 125, 30, 170],
-                Some(Use::Charging) => [30, 150, 80, 170],
-                Some(Use::Disabled) => [40, 90, 190, 170],
-                Some(Use::Permit) => [120, 80, 160, 170],
-                None if on_kerb => [r, g, b, 153],
-                None if strip.parking.as_ref().is_some_and(|p| p.position == "shoulder") => [130, 125, 110, 170],
-                None => [90, 96, 106, 200],
+                Some(Use::Loading) => [150, 125, 30, 140],
+                Some(Use::Charging) => [30, 150, 80, 140],
+                Some(Use::Disabled) => [40, 90, 190, 140],
+                Some(Use::Permit) => [120, 80, 160, 140],
+                None if position == Some("on_kerb") => [r, g, b, 153],
+                None if position == Some("shoulder") => [130, 125, 110, 128],
+                None => [90, 96, 106, 128],
             }
         }
-    }
+    })
 }
 
 /// The bays of a parking strip with painted bays, from zoom 18: a line across every 6 m where cars park along the
@@ -1245,19 +1279,17 @@ fn mesh_roadside(
                 simplify(inner, tolerance).iter().map(to_tile).collect(),
                 simplify(outer, tolerance).iter().map(to_tile).collect(),
             );
-            let bits = f32::from_bits(u32::from_le_bytes(strip_colour(strip)));
-            let guess = if strip.kind == StripKind::SidewalkUnknown {
-                1.0
-            } else {
-                0.0
-            };
+            let look = strip_look(strip, surfaces::plain(colour(Direction::Forward).to_le_bytes()));
             // (left to right across the road, as the lanes are)
             let (l, r) = if side == 0 { (&b, &a) } else { (&a, &b) };
             let start = mesh.fills.len() / FILL_WORDS;
             for triangle in strip_triangles(l, r) {
-                for p in triangle {
-                    mesh.fills.extend([p[0] as f32, p[1] as f32, bits, guess]);
-                }
+                push_look(
+                    &mut mesh.fills,
+                    triangle,
+                    look,
+                    strip.kind == StripKind::SidewalkUnknown,
+                );
             }
             if strip.kind == StripKind::Shoulder {
                 // (its way's left or right: the road's, unless the way runs against it)
@@ -1364,25 +1396,23 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
         .iter()
         .map(|p| [(p.0 - lon0) * east, (p.1 - lat0) * north])
         .collect();
-    let bits = f32::from_bits(u32::from_le_bytes(m.colour));
-    let coloured = |mesh: &mut TileMesh, t: [Point; 3], bits: f32| {
-        for p in t {
-            let q = to_tile(&p);
-            mesh.fills.extend([q[0] as f32, q[1] as f32, bits, 0.0]);
-        }
+    let look = Look {
+        colour: m.colour,
+        texture: m.texture,
     };
-    let triangle = |mesh: &mut TileMesh, t: [Point; 3]| coloured(mesh, t, bits);
+    let triangle = |mesh: &mut TileMesh, t: [Point; 3]| mesh.push_fill(t.map(|p| to_tile(&p)), look);
     let detail = zoom >= MARKING_DETAIL_ZOOM;
     if m.detail_only && !detail {
         return;
     }
     if m.band > 0.0 && points.len() >= 2 {
-        let (l, r) = (offset_line(&points, -m.band / 2.0), offset_line(&points, m.band / 2.0));
-        let (l, r): (Vec<[f64; 2]>, Vec<[f64; 2]>) = (l.iter().map(to_tile).collect(), r.iter().map(to_tile).collect());
-        for t in strip_triangles(&l, &r) {
-            for q in t {
-                mesh.fills.extend([q[0] as f32, q[1] as f32, bits, 0.0]);
-            }
+        let whole = (-m.band / 2.0, m.band / 2.0, look);
+        // (its whole width, then the parts of it in a look of their own: the side people walk on, a ramp up steps)
+        for (from, to, look) in std::iter::once(whole).chain(m.parts.iter().copied()) {
+            let (l, r) = (offset_line(&points, from), offset_line(&points, to));
+            let (l, r): (Vec<[f64; 2]>, Vec<[f64; 2]>) =
+                (l.iter().map(to_tile).collect(), r.iter().map(to_tile).collect());
+            mesh.push_band(&l, &r, look);
         }
     }
     let to_m = |p: &(f64, f64)| [(p.0 - lon0) * east, (p.1 - lat0) * north];
@@ -1392,12 +1422,12 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
         .map(|h| h[..h.len().saturating_sub(1)].iter().map(to_m).collect())
         .collect();
     if let Some(ground) = m.ground.filter(|_| m.area) {
-        let bits = f32::from_bits(u32::from_le_bytes(ground));
         for t in ear_clip(&bridged(&points[..points.len() - 1], &holes)) {
-            coloured(mesh, t, bits);
+            mesh.push_fill(t.map(|p| to_tile(&p)), surfaces::plain(ground));
         }
     }
-    if detail && m.area {
+    // (a surface at every zoom; a pattern's stripes from zoom 18)
+    if m.area && (detail || m.fill == Fill::Solid) {
         let ring = &points[..points.len() - 1];
         match m.fill {
             Fill::None => {}
@@ -1483,6 +1513,37 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
         }
     }
 }
+
+/// Rounds a path's ends: a half circle past each, so a path stops cleanly and the wedge between two paths meeting at an
+/// angle is filled
+fn mesh_ends(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
+    if !m.round || m.points.len() < 2 || zoom < MARKING_DETAIL_ZOOM {
+        return;
+    }
+    let north = EARTH_RADIUS_M.to_radians();
+    let look = Look {
+        colour: m.colour,
+        texture: m.texture,
+    };
+    let n = m.points.len();
+    for (end, next) in [(m.points[0], m.points[1]), (m.points[n - 1], m.points[n - 2])] {
+        let east = north * end.1.to_radians().cos();
+        let away = [(end.0 - next.0) * east, (end.1 - next.1) * north];
+        let start = away[1].atan2(away[0]) - PI / 2.0;
+        let at = |a: f64| -> [f64; 2] {
+            let (s, c) = a.sin_cos();
+            let (x, y) = mercator(end.0 + m.band / 2.0 * c / east, end.1 + m.band / 2.0 * s / north);
+            [x - tile.0, y - tile.1]
+        };
+        let (x, y) = mercator(end.0, end.1);
+        for k in 0..END_STEPS {
+            let a = |k: u32| start + PI * f64::from(k) / f64::from(END_STEPS);
+            mesh.push_fill([[x - tile.0, y - tile.1], at(a(k)), at(a(k + 1))], look);
+        }
+    }
+}
+/// how many triangles a path's rounded end has
+const END_STEPS: u32 = 8;
 
 /// Points every `step` metres along a line, with the way forward there
 fn along_line(line: &[Point], step: f64) -> Vec<(Point, Point)> {
@@ -1802,7 +1863,9 @@ fn chessboard(ring: &[Point], holes: &[Vec<Point>]) -> Vec<[Point; 3]> {
 /// A chessboard's square, in metres (the wiki gives no size: drawn as a symbol)
 const CHESS_M: f64 = 0.5;
 
-/// Triangles filling a simple ring, by cutting off its ears
+/// Triangles filling a simple ring, by cutting off its ears. A ring that touches itself (a hole's bridge, a corner on
+/// another edge) may run out of clear ears: then a corner lying on an ear's edge no longer blocks it, and last any
+/// corner is cut, so the ring is always filled whole
 fn ear_clip(ring: &[Point]) -> Vec<[Point; 3]> {
     let mut idx: Vec<usize> = (0..ring.len()).collect();
     let area: f64 = (0..ring.len())
@@ -1826,16 +1889,34 @@ fn ear_clip(ring: &[Point]) -> Vec<[Point; 3]> {
         .map(|k| idx[k])
         .collect();
     let mut out = vec![];
-    let (mut k, mut misses) = (0, 0);
-    while idx.len() > 3 && misses < idx.len() {
+    let (mut k, mut misses, mut strict) = (0, 0, 0);
+    while idx.len() > 3 && strict < 3 {
         let n = idx.len();
+        if misses >= n {
+            strict += 1;
+            misses = 0;
+            continue;
+        }
         k %= n;
         let (a, b, c) = (ring[idx[(k + n - 1) % n]], ring[idx[k]], ring[idx[(k + 1) % n]]);
-        let ear = cross(a, b, c) > 0.0
-            && !blocking.iter().any(|&j| {
-                let p = ring[j];
-                p != a && p != b && p != c && cross(a, b, p) >= 0.0 && cross(b, c, p) >= 0.0 && cross(c, a, p) >= 0.0
-            });
+        let turned = cross(a, b, c);
+        let inside = |p: Point| {
+            let (u, v, w) = (cross(a, b, p), cross(b, c, p), cross(c, a, p));
+            p != a
+                && p != b
+                && p != c
+                && if strict == 0 {
+                    u >= 0.0 && v >= 0.0 && w >= 0.0
+                } else {
+                    u > 0.0 && v > 0.0 && w > 0.0
+                }
+        };
+        // (a corner that is no corner, straight on or straight back, is cut once nothing better is left)
+        let ear = match strict {
+            0 => turned > 0.0 && !blocking.iter().any(|&j| inside(ring[j])),
+            1 => turned >= 0.0 && !blocking.iter().any(|&j| inside(ring[j])),
+            _ => turned >= 0.0,
+        };
         if !ear {
             k += 1;
             misses += 1;
@@ -1854,6 +1935,7 @@ fn ear_clip(ring: &[Point]) -> Vec<[Point; 3]> {
         blocking.retain(|&j| j != cut && !convex.contains(&j));
         k = before;
         misses = 0;
+        strict = 0;
     }
     if idx.len() == 3 {
         out.push([ring[idx[0]], ring[idx[1]], ring[idx[2]]]);
@@ -2002,7 +2084,6 @@ fn mesh_cycle_arrows(
         Travel::Backward => !reversed,
     };
     let length: f64 = inner.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
-    let bits = f32::from_bits(u32::from_le_bytes([255, 255, 255, 220]));
     let middle = |d: f64| {
         let (a, b) = (back_along(inner, from_end, d)?, back_along(outer, from_end, d)?);
         Some([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0])
@@ -2016,14 +2097,13 @@ fn mesh_cycle_arrows(
                 let forward = [along[0] / n, along[1] / n];
                 let right_hand = [forward[1], -forward[0]];
                 for triangle in arrow_triangles("through", CYCLE_ARROW_M) {
-                    for p in triangle {
-                        let q = [
+                    let placed = triangle.map(|p| {
+                        to_tile(&[
                             foot[0] + right_hand[0] * p[0] + forward[0] * p[1],
                             foot[1] + right_hand[1] * p[0] + forward[1] * p[1],
-                        ];
-                        let t = to_tile(&q);
-                        mesh.fills.extend([t[0] as f32, t[1] as f32, bits, 0.0]);
-                    }
+                        ])
+                    });
+                    mesh.push_fill(placed, paint([255, 255, 255, 220]));
                 }
             }
         }
@@ -2041,7 +2121,6 @@ fn mesh_arrows(
     to_tile: &dyn Fn(&Point) -> [f64; 2],
     mesh: &mut TileMesh,
 ) {
-    let bits = f32::from_bits(u32::from_le_bytes(colour));
     let refs = section.refs();
     for k in 0..refs.len() {
         let Some(with) = section.with_road(k) else {
@@ -2075,10 +2154,7 @@ fn mesh_arrows(
         };
         for v in crate::tags::lists::split_list(&value) {
             for triangle in arrow_triangles(v.trim(), length) {
-                for p in triangle {
-                    let t = to_tile(&place(p));
-                    mesh.fills.extend([t[0] as f32, t[1] as f32, bits, 0.0]);
-                }
+                mesh.push_fill(triangle.map(|p| to_tile(&place(p))), paint(colour));
             }
         }
     }
@@ -2243,7 +2319,7 @@ mod tests {
         let mut mesh = TileMesh::default();
         mesh_junction(
             junctions.in_tile(tiles[0])[0].1,
-            JUNCTION_COLOUR,
+            surfaces::plain(JUNCTION_COLOUR),
             tile_origin(tiles[0]),
             18,
             &mut mesh,
@@ -2309,7 +2385,14 @@ mod tests {
             assert!(g.controls.contains(&Control::GiveWay), "{:?}", g.controls);
             let mut mesh = TileMesh::default();
             let mut over = vec![];
-            mesh_junction(g, JUNCTION_COLOUR, tile_origin(tiles[0]), zoom, &mut mesh, &mut over);
+            mesh_junction(
+                g,
+                surfaces::plain(JUNCTION_COLOUR),
+                tile_origin(tiles[0]),
+                zoom,
+                &mut mesh,
+                &mut over,
+            );
             mesh.fills.extend(over);
             mesh
         };
@@ -2647,5 +2730,67 @@ mod tests {
         let angle = high.labels[2];
         assert!((f64::from(angle) - PI / 2.0).abs() < 0.01, "{angle}");
         assert_eq!(high.labels[4], 19.0);
+    }
+
+    #[test]
+    fn a_plaza_with_a_garden_in_it_is_filled_whole() {
+        // Brayford Wharf North, Lincoln (r3256016): the garden's bridge to the plaza's edge left most of it unfilled
+        let plaza = vec![
+            [69.41, -44.06],
+            [50.31, -34.65],
+            [40.93, -27.24],
+            [36.72, -25.23],
+            [33.69, -23.24],
+            [31.19, -20.18],
+            [27.16, -13.93],
+            [18.81, 2.20],
+            [17.07, 6.46],
+            [13.27, 6.63],
+            [12.13, 7.78],
+            [10.78, 7.94],
+            [8.53, 8.37],
+            [0.40, 29.60],
+            [-2.90, 28.98],
+            [-4.68, 28.36],
+            [-6.48, 27.75],
+            [-6.12, 26.47],
+            [-16.27, 22.27],
+            [-18.11, 27.03],
+            [-35.26, 19.55],
+            [-42.39, 21.59],
+            [-42.83, 19.86],
+            [-43.23, 18.36],
+            [-36.54, 16.42],
+            [-32.89, 15.36],
+            [-33.33, 14.09],
+            [-18.20, 9.10],
+            [-0.17, 4.16],
+            [-0.69, 2.28],
+            [2.17, 1.49],
+            [2.57, 2.43],
+            [3.13, 2.21],
+            [7.10, -7.10],
+            [8.84, -10.89],
+            [10.08, -12.80],
+            [20.57, -28.81],
+            [18.12, -33.14],
+            [25.14, -36.62],
+            [34.76, -43.91],
+            [64.28, -54.79],
+            [66.62, -49.92],
+        ];
+        let garden = vec![
+            [-13.31, 15.93],
+            [-4.16, 19.90],
+            [-3.42, 17.50],
+            [-11.36, 12.72],
+            [-12.18, 13.05],
+        ];
+        let filled: f64 = ear_clip(&bridged(&plaza, std::slice::from_ref(&garden)))
+            .iter()
+            .map(|t| signed_area(t).abs())
+            .sum();
+        let whole = signed_area(&plaza).abs() - signed_area(&garden).abs();
+        assert!((filled - whole).abs() < whole * 0.001, "{filled} of {whole}");
     }
 }

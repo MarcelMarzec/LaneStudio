@@ -177,6 +177,13 @@ layer (step 2d) unless the address says otherwise, or phase 0's copy of every wa
   each tile it crosses. The lane layer's painted lines (`paint.wgsl`) carry their width, marks
   and gaps in metres and their colour per segment: dashes are measured along the line so they stay put while you zoom,
   a line thinner than a pixel is drawn a pixel wide and fainter, and dashes too fine to see become a faint whole line.
+- **Surfaces** (`surfaces.rs`): one table says how everything with a surface looks, its colour and its texture
+  (`Look`), for lanes, pavements, paths, road areas, islands, car parks, water, the ground and buildings; nothing else
+  picks a surface's colour. Every fill goes through `TileMesh::push_fill`, `push_band` or `push_look` (`mesh.rs`), whose
+  fourth number a corner holds the texture and whether the lane is a guess. `fills.wgsl` draws the textures in metres
+  from the ground, so they stay put, and fades every look with the Surface opacity setting (`surfaceFade`). A first pass
+  writes only depth, each triangle nearer than those before it (`fillDraws`), so a pixel shows just the surface on top
+  and overlaps don't darken; paint (texture 0) lies over it.
 - **iD's areas** (step 7a, `areas.rs`, `id_style.rs`, `areas.wgsl`): the GPU draws every area iD draws, under the
   lanes, and iD's own SVG areas are kept only for picking (`lanes-engine-map`). Nothing about their look is copied:
   the page sends iD's area keys and the style rules of iD's own CSS (`bridge.ts`), and the engine tells areas as
@@ -192,7 +199,7 @@ layer (step 2d) unless the address says otherwise, or phase 0's copy of every wa
   pattern; they repeat every 32 CSS pixels from the canvas's corner, as iD's from its map's. Wireframe draws
   one-pixel outlines. Each piece carries the area's iD feature filter rules, and the canvas
   sends the rules iD hides (`context.features().hidden()`), so buildings iD hides when there are too many, and
-  features hidden in the Layers pane, are left out alike; Lane Studio's own Land use, Natural features, Gone features and "iD's lines and points under lanes" settings, and the level picker's level, hide features on iD's map and in its pick through iD's feature filter (`core/map_filter.ts`, iD hook `rendererFeaturesSetExtraHidden`), and reach the engine as `setMapHide` (`id_style.rs` `MapHide`, `HideKeys`), whose areas, lines, points and labels leave those out too. Areas the lane layer draws itself (road areas, parking, water)
+  features hidden in the Layers pane, are left out alike; Lane Studio's own Land use, Natural features, Gone features and "iD's lines and points under lanes" settings, and the level picker's level, hide features on iD's map and in its pick through iD's feature filter (`core/map_filter.ts`, iD hook `rendererFeaturesSetExtraHidden`), and reach the engine as `setMapHide` (`id_style.rs` `MapHide`, `HideKeys`), whose areas, lines, points and labels leave those out too. A building, or an area of ground (`surfaces::building`, `surfaces::ground`), is filled whole in its look instead of iD's; a tile's areas come in three runs, iD's look, the ground and buildings (`areas.rs` `LAYERS`), and the buildings are drawn over the paths and under the roads. Areas the lane layer draws itself (road areas, parking, water)
   keep only their outline, as Lane Studio hides iD's fill of them, except with iD's map alone
   (`LaneStudio.engine.mapOnly`), which `npm run golden` compares with iD's own drawing.
 - **iD's lines** (step 7b, `map_lines.rs`, `map_lines.wgsl`): every line iD draws (roads, paths, railways, waterways,
@@ -270,7 +277,7 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   QA markers, turn targets and other data layers still answer from their own SVG. Shapes are put on screen in a grid
   of 64 px cells once per view, so a pick takes microseconds; filing costs about 1 ms of iD's 200 ms redraw at zoom
   18. The lane layer's lanes come after iD's targets and before area fills (`PickContext.drawn`): a click on one is a
-  click on its road, and an area the lane layer draws (a car park, a parking space) is clicked anywhere inside it. Checked against `elementFromPoint` on 32,000 points (Clerkenwell, Manchester; partial, full,
+  click on its road, and an area the lane layer draws (a building, a car park, a parking space) is clicked anywhere inside it. Checked against `elementFromPoint` on 32,000 points (Clerkenwell, Manchester; partial, full,
   wireframe, a selection): they agree on every one.
 - **iD's SVG, drawless** (step 7h, `svgPick.drawless`): while the canvas shows iD's map, iD's drawing makes no SVG
   for OSM data: no fills, strokes, casings, markers, labels, touch targets, or points and vertices the canvas draws.

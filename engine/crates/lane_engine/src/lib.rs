@@ -51,6 +51,7 @@ pub mod route_lines;
 pub mod signs;
 pub mod store;
 pub mod structures;
+pub mod surfaces;
 pub mod symbols;
 pub mod tags;
 pub mod tiles;
