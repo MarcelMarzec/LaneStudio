@@ -3,6 +3,7 @@
 # harness times this commit against the one before it on the same machine, and fails it if it is more than 10% slower.
 # On the rework branch itself it is also timed against the last version approved at a gate, so many small slowdowns can't
 # add up unseen, and a long session checks that memory and speed hold (plan step 10a, the two weeks of use).
+# The jobs run side by side, each on a machine of its own. A pull request's run stops when a newer push replaces it.
 # The rework is never deployed before the switch.
 name: Check the rework
 
@@ -14,6 +15,11 @@ on:
 
 permissions:
   contents: read
+
+# each push to the branch itself is checked to the end
+concurrency:
+  group: rework-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 env:
   FORCE_COLOR: 2
@@ -56,7 +62,6 @@ jobs:
 
   speed:
     name: Speed against the commit before
-    needs: check
     runs-on: ubuntu-latest
     # a new branch's first push has no commit before it
     if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
@@ -76,12 +81,17 @@ jobs:
       - name: Check out the commit before beside this one
         run: git worktree add "$RUNNER_TEMP/before" ${{ github.event.pull_request.base.sha || github.event.before }}
 
-      - name: Build this commit
-        run: npm ci && npm run build
-
-      - name: Build the commit before
-        working-directory: ${{ runner.temp }}/before
-        run: npm ci && npm run build
+      - name: Build this commit and the commit before, side by side
+        run: |
+          (cd "$RUNNER_TEMP/before" && npm ci && npm run build) > "$RUNNER_TEMP/before.log" 2>&1 &
+          other=$!
+          failed=0
+          (npm ci && npm run build) || failed=1
+          wait "$other" || failed=1
+          echo "::group::The build of the commit before"
+          cat "$RUNNER_TEMP/before.log"
+          echo "::endgroup::"
+          exit "$failed"
 
       - name: Install Chromium for Playwright
         run: npx playwright-core install --with-deps chromium
@@ -105,7 +115,6 @@ jobs:
 
   hold:
     name: Speed against the approved version, and a long session
-    needs: check
     runs-on: ubuntu-latest
     # a pull request into the rework is timed against the branch itself, above
     if: github.event_name == 'push'
@@ -125,12 +134,17 @@ jobs:
       - name: Check out the approved version beside this one
         run: git worktree add "$RUNNER_TEMP/approved" "$APPROVED"
 
-      - name: Build this commit
-        run: npm ci && npm run build
-
-      - name: Build the approved version
-        working-directory: ${{ runner.temp }}/approved
-        run: npm ci && npm run build
+      - name: Build this commit and the approved version, side by side
+        run: |
+          (cd "$RUNNER_TEMP/approved" && npm ci && npm run build) > "$RUNNER_TEMP/approved.log" 2>&1 &
+          other=$!
+          failed=0
+          (npm ci && npm run build) || failed=1
+          wait "$other" || failed=1
+          echo "::group::The build of the approved version"
+          cat "$RUNNER_TEMP/approved.log"
+          echo "::endgroup::"
+          exit "$failed"
 
       - name: Install Chromium for Playwright
         run: npx playwright-core install --with-deps chromium
