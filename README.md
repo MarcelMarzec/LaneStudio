@@ -56,7 +56,7 @@ The website is Lane Studio only; iD's own page is still in the repository for de
 * **Street features**: pavements, footways and crossings at their width (paths drawn over the roads
   they cross), stop and give way lines, traffic signals, traffic calming, barriers and kerbs, islands, road markings (lines, shark's teeth, zig-zags,
   hatched and chevron areas, arrows, symbols and text), street parking,
-  parking spaces and car parks, traffic signs, message signs, cameras, priority signs on narrow
+  parking spaces and car parks, traffic signs of 16 countries as their pictures, message signs, cameras, priority signs on narrow
   stretches, toll gantries, street lamps, bus stops and shelters, traffic mirrors, milestones, bridges,
   tunnels, roads under construction and solar panels; micro-mapped highway areas (`area:highway=*`: road and junction areas, hatching,
   crossings, multipolygons too); UK markings (crossing zig-zags and Belisha beacons, BUS LANE, cycle

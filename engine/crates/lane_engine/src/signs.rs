@@ -1,50 +1,55 @@
 //! Signs drawn where they stand (plan step 5c): traffic signs ([`traffic_sign=*`](https://wiki.openstreetmap.org/wiki/Key:traffic_sign)),
-//! variable message signs (`traffic_sign=variable_message`) and enforcement cameras (`highway=speed_camera`), as faces
-//! the label layer draws at a fixed size on screen from zoom 18.
+//! variable message signs (`traffic_sign=variable_message`), enforcement cameras (`highway=speed_camera`, and the
+//! devices of `type=enforcement` relations), stops and stations, and the points in the street of the table in
+//! `engine/data/values.yaml`. Here is what each one is; the label layer draws its picture
+//! (`modules/lanes/engine/pictures.ts`), from zoom 18.
 //!
-//! - UK signs with a number are drawn as their sign: a speed limit's red ring with its number (`GB:670[30]`, or the
-//!   node's `maxspeed`), the 20 and 40 zones, the national speed limit's white disc and black band (`GB:671`,
-//!   `GB:675B`), the blue minimum speed (`GB:672`), weight, width and height limits as a red ring with their value, no
-//!   entry (`GB:616`), stop (`GB:601.1`) and give way (`GB:602`).
-//! - Other codes are a plate with the code (a UK code without its `GB:`), as today's renderer draws them.
+//! - A sign on a post ([`Face::Post`]) is named by its code as tagged (`GB:670`), with its value (`30`, from
+//!   `GB:670[30]` or the node's `maxspeed`); several on one post (`GB:616;GB:954`) are drawn one above the other. A code
+//!   without a drawing is a plate with the code (a UK one without its `GB:`).
+//! - A point in the street ([`Face::Picture`]) is its picture on a badge, or on the ground at its size
+//!   ([`Face::Ground`]: a tree, a lamp and its light).
 //! - A sign on a road's way stands beyond the kerb of the traffic it faces ([`crate::crossings`]); one off the road
-//!   where it is mapped. The faces are shapes, not the signs' full drawings.
+//!   where it is mapped.
 
 use std::collections::HashMap;
 
 use crate::labels::Label;
 use crate::regions::tag;
-use crate::store::{Id, Store, Tags};
+use crate::store::{Id, MemberKind, Store, Tags};
 use crate::tiles::{TileKey, tile_of};
 
 /// How the label layer draws a sign's face (its `kind`, after the lane label's 0 and the shield's 1)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Face {
-    /// a box: a plate, a message sign or a camera
+    /// a plate with words of its own: a destination sign
     Plate = 8,
-    /// a disc in the background colour with a white middle, and the words: a prohibition
-    Ring = 2,
-    /// a disc in the background colour, and the words: a mandatory sign, stop
-    Disc = 3,
-    /// a white disc with a band across: the national speed limit
-    Band = 4,
-    /// a disc with a bar across in the words' colour: no entry
-    Bar = 5,
-    /// a triangle pointing up with a white middle: a warning
-    Triangle = 6,
-    /// a triangle pointing down with a white middle: give way
-    Down = 7,
     /// a traffic signal's head: a dark upright box with its red, amber and green lights
     Signal = 9,
     /// a level crossing's lights: a dark box with two red lights side by side
     Wigwag = 10,
     /// a railway signal: its head, given by the first part of the words before a `|` (a letter for each lamp from the
-    /// top, `G`, `Y` and `R`; `S` a semaphore's stop arm, `D` a distant's, `W` a shunting signal's two white lights),
-    /// with the rest on a plate under it
+    /// top, `G`, `Y` and `R`; `S` a semaphore's stop arm, `D` a distant's, `W` a shunting signal's two white lights,
+    /// `P` a post with a blank board), with the rest written under it when zoomed right in
     RailSignal = 11,
     /// two crossed arms: a railway crosses here
     Saltire = 12,
+    /// a picture on a badge in the background colour: `picture|value|note`
+    Picture = 13,
+    /// signs on a post, lowest first, `code|value|note` each, with [`NEXT_FACE`] between them
+    Post = 14,
+    /// a picture on the ground, at its size: `picture|metres|note`
+    Ground = 15,
+    /// words with no box, for what a road's tags say that its drawing doesn't
+    Note = 16,
 }
+
+/// What separates the faces on one post in a label's words
+pub const NEXT_FACE: char = '\u{1e}';
+/// What separates a picture's words from the node it is of, so a click on it selects the node
+pub const NODE_MARK: char = '\u{1f}';
+/// The angle of a picture that faces no known way (a facing is in radians clockwise from north)
+pub const NO_FACING: f64 = 1000.0;
 
 /// The saltire at an open level crossing
 pub fn saltire() -> Sign {
@@ -58,7 +63,7 @@ pub fn miniature_lights() -> Sign {
 
 /// A board telling a train's driver to sound the horn
 pub fn whistle_board() -> Sign {
-    sign(Face::Plate, "W", WHITE, BLACK)
+    post("lanes-whistle", "", "")
 }
 
 /// A level crossing's pair of red lights, at the kerb where traffic stops for them
@@ -76,31 +81,137 @@ pub fn signal_head() -> Sign {
 pub struct Sign {
     pub face: Face,
     pub label: Label,
+    /// the way it faces, in radians clockwise from north
+    pub facing: Option<f64>,
+    /// the node it is of
+    pub node: Option<Id>,
+}
+
+impl Sign {
+    pub fn new(face: Face, label: Label) -> Self {
+        Self {
+            face,
+            label,
+            facing: None,
+            node: None,
+        }
+    }
+
+    /// The same sign, standing for a node
+    pub fn of(mut self, node: Id) -> Self {
+        self.node = Some(node);
+        self
+    }
+
+    /// The same sign, facing a way unless its own tags said which
+    pub fn facing(mut self, bearing: Option<f64>) -> Self {
+        self.facing = self.facing.or(bearing);
+        self
+    }
 }
 
 const RED: [u8; 4] = [200, 16, 46, 255];
 const BLUE: [u8; 4] = [0, 94, 184, 255];
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 const BLACK: [u8; 4] = [20, 20, 20, 255];
-const AMBER: [u8; 4] = [242, 196, 0, 255];
-const DARK: [u8; 4] = [44, 47, 54, 240];
+/// what a note's words are edged with
+const NOTE_BACK: [u8; 4] = [40, 44, 52, 215];
+const TRAM: [u8; 4] = [0, 122, 61, 255];
 
 fn sign(face: Face, text: &str, background: [u8; 4], colour: [u8; 4]) -> Sign {
-    Sign {
+    Sign::new(
         face,
-        label: Label {
+        Label {
             text: text.to_owned(),
             background,
             colour,
         },
+    )
+}
+
+/// words that can stand between the marks of a picture's label
+fn clean(text: &str) -> String {
+    text.chars()
+        .filter(|c| !matches!(c, '|' | '\u{1e}' | '\u{1f}'))
+        .collect()
+}
+
+/// A sign on a post: its code or drawing, its value and a note
+fn post(code: &str, value: &str, note: &str) -> Sign {
+    let text = format!("{}|{}|{}", clean(code), clean(value), clean(note));
+    sign(Face::Post, &text, WHITE, BLACK)
+}
+
+/// A limit's sign where its stretch starts, by the key it is tagged with (`maxheight`)
+pub fn limit_sign(key: &str, value: &str) -> Sign {
+    post(&format!("limit:{}", key.split(':').next().unwrap_or(key)), value, "")
+}
+
+/// Marks a label among a marking's words that is a picture (`as_word`)
+const PICTURE_WORD: char = '\u{1d}';
+
+/// Pictures painted on the ground this many metres across: a parking space's wheelchair
+pub fn painted(pictures: &[String], metres: f64) -> Sign {
+    sign(Face::Ground, &format!("{}|{metres}|", pictures.join("+")), WHITE, WHITE)
+}
+
+/// A picture painted on the road this many metres across, in a colour: a symbol, words (`write:BUS LANE`) or a limit
+/// (`roundel:30`, `roundel:national`, `roundel:motorway`, `roundel:min:30`)
+pub fn on_road(picture: &str, metres: f64, colour: [u8; 4]) -> Sign {
+    let metres = (metres * 100.0).round() / 100.0;
+    sign(Face::Ground, &format!("{}|{metres}|", clean(picture)), WHITE, colour)
+}
+
+/// A parking badge: a P, with what else it says under it
+pub fn parking_badge(words: &str) -> Sign {
+    badge("maki-parking", words.trim_start_matches("P · "), BLUE)
+}
+
+/// A sign as one of a marking's words, which `from_word` reads back
+pub fn as_word(sign: Sign) -> Label {
+    let kind = if sign.face == Face::Ground { 'g' } else { 'p' };
+    Label {
+        text: format!("{PICTURE_WORD}{kind}{}", sign.label.text),
+        ..sign.label
     }
+}
+
+/// The sign a marking's word is, if it is one
+pub fn from_word(word: &Label) -> Option<Sign> {
+    let rest = word.text.strip_prefix(PICTURE_WORD)?;
+    let face = if rest.starts_with('g') {
+        Face::Ground
+    } else {
+        Face::Picture
+    };
+    Some(Sign::new(
+        face,
+        Label {
+            text: rest[1..].to_owned(),
+            ..word.clone()
+        },
+    ))
+}
+
+/// A picture on a badge
+fn badge(picture: &str, note: &str, background: [u8; 4]) -> Sign {
+    sign(Face::Picture, &format!("{picture}||{}", clean(note)), background, WHITE)
 }
 
 /// Whether a node is a sign this module draws
 pub fn is_sign(tags: &Tags) -> bool {
     tag(tags, "traffic_sign").is_some_and(|v| v != "no" && v != "none")
         || tag(tags, "highway") == Some("speed_camera")
+        || exit_number(tags).is_some()
         || stop(tags).is_some()
+}
+
+/// A motorway junction's number (`highway=motorway_junction` with `ref=*`)
+fn exit_number(tags: &Tags) -> Option<&str> {
+    (tag(tags, "highway") == Some("motorway_junction"))
+        .then(|| tag(tags, "ref"))
+        .flatten()
+        .filter(|r| r.len() <= 8)
 }
 
 /// The number at the start of a value: `30 mph` → `30`, `7.5` → `7.5`
@@ -111,92 +222,117 @@ fn number(value: &str) -> Option<&str> {
     (end > 0).then(|| &value[..end])
 }
 
+const COMPASS: [&str; 16] = [
+    "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+];
+
+/// A direction as a bearing in radians clockwise from north: degrees, a compass point, or the middle of a range
+/// (`45-90`); none for `forward` and `backward`
+pub fn bearing(value: &str) -> Option<f64> {
+    let v = value.trim().to_uppercase();
+    if let Some(i) = COMPASS.iter().position(|c| *c == v) {
+        return Some((i as f64 * 22.5).to_radians());
+    }
+    if let Some((a, b)) = v.split_once('-')
+        && let (Ok(a), Ok(b)) = (a.trim().parse::<f64>(), b.trim().parse::<f64>())
+    {
+        let b = if b < a { b + 360.0 } else { b };
+        return Some(((a + b) / 2.0 % 360.0).to_radians());
+    }
+    v.parse::<f64>()
+        .ok()
+        .filter(|d| d.is_finite())
+        .map(|d| d.rem_euclid(360.0).to_radians())
+}
+
+/// The way a node's tags say it faces
+fn faces(tags: &Tags) -> Option<f64> {
+    ["direction", "camera:direction", "traffic_sign:direction"]
+        .iter()
+        .find_map(|k| tag(tags, k).and_then(bearing))
+}
+
 /// A stop's or station's sign (step 5g, wiki: Public transport): a bus stop's flag (`highway=bus_stop`, or a
-/// platform with `bus=yes`), a tram stop's (`railway=tram_stop`, or a platform with `tram=yes`), and a station's name
-/// board (`railway=station|halt`, `public_transport=station`); and a level crossing's and a railway signal's
+/// platform with `bus=yes`) and its shelter, a tram stop's (`railway=tram_stop`, or a platform with `tram=yes`), and a
+/// station's (`railway=station|halt`, `public_transport=station`); and a level crossing's and a railway signal's
 fn stop(tags: &Tags) -> Option<Sign> {
+    let yes = |key: &str| tag(tags, key) == Some("yes");
     let platform = tag(tags, "public_transport") == Some("platform");
     // what the stop's tags add (wiki: Public transport, Key:request_stop, Key:pole, Key:flag): a request stop, its
-    // pole and flag, a lift; then a plate instead of the flag's disc
+    // pole and flag, a lift
     let mut extra: Vec<String> = Vec::new();
-    if tag(tags, "request_stop") == Some("yes") {
-        extra.push("REQUEST".to_owned());
+    if yes("request_stop") {
+        extra.push("request".to_owned());
     }
     if let Some(p) = tag(tags, "pole").filter(|p| *p != "no") {
-        extra.push(format!("{} POLE", p.replace('_', " ").to_uppercase()));
+        extra.push(format!("{} pole", p.replace('_', " ")));
     }
-    if tag(tags, "flag") == Some("yes") {
-        extra.push("FLAG".to_owned());
+    if yes("flag") {
+        extra.push("flag".to_owned());
     }
-    if tag(tags, "elevator") == Some("yes") {
-        extra.push("LIFT".to_owned());
+    if yes("elevator") {
+        extra.push("lift".to_owned());
     }
-    let with = |base: &str| -> String {
-        let mut words = vec![base.to_owned()];
-        words.extend(extra.iter().cloned());
-        words.join(" · ").chars().take(SIGNAL_CHARS).collect()
-    };
-    if tag(tags, "highway") == Some("bus_stop") || (platform && tag(tags, "bus") == Some("yes")) {
-        if !extra.is_empty() {
-            return Some(sign(Face::Plate, &with("BUS"), RED, WHITE));
-        }
-        return Some(sign(Face::Disc, "BUS", RED, WHITE));
+    let extra: String = extra.join(" · ").chars().take(SIGNAL_CHARS).collect();
+    if tag(tags, "highway") == Some("bus_stop") || (platform && yes("bus")) {
+        let picture = if yes("shelter") {
+            "lanes-bus-shelter"
+        } else {
+            "lanes-bus-stop"
+        };
+        return Some(post(picture, "", &extra));
     }
-    if tag(tags, "railway") == Some("tram_stop") || (platform && tag(tags, "tram") == Some("yes")) {
-        return Some(sign(Face::Disc, "T", TRAM, WHITE));
+    if tag(tags, "railway") == Some("tram_stop") || (platform && yes("tram")) {
+        return Some(sign(Face::Picture, &format!("temaki-tram||{extra}"), TRAM, WHITE));
     }
-    // a platform or stop position for other vehicles: a plate naming them
+    // a platform or stop position for other vehicles: the first of them
     if platform || tag(tags, "public_transport") == Some("stop_position") {
-        let vehicles: Vec<&str> = [
-            (tag(tags, "train"), "TRAIN"),
-            (tag(tags, "subway"), "SUBWAY"),
-            (tag(tags, "light_rail"), "LIGHT RAIL"),
-            (tag(tags, "trolleybus"), "TROLLEYBUS"),
-            (tag(tags, "jeepney"), "JEEPNEY"),
+        let vehicle = [
+            ("train", "temaki-train"),
+            ("subway", "temaki-subway"),
+            ("light_rail", "temaki-light_rail"),
+            ("trolleybus", "temaki-trolleybus"),
+            ("jeepney", "temaki-bus"),
         ]
         .into_iter()
-        .filter(|(v, _)| *v == Some("yes"))
-        .map(|(_, name)| name)
-        .collect();
-        if !vehicles.is_empty() {
-            return Some(sign(Face::Plate, &with(&vehicles.join(" ")), BLUE, WHITE));
+        .find(|(key, _)| yes(key));
+        if let Some((_, picture)) = vehicle {
+            return Some(badge(picture, &extra, BLUE));
         }
     }
     // a level crossing's warning triangle beside the road (its barriers and lights are drawn with the road:
-    // `crossings::level_crossing`); a railway signal's plate, with its `ref`
+    // `crossings::level_crossing`), with its bells, chicane, supervision or kind (the table's detail rows)
     if matches!(tag(tags, "railway"), Some("level_crossing" | "tram_level_crossing")) {
-        // with its bells, chicane, supervision or kind (the table's detail rows), a plate saying so
-        let details = crate::values::details(tags);
-        if !details.is_empty() {
-            let text: String = format!("LEVEL CROSSING {}", details.join(" "))
-                .chars()
-                .take(SIGNAL_CHARS)
-                .collect();
-            return Some(sign(Face::Plate, &text, RED, WHITE));
-        }
-        return Some(sign(Face::Triangle, "", RED, BLACK));
+        let details: String = crate::values::details(tags)
+            .join(" · ")
+            .to_lowercase()
+            .chars()
+            .take(SIGNAL_CHARS)
+            .collect();
+        return Some(post("lanes-level-crossing", "", &details));
     }
     if tag(tags, "railway") == Some("signal") {
-        let (text, low) = signal_words(tags);
-        if let Some(head) = signal_kind(tags) {
-            return Some(sign(Face::RailSignal, &format!("{head}|{text}"), BLACK, WHITE));
-        }
-        return Some(sign(if low { Face::Disc } else { Face::Plate }, &text, BLACK, WHITE));
+        let words = signal_words(tags);
+        let head = signal_kind(tags).unwrap_or_else(|| "P".to_owned());
+        return Some(sign(
+            Face::RailSignal,
+            &format!("{head}|{}", clean(&words)),
+            BLACK,
+            WHITE,
+        ));
     }
     if matches!(tag(tags, "railway"), Some("station" | "halt")) || tag(tags, "public_transport") == Some("station") {
-        // its name (or its UIC name), and what kind of station it is when not a train station
-        let mut name: String = tag(tags, "name")
-            .or_else(|| tag(tags, "uic_name"))
-            .unwrap_or("Station")
-            .chars()
-            .take(STATION_CHARS)
-            .collect();
-        // a train station's board is its name alone
-        let kind = tag(tags, "station").filter(|k| *k != "train");
-        if let Some(kind @ ("subway" | "light_rail" | "monorail" | "funicular" | "miniature")) = kind {
-            name = format!("{name} · {}", kind.replace('_', " "));
-        }
-        return Some(sign(Face::Plate, &name, BLUE, WHITE));
+        // what kind of station it is (its name is iD's label)
+        let picture = match tag(tags, "station") {
+            Some("subway") => "temaki-subway",
+            Some("light_rail") => "temaki-light_rail",
+            Some("monorail") => "temaki-monorail",
+            Some("funicular") => "temaki-cable",
+            Some("miniature") => "temaki-train_kids",
+            _ if tag(tags, "amenity") == Some("bus_station") || (yes("bus") && !yes("train")) => "temaki-bus",
+            _ => "temaki-train",
+        };
+        return Some(badge(picture, "", BLUE));
     }
     None
 }
@@ -235,11 +371,10 @@ fn signal_kind(tags: &Tags) -> Option<String> {
 
 /// A railway signal's words (step 5i, wiki: OpenRailwayMap/Tagging/Signal): its `ref`, then each
 /// `railway:signal:<kind>=<country>:<code>` as the kind and its code, each with its sub keys' values (`:states`,
-/// `:shape`, `:speed`, `:plates`…, `yes` as the sub key's name); and whether it is a low (dwarf) signal, drawn as a disc
-fn signal_words(tags: &Tags) -> (String, bool) {
+/// `:shape`, `:speed`, `:plates`…, `yes` as the sub key's name)
+fn signal_words(tags: &Tags) -> String {
     let code = |v: &str| v.rsplit(':').next().unwrap_or(v).to_owned();
     let mut words: Vec<String> = tag(tags, "ref").map(|r| vec![r.to_owned()]).unwrap_or_default();
-    let mut low = false;
     let signal: Vec<(&str, &str)> = tags
         .iter()
         .filter_map(|(k, v)| Some((k.strip_prefix("railway:signal:")?, v.as_str())))
@@ -260,9 +395,6 @@ fn signal_words(tags: &Tags) -> (String, bool) {
             let Some(part) = key.strip_prefix(kind).and_then(|k| k.strip_prefix(':')) else {
                 continue;
             };
-            if part.ends_with("height") && matches!(*sub, "low" | "dwarf") {
-                low = true;
-            }
             match *sub {
                 "no" | "normal" => {}
                 "yes" => word = format!("{word} {}", part.replace('_', " ")),
@@ -275,101 +407,217 @@ fn signal_words(tags: &Tags) -> (String, bool) {
         }
         words.push(word);
     }
-    if words.is_empty() {
-        words.push("SIG".to_owned());
-    }
-    (words.join(" · ").chars().take(SIGNAL_CHARS).collect(), low)
+    words.join(" · ").chars().take(SIGNAL_CHARS).collect()
 }
 
 /// a signal's words longest
 const SIGNAL_CHARS: usize = 40;
 
-const TRAM: [u8; 4] = [0, 122, 61, 255];
-/// a station's name board shows this much of its name
-const STATION_CHARS: usize = 24;
-
 /// A point in the street (step 5i: a bench, a hydrant, a tree, a bollard…), from the table's point rows in
-/// `engine/data/values.yaml`: a plate or a disc in the row's colour, its words in black or white, whichever reads
+/// `engine/data/values.yaml`: its picture on a badge in the row's colour, or on the ground at its size
 pub fn point_face(tags: &Tags) -> Option<Sign> {
     let p = crate::values::point(tags)?;
-    let [r, g, b, _] = p.colour;
-    let light = 0.299 * f64::from(r) + 0.587 * f64::from(g) + 0.114 * f64::from(b) > 150.0;
-    let face = if p.layer == crate::values::Layer::Disc {
-        Face::Disc
-    } else {
-        Face::Plate
+    let note = clean(&p.note);
+    let made = match p.ground {
+        Some(metres) => {
+            // (a tree's crown as measured, wiki: Key:diameter_crown; its kind of leaves)
+            let across = tag(tags, "diameter_crown")
+                .and_then(number)
+                .and_then(|n| n.parse::<f64>().ok())
+                .map_or(metres, |n| n.clamp(1.0, 40.0));
+            let palm = tag(tags, "leaf_type") == Some("palm") || tag(tags, "genus") == Some("Phoenix");
+            let picture = match (p.picture.as_str(), tag(tags, "leaf_type")) {
+                ("tree", _) if palm => "palm",
+                ("tree", Some("needleleaved")) => "conifer",
+                (name, _) => name,
+            };
+            sign(Face::Ground, &format!("{picture}|{across}|{note}"), p.colour, WHITE)
+        }
+        // (what a crossing's or signal's tags add to its drawing)
+        None if p.picture.is_empty() => sign(Face::Note, &note, NOTE_BACK, WHITE),
+        None => sign(Face::Picture, &format!("{}||{note}", p.picture), p.colour, WHITE),
     };
-    Some(sign(face, &p.word, p.colour, if light { BLACK } else { WHITE }))
+    Some(made.facing(faces(tags)))
+}
+
+/// The value a sign's node gives it where the sign has none in brackets: a speed, weight or size of its own
+fn value_on_node(tags: &Tags, code: &str) -> String {
+    let keys: &[&str] = match code {
+        "GB:670" | "GB:674" | "GB:676" | "GB:675A" | "maxspeed" => &["maxspeed"],
+        "GB:672" | "minspeed" => &["minspeed"],
+        "GB:626.2A" => &["maxweightrating", "maxweight"],
+        "GB:622.1A" => &["maxweightrating:hgv", "maxweightrating:goods", "maxweightrating"],
+        "GB:626" | "GB:626.1" => &["maxweight"],
+        "GB:628.1" => &["maxaxleload"],
+        "GB:629" | "GB:629A" => &["maxwidth"],
+        "GB:629.1" => &["maxlength"],
+        "GB:629.2" | "GB:629.2A" => &["maxheight"],
+        "city_limit" => &["name"],
+        "hazard" => &["hazard"],
+        // another country's sign: the one limit its node has
+        _ if !code.starts_with("GB:") => &[
+            "maxspeed",
+            "maxweight",
+            "maxweightrating",
+            "maxaxleload",
+            "maxheight",
+            "maxwidth",
+            "maxlength",
+            "minspeed",
+        ],
+        _ => &[],
+    };
+    keys.iter()
+        .find_map(|k| Some((*k, tag(tags, k)?)))
+        .map(|(key, v)| with_unit(key, v))
+        .unwrap_or_default()
+}
+
+/// A limit as its sign shows it: a speed's number alone, a weight in tonnes as `3t`, a size as tagged
+fn with_unit(key: &str, value: &str) -> String {
+    match number(value) {
+        Some(n) if key.ends_with("speed") => n.to_owned(),
+        Some(n) if n.len() == value.trim().len() && (key.contains("weight") || key.contains("load")) => format!("{n}t"),
+        _ => value.trim().to_owned(),
+    }
+}
+
+/// The signs in a `traffic_sign=*` value, each its code and the value in its brackets: several are separated by `;`
+/// or `,`, and a country given once counts for the numbers after it (`GB:616,954`)
+fn codes(value: &str) -> Vec<(String, String)> {
+    let mut out = vec![];
+    let mut country = String::new();
+    // (not at a comma inside brackets)
+    let mut depth = 0;
+    let parts = value.split(|c: char| {
+        match c {
+            '[' => depth += 1,
+            ']' => depth -= 1,
+            _ => {}
+        }
+        depth <= 0 && matches!(c, ';' | ',')
+    });
+    for part in parts {
+        let mut part = part.trim();
+        if let Some((prefix, rest)) = part.split_once(':')
+            && (2..=3).contains(&prefix.len())
+            && prefix.chars().all(|c| c.is_ascii_alphabetic())
+        {
+            country = prefix.to_uppercase();
+            part = rest.trim();
+        }
+        let (code, bracket) = match part.split_once('[') {
+            Some((code, rest)) => (code.trim(), rest.trim_end_matches(']').trim()),
+            None => (part, ""),
+        };
+        if code.is_empty() {
+            continue;
+        }
+        let known = code.starts_with(|c: char| c.is_ascii_digit()) || part != code || !country.is_empty();
+        let named = code.chars().all(|c| c.is_ascii_lowercase() || c == '_');
+        let full = if known && !named && !country.is_empty() {
+            format!("{country}:{code}")
+        } else {
+            code.to_owned()
+        };
+        out.push((full, bracket.to_owned()));
+    }
+    out
 }
 
 /// The face of a sign node, or `None` when it isn't one
 pub fn face(tags: &Tags) -> Option<Sign> {
     if let Some(stop) = stop(tags) {
-        return Some(stop);
+        return Some(stop.facing(faces(tags)));
     }
     if tag(tags, "highway") == Some("speed_camera") {
         let speed = tag(tags, "maxspeed").and_then(number).unwrap_or("");
-        let text = if speed.is_empty() {
-            "CAM".to_owned()
-        } else {
-            format!("CAM {speed}")
-        };
-        return Some(sign(Face::Plate, &text, DARK, AMBER));
+        return Some(post("lanes-camera", speed, "").facing(faces(tags)));
     }
-    let value = tag(tags, "traffic_sign")?;
-    if value == "no" || value == "none" {
+    if let Some(number) = exit_number(tags) {
+        return Some(post("lanes-exit", number, ""));
+    }
+    let value = ["traffic_sign", "traffic_sign:forward", "traffic_sign:backward"]
+        .iter()
+        .find_map(|k| tag(tags, k))?;
+    // (a sign painted on the road is drawn with the markings)
+    if value == "no" || value == "none" || tag(tags, "road_marking") == Some("traffic_sign") {
         return None;
     }
     if value == "variable_message" {
-        return Some(sign(Face::Plate, "VMS", BLACK, AMBER));
+        return Some(post("lanes-message", "", "").facing(faces(tags)));
     }
-    // the first sign on the post, and its bracketed value
-    let first = value.split([';', ',']).next().unwrap_or(value).trim();
-    let (code, bracket) = match first.split_once('[') {
-        Some((code, rest)) => (code, rest.trim_end_matches(']')),
-        None => (first, ""),
-    };
-    let on_node = |key: &str| tag(tags, key).unwrap_or("");
-    let value_or = |key: &str| if bracket.is_empty() { on_node(key) } else { bracket };
-    let ring = |text: &str| sign(Face::Ring, text, RED, BLACK);
-    let Some(gb) = code.strip_prefix("GB:") else {
-        // another country's sign, or a name such as city_limit (with the way it faces, wiki: Key:city_limit): a plate
-        // with it
-        if code == "city_limit"
-            && let Some(side @ ("begin" | "end")) = tag(tags, "city_limit")
-        {
-            return Some(sign(Face::Plate, &format!("city_limit {side}"), WHITE, BLACK));
-        }
-        return Some(sign(Face::Plate, code, WHITE, BLACK));
-    };
-    Some(match gb {
-        "670" | "674" | "676" | "675A" => {
-            let limit = number(value_or("maxspeed")).unwrap_or(match gb {
-                "674" => "20",
-                "676" => "40",
-                _ => "",
-            });
-            ring(limit)
-        }
-        "671" | "675B" => sign(Face::Band, "", BLACK, BLACK),
-        "672" => sign(Face::Disc, number(value_or("minspeed")).unwrap_or(""), BLUE, WHITE),
-        "616" => sign(Face::Bar, "", RED, WHITE),
-        "601.1" => sign(Face::Disc, "STOP", RED, WHITE),
-        "602" => sign(Face::Down, "", RED, BLACK),
-        "626" | "626.1" | "626.2A" | "622.1A" => {
-            let key = match gb {
-                "626.2A" => "maxweightrating",
-                "622.1A" => "maxweightrating:hgv",
-                _ => "maxweight",
+    let on_post: Vec<String> = codes(value)
+        .into_iter()
+        .take(POST_SIGNS)
+        .enumerate()
+        .map(|(i, (code, bracket))| {
+            // (the node's own limit is its first sign's)
+            let value = if !bracket.is_empty() {
+                let speed = matches!(code.as_str(), "GB:670" | "GB:672" | "GB:674" | "GB:676" | "maxspeed");
+                number(&bracket)
+                    .filter(|_| speed)
+                    .map_or(bracket.clone(), str::to_owned)
+            } else if i == 0 {
+                value_on_node(tags, &code)
+            } else {
+                String::new()
             };
-            let w = number(value_or(key)).unwrap_or("");
-            ring(&if w.is_empty() { String::new() } else { format!("{w}t") })
+            format!("{}|{}|", clean(&code), clean(&value))
+        })
+        .collect();
+    if on_post.is_empty() {
+        return None;
+    }
+    let text = on_post.join(&NEXT_FACE.to_string());
+    Some(sign(Face::Post, &text, WHITE, BLACK).facing(faces(tags)))
+}
+
+/// the most signs drawn on one post
+const POST_SIGNS: usize = 4;
+
+/// The enforcement cameras of `type=enforcement` relations: each device's node, with what it enforces and its limit
+fn cameras(store: &Store) -> HashMap<Id, Sign> {
+    let mut out = HashMap::new();
+    for (_, relation) in store.relations() {
+        if tag(&relation.tags, "type") != Some("enforcement") {
+            continue;
         }
-        "629" | "629A" => ring(value_or("maxwidth")),
-        "629.1" => ring(value_or("maxlength")),
-        "629.2" | "629.2A" => ring(value_or("maxheight")),
-        _ => sign(Face::Plate, gb, WHITE, BLACK),
-    })
+        for m in relation
+            .members
+            .iter()
+            .filter(|m| m.kind == MemberKind::Node && m.role == "device")
+        {
+            let own = store.node(m.id).and_then(|n| tag(&n.tags, "maxspeed"));
+            let limit = own
+                .or_else(|| tag(&relation.tags, "maxspeed"))
+                .and_then(number)
+                .unwrap_or("");
+            let picture = match tag(&relation.tags, "enforcement") {
+                Some("average_speed") => "lanes-camera-average",
+                Some("traffic_signals") => "lanes-camera-red-light",
+                _ => "lanes-camera",
+            };
+            out.entry(m.id).or_insert_with(|| post(picture, limit, ""));
+        }
+    }
+    out
+}
+
+/// A camera's face with what its enforcement relation and its road say: average speed or red light, and the limit
+pub fn camera_face(store: &Store, id: Id, tags: &Tags) -> Option<Sign> {
+    if tag(tags, "highway") != Some("speed_camera") {
+        return None;
+    }
+    let on_road = || {
+        let ways = store.ways_of(id).iter().filter_map(|w| store.way(*w));
+        ways.filter_map(|w| tag(&w.tags, "maxspeed").and_then(number)).next()
+    };
+    let found = cameras(store).remove(&id).unwrap_or_else(|| {
+        let limit = tag(tags, "maxspeed").and_then(number).or_else(on_road).unwrap_or("");
+        post("lanes-camera", limit, "")
+    });
+    Some(found.facing(faces(tags)))
 }
 
 /// A destination sign's face where it stands (step 5h, wiki: Relation:destination_sign): a plate with its
@@ -428,20 +676,26 @@ pub const SIGN_RANK: Rank = Rank {
     zoom: 18,
     priority: 8.0,
 };
-/// a barrier across the way (a bollard, a gate): it changes where traffic can go
+/// a barrier across the way (a bollard, a gate), as it changes where traffic can go, and what is drawn on the ground
 pub const BARRIER_RANK: Rank = Rank {
     zoom: 18,
     priority: 5.0,
 };
 /// any other point in the street
 pub const POINT_RANK: Rank = Rank {
-    zoom: 19,
+    zoom: 18,
     priority: 4.0,
+};
+/// words of what a point's tags add, zoomed right in
+const NOTE_RANK: Rank = Rank {
+    zoom: 20,
+    priority: 2.0,
 };
 
 /// The rank of a point in the street by its tags
 pub fn point_rank(tags: &Tags) -> Rank {
-    if tag(tags, "barrier").is_some_and(|v| v != "no") {
+    if tag(tags, "barrier").is_some_and(|v| v != "no") || crate::values::point(tags).is_some_and(|p| p.ground.is_some())
+    {
         BARRIER_RANK
     } else {
         POINT_RANK
@@ -463,10 +717,10 @@ impl SignTiles {
     /// Reads the nodes a batch changed again; returns the tiles whose signs changed
     pub fn update(&mut self, store: &Store, nodes: &[Id]) -> Vec<TileKey> {
         let mut tiles = vec![];
-        let destinations = if nodes.is_empty() {
-            HashMap::new()
+        let (destinations, cameras) = if nodes.is_empty() {
+            (HashMap::new(), HashMap::new())
         } else {
-            destination_signs(store)
+            (destination_signs(store), cameras(store))
         };
         for id in nodes {
             if let Some((tile, _, _, _)) = self.signs.remove(id) {
@@ -484,11 +738,22 @@ impl SignTiles {
                 .ways_of(*id)
                 .iter()
                 .any(|w| store.way(*w).is_some_and(|w| tag(&w.tags, "highway").is_some()));
-            let point = || point_face(&node.tags).map(|f| (f, point_rank(&node.tags)));
+            let point = || {
+                point_face(&node.tags).map(|f| {
+                    let rank = if f.face == Face::Note {
+                        NOTE_RANK
+                    } else {
+                        point_rank(&node.tags)
+                    };
+                    (f, rank)
+                })
+            };
+            let camera = || camera_face(store, *id, &node.tags).or_else(|| cameras.get(id).cloned());
             let found = if on_road {
                 (!is_sign(&node.tags)).then(point).flatten()
             } else {
-                face(&node.tags)
+                camera()
+                    .or_else(|| face(&node.tags))
                     .or_else(|| destinations.get(id).cloned())
                     .map(|f| (f, SIGN_RANK))
                     .or_else(point)
@@ -498,7 +763,7 @@ impl SignTiles {
             };
             let tile = tile_of(node.lon, node.lat);
             tiles.push(tile);
-            self.signs.insert(*id, (tile, [node.lon, node.lat], sign, rank));
+            self.signs.insert(*id, (tile, [node.lon, node.lat], sign.of(*id), rank));
             let ids = self.by_tile.entry(tile).or_default();
             ids.push(*id);
             ids.sort_unstable();
@@ -612,15 +877,20 @@ mod tests {
             })
             .collect();
         // a bollard changes where traffic goes, so it outranks the hydrant and shows from zoom 18
-        assert!(faces.contains(&(Face::Plate, "BOLLARD".to_owned(), BARRIER_RANK)));
-        assert!(faces.contains(&(Face::Disc, "H".to_owned(), POINT_RANK)));
+        assert!(faces.contains(&(Face::Picture, "temaki-bollard||".to_owned(), BARRIER_RANK)));
+        assert!(faces.contains(&(Face::Picture, "temaki-fire_hydrant||".to_owned(), POINT_RANK)));
         assert_eq!(faces.len(), 2);
     }
 
     #[test]
     fn a_stop_says_what_its_tags_add() {
         let plain = face(&tags(&[("highway", "bus_stop")])).unwrap();
-        assert_eq!(plain.face, Face::Disc);
+        assert_eq!(
+            (plain.face, plain.label.text.as_str()),
+            (Face::Post, "lanes-bus-stop||")
+        );
+        let shelter = face(&tags(&[("highway", "bus_stop"), ("shelter", "yes")])).unwrap();
+        assert_eq!(shelter.label.text, "lanes-bus-shelter||");
         let request = face(&tags(&[
             ("highway", "bus_stop"),
             ("request_stop", "yes"),
@@ -629,10 +899,13 @@ mod tests {
         .unwrap();
         assert_eq!(
             (request.face, request.label.text.as_str()),
-            (Face::Plate, "BUS · REQUEST · FLAG POLE")
+            (Face::Post, "lanes-bus-stop||request · flag pole")
         );
         let train = face(&tags(&[("public_transport", "platform"), ("train", "yes")])).unwrap();
-        assert_eq!(train.label.text, "TRAIN");
+        assert_eq!(
+            (train.face, train.label.text.as_str()),
+            (Face::Picture, "temaki-train||")
+        );
     }
 
     #[test]
@@ -640,7 +913,7 @@ mod tests {
         let bells = face(&tags(&[("railway", "level_crossing"), ("crossing:bell", "yes")])).unwrap();
         assert_eq!(
             (bells.face, bells.label.text.as_str()),
-            (Face::Plate, "LEVEL CROSSING BELL")
+            (Face::Post, "lanes-level-crossing||bell")
         );
     }
 
@@ -684,51 +957,133 @@ mod tests {
 
     #[test]
     fn stops_and_stations_have_their_signs() {
-        let bus = face(&tags(&[("highway", "bus_stop")])).unwrap();
-        assert_eq!((bus.face, bus.label.text.as_str()), (Face::Disc, "BUS"));
         let platform = face(&tags(&[("public_transport", "platform"), ("tram", "yes")])).unwrap();
-        assert_eq!(platform.label.text, "T");
+        assert_eq!(platform.label.text, "temaki-tram||");
+        // (its name is iD's label)
         let station = face(&tags(&[("railway", "station"), ("name", "London Waterloo")])).unwrap();
         assert_eq!(
             (station.face, station.label.text.as_str()),
-            (Face::Plate, "London Waterloo")
+            (Face::Picture, "temaki-train||")
         );
+        let tube = face(&tags(&[("railway", "station"), ("station", "subway")])).unwrap();
+        assert_eq!(tube.label.text, "temaki-subway||");
         assert!(face(&tags(&[("public_transport", "platform")])).is_none());
         assert_eq!(
-            face(&tags(&[("railway", "level_crossing")])).unwrap().face,
-            Face::Triangle
+            face(&tags(&[("railway", "level_crossing")])).unwrap().label.text,
+            "lanes-level-crossing||"
         );
     }
 
     #[test]
-    fn uk_signs_are_drawn_as_their_sign_and_others_as_plates() {
-        let f = |t: &[(&str, &str)]| face(&tags(t)).unwrap();
-        let limit = f(&[("traffic_sign", "GB:670[30]")]);
-        assert_eq!((limit.face, limit.label.text.as_str()), (Face::Ring, "30"));
+    fn signs_are_named_by_their_code_with_their_value() {
+        let f = |t: &[(&str, &str)]| {
+            let sign = face(&tags(t)).unwrap();
+            assert_eq!(sign.face, Face::Post);
+            sign.label.text
+        };
+        assert_eq!(f(&[("traffic_sign", "GB:670[30]")]), "GB:670|30|");
+        assert_eq!(f(&[("traffic_sign", "GB:670"), ("maxspeed", "40 mph")]), "GB:670|40|");
         assert_eq!(
-            f(&[("traffic_sign", "GB:670"), ("maxspeed", "40 mph")]).label.text,
-            "40"
+            f(&[("traffic_sign", "maxspeed"), ("maxspeed", "40 mph")]),
+            "maxspeed|40|"
         );
-        assert_eq!(f(&[("traffic_sign", "GB:674")]).label.text, "20");
-        assert_eq!(f(&[("traffic_sign", "GB:671")]).face, Face::Band);
-        assert_eq!(f(&[("traffic_sign", "GB:616")]).face, Face::Bar);
+        assert_eq!(f(&[("traffic_sign", "GB:616")]), "GB:616||");
         assert_eq!(
-            f(&[("traffic_sign", "GB:626.2A"), ("maxweightrating", "3")]).label.text,
-            "3t"
+            f(&[("traffic_sign", "GB:626.2A"), ("maxweightrating", "3")]),
+            "GB:626.2A|3t|"
         );
         assert_eq!(
-            f(&[("traffic_sign", "GB:629.2"), ("maxheight", "14'6\"")]).label.text,
-            "14'6\""
+            f(&[("traffic_sign", "GB:629.2"), ("maxheight", "14'6\"")]),
+            "GB:629.2|14'6\"|"
         );
-        let plate = f(&[("traffic_sign", "GB:953;GB:954.4")]);
-        assert_eq!((plate.face, plate.label.text.as_str()), (Face::Plate, "953"));
-        assert_eq!(f(&[("traffic_sign", "DE:274[50]")]).label.text, "DE:274");
-        assert_eq!(f(&[("traffic_sign", "variable_message")]).label.text, "VMS");
+        assert_eq!(f(&[("traffic_sign", "DE:274[50]")]), "DE:274|50|");
+        assert_eq!(f(&[("traffic_sign", "DE:274-50"), ("maxspeed", "50")]), "DE:274-50|50|");
+        assert_eq!(f(&[("traffic_sign", "variable_message")]), "lanes-message||");
+        assert_eq!(f(&[("traffic_sign:forward", "GB:602")]), "GB:602||");
         assert_eq!(
-            f(&[("highway", "speed_camera"), ("maxspeed", "50 mph")]).label.text,
-            "CAM 50"
+            f(&[("traffic_sign", "city_limit"), ("name", "Lincoln")]),
+            "city_limit|Lincoln|"
         );
+        assert_eq!(
+            f(&[("highway", "speed_camera"), ("maxspeed", "50 mph")]),
+            "lanes-camera|50|"
+        );
+        assert_eq!(f(&[("highway", "motorway_junction"), ("ref", "12")]), "lanes-exit|12|");
+        assert!(face(&tags(&[("highway", "motorway_junction")])).is_none());
         assert!(face(&tags(&[("traffic_sign", "no")])).is_none());
         assert!(face(&tags(&[("highway", "crossing")])).is_none());
+    }
+
+    #[test]
+    fn several_signs_share_a_post() {
+        let on_post = |value: &str| face(&tags(&[("traffic_sign", value)])).unwrap().label.text;
+        assert_eq!(on_post("GB:953;GB:954.4"), "GB:953||\u{1e}GB:954.4||");
+        // a country counts for the numbers after it, and a comma inside brackets is the value's own
+        assert_eq!(on_post("GB:616,954"), "GB:616||\u{1e}GB:954||");
+        assert_eq!(on_post("DE:1042[16,18]"), "DE:1042|16,18|");
+        assert_eq!(on_post("GB:956;hazard"), "GB:956||\u{1e}hazard||");
+    }
+
+    #[test]
+    fn a_bearing_is_read_from_degrees_compass_points_and_ranges() {
+        let degrees = |v: &str| bearing(v).map(|b| b.to_degrees().round());
+        assert_eq!(degrees("90"), Some(90.0));
+        assert_eq!(degrees("NW"), Some(315.0));
+        assert_eq!(degrees("45-135"), Some(90.0));
+        assert_eq!(degrees("350-10"), Some(0.0));
+        assert_eq!(degrees("forward"), None);
+    }
+
+    #[test]
+    fn a_camera_has_the_limit_and_kind_its_enforcement_relation_gives() {
+        use crate::store::{Member, Node, Relation};
+        let mut store = Store::new();
+        let device = tags(&[("highway", "speed_camera"), ("direction", "S")]);
+        store.set_node(
+            9,
+            Node {
+                lon: 0.0,
+                lat: 51.0,
+                tags: device.clone(),
+            },
+        );
+        assert_eq!(camera_face(&store, 9, &device).unwrap().label.text, "lanes-camera||");
+        store.set_relation(
+            1,
+            Relation {
+                members: vec![Member {
+                    kind: MemberKind::Node,
+                    id: 9,
+                    role: "device".into(),
+                }],
+                tags: tags(&[
+                    ("type", "enforcement"),
+                    ("enforcement", "average_speed"),
+                    ("maxspeed", "50 mph"),
+                ]),
+            },
+        );
+        let camera = camera_face(&store, 9, &device).unwrap();
+        assert_eq!(camera.label.text, "lanes-camera-average|50|");
+        assert!((camera.facing.unwrap() - std::f64::consts::PI).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_tree_is_as_wide_as_its_crown() {
+        let f = |t: &[(&str, &str)]| {
+            let sign = point_face(&tags(t)).unwrap();
+            assert_eq!(sign.face, Face::Ground);
+            sign.label.text
+        };
+        assert_eq!(f(&[("natural", "tree")]), "tree|6|");
+        assert_eq!(
+            f(&[
+                ("natural", "tree"),
+                ("leaf_type", "needleleaved"),
+                ("diameter_crown", "9.5 m")
+            ]),
+            "conifer|9.5|"
+        );
+        assert!(f(&[("highway", "street_lamp")]).starts_with("lamp|3|"));
     }
 }

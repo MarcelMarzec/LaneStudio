@@ -1,5 +1,6 @@
-//! Symbols painted on the road: pictograms, words and numbers as strokes in metres, so they lie on the road and grow
-//! with it, as paint does. Drawn as symbols, not to a regulation's working drawings.
+//! Symbols painted on the road: where pictograms, words and limits lie, how many metres across and which way they are
+//! read. The label layer draws them (`modules/lanes/engine/pictures.ts`), as big as they are, so they grow with the road
+//! as paint does. Drawn as symbols, not to a regulation's working drawings.
 //!
 //! - **In lanes and strips** ([`lane_symbols`]): a cycle symbol down cycle lanes and tracks, a cycle symbol with chevrons
 //!   in a lane shared with cycles (`cycleway:<side>=shared_lane`), a cycle symbol in a bus lane they share
@@ -9,20 +10,18 @@
 //!   lane has a limit of its own, `maxspeed:lanes`), a blue one for a minimum speed, and the national limit's or a
 //!   motorway's sign where the road starts to have it.
 
-use crate::crossings::{Cross, Mark, cross, fill, line};
+use crate::crossings::{Cross, Mark, cross, line, painted};
 use crate::fit::{Section, SectionLines};
 use crate::paint::Kind;
 use crate::reference::{Point, add, len, scale, sub};
 use crate::roadside::{StripKind, Travel};
+use crate::signs::on_road;
 use crate::store::{Store, Tags};
 use crate::tags::lanes::{Direction, DriveSide};
 use crate::tags::profile::Profile;
 use crate::tags::tag;
 
 const WHITE: [u8; 4] = [255, 255, 255, 230];
-const RED: [u8; 4] = [214, 52, 44, 240];
-const BLUE: [u8; 4] = [29, 91, 191, 240];
-const BLACK: [u8; 4] = [20, 20, 20, 240];
 const YELLOW: [u8; 4] = [255, 204, 0, 235];
 
 /// A pictogram painted on the road
@@ -38,144 +37,18 @@ pub enum Pictogram {
     Motorway,
 }
 
-/// A line of a drawing: x to the right and y ahead, in a box 20 units long
-type Path = Vec<Point>;
-
-fn circle(x: f64, y: f64, r: f64) -> Path {
-    arc(x, y, r, 0.0, 360.0)
-}
-
-/// An arc, in degrees anticlockwise from the right
-fn arc(x: f64, y: f64, r: f64, from: f64, to: f64) -> Path {
-    let steps = (((to - from).abs() / 30.0).ceil() as usize).max(2);
-    (0..=steps)
-        .map(|i| {
-            let a = (from + (to - from) * i as f64 / steps as f64).to_radians();
-            [x + r * a.cos(), y + r * a.sin()]
-        })
-        .collect()
-}
-
-/// The lines of a pictogram (today's symbols: `modules/lanes/svg/defs.ts`)
-fn drawing(p: Pictogram) -> Vec<Path> {
-    let cycle = |y: f64, k: f64| -> Vec<Path> {
-        [
-            circle(0.0, 5.5, 4.0),
-            circle(0.0, -5.5, 4.0),
-            vec![[0.0, -5.5], [-2.6, 0.0], [0.0, 5.5]],
-            vec![[-2.6, 0.0], [1.6, 0.0], [0.0, -5.5]],
-            vec![[1.6, 0.0], [2.6, 3.4]],
-            vec![[-3.2, -1.8], [-1.4, -1.8]],
-            vec![[2.0, 3.6], [3.4, 3.6]],
-        ]
-        .into_iter()
-        .map(|path| path.into_iter().map(|[a, b]| [a * k, b * k + y]).collect())
-        .collect()
-    };
-    match p {
-        Pictogram::Cycle => cycle(0.0, 0.95),
-        Pictogram::Shared => {
-            let mut out = cycle(-3.0, 0.65);
-            out.push(vec![[-4.0, 5.0], [0.0, 8.5], [4.0, 5.0]]);
-            out.push(vec![[-4.0, 9.0], [0.0, 12.5], [4.0, 9.0]]);
-            out
+impl Pictogram {
+    /// its picture, as the label layer knows it (`modules/lanes/engine/pictures.ts`)
+    fn picture(self) -> &'static str {
+        match self {
+            Pictogram::Cycle => "maki-bicycle",
+            Pictogram::Shared => "lanes-sharrow",
+            Pictogram::Pedestrian => "temaki-pedestrian",
+            Pictogram::Wheelchair => "maki-wheelchair",
+            Pictogram::Hov => "lanes-hov",
+            Pictogram::Airport => "maki-airport",
+            Pictogram::Motorway => "lanes-motorway",
         }
-        Pictogram::Pedestrian => vec![
-            circle(0.0, 8.0, 1.8),
-            vec![[0.0, 5.0], [0.0, -3.0], [-3.0, -10.0]],
-            vec![[0.0, -3.0], [3.0, -10.0]],
-            vec![[-4.0, 1.0], [0.0, 4.0], [4.0, 1.0]],
-        ],
-        Pictogram::Wheelchair => vec![
-            circle(1.0, 8.0, 1.8),
-            vec![[1.0, 5.0], [1.0, -2.0], [6.0, -2.0], [8.0, -8.0]],
-            arc(0.5, -3.5, 5.5, 140.0, 335.0),
-        ],
-        Pictogram::Hov => vec![vec![[0.0, 10.0], [4.5, 0.0], [0.0, -10.0], [-4.5, 0.0], [0.0, 10.0]]],
-        Pictogram::Airport => vec![
-            vec![[0.0, 10.0], [0.0, -8.0]],
-            vec![[-9.0, -1.0], [0.0, 3.0], [9.0, -1.0]],
-            vec![[-4.0, -9.0], [0.0, -7.0], [4.0, -9.0]],
-        ],
-        // a bridge over a road
-        Pictogram::Motorway => vec![
-            vec![[-7.0, -10.0], [-2.0, 4.0]],
-            vec![[7.0, -10.0], [2.0, 4.0]],
-            vec![[0.0, -10.0], [0.0, -7.0]],
-            vec![[0.0, -4.0], [0.0, -1.0]],
-            vec![[-9.0, 6.0], [9.0, 6.0]],
-        ],
-    }
-}
-
-/// A letter or digit in a box 4 wide and 6 high, its foot at 0: those that are painted (numbers, BUS LANE, BUS STOP)
-fn letter(c: char) -> Vec<Path> {
-    let bowl = |y: f64, r: f64| arc(4.0 - r, y, r, 90.0, -90.0);
-    let join = |parts: Vec<Path>| -> Path { parts.into_iter().flatten().collect() };
-    match c {
-        '0' | 'O' => vec![vec![
-            [1.2, 0.0],
-            [2.8, 0.0],
-            [4.0, 1.4],
-            [4.0, 4.6],
-            [2.8, 6.0],
-            [1.2, 6.0],
-            [0.0, 4.6],
-            [0.0, 1.4],
-            [1.2, 0.0],
-        ]],
-        '1' => vec![vec![[1.0, 4.8], [2.4, 6.0], [2.4, 0.0]]],
-        '2' => vec![join(vec![
-            arc(2.0, 4.1, 1.9, 170.0, -30.0),
-            vec![[0.0, 0.0], [4.0, 0.0]],
-        ])],
-        '3' => vec![join(vec![
-            arc(1.9, 4.4, 1.6, 160.0, -90.0),
-            arc(1.9, 1.7, 1.7, 90.0, -160.0),
-        ])],
-        '4' => vec![vec![[3.0, 0.0], [3.0, 6.0], [0.0, 1.8], [4.0, 1.8]]],
-        '5' => vec![join(vec![
-            vec![[3.6, 6.0], [0.6, 6.0], [0.3, 3.2]],
-            arc(1.9, 1.9, 1.9, 100.0, -150.0),
-        ])],
-        '6' => vec![vec![[3.2, 6.0], [0.6, 3.0]], circle(2.0, 1.9, 1.9)],
-        '7' => vec![vec![[0.0, 6.0], [4.0, 6.0], [1.4, 0.0]]],
-        '8' => vec![circle(2.0, 4.5, 1.5), circle(2.0, 1.6, 1.6)],
-        '9' => vec![vec![[0.8, 0.0], [3.4, 3.0]], circle(2.0, 4.1, 1.9)],
-        'A' => vec![vec![[0.0, 0.0], [2.0, 6.0], [4.0, 0.0]], vec![[0.7, 2.0], [3.3, 2.0]]],
-        'B' => vec![
-            join(vec![
-                vec![[0.0, 3.0], [0.0, 6.0]],
-                bowl(4.5, 1.5),
-                vec![[0.0, 3.0], [0.0, 0.0]],
-            ]),
-            join(vec![vec![[0.0, 3.0]], bowl(1.5, 1.5), vec![[0.0, 0.0]]]),
-        ],
-        'E' => vec![
-            vec![[4.0, 6.0], [0.0, 6.0], [0.0, 0.0], [4.0, 0.0]],
-            vec![[0.0, 3.0], [3.2, 3.0]],
-        ],
-        'L' => vec![vec![[0.0, 6.0], [0.0, 0.0], [4.0, 0.0]]],
-        'N' => vec![vec![[0.0, 0.0], [0.0, 6.0], [4.0, 0.0], [4.0, 6.0]]],
-        'P' => vec![join(vec![
-            vec![[0.0, 0.0], [0.0, 6.0]],
-            bowl(4.5, 1.5),
-            vec![[0.0, 3.0]],
-        ])],
-        'S' => vec![join(vec![
-            arc(2.0, 4.4, 1.6, 30.0, 270.0),
-            arc(2.0, 1.4, 1.4, 90.0, -150.0),
-        ])],
-        'T' => vec![vec![[0.0, 6.0], [4.0, 6.0]], vec![[2.0, 6.0], [2.0, 0.0]]],
-        'U' => vec![vec![
-            [0.0, 6.0],
-            [0.0, 1.4],
-            [1.2, 0.0],
-            [2.8, 0.0],
-            [4.0, 1.4],
-            [4.0, 6.0],
-        ]],
-        _ => vec![],
     }
 }
 
@@ -201,42 +74,20 @@ impl Spot {
     }
 }
 
+/// A picture (`modules/lanes/engine/pictures.ts`) painted `size` metres across
+fn picture(name: &str, spot: Spot, size: f64, colour: [u8; 4], out: &mut Vec<Mark>) {
+    let bearing = spot.ahead[0].atan2(spot.ahead[1]);
+    out.push(painted(spot.at, on_road(name, size, colour).facing(Some(bearing))));
+}
+
 /// A pictogram `length` metres long
 pub fn pictogram(p: Pictogram, spot: Spot, length: f64, colour: [u8; 4], out: &mut Vec<Mark>) {
-    let k = length / 20.0;
-    for path in drawing(p) {
-        let points = path.iter().map(|[x, y]| spot.p(x * k, y * k)).collect();
-        out.push(line(points, 1.3 * k, 0.0, 0.0, colour, false));
-    }
+    picture(p.picture(), spot, length, colour, out);
 }
 
-/// A word `width` metres across and `height` high, its letters as wide apart as fit
-fn word(text: &str, spot: Spot, width: f64, height: f64, colour: [u8; 4], out: &mut Vec<Mark>) {
-    let count = text.chars().count().max(1) as f64;
-    // (each letter 4 units wide with 1.6 to the next)
-    let k = width / (count * 5.6 - 1.6);
-    let up = height / 6.0;
-    for (i, c) in text.chars().enumerate() {
-        let left = i as f64 * 5.6 * k - width / 2.0;
-        for path in letter(c) {
-            let points = path
-                .iter()
-                .map(|[x, y]| spot.p(left + x * k, y * up - height / 2.0))
-                .collect();
-            out.push(line(points, 0.9 * k.min(up), 0.0, 0.0, colour, false));
-        }
-    }
-}
-
-/// Words one over another along the lane, the first furthest on, as a driver comes to them last word first
+/// Words one over another along the lane and `width` metres across, the first furthest on
 fn words(text: &str, spot: Spot, width: f64, colour: [u8; 4], out: &mut Vec<Mark>) {
-    let list: Vec<&str> = text.split_whitespace().collect();
-    // tall and narrow as painted, a word's height again between two
-    let height = width * 0.75;
-    for (i, w) in list.iter().enumerate() {
-        let on = ((list.len() - 1) as f64 / 2.0 - i as f64) * height * 1.45;
-        word(w, spot.on(on), width, height, colour, out);
-    }
+    picture(&format!("write:{text}"), spot, width, colour, out);
 }
 
 /// `road_marking=symbol`'s pictogram for a `symbol=*`
@@ -574,9 +425,7 @@ pub fn speed_marks(store: &Store, sections: &[Section], lines: &[SectionLines]) 
                 if let Some(n) = least
                     && Some(&n) != least_was.as_ref()
                 {
-                    let spot = spot.on(on);
-                    out.push(fill(disc(spot, size / 2.0), BLUE));
-                    word(&n, spot, size * 0.55, size * 0.45, WHITE, &mut out);
+                    picture(&format!("roundel:min:{n}"), spot.on(on), size, WHITE, &mut out);
                 }
             }
         }
@@ -584,46 +433,15 @@ pub fn speed_marks(store: &Store, sections: &[Section], lines: &[SectionLines]) 
     out
 }
 
-fn disc(spot: Spot, r: f64) -> Vec<Point> {
-    circle(0.0, 0.0, r)
-        .into_iter()
-        .skip(1)
-        .map(|[x, y]| spot.p(x, y))
-        .collect()
-}
-
 /// A limit's sign painted `size` metres across: a number in a red ring, the national limit's band, a motorway's bridge
 fn sign(limit: &Limit, spot: Spot, size: f64, out: &mut Vec<Mark>) {
-    let r = size / 2.0;
-    match limit {
-        Limit::Number(n) => {
-            out.push(fill(disc(spot, r), RED));
-            out.push(fill(disc(spot, r * 0.78), [255, 255, 255, 245]));
-            word(
-                n,
-                spot,
-                size * if n.len() > 2 { 0.62 } else { 0.5 },
-                size * 0.42,
-                BLACK,
-                out,
-            );
-        }
-        Limit::National => {
-            out.push(fill(disc(spot, r), BLACK));
-            out.push(fill(disc(spot, r * 0.92), [255, 255, 255, 245]));
-            let (a, b) = (spot.p(-r * 0.62, -r * 0.62), spot.p(r * 0.62, r * 0.62));
-            out.push(line(vec![a, b], r * 0.32, 0.0, 0.0, BLACK, false));
-        }
-        Limit::Motorway => {
-            let (x, y) = (r * 0.8, r);
-            out.push(fill(
-                [[-x, -y], [x, -y], [x, y], [-x, y]].map(|[a, b]| spot.p(a, b)).to_vec(),
-                BLUE,
-            ));
-            pictogram(Pictogram::Motorway, spot, size * 0.75, WHITE, out);
-        }
-        Limit::None => {}
-    }
+    let name = match limit {
+        Limit::Number(n) => format!("roundel:{n}"),
+        Limit::National => "roundel:national".to_owned(),
+        Limit::Motorway => "roundel:motorway".to_owned(),
+        Limit::None => return,
+    };
+    picture(&name, spot, size, WHITE, out);
 }
 
 #[cfg(test)]
@@ -631,29 +449,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn letters_and_symbols_keep_to_their_boxes() {
-        for c in "0123456789ABELNOPSTU".chars() {
-            let paths = letter(c);
-            assert!(!paths.is_empty(), "{c}");
-            for [x, y] in paths.concat() {
-                assert!(
-                    (-0.05..=4.05).contains(&x) && (-0.05..=6.05).contains(&y),
-                    "{c}: {x}, {y}"
-                );
-            }
-        }
-        for p in [
-            Pictogram::Cycle,
-            Pictogram::Shared,
-            Pictogram::Pedestrian,
-            Pictogram::Wheelchair,
-            Pictogram::Hov,
-            Pictogram::Airport,
-            Pictogram::Motorway,
-        ] {
-            let points = drawing(p).concat();
-            assert!(points.iter().all(|[x, y]| x.abs() <= 10.0 && y.abs() <= 13.0), "{p:?}");
-        }
+    fn a_symbol_lies_the_way_its_lane_runs() {
+        let mut out = vec![];
+        let east = Spot {
+            at: [3.0, 4.0],
+            ahead: [1.0, 0.0],
+        };
+        words("BUS LANE", east, 2.4, WHITE, &mut out);
+        sign(&Limit::Number("30".to_owned()), east, 2.0, &mut out);
+        sign(&Limit::None, east, 2.0, &mut out);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].points, [[3.0, 4.0]]);
+        let sign = out[0].sign.as_ref().unwrap();
+        assert_eq!(sign.label.text, "write:BUS LANE|2.4|");
+        assert!((sign.facing.unwrap() - std::f64::consts::FRAC_PI_2).abs() < 1e-9);
+        assert_eq!(out[1].sign.as_ref().unwrap().label.text, "roundel:30|2|");
     }
 
     #[test]

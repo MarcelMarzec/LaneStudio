@@ -19,10 +19,12 @@ pub enum Layer {
     Symbol,
     /// who else is kept out: a band with its word
     Band,
-    /// a point in the street: a plate with its word (step 5i)
+    /// a point in the street: its picture on a badge in the row's colour (step 5i)
     Plate,
-    /// a point in the street: a disc with its word
+    /// the same (an older name for it)
     Disc,
+    /// a point in the street drawn on the ground at its size, `ground:<metres>` across (a tree, a lamp and its light)
+    Ground,
     /// a word added to the plate of the point it describes
     Detail,
     /// a line feature (a wall, a fence, a hedge): a stroke at the row's width, solid or dashed
@@ -40,8 +42,11 @@ pub struct Entry {
     pub word: String,
     pub colour: Option<[u8; 4]>,
     pub status: String,
-    /// a line row's width, mark and gap in metres (`line:<width>[:<mark>:<gap>]`; no gap is solid)
+    /// a line row's width, mark and gap in metres (`line:<width>[:<mark>:<gap>]`; no gap is solid); a ground row's size
     pub dash: [f64; 3],
+    /// a point row's picture (`modules/lanes/engine/pictures.ts`): one of iD's icons (`temaki-bollard`) or a drawing
+    /// of Lane Studio's (`lanes-stile`); in a detail row, the picture its value has in place of the point's
+    pub picture: String,
 }
 
 /// `#rrggbb`, opaque
@@ -73,8 +78,10 @@ pub fn read(text: &str) -> Result<Vec<Entry>, String> {
             .ok_or(format!("line {}: a value is `value: \"…\"`", n + 1))?;
         let row = row.trim().trim_matches('"');
         let parts: Vec<&str> = row.split('|').map(str::trim).collect();
-        let [layer, word, c, status] = parts[..] else {
-            return Err(format!("line {}: a row has four parts", n + 1));
+        let (layer, word, c, status, picture) = match parts[..] {
+            [layer, word, c, status] => (layer, word, c, status, ""),
+            [layer, word, c, status, picture] => (layer, word, c, status, picture),
+            _ => return Err(format!("line {}: a row has four parts, or five with a picture", n + 1)),
         };
         let mut params = layer.split(':');
         let layer = params.next().unwrap_or("");
@@ -87,16 +94,24 @@ pub fn read(text: &str) -> Result<Vec<Entry>, String> {
         if layer == "line" && dash[0] <= 0.0 {
             return Err(format!("line {}: a line row is `line:<width>[:<mark>:<gap>]`", n + 1));
         }
+        if layer == "ground" && dash[0] <= 0.0 {
+            return Err(format!("line {}: a ground row is `ground:<metres>`", n + 1));
+        }
+        if matches!(layer, "plate" | "disc" | "ground") && picture.is_empty() {
+            return Err(format!("line {}: a point's row ends with its picture", n + 1));
+        }
         out.push(Entry {
             key: key.clone(),
             value: value.trim().trim_matches('"').to_owned(),
             dash,
+            picture: picture.to_owned(),
             layer: match layer {
                 "fill" => Layer::Fill,
                 "symbol" => Layer::Symbol,
                 "band" => Layer::Band,
                 "plate" => Layer::Plate,
                 "disc" => Layer::Disc,
+                "ground" => Layer::Ground,
                 "detail" => Layer::Detail,
                 "line" => Layer::Line,
                 "badge" => Layer::Badge,
@@ -124,13 +139,19 @@ pub fn lookup(key: &str, value: &str) -> Option<&'static Entry> {
     table().iter().find(|e| e.key == key && e.value == value)
 }
 
-/// A point in the street (step 5i): its face's layer ([`Layer::Plate`] or [`Layer::Disc`]), its words with the
-/// details the node's other tags add, and its colour
+/// A point in the street (step 5i): its picture, the words its value and the node's other tags add (written small
+/// under it when zoomed right in), its badge's colour, and its size in metres when it is drawn on the ground
 #[derive(Clone, Debug, PartialEq)]
 pub struct Point {
-    pub layer: Layer,
-    pub word: String,
+    pub picture: String,
+    pub note: String,
     pub colour: [u8; 4],
+    pub ground: Option<f64>,
+}
+
+/// Whether a row is a point's
+fn is_point(e: &Entry) -> bool {
+    matches!(e.layer, Layer::Plate | Layer::Disc | Layer::Ground | Layer::Badge)
 }
 
 /// the keys of the table's point rows, so a node with none of them is passed over at once
@@ -138,10 +159,7 @@ fn point_keys() -> &'static [String] {
     static KEYS: OnceLock<Vec<String>> = OnceLock::new();
     KEYS.get_or_init(|| {
         let mut keys: Vec<String> = Vec::new();
-        for e in table()
-            .iter()
-            .filter(|e| matches!(e.layer, Layer::Plate | Layer::Disc | Layer::Badge))
-        {
+        for e in table().iter().filter(|e| is_point(e)) {
             if !keys.contains(&e.key) {
                 keys.push(e.key.clone());
             }
@@ -227,7 +245,7 @@ pub fn line(tags: &Tags) -> Option<Line> {
     })
 }
 
-/// a point's longest words
+/// a point's longest note
 const POINT_CHARS: usize = 28;
 
 /// The point a node is, from the table's point rows in their order, or `None`
@@ -237,40 +255,30 @@ pub fn point(tags: &Tags) -> Option<Point> {
         return None;
     }
     // (a "*" row is any value but `no`, its word's * the value: left out for `yes`)
-    let row = table().iter().find(|e| {
-        matches!(e.layer, Layer::Plate | Layer::Disc | Layer::Badge)
-            && tag(tags, &e.key).is_some_and(|v| v == e.value || (e.value == "*" && v != "no"))
-    })?;
-    let mut word = if row.value == "*" {
-        let v = tag(tags, &row.key).unwrap_or("");
-        let v = if v == "yes" {
-            String::new()
-        } else {
-            v.replace('_', " ").to_uppercase()
-        };
-        row.word.replace('*', &v).trim().to_owned()
-    } else {
-        row.word.clone()
-    };
-    if row.layer != Layer::Disc {
-        let extra = details(tags);
-        if row.layer == Layer::Badge && extra.is_empty() {
-            return None;
-        }
-        for detail in extra {
-            word.push(' ');
-            word.push_str(&detail);
+    let row = table()
+        .iter()
+        .find(|e| is_point(e) && tag(tags, &e.key).is_some_and(|v| v == e.value || (e.value == "*" && v != "no")))?;
+    let mut words = details(tags);
+    if row.layer == Layer::Badge && words.is_empty() {
+        return None;
+    }
+    if row.value == "*" {
+        let v = tag(tags, &row.key).filter(|v| *v != "yes").unwrap_or("");
+        let word = row.word.replace('*', &v.replace('_', " ")).trim().to_owned();
+        if !v.is_empty() || row.layer == Layer::Badge {
+            words.insert(0, word);
         }
     }
-    let word: String = word.chars().take(POINT_CHARS).collect();
+    // (a value with a picture of its own: a double gate's two leaves)
+    let own = table()
+        .iter()
+        .find(|e| e.layer == Layer::Detail && !e.picture.is_empty() && tag(tags, &e.key) == Some(e.value.as_str()));
+    let note: String = words.join(" · ").to_lowercase().chars().take(POINT_CHARS).collect();
     Some(Point {
-        layer: if row.layer == Layer::Badge {
-            Layer::Plate
-        } else {
-            row.layer
-        },
-        word,
+        picture: own.unwrap_or(row).picture.clone(),
+        note,
         colour: row.colour.unwrap_or([90, 98, 112, 255]),
+        ground: (row.layer == Layer::Ground).then_some(row.dash[0]),
     })
 }
 
@@ -281,6 +289,8 @@ pub struct Space {
     pub fill: [u8; 4],
     /// the symbols' words: up to two, then `+n`
     pub symbols: Vec<String>,
+    /// the pictures painted on it: what it is for, then who (up to two)
+    pub pictures: Vec<String>,
     /// the band's word and colour
     pub band: Option<(String, [u8; 4])>,
     /// values the table doesn't list
@@ -290,7 +300,9 @@ pub struct Space {
 pub fn parking_space(tags: &Tags) -> Space {
     let values = tag(tags, "parking_space").map(split_list).unwrap_or_default();
     let mut fill = None;
+    let mut tint = None;
     let mut symbols = Vec::new();
+    let mut pictures = Vec::new();
     let mut band = None;
     let mut unknown = Vec::new();
     for v in values.iter().map(|v| v.trim()).filter(|v| !v.is_empty()) {
@@ -299,15 +311,27 @@ pub fn parking_space(tags: &Tags) -> Space {
                 Layer::Fill => {
                     if fill.is_none() {
                         fill = Some(e);
+                        if !e.picture.is_empty() {
+                            pictures.push(e.picture.clone());
+                        }
                     }
                 }
-                Layer::Symbol => symbols.push(e.word.clone()),
+                Layer::Symbol => {
+                    if tint.is_none() {
+                        tint = e.colour;
+                    }
+                    if e.picture.is_empty() {
+                        symbols.push(e.word.clone());
+                    } else {
+                        pictures.push(e.picture.clone());
+                    }
+                }
                 Layer::Band => {
                     if band.is_none() {
                         band = Some((e.word.clone(), e.colour.unwrap_or([240, 140, 30, 255])));
                     }
                 }
-                Layer::Plate | Layer::Disc | Layer::Detail | Layer::Line | Layer::Badge => {}
+                Layer::Plate | Layer::Disc | Layer::Ground | Layer::Detail | Layer::Line | Layer::Badge => {}
             },
             None => unknown.push(v.to_owned()),
         }
@@ -339,11 +363,20 @@ pub fn parking_space(tags: &Tags) -> Space {
     }
     let fill = fill
         .or_else(|| lookup("parking_space", "normal"))
-        .and_then(|e| e.colour)
+        .and_then(|e| {
+            if e.value == "normal" {
+                tint.or(e.colour)
+            } else {
+                e.colour
+            }
+        })
         .unwrap_or([106, 110, 120, 255]);
+    pictures.dedup();
+    pictures.truncate(2);
     Space {
         fill: [fill[0], fill[1], fill[2], 200],
         symbols,
+        pictures,
         band,
         unknown,
     }
@@ -370,18 +403,22 @@ mod tests {
         let a = parking_space(&tags(&[("parking_space", "disabled;staff")]));
         let b = parking_space(&tags(&[("parking_space", "staff;disabled")]));
         assert_eq!(a, b);
-        assert_eq!(a.symbols, ["♿"]);
+        assert_eq!(a.pictures, ["maki-wheelchair"]);
+        // (blue, as a disabled space is painted)
+        assert_eq!(a.fill[..3], [0x28, 0x5a, 0xbe]);
+        assert!(a.symbols.is_empty());
         assert_eq!(a.band.as_ref().unwrap().0, "STAFF");
         // an HGV delivery bay: the delivery fill and the HGV symbol
         let hgv = parking_space(&tags(&[("parking_space", "hgv;delivery")]));
         assert_eq!(hgv.fill[..3], [0xc8, 0xa0, 0x32]);
-        assert_eq!(hgv.symbols, ["HGV"]);
+        assert_eq!(hgv.pictures.len(), 1);
+        assert!(hgv.pictures[0].contains("truck"));
         // staff the other way the wiki gives
         let staff = parking_space(&tags(&[("access", "private"), ("private", "employees")]));
         assert_eq!(staff.band.unwrap().0, "STAFF");
-        // three symbols: two, then +1; a value the wiki doesn't list is kept as unknown
+        // three pictures: two; a value the wiki doesn't list is kept as unknown
         let many = parking_space(&tags(&[("parking_space", "disabled;parent;taxi;valet")]));
-        assert_eq!(many.symbols, ["♿", "PARENT", "+1"]);
+        assert_eq!(many.pictures, ["maki-wheelchair", "pinhead-stroller"]);
         assert_eq!(many.unknown, ["valet"]);
         let size = parking_space(&tags(&[("parking_space_IO", "back_in"), ("parking_space:length", "5")]));
         assert_eq!(size.symbols, ["BACK IN", "5 M LONG"]);
@@ -390,40 +427,44 @@ mod tests {
     #[test]
     fn a_point_in_the_street_is_drawn_with_its_details() {
         assert_eq!(point(&tags(&[("highway", "residential")])), None);
-        let hydrant = point(&tags(&[("emergency", "fire_hydrant")])).unwrap();
-        assert_eq!((hydrant.layer, hydrant.word.as_str()), (Layer::Disc, "H"));
-        let stands = point(&tags(&[("amenity", "bicycle_parking"), ("bicycle_parking", "stands")])).unwrap();
-        assert_eq!((stands.layer, stands.word.as_str()), (Layer::Plate, "BIKE P STANDS"));
+        let p = |t: &[(&str, &str)]| point(&tags(t)).unwrap();
+        let hydrant = p(&[("emergency", "fire_hydrant")]);
+        assert_eq!(
+            (hydrant.picture.as_str(), hydrant.note.as_str()),
+            ("temaki-fire_hydrant", "")
+        );
+        assert_eq!(
+            p(&[("amenity", "bicycle_parking"), ("bicycle_parking", "stands")]).note,
+            "stands"
+        );
         // a "*" detail is the value itself; no adds nothing
-        let bollard = point(&tags(&[("barrier", "bollard"), ("bollard", "rising")])).unwrap();
-        assert_eq!(bollard.word, "BOLLARD RISING");
-        let plain = point(&tags(&[("amenity", "parking"), ("park_ride", "no")])).unwrap();
-        assert_eq!(plain.word, "P");
-        let ride = point(&tags(&[("amenity", "parking"), ("park_ride", "yes")])).unwrap();
-        assert_eq!(ride.word, "P P+R");
+        assert_eq!(p(&[("barrier", "bollard"), ("bollard", "rising")]).note, "rising");
+        assert_eq!(p(&[("amenity", "parking"), ("park_ride", "no")]).note, "");
+        assert_eq!(p(&[("amenity", "parking"), ("park_ride", "yes")]).note, "p+r");
+        // a detail with a picture of its own: a gate's two leaves
+        let double = p(&[("barrier", "swing_gate"), ("swing_gate:type", "double")]);
+        assert_eq!(
+            (double.picture.as_str(), double.note.as_str()),
+            ("lanes-swing-gate-double", "double")
+        );
+        // on the ground, at its size
+        assert_eq!(p(&[("natural", "tree")]).ground, Some(6.0));
         // a badge only with its details
         assert_eq!(point(&tags(&[("highway", "traffic_signals")])), None);
-        let sound = point(&tags(&[
-            ("highway", "traffic_signals"),
-            ("traffic_signals:sound", "yes"),
-        ]))
-        .unwrap();
-        assert_eq!((sound.layer, sound.word.as_str()), (Layer::Plate, "SIGNALS SOUND"));
-        // a "*" point row: any value but no, the value in its word
-        assert_eq!(point(&tags(&[("sign", "notice")])).unwrap().word, "SIGN NOTICE");
-        assert_eq!(point(&tags(&[("sign", "yes")])).unwrap().word, "SIGN");
-        assert_eq!(point(&tags(&[("sign", "no")])), None);
         assert_eq!(
-            point(&tags(&[("turning_radius", "15")])).unwrap().word,
-            "BEND RADIUS 15 M"
+            p(&[("highway", "traffic_signals"), ("traffic_signals:sound", "yes")]).note,
+            "sound"
         );
+        // a "*" point row: any value but no, the value in its word
+        assert_eq!(p(&[("sign", "notice")]).note, "sign notice");
+        assert_eq!(p(&[("sign", "yes")]).note, "");
+        assert_eq!(point(&tags(&[("sign", "no")])), None);
+        assert_eq!(p(&[("turning_radius", "15")]).note, "bend radius 15 m");
         // a badge row for any value, drawn only with its details
         assert_eq!(point(&tags(&[("entrance", "main")])), None);
         assert_eq!(
-            point(&tags(&[("entrance", "main"), ("entrance:ramp", "yes")]))
-                .unwrap()
-                .word,
-            "ENTRANCE MAIN RAMP"
+            p(&[("entrance", "main"), ("entrance:ramp", "yes")]).note,
+            "entrance main · ramp"
         );
         // a line: a wall at its width, its kind as words
         let wall = line(&tags(&[("barrier", "wall"), ("wall", "dry_stone")])).unwrap();

@@ -39,6 +39,8 @@ pub struct Mark {
     pub line: Option<Stroke>,
     /// whether its outline closes on itself
     pub closed: bool,
+    /// words, a symbol or a limit painted at its first point (the label layer draws them)
+    pub sign: Option<crate::signs::Sign>,
 }
 
 const WHITE: [u8; 4] = [255, 255, 255, 230];
@@ -209,6 +211,13 @@ fn sign_travel(c: &Cross, tags: &Tags) -> Option<bool> {
     })
 }
 
+/// The way a sign for the traffic along the road (`along`) or against it faces, in radians clockwise from north: the
+/// way that traffic comes from
+fn toward(c: &Cross, along: bool) -> f64 {
+    let k = if along { -1.0 } else { 1.0 };
+    (c.dir[0] * k).atan2(c.dir[1] * k)
+}
+
 /// Beyond the kerb on the near side of the traffic along the road (`along`) or against it, `ahead` metres on
 fn beside(c: &Cross, along: bool, ahead: f64) -> Point {
     // keeping left, the traffic along the road is on its left
@@ -264,14 +273,7 @@ pub fn limit_signs(
             };
             for (n, limit) in here.iter().enumerate() {
                 let ahead = (n as f64 * 2.5 + 1.0) * if along { 1.0 } else { -1.0 };
-                let face = Sign {
-                    face: signs::Face::Ring,
-                    label: crate::labels::Label {
-                        text: limits::sign_text(limit),
-                        background: [200, 16, 46, 255],
-                        colour: [20, 20, 20, 255],
-                    },
-                };
+                let face = signs::limit_sign(&limit.key(), &limits::sign_text(limit)).facing(Some(toward(&c, along)));
                 signs.push((beside(&c, along, ahead), face));
             }
         }
@@ -284,6 +286,7 @@ pub(crate) fn fill(points: Vec<Point>, colour: [u8; 4]) -> Mark {
         fill: Some(colour),
         line: None,
         closed: true,
+        sign: None,
     }
 }
 
@@ -297,6 +300,18 @@ pub(crate) fn line(points: Vec<Point>, width: f64, mark: f64, gap: f64, colour: 
             colour,
         }),
         closed,
+        sign: None,
+    }
+}
+
+/// Words, a symbol or a limit painted on the road
+pub(crate) fn painted(at: Point, sign: crate::signs::Sign) -> Mark {
+    Mark {
+        points: vec![at],
+        fill: None,
+        line: None,
+        closed: false,
+        sign: Some(sign),
     }
 }
 
@@ -538,12 +553,13 @@ fn level_crossing(
             }
         }
         let place = beside(c, along, at + back * 1.5);
+        let facing = Some(toward(c, along));
         if crossing.lights && crossing.user {
-            signs.push((place, signs::miniature_lights()));
+            signs.push((place, signs::miniature_lights().facing(facing)));
         } else if crossing.lights {
-            signs.push((place, signs::level_crossing_lights()));
+            signs.push((place, signs::level_crossing_lights().facing(facing)));
         } else if crossing.saltire {
-            signs.push((place, signs::saltire()));
+            signs.push((place, signs::saltire().facing(facing)));
         }
     }
 }
@@ -1226,6 +1242,7 @@ fn stop_marks(c: &Cross, tags: &Tags, crossed: bool, room: [f64; 2], profile: Op
         for stroke in control_strokes(control, profile) {
             out.push(Mark {
                 points: at.clone(),
+                sign: None,
                 fill: None,
                 line: Some(stroke),
                 closed: false,
@@ -1281,7 +1298,7 @@ pub fn road_marks(
         let Some(node) = store.node(id) else { continue };
         let calmed = tag(&node.tags, "traffic_calming").is_some();
         let crossed = crossing_tags(store, id, &node.tags);
-        let face = signs::face(&node.tags);
+        let face = signs::camera_face(store, id, &node.tags).or_else(|| signs::face(&node.tags));
         let toll = tag(&node.tags, "highway") == Some("toll_gantry");
         let level = matches!(
             tag(&node.tags, "railway"),
@@ -1318,7 +1335,8 @@ pub fn road_marks(
             // its signals' heads at the kerb before it, for the traffic each way
             if has_signals(tags) {
                 for along in [true, false] {
-                    signs.push((beside(&c, along, if along { -2.5 } else { 2.5 }), signs::signal_head()));
+                    let head = signs::signal_head().facing(Some(toward(&c, along)));
+                    signs.push((beside(&c, along, if along { -2.5 } else { 2.5 }), head));
                 }
             }
             if let Some(z) = paint.and_then(|p| p.crossing_zigzags) {
@@ -1354,7 +1372,8 @@ pub fn road_marks(
             stop_marks(&c, &node.tags, crossed.is_some(), room, profile, &mut out);
         }
         if let Some(face) = face {
-            signs.push((sign_place(&c, &node.tags), face));
+            let facing = sign_travel(&c, &node.tags).map(|along| toward(&c, along));
+            signs.push((sign_place(&c, &node.tags), face.facing(facing).of(id)));
         }
         if level {
             // (another track across the road close by: the barriers stand beyond it)
@@ -1526,6 +1545,6 @@ mod tests {
             &mut out,
         );
         // the box, its two lines, and the cycle symbol in it
-        assert_eq!(out.len(), 3 + 7);
+        assert_eq!(out.len(), 3 + 1);
     }
 }

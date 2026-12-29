@@ -81,8 +81,9 @@ doors and entrances are drawn. It reads [`level`](https://wiki.openstreetmap.org
 | --- | --- |
 | below 16 | Nothing can be edited: the standard OpenStreetMap map fades in over the imagery from 16 to 15 |
 | 17 | Lanes, pavements, footways, railways, mapped areas, brand logos |
-| 18 | Lane lines, turn arrows, crossings, stop and give way lines, sleepers, parking bays; editing starts |
-| 19 | Lane labels, painted words (STOP, BUS LANE), give way triangles, parking badges |
+| 18 | Lane lines, turn arrows, crossings, stop and give way lines, painted words and symbols (BUS LANE), signs, badges, sleepers, parking bays; editing starts |
+| 19 | Lane labels, give way triangles, parking badges |
+| 20 | What signs' and badges' tags add, written under them |
 
 ### Vertices
 

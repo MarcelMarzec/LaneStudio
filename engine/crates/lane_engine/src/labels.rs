@@ -26,6 +26,12 @@ pub struct Label {
 }
 
 const DARK: [u8; 4] = [40, 44, 52, 235];
+
+/// Whether a label has no colour of its own behind it (a destination's, a limit's board)
+pub fn is_plain(label: &Label) -> bool {
+    label.background[..3] == DARK[..3]
+}
+
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 

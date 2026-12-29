@@ -8,6 +8,28 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r19
+##### 2026-Dec-29
+
+#### Roads and signs
+* More than 700 road signs of 16 countries are drawn as their picture, on a post beside the road, where most were a box with the sign's number: `GB:606`, `GB:612`, `GB:674`, `DE:274-30`, `US:R1-1`. Several on one post stand one above the other
+* Speed cameras, message signs, bus stops with their shelters and motorway junction numbers stand on posts again
+* CCTV cameras show the way they look, and traffic signals are smaller and turned to the traffic they stop
+* Road numbers are no longer dark blue boxes in Safari
+* Benches, bins, post boxes, gates, bollards, hydrants, chargers, guideposts, information boards and some 200 other points have their picture on a small badge in place of a word in a box, with what else they are tagged written under it from zoom 20
+* Trees and street lamps are drawn from above, trees at their crown's size (`diameter_crown`), with conifers and palms of their own (`leaf_type`)
+* Milestones (`highway=milestone`) have their picture and distance
+* Where they crowd, a badge without room is a dot, so nothing mapped goes missing
+* Clicking a picture selects what it is of
+
+#### Lanes and junctions
+* BUS LANE, BUS STOP and words written on the road are painted in proper letters; cycle symbols and speed limits are the real pictures
+* Lane notes (a limit, a destination) are outlined words, without a dark box behind them
+* Parking spaces show their wheelchair, charging, lorry or motorcycle symbol from zoom 18, and disabled, parent and motorcycle spaces have their colours
+
+#### Editing
+* The pins of shops, cafés, sights and other places are coloured by the sort of place
+
 # 26.12.29r11
 ##### 2026-Dec-29
 

@@ -79,9 +79,9 @@ pub struct RoadShape {
     pub structures: Vec<Vec<crate::structures::Structure>>,
     /// the signs on its nodes, beside the road ([`crate::signs`])
     pub signs: Vec<(Point, crate::signs::Sign)>,
-    /// words painted on it at its nodes (`road_marking=text`, a symbol's name, a painted speed limit): where, a point
-    /// a metre further the way they are read, and the words in the paint's colour
-    pub words: Vec<(Point, Point, crate::labels::Label)>,
+    /// words painted on it at its nodes (`road_marking=text`, a symbol's name, a painted speed limit): where, and the
+    /// words, facing the way they are read
+    pub words: Vec<(Point, crate::signs::Sign)>,
     /// for each section, whether it is a road being built, drawn striped ([`crate::works`])
     pub building: Vec<bool>,
     /// for each section, how long its lanes' turn arrows are, and their colour
@@ -899,14 +899,14 @@ fn shape(
         let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
         signs.push((
             at,
-            crate::signs::Sign {
-                face: crate::signs::Face::Plate,
-                label: crate::labels::Label {
+            crate::signs::Sign::new(
+                crate::signs::Face::Note,
+                crate::labels::Label {
                     text: words,
-                    background: [70, 74, 82, 235],
+                    background: [40, 44, 52, 215],
                     colour: [255, 255, 255, 255],
                 },
-            },
+            ),
         ));
     }
     let words = painted_words(store, &road.nodes, &points, &sections);
@@ -978,8 +978,7 @@ fn shape(
             let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
             // (past the board of what its tags say, where it has one)
             let at = [at[0], at[1] + 6.0];
-            let face = crate::signs::Face::Plate;
-            signs.push((at, crate::signs::Sign { face, label }));
+            signs.push((at, crate::signs::Sign::new(crate::signs::Face::Note, label)));
         }
     }
     painted.append(&mut marks);
@@ -1085,6 +1084,9 @@ pub fn node_words(tags: &crate::store::Tags) -> Option<String> {
     }
 }
 
+/// How wide words painted at a node are
+const WORDS_M: f64 = 2.2;
+
 /// Words painted on a road's nodes ([`node_words`]), each read the way its way runs (against it with
 /// `direction=backward`)
 fn painted_words(
@@ -1092,7 +1094,7 @@ fn painted_words(
     nodes: &[Id],
     points: &[Point],
     sections: &[Section],
-) -> Vec<(Point, Point, crate::labels::Label)> {
+) -> Vec<(Point, crate::signs::Sign)> {
     let mut out = vec![];
     for (i, &id) in nodes.iter().enumerate() {
         let Some(node) = store.node(id) else { continue };
@@ -1108,19 +1110,19 @@ fn painted_words(
         }
         let backward = crate::regions::tag(&node.tags, "direction") == Some("backward");
         let sign = if section.reversed != backward { -1.0 } else { 1.0 };
-        let p = points[i];
         let white = store
             .profile(section.way)
             .and_then(|p| p.paint.as_ref())
             .map_or([255; 4], |p| p.colour);
+        // a painted sign with a number is its roundel
+        let limit = crate::regions::tag(&node.tags, "road_marking") == Some("traffic_sign")
+            && text.bytes().all(|b| b.is_ascii_digit());
+        let name = format!("{}:{text}", if limit { "roundel" } else { "write" });
+        let colour = crate::markings::read_colour(crate::regions::tag(&node.tags, "colour"), white);
+        let bearing = (sign * d[0]).atan2(sign * d[1]);
         out.push((
-            p,
-            [p[0] + sign * d[0] / l, p[1] + sign * d[1] / l],
-            crate::labels::Label {
-                text,
-                background: [0, 0, 0, 0],
-                colour: crate::markings::read_colour(crate::regions::tag(&node.tags, "colour"), white),
-            },
+            points[i],
+            crate::signs::on_road(&name, WORDS_M, colour).facing(Some(bearing)),
         ));
     }
     out
@@ -1638,7 +1640,7 @@ mod tests {
         let shape = roads.shape(changes.added[0]).unwrap();
         let texts: Vec<&str> = shape.signs.iter().map(|s| s.1.label.text.as_str()).collect();
         // one for each direction of traffic entering the stretch: at its start, and at the road's end coming back
-        assert_eq!(texts, ["4.0m", "4.0m"]);
+        assert_eq!(texts, ["limit:maxheight|4.0m|", "limit:maxheight|4.0m|"]);
         let x0 = shape.lanes[0].centre[0][0];
         let mut along: Vec<f64> = shape.signs.iter().map(|s| (s.0[0] - x0).abs()).collect();
         along.sort_by(f64::total_cmp);
@@ -1681,8 +1683,20 @@ mod tests {
         assert_eq!(shape.signs.len(), 2);
         let centre = shape.lanes[0].centre[0][1];
         // running east, keeping left: the forward traffic's sign on the north side, the backward one's on the south
-        let by = |face| shape.signs.iter().find(|s| s.1.face == face).unwrap();
-        let (south, north) = (by(crate::signs::Face::Bar), by(crate::signs::Face::Ring));
+        let by = |code: &str| shape.signs.iter().find(|s| s.1.label.text.starts_with(code)).unwrap();
+        let (south, north) = (by("GB:616|"), by("GB:670|30"));
+        // each facing the traffic it is for, coming from the west (forward) or the east
+        assert!(
+            (north.1.facing.unwrap().sin() + 1.0).abs() < 0.01,
+            "{:?}",
+            north.1.facing
+        );
+        assert!(
+            (south.1.facing.unwrap().sin() - 1.0).abs() < 0.01,
+            "{:?}",
+            south.1.facing
+        );
+        assert_eq!((south.1.node, north.1.node), (Some(2), Some(3)));
         // each level with its node, 70 m and 140 m along
         let along = |s: &(Point, crate::signs::Sign)| (s.0[0] - shape.lanes[0].centre[0][0]).abs();
         let (a, b) = (along(south), along(north));

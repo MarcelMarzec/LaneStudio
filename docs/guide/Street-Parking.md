@@ -63,8 +63,8 @@ parking:right:restriction=no_parking
 | `no` | Nobody parks (see no-waiting lines) |
 
 Parking strips are grey, loading yellow, charging green, disabled blue and permit purple. From zoom 18 there is a line every
-6 m along the kerb, or every 2.4 m across it (leaning for diagonal parking), unless `markings=no`. From zoom 19 a badge
-says P, then what it is kept for, Pay or Free, the time limit, the zone and Disc.
+6 m along the kerb, or every 2.4 m across it (leaning for diagonal parking), unless `markings=no`. From zoom 19 there is
+a blue P; what it is kept for, Pay or Free, the time limit, the zone and Disc are written under it from zoom 20.
 
 ### No-waiting lines
 
@@ -85,13 +85,13 @@ In a country that paints none, a faint dotted line shows the restriction.
   ([`markings=yes`](https://wiki.openstreetmap.org/wiki/Key:markings)), else dashed. Each has a preset (Parking lane, Parking
   layby, Pavement parking, Half-on-pavement parking, Shoulder parking).
 - Car parks (`amenity=parking`, no `parking=*` or `parking=surface`) are asphalt, and can be clicked anywhere on it.
-- Parking spaces (`amenity=parking_space`) are drawn in layers from zoom 18, words from 19, so a list of
+- Parking spaces (`amenity=parking_space`) are drawn in layers from zoom 18, words from 20, so a list of
   [`parking_space=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space) values draws in any order:
 
 | Layer | Shows | Values |
 | --- | --- | --- |
-| Fill | What the space is for | normal, delivery, charging, pickup, emergency, vacuum_cleaner |
-| Word | The vehicle or person it is for: two, then +n | disabled (♿), parent, hgv, bus, motorcycle, caravan, motorhome, trailer, taxi, car_sharing, compact |
+| Fill | What the space is for | normal, delivery, charging, pickup, emergency, vacuum_cleaner, disabled (blue), parent (purple), motorcycle (brown) |
+| Painted picture | The vehicle or person it is for: two, then +n | disabled, parent, charging, hgv, bus, motorcycle, caravan, motorhome, trailer, taxi, car_sharing, compact |
 | Orange band | Who else is kept out | staff (also `access=private` + `private=employees`), police, veteran, women, men |
 | Dashed outline and ? | A value the wiki doesn't list | anything else |
 

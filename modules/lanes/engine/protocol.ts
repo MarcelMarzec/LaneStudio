@@ -283,7 +283,7 @@ export const LINE_COVERED_GROUPS = 30;
  * What one record of iD's points and vertices holds, in 32-bit words (engine/crates/lane_engine/src/map_points.rs,
  * POINT_WORDS): where its node is x, y (the tile's radians), its kind (0 a vertex, 1 a pin, 2 a direction cone), its
  * sprite (its icon; a cone's picture), a cone's angle in degrees, its node's flags, the feature filter rules that hide
- * it, and one spare
+ * it, and its pin's colour (red × 65536 + green × 256 + blue)
  */
 export const POINT_WORDS = 8;
 /** a tile's vertices, then its points */

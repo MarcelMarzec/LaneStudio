@@ -95,13 +95,34 @@ impl TileMesh {
             at[0] as f32,
             at[1] as f32,
             angle as f32,
-            kind,
+            // (a lane's plain note is outlined, not boxed)
+            if kind == 0.0 && crate::labels::is_plain(label) {
+                f32::from(crate::signs::Face::Note as u8)
+            } else {
+                kind
+            },
             zoom as f32,
             priority,
             f32::from_bits(u32::from_le_bytes(label.colour)),
             f32::from_bits(u32::from_le_bytes(label.background)),
         ]);
         self.label_text.push(label.text.clone());
+    }
+
+    /// Adds a sign or a point in the street: its angle is the way it faces, and its words end with the node it is of
+    fn push_sign(&mut self, at: [f64; 2], sign: &crate::signs::Sign, zoom: u32, priority: f32) {
+        use crate::signs::{Face, NO_FACING, NODE_MARK};
+        let picture = matches!(sign.face, Face::Picture | Face::Post | Face::Ground);
+        let angle = if picture || matches!(sign.face, Face::Signal | Face::Wigwag) {
+            sign.facing.unwrap_or(NO_FACING)
+        } else {
+            0.0
+        };
+        self.push_label(at, angle, sign.face as u8 as f32, zoom, priority, &sign.label);
+        if let (true, Some(node), Some(text)) = (picture, sign.node, self.label_text.last_mut()) {
+            text.push(NODE_MARK);
+            text.push_str(&node.to_string());
+        }
     }
 }
 
@@ -222,13 +243,11 @@ impl LaneTiles {
         if zoom >= MARKING_DETAIL_ZOOM {
             for (at, sign, rank) in signs.in_tile(key) {
                 let (x, y) = mercator(at[0], at[1]);
-                mesh.push_label(
+                mesh.push_sign(
                     [x - ox, y - oy],
-                    0.0,
-                    sign.face as u8 as f32,
+                    sign,
                     rank.zoom.max(MARKING_DETAIL_ZOOM),
                     rank.priority,
-                    &sign.label,
                 );
             }
         }
@@ -483,15 +502,11 @@ fn mesh_junction(
             let d = sub(end, other);
             let n = len(d).max(1e-9);
             let at = [end[0] + d[0] / n, end[1] + d[1] / n];
-            let head = crate::signs::signal_head();
-            mesh.push_label(
-                to_tile(&at),
-                0.0,
-                head.face as u8 as f32,
-                MARKING_DETAIL_ZOOM,
-                SIGN_PRIORITY,
-                &head.label,
-            );
+            // facing the traffic it stops: `d` points to that traffic's near side
+            let k = if g.keep_left { 1.0 } else { -1.0 };
+            let facing = (-d[1] * k).atan2(d[0] * k);
+            let head = crate::signs::signal_head().facing(Some(facing));
+            mesh.push_sign(to_tile(&at), &head, MARKING_DETAIL_ZOOM, SIGN_PRIORITY);
         }
         let paint = g.profile.and_then(|p| p.paint.as_ref());
         if let Some(paint) =
@@ -1076,6 +1091,10 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
     // crossings and traffic calming, over the lanes
     if zoom >= MARKING_DETAIL_ZOOM {
         for m in &shape.marks {
+            if let (Some(sign), Some(at)) = (&m.sign, m.points.first()) {
+                mesh.push_sign(to_tile(at), sign, MARKING_DETAIL_ZOOM, 9.0);
+                continue;
+            }
             if let Some(colour) = m.fill {
                 let bits = f32::from_bits(u32::from_le_bytes(colour));
                 for t in ear_clip(&m.points) {
@@ -1099,22 +1118,20 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
     // its signs, beside it
     if zoom >= MARKING_DETAIL_ZOOM {
         for (p, sign) in &shape.signs {
-            mesh.push_label(
-                to_tile(p),
-                0.0,
-                sign.face as u8 as f32,
-                MARKING_DETAIL_ZOOM,
-                SIGN_PRIORITY,
-                &sign.label,
-            );
+            // (a note of what the road's tags say waits until there is room for it)
+            let note = sign.face == crate::signs::Face::Note;
+            let (from, priority) = if note {
+                (LANE_LABEL_ZOOM, 2.0)
+            } else {
+                (MARKING_DETAIL_ZOOM, SIGN_PRIORITY)
+            };
+            mesh.push_sign(to_tile(p), sign, from, priority);
         }
     }
     // words painted on it, read along it
     if zoom >= MARKING_DETAIL_ZOOM {
-        for (p, ahead, label) in &shape.words {
-            let (t, u) = (to_tile(p), to_tile(ahead));
-            let angle = (u[1] - t[1]).atan2(u[0] - t[0]);
-            mesh.push_label(t, angle, 0.0, MARKING_DETAIL_ZOOM, 9.0, label);
+        for (p, sign) in &shape.words {
+            mesh.push_sign(to_tile(p), sign, MARKING_DETAIL_ZOOM, 9.0);
         }
     }
     // the road's number, once, at its middle
@@ -1292,7 +1309,7 @@ fn mesh_roadside(
                     mesh_cycle_arrows(cycle.travel, section.reversed, inner, outer, to_tile, mesh);
                 }
             }
-            if zoom >= LANE_LABEL_ZOOM
+            if zoom >= MARKING_DETAIL_ZOOM
                 && let Some(text) = strip.parking.as_ref().and_then(|p| p.badge.clone())
             {
                 let half = |line: &[Point]| {
@@ -1300,19 +1317,9 @@ fn mesh_roadside(
                     back_along(line, false, length / 2.0)
                 };
                 if let (Some(a), Some(b)) = (half(inner), half(outer)) {
-                    let badge = crate::labels::Label {
-                        text,
-                        background: crate::markings::BADGE,
-                        colour: [255, 255, 255, 255],
-                    };
-                    mesh.push_label(
-                        to_tile(&[(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]),
-                        0.0,
-                        0.0,
-                        LANE_LABEL_ZOOM,
-                        6.0,
-                        &badge,
-                    );
+                    let badge = crate::signs::parking_badge(&text);
+                    let at = to_tile(&[(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]);
+                    mesh.push_sign(at, &badge, LANE_LABEL_ZOOM, 6.0);
                 }
             }
         }
@@ -1451,13 +1458,26 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
             Pattern::Teeth => push_stroke(mesh, &line, &to_tile, stroke, per_radian),
         }
     }
-    if zoom >= LANE_LABEL_ZOOM && !m.words.is_empty() {
+    if detail && !m.words.is_empty() {
         // at the middle of its ring
         let ring = &points[..points.len().saturating_sub(1).max(1)];
         let n = ring.len() as f64;
         let middle = ring.iter().fold([0.0, 0.0], |a, p| [a[0] + p[0] / n, a[1] + p[1] / n]);
+        // (words under a picture painted there)
+        let mut at = middle;
         for word in &m.words {
-            mesh.push_label(to_tile(&middle), 0.0, 0.0, LANE_LABEL_ZOOM, 6.0, word);
+            if let Some(sign) = crate::signs::from_word(word) {
+                // (what is painted there as soon as it is big enough to see, a badge with the lanes' words)
+                let from = if sign.face == crate::signs::Face::Ground {
+                    MARKING_DETAIL_ZOOM
+                } else {
+                    LANE_LABEL_ZOOM
+                };
+                mesh.push_sign(to_tile(&middle), &sign, from, 6.0);
+                at[1] -= 1.2;
+            } else {
+                mesh.push_label(to_tile(&at), 0.0, 0.0, LANE_LABEL_ZOOM + 1, 6.0, word);
+            }
         }
     }
     if detail && !m.arrows.is_empty() {

@@ -65,7 +65,7 @@ side by side share one pair of barriers:
 | `crossing:saltire=yes`; or no barriers, with lights or `crossing=uncontrolled` | A saltire (`crossing:saltire=no` for none) |
 | `crossing:activation=user` with lights | Miniature red and green lights |
 | `crossing:whistle` | Whistle boards beside the track 40 m before a road's crossing |
-| `crossing:bell`, `crossing:chicane`, `crossing:on_demand`, `crossing:supervision`, `level_crossing=*` | A red plate saying so, in place of the triangle |
+| `crossing:bell`, `crossing:chicane`, `crossing:on_demand`, `crossing:supervision`, `level_crossing=*` | Written under the level crossing's sign from zoom 20 |
 
 ### Platforms, signals and equipment
 
@@ -73,12 +73,11 @@ side by side share one pair of barriers:
   have a yellow edge line.
 - Signals ([`railway=signal`](https://wiki.openstreetmap.org/wiki/Tag:railway=signal), tagged as
   [OpenRailwayMap/Tagging/Signal](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging/Signal) says) are their heads: lamps for a main or distant signal, as many as `:states` lists; an arm with `:form=semaphore`;
-  two white lights for shunting. Their `ref`, kind and code are on a plate under them; other kinds are the plate alone
-  (a disc for a dwarf or low signal, `:height=dwarf|low`).
-- Stations are a name board (`name`, else `uic_name`, with its `station=subway|light_rail|…` kind).
-- Masts ([`power=catenary_mast`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_mast)) are grey discs where they stand.
+  two white lights for shunting. Their `ref`, kind and code are written under them from zoom 20; other kinds are a blank board.
+- Stations are a blue badge with a train, with their name beside it.
+- Masts ([`power=catenary_mast`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_mast)) are small badges where they stand.
 - Signal boxes, points (`railway:switch`, `railway:turnout_side`), buffer stops, milestones, electrification points
-  (`railway:electricity=power_supply|joint`) and other railway points are plates.
+  (`railway:electricity=power_supply|joint`) and other railway points are badges with their picture.
 
 ## Tags
 
