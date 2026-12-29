@@ -57,7 +57,8 @@ describe('suggested placements', () => {
         }
         const summary = JSON.stringify({ hidden, found, right });
         expect(hidden, summary).toBeGreaterThan(200);
-        expect(found, summary).toBeGreaterThanOrEqual(18);
         expect(right, summary).toBeGreaterThanOrEqual(14);
+        // (5 wrong until each direction's lanes joined their own where a two-way road gains a lane, v26.12.29)
+        expect(found - right, summary).toBeLessThanOrEqual(3);
     }, YARDSTICK_MS);
 });

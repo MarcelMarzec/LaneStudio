@@ -85,7 +85,8 @@ read from the node or the junction node up to 30 m back, with or without `:forwa
   relation, else `turn:lanes`, else a guess that shares the exits out from left to right. A turn restriction, one-way road or
   closed road takes an exit away.
 - **Where one road runs into another**, their lanes line up: a lane gained opens beside its neighbour and a lane lost closes
-  into it, over a distance. A road with `placement` stays where it is mapped.
+  into it, over a distance. On a two-way road each direction's lanes join their own: a turn lane opens by the middle line
+  unless its arrow turns towards the kerb. A road with `placement` stays where it is mapped.
 - A road drawn inside a mapped carriageway area
   ([`area:highway=*`](https://wiki.openstreetmap.org/wiki/Key:area:highway)) is fitted to its outline.
 

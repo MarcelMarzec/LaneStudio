@@ -5,8 +5,6 @@
 //! looking along the road. A relation speaks for the traffic going from its from way to its to way; the other way's
 //! traffic keeps the lanes worked out.
 
-use std::collections::HashMap;
-
 use crate::fit::{Section, matching};
 use crate::graph::Kind;
 use crate::movements::{RelationLane, parse_connectivity};
@@ -187,13 +185,14 @@ pub fn worked_out(a: &Section, b: &Section) -> Vec<JoinLink> {
     a.leads.clear();
     let mut out = vec![];
     let (pairs, known) = matching(&a, b);
-    let edge: HashMap<usize, usize> = pairs.into_iter().collect();
     let (na, nb) = (a.layout.refs.len(), b.layout.refs.len());
     let fits = |x: Option<bool>, y: Option<bool>| x.is_none() || y.is_none() || x == y;
     let mut carry_a: Vec<Option<usize>> = (0..na)
-        .map(|k| match (edge.get(&k), edge.get(&(k + 1))) {
-            (Some(&j), Some(&j2)) if j2 == j + 1 && j < nb && fits(a.with_road(k), b.with_road(j)) => Some(j),
-            _ => None,
+        .map(|k| {
+            // (an edge may carry on into both sides of a lane gained beside it)
+            (0..nb).find(|&j| {
+                pairs.contains(&(k, j)) && pairs.contains(&(k + 1, j + 1)) && fits(a.with_road(k), b.with_road(j))
+            })
         })
         .collect();
     // (never two lanes carrying on into one)
