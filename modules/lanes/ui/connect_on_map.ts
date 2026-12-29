@@ -256,7 +256,7 @@ export function uiConnectOnMap(context: iD.Context) {
     }
 
     function flash(text: string) {
-        (context.ui() as any).flash.iconName('#iD-icon-no').label(() => text)();
+        (context.ui() as any).flash.iconName('#iD-icon-no').label(text)();
     }
 
     async function connect(from: End, to: End) {

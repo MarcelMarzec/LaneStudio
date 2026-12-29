@@ -8,6 +8,18 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r6
+##### 2026-Dec-29
+
+#### Map
+* Hold `L` to see the imagery alone, with nothing drawn over it, and let go to bring the map back. A tap leaves it so until you press `L` again or click **Imagery only** in the footer
+* `Alt+Z` goes back to where the map was before it jumped somewhere else (a search, the to-do list, an issue, `Z`), one jump a press
+* The footer says when imagery is slow to load and, when none could be loaded, offers to try again. It tries by itself once you are back online
+
+#### Editing
+* The messages in the footer that say why nothing happened (nothing to paste, a road to select first, no junction further on) show their words again: they were blank
+* A long route name wraps in the list of routes in view, where it ran off the edge
+
 # 26.12.29r5
 ##### 2026-Dec-29
 

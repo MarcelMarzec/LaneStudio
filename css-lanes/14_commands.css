@@ -328,6 +328,11 @@
     font-weight: 500;
     text-align: start;
 }
+/* (a route's name can be one long word: places with semicolons between) */
+.ideditor.lane-studio .lanes-in-view-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
 .ideditor.lane-studio .lanes-in-view button:hover {
     background: var(--bg-color-3);
 }
@@ -404,6 +409,19 @@
 .ideditor.lane-studio .lanes-chip-todo button {
     background: var(--ls-accent-soft);
     box-shadow: inset 0 0 0 1px var(--ls-accent-line);
+}
+.ideditor.lane-studio .lanes-chip-imagery button:disabled {
+    background: transparent;
+    cursor: default;
+    opacity: 0.8;
+}
+.ideditor.lane-studio .lanes-chip-peek button {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+/* (L: the imagery alone; what is out of sight still takes the pointer, so the map can be moved) */
+.ideditor.lanes-peek .main-map .supersurface > :not(.layer-background) {
+    opacity: 0;
 }
 .ideditor.lane-studio .lanes-route-pane {
     color: var(--text-color);

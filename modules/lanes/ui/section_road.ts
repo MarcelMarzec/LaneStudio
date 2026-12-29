@@ -112,7 +112,7 @@ function renderSections(context: iD.Context, box: Div, road: osmWay) {
         .on('click', () => {
             let left = 0;
             context.perform(actionJoinSections(road.id, (_joined, kept) => { left = kept; }), t('_lanes.annotation.join_sections'));
-            if (left) (context.ui() as any).flash.iconName('#iD-icon-no').label(() => t('_lanes.roundabout.join_left', { n: left }))();
+            if (left) (context.ui() as any).flash.iconName('#iD-icon-no').label(t('_lanes.roundabout.join_left', { n: left }))();
             const still = [road, ...ring].find(w => context.hasEntity(w.id))?.id;
             if (still) context.enter(modeSelect(context, [still]));
         });

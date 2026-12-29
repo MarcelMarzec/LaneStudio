@@ -267,6 +267,7 @@ require __DIR__ . '/includes/head.php';
           <li>Shape tools: buildings, arcs, curves, rounded corners, terraces</li>
           <li>Rows of parking spaces, loading docks and copies in one go, and guides that line up what you draw</li>
           <li>Right-click menu that knows a lane from a road, a junction or a building</li>
+          <li>Hold L to see the imagery alone, and Alt+Z to go back to where you were</li>
           <li>Command palette (⌘K) finds any tool, setting or place, and looks up any OpenStreetMap tag</li>
           <li>Edit OpenGeofiction or your own server too, with nothing crossing between maps</li>
           <li>Map key explains every colour and symbol</li>

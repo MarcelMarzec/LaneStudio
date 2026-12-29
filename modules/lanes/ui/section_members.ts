@@ -185,7 +185,7 @@ export function uiSectionMembers(context: iD.Context) {
                     preview = { relation, sorted: sortMembers(context.graph(), relation, sortOptions(context.graph(), relation)) };
                     if (!preview.sorted.moved) {
                         preview = null;
-                        (context.ui() as any).flash.iconName('#iD-icon-apply').label(() => t('_lanes.members.in_order'))();
+                        (context.ui() as any).flash.iconName('#iD-icon-apply').label(t('_lanes.members.in_order'))();
                     }
                     section.reRender();
                 } });

@@ -99,7 +99,7 @@ export function applyWithClicks(context: iD.Context, tool: ApplyTool | null) {
 
 /** Says something in iD's footer for a moment: why an edit wasn't made */
 export function flash(context: iD.Context, text: string) {
-    (context.ui() as any).flash.iconName('#iD-icon-no').label(() => text)();
+    (context.ui() as any).flash.iconName('#iD-icon-no').label(text)();
 }
 
 /** Applies a pick to a target, as one undo step; returns whether anything changed */

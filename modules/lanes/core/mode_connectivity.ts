@@ -28,7 +28,7 @@ export async function changeLink(context: iD.Context, junction: JunctionHandles,
     const action = plan && actionConnectPlan(plan);
     if (!action) {
         // uiFlash is plain JavaScript with getter/setter overloads
-        if (plan?.kind !== 'already') (context.ui().flash as any).iconName('#iD-icon-no').label(() => describePlan(context.graph(), plan))();
+        if (plan?.kind !== 'already') (context.ui().flash as any).iconName('#iD-icon-no').label(describePlan(context.graph(), plan))();
         return;
     }
     const state = laneConnectivity(context);
