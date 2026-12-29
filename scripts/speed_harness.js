@@ -28,6 +28,9 @@
 // and judged on both rounds' timings together: the same build has come out 18% slower than itself in one round.
 // OpenStreetMap's data and iD's presets (from its CDN) are fetched once and kept in test/speed/cache/, so every run,
 // and both checkouts, draw the same data; everything else from outside (imagery, taginfo) is blocked.
+// On a machine with no graphics card (CI) the browser draws the canvas's pixels in software, a second or more a frame with
+// the page held up meanwhile; no measure counts that, so there every draw call is made but next to nothing is drawn
+// (skipSoftwareDrawing). With a graphics card everything is drawn.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -140,6 +143,30 @@ export async function routeRequests(page) {
 }
 
 /**
+ * Where WebGL is drawn by the processor (SwiftShader, llvmpipe), as on CI: keeps every draw call the page makes, with its
+ * checks and state, but has it draw one shape at most and no pixels. The times kept are the page's own work, which this
+ * leaves as it is; the drawing it saves held the page up for seconds a frame, and views took minutes to load.
+ */
+export async function skipSoftwareDrawing(page) {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    const seen = new WeakSet();
+    HTMLCanvasElement.prototype.getContext = function(type, ...options) {
+      const gl = getContext.call(this, type, ...options);
+      if (type !== 'webgl2' || !gl || seen.has(gl)) return gl;
+      seen.add(gl);
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      if (!info || !/swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) return gl;
+      gl.enable(gl.RASTERIZER_DISCARD);
+      const { drawArrays, drawArraysInstanced } = gl;
+      gl.drawArrays = (mode, first, count) => drawArrays.call(gl, mode, first, Math.min(count, 3));
+      gl.drawArraysInstanced = (mode, first, count, instances) => drawArraysInstanced.call(gl, mode, first, count, Math.min(instances, 1));
+      return gl;
+    };
+  });
+}
+
+/**
  * times some redraws in the page, panning back and forth, with the lanes layer on or off; with it on, the canvas is
  * drawn on its own a few more times where each pan ends (`canvasMs` lists them all)
  */
@@ -209,6 +236,7 @@ export async function settled(page) {
 /** a page of a checkout at a view, with all its data read */
 async function openView(page, baseUrl, place, zoom, cpu) {
   await routeRequests(page);
+  await skipSoftwareDrawing(page);
   await page.goto(`${baseUrl}/lanes.html#map=${zoom}.00/${place.lat}/${place.lon}&engine=lanes`);
   await page.waitForFunction(() => window.context?.history().intersects(window.context.map().extent()).length > 20, null, { timeout: LOADING });
   // once there and back, so both views' data is loaded before timing
@@ -328,6 +356,7 @@ async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
   let kept;
   try {
     await routeYardstick(page, junctions);
+    await skipSoftwareDrawing(page);
     const [first] = route;
     await page.goto(`${baseUrl}/lanes.html#map=17.00/${first.lat}/${first.lon}&engine=lanes&engine_budget=${budget}&data_budget=${data}&background=none`);
     await page.waitForFunction(() => window.LaneStudio?.engine?.stats?.()?.canvas?.tiles > 0, null, { timeout: 60000 });
