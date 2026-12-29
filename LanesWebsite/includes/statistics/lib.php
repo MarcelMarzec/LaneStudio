@@ -127,6 +127,12 @@ function stats_time(?string $iso): ?string
     return $iso ? gmdate('Y-m-d H:i:s', strtotime($iso)) : null;
 }
 
+/** The first $length characters of UTF-8 text. Written without mb_substr: a host's PHP can lack the mbstring extension. */
+function stats_shorten(string $text, int $length): string
+{
+    return preg_match('/^.{0,' . $length . '}/us', $text, $start) ? $start[0] : substr($text, 0, $length);
+}
+
 function stats_log(string $message): void
 {
     if (empty($GLOBALS['stats_quiet'])) {

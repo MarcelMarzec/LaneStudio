@@ -1,7 +1,7 @@
 <?php
 // Collects the changesets made with Lane Studio for the website's statistics. Run by cron every 5 minutes:
 //
-//   php /home/CPANELUSER/public_html/includes/statistics/collect.php --quiet
+//   php /home/CPANELUSER/public_html/lanestudio.marcelmarzec.com/includes/statistics/collect.php --quiet
 //
 // Each run reads OpenStreetMap's changeset feed from where the last one stopped, reads the edits of new changesets,
 // and writes /data/statistics.json and /data/changesets.geojson for the pages. A run stops after about 4 minutes, so
