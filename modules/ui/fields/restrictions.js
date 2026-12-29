@@ -9,7 +9,7 @@ import { actionUnrestrictTurn } from '../../actions/unrestrict_turn';
 import { behaviorBreathe } from '../../behavior/breathe';
 import { geoExtent, geoRawMercator, geoVecScale, geoVecSubtract, geoZoomToScale } from '../../geo';
 import { osmIntersection, osmInferRestriction, osmTurn, osmWay } from '../../osm';
-import { svgLayers, svgLines, svgTurns, svgVertices } from '../../svg';
+import { svgLayers, svgLines, svgPick, svgTurns, svgVertices } from '../../svg';
 import { utilDisplayName, utilDisplayType, utilEntitySelector, utilFunctor, utilRebind } from '../../util';
 import { utilGetDimensions, utilSetDimensions } from '../../util/dimensions';
 
@@ -90,9 +90,9 @@ export function uiFieldRestrictions(field, context) {
             .attr('class', 'restriction-help');
 
         // update
-        _container = containerEnter
-            .merge(container)
-            .call(renderViewer);
+        // (Lane Studio: set before it is drawn, so the hint is there from the start)
+        _container = containerEnter.merge(container);
+        _container.call(renderViewer);
 
         var controls = wrap.selectAll('.restriction-controls')
             .data([0]);
@@ -271,11 +271,14 @@ export function uiFieldRestrictions(field, context) {
             _oldTurns = null;
         }
 
-        surface
-            .call(utilSetDimensions, d)
-            .call(drawVertices, vgraph, _intersection.vertices, filter, extent, z)
-            .call(drawLines, vgraph, _intersection.ways, filter)
-            .call(drawTurns, vgraph, _intersection.turns(_fromWayID, _maxViaWay));
+        // Lane Studio hook: this junction isn't on the map, so the canvas doesn't draw it (svg/pick.ts)
+        svgPick.apart(function() {
+            surface
+                .call(utilSetDimensions, d)
+                .call(drawVertices, vgraph, _intersection.vertices, filter, extent, z)
+                .call(drawLines, vgraph, _intersection.ways, filter)
+                .call(drawTurns, vgraph, _intersection.turns(_fromWayID, _maxViaWay));
+        });
 
         surface
             .on('click.restrictions', click)

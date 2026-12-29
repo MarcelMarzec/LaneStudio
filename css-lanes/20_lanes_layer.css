@@ -603,22 +603,23 @@
 .ideditor.lane-studio .lanes-report-pin.focused .shadow { stroke-opacity: 0.7; }
 
 /* the engine's canvas draws iD's areas and lines (rework steps 7a and 7b): iD's own fills, outlines, casings and
-   strokes are kept for picking but not shown; their hover and selection shadows still are */
-.ideditor.lane-studio.lanes-engine-map .layer-osm .area-fill path,
-.ideditor.lane-studio.lanes-engine-map .layer-osm .area-stroke path,
-.ideditor.lane-studio.lanes-engine-map .layer-osm path.relation.area.stroke,
-.ideditor.lane-studio.lanes-engine-map .layer-osm path.line.casing,
-.ideditor.lane-studio.lanes-engine-map .layer-osm path.line.stroke {
+   strokes are kept for picking but not shown; their hover and selection shadows still are. Only on the map: the turn
+   restrictions field draws its junction with the same classes */
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm .area-fill path,
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm .area-stroke path,
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm path.relation.area.stroke,
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm path.line.casing,
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm path.line.stroke {
     opacity: 0;
 }
 /* and iD's one-way arrows and sided markers, its points (address points' shields too) and the vertices it shows
    without a selection, with their icons and cones (a selected way's vertices are still iD's own), and its labels */
-.ideditor.lane-studio.lanes-engine-map .layer-osm .onewaygroup path,
-.ideditor.lane-studio.lanes-engine-map .layer-osm .sidedgroup path,
-.ideditor.lane-studio.lanes-engine-map .layer-osm.labels .labels-group.halo,
-.ideditor.lane-studio.lanes-engine-map .layer-osm.labels .labels-group.label,
-.ideditor.lane-studio.lanes-engine-map .layer-osm g.point > :not(.shadow):not(.radius),
-.ideditor.lane-studio.lanes-engine-map .layer-osm g.vertex:not(.sibling):not(.selected) > :not(.shadow):not(.radius) {
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm .onewaygroup path,
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm .sidedgroup path,
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm.labels .labels-group.halo,
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm.labels .labels-group.label,
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm g.point > :not(.shadow):not(.radius),
+.ideditor.lane-studio.lanes-engine-map .main-map .layer-osm g.vertex:not(.sibling):not(.selected) > :not(.shadow):not(.radius) {
     opacity: 0;
 }
 

@@ -73,6 +73,18 @@ describe('svgPick drawless', () => {
         expect(surface.selectAll('.layer-touch path').size()).toBe(2);
     });
 
+    it('draws in full apart from the map, and files none of it (the turn restrictions field)', () => {
+        const { graph, ways } = road();
+        const lines = iD.svgLines(projection, context);
+        svgPick.apart(() => surface.call(lines, graph, ways, all));
+        expect(surface.selectAll('.layer-osm path.stroke').size()).toBe(2);
+        expect(surface.selectAll('.layer-touch path').size()).toBe(2);
+        expect(svgPick.index.pick([...projection([0.0005, 0.0005])!] as [number, number], pickContext)).toBeNull();
+        expect(svgPick.drawless).toBe(true);
+        expect(() => svgPick.apart(() => { throw new Error('a draw failed'); })).toThrow();
+        expect(svgPick.drawless).toBe(true);
+    });
+
     it('makes no SVG for areas but the shadow of one kept', () => {
         const nodes = [[0, 0], [0.001, 0], [0.001, 0.001], [0, 0]].map(([x, y], i) => new iD.osmNode({ id: `n${i + 10}` as never, loc: [x, y] }));
         const area = new iD.osmWay({ id: 'w3', nodes: ['n10', 'n11', 'n12', 'n10'], tags: { area: 'yes', landuse: 'grass' } });

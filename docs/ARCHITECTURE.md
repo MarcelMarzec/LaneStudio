@@ -280,7 +280,8 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   draws them again alone (`drawShown` in `renderer/map.js`). iD's redraw after a 400 px pan at Hyde Park Corner went
   from 227 to 56 ms at zoom 17 (129 to 26 ms at 18). Compare, and the map without the canvas, make iD's SVG in full
   again; `LaneStudio.engine.keepSvg(true)` keeps it under the canvas, hidden (the golden screenshots compare it).
-  iD's photo, note, QA and custom data layers stay SVG above the canvas, as iD draws them.
+  iD's photo, note, QA and custom data layers stay SVG above the canvas, as iD draws them. iD's drawing used off the
+  map (the junction in the turn restrictions field) is wrapped in `svgPick.apart`: drawn in full, and not filed.
 - **A tile cache with a budget** (`gpu.ts`, `TileCache`): tiles not drawn lately are let go once the cache passes its
   budget (300 MB, or `engine_budget` in the address), never those in view or a screen around it, and asked of the
   engine again when they come back into view. `npm run speed -- --memory` checks it over a long session.

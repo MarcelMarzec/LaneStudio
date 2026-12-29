@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r12
+##### 2026-Dec-29
+
+#### Editing
+* The **Turn Restrictions** field in the sidebar works again: its picture of the junction shows the roads, so you can click the road you come from and then a turn to ban it, make it the only one or allow it (it was empty, as at Carholme Road and Brayford Way, Lincoln)
+* The field says what to click as soon as it opens
+
 # 26.12.29r10
 ##### 2026-Dec-29
 
