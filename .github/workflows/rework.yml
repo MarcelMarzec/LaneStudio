@@ -159,7 +159,7 @@ jobs:
       - name: Time both, and fail this commit if it is more than 10% slower
         run: npm run speed -- --chromium --compare "$RUNNER_TEMP/approved"
 
-      - name: A long session, whose last frame must be as quick as its first and whose memory must stay in its budget
+      - name: A long session, whose frames must be as quick at its end as at its start and whose memory must stay in its budget
         if: always()
         run: npm run speed -- --chromium --memory --out test/speed/long-session.json
 

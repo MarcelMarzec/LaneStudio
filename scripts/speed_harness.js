@@ -10,9 +10,9 @@
 //   --chromium      Playwright's own Chromium (CI) rather than the Chrome installed on this computer
 //   --browser path  the Chrome or Chromium at this path instead
 //   --out file      where to write the results as JSON (default test/speed/results.json)
-//   --memory        the long session instead: the yardstick's junctions visited in turn, then the first again, with
+//   --memory        the long session instead: the yardstick's junctions visited in turn, then the first five again, with
 //                   the canvas's tile cache held to --budget MB (default 16: iD's map on the canvas needs up to 13 MB in view); fails if the cache passes its budget or
-//                   the last frame is more than 10% slower than the first. Needs no network: the yardstick's data
+//                   those five's frames are more than 10% slower than at the start, twice over. Needs no network: the yardstick's data
 //                   stands in for OpenStreetMap's API
 //   --visits 60     how many junctions the long session visits
 //   --data 40       how many of OpenStreetMap's data tiles iD may hold in the long session before far ones are let
@@ -69,6 +69,12 @@ const PAUSE = 800;
 const CANVAS_FRAMES = 3;
 /** the pans at each junction of the long session */
 const VISIT_PANS = 8;
+/**
+ * The long session's first junctions, timed over more pans and again at its end: a frame at one takes less than a
+ * millisecond, too little for the browser's clock (tenths of one) to tell 10% apart, so their frames are added up
+ */
+const RETURNS = 5;
+const RETURN_PANS = 16;
 /** the longest wait for a view's data: two pages read theirs at once, on a machine that may be slow */
 const LOADING = 300000;
 const CACHE = 'test/speed/cache';
@@ -88,6 +94,23 @@ export function median(values) {
 export function quickQuarter(values) {
   const sorted = values.filter(value => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b);
   return sorted.length ? sorted[Math.ceil(sorted.length / 4) - 1] : null;
+}
+
+/** The mean of the quicker half of the timings, or null for none: finer than the browser's clock, and clear of busy moments */
+export function quickHalf(values) {
+  const sorted = values.filter(value => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b);
+  const quick = sorted.slice(0, Math.ceil(sorted.length / 2));
+  return quick.length ? quick.reduce((sum, value) => sum + value, 0) / quick.length : null;
+}
+
+/**
+ * How the long session's first junctions compare at its end: `start` and `end` hold each one's frame times, in the same
+ * order. Slower means their frames add up to more than `threshold` more than at the start.
+ */
+export function heldUp(start, end, threshold = 0.1) {
+  const total = visits => visits.reduce((sum, frames) => sum + quickHalf(frames), 0);
+  const [startMs, endMs] = [total(start), total(end)];
+  return { startMs, endMs, slower: endMs > startMs * (1 + threshold) };
 }
 
 /**
@@ -344,16 +367,17 @@ export async function routeYardstick(page, junctions) {
 }
 
 /**
- * The long session: the junctions in turn at zoom 17, a frame timed at each, then the first junction again. The
+ * The long session: the junctions in turn at zoom 17, a frame timed at each, then the first few junctions again. The
  * canvas's tile cache must stay within its budget, letting far tiles go and asking for them again on the way back,
- * and the last frame must be as quick as the first.
+ * and the frames must be as quick at the end as at the start; if they aren't, the few are timed once more and judged on
+ * both rounds together, so that a busy spell on the machine doesn't fail them.
  */
 async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
   const junctions = yardstickPlaces();
   const route = junctions.slice(0, visits);
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const rows = [];
-  let kept;
+  let kept, held;
   try {
     await routeYardstick(page, junctions);
     await skipSoftwareDrawing(page);
@@ -371,10 +395,10 @@ async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
     });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
-    for (const [i, place] of [...route, first].entries()) {
+    const visit = async (place, pansThere) => {
       await page.evaluate(([lon, lat]) => window.context.map().centerZoom([lon, lat], 17), [place.lon, place.lat]);
       await page.waitForTimeout(600);
-      const pans = await timePans(page, false, VISIT_PANS);
+      const pans = await timePans(page, false, pansThere);
       // (iD lets go of far data two seconds after the map settles)
       await page.waitForTimeout(2200);
       const stats = await page.evaluate(() => ({
@@ -389,7 +413,20 @@ async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
         dataTiles: stats.memory.tiles, features: stats.memory.entities, letGo: stats.memory.forgottenTiles
       };
       rows.push(row);
-      console.log(`${String(i + 1).padStart(3)} ${place.id.padEnd(48)} canvas ${ms(row.canvasMs)} ms, redraw ${ms(row.redrawMs)} ms, ${row.tiles} tiles, ${row.mb.toFixed(1)} MB, ${row.refetched} asked for again, heap ${ms(row.heapMb)} MB, iD ${row.dataTiles} data tiles, ${row.features} features, ${row.letGo} let go`);
+      console.log(`${String(rows.length).padStart(3)} ${place.id.padEnd(48)} canvas ${ms(row.canvasMs)} ms, redraw ${ms(row.redrawMs)} ms, ${row.tiles} tiles, ${row.mb.toFixed(1)} MB, ${row.refetched} asked for again, heap ${ms(row.heapMb)} MB, iD ${row.dataTiles} data tiles, ${row.features} features, ${row.letGo} let go`);
+      return pans.flatMap(r => r.canvasMs);
+    };
+    const returns = route.slice(0, RETURNS);
+    const start = [];
+    for (const [i, place] of route.entries()) {
+      const frames = await visit(place, i < RETURNS ? RETURN_PANS : VISIT_PANS);
+      if (i < RETURNS) start.push(frames);
+    }
+    const end = returns.map(() => []);
+    for (let round = 0; round < 2 && (!held || held.slower); round++) {
+      if (held) console.log(`Slower than at the start (${ms(held.startMs)} ms, now ${ms(held.endMs)}): timing them once more`);
+      for (const [i, place] of returns.entries()) end[i].push(...await visit(place, RETURN_PANS));
+      held = { ...heldUp(start, end), start, end };
     }
     kept = await page.evaluate(id => {
       const context = window.context;
@@ -399,13 +436,11 @@ async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
   } finally {
     await page.close();
   }
-  const [start, end] = [rows[0], rows[rows.length - 1]];
+  const end = rows[rows.length - 1];
   const largest = Math.max(...rows.map(r => r.mb));
-  // frames under a millisecond are too quick to time apart
-  const slower = end.canvasMs > Math.max(start.canvasMs * 1.1, 1);
   // iD's data levels off: within half again of its budget at the end (it lets go once the map settles), and some let go
   const dataLevelled = end.dataTiles <= data * 1.5 && (rows.every(r => r.dataTiles <= data) || end.letGo > 0);
-  return { rows, largestMb: largest, overBudget: largest > budget, slower, editKept: kept, dataLevelled };
+  return { rows, largestMb: largest, overBudget: largest > budget, held, editKept: kept, dataLevelled };
 }
 
 async function main() {
@@ -521,11 +556,12 @@ async function memorySession(args) {
   }
   fs.mkdirSync(path.dirname(args.out), { recursive: true });
   fs.writeFileSync(args.out, `${JSON.stringify({ memory: { budget, ...result } }, null, 2)}\n`);
-  const [start, end] = [result.rows[0], result.rows[result.rows.length - 1]];
-  console.log(`Largest cache ${result.largestMb.toFixed(1)} MB of ${budget}; first frame ${ms(start.canvasMs)} ms, last ${ms(end.canvasMs)} ms`);
+  const end = result.rows[result.rows.length - 1];
+  const { held } = result;
+  console.log(`Largest cache ${result.largestMb.toFixed(1)} MB of ${budget}; a frame at the first ${held.start.length} junctions, added up: ${held.startMs.toFixed(2)} ms at the start, ${held.endMs.toFixed(2)} ms at the end (${((held.endMs / held.startMs - 1) * 100).toFixed(1)}%)`);
   console.log(`iD's data: ${end.dataTiles} tiles of ${args.data} at the end, ${end.letGo} let go; the edit ${result.editKept ? 'kept' : 'LOST'}`);
   const failure = result.overBudget ? 'The tile cache passed its budget.'
-    : result.slower ? 'The last frame is more than 10% slower than the first.'
+    : held.slower ? 'Frames are more than 10% slower at the end than at the start.'
     : !result.editKept ? 'The edit made at the start was lost.'
     : !result.dataLevelled ? 'iD\'s data did not level off.' : null;
   if (failure) {
