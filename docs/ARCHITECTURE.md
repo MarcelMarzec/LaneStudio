@@ -222,7 +222,8 @@ layer (step 2d) unless the address says otherwise, or phase 0's copy of every wa
   round points and interesting vertices, then by stack, a line's words along it at 50 %, 45 %, 55 % … of its length,
   an area's icon at its centroid and words below, a point's words beside it, an address point's number in its shield
   from zoom 18; each kept where its boxes overlap nothing kept and lie on the map. They are drawn with the lane labels'
-  glyph atlas (`text.ts`), iD's 2.5 px halos first (the stencil's top bit draws each pixel of halo once); area icons and
+  glyph atlas (`text.ts`), iD's 2.5 px halos first, in two passes: what they cover whole, once (the stencil's top bit),
+  then their soft edges, so neighbouring letters' run together. They keep clear of the lane labels' boxes; area icons and
   shields are fields in the same atlas. iD's SVG labels are hidden while the canvas shows iD's map. Outside browse
   mode, a label within 20 px of the pointer is placed but not shown, as iD's `filterLabels` does (in select mode only a
   selected line's; never a selected point's or area's), so what lies under it can be reached: each label carries its
@@ -246,7 +247,9 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
   priority so none overlap (the same number shown again only 300 px away; street furniture, ranked by `signs::Rank`,
   keeps 6 px clear round it and its words again only 160 px away), keeps them upright, fades a label in when
   it is placed and out when it is left out (`FADE_MS`; the canvas draws again while one fades), and makes triangles
-  for a box and each glyph.
+  for a box and each glyph. While the map only moves, labels move with it as placed (`Still`, an offset in the shader) and
+  are placed again every 150 ms (`PLACE_MS`) and once it rests; iD's labels too. Each
+  label's triangles are kept by the atlas (`GlyphAtlas.shape`), so one that fades costs a copy, not its glyphs again.
   Glyphs are signed-distance fields made on the main thread with a 2D canvas the first time a character is needed,
   from the system's sans-serif font (none is downloaded), packed into one 1024² atlas.
 - **Picking** (`gpu.ts`): `LaneStudio.engine.pick(x, y)` finds the lane under a point from the finest tier's
@@ -436,6 +439,9 @@ a road's nodes (`roads::node_words`) are labels read along it (`RoadShape::words
 - **iD's camera, every move.** The canvas is drawn from iD's projection as soon as iD moves the map, in the same frame.
   While a gesture lasts iD stretches its layers until it redraws; the canvas takes that stretch back off, so it is
   always sharp and in place.
+- **Nothing waits for imagery or data.** While the map moves, tiles of imagery and data are asked for (`loadDuringMove`)
+  and shown as they come; iD's own redraw waits until it rests (`redrawAtRest` in `renderer/map.js`), as do validation and
+  sending loaded data to the engine's worker, each a task of its own.
 
 **Tags in** (phase 2, `engine/crates/lane_engine/src/tags/`) is the first of the engine's stages: it reads a way's tags
 by the wiki's rules, once, for everything after it.

@@ -93,6 +93,10 @@ Yes, with track, level crossings, platforms and signals ([Railways](guide/Railwa
 **What is the window after an update?**
 What's new since your last visit. Turn it off under About in the Preferences pane.
 
+**Why is there no imagery?**
+The footer says when it is still loading. If it says **Imagery not loading**, click that to try again, or pick another
+background in the Layers pane (`B`).
+
 **How do I report bad imagery?**
 Bing: Bing Maps → Feedback → Report a map problem. Esri: the
 [Imagery Map Feedback tool](https://www.arcgis.com/home/item.html?id=ebdfa4146680410bb952c7d532ea5407).

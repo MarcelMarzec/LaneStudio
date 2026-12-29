@@ -61,9 +61,10 @@ describe('Lane Studio\'s modes', () => {
         const ours = [...studioKeys(context)];
         expect(ours.length).toBeGreaterThan(12);
         for (const [id, key] of ours) {
-            // (J, along a road's junctions, and ⌘K, the command palette, are free in iD)
-            expect(/⇧|Shift/.test(key) || ['next_junction', 'palette'].includes(id), id).toBe(true);
-            expect(iDs.map(({ key: theirs }) => theirs), id).not.toContain(key);
+            // (J, along a road's junctions, ⌘K, the command palette, L, the imagery alone, and ⌥Z, back, are free in iD)
+            expect(/⇧|Shift/.test(key) || ['next_junction', 'palette', 'peek', 'view_back'].includes(id), id).toBe(true);
+            // (an info panel's letter goes with ⌘⇧)
+            expect(iDs.filter(({ name }) => !/^info_panels\..+\./.test(name)).map(({ key: theirs }) => theirs), id).not.toContain(key);
         }
         expect(new Set(ours.map(([, key]) => key)).size).toBe(ours.length);
         // the panes that took letters of iD's have given them back: the Map key is K, and G highlights edits again

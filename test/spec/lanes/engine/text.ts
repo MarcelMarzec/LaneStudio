@@ -1,6 +1,6 @@
 import type { LineView } from '../../../../modules/lanes/engine/gpu';
 import {
-    ATLAS_SIZE, FADE_MS, GlyphAtlas, LABEL_WORDS, TEXT_WORDS, TextLayer, labelVertices, placeLabels, railSignal, signedDistance, type Raster,
+    ATLAS_SIZE, FADE_MS, GlyphAtlas, LABEL_WORDS, PLACE_MS, TEXT_WORDS, TextLayer, labelVertices, placeLabels, railSignal, signedDistance, type Raster,
     type TileLabels, VertexList
 } from '../../../../modules/lanes/engine/text';
 
@@ -132,13 +132,36 @@ describe('the lane layer\'s labels', () => {
         // shown at once on the first frame; the next frame it is new to fades in
         expect(layer.fading).toBe(false);
         const both = { ...tile([{ x: 100, y: 100, text: 'A1' }, { x: 104, y: 100, text: 'B2', priority: 5 }]), key: 7 };
-        const v = layer.frame([both], view, 19, 1000 + FADE_MS / 2);
+        const v = layer.frame([both], view, 19, 1000 + FADE_MS / 2).vertices;
         expect(layer.fading).toBe(true);
+        layer.fading = false;
         // A1 (fading out, drawn first) is half gone, B2 half in
         expect(alpha(v)).toBeGreaterThan(100);
         expect(alpha(v)).toBeLessThan(160);
-        layer.frame([both], view, 19, 1000 + 2 * FADE_MS);
+        const done = layer.frame([both], view, 19, 1000 + 2 * FADE_MS);
         expect(layer.fading).toBe(false);
+        // B2 all in, though the page took it that nothing was fading (it does before each frame), and nothing is made again
+        expect(alpha(done.vertices)).toBe(255);
+        expect(layer.frame([both], view, 19, 1000 + 3 * FADE_MS).vertices).toBe(done.vertices);
+    });
+
+    it('moves the labels with the map, and places them again now and then and once it stops', () => {
+        const layer = new TextLayer(new GlyphAtlas(square));
+        const at = (x: number, now: number, tiles = [here]) => layer.frame(tiles, { ...view, x: view.x + x }, 19, now);
+        const here = { ...tile([{ x: 100, y: 100, text: 'A1' }]), key: 7 };
+        const first = at(0, 1000);
+        const moved = at(5, 1000 + PLACE_MS / 2);
+        expect(moved.vertices).toBe(first.vertices);
+        expect(moved).toMatchObject({ offset: [5, 0], stale: true });
+        // moving still, but placed too long ago
+        expect(at(9, 1000 + PLACE_MS)).toMatchObject({ offset: [0, 0], stale: false });
+        expect(at(12, 1001 + PLACE_MS)).toMatchObject({ offset: [3, 0], stale: true });
+        // at rest: placed for where the map is, then left
+        const rest = at(12, 1002 + PLACE_MS);
+        expect(rest).toMatchObject({ offset: [0, 0], stale: false });
+        expect(at(12, 1500).vertices).toBe(rest.vertices);
+        // a tile that has come since is placed at once
+        expect(at(12, 1501, [here, { ...tile([{ x: 200, y: 100, text: 'B2' }]), key: 8 }]).labels).toHaveLength(2);
     });
 
     it('keeps every vertex of a long list, and draws a shape as two triangles', () => {

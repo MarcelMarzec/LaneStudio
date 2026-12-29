@@ -2,15 +2,16 @@
 // placed on the canvas in CSS pixels. Glyphs are signed-distance fields in one atlas (its red channel: 0.75 at the
 // glyph's edge, more inside), so text stays sharp at any size and rotation and gets a halo for free; a box samples
 // the atlas's solid corner, so it is drawn whole in its colour. iD's labels (id_labels.ts) draw with it too, their
-// halos wider: each vertex says where its fill's and its halo's edges fall in the field. A pixel nothing covers is
-// discarded, so the stencil marks only what a halo covers.
+// halos wider: each vertex says where its fill's and its halo's edges fall in the field. Halos are drawn twice, so that
+// neighbouring letters' run together: what they cover whole first, once (the stencil marks it), then their soft edges
+// where nothing is marked.
 
 struct Draw {
-    // unused here (a tile's corner in the other shaders)
+    // how far the map has moved since the labels were placed, in CSS pixels
     origin: vec2<f32>,
     // unused here (iD's projection scale)
     scale: f32,
-    // unused here
+    // 1 to draw only where a halo covers a pixel whole, else 0
     width: f32,
     // the canvas in CSS pixels
     viewport: vec2<f32>,
@@ -43,7 +44,8 @@ fn vs(
     @location(4) edges: vec2<f32>,
 ) -> Varyings {
     var out: Varyings;
-    out.position = vec4(at.x / draw.viewport.x * 2.0 - 1.0, 1.0 - at.y / draw.viewport.y * 2.0, 0.0, 1.0);
+    let p = at + draw.origin;
+    out.position = vec4(p.x / draw.viewport.x * 2.0 - 1.0, 1.0 - p.y / draw.viewport.y * 2.0, 0.0, 1.0);
     out.uv = uv;
     out.fill = fill;
     out.halo = halo;
@@ -57,7 +59,11 @@ fn fs(v: Varyings) -> @location(0) vec4<f32> {
     // a little under a pixel of the field either side of an edge, for smooth edges at every size
     let soft = max(fwidth(d) * 0.7, 0.01);
     let fill = vec4(v.fill.rgb * v.fill.a, v.fill.a) * smoothstep(v.edges.x - soft, v.edges.x + soft, d);
-    let halo = vec4(v.halo.rgb * v.halo.a, v.halo.a) * smoothstep(v.edges.y - soft, v.edges.y + soft, d);
+    let cover = smoothstep(v.edges.y - soft, v.edges.y + soft, d);
+    if (cover < draw.width * 0.99) {
+        discard;
+    }
+    let halo = vec4(v.halo.rgb * v.halo.a, v.halo.a) * cover;
     let out = (fill + halo * (1.0 - fill.a)) * draw.color;
     if (out.a <= 0.0) {
         discard;

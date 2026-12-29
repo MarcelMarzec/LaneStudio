@@ -4,6 +4,7 @@ import { t } from '../../core/localizer';
 import { laneEngineCanvasStats, laneEngineLanes, laneEngineShade, laneEngineShading } from '../engine/canvas';
 import { parseLanes } from '../model';
 import { openPane } from './panes';
+import { onPeek, peeking, setPeek } from './peek';
 import { roadsInView } from './panel';
 import { todoList } from './todo';
 import { openToolMenu } from './tool_menu';
@@ -95,5 +96,43 @@ export function uiChipTodo(context: iD.Context) {
         list.on('change.chip', render);
         context.history().on('change.chip-todo', render);
         render();
+    };
+}
+
+/** Says when only the imagery shows (L); a click brings the map back */
+export function uiChipPeek(context: iD.Context) {
+    return (item: Item) => {
+        chip(item, 'peek').attr('title', t('_lanes.chips.peek_tip')).text(t('_lanes.chips.peek')).on('click', () => setPeek(context, false));
+        const render = () => item.classed('hide', !peeking(context));
+        onPeek(context, render);
+        render();
+    };
+}
+
+/** how often the imagery is looked at while it loads, in ms; it is only said to be loading from the second look on */
+const IMAGERY_MS = 600;
+
+/** Says when imagery is slow to come, or could not be loaded; a click then tries again */
+export function uiChipImagery(context: iD.Context) {
+    return (item: Item) => {
+        const background = context.background() as any;
+        const button = chip(item, 'imagery').on('click', () => background.retry());
+        let timer = 0, looks = 0;
+        const look = () => {
+            timer = 0;
+            const { waiting, missing } = background.loading() as { waiting: number; missing: boolean };
+            looks = waiting ? looks + 1 : 0;
+            item.classed('hide', !missing && looks < 2);
+            button.text(t(`_lanes.chips.imagery${missing ? '_failed' : ''}`)).property('disabled', !missing)
+                .attr('title', missing ? t('_lanes.chips.imagery_failed_tip') : null).classed('active', missing);
+            if (waiting) later();
+        };
+        const later = () => {
+            if (!timer) timer = window.setTimeout(look, IMAGERY_MS);
+        };
+        item.classed('hide', true);
+        context.map().on('move.chip-imagery', later).on('drawn.chip-imagery', later);
+        // (back on the network: what failed is asked for again without a click)
+        window.addEventListener('online', () => background.retry());
     };
 }

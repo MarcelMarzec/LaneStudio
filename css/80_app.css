@@ -4557,32 +4557,10 @@ img.tile {
 
     -webkit-user-drag: none;
 
-    opacity: 1;
-    transition: opacity 250ms linear;
-
     /* prevent brief flickering of "broken image" on tile loading errors, see https://zeldman.com/2012/03/01/replacing-the-9999px-hack-new-image-replacement/ */
     text-indent: 100%;
     white-space: nowrap;
     overflow: hidden;
-}
-
-.layer-overlay .img.tile,
-.map-in-map-overlay .img.tile {
-    /* dummy transition such that the `ontransitionend` event can be triggered, see https://github.com/openstreetmap/iD/pull/10785 */
-    transition: opacity 1ms linear;
-}
-
-.layer-background .layer,
-.map-in-map-background {
-    filter: url(#alpha-slope5);
-}
-
-.layer-background img.tile-removing,
-.layer-overlay img.tile-removing,
-.map-in-map-background img.tile-removing,
-.map-in-map-overlay img.tile-removing {
-    opacity: 0;
-    z-index: 1;
 }
 
 .tile-label-debug {

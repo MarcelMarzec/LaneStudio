@@ -247,7 +247,7 @@ export function uiSectionJunction(context: iD.Context) {
                             context.perform(action, t(plan.kind === 'restriction' && !plan.value
                                 ? '_lanes.connect_map.annotation_allow' : '_lanes.connect_map.annotation_ban'));
                         } else {
-                            (context.ui() as any).flash.iconName('#iD-icon-no').label(() => describePlan(context.graph(), plan))();
+                            (context.ui() as any).flash.iconName('#iD-icon-no').label(describePlan(context.graph(), plan))();
                         }
                     });
             }
@@ -281,7 +281,7 @@ export function uiSectionJunction(context: iD.Context) {
                             laneEndOf(j, { arm: c.from[0], lane: c.from[1] }), laneEndOf(j, { arm: c.to[0], lane: c.to[1] }));
                         const action = plan && actionConnectPlan(plan);
                         if (action) context.perform(action, t('_lanes.connect_map.annotation_remove'));
-                        else (context.ui() as any).flash.iconName('#iD-icon-no').label(() => describePlan(context.graph(), plan))();
+                        else (context.ui() as any).flash.iconName('#iD-icon-no').label(describePlan(context.graph(), plan))();
                     });
             }
         }

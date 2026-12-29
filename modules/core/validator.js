@@ -33,7 +33,7 @@ export function coreValidator(context) {
   let _deferredRIC = {};          // Object( RequestIdleCallback handle : rejectPromise method )
   let _deferredST = new Set();    // Set( SetTimeout handles )
   let _headPromise;               // Promise fulfilled when validation is performed up to headGraph snapshot
-
+  const SLICE_MS = 8;             // validate for this long at a time (Lane Studio hook, see `processQueue`)
   const RETRY = 5000;             // wait 5sec before revalidating provisional entities
 
 
@@ -826,15 +826,25 @@ export function coreValidator(context) {
     const chunk = cache.queue.pop();
 
     return new Promise((resolvePromise, rejectPromise) => {
-        const handle = window.requestIdleCallback(() => {
-          delete (_deferredRIC[handle]);
-          // const t0 = performance.now();
-          chunk.forEach(job => job());
-          // const t1 = performance.now();
-          // console.log('chunk processed in ' + (t1 - t0) + ' ms');
-          resolvePromise();
-        });
-        _deferredRIC[handle] = rejectPromise;
+        // Lane Studio hook: a chunk is done in slices of a few milliseconds, and not while the map is moving. Whole chunks
+        // take up to a tenth of a second each, and Safari has no idle callbacks to fit them between frames with.
+        let done = 0;
+        const slice = () => {
+          const handle = window.requestIdleCallback(() => {
+            delete (_deferredRIC[handle]);
+            if (!context.map()?.isTransformed?.()) {
+              const start = performance.now();
+              while (done < chunk.length && performance.now() - start < SLICE_MS) chunk[done++]();
+            }
+            if (done < chunk.length) {
+              slice();
+            } else {
+              resolvePromise();
+            }
+          });
+          _deferredRIC[handle] = rejectPromise;
+        };
+        slice();
       })
       .then(() => { // dispatch an event sometimes to redraw various UI things
         if (cache.queue.length % 25 === 0) dispatch.call('validated');

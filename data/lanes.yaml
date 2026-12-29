@@ -147,6 +147,7 @@ en:
         - **Command palette** (`⌘K`, or Ctrl+K): any tool, setting, feature type or place by name.
         - **Look up a tag** there too: type `turn:lanes` to see what it means, how it is drawn and what writes it.
         - **Right-click** a lane, road, junction, building or the empty map for what can be done there. Type to narrow the list.
+        - **Imagery alone**: hold `L`, or tap it to keep it so. `Alt+Z` goes back to where the map was before it jumped.
         - **Shortcuts** (`?`): every key.
         - **Next junction** along the road: `J`, and `⇧J` back.
         - **Layers** (`B`): what the map shows, how much of each is in view, and ready-made views.
@@ -2086,12 +2087,20 @@ en:
     guesses: "Guesses: {n}"
     guesses_tip: Roads in view with no lane count tagged. Click to shade every guess on the map.
     todo: "To-do: {n}"
+    peek: Imagery only
+    peek_tip: "Everything drawn over the imagery is hidden. Click, or press L, to bring it back."
+    imagery: Loading imagery…
+    imagery_failed: "Imagery not loading: try again"
+    imagery_failed_tip: The imagery here could not be loaded. The map can still be edited. Click to ask for it again.
   shortcuts:
     modes: Modes
     numbers: Pick one of the mode's tools
     tools: Tools in every mode
     no_guides: Draw without the snapping guides
     find: Finding things
+    map: The map
+    peek: "Hold: see the imagery alone (tap: until pressed again)"
+    view_back: Back to where the map was before it jumped
     lanes: Lanes and junctions
     step_lanes: Previous and next lane
     next_junction: Next junction along the road
@@ -2108,6 +2117,8 @@ en:
     more_tip: The mode's other tools
     no_tools: Nothing here
     applying: Click a road to apply
+    peek: Imagery only, nothing drawn over it
+    no_earlier_view: The map has not jumped anywhere yet
     modes:
       select: Select
       draw: Draw

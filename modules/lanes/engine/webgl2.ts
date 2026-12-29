@@ -11,7 +11,7 @@ import {
     type PickData, type TileArea
 } from './gpu';
 import type { PatternAtlas } from './patterns';
-import { joinFloats, MapLabelLayer } from './id_labels';
+import { MapLabelLayer } from './id_labels';
 import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from './protocol';
 import type { SpriteAtlas } from './sprites';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
@@ -87,7 +87,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
     const pointProgram = link(gl, mapPointsShader);
     if (!lineProgram || !fillProgram || !paintProgram || !textProgram || !areaProgram || !mapLineProgram || !pointProgram) return null;
 
-    // the labels: their glyphs' atlas, and one buffer of triangles made again each frame
+    // the labels: their glyphs' atlas, and the triangles of iD's labels and of the lane layer's
     const textLayer = new TextLayer();
     const mapLabels = new MapLabelLayer(textLayer.atlas);
     const atlas = gl.createTexture();
@@ -134,11 +134,13 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, patternTexture);
     };
     uploadSprites({ size: 1, layers: 1, data: new Uint8Array(4) });
-    const textVao = gl.createVertexArray();
-    const textBuffer = gl.createBuffer();
-    gl.bindVertexArray(textVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, textBuffer);
-    {
+    // a layer's labels as triangles, sent to the GPU only when they are not the ones it holds
+    const textTriangles = () => {
+        const vao = gl.createVertexArray();
+        const buffer = gl.createBuffer();
+        let held: Float32Array | null = null;
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         const stride = TEXT_WORDS * 4;
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, stride, 0);
@@ -150,8 +152,23 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, stride, 20);
         gl.enableVertexAttribArray(4);
         gl.vertexAttribPointer(4, 2, gl.FLOAT, false, stride, 24);
-    }
-    gl.bindVertexArray(null);
+        gl.bindVertexArray(null);
+        return {
+            hold(vertices: Float32Array) {
+                if (vertices !== held) {
+                    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+                    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+                    held = vertices;
+                }
+                return { buffer, vao, count: vertices.length / TEXT_WORDS };
+            },
+            destroy() {
+                gl.deleteBuffer(buffer);
+                gl.deleteVertexArray(vao);
+            }
+        };
+    };
+    const mapText = textTriangles(), laneText = textTriangles();
 
     const uniforms = gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER, uniforms);
@@ -369,6 +386,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         draw(view, style) {
             frame++;
             textLayer.fading = false;
+            let labelsStale = false;
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0);
             gl.clearStencil(0);
@@ -496,38 +514,46 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
                 }
                 // iD's labels, placed as iD places them, then the lane layer's over everything, placed so none overlap
                 if (tier !== null) {
-                    const idLabels = style.labels === false ? null : mapLabels.frame(
-                        placeTiles(tiles.values(), view, POINT_REACH).filter(p => p.entry.labels || p.entry.pointRecords)
-                            .map(p => ({ origin: p.origin, labels: p.entry.labels ?? undefined, points: p.entry.pointRecords ?? undefined })),
-                        { view, zoom, wireframe: areaFill === 'wireframe', hidden: style.hiddenRules ?? 0, lanes: !style.mapOnly,
-                          pointer: style.labelPointer ?? undefined });
                     const labelled: TileLabels[] = [];
                     for (const place of style.mapOnly ? [] : placed) {
                         const t = place.entry.tiers[tier];
                         if (t?.labels.length) labelled.push({ origin: place.origin, labels: t.labels, text: t.text, key: place.entry.tile.key });
                     }
-                    const laneVertices = textLayer.frame(labelled, view, zoom);
-                    const vertices = idLabels?.vertices.length ? joinFloats(idLabels.vertices, laneVertices) : laneVertices;
-                    if (vertices.length) {
-                        uploadAtlas();
-                        gl.activeTexture(gl.TEXTURE0);
-                        gl.bindTexture(gl.TEXTURE_2D, atlas);
-                        gl.bindBuffer(gl.ARRAY_BUFFER, textBuffer);
-                        gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
-                        writeDraw(draw, 0, [0, 0], view, { width: 0, color: OPAQUE });
-                        const textDraw = { buffer: textBuffer, vao: textVao, count: vertices.length / TEXT_WORDS };
-                        // halos where none is yet (the stencil's top bit), so overlapping halos are drawn once
-                        const halos = idLabels?.halos ?? 0;
-                        if (halos) {
+                    const laneLabels = textLayer.frame(labelled, view, zoom);
+                    const idLabels = style.labels === false ? null : mapLabels.frame(
+                        placeTiles(tiles.values(), view, POINT_REACH).filter(p => p.entry.labels || p.entry.pointRecords)
+                            .map(p => ({ origin: p.origin, labels: p.entry.labels ?? undefined, points: p.entry.pointRecords ?? undefined })),
+                        { view, zoom, wireframe: areaFill === 'wireframe', hidden: style.hiddenRules ?? 0, lanes: !style.mapOnly,
+                          pointer: style.labelPointer ?? undefined, over: laneLabels });
+                    labelsStale = laneLabels.stale || !!idLabels?.stale;
+                    uploadAtlas();
+                    gl.activeTexture(gl.TEXTURE0);
+                    gl.bindTexture(gl.TEXTURE_2D, atlas);
+                    if (idLabels) {
+                        const textDraw = mapText.hold(idLabels.vertices);
+                        // halos where none is yet (the stencil's top bit), so overlapping halos are drawn once: what they
+                        // cover whole, then their soft edges round that (text.wgsl)
+                        if (idLabels.halos) {
+                            writeDraw(draw, 0, idLabels.offset, view, { width: 1, color: OPAQUE });
                             gl.enable(gl.STENCIL_TEST);
                             gl.stencilMask(0x80);
                             gl.stencilFunc(gl.NOTEQUAL, 0x80, 0x80);
                             gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-                            drawBuffer(textProgram, textDraw, false, 0, halos);
+                            drawBuffer(textProgram, textDraw, false, 0, idLabels.halos);
+                            gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+                            writeDraw(draw, 0, idLabels.offset, view, { width: 0, color: OPAQUE });
+                            drawBuffer(textProgram, textDraw, false, 0, idLabels.halos);
                             gl.stencilMask(0xff);
                             gl.disable(gl.STENCIL_TEST);
                         }
-                        drawBuffer(textProgram, textDraw, false, halos, textDraw.count - halos);
+                        writeDraw(draw, 0, idLabels.offset, view, { width: 0, color: OPAQUE });
+                        if (textDraw.count > idLabels.halos) drawBuffer(textProgram, textDraw, false, idLabels.halos, textDraw.count - idLabels.halos);
+                        triangles += textDraw.count / 3;
+                    }
+                    if (laneLabels.vertices.length) {
+                        const textDraw = laneText.hold(laneLabels.vertices);
+                        writeDraw(draw, 0, laneLabels.offset, view, { width: 0, color: OPAQUE });
+                        drawBuffer(textProgram, textDraw, false);
                         triangles += textDraw.count / 3;
                     }
                 }
@@ -537,7 +563,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             const near = Math.max(view.width, view.height);
             tiles.trim(new Set(placeTiles(tiles.values(), view, near).map(p => p.entry.tile.key)));
             recount();
-            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading };
+            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading || labelsStale };
         },
 
         pick(view, x, y) {
@@ -562,8 +588,8 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             gl.deleteTexture(spriteTexture);
             gl.deleteTexture(atlas);
             gl.deleteTexture(patternTexture);
-            gl.deleteBuffer(textBuffer);
-            gl.deleteVertexArray(textVao);
+            mapText.destroy();
+            laneText.destroy();
             gl.getExtension('WEBGL_lose_context')?.loseContext();
         }
     };

@@ -65,6 +65,14 @@ describe('iD\'s labels on the GPU', () => {
         expect((placed[1] as { path: [number, number][] }).path[0][0]).not.toBeCloseTo(367);
     });
 
+    it('moves a street\'s name along where a road number or sign is drawn over its middle', () => {
+        const shield = { x: 390, y: 300, angle: 0, width: 40, height: 16, kind: 1, text: 'A38', colour: 0, background: 0 };
+        const street = tile([{ kind: 0, text: 'High Street', line: [[100, 300], [700, 300]] }]);
+        const [label] = placeMapLabels([street], options({ over: { labels: [shield], offset: [10, 0] } }), width) as { path: [number, number][] }[];
+        const [from, to] = [label.path[0][0], label.path[label.path.length - 1][0]];
+        expect(from > 420 || to < 380).toBe(true);
+    });
+
     it('puts an area\'s icon at its centroid and its words below, if the area is wide enough', () => {
         const placed = placeMapLabels([tile([{ kind: 1, x: 400, y: 300, extra: 200, icon: spriteNumber('maki-park'), text: 'Park' }])], options(), width);
         expect(placed.map(p => p.kind)).toEqual(['icon', 'text']);

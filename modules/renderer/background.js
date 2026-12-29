@@ -205,6 +205,22 @@ export function rendererBackground(context) {
   }
 
 
+  // Lane Studio hook: loads the imagery the map moves to while it moves, without redrawing it (renderer/map.js)
+  background.follow = (anyZoom) => {
+    baseLayer.follow(anyZoom);
+    visibleOverlayLayers().forEach(layer => layer.follow(anyZoom));
+  };
+
+
+  // Lane Studio hook: how the imagery's loading goes, for the footer, and trying again what failed
+  background.loading = () => baseLayer.status();
+
+  background.retry = () => {
+    [baseLayer, ..._overlayLayers].forEach(layer => layer.retry());
+    dispatch.call('change');
+  };
+
+
   background.updateImagery = function() {
     let currSource = baseLayer.source();
     if (context.inIntro() || !currSource) return;

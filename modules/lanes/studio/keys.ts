@@ -45,7 +45,7 @@ export function isTyping(event: KeyboardEvent): boolean {
 interface StudioKey {
     /** the key wanted, and what it does */
     key: string;
-    run: () => void;
+    run: (event: KeyboardEvent) => void;
     /** only when this says so; the key is iD's otherwise */
     when?: () => boolean;
     /** in a text field too */
@@ -66,8 +66,8 @@ function takenKeys(): Set<string> {
     for (const name of idKeyStrings) {
         const key = t(name, { default: '' });
         if (/^⇧|^shift/i.test(key)) taken.add(`⇧${key.replace(/^(⇧|shift\+?)/i, '').toUpperCase()}`);
-        // (its plain letters, for ours without Shift: J)
-        else if (key.length === 1) taken.add(key.toUpperCase());
+        // (its plain letters, for ours without Shift: J; an info panel's letter goes with ⌘⇧)
+        else if (key.length === 1 && !/^info_panels\../.test(name.replace(/\.key$/, ''))) taken.add(key.toUpperCase());
     }
     return taken;
 }
@@ -85,7 +85,7 @@ export function studioKeybinding(context: iD.Context, more: Record<string, Studi
             if ((isTyping(event) && !typing) || (when && !when())) return;
             event.preventDefault();
             event.stopImmediatePropagation();
-            run();
+            run(event);
         }, true);
     };
 

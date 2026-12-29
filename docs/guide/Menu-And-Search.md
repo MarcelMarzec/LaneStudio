@@ -58,9 +58,13 @@ selected one off and goes to the next, also from the footer. It is kept until th
 
 ### Around the map
 
+- **Imagery alone**: hold `L` to hide everything drawn over the imagery. A tap keeps it hidden until `L` again, or a click on
+  **Imagery only** in the footer.
+- **Back**: `⌥Z` (Alt+Z) returns to where the map was before it jumped (a search, the to-do list, an issue, `Z`), one jump a
+  press. Panning isn't a jump.
 - **Junction to junction**: `J` and `⇧J` select the next and previous junction along the selected road.
 - **Breadcrumb**, over the sidebar: Map › road › lane; click a part to step back out.
 - **What's in view**: with nothing selected, the sidebar lists the roads and routes on the map; point at one to light it up.
 - **Status bar**: the mode and tool, the map's time, the country whose rules are used (opens the Region pane), the area
-  fill, how many roads in view have a guessed number of lanes (click to shade the guesses) and the to-do list.
+  fill, how many roads in view have a guessed number of lanes (click to shade the guesses) and the to-do list. It also says when imagery is slow to load, or didn't (click to try again).
 - **Shortcuts** (`?`): the Lane Studio tab lists every key of its own.

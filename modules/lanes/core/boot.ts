@@ -70,7 +70,7 @@ import { svgLaneReports } from '../svg/reports';
 import { laneStudioReportIntro } from '../ui/report_intro';
 import { laneStudioModes } from '../studio';
 import { trackOpenRelation } from '../studio/open_relation';
-import { uiChipAreaFill, uiChipGuesses, uiChipRegion, uiChipTodo } from '../studio/chips';
+import { uiChipAreaFill, uiChipGuesses, uiChipImagery, uiChipPeek, uiChipRegion, uiChipTodo } from '../studio/chips';
 import { uiLaneEditMenu } from '../studio/edit_menu';
 import { uiToolPalette } from '../studio/palette';
 import { uiToolStudioModes } from '../studio/row_modes';
@@ -214,7 +214,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     mapTimeFromAddress();
     uiInitAddFooterItem(uiMapTime);
     // the region's rules, the area fill, the guesses in view and the to-do list
-    for (const item of [uiChipServer, uiChipRegion, uiChipAreaFill, uiChipGuesses, uiChipTodo]) uiInitAddFooterItem(item);
+    for (const item of [uiChipServer, uiChipRegion, uiChipAreaFill, uiChipGuesses, uiChipTodo, uiChipImagery, uiChipPeek]) uiInitAddFooterItem(item);
 
     // the footer names Lane Studio's version, linking to its repository and changelog
     uiVersionSetProduct({

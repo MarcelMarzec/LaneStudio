@@ -573,6 +573,8 @@ export function laneEngine(context: coreContext) {
 
     const flush = () => {
         scheduled = false;
+        // (an edit may have sent what was loaded before it already)
+        if (!pending.size && !reset) return;
         const graph = context.graph();
         const present: OsmEntity[] = [];
         const gone: string[] = [];
@@ -600,7 +602,11 @@ export function laneEngine(context: coreContext) {
             if (id[0] === 'n' || id[0] === 'w' || id[0] === 'r') pending.add(id);
         }
         edit ||= isEdit;
-        if (!scheduled) {
+        // what was edited goes at once; what was loaded in a task of its own, so that the page can draw a frame between
+        // reading a tile of data and sending it
+        if (!isEdit && !reset) {
+            setTimeout(flush);
+        } else if (!scheduled) {
             scheduled = true;
             queueMicrotask(flush);
         }

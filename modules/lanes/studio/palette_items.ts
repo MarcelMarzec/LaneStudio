@@ -21,10 +21,12 @@ import { flash } from './apply';
 import { fits, narrowed, type Command } from './command_list';
 import { studioKey } from './keys';
 import { openPane, openSection } from './panes';
+import { peeking, setPeek } from './peek';
 import { operationProblem, plainWords, runOperation, sharedTools, type IDOperation } from './shared';
 import { laneStudio, studioModeIds, type StudioModeId, type StudioTool } from './studio';
 import { tagWriters } from './tag_writers';
 import { drawTool } from './tools';
+import { canGoBack, viewBack } from './view_history';
 
 /*
  * What the command palette finds (rework step 8e): the modes and every tool in them, iD's operations on what is
@@ -142,6 +144,9 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
             openPane(context, 'help');
             context.container().select<HTMLElement>('.help-pane .walkthrough a, .help-pane .walkthrough button').node()?.click();
         }),
+        one('view-back', t('_lanes.shortcuts.view_back'), () => viewBack(context), {
+            key: studioKey(context, 'view_back'), disabled: () => (canGoBack(context) ? null : t('_lanes.studio.no_earlier_view'))
+        }),
         one('sidebar', t('sidebar.tooltip').replace(/\.$/, ''), () => ui.sidebar.toggle(), { key: t('sidebar.key') }),
         { id: 'website', label: t('_lanes.settings.website'), detail: say('kinds.link'), href: laneStudioLinks.website },
         { id: 'guide', label: t('_lanes.settings.guide'), detail: say('kinds.link'), href: laneStudioLinks.guide },
@@ -149,6 +154,7 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
     ];
     const settingItems: Command[] = [
         ...mapViews.map(view => toggle(`view-${view.id}`, say('view', { view: t(`_lanes.layers.view.${view.id}`) }), () => currentMapView(context)?.id === view.id, () => setMapView(context, view))),
+        toggle('peek', t('_lanes.studio.peek'), () => peeking(context), on => setPeek(context, on), { key: studioKey(context, 'peek') }),
         toggle('engine', t('_lanes.why.options.lanes'), () => laneEngineCanvasStats().layer === 'lanes', on => { laneEngineLanes(on); }),
         toggle('shade', t('_lanes.why.options.shade'), laneEngineShading, laneEngineShade),
         toggle('natural', t('_lanes.layers.natural'), () => !settings.hideNatural(), on => settings.setHideNatural(!on)),

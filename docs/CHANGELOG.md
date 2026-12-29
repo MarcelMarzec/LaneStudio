@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r10
+##### 2026-Dec-29
+
+#### Behind the scenes
+* Merged 26.12.29r5 and 26.12.29r6 into the rework: imagery loads in the background, and everyday improvements
+
 # 26.12.29r9
 ##### 2026-Dec-29
 
@@ -26,11 +32,33 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 #### Behind the scenes
 * Merged 26.12.29 into the rework: each direction's lanes join their own
 
+# 26.12.29r6
+##### 2026-Dec-29
+
+#### Map
+* Hold `L` to see the imagery alone, with nothing drawn over it, and let go to bring the map back. A tap leaves it so until you press `L` again or click **Imagery only** in the footer
+* `Alt+Z` goes back to where the map was before it jumped somewhere else (a search, the to-do list, an issue, `Z`), one jump a press
+* The footer says when imagery is slow to load and, when none could be loaded, offers to try again. It tries by itself once you are back online
+
+#### Editing
+* The messages in the footer that say why nothing happened (nothing to paste, a road to select first, no junction further on) show their words again: they were blank
+* A long route name wraps in the list of routes in view, where it ran off the edge
+
 # 26.12.29r5
 ##### 2026-Dec-29
 
+#### Performance
+* Satellite imagery loads in the background: the map no longer stops while it is asked for or arrives. It loads while you move the map, the middle of the view first, and the old imagery stays until the new covers the view, so zooming doesn't flash black
+* The map moves more smoothly: checks for problems, newly loaded roads and labels no longer hold it up. In a test of six drags through central London, the time the app was stuck fell from 5.2 to 1.5 seconds, and in Manchester from 5.2 to 0.4
+* Imagery that failed to load is asked for again after a minute, not left out until the page is loaded again
+
+#### Map
+* Street names keep clear of road numbers: one that would lie under a number moves along the street
+* The white outline round a name is unbroken, with no dark gaps between its letters
+* No thin lines between the tiles of imagery when the page is zoomed (110%, say)
+
 #### Behind the scenes
-* Merged the rework up to 26.12.29r2: the faster checks on GitHub
+* Merged the rework up to 26.12.29r2 into the wiki and the statistics: the faster checks on GitHub
 
 # 26.12.29r4
 ##### 2026-Dec-29
