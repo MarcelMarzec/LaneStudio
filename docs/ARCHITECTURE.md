@@ -482,9 +482,9 @@ by the wiki's rules, once, for everything after it.
   each batch (the bridge asks the country coder at the way's middle node).
 - **The fit** (`fit.rs`): a road's ways are its lane sections. A section whose `placement` fixes it stays put; the
   rest move across the road by a least-squares fit of their lane edges to their neighbours' at each join (lanes
-  that carry on are matched by count, turn arrows or placement; a lane gained mostly opens on the side its arrow
-  turns to). Where edges still differ at a join, the section that is free, shorter or gaining lanes eases into the
-  other over up to 30 m, as an S. Lanes stop short of junction nodes at the junction's mouth (step 3c), keeping at
+  that carry on are matched by count, turn arrows or placement, each direction's with its own on a two-way road; a
+  lane gained mostly opens on the side its arrow turns to). Where edges still differ at a join, the section that is
+  free, shorter or gaining lanes eases into the other over up to 30 m, as an S. Lanes stop short of junction nodes at the junction's mouth (step 3c), keeping at
   least half of the section. **Suggest placement** (step 3f, `layout::suggest_placement`, `placementSuggestions`): a
   whole way with no placement that the fit moved off the middle gets the `placement` tag (within 0.3 m) that puts its
   line there, sent with the lane graph's checks and shown in Issues with a fix; never written by itself.

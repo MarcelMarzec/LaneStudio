@@ -72,7 +72,8 @@ describe('the engine\'s lane fit', () => {
         // (657 since Germany's 3.75 m motorway lanes, v26.12.18r20; 671 since a `width` is shared with the cycle lanes
         // and parking on the road, as today's layout shares it, v26.12.18r23; 673 since roads are fitted to their mapped
         // carriageway areas, v26.12.18r32: two stop lines in Berlin reach past fitted lanes)
-        expect(failed[7], summary).toBeLessThanOrEqual(673);
+        // (657 until each direction's lanes joined their own where a two-way road gains a lane, v26.12.29)
+        expect(failed[7], summary).toBeLessThanOrEqual(648);
         // (231 until painted lines stopped 1 m short of junction mouths, and none on a road its junctions cover, v26.12.21r17)
         expect(failed[8], summary).toBeLessThanOrEqual(107);
         // (321 until arrows to exits the router refuses lost their movements, v26.12.19r8)
@@ -88,7 +89,8 @@ describe('the engine\'s lane fit', () => {
         expect(units[14], summary).toBeGreaterThan(1400);
         expect(failed[14], summary).toBeLessThanOrEqual(74);
         expect(units[15], summary).toBeGreaterThan(20000);
-        expect(failed[15], summary).toBeLessThanOrEqual(306);
+        // (306 until each direction's lanes joined their own where a two-way road gains a lane, v26.12.29)
+        expect(failed[15], summary).toBeLessThanOrEqual(265);
         // step 6a: every arrow has a route through its junction
         expect(units[16], summary).toBeGreaterThan(1400);
         expect(failed[16], summary).toBeLessThanOrEqual(0);

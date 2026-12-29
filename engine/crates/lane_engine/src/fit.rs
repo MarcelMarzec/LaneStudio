@@ -9,7 +9,8 @@
 //! - **Lanes join without gaps.** Where the lanes still differ at a join (a lane gained or lost, a width that
 //!   changes), the piece with more lanes (else the later one) eases its edges to the other's over up to 30 m, a lane
 //!   gained opening from nothing beside the lanes that carry on. Which side a lane is gained on comes from its turn
-//!   arrows (a left-turn lane on the left), else the lanes line up on the left.
+//!   arrows (a left-turn lane on the left), else the lanes line up on the left. On a two-way road each direction's
+//!   lanes join their own, and a lane gained is by the middle unless its arrows put it at the kerb.
 //!
 //! Offsets are in metres across the road, right positive, looking along the road (the way line's own frame turned
 //! round where a piece runs against its way).
@@ -236,18 +237,11 @@ pub fn matching(a: &Section, b: &Section) -> (Vec<(usize, usize)>, bool) {
     if na == nb {
         return ((0..=na).map(|i| (i, i)).collect(), true);
     }
+    if let Some(found) = two_way_matching(a, b) {
+        return found;
+    }
     let (wide, narrow, wide_is_a) = if na > nb { (a, nb, true) } else { (b, na, false) };
     let n = wide.layout.refs.len();
-    let leftish = |t: &[String]| {
-        !t.is_empty()
-            && t.iter()
-                .all(|v| matches!(v.as_str(), "left" | "slight_left" | "sharp_left" | "reverse"))
-    };
-    let rightish = |t: &[String]| {
-        !t.is_empty()
-            && t.iter()
-                .all(|v| matches!(v.as_str(), "right" | "slight_right" | "sharp_right"))
-    };
     // a lane gained on the road's left: the leftmost turns off to the left (or, against the road, to its own right)
     let gained_left = match wide.with_road(0) {
         Some(true) => leftish(&wide.turns(0)),
@@ -266,6 +260,74 @@ pub fn matching(a: &Section, b: &Section) -> (Vec<(usize, usize)>, bool) {
         .map(|i| if wide_is_a { (i + shift, i) } else { (i, i + shift) })
         .collect();
     (pairs, known)
+}
+
+/// Whether every arrow of a lane turns off to the left, or to the right
+fn leftish(turns: &[String]) -> bool {
+    !turns.is_empty()
+        && turns
+            .iter()
+            .all(|v| matches!(v.as_str(), "left" | "slight_left" | "sharp_left" | "reverse"))
+}
+
+fn rightish(turns: &[String]) -> bool {
+    !turns.is_empty()
+        && turns
+            .iter()
+            .all(|v| matches!(v.as_str(), "right" | "slight_right" | "sharp_right"))
+}
+
+/// [`matching`] where both sections carry traffic each way: each direction's lanes carry on into the same direction's.
+/// A lane gained is by the middle of the road (`1+1` lanes into `2+1`, the second a right turn), unless the arrows put
+/// it at the kerb. `None` for any other join, or where a direction's lanes don't lie together.
+fn two_way_matching(a: &Section, b: &Section) -> Option<(Vec<(usize, usize)>, bool)> {
+    // the lanes on the road's left up to where the direction changes, and those on its right from where it does
+    let sides = |s: &Section| -> Option<(bool, usize, usize)> {
+        let ways: Vec<Option<bool>> = (0..s.layout.refs.len()).map(|k| s.with_road(k)).collect();
+        let (first, last) = ((*ways.first()?)?, (*ways.last()?)?);
+        let left = ways.iter().take_while(|w| **w == Some(first)).count();
+        let right = ways.iter().rev().take_while(|w| **w == Some(last)).count();
+        // (between them only lanes for both directions)
+        let between = ways.get(left..ways.len() - right)?;
+        (first != last && between.iter().all(Option::is_none)).then_some((first, left, right))
+    };
+    let (na, nb) = (a.layout.refs.len(), b.layout.refs.len());
+    let ((first_a, left_a, right_a), (first_b, left_b, right_b)) = (sides(a)?, sides(b)?);
+    if first_a != first_b {
+        return None;
+    }
+    let mut pairs = vec![];
+    let mut known = true;
+    for (on_left, ca, cb) in [(true, left_a, left_b), (false, right_a, right_b)] {
+        // an edge of each section, counted from the kerb
+        let pair = |i: usize, j: usize| if on_left { (i, j) } else { (na - i, nb - j) };
+        let (wide, n, count) = if ca > cb { (a, na, ca) } else { (b, nb, cb) };
+        let mut at_kerb = false;
+        if ca != cb {
+            let (kerb, middle) = if on_left { (0, count - 1) } else { (n - 1, n - count) };
+            // (traffic that keeps to the kerb on its own left turns left at the kerb, right by the middle)
+            let kerb_on_its_left = wide.with_road(kerb) == Some(on_left);
+            let turns_off = |k: usize, left: bool| {
+                let turns = wide.turns(k);
+                if left { leftish(&turns) } else { rightish(&turns) }
+            };
+            let gained_kerb = turns_off(kerb, kerb_on_its_left);
+            let gained_middle = turns_off(middle, !kerb_on_its_left);
+            at_kerb = gained_kerb && !gained_middle;
+            known &= gained_kerb != gained_middle;
+        }
+        if at_kerb {
+            pairs.extend((0..=ca.min(cb)).map(|i| pair(ca - i, cb - i)));
+        } else {
+            pairs.extend((0..=ca.min(cb)).map(|i| pair(i, i)));
+        }
+        // the middle line carries on, so a lane gained beside it opens from it (or its neighbour widens into both)
+        pairs.push(pair(ca, cb));
+    }
+    // (the last pair of an edge is the one it eases to: its middle line's)
+    pairs.sort_by_key(|&p| (p == (left_a, left_b) || p == (na - right_a, nb - right_b), p));
+    pairs.dedup();
+    Some((pairs, known))
 }
 
 /// Moves each section without placement across the road by the least squares of its edges' mismatches at the joins
@@ -1109,6 +1171,83 @@ mod tests {
         let edges = &shape.lanes[1].edges;
         let at_join = |e: usize| edges[e][0][1];
         assert!((at_join(3) - at_join(2)).abs() < 0.01);
+    }
+
+    /// How far apart the lanes of two sections' edges lie where they meet, for pairs of edges
+    fn apart(roads: &Roads, pairs: &[(usize, usize)]) -> Vec<f64> {
+        let shape = roads.shape(roads.ids()[0]).unwrap();
+        let [a, b] = [&shape.lanes[0].edges, &shape.lanes[1].edges];
+        pairs
+            .iter()
+            .map(|&(i, j)| (a[i].last().unwrap()[1] - b[j][0][1]).abs())
+            .collect()
+    }
+
+    #[test]
+    fn a_turn_lane_gained_by_the_middle_line_moves_no_lane_that_carries_on() {
+        // Greenwich High Road (w1046625822 into w1192631938): a lane each way, then a right turn lane by the middle
+        let two: &[(&str, &str)] = &[("highway", "primary"), ("driving_side", "left"), ("lanes", "2")];
+        let three: &[(&str, &str)] = &[
+            ("highway", "primary"),
+            ("driving_side", "left"),
+            ("lanes", "3"),
+            ("lanes:forward", "2"),
+            ("lanes:backward", "1"),
+            ("turn:lanes:forward", "none|right"),
+        ];
+        let (_, roads) = road(&[two, three]);
+        let shape = roads.shape(roads.ids()[0]).unwrap();
+        let (pairs, known) = crate::fit::matching(&shape.sections[0], &shape.sections[1]);
+        assert_eq!((pairs, known), (vec![(0, 0), (1, 1), (2, 3), (1, 2)], true));
+        // the first lane leads into both of its direction's, and the oncoming lane into the oncoming one alone
+        let links = crate::leads::worked_out(&shape.sections[0], &shape.sections[1]);
+        let mut links: Vec<_> = links.iter().map(|l| (l.a, l.b, l.with_road, l.guessed)).collect();
+        links.sort_unstable();
+        assert_eq!(
+            links,
+            vec![(0, 0, true, false), (0, 1, true, false), (1, 2, false, false)]
+        );
+        // both kerbs meet, and the new lane opens from nothing at the middle line
+        assert!(
+            apart(&roads, &[(0, 0), (1, 1), (1, 2), (2, 3)])
+                .iter()
+                .all(|d| *d < 0.01)
+        );
+        // the other way round too, where the three lanes are too short to ease in
+        let (_, roads) = road(&[three, two]);
+        assert!(
+            apart(&roads, &[(0, 0), (1, 1), (2, 1), (3, 2)])
+                .iter()
+                .all(|d| *d < 0.01)
+        );
+    }
+
+    #[test]
+    fn a_two_way_road_gains_a_lane_where_its_arrows_say() {
+        let matched_on = |side: &str, tags: &[(&str, &str)]| {
+            let mut wide = vec![("highway", "primary"), ("driving_side", side), ("lanes", "3")];
+            wide.extend(tags);
+            let (_, roads) = road(&[&[("highway", "primary"), ("driving_side", side), ("lanes", "2")], &wide]);
+            let shape = roads.shape(roads.ids()[0]).unwrap();
+            crate::fit::matching(&shape.sections[0], &shape.sections[1])
+        };
+        let matched = |tags: &[(&str, &str)]| matched_on("left", tags);
+        let forward = [("lanes:forward", "2"), ("lanes:backward", "1")];
+        let backward = [("lanes:forward", "1"), ("lanes:backward", "2")];
+        // a left turn lane at the kerb
+        let left = matched(&[forward[0], forward[1], ("turn:lanes:forward", "left|through")]);
+        assert_eq!(left, (vec![(0, 1), (2, 3), (1, 2)], true));
+        // no arrows: by the middle line, as a guess
+        assert_eq!(matched(&forward), (vec![(0, 0), (1, 1), (2, 3), (1, 2)], false));
+        // the other way's right turn lane
+        let right = matched(&[backward[0], backward[1], ("turn:lanes:backward", "through|right")]);
+        assert_eq!(right, (vec![(0, 0), (1, 2), (2, 3), (1, 1)], true));
+        // where traffic keeps right, a right turn lane is at the kerb
+        let kerb = matched_on(
+            "right",
+            &[forward[0], forward[1], ("turn:lanes:forward", "through|right")],
+        );
+        assert_eq!(kerb, (vec![(0, 0), (2, 2), (1, 1)], true));
     }
 
     #[test]

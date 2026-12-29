@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29
+##### 2026-Dec-29
+
+#### Lanes and junctions
+* Where a two-way road gains or loses a lane, each direction's lanes run on into their own, on the map and in Connect: no lane jumps sideways into the oncoming traffic's place, and a right turn lane opens by the middle line (Greenwich High Road, by Greenwich South Street, reported in issue 10)
+
 # 26.12.25r2
 ##### 2026-Dec-25
 
