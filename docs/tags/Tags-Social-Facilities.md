@@ -1,4 +1,8 @@
-# Tags: Social facilities
+---
+title: 'Tags: Social facilities'
+sidebar:
+  label: Social facilities
+---
 
 The wiki's keys and tags in its group "social facilities", and whether Lane Studio draws them.
 20 keys and tags: 10 rendered, 0 could be, 10 cannot be.

@@ -1,4 +1,6 @@
-# Wiki check
+---
+title: Wiki check
+---
 
 What changed on the OpenStreetMap wiki, on the pages Lane Studio draws by, and what Lane Studio did about it. Checked once a month.
 

@@ -1,4 +1,8 @@
-# Tags: Proposed, cannot be rendered (L–O)
+---
+title: 'Tags: Proposed, cannot be rendered (L–O)'
+sidebar:
+  label: Cannot be rendered (L–O)
+---
 
 The proposed keys and tags from L–O that Lane Studio's street layer could not draw, with the reason.
 

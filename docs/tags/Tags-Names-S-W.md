@@ -1,4 +1,8 @@
-# Tags: Names (S–W)
+---
+title: 'Tags: Names (S–W)'
+sidebar:
+  label: Names (S–W)
+---
 
 The wiki's keys and tags in its group "names", from S–W, and whether Lane Studio draws them.
 7 keys and tags: 0 rendered, 0 could be, 7 cannot be.

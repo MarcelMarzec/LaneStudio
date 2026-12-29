@@ -1,4 +1,8 @@
-# Tags: Places
+---
+title: 'Tags: Places'
+sidebar:
+  label: Places
+---
 
 The wiki's keys and tags in its group "places", and whether Lane Studio draws them.
 55 keys and tags: 37 rendered, 0 could be, 18 cannot be.

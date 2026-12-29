@@ -1,8 +1,7 @@
 ---
+title: Shape tools
 mode: Every mode
 ---
-
-# Shape tools
 
 Tools for drawing and reshaping buildings, curves and roads, the same in every mode.
 

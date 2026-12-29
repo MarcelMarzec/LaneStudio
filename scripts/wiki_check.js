@@ -274,7 +274,7 @@ function section({ from, date, changes, quiet, moved, usage, newExamples, checke
 function writeReport(run) {
   const old = fs.existsSync(REPORT) ? fs.readFileSync(REPORT, 'utf8').split(/^(?=## )/m).slice(1).filter(part => !part.startsWith(`## ${day(run.date)}\n`)) : [];
   const head = [
-    '# Wiki check', '',
+    '---', 'title: Wiki check', '---', '',
     'What changed on the OpenStreetMap wiki, on the pages Lane Studio draws by, and what Lane Studio did about it. Checked once a month.', '',
     `**Last checked on ${day(run.date)}**: ${run.checked} pages, ${Object.keys(run.proposals).length} proposals and the use of ${listed.length} lane keys.`, '', ''
   ].join('\n');

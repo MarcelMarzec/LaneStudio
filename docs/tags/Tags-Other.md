@@ -1,4 +1,8 @@
-# Tags: Other
+---
+title: 'Tags: Other'
+sidebar:
+  label: Other
+---
 
 The wiki's keys and tags in its group "other", and whether Lane Studio draws them.
 455 keys and tags: 43 rendered, 0 could be, 412 cannot be.

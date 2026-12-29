@@ -1,4 +1,8 @@
-# Tags: Lifecycle
+---
+title: 'Tags: Lifecycle'
+sidebar:
+  label: Lifecycle
+---
 
 The wiki's keys and tags in its group "lifecycle", and whether Lane Studio draws them.
 57 keys and tags: 14 rendered, 0 could be, 43 cannot be.

@@ -1,11 +1,10 @@
 ---
+title: Street parking
 mode: Roadside (⇧K)
 zoom: 17 (bays from 18, badges from 19)
-keys: parking:left, parking:right, parking:both, amenity=parking
-wiki: Street parking, Key:parking
+keys: [parking:left, parking:right, parking:both, amenity=parking]
+wiki: [Street parking, Key:parking]
 ---
-
-# Street parking
 
 Where cars park along a road, what it costs and who may, and the lines where nobody may.
 

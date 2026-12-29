@@ -1,4 +1,6 @@
-# Statistics
+---
+title: Statistics
+---
 
 The website's statistics (the map and figures on its front page, and `/statistics`) count every changeset whose
 `created_by` starts with `LaneStudio`. A cron job on the web server collects them into a database and writes the

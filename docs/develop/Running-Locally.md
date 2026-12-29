@@ -1,4 +1,6 @@
-# Running locally
+---
+title: Running locally
+---
 
 The rework branch also needs Rust, for the engine: see [Rust](#rust-for-the-engine) first.
 
@@ -96,5 +98,5 @@ cargo install wasm-bindgen-cli --version 0.2.130 --locked
 
 ## Trying the wiki
 
-`node scripts/build_mediawiki.js --out <folder>` writes the wiki's pages from `docs/` into a folder and lists what is wrong
-with them ([The wiki](Wiki.md#try-it)). It needs pandoc.
+`npm ci --prefix wiki` once, then `npm run wiki` shows `docs/` as the wiki at `http://localhost:4321/wiki/`, and
+`npm run wiki:build` builds it and checks every link ([The wiki](Wiki.md#try-it)).

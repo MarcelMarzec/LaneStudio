@@ -1,4 +1,8 @@
-# Tags: Marine
+---
+title: 'Tags: Marine'
+sidebar:
+  label: Marine
+---
 
 The wiki's keys and tags in its group "marine", and whether Lane Studio draws them.
 14 keys and tags: 1 rendered, 0 could be, 13 cannot be.

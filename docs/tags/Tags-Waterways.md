@@ -1,4 +1,8 @@
-# Tags: Waterways
+---
+title: 'Tags: Waterways'
+sidebar:
+  label: Waterways
+---
 
 The wiki's keys and tags in its group "waterways", and whether Lane Studio draws them.
 83 keys and tags: 45 rendered, 0 could be, 38 cannot be.

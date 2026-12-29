@@ -1,4 +1,8 @@
-# Tags: Leisure
+---
+title: 'Tags: Leisure'
+sidebar:
+  label: Leisure
+---
 
 The wiki's keys and tags in its group "leisure", and whether Lane Studio draws them.
 135 keys and tags: 111 rendered, 0 could be, 24 cannot be.

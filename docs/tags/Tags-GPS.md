@@ -1,4 +1,8 @@
-# Tags: GPS
+---
+title: 'Tags: GPS'
+sidebar:
+  label: GPS
+---
 
 The wiki's keys and tags in its group "GPS", and whether Lane Studio draws them.
 8 keys and tags: 0 rendered, 0 could be, 8 cannot be.

@@ -1,4 +1,6 @@
-# Lane Studio FAQ
+---
+title: Lane Studio FAQ
+---
 
 **What is Lane Studio?**
 A lane and road editor for OpenStreetMap built on [iD](https://github.com/openstreetmap/iD). Roads are drawn lane by

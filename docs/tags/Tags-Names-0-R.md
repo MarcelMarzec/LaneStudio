@@ -1,4 +1,8 @@
-# Tags: Names (0–R)
+---
+title: 'Tags: Names (0–R)'
+sidebar:
+  label: Names (0–R)
+---
 
 The wiki's keys and tags in its group "names", from 0–R, and whether Lane Studio draws them.
 512 keys and tags: 2 rendered, 0 could be, 510 cannot be.

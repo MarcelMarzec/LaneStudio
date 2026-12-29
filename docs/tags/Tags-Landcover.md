@@ -1,4 +1,8 @@
-# Tags: Landcover
+---
+title: 'Tags: Landcover'
+sidebar:
+  label: Landcover
+---
 
 The wiki's keys and tags in its group "landcover", and whether Lane Studio draws them.
 1 keys and tags: 0 rendered, 0 could be, 1 cannot be.

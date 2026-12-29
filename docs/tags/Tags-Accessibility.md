@@ -1,4 +1,8 @@
-# Tags: Accessibility
+---
+title: 'Tags: Accessibility'
+sidebar:
+  label: Accessibility
+---
 
 The wiki's keys and tags in its group "accessibility", and whether Lane Studio draws them.
 42 keys and tags: 12 rendered, 0 could be, 30 cannot be.

@@ -1,0 +1,27 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { osmPage, knownTags, tagAddress, tagIn } from '../../../scripts/wiki_tags.js';
+import { areas, wikiPath } from '../../../scripts/wiki_tree.js';
+
+// Above the title, the way back up; under it, a guide page's facts from its front matter
+const { id, entry } = Astro.locals.starlightRoute;
+const { mode, zoom, keys, wiki } = entry.data;
+const area = areas.find(a => id.startsWith(`${a.slug}/`));
+const above = area && [{ slug: area.slug, label: area.label }, ...(id.startsWith('tags/proposed/') ? [{ slug: 'tags/proposed', label: 'Proposed tags' }] : [])];
+const known = keys && knownTags();
+---
+
+{above && (
+	<nav class="ls-above" aria-label="Breadcrumb">
+		{above.map(({ slug, label }) => <a href={wikiPath(slug)}>{label}</a>)}
+	</nav>
+)}
+<Default><slot /></Default>
+{(mode || zoom || keys || wiki) && (
+	<dl class="ls-facts" data-pagefind-ignore>
+		{mode && <div><dt>Mode</dt><dd>{mode}</dd></div>}
+		{zoom && <div><dt>Shown from zoom</dt><dd>{zoom}</dd></div>}
+		{keys && <div><dt>Main keys</dt><dd>{keys.map(key => <a class="ls-tag" href={tagAddress(tagIn(key, known) ?? { key }, known)}><code>{key}</code></a>)}</dd></div>}
+		{wiki && <div><dt>OpenStreetMap wiki</dt><dd>{wiki.map(page => <a href={osmPage(page)}>{page}</a>)}</dd></div>}
+	</dl>
+)}

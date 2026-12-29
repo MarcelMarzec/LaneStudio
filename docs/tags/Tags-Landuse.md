@@ -1,4 +1,8 @@
-# Tags: Landuse
+---
+title: 'Tags: Landuse'
+sidebar:
+  label: Landuse
+---
 
 The wiki's keys and tags in its group "landuse", and whether Lane Studio draws them.
 121 keys and tags: 64 rendered, 0 could be, 57 cannot be.

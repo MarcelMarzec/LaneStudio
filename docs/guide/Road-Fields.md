@@ -1,10 +1,9 @@
 ---
+title: Road fields
 zoom: 18 (editing)
-keys: lanes, maxspeed, overtaking, bridge, tunnel
-wiki: Key:maxspeed, Key:maxspeed:type, Key:overtaking
+keys: [lanes, maxspeed, overtaking, bridge, tunnel]
+wiki: [Key:maxspeed, Key:maxspeed:type, Key:overtaking]
 ---
-
-# Road fields
 
 What a whole road is: its number of lanes, centre line, speed limit, structure and more, edited in iD's **Fields** section.
 

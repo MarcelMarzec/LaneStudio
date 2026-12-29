@@ -1,9 +1,8 @@
 ---
+title: Servers
 mode: Every mode
-wiki: OpenGeofiction
+wiki: [OpenGeofiction]
 ---
-
-# Servers
 
 Lane Studio edits OpenStreetMap unless you pick another map, such as OpenGeofiction or your own server.
 

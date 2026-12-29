@@ -1,4 +1,8 @@
-# Tags: Hazards
+---
+title: 'Tags: Hazards'
+sidebar:
+  label: Hazards
+---
 
 The wiki's keys and tags in its group "hazards", and whether Lane Studio draws them.
 73 keys and tags: 0 rendered, 0 could be, 73 cannot be.

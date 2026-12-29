@@ -1,4 +1,8 @@
-# Tags: Aerialways
+---
+title: 'Tags: Aerialways'
+sidebar:
+  label: Aerialways
+---
 
 The wiki's keys and tags in its group "aerialways", and whether Lane Studio draws them.
 26 keys and tags: 15 rendered, 0 could be, 11 cannot be.

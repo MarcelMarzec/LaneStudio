@@ -1,9 +1,8 @@
 ---
-keys: opening_hours, maxspeed:conditional, access:conditional
-wiki: Key:opening hours, Conditional restrictions
+title: Times and conditions
+keys: [opening_hours, maxspeed:conditional, access:conditional]
+wiki: [Key:opening hours, Conditional restrictions]
 ---
-
-# Times and conditions
 
 Opening hours as a week you drag, and any value that holds only at times or in conditions.
 

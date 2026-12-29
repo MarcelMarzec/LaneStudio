@@ -1,4 +1,8 @@
-# Tags: Annotations
+---
+title: 'Tags: Annotations'
+sidebar:
+  label: Annotations
+---
 
 The wiki's keys and tags in its group "annotations", and whether Lane Studio draws them.
 298 keys and tags: 10 rendered, 0 could be, 288 cannot be.

@@ -1,9 +1,8 @@
 ---
+title: Checks
 mode: Every mode
-wiki: Lanes, Relation:connectivity
+wiki: [Lanes, Relation:connectivity]
 ---
-
-# Checks
 
 What Lane Studio finds wrong with tags, lanes and relations, listed in iD's Issues pane with a fix where the answer is certain.
 

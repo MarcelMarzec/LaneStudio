@@ -1,4 +1,8 @@
-# Tags: Police
+---
+title: 'Tags: Police'
+sidebar:
+  label: Police
+---
 
 The wiki's keys and tags in its group "police", and whether Lane Studio draws them.
 15 keys and tags: 1 rendered, 0 could be, 14 cannot be.

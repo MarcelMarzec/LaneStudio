@@ -1,4 +1,6 @@
-# Accessibility
+---
+title: Accessibility
+---
 
 How well Lane Studio's own features work by keyboard, screen reader, colour and touch. Everything else is iD's, whose
 support is in [iD accessibility](develop/iD-Accessibility.md).

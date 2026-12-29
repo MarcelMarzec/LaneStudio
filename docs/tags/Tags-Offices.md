@@ -1,4 +1,8 @@
-# Tags: Offices
+---
+title: 'Tags: Offices'
+sidebar:
+  label: Offices
+---
 
 The wiki's keys and tags in its group "offices", and whether Lane Studio draws them.
 140 keys and tags: 86 rendered, 0 could be, 54 cannot be.

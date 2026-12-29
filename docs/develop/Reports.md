@@ -1,4 +1,6 @@
-# Reports
+---
+title: Reports
+---
 
 The editor's Report pane ([Reporting](../guide/Reporting.md)) sends each report to the website's `/report`
 (`LanesWebsite/report.php`), which opens it as an issue on GitHub with the site's token: reporters need no account or

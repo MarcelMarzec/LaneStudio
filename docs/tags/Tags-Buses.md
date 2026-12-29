@@ -1,4 +1,8 @@
-# Tags: Buses
+---
+title: 'Tags: Buses'
+sidebar:
+  label: Buses
+---
 
 The wiki's keys and tags in its group "buses", and whether Lane Studio draws them.
 1 keys and tags: 1 rendered, 0 could be, 0 cannot be.

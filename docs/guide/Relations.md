@@ -1,10 +1,9 @@
 ---
+title: Relations
 mode: Relations (⇧O)
-keys: type, route, network, osmc:symbol
-wiki: Relation, Types of relation
+keys: [type, route, network, osmc:symbol]
+wiki: [Relation, Types of relation]
 ---
-
-# Relations
 
 A relation ties features together: a bus route, a turn ban, the edge of a wood with a hole in it.
 

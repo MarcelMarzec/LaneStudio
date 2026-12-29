@@ -1,0 +1,236 @@
+/*
+ * The rework's look on Starlight: the tokens of css-lanes/05_theme.css (near-black surfaces, rounded cards, Google Sans,
+ * one orange accent, no gradients) as values of Starlight's own variables. A colour changed there is changed here.
+ *
+ * `--ls-accent` fills and always carries `--ls-accent-ink`; as text the accent is Starlight's `--sl-color-text-accent`,
+ * darker on the light theme so it stays readable (4.5:1 or more).
+ */
+
+/* Google Sans (SIL Open Font License, css-lanes/fonts/OFL.txt), served with the wiki so reading it asks Google for nothing */
+@font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(../../../css-lanes/fonts/google-sans-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(../../../css-lanes/fonts/google-sans-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --ls-accent: #ff922b;
+  --ls-accent-hover: #ffa550;
+  --ls-accent-ink: #1c0e02;
+  --ls-radius-card: 14px;
+  --ls-radius: 8px;
+  --ls-radius-small: 6px;
+  --sl-font: 'Google Sans', Inter;
+
+  /* dark */
+  --ls-card: #181818;
+  --ls-card-border: #2a2a2a;
+  --ls-accent-line: #6b4119;
+  --sl-color-white: #f3f3f2;
+  --sl-color-gray-1: #e6e6e4;
+  --sl-color-gray-2: #cdcdc9;
+  --sl-color-gray-3: #a5a5a1;
+  --sl-color-gray-4: #6e6e6a;
+  --sl-color-gray-5: #303030;
+  --sl-color-gray-6: #181818;
+  --sl-color-black: #0b0b0b;
+  --sl-color-accent-low: #2a1808;
+  --sl-color-accent: #ff922b;
+  --sl-color-accent-high: #ffa04a;
+  --sl-color-text-invert: var(--ls-accent-ink);
+  --sl-color-bg-nav: #0e0e0e;
+  --sl-color-bg-sidebar: #0e0e0e;
+  --sl-color-bg-inline-code: #202020;
+  --sl-color-hairline-light: #2a2a2a;
+  --sl-color-hairline: #262626;
+  --sl-color-backdrop-overlay: rgba(0, 0, 0, 0.7);
+
+  --sl-content-width: 50rem;
+  --sl-line-height: 1.65;
+  --sl-text-h1: 2rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.1875rem;
+  --sl-text-h4: 1rem;
+}
+
+:root[data-theme='light'] {
+  --ls-card: #ffffff;
+  --ls-card-border: #e2e2df;
+  --ls-accent-line: #f3c79a;
+  --sl-color-white: #1b1b1a;
+  --sl-color-gray-1: #262625;
+  --sl-color-gray-2: #3a3a38;
+  --sl-color-gray-3: #62625e;
+  --sl-color-gray-4: #767671;
+  --sl-color-gray-5: #d6d6d3;
+  --sl-color-gray-6: #eeeeec;
+  --sl-color-gray-7: #f4f4f3;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #fff0e0;
+  --sl-color-accent: #9f4700;
+  --sl-color-accent-high: #7a3600;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #f4f4f3;
+  --sl-color-bg-inline-code: #eeeeec;
+  --sl-color-hairline-light: #e2e2df;
+  --sl-color-hairline: #e2e2df;
+  --sl-color-backdrop-overlay: rgba(27, 27, 26, 0.5);
+}
+
+@media (min-width: 50em) {
+  :root {
+    --sl-text-h1: 2.375rem;
+    --sl-text-h2: 1.625rem;
+    --sl-text-h3: 1.25rem;
+    --sl-text-h4: 1.0625rem;
+  }
+}
+
+body { font-optical-sizing: auto; }
+
+/* --- The header ---------------------------------------------------------------------------------------------------- */
+
+.site-title { color: var(--sl-color-white); font-weight: 600; font-size: 1.125rem; }
+.site-title img { height: 1.625rem; width: 1.625rem; }
+
+.ls-to {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ls-to:hover { color: var(--sl-color-white); }
+.ls-editor, .ls-editor:hover {
+  background: var(--ls-accent);
+  color: var(--ls-accent-ink);
+  border-radius: var(--ls-radius);
+  padding: 0.375rem 0.75rem;
+  font-weight: 600;
+}
+.ls-editor:hover { background: var(--ls-accent-hover); }
+/* on a tablet the search needs the room */
+@media (min-width: 50rem) and (max-width: 64rem) { .ls-to:not(.ls-editor) { display: none; } }
+
+button.sl-menu-button, [data-theme='light'] button.sl-menu-button { background: var(--ls-card); color: var(--sl-color-white); border: 1px solid var(--ls-card-border); border-radius: var(--ls-radius); box-shadow: none; }
+button.sl-menu-button:has(~ :popover-open), [data-theme='light'] button.sl-menu-button:has(~ :popover-open) { background: var(--ls-accent); color: var(--ls-accent-ink); }
+button[data-open-modal] { border-radius: var(--ls-radius); background: var(--ls-card); border-color: var(--ls-card-border); }
+
+/* --- The sidebar ---------------------------------------------------------------------------------------------------- */
+
+.sidebar-content a { border-radius: var(--ls-radius-small); }
+.sidebar-content a[aria-current='page'], .sidebar-content a[aria-current='page']:hover {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-text-accent);
+  font-weight: 600;
+}
+.sidebar-content .top-level ul summary { padding-block: 0.375rem; }
+.sidebar-content .top-level ul summary .group-label > span { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); font-weight: 600; }
+
+/* --- The top of a page ---------------------------------------------------------------------------------------------- */
+
+.ls-above { display: flex; flex-wrap: wrap; font-size: var(--sl-text-sm); }
+.ls-above a { color: var(--sl-color-text-accent); font-weight: 500; text-decoration: none; }
+.ls-above a:hover { text-decoration: underline; }
+.ls-above a + a::before { content: '/'; color: var(--sl-color-gray-4); margin-inline: 0.5rem; display: inline-block; }
+.ls-above + h1 { margin-top: 0.375rem; }
+
+.ls-facts {
+  margin: 1.25rem 0 0;
+  padding: 0.875rem 1.125rem;
+  background: var(--ls-card);
+  border: 1px solid var(--ls-card-border);
+  border-radius: var(--ls-radius-card);
+  font-size: var(--sl-text-sm);
+  display: grid;
+  gap: 0.5rem;
+}
+.ls-facts > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0.75rem; }
+.ls-facts dt { color: var(--sl-color-gray-3); }
+.ls-facts dd { margin: 0; color: var(--sl-color-white); display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; min-width: 0; }
+.ls-facts a { color: var(--sl-color-text-accent); overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .ls-facts > div { grid-template-columns: 1fr; gap: 0.125rem; } }
+
+/* --- The text ------------------------------------------------------------------------------------------------------- */
+
+.sl-markdown-content :is(h2, h3, h4) { font-weight: 600; letter-spacing: -0.005em; }
+.sl-markdown-content h2:not(:first-child) { margin-top: 2.25rem; }
+
+code { border-radius: 5px; }
+/* a tag, linked to its page on the OpenStreetMap wiki: quiet, as there are many of them */
+a.ls-tag { text-decoration: none; }
+a.ls-tag code { color: var(--sl-color-white); border-bottom: 1px solid var(--sl-color-gray-4); border-end-end-radius: 0; border-end-start-radius: 0; }
+a.ls-tag:hover code { color: var(--sl-color-text-accent); border-color: currentcolor; }
+
+/* tables: a card, its long ones scrolled inside it */
+.sl-markdown-content table:not(:where(.not-content *)) {
+  border: 1px solid var(--ls-card-border);
+  border-radius: var(--ls-radius-card);
+  background: var(--ls-card);
+  font-size: var(--sl-text-sm);
+  border-spacing: 0;
+  border-collapse: separate;
+  width: fit-content;
+  max-width: 100%;
+}
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) { padding: 0.5rem 0.875rem; border-color: var(--ls-card-border); vertical-align: top; }
+.sl-markdown-content :is(th, td):is(:first-child, :last-child):not(:where(.not-content *)) { padding-inline: 0.875rem; }
+.sl-markdown-content tbody tr:last-child td { border-bottom: 0; }
+.sl-markdown-content th { color: var(--sl-color-gray-3); font-weight: 600; }
+
+@media (max-width: 50rem) {
+  .sl-markdown-content :is(th, td):not(:where(.not-content *)) { min-width: 7.5rem; }
+  .sl-markdown-content td:first-child:not(:where(.not-content *)) { min-width: 10.5rem; }
+  .sl-markdown-content td:last-child:not(:first-child):not(:where(.not-content *)) { min-width: 12rem; }
+  .sl-markdown-content td code:not(:where(.not-content *)) { overflow-wrap: anywhere; }
+}
+
+/* pictures of the editor */
+.sl-markdown-content img:not(:where(.not-content *)) { border: 1px solid var(--ls-card-border); border-radius: var(--ls-radius-card); width: 100%; }
+
+/* drawn roads and diagrams */
+.ls-drawing { margin-top: var(--sl-content-gap-y); overflow-x: auto; }
+.ls-drawing svg { display: block; max-width: 100%; height: auto; border-radius: var(--ls-radius); }
+/* (a diagram too wide for a phone is scrolled, not shrunk) */
+.ls-drawing svg[id^='d-'] { min-width: 34rem; }
+.ls-drawing svg text { font-family: var(--__sl-font); }
+.sl-markdown-content ul.ls-tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.sl-markdown-content ul.ls-tags li { margin: 0; }
+
+.ls-status { display: inline-block; padding: 0.0625rem 0.5rem; border-radius: 99px; border: 1px solid var(--ls-card-border); font-size: var(--sl-text-xs); font-weight: 600; color: var(--sl-color-gray-2); white-space: nowrap; }
+.ls-proposed { background: var(--sl-color-accent-low); border-color: var(--ls-accent-line); color: var(--sl-color-text-accent); }
+.ls-deprecated { color: var(--sl-color-gray-3); text-decoration: line-through; }
+
+.starlight-aside { border: 1px solid var(--ls-card-border); border-inline-start: 3px solid var(--ls-accent); border-radius: var(--ls-radius); background: var(--ls-card); }
+.starlight-aside--note { --sl-color-asides-text-accent: var(--sl-color-text-accent); --sl-color-asides-border: var(--ls-accent); }
+
+.pagination-links a { border-color: var(--ls-card-border); border-radius: var(--ls-radius-card); background: var(--ls-card); box-shadow: none; }
+.pagination-links .link-title { font-size: var(--sl-text-lg); font-weight: 600; }
+
+/* --- The front page ------------------------------------------------------------------------------------------------- */
+
+.hero { padding-block: clamp(2rem, 6vmin, 4rem) 1rem; }
+.hero h1 { font-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem); letter-spacing: -0.02em; }
+.hero .tagline { color: var(--sl-color-gray-3); }
+.sl-link-button { border-radius: var(--ls-radius); font-weight: 600; }
+.sl-link-button.primary { background: var(--ls-accent); border-color: var(--ls-accent); color: var(--ls-accent-ink); }
+.sl-link-button.primary:hover { background: var(--ls-accent-hover); color: var(--ls-accent-ink); }
+
+/* its list of areas, as cards */
+:root:not([data-has-sidebar]) .sl-markdown-content ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.875rem; margin-block: 1.75rem; }
+:root:not([data-has-sidebar]) .sl-markdown-content ul li { position: relative; margin: 0; padding: 1.125rem 1.25rem; background: var(--ls-card); border: 1px solid var(--ls-card-border); border-radius: var(--ls-radius-card); color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+:root:not([data-has-sidebar]) .sl-markdown-content ul li:hover { border-color: var(--ls-accent-line); }
+:root:not([data-has-sidebar]) .sl-markdown-content ul li a { display: block; color: var(--sl-color-white); font-size: var(--sl-text-lg); font-weight: 600; text-decoration: none; }
+:root:not([data-has-sidebar]) .sl-markdown-content ul li a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }

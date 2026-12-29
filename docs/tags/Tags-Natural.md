@@ -1,4 +1,8 @@
-# Tags: Natural
+---
+title: 'Tags: Natural'
+sidebar:
+  label: Natural
+---
 
 The wiki's keys and tags in its group "natural", and whether Lane Studio draws them.
 203 keys and tags: 90 rendered, 0 could be, 113 cannot be.

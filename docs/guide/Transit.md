@@ -1,10 +1,9 @@
 ---
+title: Transit
 mode: Transit (⇧T)
-keys: type=route, route=bus, public_transport, route_ref
-wiki: Public transport, Relation:route master
+keys: [type=route, route=bus, public_transport, route_ref]
+wiki: [Public transport, Relation:route master]
 ---
-
-# Transit
 
 Bus, tram, train and ferry routes: seen as lines on the map, and made by clicking their stops.
 

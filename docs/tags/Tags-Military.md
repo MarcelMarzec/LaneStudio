@@ -1,4 +1,8 @@
-# Tags: Military
+---
+title: 'Tags: Military'
+sidebar:
+  label: Military
+---
 
 The wiki's keys and tags in its group "military", and whether Lane Studio draws them.
 45 keys and tags: 14 rendered, 0 could be, 31 cannot be.

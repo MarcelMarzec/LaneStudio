@@ -1,4 +1,8 @@
-# Tags: Proposed
+---
+title: 'Tags: Proposed'
+sidebar:
+  label: Proposed
+---
 
 Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them:
 those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and

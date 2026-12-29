@@ -1,4 +1,8 @@
-# Tags: Proposed, rendered (N–W)
+---
+title: 'Tags: Proposed, rendered (N–W)'
+sidebar:
+  label: Rendered (N–W)
+---
 
 The proposed keys and tags from N–W that Lane Studio draws.
 

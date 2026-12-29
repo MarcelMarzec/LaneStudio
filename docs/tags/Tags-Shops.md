@@ -1,4 +1,8 @@
-# Tags: Shops
+---
+title: 'Tags: Shops'
+sidebar:
+  label: Shops
+---
 
 The wiki's keys and tags in its group "shops", and whether Lane Studio draws them.
 362 keys and tags: 288 rendered, 0 could be, 74 cannot be.

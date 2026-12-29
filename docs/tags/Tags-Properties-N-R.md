@@ -1,4 +1,8 @@
-# Tags: Properties (N–R)
+---
+title: 'Tags: Properties (N–R)'
+sidebar:
+  label: Properties (N–R)
+---
 
 The wiki's keys and tags in its group "properties", from N–R, and whether Lane Studio draws them.
 405 keys and tags: 11 rendered, 0 could be, 394 cannot be.

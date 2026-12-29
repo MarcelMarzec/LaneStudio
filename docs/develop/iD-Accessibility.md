@@ -1,4 +1,6 @@
-# iD accessibility
+---
+title: iD accessibility
+---
 
 iD's own accessibility and compatibility, which Lane Studio inherits (from iD's ACCESSIBILITY document). Lane Studio's
 features are in the Accessibility page.
@@ -15,26 +17,17 @@ should fallback gracefully without breaking other aspects of the app.
 This table covers high-level compatibility, with individual features to be detailed
 elsewhere in this document.
 
-|   | Icon | Browser | Notes |
-|---|---|---|---|
-| ✅ | ![chrome logo] | [Chrome](https://en.wikipedia.org/wiki/Google_Chrome) | |
-| ✅ | ![firefox logo] | [Firefox](https://en.wikipedia.org/wiki/Firefox) | |
-| ✅ | ![safari logo] | [Safari](https://en.wikipedia.org/wiki/Safari_(web_browser)) | |
-| 🟩 | ![opera logo] | [Opera](https://en.wikipedia.org/wiki/Opera_(web_browser)) | |
-| 🟩 | ![edge logo] | [Edge](https://en.wikipedia.org/wiki/Microsoft_Edge) | |
-| 🟩 | ![tor logo] | [Tor Browser](https://en.wikipedia.org/wiki/Tor_(network)#Tor_Browser) | Note that OpenStreetMap account creation is not part of iD. |
-| ✅ | ![webkit logo] | [iOS](https://en.wikipedia.org/wiki/IOS) browsers | All browsers on iOS (e.g. Safari, Chrome, Firefox, Edge) use the [WebKit](https://en.wikipedia.org/wiki/WebKit) engine and should thus have equivalent support |
-| 🟩 | ![android logo] | [Android](https://en.wikipedia.org/wiki/Android_(operating_system)) browsers | Browsers on Android can use their own engines, so support may vary, but there are currently no known issues |
-| 🟩 | 🌐 | Others | iD should run on any browser implementing [modern web standards](https://www.w3.org/standards/). Hardware factors such as screen size may affect usability |
-
-[safari logo]: https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Font_Awesome_5_brands_safari.svg/40px-Font_Awesome_5_brands_safari.svg.png
-[opera logo]: https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Opera_browser_logo_2013_vector.svg/40px-Opera_browser_logo_2013_vector.svg.png
-[chrome logo]: https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Google_Chrome_icon_%28September_2014%29.svg/40px-Google_Chrome_icon_%28September_2014%29.svg.png
-[firefox logo]: https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Firefox_logo%2C_2019.svg/40px-Firefox_logo%2C_2019.svg.png
-[edge logo]: https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Microsoft_Edge_logo_%282015%E2%80%932019%29.svg/40px-Microsoft_Edge_logo_%282015%E2%80%932019%29.svg.png
-[tor logo]: https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Tor_Browser_icon.svg/40px-Tor_Browser_icon_(New).png
-[webkit logo]: https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/WebKit_logo.svg/40px-WebKit_logo.svg.png
-[android logo]: https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Android_robot.svg/40px-Android_robot.svg.png
+|   | Browser | Notes |
+|---|---|---|
+| ✅ | [Chrome](https://en.wikipedia.org/wiki/Google_Chrome) | |
+| ✅ | [Firefox](https://en.wikipedia.org/wiki/Firefox) | |
+| ✅ | [Safari](https://en.wikipedia.org/wiki/Safari_(web_browser)) | |
+| 🟩 | [Opera](https://en.wikipedia.org/wiki/Opera_(web_browser)) | |
+| 🟩 | [Edge](https://en.wikipedia.org/wiki/Microsoft_Edge) | |
+| 🟩 | [Tor Browser](https://en.wikipedia.org/wiki/Tor_(network)#Tor_Browser) | Note that OpenStreetMap account creation is not part of iD. |
+| ✅ | [iOS](https://en.wikipedia.org/wiki/IOS) browsers | All browsers on iOS (e.g. Safari, Chrome, Firefox, Edge) use the [WebKit](https://en.wikipedia.org/wiki/WebKit) engine and should thus have equivalent support |
+| 🟩 | [Android](https://en.wikipedia.org/wiki/Android_(operating_system)) browsers | Browsers on Android can use their own engines, so support may vary, but there are currently no known issues |
+| 🟩 | Others | iD should run on any browser implementing [modern web standards](https://www.w3.org/standards/). Hardware factors such as screen size may affect usability |
 
 <br/>
 
@@ -54,33 +47,24 @@ This table details iD's support for specific classes of input devices.
 
 It's impractical to ensure every single input device works as expected, so the table only reflects the support status to the best of our knowledge.
 
-|   | Icon | Input Device | Notes | Issues |
-|---|---|---|---|---|
-| 🟩 | ![apple adb mouse] | Single-button [mouse](https://en.wikipedia.org/wiki/Computer_mouse) | Primary click (e.g. left-click) can be used for all pointer interactions. Long-clicking on map features opens the edit menu |
-| 🟩 | ![ibm mouse] | Multi-button mouse | Secondary click (e.g. right-click) can be used on map features to open the edit menu. Middle click, etc., are not needed by iD but are passed through to the browser |
-| 🟩 | [![magic mouse]](https://en.wikipedia.org/wiki/Magic_Mouse) | Multi-touch mouse | 2D scrolling in the map is treated as panning, not zooming |
-| 🟠 | ![vertical scroll wheel] | Vertical [scroll wheel](https://en.wikipedia.org/wiki/Scroll_wheel) | Should zoom the map in and out | [#5550](https://github.com/openstreetmap/iD/issues/5550) |
-| ❌ |  | Horizontal scroll wheel | Currently does nothing in the map | [#7134](https://github.com/openstreetmap/iD/issues/7134) |
-| 🤷 | [![apple mighty mouse]](https://en.wikipedia.org/wiki/Apple_Mighty_Mouse) | Scroll ball | Works like combined vertical/horizontal scroll wheels |
-| 🟩 | 🖲 | [Trackball](https://en.wikipedia.org/wiki/Trackball) | |
-| 🟩 | ![touchpad] | [Trackpad](https://en.wikipedia.org/wiki/Touchpad) | |
-| 🟩 | [![macbook trackpad]](https://en.wikipedia.org/wiki/Magic_Trackpad) | Multi-touch trackpad | Pinch-to-zoom and scroll-to-pan are supported in the map |
-| 🟩 | ![pointing stick] | [Pointing stick](https://en.wikipedia.org/wiki/Pointing_stick) | |
-| 🟩 | ⌨️ | [Keyboard](https://en.wikipedia.org/wiki/Computer_keyboard) | Any keyboard can be used, but certain functionality may require certain keys |
-| 🤷 |  | [Touch bar](https://www.imore.com/touch-bar) | Generic, browser-provided controls should be shown |
-| 🟩 |  | Multi-touch screen | |
-| 🟩 | ✍️ | [Stylus](https://en.wikipedia.org/wiki/Stylus_(computing)) | Works like a single touch for tapping, dragging, scrolling, etc. |
-| 🤷 | 🔲 | [Graphics tablet](https://en.wikipedia.org/wiki/Graphics_tablet) | |
-| 🤷 | 🎮  | [Gamepad](https://en.wikipedia.org/wiki/Gamepad) | |
-
-[ibm mouse]: https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Myszka_IBM.jpg/40px-Myszka_IBM.jpg
-[apple adb mouse]: https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Apple-ADB-mouse.jpg/60px-Apple-ADB-mouse.jpg
-[apple mighty mouse]: https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Apple_Mighty_Mouse_top_viewo.jpg/40px-Apple_Mighty_Mouse_top_viewo.jpg
-[vertical scroll wheel]: https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Razer_DeathAdder_2013_Edition-mouse_wheel_PNr%C2%B00405.jpg/60px-Razer_DeathAdder_2013_Edition-mouse_wheel_PNr%C2%B00405.jpg
-[magic mouse]: https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Magic_Mouse.jpg/60px-Magic_Mouse.jpg
-[pointing stick]: https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Mouse_pointing_stick.jpeg/60px-Mouse_pointing_stick.jpeg
-[touchpad]: https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Touchpad_F3JA.jpg/60px-Touchpad_F3JA.jpg
-[macbook trackpad]: https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/MacBook_Pro%27s_trackpad.JPG/60px-MacBook_Pro%27s_trackpad.JPG
+|   | Input Device | Notes | Issues |
+|---|---|---|---|
+| 🟩 | Single-button [mouse](https://en.wikipedia.org/wiki/Computer_mouse) | Primary click (e.g. left-click) can be used for all pointer interactions. Long-clicking on map features opens the edit menu |
+| 🟩 | Multi-button mouse | Secondary click (e.g. right-click) can be used on map features to open the edit menu. Middle click, etc., are not needed by iD but are passed through to the browser |
+| 🟩 | [Multi-touch mouse](https://en.wikipedia.org/wiki/Magic_Mouse) | 2D scrolling in the map is treated as panning, not zooming |
+| 🟠 | Vertical [scroll wheel](https://en.wikipedia.org/wiki/Scroll_wheel) | Should zoom the map in and out | [#5550](https://github.com/openstreetmap/iD/issues/5550) |
+| ❌ | Horizontal scroll wheel | Currently does nothing in the map | [#7134](https://github.com/openstreetmap/iD/issues/7134) |
+| 🤷 | [Scroll ball](https://en.wikipedia.org/wiki/Apple_Mighty_Mouse) | Works like combined vertical/horizontal scroll wheels |
+| 🟩 | [Trackball](https://en.wikipedia.org/wiki/Trackball) | |
+| 🟩 | [Trackpad](https://en.wikipedia.org/wiki/Touchpad) | |
+| 🟩 | [Multi-touch trackpad](https://en.wikipedia.org/wiki/Magic_Trackpad) | Pinch-to-zoom and scroll-to-pan are supported in the map |
+| 🟩 | [Pointing stick](https://en.wikipedia.org/wiki/Pointing_stick) | |
+| 🟩 | [Keyboard](https://en.wikipedia.org/wiki/Computer_keyboard) | Any keyboard can be used, but certain functionality may require certain keys |
+| 🤷 | [Touch bar](https://www.imore.com/touch-bar) | Generic, browser-provided controls should be shown |
+| 🟩 | Multi-touch screen | |
+| 🟩 | [Stylus](https://en.wikipedia.org/wiki/Stylus_(computing)) | Works like a single touch for tapping, dragging, scrolling, etc. |
+| 🤷 | [Graphics tablet](https://en.wikipedia.org/wiki/Graphics_tablet) | |
+| 🤷 | [Gamepad](https://en.wikipedia.org/wiki/Gamepad) | |
 
 ### Input Setups
 

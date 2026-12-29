@@ -1,4 +1,8 @@
-# Tags: Education
+---
+title: 'Tags: Education'
+sidebar:
+  label: Education
+---
 
 The wiki's keys and tags in its group "education", and whether Lane Studio draws them.
 79 keys and tags: 24 rendered, 0 could be, 55 cannot be.

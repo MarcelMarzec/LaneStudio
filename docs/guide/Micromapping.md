@@ -1,10 +1,9 @@
 ---
+title: Micromapping
 mode: Every mode
-keys: amenity=parking_space, amenity=loading_dock, capacity
-wiki: Tag:amenity=parking_space, Tag:amenity=loading_dock
+keys: [amenity=parking_space, amenity=loading_dock, capacity]
+wiki: [Tag:amenity=parking_space, Tag:amenity=loading_dock]
 ---
-
-# Micromapping
 
 Car parks, docks and rows: many small features drawn, numbered and lined up at once. Roads and lanes never move.
 

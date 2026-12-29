@@ -1,11 +1,10 @@
 ---
+title: Junctions
 mode: Connect (⇧C)
-zoom: 16
-keys: junction, highway=traffic_signals, highway=stop, highway=give_way, connectivity
-wiki: Junctions, Tag:junction=roundabout, Key:destination
+zoom: '16'
+keys: [junction, highway=traffic_signals, highway=stop, highway=give_way, connectivity]
+wiki: [Junctions, Tag:junction=roundabout, Key:destination]
 ---
-
-# Junctions
 
 A junction's surface, stop lines and the paths lanes take across it are worked out from the roads that meet there. Nothing drawn here writes tags.
 

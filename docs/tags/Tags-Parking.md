@@ -1,4 +1,8 @@
-# Tags: Parking
+---
+title: 'Tags: Parking'
+sidebar:
+  label: Parking
+---
 
 The wiki's keys and tags in its group "parking", and whether Lane Studio draws them.
 64 keys and tags: 57 rendered, 0 could be, 7 cannot be.

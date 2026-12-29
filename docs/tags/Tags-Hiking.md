@@ -1,4 +1,8 @@
-# Tags: Hiking
+---
+title: 'Tags: Hiking'
+sidebar:
+  label: Hiking
+---
 
 The wiki's keys and tags in its group "hiking", and whether Lane Studio draws them.
 7 keys and tags: 0 rendered, 0 could be, 7 cannot be.

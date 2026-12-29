@@ -1,4 +1,6 @@
-# Releasing Lane Studio
+---
+title: Releasing Lane Studio
+---
 
 Every commit is a version; a deploy ships the version the branch is at.
 
@@ -63,8 +65,9 @@ Reports need a GitHub token (or a mailbox) on the server, set up once: [Reports]
 
 ## The wiki
 
-The wiki at `/wiki/` is published from `docs/` by the **Publish the wiki** workflow, on every push to main that changes
-`docs/` and from the deploy. It needs the secret `WIKI_BOT_PASSWORD`; [The wiki](develop/Wiki.md) says how it is set up. The
+The wiki at `/wiki/` is `docs/` as a Starlight site ([The wiki](develop/Wiki.md)). The **Publish the wiki** workflow builds
+it and uploads what changed with the website's FTP account, on every push to main that changes `docs/` and from the deploy.
+Its `.htaccess`, written by the build, sends a Content-Security-Policy of its own that allows nothing from elsewhere. The
 old GitHub wiki's pages are signposts to the new addresses, written by `scripts/build_wiki.js`.
 
 Two workflows open pull requests of their own, each a version like any commit (`scripts/new_version.js`): the deploy, with

@@ -1,4 +1,8 @@
-# Tags: Routes
+---
+title: 'Tags: Routes'
+sidebar:
+  label: Routes
+---
 
 The wiki's keys and tags in its group "routes", and whether Lane Studio draws them.
 152 keys and tags: 23 rendered, 0 could be, 129 cannot be.

@@ -1,11 +1,10 @@
 ---
+title: Signs
 mode: Signs (⇧G)
 zoom: 18 (street furniture from 19)
-keys: traffic_sign, highway=speed_camera, highway=street_lamp
-wiki: Key:traffic_sign, Road signs in the United Kingdom
+keys: [traffic_sign, highway=speed_camera, highway=street_lamp]
+wiki: [Key:traffic_sign, Road signs in the United Kingdom]
 ---
-
-# Signs
 
 Traffic signs, cameras, gantries, road numbers and the furniture that stands in the street.
 

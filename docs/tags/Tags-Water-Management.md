@@ -1,4 +1,8 @@
-# Tags: Water management
+---
+title: 'Tags: Water management'
+sidebar:
+  label: Water management
+---
 
 The wiki's keys and tags in its group "water management", and whether Lane Studio draws them.
 60 keys and tags: 6 rendered, 0 could be, 54 cannot be.

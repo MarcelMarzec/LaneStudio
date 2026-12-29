@@ -1,4 +1,8 @@
-# Tags: Changeset
+---
+title: 'Tags: Changeset'
+sidebar:
+  label: Changeset
+---
 
 The wiki's keys and tags in its group "changeset", and whether Lane Studio draws them.
 7 keys and tags: 0 rendered, 0 could be, 7 cannot be.

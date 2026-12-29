@@ -1,4 +1,8 @@
-# Tags: Industrial
+---
+title: 'Tags: Industrial'
+sidebar:
+  label: Industrial
+---
 
 The wiki's keys and tags in its group "industrial", and whether Lane Studio draws them.
 59 keys and tags: 5 rendered, 0 could be, 54 cannot be.

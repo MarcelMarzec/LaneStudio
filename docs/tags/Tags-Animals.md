@@ -1,4 +1,8 @@
-# Tags: Animals
+---
+title: 'Tags: Animals'
+sidebar:
+  label: Animals
+---
 
 The wiki's keys and tags in its group "animals", and whether Lane Studio draws them.
 21 keys and tags: 16 rendered, 0 could be, 5 cannot be.

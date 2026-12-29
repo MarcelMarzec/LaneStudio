@@ -1,4 +1,8 @@
-# Tags: Cycleways
+---
+title: 'Tags: Cycleways'
+sidebar:
+  label: Cycleways
+---
 
 The wiki's keys and tags in its group "cycleways", and whether Lane Studio draws them.
 65 keys and tags: 56 rendered, 0 could be, 9 cannot be.

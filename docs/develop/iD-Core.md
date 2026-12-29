@@ -1,4 +1,6 @@
-# iD core
+---
+title: iD core
+---
 
 Lane Studio runs on iD's core. This is the short version; iD's own
 [ARCHITECTURE.md](https://github.com/openstreetmap/iD/blob/develop/ARCHITECTURE.md) has the long one.

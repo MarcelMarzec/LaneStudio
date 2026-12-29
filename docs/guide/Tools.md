@@ -1,8 +1,7 @@
 ---
+title: Tools
 mode: Every mode
 ---
-
-# Tools
 
 The panes on the right that explain what you see: the Map key, Why, Region and Route.
 

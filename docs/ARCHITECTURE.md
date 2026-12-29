@@ -1,4 +1,6 @@
-# Lane Studio architecture
+---
+title: Lane Studio architecture
+---
 
 Lane Studio is a layer on iD. iD provides the editor (data graph, history, modes, OSM API, imagery, validator,
 sidebar, saving); Lane Studio adds a map layer drawing roads lane by lane, sidebar sections and fields that edit lane

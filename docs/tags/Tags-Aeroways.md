@@ -1,4 +1,8 @@
-# Tags: Aeroways
+---
+title: 'Tags: Aeroways'
+sidebar:
+  label: Aeroways
+---
 
 The wiki's keys and tags in its group "aeroways", and whether Lane Studio draws them.
 93 keys and tags: 32 rendered, 0 could be, 61 cannot be.

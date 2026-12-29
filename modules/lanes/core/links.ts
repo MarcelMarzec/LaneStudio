@@ -8,7 +8,7 @@ export const laneStudioLinks = {
     privacy: `${laneStudioRepository}/blob/mm/lane-studio-main/docs/PRIVACY.md`,
     contact: `${laneStudioRepository}/issues`,
     forum: 'https://community.openstreetmap.org/t/introducing-lane-studio-a-visual-lane-editor-for-openstreetmap-built-on-id/150572',
-    guide: 'https://lanestudio.marcelmarzec.com/wiki/Guide',
+    guide: 'https://lanestudio.marcelmarzec.com/wiki/guide/',
     wiki: 'https://wiki.openstreetmap.org/wiki/Lane_Studio',
     changelog: `${laneStudioRepository}/blob/mm/lane-studio-main/docs/CHANGELOG.md`
 };

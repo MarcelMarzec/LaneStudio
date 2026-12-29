@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://lanestudio.marcelmarzec.com/sitemap.xml
+Sitemap: https://lanestudio.marcelmarzec.com/wiki/sitemap-index.xml

@@ -1,4 +1,8 @@
-# Tags: Restrictions
+---
+title: 'Tags: Restrictions'
+sidebar:
+  label: Restrictions
+---
 
 The wiki's keys and tags in its group "restrictions", and whether Lane Studio draws them.
 428 keys and tags: 173 rendered, 0 could be, 255 cannot be.

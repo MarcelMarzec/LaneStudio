@@ -1,4 +1,8 @@
-# Tags: Crossings
+---
+title: 'Tags: Crossings'
+sidebar:
+  label: Crossings
+---
 
 The wiki's keys and tags in its group "crossings", and whether Lane Studio draws them.
 30 keys and tags: 30 rendered, 0 could be, 0 cannot be.

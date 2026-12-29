@@ -1,4 +1,8 @@
-# Tags: Vending machines
+---
+title: 'Tags: Vending machines'
+sidebar:
+  label: Vending machines
+---
 
 The wiki's keys and tags in its group "vending machines", and whether Lane Studio draws them.
 65 keys and tags: 26 rendered, 0 could be, 39 cannot be.

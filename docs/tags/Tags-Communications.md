@@ -1,4 +1,8 @@
-# Tags: Communications
+---
+title: 'Tags: Communications'
+sidebar:
+  label: Communications
+---
 
 The wiki's keys and tags in its group "communications", and whether Lane Studio draws them.
 49 keys and tags: 11 rendered, 0 could be, 38 cannot be.

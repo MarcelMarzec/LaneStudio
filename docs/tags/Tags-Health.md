@@ -1,4 +1,8 @@
-# Tags: Health
+---
+title: 'Tags: Health'
+sidebar:
+  label: Health
+---
 
 The wiki's keys and tags in its group "health", and whether Lane Studio draws them.
 141 keys and tags: 72 rendered, 0 could be, 69 cannot be.

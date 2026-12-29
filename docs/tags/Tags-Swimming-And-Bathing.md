@@ -1,4 +1,8 @@
-# Tags: Swimming and bathing
+---
+title: 'Tags: Swimming and bathing'
+sidebar:
+  label: Swimming and bathing
+---
 
 The wiki's keys and tags in its group "swimming and bathing", and whether Lane Studio draws them.
 11 keys and tags: 0 rendered, 0 could be, 11 cannot be.

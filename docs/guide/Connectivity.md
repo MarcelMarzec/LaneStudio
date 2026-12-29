@@ -1,11 +1,10 @@
 ---
+title: Connectivity
 mode: Connect (⇧C)
-zoom: 17
-keys: turn:lanes, connectivity
-wiki: Relation:connectivity, Relation:restriction, Key:turn
+zoom: '17'
+keys: [turn:lanes, connectivity]
+wiki: [Relation:connectivity, Relation:restriction, Key:turn]
 ---
-
-# Connectivity
 
 Which lane leads into which across a junction, seen as lines and edited by dragging them.
 

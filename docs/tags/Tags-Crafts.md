@@ -1,4 +1,8 @@
-# Tags: Crafts
+---
+title: 'Tags: Crafts'
+sidebar:
+  label: Crafts
+---
 
 The wiki's keys and tags in its group "crafts", and whether Lane Studio draws them.
 114 keys and tags: 107 rendered, 0 could be, 7 cannot be.

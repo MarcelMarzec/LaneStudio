@@ -1,4 +1,8 @@
-# Tags: Barriers
+---
+title: 'Tags: Barriers'
+sidebar:
+  label: Barriers
+---
 
 The wiki's keys and tags in its group "barriers", and whether Lane Studio draws them.
 100 keys and tags: 100 rendered, 0 could be, 0 cannot be.

@@ -1,4 +1,8 @@
-# Tags: Infrastructure
+---
+title: 'Tags: Infrastructure'
+sidebar:
+  label: Infrastructure
+---
 
 The wiki's keys and tags in its group "infrastructure", and whether Lane Studio draws them.
 28 keys and tags: 3 rendered, 0 could be, 25 cannot be.

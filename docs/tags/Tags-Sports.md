@@ -1,4 +1,8 @@
-# Tags: Sports
+---
+title: 'Tags: Sports'
+sidebar:
+  label: Sports
+---
 
 The wiki's keys and tags in its group "sports", and whether Lane Studio draws them.
 287 keys and tags: 94 rendered, 0 could be, 193 cannot be.

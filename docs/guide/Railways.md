@@ -1,10 +1,9 @@
 ---
-zoom: 17
-keys: railway, gauge, electrified, railway=level_crossing, railway=signal
-wiki: Railways, Key:railway, OpenRailwayMap/Tagging/Signal
+title: Railways
+zoom: '17'
+keys: [railway, gauge, electrified, railway=level_crossing, railway=signal]
+wiki: [Railways, Key:railway, OpenRailwayMap/Tagging/Signal]
 ---
-
-# Railways
 
 Track at its gauge with sleepers and rails, level crossings, platforms, signals and overhead wires.
 

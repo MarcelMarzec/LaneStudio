@@ -1,4 +1,6 @@
-# Lane Studio API
+---
+title: Lane Studio API
+---
 
 Starting Lane Studio on a page, its URL parameters and build settings. iD's work too: Lane Studio runs on iD's core.
 

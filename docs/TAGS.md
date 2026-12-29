@@ -1,4 +1,6 @@
-# Tag coverage
+---
+title: Tag coverage
+---
 
 Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10063 in all, 3741 rendered, 0 could be, 6322 cannot be. One page per wiki group.
 

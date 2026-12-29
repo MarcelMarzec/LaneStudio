@@ -1,4 +1,8 @@
-# Tags: Agriculture
+---
+title: 'Tags: Agriculture'
+sidebar:
+  label: Agriculture
+---
 
 The wiki's keys and tags in its group "agriculture", and whether Lane Studio draws them.
 33 keys and tags: 0 rendered, 0 could be, 33 cannot be.

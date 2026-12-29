@@ -1,4 +1,8 @@
-# Tags: Maritime
+---
+title: 'Tags: Maritime'
+sidebar:
+  label: Maritime
+---
 
 The wiki's keys and tags in its group "maritime", and whether Lane Studio draws them.
 52 keys and tags: 1 rendered, 0 could be, 51 cannot be.

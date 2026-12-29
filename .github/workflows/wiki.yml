@@ -1,6 +1,6 @@
 name: Point the GitHub wiki at the new one
 
-# Lane Studio's wiki is at lanestudio.marcelmarzec.com/wiki (published from docs/ by publish-wiki.yml). GitHub's wiki can't
+# Lane Studio's wiki is at lanestudio.marcelmarzec.com/wiki (built from docs/ by publish-wiki.yml). GitHub's wiki can't
 # redirect, so each of its pages is a signpost to the page's new address (scripts/build_wiki.js), written again when a
 # document is added, renamed or removed. The GitHub wiki must stay turned on (Settings → Features → Wikis).
 

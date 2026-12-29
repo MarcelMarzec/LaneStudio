@@ -8,6 +8,20 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r4
+##### 2026-Dec-29
+
+#### Website
+* The wiki at `/wiki/` is made anew with [Starlight](https://starlight.astro.build), in place of MediaWiki, and looks like the editor, in the light and in the dark
+* Its search runs in your browser, the sidebar lists every page, and **Edit page** at the foot of each opens its document on GitHub
+* The changelog there has a page for each month, and a tag's status is marked in colour in the tables
+* The wiki has no accounts, talk pages or cookies: the privacy policy says what your browser keeps
+
+#### Behind the scenes
+* The documents are in Starlight's format: a title in front matter, no `# ` heading, and `:::note` for asides
+* The **Publish the wiki** workflow builds the pages and uploads them with the website's FTP account: no database, bot account or set-up on the server
+* `npm run wiki` shows the wiki on your computer, and `npm run wiki:build` checks every link and picture in it
+
 # 26.12.25r2
 ##### 2026-Dec-25
 

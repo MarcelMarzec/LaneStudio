@@ -1,4 +1,8 @@
-# Tags: Public transport
+---
+title: 'Tags: Public transport'
+sidebar:
+  label: Public transport
+---
 
 The wiki's keys and tags in its group "public transport", and whether Lane Studio draws them.
 75 keys and tags: 34 rendered, 0 could be, 41 cannot be.

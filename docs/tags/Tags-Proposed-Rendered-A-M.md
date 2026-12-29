@@ -1,4 +1,8 @@
-# Tags: Proposed, rendered (A–M)
+---
+title: 'Tags: Proposed, rendered (A–M)'
+sidebar:
+  label: Rendered (A–M)
+---
 
 The proposed keys and tags from A–M that Lane Studio draws.
 

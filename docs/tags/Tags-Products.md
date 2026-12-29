@@ -1,4 +1,8 @@
-# Tags: Products
+---
+title: 'Tags: Products'
+sidebar:
+  label: Products
+---
 
 The wiki's keys and tags in its group "products", and whether Lane Studio draws them.
 8 keys and tags: 0 rendered, 0 could be, 8 cannot be.

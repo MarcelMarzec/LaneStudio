@@ -1,4 +1,8 @@
-# Tags: Clubs
+---
+title: 'Tags: Clubs'
+sidebar:
+  label: Clubs
+---
 
 The wiki's keys and tags in its group "clubs", and whether Lane Studio draws them.
 50 keys and tags: 42 rendered, 0 could be, 8 cannot be.

@@ -1,4 +1,8 @@
-# Tags: Emergencies
+---
+title: 'Tags: Emergencies'
+sidebar:
+  label: Emergencies
+---
 
 The wiki's keys and tags in its group "emergencies", and whether Lane Studio draws them.
 110 keys and tags: 53 rendered, 0 could be, 57 cannot be.

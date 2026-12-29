@@ -1,10 +1,14 @@
-# Lane Studio guide
+---
+title: Lane Studio guide
+---
 
 Lane Studio draws every road lane by lane at its real width over the imagery, and you edit lanes where they are drawn.
 Everything else (saving, history, imagery, other features) works as in iD.
 
-> **Tag what is on the ground, not what makes the drawing look right.** Where the tags leave something out, the drawing is a
-> guess. If the tags are right and the drawing is wrong, [report it](guide/Reporting.md) (`Alt+K`).
+:::note
+**Tag what is on the ground, not what makes the drawing look right.** Where the tags leave something out, the drawing is a
+guess. If the tags are right and the drawing is wrong, [report it](guide/Reporting.md) (`Alt+K`).
+:::
 
 ## Start here
 

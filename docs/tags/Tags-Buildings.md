@@ -1,4 +1,8 @@
-# Tags: Buildings
+---
+title: 'Tags: Buildings'
+sidebar:
+  label: Buildings
+---
 
 The wiki's keys and tags in its group "buildings", and whether Lane Studio draws them.
 307 keys and tags: 200 rendered, 0 could be, 107 cannot be.

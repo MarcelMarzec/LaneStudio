@@ -1,4 +1,8 @@
-# Tags: Advertising
+---
+title: 'Tags: Advertising'
+sidebar:
+  label: Advertising
+---
 
 The wiki's keys and tags in its group "advertising", and whether Lane Studio draws them.
 16 keys and tags: 16 rendered, 0 could be, 0 cannot be.

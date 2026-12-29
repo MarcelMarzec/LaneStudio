@@ -1,11 +1,10 @@
 ---
+title: Roadside
 mode: Roadside (⇧K)
-zoom: 17
-keys: sidewalk, cycleway, shoulder, bus_bay
-wiki: Sidewalks, Key:cycleway, Key:shoulder, Key:kerb
+zoom: '17'
+keys: [sidewalk, cycleway, shoulder, bus_bay]
+wiki: [Sidewalks, Key:cycleway, Key:shoulder, Key:kerb]
 ---
-
-# Roadside
 
 What runs along each side of a road: pavements, cycle lanes and tracks, hard shoulders, bus bays and kerbs.
 

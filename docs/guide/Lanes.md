@@ -1,11 +1,10 @@
 ---
+title: Lanes
 mode: Lanes (⇧L)
 zoom: 16 (lines and arrows from 18, labels from 19)
-keys: lanes, turn:lanes, change:lanes, width:lanes, placement
-wiki: Lanes, Key:lanes, Key:turn, Proposal:Placement
+keys: [lanes, turn:lanes, change:lanes, width:lanes, placement]
+wiki: [Lanes, Key:lanes, Key:turn, Proposal:Placement]
 ---
-
-# Lanes
 
 Every lane of a road is drawn where its tags put it, at its width, and can be clicked and edited there.
 

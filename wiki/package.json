@@ -1,0 +1,19 @@
+{
+  "name": "lane-studio-wiki",
+  "private": true,
+  "type": "module",
+  "description": "Lane Studio's wiki: docs/ as a Starlight site",
+  "scripts": {
+    "dev": "cd .. && wiki/node_modules/.bin/astro dev --root wiki",
+    "build": "cd .. && wiki/node_modules/.bin/astro build --force --root wiki",
+    "preview": "cd .. && wiki/node_modules/.bin/astro preview --root wiki"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "7.4.0",
+    "@astrojs/starlight": "0.43.4",
+    "astro": "7.5.4"
+  }
+}

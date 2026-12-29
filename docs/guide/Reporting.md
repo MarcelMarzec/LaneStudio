@@ -1,9 +1,8 @@
 ---
+title: Reporting
 mode: Every mode (Alt+K)
-wiki: Tagging for the renderer
+wiki: [Tagging for the renderer]
 ---
-
-# Reporting
 
 Something drawn or routed wrongly? Report it from the Report pane, and leave correct tags as they are.
 

@@ -1,4 +1,8 @@
-# Tags: Diplomacy
+---
+title: 'Tags: Diplomacy'
+sidebar:
+  label: Diplomacy
+---
 
 The wiki's keys and tags in its group "diplomacy", and whether Lane Studio draws them.
 30 keys and tags: 3 rendered, 0 could be, 27 cannot be.

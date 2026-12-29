@@ -1,4 +1,8 @@
-# Tags: Marine navigation (V)
+---
+title: 'Tags: Marine navigation (V)'
+sidebar:
+  label: Marine navigation (V)
+---
 
 The wiki's keys and tags in its group "marine navigation", from V, and whether Lane Studio draws them.
 1 keys and tags: 0 rendered, 0 could be, 1 cannot be.

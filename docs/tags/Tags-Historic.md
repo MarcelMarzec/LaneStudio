@@ -1,4 +1,8 @@
-# Tags: Historic
+---
+title: 'Tags: Historic'
+sidebar:
+  label: Historic
+---
 
 The wiki's keys and tags in its group "historic", and whether Lane Studio draws them.
 251 keys and tags: 100 rendered, 0 could be, 151 cannot be.

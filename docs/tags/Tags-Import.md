@@ -1,4 +1,8 @@
-# Tags: Import
+---
+title: 'Tags: Import'
+sidebar:
+  label: Import
+---
 
 The wiki's keys and tags in its group "import", and whether Lane Studio draws them.
 20 keys and tags: 0 rendered, 0 could be, 20 cannot be.

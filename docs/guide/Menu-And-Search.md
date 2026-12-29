@@ -1,8 +1,7 @@
 ---
+title: Menu and search
 mode: Every mode
 ---
-
-# Menu and search
 
 Anything can be found by name with `⌘K`, or by right-clicking what you want to change.
 

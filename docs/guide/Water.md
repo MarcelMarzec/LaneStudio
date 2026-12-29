@@ -1,10 +1,9 @@
 ---
-zoom: 16
-keys: waterway, natural=water, water, width
-wiki: Key:waterway, Key:water, Waterways
+title: Water
+zoom: '16'
+keys: [waterway, natural=water, water, width]
+wiki: [Key:waterway, Key:water, Waterways]
 ---
-
-# Water
 
 Rivers, streams, drains and ditches at their width, water areas, and what stands in the water.
 

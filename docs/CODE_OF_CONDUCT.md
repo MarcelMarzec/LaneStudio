@@ -1,4 +1,6 @@
-# Lane Studio Code of Conduct
+---
+title: Lane Studio Code of Conduct
+---
 
 Everyone taking part in Lane Studio (issues, pull requests and discussions) is expected to follow
 this code.

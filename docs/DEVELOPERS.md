@@ -1,4 +1,6 @@
-# Developers
+---
+title: Developers
+---
 
 Lane Studio is a fork of iD, OpenStreetMap's web editor. Its own code is in `modules/lanes/`, and the engine that turns
 tags into lanes in `engine/`.

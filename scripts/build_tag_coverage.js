@@ -739,6 +739,8 @@ function parts(list, row, before = []) {
         rows
     }));
 }
+/** A page's front matter, as Starlight reads it (docs/develop/Wiki.md) */
+const frontMatter = (name, label) => ['---', `title: ${label ? `'${name}'` : name}`, ...(label ? ['sidebar:', `  label: ${label}`] : []), '---'];
 /** the letters in a file's name (`S 1` is `S-1`) */
 const inName = letters => letters && `-${letters.replace(/[– ]/, '-')}`;
 
@@ -766,7 +768,7 @@ function writePages(rows, proposed, date, depth) {
         pagesOf.set(group, parts(list, row, lettersOf(pageName(group))).map(({ letters, rows: some }) => {
             const name = `${pageName(group)}${inName(letters)}`;
             fs.writeFileSync(`docs/tags/${name}.md`, [
-                `# Tags: ${title(group)}${letters && ` (${letters})`}`,
+                ...frontMatter(`Tags: ${title(group)}${letters && ` (${letters})`}`, `${title(group)}${letters && ` (${letters})`}`),
                 '',
                 `The wiki's keys and tags in its group "${group}"${letters && `, from ${letters}`}, and whether Lane Studio draws them.`,
                 `${some.length} keys and tags: ${count(some, RENDERED)} rendered, ${count(some, COULD)} could be, ${count(some, CANNOT)} cannot be.`,
@@ -784,7 +786,7 @@ function writePages(rows, proposed, date, depth) {
     // when the wiki was last checked, and what had changed (scripts/wiki_check.js)
     const check = fs.existsSync('docs/tags/wiki-revisions.json') ? JSON.parse(fs.readFileSync('docs/tags/wiki-revisions.json', 'utf8')).checked : null;
     const lines = [
-        '# Tag coverage',
+        ...frontMatter('Tag coverage'),
         '',
         `Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: ${total} in all, ` +
         `${count(rows, RENDERED)} rendered, ${count(rows, COULD)} could be, ${count(rows, CANNOT)} cannot be. One page per wiki group.`,
@@ -880,7 +882,7 @@ function writeProposed(rows, lettersOf) {
     };
     const table = list => ['| Key or tag | Proposed in | Lane Studio | Why, or how |', '| --- | --- | --- | --- |', ...list.map(row)];
     const lines = [
-        '# Tags: Proposed',
+        ...frontMatter('Tags: Proposed', 'Proposed'),
         '',
         'Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them:',
         'those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and',
@@ -896,7 +898,7 @@ function writeProposed(rows, lettersOf) {
         for (const { letters, rows: some } of parts(rows.filter(r => r.ls === status).sort(order), row, lettersOf(page))) {
             const name = `${page}${inName(letters)}`;
             fs.writeFileSync(`docs/tags/${name}.md`, [
-                `# Tags: Proposed, ${heading.toLowerCase()}${letters && ` (${letters})`}`,
+                ...frontMatter(`Tags: Proposed, ${heading.toLowerCase()}${letters && ` (${letters})`}`, `${heading}${letters && ` (${letters})`}`),
                 '',
                 `The proposed keys and tags${letters && ` from ${letters}`} ${said}.`,
                 '',

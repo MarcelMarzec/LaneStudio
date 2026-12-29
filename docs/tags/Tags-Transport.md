@@ -1,4 +1,8 @@
-# Tags: Transport
+---
+title: 'Tags: Transport'
+sidebar:
+  label: Transport
+---
 
 The wiki's keys and tags in its group "transport", and whether Lane Studio draws them.
 8 keys and tags: 2 rendered, 0 could be, 6 cannot be.

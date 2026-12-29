@@ -1,4 +1,8 @@
-# Tags: Marine navigation (S 2)
+---
+title: 'Tags: Marine navigation (S 2)'
+sidebar:
+  label: Marine navigation (S 2)
+---
 
 The wiki's keys and tags in its group "marine navigation", from S 2, and whether Lane Studio draws them.
 90 keys and tags: 70 rendered, 0 could be, 20 cannot be.

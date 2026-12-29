@@ -1,30 +1,51 @@
-# The wiki
+---
+title: The wiki
+---
 
-Lane Studio's wiki is a MediaWiki at [lanestudio.marcelmarzec.com/wiki](https://lanestudio.marcelmarzec.com/wiki/Main_Page),
-the software the OpenStreetMap wiki uses. Its pages are written from `docs/`: edit the documents, never the wiki.
+Lane Studio's wiki, at [lanestudio.marcelmarzec.com/wiki](https://lanestudio.marcelmarzec.com/wiki/), is `docs/` as a
+[Starlight](https://starlight.astro.build) site: plain files, with no database or accounts. Edit the documents, and it follows.
 
 ## How a page gets there
 
 ```mermaid
-%% alt: A change to docs/ is checked by the tests, merged into the main branch, turned into wikitext and pictures by build_mediawiki.js, and the changed pages are sent to the wiki by LaneStudioBot
+%% alt: A change to docs/ is checked by the tests and a trial build, merged into the main branch, built into plain pages by Starlight, and uploaded to the website's wiki folder
 flowchart LR
-  A[Change in docs/] --> B[Tests and dry run]
+  A[Change in docs/] --> B[Tests and trial build]
   B --> C[Merged into main]
-  C --> D[build_mediawiki.js: wikitext and pictures]
-  D --> E[LaneStudioBot sends the pages that changed]
+  C --> D[Starlight builds the pages]
+  D --> E[Uploaded to /wiki/]
 ```
 
 | Part | Where |
 | --- | --- |
-| Which page each document is | `scripts/wiki_tree.js` |
-| Documents to wikitext, and sending it | `scripts/build_mediawiki.js` (needs pandoc) |
+| Which page each document is, and its address | `scripts/wiki_tree.js` |
+| The site's settings | `wiki/astro.config.mjs` |
+| The documents and the changelog's months, read as pages | `wiki/src/content.config.ts`, `wiki/changelog.js` |
+| Links between documents, tags linked to the OpenStreetMap wiki, light and dark pictures | `wiki/markdown.js`, `scripts/wiki_tags.js` |
+| The sidebar, from the tables of `LANES.md`, `TAGS.md` and `DEVELOPERS.md` | `wiki/sidebar.js` |
+| The look, from the editor's (`css-lanes/05_theme.css`) | `wiki/src/styles/lane-studio.css` |
+| The top of a page, and the header's links | `wiki/src/components/` |
+| The check of every link, and the server's settings (`.htaccess`) | `wiki/finish.js` |
 | Pictures of the editor | `scripts/wiki_pictures.js`, from the list in `scripts/wiki_pictures.json` |
 | Mermaid diagrams, and roads drawn from `tags` blocks | `scripts/wiki_diagrams.js`, `scripts/tag_diagrams.js` |
-| Templates, styles and the sidebar | `wiki/pages/` |
-| MediaWiki's settings, and the script that installs it | `wiki/settings.php`, `wiki/setup.php` |
-| Publishing | the **Publish the wiki** workflow, on every change to `docs/` on main, by hand, or from the deploy |
+| Publishing | the **Publish the wiki** workflow, on every change to `docs/` or `wiki/` on main, by hand, or from the deploy |
 
-Pages are read-only except for the bot and administrators. Talk pages are open to anyone with an account.
+Publishing uses the website's FTP account (`FTP_ROOT_USERNAME`, `FTP_ROOT_PASSWORD`), so there is nothing to set up on the
+server. It keeps its own list of the files it uploaded (`.ftp-deploy-wiki-state.json`) and touches no others.
+
+## Try it
+
+```sh
+npm ci && npm ci --prefix wiki    # once
+npm run wiki                      # at http://localhost:4321/wiki/, following each change
+npm run wiki:build                # into wiki/dist/, as it is published
+```
+
+- The build stops at a link, heading or picture that isn't there, and at an example with a tag the OpenStreetMap wiki
+  doesn't have. The checks run it on every pull request.
+- The search works only in the built site: `npm --prefix wiki run preview` shows that.
+- A new Mermaid diagram is drawn when the site starts: start it again to see one.
+- `npm run wiki:pictures` takes the guide's pictures again on a built checkout; `-- --only lanes,signs` takes some.
 
 ## The pictures stay as the editor is
 
@@ -53,43 +74,7 @@ It opens an issue labelled `tagging change` for each lane page whose tags change
 Both need the repository's setting **Settings → Actions → General → Allow GitHub Actions to create and approve pull
 requests**. Between checks, watch the core lane pages on the OpenStreetMap wiki to hear of a change by email.
 
-## Try it
+## Updating Starlight
 
-```sh
-node scripts/build_mediawiki.js --out /tmp/wiki
-```
-
-writes every page and picture to a folder and lists what is wrong: a link, heading or picture that isn't there, a tag the
-OpenStreetMap wiki doesn't have in an example, a picture without alt text. The checks run it on every pull request.
-
-`npm run wiki:pictures` takes the guide's pictures again on a built checkout; `-- --only lanes,signs` takes some.
-
-## Setting it up
-
-Once, on the web host (PHP 8.3 or later):
-
-1. In cPanel's **MySQL Databases**, make a database and a user with all privileges on it.
-2. In cPanel's **Terminal**:
-
-   ```sh
-   mkdir -p ~/lanestudio-wiki && cd ~/lanestudio-wiki
-   curl -fsSLO "https://raw.githubusercontent.com/MarcelMarzec/LaneStudio/mm/lane-studio-main/wiki/{setup,settings}.php"
-   php setup.php
-   ```
-
-   It asks for the database, and a name and password for your account. It installs MediaWiki in `/w/`, with its pages at
-   `/wiki/`, and makes LaneStudioBot.
-3. Save the password it prints as the repository's secret `WIKI_BOT_PASSWORD`. A lost one is replaced with
-   `php setup.php --new-bot-password`.
-
-Without a database server recent enough (MariaDB 10.11 or MySQL 5.7), `WIKI_DB_TYPE=sqlite php setup.php` keeps the pages
-in a file outside the website. Without a Terminal, give the answers as environment variables in a cron job; the script's
-first lines list them.
-
-## Updating MediaWiki
-
-1. Set `MEDIAWIKI` and `MEDIAWIKI_SHA256` in `wiki/setup.php` to the new release, checking its signature, and
-   `POPUPS_COMMIT` to the latest commit of Popups' branch for it. The wiki stays on the long-term release (1.47, supported
-   until November 2029) and takes its security updates.
-2. Back up the database in cPanel.
-3. Download both files and run `setup.php` again. It leaves pages, accounts and pictures alone.
+In `wiki/`, run `npx @astrojs/upgrade`, then build it and look at a guide page, a tag page and the search, in both themes.
+Starlight changes its styles between versions, and `lane-studio.css` sits on top of them.

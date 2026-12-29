@@ -1,4 +1,8 @@
-# Tags: Highways
+---
+title: 'Tags: Highways'
+sidebar:
+  label: Highways
+---
 
 The wiki's keys and tags in its group "highways", and whether Lane Studio draws them.
 307 keys and tags: 267 rendered, 0 could be, 40 cannot be.

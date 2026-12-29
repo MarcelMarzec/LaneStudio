@@ -1,4 +1,8 @@
-# Tags: Man made
+---
+title: 'Tags: Man made'
+sidebar:
+  label: Man made
+---
 
 The wiki's keys and tags in its group "man made", and whether Lane Studio draws them.
 358 keys and tags: 215 rendered, 0 could be, 143 cannot be.

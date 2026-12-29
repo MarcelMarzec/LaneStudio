@@ -1,4 +1,8 @@
-# Tags: Pipelines
+---
+title: 'Tags: Pipelines'
+sidebar:
+  label: Pipelines
+---
 
 The wiki's keys and tags in its group "pipelines", and whether Lane Studio draws them.
 23 keys and tags: 5 rendered, 0 could be, 18 cannot be.

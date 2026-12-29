@@ -1,11 +1,10 @@
 ---
+title: Speed and limits
 mode: Speed (⇧S), Limits (⇧H)
-zoom: 16
-keys: maxspeed, maxweight, maxheight, maxwidth, maxlength
-wiki: Key:maxspeed, Key:maxweight, Key:maxheight
+zoom: '16'
+keys: [maxspeed, maxweight, maxheight, maxwidth, maxlength]
+wiki: [Key:maxspeed, Key:maxweight, Key:maxheight]
 ---
-
-# Speed and limits
 
 Roads coloured by their speed limit, or by whether a vehicle fits their weight, height, width and length limits.
 

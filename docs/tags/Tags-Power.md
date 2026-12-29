@@ -1,4 +1,8 @@
-# Tags: Power
+---
+title: 'Tags: Power'
+sidebar:
+  label: Power
+---
 
 The wiki's keys and tags in its group "power", and whether Lane Studio draws them.
 224 keys and tags: 53 rendered, 0 could be, 171 cannot be.

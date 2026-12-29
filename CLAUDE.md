@@ -93,10 +93,11 @@ The documents are in `docs/`: main pages at its top, the user guide's pages in `
 and [LICENSE.md](LICENSE.md) stay at the root, where GitHub and Claude Code look for them; links between documents are
 relative to where each one is, and page file names are unique across the folders.
 
-They are also Lane Studio's wiki, a MediaWiki at https://lanestudio.marcelmarzec.com/wiki (each document a page: Guide,
-Developers and Tag coverage with theirs under them). The **Publish the wiki** workflow writes it from `docs/` on every
-push to main that changes them: edit the documents here, never on the wiki. How it is made and set up is in
-[The wiki](docs/develop/Wiki.md). The old GitHub wiki holds only pointers to it (`scripts/build_wiki.js`).
+They are also Lane Studio's wiki, a [Starlight](https://starlight.astro.build) site (`wiki/`) at
+https://lanestudio.marcelmarzec.com/wiki/ (each document a page: Guide, Developers and Tag coverage with theirs under
+them). Each starts with front matter giving its `title`, and has no `# ` heading (the changelog alone keeps its own form).
+The **Publish the wiki** workflow builds it from `docs/` on every push to main that changes them. After changing a document,
+`npm run wiki:build` checks every link; how it is made is in [The wiki](docs/develop/Wiki.md). The old GitHub wiki holds only pointers to it (`scripts/build_wiki.js`).
 
 Before committing, look at what the change touches and check the documents that cover it:
 

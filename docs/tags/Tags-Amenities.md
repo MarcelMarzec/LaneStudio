@@ -1,4 +1,8 @@
-# Tags: Amenities
+---
+title: 'Tags: Amenities'
+sidebar:
+  label: Amenities
+---
 
 The wiki's keys and tags in its group "amenities", and whether Lane Studio draws them.
 245 keys and tags: 198 rendered, 0 could be, 47 cannot be.

@@ -1,11 +1,10 @@
 ---
+title: Direction signs
 mode: Signs (⇧G)
-zoom: 19
-keys: destination, destination:lanes, destination:ref, destination:colour
-wiki: Key:destination, Relation:destination sign
+zoom: '19'
+keys: [destination, destination:lanes, destination:ref, destination:colour]
+wiki: [Key:destination, Relation:destination sign]
 ---
-
-# Direction signs
 
 What the signs at a junction say: on the road, over each lane, or as seen from one approach.
 

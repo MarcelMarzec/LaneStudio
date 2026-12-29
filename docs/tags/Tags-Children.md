@@ -1,4 +1,8 @@
-# Tags: Children
+---
+title: 'Tags: Children'
+sidebar:
+  label: Children
+---
 
 The wiki's keys and tags in its group "children", and whether Lane Studio draws them.
 80 keys and tags: 68 rendered, 0 could be, 12 cannot be.

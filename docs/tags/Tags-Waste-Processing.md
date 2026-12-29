@@ -1,4 +1,8 @@
-# Tags: Waste processing
+---
+title: 'Tags: Waste processing'
+sidebar:
+  label: Waste processing
+---
 
 The wiki's keys and tags in its group "waste processing", and whether Lane Studio draws them.
 37 keys and tags: 10 rendered, 0 could be, 27 cannot be.

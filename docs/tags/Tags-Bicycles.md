@@ -1,4 +1,8 @@
-# Tags: Bicycles
+---
+title: 'Tags: Bicycles'
+sidebar:
+  label: Bicycles
+---
 
 The wiki's keys and tags in its group "bicycles", and whether Lane Studio draws them.
 54 keys and tags: 25 rendered, 0 could be, 29 cannot be.

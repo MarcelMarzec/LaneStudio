@@ -1,11 +1,10 @@
 ---
+title: Crossings and markings
 mode: Markings (⇧M)
 zoom: 18 (painted words from 19)
-keys: crossing:markings, crossing:signals, traffic_calming, road_marking
-wiki: Key:crossing, Key:traffic_calming, Key:road_marking
+keys: [crossing:markings, crossing:signals, traffic_calming, road_marking]
+wiki: [Key:crossing, Key:traffic_calming, Key:road_marking]
 ---
-
-# Crossings and markings
 
 What is painted on or built across a road: crossings, stop and give way lines, signals, traffic calming, arrows, words and hatching.
 

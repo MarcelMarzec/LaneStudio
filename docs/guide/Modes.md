@@ -1,4 +1,6 @@
-# Modes
+---
+title: Modes
+---
 
 The top bar has two rows: the **modes**, one for each job, and under them the **tools** of the mode you are in.
 

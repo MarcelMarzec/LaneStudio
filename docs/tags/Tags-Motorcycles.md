@@ -1,4 +1,8 @@
-# Tags: Motorcycles
+---
+title: 'Tags: Motorcycles'
+sidebar:
+  label: Motorcycles
+---
 
 The wiki's keys and tags in its group "motorcycles", and whether Lane Studio draws them.
 1 keys and tags: 1 rendered, 0 could be, 0 cannot be.

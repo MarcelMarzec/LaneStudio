@@ -1,4 +1,8 @@
-# Tags: Water
+---
+title: 'Tags: Water'
+sidebar:
+  label: Water
+---
 
 The wiki's keys and tags in its group "water", and whether Lane Studio draws them.
 27 keys and tags: 24 rendered, 0 could be, 3 cannot be.

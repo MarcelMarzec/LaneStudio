@@ -1,4 +1,8 @@
-# Tags: Boundaries
+---
+title: 'Tags: Boundaries'
+sidebar:
+  label: Boundaries
+---
 
 The wiki's keys and tags in its group "boundaries", and whether Lane Studio draws them.
 83 keys and tags: 37 rendered, 0 could be, 46 cannot be.

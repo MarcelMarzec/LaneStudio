@@ -1,4 +1,6 @@
-## Lane Studio Privacy Policy
+---
+title: Lane Studio privacy policy
+---
 
 Lane Studio is an open source OpenStreetMap editor built on [iD](https://github.com/openstreetmap/iD).
 You do not need Lane Studio to use or edit OpenStreetMap, and the OpenStreetMap Foundation does not
@@ -7,7 +9,7 @@ operate it. You can learn more about OpenStreetMap and the OpenStreetMap Foundat
 [https://wiki.osmfoundation.org/wiki/Main_Page](https://wiki.osmfoundation.org/wiki/Main_Page).
 The project's code and issues are at [https://github.com/MarcelMarzec/LaneStudio](https://github.com/MarcelMarzec/LaneStudio).
 
-### The website and source code
+## The website and source code
 
 The Lane Studio editor runs in your browser: it has no accounts, and its server receives only the reports you choose to send from the Report pane ([Reports](#reports)). The web server that hosts it keeps ordinary access logs (such as your
 IP address, the pages and files requested, and your browser's user agent), which are used only to keep
@@ -22,22 +24,13 @@ site's database and shown on the map and leaderboard. To be left off the leaderb
 use the [contact form](https://marcelmarzec.com/contact). If you interact with the project on GitHub, you do so under
 [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
-### The wiki
+## The wiki
 
-The wiki at lanestudio.marcelmarzec.com/wiki is on the same server and loads nothing from elsewhere. You can read it without
-an account. Its cookies are a technical one that lasts ten seconds, one with the text size, width and colours you pick, and
-the one that keeps you logged in; your browser also keeps a copy of its scripts. It stores:
+The wiki at lanestudio.marcelmarzec.com/wiki is plain pages on the same server. It has no accounts, sets no cookies and loads
+nothing from elsewhere: its search runs in your browser. Your browser keeps the theme you pick there (light, dark or
+automatic) until you clear it, and which parts of the sidebar are open until you close the tab.
 
-- **If you make an account** (only needed for talk pages): your username, your password as a hash, and an email address
-  if you give one, used only for password resets and the notices you ask for.
-- **If you write on a talk page**: what you write, with your username and the time, for anyone to see and in the page's
-  history for good.
-- For up to 90 days, the IP address each edit was made from, which only the server's administrator can see, to deal
-  with spam.
-
-To have an account closed or a page's text removed, ask as [Contact](#contact) says.
-
-### Storage in your browser
+## Storage in your browser
 
 Lane Studio does not set tracking cookies and does not collect analytics. It stores some information
 in your browser's local storage so you don't have to re-enter it: your settings (such as lane opacity and lane width,
@@ -49,13 +42,13 @@ your OpenStreetMap login token, under a key named after the OpenStreetMap server
 device; you can delete it by clearing the site's data in your
 browser, which also logs you out and discards unsaved edits.
 
-### Logging into OpenStreetMap
+## Logging into OpenStreetMap
 
 To save edits you must log into your OpenStreetMap account. Logging in happens on openstreetmap.org
 (or a login service you choose there) and is governed by its privacy policy; Lane Studio never sees
 your password, only a token that lets it save edits on your behalf.
 
-### Other servers
+## Other servers
 
 If you switch to another server (OpenGeofiction, OpenStreetMap's dev server or one whose address you give), your browser
 fetches the map from it, signs in there and sends your edits there instead, under that server's own privacy policy. On
@@ -65,7 +58,7 @@ aerial imagery, street-level photo, brand or QA service is contacted. Your brows
 token, unsaved edits, map position, background and changeset comment; also the server used last, the address and client ID
 you give for a server, and the road rules picked for a fictional map. Nothing is contacted on a server you don't pick.
 
-### Changeset information
+## Changeset information
 
 When you save, Lane Studio uploads your edits to OpenStreetMap with the OpenStreetMap API. Along with
 the information recorded for every OpenStreetMap edit, each changeset carries tags that identify the
@@ -76,7 +69,7 @@ through iD's walkthrough. See [modules/ui/commit.js](../modules/ui/commit.js) fo
 [OSMF privacy policy](https://wiki.osmfoundation.org/wiki/Privacy_Policy) governs this data in the
 OpenStreetMap database.
 
-### Reports
+## Reports
 
 The Report pane sends a report only when you press **Send report**. It goes to the server at
 lanestudio.marcelmarzec.com, which opens it as a public issue on GitHub (labelled `rendering`). A report holds what
@@ -98,7 +91,7 @@ and you are zoomed in to edit (zoom 12 or more), your browser reads the reports 
 (api.github.com), at most every ten minutes, so GitHub receives your IP address; nothing else about you is sent with
 it.
 
-### Background imagery and other third-party services
+## Background imagery and other third-party services
 
 Your browser fetches map data from the OpenStreetMap API, and, if you use them, background and
 street-level imagery from third-party hosts. Each host's privacy policy governs that use. The
@@ -131,21 +124,22 @@ Lane Studio fetches some resources (tagging presets and indexes) from the [jsDel
 content delivery network, governed by its
 [privacy policy](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net).
 
-### Name Suggestion Index
+## Name Suggestion Index
 
 iD's Name Suggestion Index helps map brand names consistently. It can fetch information and brand
 logos from third-party sites, including Wikidata and Wikimedia Commons, governed by their privacy
 policies such as [https://foundation.wikimedia.org/wiki/Privacy_policy](https://foundation.wikimedia.org/wiki/Privacy_policy).
 You can turn this off in the Preferences pane → Privacy.
 
-### Contact
+## Contact
 
 If you believe information about you has been processed in violation of this policy or applicable
 law, or want to ask about it, open an issue at
 [https://github.com/MarcelMarzec/LaneStudio/issues](https://github.com/MarcelMarzec/LaneStudio/issues).
 
-### Changelog
+## Changelog
 
+* _2026-Dec-29_ - The wiki is plain pages, with no accounts, talk pages or cookies: your browser keeps only the theme picked there and the state of the sidebar.
 * _2026-Dec-22_ - Lane Studio has a wiki: what it stores about readers, accounts and talk pages is listed under The wiki.
 * _2026-Dec-22_ - Whether transit lines, and walking and cycling routes, are drawn on the map (Layers pane) is stored with your settings.
 * _2026-Dec-22_ - Lane Studio can edit OpenGeofiction, OpenStreetMap's dev server or a server you give: the one picked is contacted in place of OpenStreetMap, and what is stored for each is listed under Other servers.

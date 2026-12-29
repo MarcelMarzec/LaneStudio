@@ -1,4 +1,6 @@
-# Security Policy
+---
+title: Security Policy
+---
 
 ## Reporting a Vulnerability
 

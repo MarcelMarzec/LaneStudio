@@ -1,4 +1,8 @@
-# Tags: Tourism
+---
+title: 'Tags: Tourism'
+sidebar:
+  label: Tourism
+---
 
 The wiki's keys and tags in its group "tourism", and whether Lane Studio draws them.
 214 keys and tags: 77 rendered, 0 could be, 137 cannot be.

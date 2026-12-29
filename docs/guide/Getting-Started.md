@@ -1,9 +1,8 @@
 ---
-zoom: 16
-wiki: ID, Tagging for the renderer
+title: Getting started
+zoom: '16'
+wiki: [ID, Tagging for the renderer]
 ---
-
-# Getting started
 
 Lane Studio is iD with the road drawn lane by lane: this page says where everything is.
 

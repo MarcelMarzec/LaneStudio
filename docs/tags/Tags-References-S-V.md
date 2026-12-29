@@ -1,4 +1,8 @@
-# Tags: References (S–V)
+---
+title: 'Tags: References (S–V)'
+sidebar:
+  label: References (S–V)
+---
 
 The wiki's keys and tags in its group "references", from S–V, and whether Lane Studio draws them.
 21 keys and tags: 0 rendered, 0 could be, 21 cannot be.

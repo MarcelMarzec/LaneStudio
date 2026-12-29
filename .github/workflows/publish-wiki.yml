@@ -1,20 +1,29 @@
 name: Publish the wiki
 
-# Publishes docs/ to Lane Studio's wiki, lanestudio.marcelmarzec.com/wiki (scripts/build_mediawiki.js): only the pages and
-# pictures that changed are sent, by the account LaneStudioBot. Runs on every change to docs/ on the main branch, and by
-# hand. Needs the secret WIKI_BOT_PASSWORD, which wiki/setup.php prints when the wiki is set up; without it the pages are
-# still built and checked, and nothing is sent.
+# Builds docs/ as Lane Studio's wiki, a Starlight site (wiki/), and uploads the pages that changed to /wiki/ of
+# lanestudio.marcelmarzec.com with the website's FTP account. Runs on every change to them on the main branch, by hand, and
+# from the Deploy LaneStudio to server workflow. How it fits together: docs/develop/Wiki.md.
 
 on:
   push:
     branches: [mm/lane-studio-main]
-    paths: ['docs/**', 'wiki/pages/**', 'scripts/*wiki*', 'scripts/tag_diagrams.js', '.github/workflows/publish-wiki.yml']
+    paths:
+      - 'docs/**'
+      - 'wiki/**'
+      - 'scripts/wiki_*.js'
+      - 'scripts/tag_diagrams.js'
+      - 'modules/lanes/core/proposed_tags.ts'
+      - 'css-lanes/fonts/**'
+      - '.github/workflows/publish-wiki.yml'
   workflow_dispatch:
-  # from the Deploy LaneStudio to server workflow
   workflow_call:
     secrets:
-      WIKI_BOT_PASSWORD:
-        required: false
+      FTP_SERVER:
+        required: true
+      FTP_ROOT_USERNAME:
+        required: true
+      FTP_ROOT_PASSWORD:
+        required: true
 
 permissions:
   contents: read
@@ -27,8 +36,6 @@ jobs:
   publish:
     name: Publish docs/
     runs-on: ubuntu-latest
-    env:
-      WIKI_BOT_PASSWORD: ${{ secrets.WIKI_BOT_PASSWORD }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -37,13 +44,23 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            wiki/package-lock.json
       - run: npm ci
-      - name: Install pandoc, and Chromium to draw the diagrams
-        run: |
-          sudo apt-get update && sudo apt-get install -y pandoc
-          npx playwright-core install --with-deps chromium
+      - run: npm ci --prefix wiki
+      - name: Install Chromium, to draw the diagrams
+        run: npx playwright-core install --with-deps chromium
       - name: Build and check every page
-        run: node scripts/build_mediawiki.js --out "$RUNNER_TEMP/wiki"
-      - name: Publish what changed
-        if: env.WIKI_BOT_PASSWORD != ''
-        run: node scripts/build_mediawiki.js --publish
+        run: npm run wiki:build
+      # the account opens at the web root. The wiki keeps its own state file, which lists only its files, so this upload
+      # never deletes the website's or the editor's
+      - name: Upload the pages that changed
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_ROOT_USERNAME }}
+          password: ${{ secrets.FTP_ROOT_PASSWORD }}
+          local-dir: wiki/dist/
+          server-dir: wiki/
+          state-name: .ftp-deploy-wiki-state.json

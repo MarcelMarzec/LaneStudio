@@ -1,4 +1,8 @@
-# Tags: Food and beverages
+---
+title: 'Tags: Food and beverages'
+sidebar:
+  label: Food and beverages
+---
 
 The wiki's keys and tags in its group "food and beverages", and whether Lane Studio draws them.
 190 keys and tags: 51 rendered, 0 could be, 139 cannot be.

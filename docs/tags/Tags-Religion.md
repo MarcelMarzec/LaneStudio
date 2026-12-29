@@ -1,4 +1,8 @@
-# Tags: Religion
+---
+title: 'Tags: Religion'
+sidebar:
+  label: Religion
+---
 
 The wiki's keys and tags in its group "religion", and whether Lane Studio draws them.
 58 keys and tags: 15 rendered, 0 could be, 43 cannot be.

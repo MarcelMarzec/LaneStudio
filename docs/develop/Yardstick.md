@@ -1,4 +1,6 @@
-# Yardstick
+---
+title: Yardstick
+---
 
 The rework's test set (plan v3, phase 1): about 500 real junctions, each drawing scored by ten checks, so every
 change to the engine is measured against the same junctions and against today's drawing.

@@ -1,11 +1,10 @@
 ---
+title: Routing
 mode: Route (⇧R)
-zoom: 17
-keys: turn:lanes, access, oneway, maxspeed
-wiki: Relation:restriction, Key:turn, Key:access, OSM tags for routing
+zoom: '17'
+keys: [turn:lanes, access, oneway, maxspeed]
+wiki: [Relation:restriction, Key:turn, Key:access, OSM tags for routing]
 ---
-
-# Routing
 
 Where traffic in a lane can go, for each kind of vehicle, and the way from one place to another lane by lane.
 

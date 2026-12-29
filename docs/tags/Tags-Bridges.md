@@ -1,4 +1,8 @@
-# Tags: Bridges
+---
+title: 'Tags: Bridges'
+sidebar:
+  label: Bridges
+---
 
 The wiki's keys and tags in its group "bridges", and whether Lane Studio draws them.
 43 keys and tags: 42 rendered, 0 could be, 1 cannot be.

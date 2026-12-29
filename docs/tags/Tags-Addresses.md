@@ -1,4 +1,8 @@
-# Tags: Addresses
+---
+title: 'Tags: Addresses'
+sidebar:
+  label: Addresses
+---
 
 The wiki's keys and tags in its group "addresses", and whether Lane Studio draws them.
 218 keys and tags: 4 rendered, 0 could be, 214 cannot be.

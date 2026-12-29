@@ -1,4 +1,8 @@
-# Tags: Railways
+---
+title: 'Tags: Railways'
+sidebar:
+  label: Railways
+---
 
 The wiki's keys and tags in its group "railways", and whether Lane Studio draws them.
 271 keys and tags: 261 rendered, 0 could be, 10 cannot be.

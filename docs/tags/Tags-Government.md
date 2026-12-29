@@ -1,4 +1,8 @@
-# Tags: Government
+---
+title: 'Tags: Government'
+sidebar:
+  label: Government
+---
 
 The wiki's keys and tags in its group "government", and whether Lane Studio draws them.
 4 keys and tags: 0 rendered, 0 could be, 4 cannot be.

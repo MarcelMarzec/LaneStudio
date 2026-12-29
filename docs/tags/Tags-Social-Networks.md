@@ -1,4 +1,8 @@
-# Tags: Social networks
+---
+title: 'Tags: Social networks'
+sidebar:
+  label: Social networks
+---
 
 The wiki's keys and tags in its group "social networks", and whether Lane Studio draws them.
 7 keys and tags: 0 rendered, 0 could be, 7 cannot be.

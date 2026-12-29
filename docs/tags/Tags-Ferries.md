@@ -1,4 +1,8 @@
-# Tags: Ferries
+---
+title: 'Tags: Ferries'
+sidebar:
+  label: Ferries
+---
 
 The wiki's keys and tags in its group "ferries", and whether Lane Studio draws them.
 2 keys and tags: 1 rendered, 0 could be, 1 cannot be.

@@ -1,4 +1,8 @@
-# Tags: Riding
+---
+title: 'Tags: Riding'
+sidebar:
+  label: Riding
+---
 
 The wiki's keys and tags in its group "riding", and whether Lane Studio draws them.
 1 keys and tags: 1 rendered, 0 could be, 0 cannot be.

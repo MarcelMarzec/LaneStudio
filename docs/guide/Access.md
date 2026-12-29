@@ -1,10 +1,9 @@
 ---
+title: Access
 mode: Access (⇧A)
-keys: access, motor_vehicle, hgv, bicycle, foot
-wiki: Key:access, Conditional restrictions, OSM tags for routing/Access restrictions
+keys: [access, motor_vehicle, hgv, bicycle, foot]
+wiki: [Key:access, Conditional restrictions, OSM tags for routing/Access restrictions]
 ---
-
-# Access
 
 Who may use a road, path, gate or car park: `access=*` for everyone, overridden by a key for each kind of transport.
 

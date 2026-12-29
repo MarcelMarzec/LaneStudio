@@ -1,10 +1,9 @@
 ---
-zoom: 16
-keys: surface, area:highway, bridge, barrier, highway=construction
-wiki: Key:area:highway, Proposal:Street area, Key:surface
+title: Areas and surfaces
+zoom: '16'
+keys: [surface, area:highway, bridge, barrier, highway=construction]
+wiki: [Key:area:highway, Proposal:Street area, Key:surface]
 ---
-
-# Areas and surfaces
 
 The ground round the lanes: surfaces, paths, mapped road areas, bridges, walls, fences and hedges.
 

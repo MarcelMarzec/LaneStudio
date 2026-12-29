@@ -1,4 +1,8 @@
-# Tags: Climbing
+---
+title: 'Tags: Climbing'
+sidebar:
+  label: Climbing
+---
 
 The wiki's keys and tags in its group "climbing", and whether Lane Studio draws them.
 4 keys and tags: 2 rendered, 0 could be, 2 cannot be.

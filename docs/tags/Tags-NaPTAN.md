@@ -1,4 +1,8 @@
-# Tags: NaPTAN
+---
+title: 'Tags: NaPTAN'
+sidebar:
+  label: NaPTAN
+---
 
 The wiki's keys and tags in its group "NaPTAN", and whether Lane Studio draws them.
 24 keys and tags: 0 rendered, 0 could be, 24 cannot be.
