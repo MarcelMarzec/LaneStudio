@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r16
+##### 2026-Dec-29
+
+#### Roads and signs
+* A pedestrian street cycles may use (`highway=pedestrian` + `bicycle=designated`) keeps its pavement's colour, not a cycleway's green (Brayford Wharf North, Lincoln)
+
+#### Behind the scenes
+* Merged 26.12.29r11 into this work
+
 # 26.12.29r15
 ##### 2026-Dec-29
 
@@ -22,6 +31,12 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Editing
 * A building is selected by a click anywhere on it, as car parks and plazas are
+
+# 26.12.29r11
+##### 2026-Dec-29
+
+#### Behind the scenes
+* The long session in the checks fails again when the map's frames get 10% slower by its end: it adds up five junctions' frames, timed at the start and the end, as one junction's take too little time to tell
 
 # 26.12.29r10
 ##### 2026-Dec-29

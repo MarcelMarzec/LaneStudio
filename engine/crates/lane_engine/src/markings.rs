@@ -801,7 +801,8 @@ fn path(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
     let assumed =
         mapped.is_none() && !(segregated && size("cycleway:width").is_some() && size("footway:width").is_some());
     let sidewalk = tag(tags, "footway") == Some("sidewalk") || tag(tags, "path") == Some("sidewalk");
-    let cycles = bike && !foot;
+    // (a pedestrian street or steps that cycles may use is still for walking)
+    let cycles = bike && !foot && !matches!(highway, "pedestrian" | "steps");
     let a = |alpha: u8| if assumed { alpha.min(153) } else { alpha };
     let coloured = roadside::surface_colour(
         tag(tags, "cycleway:surface:colour").or_else(|| tag(tags, "surface:colour").filter(|_| highway == "cycleway")),
@@ -1567,6 +1568,8 @@ mod tests {
         assert!(brick.under && !f(&[("highway", "footway"), ("bridge", "yes")]).under);
         let both = [("highway", "path"), ("foot", "designated"), ("bicycle", "designated")];
         assert_eq!(f(&both).texture, Texture::Shared);
+        let square = f(&[("highway", "pedestrian"), ("bicycle", "designated")]);
+        assert_eq!(square.colour, f(&[("highway", "pedestrian")]).colour);
         // side by side, people on the left on their own surface, with a line between
         let mut apart = both.to_vec();
         apart.extend([
