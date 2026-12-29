@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r5
+##### 2026-Dec-29
+
+#### Behind the scenes
+* Merged the rework up to 26.12.29r2: the faster checks on GitHub
+
 # 26.12.29r4
 ##### 2026-Dec-29
 
@@ -21,6 +27,12 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * The documents are in Starlight's format: a title in front matter, no `# ` heading, and `:::note` for asides
 * The **Publish the wiki** workflow builds the pages and uploads them with the website's FTP account: no database, bot account or set-up on the server
 * `npm run wiki` shows the wiki on your computer, and `npm run wiki:build` checks every link and picture in it
+
+# 26.12.29r2
+##### 2026-Dec-29
+
+#### Behind the scenes
+* The checks on GitHub take a fraction of the time: the speed check no longer waits for the map's pixels to be drawn without a graphics card, which it never timed, and runs beside the build and tests instead of after them. A newer push to a pull request stops the run before it
 
 # 26.12.25r2
 ##### 2026-Dec-25

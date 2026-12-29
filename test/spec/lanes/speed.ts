@@ -1,4 +1,4 @@
-import { compare, measures, median, places, pooled, quickQuarter, summary, turnsAt, turnsOf, zooms } from '../../../scripts/speed_harness.js';
+import { compare, measures, median, places, pooled, quickQuarter, skipSoftwareDrawing, summary, turnsAt, turnsOf, zooms } from '../../../scripts/speed_harness.js';
 
 /** The speed harness (scripts/speed_harness.js): what it times, and when it fails a checkout */
 describe('the speed harness', () => {
@@ -67,5 +67,42 @@ describe('the speed harness', () => {
         // twice as slow, but 0.4 ms in all is below what can be timed
         const tiny = compare({ a: view(100, 40, 0.2) }, { a: view(100, 40, 0.4) });
         expect(tiny.find(v => v.measure === 'canvasMs')).toMatchObject({ ratio: 2, slower: false });
+    });
+
+    describe('without a graphics card', () => {
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        afterEach(() => { HTMLCanvasElement.prototype.getContext = getContext; });
+
+        /** the page's WebGL2 context on a machine drawing with `renderer`, and the draw calls that reach it */
+        async function contextOn(renderer: string) {
+            const calls: unknown[][] = [];
+            const gl = {
+                RASTERIZER_DISCARD: 35977,
+                getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 37446 }),
+                getParameter: () => renderer,
+                enable: (what: number) => calls.push(['enable', what]),
+                drawArrays: (...args: number[]) => calls.push(['drawArrays', ...args]),
+                drawArraysInstanced: (...args: number[]) => calls.push(['drawArraysInstanced', ...args])
+            };
+            HTMLCanvasElement.prototype.getContext = (() => gl) as unknown as typeof getContext;
+            await skipSoftwareDrawing({ addInitScript: (script: () => void) => script() });
+            const context = document.createElement('canvas').getContext('webgl2')!;
+            context.drawArrays(4, 6, 900);
+            context.drawArraysInstanced(4, 0, 6, 5000);
+            context.drawArraysInstanced(4, 0, 6, 0);
+            return calls;
+        }
+
+        it('makes every draw call but draws no pixels', async () => {
+            expect(await contextOn('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)')).toEqual([
+                ['enable', 35977], ['drawArrays', 4, 6, 3], ['drawArraysInstanced', 4, 0, 6, 1], ['drawArraysInstanced', 4, 0, 6, 0]
+            ]);
+        });
+
+        it('draws everything with one', async () => {
+            expect(await contextOn('ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)')).toEqual([
+                ['drawArrays', 4, 6, 900], ['drawArraysInstanced', 4, 0, 6, 5000], ['drawArraysInstanced', 4, 0, 6, 0]
+            ]);
+        });
     });
 });
