@@ -14,7 +14,7 @@ import { localizer } from '../../core/localizer';
 import type { LabelPointer, LineView } from './gpu';
 import { MAP_LABEL_WORDS, POINT_WORDS, type MapLabels } from './protocol';
 import { spriteName, symbolMarkup } from './sprites';
-import { ATLAS_SIZE, CUTOFF, GLYPH_PX, RADIUS, textWidth, VertexList, type Glyph, type GlyphAtlas, type Raster } from './text';
+import { ATLAS_SIZE, CUTOFF, GLYPH_PX, halfBox, RADIUS, Still, textWidth, VertexList, type Glyph, type GlyphAtlas, type LabelFrame, type PlacedLabel, type Raster } from './text';
 
 /** A tile's labels and its points (for iD's marker boxes), where its corner is on screen */
 export interface TileMapLabels {
@@ -36,6 +36,8 @@ export interface MapLabelOptions {
     rtl?: boolean;
     /** outside browse mode, labels near the pointer are placed but not shown, so what is under them can be reached */
     pointer?: LabelPointer;
+    /** the lane layer's labels, drawn over iD's, and how far the map has moved since they were placed: iD's keep clear */
+    over?: { labels: PlacedLabel[]; offset: [number, number] };
 }
 
 /** a label placed: words along a path, words at a point, an area's icon, or an address point's shield */
@@ -72,31 +74,64 @@ const hiddenBy = (rules: number, hidden: number) => rules !== 0 && (rules & ~hid
 
 type Box = [number, number, number, number];
 
-/** Kept boxes in a grid of cells, so a test looks at its neighbours only (iD keeps them in an R-tree) */
+/**
+ * Kept boxes in a grid of cells over the map, so a test looks at its neighbours only (iD keeps them in an R-tree). A box
+ * is only ever tested where it lies on the map, so the parts of kept ones outside it don't matter
+ */
 class Boxes {
-    private cells = new Map<number, Box[]>();
     private static CELL = 64;
+    private cells: (Box[] | undefined)[] = [];
+    private columns: number;
+    private rows: number;
 
-    private keys(b: Box): number[] {
-        const c = Boxes.CELL;
-        const out: number[] = [];
-        for (let x = Math.floor(b[0] / c); x <= Math.floor(b[2] / c); x++) {
-            for (let y = Math.floor(b[1] / c); y <= Math.floor(b[3] / c); y++) out.push(x * 100003 + y);
-        }
-        return out;
+    constructor(width: number, height: number) {
+        this.columns = Math.floor(width / Boxes.CELL) + 1;
+        this.rows = Math.floor(height / Boxes.CELL) + 1;
     }
 
+    private column = (x: number) => Math.max(0, Math.min(this.columns - 1, Math.floor(x / Boxes.CELL)));
+    private row = (y: number) => Math.max(0, Math.min(this.rows - 1, Math.floor(y / Boxes.CELL)));
+
     collides(b: Box): boolean {
-        return this.keys(b).some(k => this.cells.get(k)?.some(o => o[0] <= b[2] && b[0] <= o[2] && o[1] <= b[3] && b[1] <= o[3]));
+        const [x0, y0, x1, y1] = [this.column(b[0]), this.row(b[1]), this.column(b[2]), this.row(b[3])];
+        for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+                const list = this.cells[y * this.columns + x];
+                if (!list) continue;
+                for (const o of list) if (o[0] <= b[2] && b[0] <= o[2] && o[1] <= b[3] && b[1] <= o[3]) return true;
+            }
+        }
+        return false;
     }
 
     insert(b: Box) {
-        for (const k of this.keys(b)) {
-            const list = this.cells.get(k);
-            if (list) list.push(b);
-            else this.cells.set(k, [b]);
+        const [x0, y0, x1, y1] = [this.column(b[0]), this.row(b[1]), this.column(b[2]), this.row(b[3])];
+        for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+                const cell = y * this.columns + x;
+                const list = this.cells[cell];
+                if (list) list.push(b);
+                else this.cells[cell] = [b];
+            }
         }
     }
+}
+
+/** a tile's labels by their place in iD's label stack, worked out once for each tile */
+const tileStacks = new WeakMap<Float32Array, Map<number, number[]>>();
+function stacksOf(records: Float32Array): Map<number, number[]> {
+    let stacks = tileStacks.get(records);
+    if (!stacks) {
+        stacks = new Map();
+        for (let i = 0; (i + 1) * MAP_LABEL_WORDS <= records.length; i++) {
+            const stack = records[i * MAP_LABEL_WORDS + 1];
+            const list = stacks.get(stack);
+            if (list) list.push(i);
+            else stacks.set(stack, [i]);
+        }
+        tileStacks.set(records, stacks);
+    }
+    return stacks;
 }
 
 // (these run for every line's name on every frame, and `Math.hypot` takes many times as long as a square root)
@@ -150,7 +185,7 @@ function truncated(text: string, size: number, max: number, width: (text: string
 export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions, width: (text: string, size: number) => number): PlacedMapLabel[] {
     const { view, zoom, wireframe, hidden, lanes } = options;
     const [w, h] = [view.width, view.height];
-    const drawn = new Boxes();
+    const drawn = new Boxes(w, h);
     const onMap = (b: Box) => b[0] >= 0 && b[1] >= 0 && b[2] <= w && b[3] <= h;
     const tryInsert = (boxes: Box[]) => {
         for (const b of boxes) if (!onMap(b) || drawn.collides(b)) return false;
@@ -158,6 +193,13 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         return true;
     };
     const screen = (tile: TileMapLabels, x: number, y: number): [number, number] => [tile.origin[0] + x * view.k, tile.origin[1] - y * view.k];
+
+    for (const label of options.over?.labels ?? []) {
+        // (2 pixels of overlap don't show, and a bus stop's name starts that near its own sign)
+        const [halfW, halfH] = halfBox(label).map(half => half - 2);
+        const [x, y] = [label.x + options.over!.offset[0], label.y + options.over!.offset[1]];
+        if (x + halfW >= 0 && y + halfH >= 0 && x - halfW <= w && y - halfH <= h) drawn.insert([x - halfW, y - halfH, x + halfW, y + halfH]);
+    }
 
     // iD's marker boxes: 10 pixels round each point and interesting vertex, and 20 more above a pin
     for (const tile of tiles) {
@@ -167,10 +209,11 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
             if (p[o + 2] !== VERTEX) continue;
             const flags = p[o + 5];
             if (flags & ADDRESS || hiddenBy(p[o + 6], hidden)) continue;
+            const [x, y] = screen(tile, p[o], p[o + 1]);
+            if (x < -10 || y < -10 || x > w + 10 || y > h + 30) continue;
             const isPoint = (flags & POINT) !== 0;
             if (!isPoint && !(flags & (TAGGED | ENDPOINT | CONNECTED))) continue;
             const pin = isPoint && !wireframe && !(zoom >= 18 && flags & DIRECTIONS);
-            const [x, y] = screen(tile, p[o], p[o + 1]);
             drawn.insert([x - 10, y - 10 - (pin ? 20 : 0), x + 10, y + 10]);
         }
     }
@@ -182,18 +225,8 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
     let id = '';
     const nearPointer = (boxes: Box[]) => !!near && boxes.some(b => b[0] <= near[2] && near[0] <= b[2] && b[1] <= near[3] && near[1] <= b[3]) &&
         pointer.hides(id);
-    const candidates: { tile: TileMapLabels; o: number; i: number; stack: number; order: number }[] = [];
-    let order = 0;
-    for (const tile of tiles) {
-        if (!tile.labels) continue;
-        const r = tile.labels.records;
-        for (let o = 0, i = 0; o + MAP_LABEL_WORDS <= r.length; o += MAP_LABEL_WORDS, i++) {
-            if (hiddenBy(r[o + 7], hidden)) continue;
-            if (lanes && r[o + 10] & LANES_SKIP && r[o] !== AREA) continue;
-            candidates.push({ tile, o, i, stack: r[o + 1], order: order++ });
-        }
-    }
-    candidates.sort((a, b) => a.stack - b.stack || a.order - b.order);
+    const labelled = tiles.filter(tile => tile.labels).map(tile => ({ tile, labels: tile.labels!, stacks: stacksOf(tile.labels!.records) }));
+    const stacks = [...new Set(labelled.flatMap(t => [...t.stacks.keys()]))].sort((a, b) => a - b);
 
     const placed: PlacedMapLabel[] = [];
     const rtl = options.rtl ?? false;
@@ -208,9 +241,11 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         if (asVertex && zoom < 17) return;
         const isAddress = (flags & ADDRESS) !== 0;
         if (isAddress && zoom < ADDRESS_ZOOM) return;
+        const [nx, ny] = screen(tile, r[o + 3], r[o + 4]);
+        // (its words would lie off the map, where none are shown)
+        if (nx < -20 || ny < -20 || nx > w + 20 || ny > h + 20) return;
         let textWidthPx = width(text, size);
         if (isAddress) [text, textWidthPx] = truncated(text, size, ADDRESS_TEXT_PX, width);
-        const [nx, ny] = screen(tile, r[o + 3], r[o + 4]);
         const padding = 2;
         if (isAddress && !asVertex) {
             const [x, y] = [nx, ny + 1];
@@ -236,7 +271,15 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         const textWidthPx = width(text, size);
         const first = r[o + 8], count = r[o + 9];
         const points: [number, number][] = [];
-        for (let k = first; k < first + count; k++) points.push(screen(tile, c[2 * k], c[2 * k + 1]));
+        let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+        for (let k = first; k < first + count; k++) {
+            const p = screen(tile, c[2 * k], c[2 * k + 1]);
+            x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]);
+            x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
+            points.push(p);
+        }
+        // (nowhere on the map: the words would fit nowhere)
+        if (x1 < 0 || y1 < 0 || x0 > w || y0 > h) return;
         const along = distancesAlong(points);
         const total = along[along.length - 1];
         if (total < textWidthPx + 20) return;
@@ -269,6 +312,7 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         const areaWidth = r[o + 5] * view.k;
         if (areaWidth < 20) return;
         const [cx, cy] = screen(tile, r[o + 3], r[o + 4]);
+        if (cx < 0 || cy < 0 || cx > w || cy > h) return;
         const icon = r[o + 6] ? spriteName(r[o + 6]) : '';
         const skipIcon = lanes && (r[o + 10] & LANES_SKIP) !== 0;
         const textWidthPx = text ? width(text, size) : 0;
@@ -293,14 +337,21 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         }
     };
 
-    for (const { tile, o, i } of candidates) {
-        const { records: r, coords: c, text: words, ids } = tile.labels!;
-        id = ids?.[i] ?? '';
-        const kind = r[o];
-        const text = words[i] ?? '';
-        if (kind === POINT_LABEL || kind === VERTEX_LABEL) pointLabel(tile, r, o, text, r[o + 2]);
-        else if (kind === LINE) lineLabel(tile, r, c, o, text, r[o + 2]);
-        else if (kind === AREA) areaLabel(tile, r, o, text, r[o + 2]);
+    for (const stack of stacks) {
+        for (const { tile, labels, stacks: own } of labelled) {
+            const { records: r, coords: c, text: words, ids } = labels;
+            for (const i of own.get(stack) ?? []) {
+                const o = i * MAP_LABEL_WORDS;
+                const kind = r[o];
+                if (hiddenBy(r[o + 7], hidden)) continue;
+                if (lanes && r[o + 10] & LANES_SKIP && kind !== AREA) continue;
+                id = ids?.[i] ?? '';
+                const text = words[i] ?? '';
+                if (kind === POINT_LABEL || kind === VERTEX_LABEL) pointLabel(tile, r, o, text, r[o + 2]);
+                else if (kind === LINE) lineLabel(tile, r, c, o, text, r[o + 2]);
+                else if (kind === AREA) areaLabel(tile, r, o, text, r[o + 2]);
+            }
+        }
     }
     return placed;
 }
@@ -362,6 +413,8 @@ function rasterOf(context: CanvasRenderingContext2D | OffscreenCanvasRenderingCo
  */
 export class LabelPictures {
     private rasters = new Map<string, Raster | null | 'loading'>();
+    /** how many have loaded, as labels placed before one did lack it */
+    made = 0;
 
     constructor(private atlas: GlyphAtlas, private ready: () => void = () => pictureListener?.(),
         private root: Document | null = typeof document !== 'undefined' ? document : null) {}
@@ -407,6 +460,7 @@ export class LabelPictures {
         image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
             `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${size}" height="${size}"><g transform="translate(${PICTURE_PAD}, ${PICTURE_PAD})">${markup}</g></svg>`)}`;
         image.decode().then(() => {
+            this.made++;
             const context = canvas2d(size, size);
             if (!context) throw new Error('no canvas');
             context.drawImage(image, 0, 0, size, size);
@@ -495,7 +549,7 @@ export function mapLabelVertices(placed: PlacedMapLabel[], atlas: GlyphAtlas, pi
             quad(fills, corners, g, asFloat(SHIELD_FILL), asFloat(SHIELD_EDGE), edgeAt(-0.5, PICTURE_SCALE), edgeAt(0.5, PICTURE_SCALE));
         }
     }
-    return { vertices: joinFloats(halos.floats(), fills.floats()), halos: halos.count };
+    return { vertices: halos.followedBy(fills), halos: halos.count };
 }
 
 /** called when a label's picture (an area icon) has loaded, so the map is drawn again with it */
@@ -504,26 +558,28 @@ export function onLabelPicture(listener: (() => void) | null) {
     pictureListener = listener;
 }
 
-/** two runs of vertices as one */
-export function joinFloats(a: Float32Array, b: Float32Array): Float32Array {
-    if (!b.length) return a;
-    const out = new Float32Array(a.length + b.length);
-    out.set(a);
-    out.set(b, a.length);
-    return out;
-}
-
 /** iD's labels of a frame, placed and as triangles */
 export class MapLabelLayer {
     readonly pictures: LabelPictures;
+    private last: { still: Still; vertices: Float32Array; halos: number } | null = null;
 
     constructor(readonly atlas: GlyphAtlas) {
         this.pictures = new LabelPictures(atlas);
     }
 
-    frame(tiles: TileMapLabels[], options: MapLabelOptions): { vertices: Float32Array; halos: number } {
+    /** The frame's labels: the last frame's, moved with the map, while `Still` allows, else placed again */
+    frame(tiles: TileMapLabels[], options: MapLabelOptions, now = performance.now()): LabelFrame & { halos: number } {
+        const look = () => [options.wireframe, options.hidden, options.lanes, this.atlas.generation, this.pictures.made].join();
+        const content = [options.over?.labels, ...tiles.flatMap(tile => [tile.labels, tile.points])];
+        const offset = this.last?.still.offset(options.view, look(), options.pointer ? null : content, now);
+        if (this.last && offset) {
+            const { vertices, halos } = this.last;
+            return { vertices, halos, offset, stale: offset[0] !== 0 || offset[1] !== 0 };
+        }
         const placed = placeMapLabels(tiles, { rtl: localizer.textDirection() === 'rtl', ...options },
             (text, size) => textWidth(this.atlas, text, size));
-        return mapLabelVertices(placed, this.atlas, this.pictures);
+        const made = mapLabelVertices(placed, this.atlas, this.pictures);
+        this.last = { still: new Still(options.view, look(), content, now), ...made };
+        return { ...made, offset: [0, 0], stale: false };
     }
 }

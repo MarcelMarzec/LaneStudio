@@ -91,6 +91,11 @@ export interface Raster {
     advance: number;
 }
 
+/** the most words whose widths are kept */
+const MAX_WIDTHS = 20000;
+/** labels' shapes kept */
+const MAX_SHAPES = 4000;
+
 const INF = 1e20;
 
 /** Felzenszwalb and Huttenlocher's squared distance transform of one row or column, in place */
@@ -190,7 +195,13 @@ export class GlyphAtlas {
     data = new Uint8Array(ATLAS_SIZE * ATLAS_SIZE);
     /** set when glyphs were added since the GPU last took the texture */
     dirty = true;
+    /** goes up each time the glyphs are forgotten, as triangles made before point at the wrong ones */
+    generation = 0;
     private glyphs = new Map<string, Glyph | null>();
+    /** words' widths at GLYPH_PX, as the same words are measured every frame */
+    private widths = new Map<string, number>();
+    /** labels' triangles, by what they look like */
+    private shapes = new Map<string, Float32Array>();
     private x = SOLID + 1;
     private y = 0;
     private row = SOLID + 1;
@@ -204,6 +215,9 @@ export class GlyphAtlas {
         this.data.fill(0);
         for (let y = 0; y < SOLID; y++) for (let x = 0; x < SOLID; x++) this.data[y * ATLAS_SIZE + x] = 255;
         this.glyphs.clear();
+        this.widths.clear();
+        this.shapes.clear();
+        this.generation++;
         this.x = SOLID + 1;
         this.y = 0;
         this.row = SOLID + 1;
@@ -220,6 +234,31 @@ export class GlyphAtlas {
         const known = this.glyphs.get(char);
         if (known !== undefined) return known;
         return this.add(char, this.draw(char));
+    }
+
+    /** how far a text's characters move the pen, at GLYPH_PX */
+    advance(text: string): number {
+        let width = this.widths.get(text);
+        if (width === undefined) {
+            width = 0;
+            for (const char of text) width += this.glyph(char)?.advance ?? 0;
+            if (this.widths.size >= MAX_WIDTHS) this.widths.clear();
+            this.widths.set(text, width);
+        }
+        return width;
+    }
+
+    /** the triangles of a label that looks as `key` says, made the first time */
+    shape(key: string, make: () => Float32Array): Float32Array {
+        let shape = this.shapes.get(key);
+        if (!shape) {
+            const { generation } = this;
+            shape = make();
+            if (this.shapes.size >= MAX_SHAPES) this.shapes.clear();
+            // (not where the atlas filled up meanwhile: some of its glyphs have gone)
+            if (generation === this.generation) this.shapes.set(key, shape);
+        }
+        return shape;
     }
 
     /** a picture's glyph (an icon, a shield: `key` starting with U+0000), added from its raster the first time */
@@ -284,11 +323,12 @@ export interface PlacedLabel {
 /** How long a label takes to fade in or out, in milliseconds (plan: labels left out fade rather than pop) */
 export const FADE_MS = 160;
 
+/** While the map moves, labels are placed again this often, in milliseconds, and move with it in between */
+export const PLACE_MS = 150;
+
 /** the width of a label's words at a text size, from the atlas's advances */
 export function textWidth(atlas: GlyphAtlas, text: string, size: number): number {
-    let width = 0;
-    for (const char of text) width += atlas.glyph(char)?.advance ?? 0;
-    return width * size / GLYPH_PX;
+    return atlas.advance(text) * size / GLYPH_PX;
 }
 
 /** Labels of this priority or under are street furniture (signs.rs `POINT_RANK`, `BARRIER_RANK`) */
@@ -299,6 +339,26 @@ const MINOR_REPEAT_PX = 160;
 const BOARD_PRIORITY = 6;
 const MARGIN_PX = 6;
 
+/** half the width and height of the upright box round a label as turned */
+export function halfBox(label: { angle: number; width: number; height: number }): [number, number] {
+    const c = Math.abs(Math.cos(label.angle)), s = Math.abs(Math.sin(label.angle));
+    return [(label.width * c + label.height * s) / 2, (label.width * s + label.height * c) / 2];
+}
+
+/** who each of a tile's labels is from frame to frame, worked out once for each tile */
+const tileIds = new WeakMap<Float32Array, string[]>();
+function idsOf({ key, labels, text }: TileLabels): string[] {
+    let ids = tileIds.get(labels);
+    if (!ids) {
+        ids = [];
+        for (let o = 0, i = 0; o + LABEL_WORDS <= labels.length; o += LABEL_WORDS, i++) {
+            ids.push(`${key ?? ''}:${labels[o]}:${labels[o + 1]}:${labels[o + 3]}:${text[i] ?? ''}`);
+        }
+        tileIds.set(labels, ids);
+    }
+    return ids;
+}
+
 /**
  * The labels to draw at a zoom: those shown at it, most important first, each kept only if its box (the box round it
  * as turned) overlaps none kept before it and it lies on the canvas; a road number shown again only `REPEAT_PX` on,
@@ -308,6 +368,7 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
     const wanted: (PlacedLabel & { priority: number })[] = [];
     for (const tile of tiles) {
         const { labels, text } = tile;
+        const ids = idsOf(tile);
         for (let i = 0; (i + 1) * LABEL_WORDS <= labels.length; i++) {
             const o = i * LABEL_WORDS;
             if (labels[o + 4] > zoom + 1e-9) continue;
@@ -325,16 +386,20 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
                 ? Math.max(ARM_PX, signal.words ? width(signal.words, kind.size) + 2 * kind.padX : 0)
                 : width(words, kind.size) + 2 * kind.padX;
             const round = kind.min !== undefined ? Math.max(kind.min, across) : 0;
+            const x = tile.origin[0] + labels[o] * view.k, y = tile.origin[1] - labels[o + 1] * view.k;
+            const height = signal ? signal.height + (signal.words ? kind.size + 2 * kind.padY : 0) : round || kind.size + 2 * kind.padY;
+            // (off the map however it is turned)
+            const reach = (round || across) + height;
+            if (x < -reach || y < -reach || x > view.width + reach || y > view.height + reach) continue;
             wanted.push({
-                id: `${tile.key ?? ''}:${labels[o]}:${labels[o + 1]}:${labels[o + 3]}:${words}`,
+                id: ids[i],
                 tile: tile.key,
                 at: [labels[o], labels[o + 1]],
-                x: tile.origin[0] + labels[o] * view.k,
-                y: tile.origin[1] - labels[o + 1] * view.k,
+                x,
+                y,
                 angle,
                 width: round || across,
-                height: signal ? signal.height + (signal.words ? kind.size + 2 * kind.padY : 0)
-                    : round || kind.size + 2 * kind.padY,
+                height,
                 kind: labels[o + 3],
                 text: words,
                 colour: bits[0],
@@ -356,9 +421,7 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
         // street furniture (a bench, a bollard: priority 5 or under) shows the same words again only this far away
         const repeat = label.kind === 1 ? REPEAT_PX : label.priority <= MINOR_PRIORITY ? MINOR_REPEAT_PX : 0;
         if (repeat && same?.some(([x, y]) => Math.hypot(x - label.x, y - label.y) < repeat)) continue;
-        const c = Math.abs(Math.cos(label.angle)), s = Math.abs(Math.sin(label.angle));
-        const halfW = (label.width * c + label.height * s) / 2;
-        const halfH = (label.width * s + label.height * c) / 2;
+        const [halfW, halfH] = halfBox(label);
         if (label.x + halfW < 0 || label.y + halfH < 0 || label.x - halfW > view.width || label.y - halfH > view.height) continue;
         // points and boards (priority 6 or under) keep a margin round them, so they don't sit edge to edge
         const margin = label.priority <= BOARD_PRIORITY ? MARGIN_PX : 0;
@@ -424,21 +487,27 @@ export class VertexList {
     floats(): Float32Array {
         return this.data.subarray(0, this.length);
     }
+
+    /** these vertices, then another list's */
+    followedBy(other: VertexList): Float32Array {
+        const out = new Float32Array(this.length + other.length);
+        out.set(this.floats());
+        out.set(other.floats(), this.length);
+        return out;
+    }
 }
 
 /** the points round a circle of radius 1, from its right and back to it: a disc's, and a lamp's (worked out once, not each frame) */
 const circle = (n: number) => Array.from({ length: n + 1 }, (_, k): [number, number] => [Math.cos(k / n * 2 * Math.PI), Math.sin(k / n * 2 * Math.PI)]);
 const DISC = circle(24), LAMP = circle(16);
 
-/** The triangles of placed labels: each box, then its glyphs, `TEXT_WORDS` a vertex */
-export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32Array {
+/** A label's triangles, its middle at 0,0 and all of it opaque: its box or its sign's face, then its glyphs */
+function labelShape(label: PlacedLabel, atlas: GlyphAtlas): Float32Array {
     const out = new VertexList();
     const bits = new Float32Array(1), bytes = new Uint32Array(bits.buffer);
-    // a colour's four bytes as one float, its alpha scaled by the label's opacity while it fades
-    let opacity = 1;
+    // a colour's four bytes as one float
     const asFloat = (colour: number) => {
-        const alpha = opacity < 1 ? Math.round((colour >>> 24) * opacity) : colour >>> 24;
-        bytes[0] = ((colour & 0xffffff) | (alpha << 24)) >>> 0;
+        bytes[0] = colour;
         return bits[0];
     };
     const none = 0;
@@ -450,116 +519,163 @@ export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32
         out.add(b[0], b[1], su, sv, fill, none, EDGE, HALO);
         out.add(c[0], c[1], su, sv, fill, none, EDGE, HALO);
     };
-    for (const label of placed) {
-        opacity = label.opacity ?? 1;
-        const kind = KINDS[label.kind] ?? KINDS[0];
-        const cos = Math.cos(label.angle), sin = Math.sin(label.angle);
-        // a point in the label's own frame (x along it, y down, from its middle) on screen
-        const at = (x: number, y: number): [number, number] => [label.x + x * cos - y * sin, label.y + x * sin + y * cos];
-        const hw = label.width / 2, hh = label.height / 2;
-        const background = asFloat(label.background);
-        const round = (cx: number, cy: number, r: number, fill: number, points: [number, number][]) => {
-            const middle = at(cx, cy);
-            let last = at(cx + r * points[0][0], cy + r * points[0][1]);
-            for (let k = 1; k < points.length; k++) {
-                const next = at(cx + r * points[k][0], cy + r * points[k][1]);
-                triangle(middle, last, next, fill);
-                last = next;
-            }
-        };
-        const disc = (r: number, fill: number) => round(0, 0, r, fill, DISC);
-        const lamp = (cx: number, cy: number, r: number, fill: number) => round(cx, cy, r, fill, LAMP);
-        const bar = (half: number, thick: number, turn: number, fill: number) => {
-            const c = Math.cos(turn), s = Math.sin(turn);
-            const p = (x: number, y: number) => at(x * c - y * s, x * s + y * c);
-            quad([p(-half, -thick), p(half, -thick), p(half, thick), p(-half, thick)], [su, sv, su, sv], fill, none);
-        };
-        // a triangle with its point up (or down), its middle at 0,0
-        const tri = (r: number, down: boolean, fill: number) => {
-            const k = down ? -1 : 1;
-            triangle(at(0, -r * k), at(r * 0.87, r * 0.5 * k), at(-r * 0.87, r * 0.5 * k), fill);
-        };
-        const white = asFloat(SIGN_WHITE);
-        const box = (x0: number, y0: number, x1: number, y1: number, fill: number) =>
-            quad([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)], [su, sv, su, sv], fill, none);
-        // the words, and where their middle is
-        let words = label.text, middle = 0;
-        switch (kind.shape) {
-        case 'ring': disc(hw, background); disc(hw * 0.74, white); break;
-        case 'disc': disc(hw, background); break;
-        case 'band': disc(hw, background); disc(hw * 0.9, white); bar(hw * 0.86, hw * 0.16, -Math.PI / 4, background); break;
-        case 'bar': disc(hw, background); bar(hw * 0.62, hw * 0.16, 0, asFloat(label.colour)); break;
-        case 'signal': {
-            // a dark upright box, its red, amber and green lights top to bottom
-            quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
-            SIGNAL_LIGHTS.forEach((light, i) => lamp(0, (i - 1) * hh * 0.62, hw * 0.62, asFloat(light)));
-            break;
+    const kind = KINDS[label.kind] ?? KINDS[0];
+    const cos = Math.cos(label.angle), sin = Math.sin(label.angle);
+    // a point in the label's own frame (x along it, y down, from its middle) on screen
+    const at = (x: number, y: number): [number, number] => [x * cos - y * sin, x * sin + y * cos];
+    const hw = label.width / 2, hh = label.height / 2;
+    const background = asFloat(label.background);
+    const round = (cx: number, cy: number, r: number, fill: number, points: [number, number][]) => {
+        const middle = at(cx, cy);
+        let last = at(cx + r * points[0][0], cy + r * points[0][1]);
+        for (let k = 1; k < points.length; k++) {
+            const next = at(cx + r * points[k][0], cy + r * points[k][1]);
+            triangle(middle, last, next, fill);
+            last = next;
         }
-        case 'wigwag': {
-            // a dark box, its two red lights side by side
-            quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
-            for (const cx of [-hw / 2, hw / 2]) lamp(cx, 0, hh * 0.7, asFloat(SIGNAL_LIGHTS[0]));
-            break;
-        }
-        case 'head': {
-            const signal = railSignal(label.text);
-            const top = -hh, bottom = top + signal.height;
-            if (/^[RYG]+$/.test(signal.head)) {
-                // a colour-light signal: its lamps top to bottom
-                box(-LAMP_PX / 2 - 1.5, top, LAMP_PX / 2 + 1.5, bottom, background);
-                [...signal.head].forEach((c, i) => lamp(0, top + 1.5 + LAMP_PX * (i + 0.5), LAMP_PX * 0.4, asFloat(RAIL_LAMPS[c])));
-            } else if (signal.head === 'W') {
-                // a shunting signal: two white lights at an angle on a disc's lower half
-                box(-ARM_PX / 2, top, ARM_PX / 2, bottom, background);
-                lamp(-4, bottom - 4.5, 2.5, white);
-                lamp(4, top + 4.5, 2.5, white);
-            } else {
-                // a semaphore: its post, and its arm across it, red (yellow a distant's) with a stripe of white (black)
-                const distant = signal.head === 'D';
-                box(-ARM_PX / 2 + 1, top + 1, -ARM_PX / 2 + 3, bottom, background);
-                box(-ARM_PX / 2 + 1, top + 2, ARM_PX / 2, top + 8, asFloat(RAIL_LAMPS[distant ? 'Y' : 'R']));
-                box(ARM_PX / 2 - 5, top + 2, ARM_PX / 2 - 3, top + 8, distant ? background : white);
-            }
-            if (signal.words) box(-hw, bottom, hw, hh, background);
-            words = signal.words;
-            middle = (bottom + hh) / 2;
-            break;
-        }
-        case 'saltire': {
-            // two white arms, edged red
-            for (const turn of [0.45, -0.45]) {
-                bar(hw, 2.6, turn, background);
-                bar(hw - 1, 1.5, turn, white);
-            }
-            break;
-        }
-        case 'triangle': case 'down': {
-            const down = kind.shape === 'down';
-            tri(hw, down, background);
-            tri(hw * 0.62, down, white);
-            break;
-        }
-        default: quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
-        }
-        const scale = kind.size / GLYPH_PX;
-        // words on a sign's face are centred; a box's start at its padding
-        let pen = kind.shape === 'box' ? -hw + kind.padX : -textWidth(atlas, words, kind.size) / 2;
-        // the baseline, so capitals sit in the middle of the box
-        const baseline = middle + kind.size * 0.36;
-        const fill = asFloat(label.colour);
-        for (const char of words) {
-            const g = atlas.glyph(char);
-            if (!g) continue;
-            if (g.width && g.height) {
-                const x0 = pen + g.left * scale, y0 = baseline - g.top * scale;
-                const x1 = x0 + g.width * scale, y1 = y0 + g.height * scale;
-                quad([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)],
-                    [g.x / ATLAS_SIZE, g.y / ATLAS_SIZE, (g.x + g.width) / ATLAS_SIZE, (g.y + g.height) / ATLAS_SIZE], fill, none);
-            }
-            pen += g.advance * scale;
-        }
+    };
+    const disc = (r: number, fill: number) => round(0, 0, r, fill, DISC);
+    const lamp = (cx: number, cy: number, r: number, fill: number) => round(cx, cy, r, fill, LAMP);
+    const bar = (half: number, thick: number, turn: number, fill: number) => {
+        const c = Math.cos(turn), s = Math.sin(turn);
+        const p = (x: number, y: number) => at(x * c - y * s, x * s + y * c);
+        quad([p(-half, -thick), p(half, -thick), p(half, thick), p(-half, thick)], [su, sv, su, sv], fill, none);
+    };
+    // a triangle with its point up (or down), its middle at 0,0
+    const tri = (r: number, down: boolean, fill: number) => {
+        const k = down ? -1 : 1;
+        triangle(at(0, -r * k), at(r * 0.87, r * 0.5 * k), at(-r * 0.87, r * 0.5 * k), fill);
+    };
+    const white = asFloat(SIGN_WHITE);
+    const box = (x0: number, y0: number, x1: number, y1: number, fill: number) =>
+        quad([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)], [su, sv, su, sv], fill, none);
+    // the words, and where their middle is
+    let words = label.text, middle = 0;
+    switch (kind.shape) {
+    case 'ring': disc(hw, background); disc(hw * 0.74, white); break;
+    case 'disc': disc(hw, background); break;
+    case 'band': disc(hw, background); disc(hw * 0.9, white); bar(hw * 0.86, hw * 0.16, -Math.PI / 4, background); break;
+    case 'bar': disc(hw, background); bar(hw * 0.62, hw * 0.16, 0, asFloat(label.colour)); break;
+    case 'signal': {
+        // a dark upright box, its red, amber and green lights top to bottom
+        quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
+        SIGNAL_LIGHTS.forEach((light, i) => lamp(0, (i - 1) * hh * 0.62, hw * 0.62, asFloat(light)));
+        break;
     }
-    return out.floats();
+    case 'wigwag': {
+        // a dark box, its two red lights side by side
+        quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
+        for (const cx of [-hw / 2, hw / 2]) lamp(cx, 0, hh * 0.7, asFloat(SIGNAL_LIGHTS[0]));
+        break;
+    }
+    case 'head': {
+        const signal = railSignal(label.text);
+        const top = -hh, bottom = top + signal.height;
+        if (/^[RYG]+$/.test(signal.head)) {
+            // a colour-light signal: its lamps top to bottom
+            box(-LAMP_PX / 2 - 1.5, top, LAMP_PX / 2 + 1.5, bottom, background);
+            [...signal.head].forEach((c, i) => lamp(0, top + 1.5 + LAMP_PX * (i + 0.5), LAMP_PX * 0.4, asFloat(RAIL_LAMPS[c])));
+        } else if (signal.head === 'W') {
+            // a shunting signal: two white lights at an angle on a disc's lower half
+            box(-ARM_PX / 2, top, ARM_PX / 2, bottom, background);
+            lamp(-4, bottom - 4.5, 2.5, white);
+            lamp(4, top + 4.5, 2.5, white);
+        } else {
+            // a semaphore: its post, and its arm across it, red (yellow a distant's) with a stripe of white (black)
+            const distant = signal.head === 'D';
+            box(-ARM_PX / 2 + 1, top + 1, -ARM_PX / 2 + 3, bottom, background);
+            box(-ARM_PX / 2 + 1, top + 2, ARM_PX / 2, top + 8, asFloat(RAIL_LAMPS[distant ? 'Y' : 'R']));
+            box(ARM_PX / 2 - 5, top + 2, ARM_PX / 2 - 3, top + 8, distant ? background : white);
+        }
+        if (signal.words) box(-hw, bottom, hw, hh, background);
+        words = signal.words;
+        middle = (bottom + hh) / 2;
+        break;
+    }
+    case 'saltire': {
+        // two white arms, edged red
+        for (const turn of [0.45, -0.45]) {
+            bar(hw, 2.6, turn, background);
+            bar(hw - 1, 1.5, turn, white);
+        }
+        break;
+    }
+    case 'triangle': case 'down': {
+        const down = kind.shape === 'down';
+        tri(hw, down, background);
+        tri(hw * 0.62, down, white);
+        break;
+    }
+    default: quad([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)], [su, sv, su, sv], background, none);
+    }
+    const scale = kind.size / GLYPH_PX;
+    // words on a sign's face are centred; a box's start at its padding
+    let pen = kind.shape === 'box' ? -hw + kind.padX : -textWidth(atlas, words, kind.size) / 2;
+    // the baseline, so capitals sit in the middle of the box
+    const baseline = middle + kind.size * 0.36;
+    const fill = asFloat(label.colour);
+    for (const char of words) {
+        const g = atlas.glyph(char);
+        if (!g) continue;
+        if (g.width && g.height) {
+            const x0 = pen + g.left * scale, y0 = baseline - g.top * scale;
+            const x1 = x0 + g.width * scale, y1 = y0 + g.height * scale;
+            quad([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)],
+                [g.x / ATLAS_SIZE, g.y / ATLAS_SIZE, (g.x + g.width) / ATLAS_SIZE, (g.y + g.height) / ATLAS_SIZE], fill, none);
+        }
+        pen += g.advance * scale;
+    }
+    return out.floats().slice();
+}
+
+/** The triangles of placed labels, `TEXT_WORDS` a vertex: each label's shape, kept by the atlas from frame to frame, where it is now and as faded */
+export function labelVertices(placed: PlacedLabel[], atlas: GlyphAtlas): Float32Array {
+    const shapes = placed.map(label => atlas.shape(
+        `${label.kind} ${label.angle} ${label.width} ${label.height} ${label.background} ${label.colour} ${label.text}`, () => labelShape(label, atlas)
+    ));
+    const out = new Float32Array(shapes.reduce((sum, shape) => sum + shape.length, 0));
+    const words = new Uint32Array(out.buffer);
+    let from = 0;
+    placed.forEach((label, i) => {
+        out.set(shapes[i], from);
+        const to = from + shapes[i].length;
+        const opacity = label.opacity ?? 1;
+        for (let o = from; o < to; o += TEXT_WORDS) {
+            out[o] += label.x;
+            out[o + 1] += label.y;
+            // (the colours' alpha is their top byte)
+            if (opacity < 1) for (const c of [o + 4, o + 5]) words[c] = (words[c] & 0xffffff) | (Math.round((words[c] >>> 24) * opacity) << 24);
+        }
+        from = to;
+    });
+    return out;
+}
+
+/** A frame's labels as triangles, where the map has moved since they were placed, and whether to place them again soon */
+export interface LabelFrame { vertices: Float32Array; offset: [number, number]; stale: boolean }
+
+/**
+ * What a frame's labels were placed for, to tell whether the next frame can show them again. While the map is moved at
+ * one zoom they keep their places and move with it, for up to `PLACE_MS`: that takes far less time than placing them,
+ * and keeps them from jumping about. Once it stops they are placed for where it is, and then stay while nothing changes.
+ */
+export class Still {
+    private seen: [number, number];
+
+    constructor(private view: LineView, private look: string, private content: unknown[], private at: number) {
+        this.seen = [view.x, view.y];
+    }
+
+    /** how far the map has moved since, or null where the labels must be placed again (`content` null: whenever it rests) */
+    offset(view: LineView, look: string, content: unknown[] | null, now: number): [number, number] | null {
+        const was = this.view;
+        if (view.k !== was.k || view.width !== was.width || view.height !== was.height || look !== this.look) return null;
+        const moving = view.x !== this.seen[0] || view.y !== this.seen[1];
+        this.seen = [view.x, view.y];
+        if (moving) return now - this.at < PLACE_MS ? [view.x - was.x, view.y - was.y] : null;
+        if (view.x !== was.x || view.y !== was.y || content?.length !== this.content.length) return null;
+        return content.every((item, i) => item === this.content[i]) ? [0, 0] : null;
+    }
 }
 
 /** The labels of a frame: placed, then as triangles; the atlas grows as new characters come */
@@ -569,24 +685,34 @@ export class TextLayer {
     fading = false;
     private shown = new Map<string, PlacedLabel>();
     private last = 0;
+    /** the labels last placed, their triangles, and whether any was still fading in them */
+    private placed: { still: Still; labels: PlacedLabel[]; vertices: Float32Array; fading: boolean } | null = null;
 
     constructor(atlas = new GlyphAtlas()) {
         this.atlas = atlas;
     }
 
     /**
-     * The frame's labels as triangles. A label newly placed fades in, and one no longer placed (left out where another
-     * now overlaps it, or gone at this zoom) fades out where it is, over `FADE_MS`
+     * The frame's labels: the last frame's, moved with the map, while `Still` allows, else placed again. A label newly
+     * placed fades in, and one no longer placed (left out where another now overlaps it, or gone at this zoom) fades out
+     * where it is, over `FADE_MS`
      */
-    frame(tiles: Iterable<TileLabels>, view: LineView, zoom: number, now = performance.now()): Float32Array {
+    frame(tiles: Iterable<TileLabels>, view: LineView, zoom: number, now = performance.now()): LabelFrame & { labels: PlacedLabel[] } {
         const list = [...tiles];
-        const placed = placeLabels(list, view, zoom, (text, size) => textWidth(this.atlas, text, size));
+        const look = () => String(this.atlas.generation);
+        const content = list.map(tile => tile.labels);
+        const kept = this.placed?.still.offset(view, look(), content, now);
+        const offset = kept ?? [0, 0];
+        const stale = offset[0] !== 0 || offset[1] !== 0;
         const step = this.last ? Math.min(1, Math.max(0, now - this.last) / FADE_MS) : 1;
         this.last = now;
+        if (kept && this.placed && !this.placed.fading) return { vertices: this.placed.vertices, labels: this.placed.labels, offset, stale };
+
+        const labels = kept && this.placed ? this.placed.labels : placeLabels(list, view, zoom, (text, size) => textWidth(this.atlas, text, size));
         const origins = new Map(list.filter(t => t.key !== undefined).map(t => [t.key, t.origin]));
         const next = new Map<string, PlacedLabel>();
         const out: PlacedLabel[] = [];
-        for (const label of placed) {
+        for (const label of labels) {
             const opacity = Math.min(1, (label.id ? this.shown.get(label.id)?.opacity ?? 0 : 1) + step);
             const faded = { ...label, opacity };
             if (label.id) next.set(label.id, faded);
@@ -596,13 +722,15 @@ export class TextLayer {
             const opacity = (label.opacity ?? 1) - step;
             const origin = origins.get(label.tile);
             if (next.has(id) || opacity <= 0 || !origin || !label.at) continue;
-            // where it is now, as the map moved
-            const faded = { ...label, opacity, x: origin[0] + label.at[0] * view.k, y: origin[1] - label.at[1] * view.k };
+            // where it is now, as the map moved (all are drawn `offset` from here)
+            const faded = { ...label, opacity, x: origin[0] + label.at[0] * view.k - offset[0], y: origin[1] - label.at[1] * view.k - offset[1] };
             next.set(id, faded);
             out.unshift(faded);
         }
         this.shown = next;
         this.fading = out.some(l => (l.opacity ?? 1) < 1);
-        return labelVertices(out, this.atlas);
+        const vertices = labelVertices(out, this.atlas);
+        this.placed = { still: kept && this.placed ? this.placed.still : new Still(view, look(), content, now), labels, vertices, fading: this.fading };
+        return { vertices, labels, offset, stale };
     }
 }

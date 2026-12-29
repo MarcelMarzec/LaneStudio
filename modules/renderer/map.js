@@ -1,4 +1,4 @@
-import { throttle, isArray, clamp } from 'es-toolkit/compat';
+import { debounce, throttle, isArray, clamp } from 'es-toolkit/compat';
 
 import { dispatch as d3_dispatch } from 'd3-dispatch';
 import { interpolate as d3_interpolate } from 'd3-interpolate';
@@ -97,8 +97,44 @@ export function rendererMap(context) {
     //     }, { timeout: 1400 });
     // }
 
+    // Lane Studio hook: a redraw soon, but not in the middle of what is going on now (reading a tile of data, entering a
+    // mode), and once for several tiles that arrive together
+    var redrawSoon = debounce(function() {
+        // (not a map that has left the page meanwhile, or one with no mode to draw for)
+        if (surface.node()?.isConnected && context.mode()) redraw();
+    }, 100, { maxWait: 750 });
+
+    // Lane Studio hook: while iD's SVG is drawless (svg/pick.ts), all that a move needs meanwhile is new imagery and data,
+    // as the canvas draws the map at every step. iD's own redraw waits until the map has come to rest.
+    var loadDuringMove = throttle(function() {
+        if (surface.empty() || !_redrawEnabled || !_isTransformed) return;
+        context.background().follow(true);
+        if (map.editableDataEnabled()) context.loadTiles(projection);
+    }, 250);
+    var redrawAtRest = debounce(function() { if (_isTransformed && surface.node()?.isConnected) redraw(); }, 150, { maxWait: 1500 });
+
+    function redrawAfterMove() {
+        context.background().follow(false);
+        if (svgPick.drawless) {
+            loadDuringMove();
+            redrawAtRest();
+        } else {
+            scheduleRedraw();
+        }
+    }
+
+    function redrawAfterMerge() {
+        if (_isTransformed && svgPick.drawless) {
+            redrawAtRest();
+        } else {
+            redrawSoon();
+        }
+    }
+
     function cancelPendingRedraw() {
         scheduleRedraw.cancel();
+        redrawSoon.cancel();
+        redrawAtRest.cancel();
         // isRedrawScheduled = false;
         // window.cancelIdleCallback(pendingRedrawCall);
     }
@@ -124,7 +160,7 @@ export function rendererMap(context) {
         }
 
         context.history()
-            .on('merge.map', function() { scheduleRedraw(); })
+            .on('merge.map', redrawAfterMerge)
             .on('change.map', immediateRedraw)
             .on('undone.map', function(stack, fromStack) {
                 didUndoOrRedo(fromStack.transform);
@@ -287,7 +323,7 @@ export function rendererMap(context) {
             dispatch.call('drawn', this, { full: false });
 
             // redraw everything else later
-            scheduleRedraw();
+            redrawSoon();
         });
 
         map.dimensions(utilGetDimensions(selection));
@@ -642,7 +678,7 @@ export function rendererMap(context) {
         _isTransformed = true;
         _transformLast = eventTransform;
         utilSetTransform(supersurface, tX, tY, scale);
-        scheduleRedraw();
+        redrawAfterMove();
 
         dispatch.call('move', this, map);
 

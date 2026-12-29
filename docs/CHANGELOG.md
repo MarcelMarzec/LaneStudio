@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.29r5
+##### 2026-Dec-29
+
+#### Performance
+* Satellite imagery loads in the background: the map no longer stops while it is asked for or arrives. It loads while you move the map, the middle of the view first, and the old imagery stays until the new covers the view, so zooming doesn't flash black
+* The map moves more smoothly: checks for problems, newly loaded roads and labels no longer hold it up. In a test of six drags through central London, the time the app was stuck fell from 5.2 to 1.5 seconds, and in Manchester from 5.2 to 0.4
+* Imagery that failed to load is asked for again after a minute, not left out until the page is loaded again
+
+#### Map
+* Street names keep clear of road numbers: one that would lie under a number moves along the street
+* The white outline round a name is unbroken, with no dark gaps between its letters
+* No thin lines between the tiles of imagery when the page is zoomed (110%, say)
+
 # 26.12.29r2
 ##### 2026-Dec-29
 
