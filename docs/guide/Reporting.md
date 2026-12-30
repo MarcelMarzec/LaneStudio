@@ -10,7 +10,7 @@ Something drawn or routed wrongly? Report it from the Report pane, and leave cor
 
 ## How to use
 
-Open the pane with **Report** (the flag) at the right edge, or `Alt+K`. No GitHub account is needed.
+Open the pane with the flag button at the top right, above the zoom buttons, or `Alt+K`. No GitHub account is needed.
 
 1. **What kind of problem?** Pick one:
 

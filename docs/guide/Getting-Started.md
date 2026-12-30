@@ -6,7 +6,7 @@ wiki: [ID, Tagging for the renderer]
 
 Lane Studio is iD with the road drawn lane by lane: this page says where everything is.
 
-![The editor: modes along the top, the sidebar on the left, the map with its lanes, and the Layers pane on the right beside the buttons of the others](../img/guide/getting-started-light.webp)
+![The editor: modes along the top, the sidebar on the left, the map with its lanes, and the Layers pane on the right with the column of icon buttons over its edge](../img/guide/getting-started-light.webp)
 
 ## How to use
 
@@ -24,7 +24,8 @@ Lane Studio is iD with the road drawn lane by lane: this page says where everyth
   road, top to bottom: what it is and its issues; the [**Lanes**](Lanes.md); its fields in groups
   (**Road**, **Roadside**, **Parking**, **Access**: [Road fields](Road-Fields.md)), each folding under its name;
   **Along the road** or **Look ahead** ([Junctions](Junctions.md)); its tags. A junction's own panel comes first.
-- **On the right, everything else**, one panel at a time, each opened by its named button at the edge or its key:
+- **On the right, everything else**, one panel at a time, opened by iD's column of icon buttons down the edge (point
+  at one for its name) or by its key:
   **Layers** (`B`: see below), **Map key** (`K`, what every colour and symbol means), **Route**, **Why** (where each lane's
   drawing comes from), **Region** (the country's rules, [Tools](Tools.md#region-pane)), **Issues** (`I`), **Report** (`Alt+K`),
   **Preferences** (`P`) and **Help** (`H`). The map makes room for it, and the same button or key closes it.

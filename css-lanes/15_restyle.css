@@ -247,7 +247,8 @@
     background: var(--bg-color-3);
 }
 .ideditor.lane-studio .map-control > button.active,
-.ideditor.lane-studio .map-control > button.active:hover {
+.ideditor.lane-studio .map-control > button.active:hover,
+.ideditor.lane-studio .map-control > button.active:focus {
     background: var(--ls-accent);
     color: var(--ls-accent-ink);
 }

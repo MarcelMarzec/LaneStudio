@@ -35,7 +35,7 @@ The website is Lane Studio only; iD's own page is still in the repository for de
   values onto lanes; drag where the way runs across the lanes (`placement`); set the centre line (dashed, or a double white line
   where overtaking is banned) from the sidebar, from a lane beside it, or by clicking it on the map.
 * **One layout**: modes along the top, their tools over the map, what you edit on the left, and every other panel (Layers,
-  Map key, Route, Issues, Report, Preferences, Help…) on the right, one at a time, from a row of named buttons.
+  Map key, Route, Issues, Report, Preferences, Help…) on the right, one at a time, from iD's icon buttons.
 * **One sidebar with iD's**: Lane Studio's road fields (number of lanes, centre line, speed limits,
   advisory and practical speeds, structure, pavements, cycleways, hard shoulders, street parking, active traffic
   management, the position of the way) sit with iD's own in groups that fold (Road, Roadside, Parking, Access), in place of iD's for the same tags, each with

@@ -7,20 +7,15 @@ type Selection = d3.Selection<any>;
 
 /*
  * Lane Studio's layout: one frame round the map. A header across the top (name, modes, search, undo and save), the
- * editor on the left, the map, and on the right the panels with a rail that names each of them, then a status bar along
- * the bottom. iD draws its parts as it always has; the frame puts them in their places (`uiInitSetFrame`), so what
+ * editor on the left, the map, and on the right the panel that is open, with iD's column of icon buttons down the edge,
+ * then a status bar along the bottom. iD draws its parts as it always has; the frame puts them in their places (`uiInitSetFrame`), so what
  * listens to them goes on working and iD's fixes keep arriving.
  */
-
-/** The panels, in the order of the rail; those after `null` sit at its foot */
-export const railPanels = [
-    'lanes-layers', 'lanes-key', 'lanes-route', 'lanes-why', 'lanes-region', 'issues', null, 'lanes-report', 'lane-studio', 'help'
-] as const;
 
 /** the editor's width until it is dragged wider, in px */
 const EDITOR = 380;
 
-/** A panel's name on the rail, by its pane's id */
+/** A panel's name, by its pane's id: what a screen reader says for it and its button, which shows only an icon */
 const panelName = (id: string) => t(`_lanes.frame.panels.${id.replace('lanes-', '').replace('-', '_')}`);
 
 /** Puts iD's parts in their places round the map */
@@ -41,26 +36,19 @@ export function uiFrame(context: iD.Context) {
         container.selectAll('.map-footer-list > .userInfo, .map-footer-list > .loginLogout')
             .each(function(this: any) { (account.node() as Element).append(this); });
 
-        // the editor, the map, the panel that is open, and the rail that opens them
+        // the editor, the map, the panel that is open, and iD's buttons over the right edge of whichever is there: they
+        // stay where they are when a panel opens
         const body = container.insert('div', '.sidebar').attr('class', 'lanes-body') as Selection;
-        for (const part of ['.sidebar', '.main-content', '.map-panes']) move(body, part);
+        for (const part of ['.sidebar', '.main-content', '.map-panes', '.map-controls-wrap']) move(body, part);
         body.select('.sidebar').style('width', `${EDITOR}px`);
-        const rail = body.append('nav').attr('class', 'lanes-rail').attr('aria-label', t('_lanes.frame.rail')) as Selection;
-        for (const id of railPanels) {
-            if (!id) {
-                rail.append('div').attr('class', 'lanes-rail-space');
-                continue;
-            }
-            move(rail, `.map-pane-control.${id}-control`);
-            rail.select(`.${id}-control`).classed('lanes-rail-item', true).select('button').attr('aria-controls', `lanes-panel-${id}`)
-                .append('span').attr('class', 'lanes-rail-label').text(panelName(id));
-        }
         move(container, '.map-footer');
 
         const panes = (container as any).selectAll('.map-pane') as Selection;
         panes.each(function(this: any) {
             const pane = d3_select(this);
-            pane.attr('id', `lanes-panel-${pane.attr('pane')}`).attr('role', 'region').attr('aria-label', panelName(pane.attr('pane')));
+            const id = pane.attr('pane');
+            pane.attr('id', `lanes-panel-${id}`).attr('role', 'region').attr('aria-label', panelName(id));
+            body.select(`.${id}-control button`).attr('aria-label', panelName(id)).attr('aria-controls', `lanes-panel-${id}`);
         });
 
         // (one panel at a time, beside the map rather than over it, so the map is drawn again at its new size)
@@ -70,7 +58,7 @@ export function uiFrame(context: iD.Context) {
                 const pane = d3_select(this);
                 const shown = pane.attr('pane') === id;
                 pane.classed('shown', shown).classed('hide', !shown);
-                rail.select(`.${pane.attr('pane')}-control button`).classed('active', shown).attr('aria-expanded', shown);
+                body.select(`.${pane.attr('pane')}-control button`).classed('active', shown).attr('aria-expanded', shown);
             });
             container.classed('lanes-panel-open', !!id);
             ui.onResize();

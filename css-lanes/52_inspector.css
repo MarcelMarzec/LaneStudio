@@ -7,6 +7,10 @@
 .ideditor.lanes-framed .map-pane .pane-content {
     padding: 0;
 }
+/* (clear of iD's buttons, down the panel's edge) */
+.ideditor.lanes-framed .map-pane .pane-content {
+    padding-inline-end: 40px;
+}
 .ideditor.lanes-framed .entity-editor > .section:not(.hide),
 .ideditor.lanes-framed .map-pane .pane-content > .section {
     margin: 0;

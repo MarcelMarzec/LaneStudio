@@ -195,7 +195,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // where the sidebar is (Map › road › lane), as the header of what it shows
     uiInitSetSidebarHeader((sidebar: d3.Selection<HTMLDivElement>) => uiBreadcrumb(context, sidebar));
-    // one frame round the map: a header, a rail of panels, the panel, the map and the status bar
+    // one frame round the map: a header, the editor, the map, the panel that is open, iD's buttons and the status bar
     uiInitSetFrame(uiFrame(context));
     // with nothing selected or searched for, the roads and routes in view
     uiFeatureListSetIdle(laneInView());

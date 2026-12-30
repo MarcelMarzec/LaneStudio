@@ -79,8 +79,9 @@ its updates keep merging. The accent as a fill is `--ls-accent` with `--ls-accen
 
 `uiFrame` (`ui/frame.ts`), called through the hook `uiInitSetFrame` once iD has built its interface and before it measures
 the map, moves iD's parts into one frame: the header (brand, modes, undo and save), the editor (`.sidebar`) on the left,
-the map (`.main-content`) with the tool row over it, the open panel (`.map-panes`) and the rail of named panel buttons on
-the right, and the status bar along the bottom. It moves nodes and copies none, so iD's own code still finds them. Its
+the map (`.main-content`) with the tool row over it, the open panel (`.map-panes`) on the right with iD's
+buttons (`.map-controls-wrap`) over its edge, or over the map's when none is open, and the status bar along the bottom.
+It moves nodes and copies none, so iD's own code still finds them. Its
 `ui.togglePanes` opens one panel at a time and resizes the map, in place of iD's sliding pane.
 
 ## Editing and the sidebar

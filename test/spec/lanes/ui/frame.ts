@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { prefs } from '../../../../modules/core/preferences';
 import { fieldGroupOf, roadFieldGroup } from '../../../../modules/lanes/ui/field_groups';
-import { railPanels, uiFrame } from '../../../../modules/lanes/ui/frame';
+import { uiFrame } from '../../../../modules/lanes/ui/frame';
 import { uiFormFields, uiFormFieldsSetGroups } from '../../../../modules/ui/form_fields';
 
 const strings = loadYaml(fs.readFileSync('data/lanes.yaml', 'utf8')) as any;
@@ -21,12 +21,12 @@ beforeAll(async () => {
 });
 
 describe('Lane Studio\'s frame', () => {
-    const ids = railPanels.filter(id => id !== null);
+    const ids = ['lanes-report', 'lanes-layers', 'lane-studio', 'lanes-key', 'lanes-why', 'lanes-region', 'lanes-route', 'issues', 'help'];
 
     function build() {
         const container = d3_select(document.createElement('div')).attr('class', 'ideditor') as any;
-        container.html(`<div class="sidebar"></div><div class="main-content"><div class="top-toolbar-wrap"></div><div class="over-map"><div class="map-controls">
-            ${ids.map(id => `<div class="map-control map-pane-control ${id}-control"><button></button></div>`).join('')}</div>
+        container.html(`<div class="sidebar"></div><div class="main-content"><div class="top-toolbar-wrap"></div><div class="over-map"><div class="map-controls-wrap"><div class="map-controls">
+            ${ids.map(id => `<div class="map-control map-pane-control ${id}-control"><button></button></div>`).join('')}</div></div>
             <div class="map-panes">${ids.map(id => `<div class="fillL map-pane hide ${id}-pane" pane="${id}"></div>`).join('')}</div></div>
             <div class="map-footer"><ul class="map-footer-list"><li class="userInfo"></li><li class="loginLogout"></li></ul></div></div>`);
         const ui = { onResize: vi.fn() } as any;
@@ -34,15 +34,15 @@ describe('Lane Studio\'s frame', () => {
         return { container, ui };
     }
 
-    it('puts iD\'s parts round the map: header, editor, map, panels, rail and status bar', () => {
+    it('puts iD\'s parts round the map: header, editor, map, panel, buttons and status bar', () => {
         const { container } = build();
         const order = (at: string) => [...container.select(at).node().children].map((n: any) => n.classList[0]);
         expect(order('.lanes-head')).toEqual(['lanes-brand', 'top-toolbar-wrap', 'lanes-account']);
-        expect(order('.lanes-body')).toEqual(['sidebar', 'main-content', 'map-panes', 'lanes-rail']);
+        expect(order('.lanes-body')).toEqual(['sidebar', 'main-content', 'map-panes', 'map-controls-wrap']);
         expect([...container.node().children].map((n: any) => n.classList[0])).toEqual(['lanes-head', 'lanes-body', 'map-footer']);
         expect(container.selectAll('.lanes-account li').size()).toBe(2);
-        // every panel is on the rail by its name
-        const names = container.selectAll('.lanes-rail-label').nodes().map((n: any) => n.textContent);
+        // every panel's button is in iD's column, in iD's order, an icon with a name for screen readers
+        const names = container.selectAll('.map-controls .map-pane-control button').nodes().map((n: any) => n.getAttribute('aria-label'));
         expect(names).toEqual(ids.map(id => strings.en.frame.panels[id.replace('lanes-', '').replace('-', '_')]));
     });
 

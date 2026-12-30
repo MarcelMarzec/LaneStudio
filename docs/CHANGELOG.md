@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r3
+##### 2026-Dec-30
+
+#### Editing
+* The buttons on the right are iD's column of icons again, over the edge of the map: Report, zoom, find me, then a button for each panel. Point at one to see what it is for
+* The buttons stay where they are when a panel opens, and the map has the width the named buttons took
+* A panel's button stays orange while its panel is open, also just after a click, and its tooltip no longer has an empty shortcut
+
 # 26.12.29r18
 ##### 2026-Dec-29
 
