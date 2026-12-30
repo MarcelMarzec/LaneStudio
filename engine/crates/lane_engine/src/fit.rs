@@ -51,12 +51,17 @@ pub struct Section {
     pub to: usize,
     /// its first and last node's places in its way's nodes, in the way's order
     pub span: (usize, usize),
+    /// how long it is, in metres
+    pub length: f64,
     /// how far along its way each of its nodes is (0 at the way's first node, 1 at its last), in road order
     pub along: Vec<f64>,
     /// whether placement fixes it
     pub placed: bool,
     /// the fit's move across the road, in the way's own frame (right positive looking along the way)
     pub fitted: f64,
+    /// the move that would line it up with its neighbours where the fit leaves it on the middle (a few metres with more
+    /// lanes), else `fitted`: what a `placement` tag could say
+    pub lined_up: f64,
     /// what a connectivity relation says of the join to the next section: which of its lanes lead into which
     pub leads: Vec<Lead>,
 }
@@ -135,9 +140,11 @@ impl Section {
     }
 }
 
-/// How far along each way its nodes are, by length
-fn way_fractions(store: &Store, way: Id) -> Vec<f64> {
-    let Some(w) = store.way(way) else { return vec![] };
+/// How far along each way its nodes are, by length, and its length in metres
+fn way_fractions(store: &Store, way: Id) -> (Vec<f64>, f64) {
+    let Some(w) = store.way(way) else {
+        return (vec![], 0.0);
+    };
     let mut along = vec![0.0];
     for pair in w.nodes.windows(2) {
         let d = match (store.node(pair[0]), store.node(pair[1])) {
@@ -147,10 +154,8 @@ fn way_fractions(store: &Store, way: Id) -> Vec<f64> {
         along.push(along[along.len() - 1] + d);
     }
     let total = along[along.len() - 1];
-    along
-        .iter()
-        .map(|d| if total > 0.0 { d / total } else { 0.0 })
-        .collect()
+    let shares = along.iter().map(|d| if total > 0.0 { d / total } else { 0.0 });
+    (shares.collect(), total)
 }
 
 /// A road's sections with the fit's moves worked out
@@ -163,7 +168,7 @@ pub fn sections(store: &Store, road: &Road) -> Vec<Section> {
             at += span;
             continue;
         };
-        let fractions = way_fractions(store, piece.way);
+        let (fractions, way_length) = way_fractions(store, piece.way);
         let along: Vec<f64> = (0..=span)
             .map(|k| {
                 let i = if piece.reversed { piece.to - k } else { piece.from + k };
@@ -171,8 +176,10 @@ pub fn sections(store: &Store, road: &Road) -> Vec<Section> {
             })
             .collect();
         let placed = layout.placed.0 || layout.placed.1;
+        let length = way_length * (along.last().unwrap_or(&0.0) - along.first().unwrap_or(&0.0)).abs();
         out.push(Section {
             way: piece.way,
+            length,
             layout,
             reversed: piece.reversed,
             from: at,
@@ -181,6 +188,7 @@ pub fn sections(store: &Store, road: &Road) -> Vec<Section> {
             along,
             placed,
             fitted: 0.0,
+            lined_up: 0.0,
             leads: vec![],
         });
         at += span;
@@ -192,7 +200,15 @@ pub fn sections(store: &Store, road: &Road) -> Vec<Section> {
             out[k].leads = leads::declared(store, at, &out[k], &out[next]);
         }
     }
-    fit(&mut out);
+    let mut lined_up = out.clone();
+    if fit(&mut out, false) {
+        fit(&mut lined_up, true);
+        for (s, l) in out.iter_mut().zip(lined_up) {
+            s.lined_up = l.fitted;
+        }
+    } else {
+        out.iter_mut().for_each(|s| s.lined_up = s.fitted);
+    }
     out
 }
 
@@ -254,27 +270,35 @@ pub fn matching(a: &Section, b: &Section) -> (Vec<(usize, usize)>, bool) {
         None => false,
     };
     let d = n - narrow;
-    let known = gained_left != gained_right;
-    let shift = if gained_left && !gained_right { d } else { 0 };
+    let one = gained_left != gained_right;
+    // (where the arrows don't say, on the right of its traffic, whichever way the road is looked along)
+    let on_left = if one {
+        gained_left
+    } else {
+        wide.with_road(0) == Some(false)
+    };
+    // (a merge arrow says where its lane ends, and only hints at where it began)
+    let k = if on_left { 0 } else { n - 1 };
+    let ends_here = wide.with_road(k) == Some(wide_is_a);
+    let known = one && (ends_here || !wide.turns(k).iter().any(|v| v.starts_with("merge")));
+    let shift = if on_left { d } else { 0 };
     let pairs = (0..=narrow)
         .map(|i| if wide_is_a { (i + shift, i) } else { (i, i + shift) })
         .collect();
     (pairs, known)
 }
 
-/// Whether every arrow of a lane turns off to the left, or to the right
+/// Whether a lane's arrows say it is the one gained or lost on the left of its traffic: every one turns off that way, or
+/// it merges away from there
 fn leftish(turns: &[String]) -> bool {
-    !turns.is_empty()
-        && turns
-            .iter()
-            .all(|v| matches!(v.as_str(), "left" | "slight_left" | "sharp_left" | "reverse"))
+    let off = |v: &String| matches!(v.as_str(), "left" | "slight_left" | "sharp_left" | "reverse");
+    !turns.is_empty() && (turns.iter().all(off) || turns.iter().all(|v| v == "merge_to_right"))
 }
 
+/// The same on the right
 fn rightish(turns: &[String]) -> bool {
-    !turns.is_empty()
-        && turns
-            .iter()
-            .all(|v| matches!(v.as_str(), "right" | "slight_right" | "sharp_right"))
+    let off = |v: &String| matches!(v.as_str(), "right" | "slight_right" | "sharp_right");
+    !turns.is_empty() && (turns.iter().all(off) || turns.iter().all(|v| v == "merge_to_left"))
 }
 
 /// [`matching`] where both sections carry traffic each way: each direction's lanes carry on into the same direction's.
@@ -331,12 +355,11 @@ fn two_way_matching(a: &Section, b: &Section) -> Option<(Vec<(usize, usize)>, bo
 }
 
 /// Moves each section without placement across the road by the least squares of its edges' mismatches at the joins
-/// either side: a tridiagonal system, solved along the road
-fn fit(sections: &mut [Section]) {
+/// either side: a tridiagonal system, solved along the road. `pockets`: whether a few metres with more lanes count too;
+/// returns whether there were any
+fn fit(sections: &mut [Section], pockets: bool) -> bool {
     let n = sections.len();
-    if n == 0 {
-        return;
-    }
+    let mut found = false;
     // the road frame's move for a way frame's move of 1
     let sign: Vec<f64> = sections.iter().map(|s| if s.reversed { -1.0 } else { 1.0 }).collect();
     let free: Vec<bool> = sections.iter().map(|s| !s.placed).collect();
@@ -355,7 +378,22 @@ fn fit(sections: &mut [Section]) {
             continue;
         }
         let (pairs, known) = matching(a, b);
-        if !known {
+        // (a few metres with more lanes by a junction are a road widening to both sides, not one the way keeps off)
+        let (na, nb) = (a.layout.refs.len(), b.layout.refs.len());
+        let pocket = (na != nb && !a.placed && !b.placed) && {
+            let (k, wide) = if na > nb { (k, na) } else { (k + 1, nb) };
+            let as_wide = |s: &&Section| s.layout.refs.len() == wide;
+            let on = sections[k..].iter().take_while(as_wide).map(|s| s.length).sum::<f64>();
+            let back = sections[..k]
+                .iter()
+                .rev()
+                .take_while(as_wide)
+                .map(|s| s.length)
+                .sum::<f64>();
+            on + back < LOOSE_M
+        };
+        found |= known && pocket;
+        if !known || (pocket && !pockets) {
             continue;
         }
         let ea = a.edges_at(*a.along.last().unwrap_or(&1.0));
@@ -417,11 +455,17 @@ fn fit(sections: &mut [Section]) {
             s.fitted = if x.abs() < 0.01 { 0.0 } else { x };
         }
     }
+    found
 }
 
 /// The fit's guess: a section moved off the middle to line up with its neighbours
 pub fn guessed(section: &Section) -> bool {
     !section.placed && section.fitted.abs() > GUESS_M
+}
+
+/// The move off the middle that lines a section up with its neighbours, where a `placement` tag could say so
+pub fn suggested(section: &Section) -> Option<f64> {
+    (!section.placed && section.lined_up.abs() > GUESS_M).then_some(section.lined_up)
 }
 
 /// A section's lane edges along the reference line: one line per edge, left kerb first looking along the road
@@ -432,6 +476,8 @@ pub struct SectionLines {
     pub centre: Vec<Point>,
     /// the lane edges' offsets at the section's first and last node, before any trim
     pub ends: [Vec<f64>; 2],
+    /// and where it is cut to there, as placed: the same, but where they still ease between a node and the mouth
+    pub cuts: [Vec<f64>; 2],
     /// the roadside strips' outer lines on the road's left and right, kerb outwards ([`Section::road_strips`])
     pub sides: [Vec<Vec<Point>>; 2],
     /// where a mapped carriageway area disagrees with the section ([`disagreement`]): `area_narrow` or `area_drift`,
@@ -440,6 +486,13 @@ pub struct SectionLines {
     /// how far its painted lines stop short of its first and last sample: [`PAINT_BACK_M`] where it meets a junction's
     /// mouth; `None` where the junctions at its ends take more than its whole length, so none of it is road of its own
     pub paint_cut: Option<[f64; 2]>,
+}
+
+/// The most of a road's first or last section a junction there may take, in metres: half of the only one, and nearly all
+/// of one the road runs on from
+pub fn end_room(length: f64, sections: usize) -> f64 {
+    let half = length / 2.0;
+    if sections > 1 { half.max(length - 0.5) } else { half }
 }
 
 /// How far painted lines stop short of a junction's mouth, so none runs into it where the mouth meets the road at a
@@ -547,6 +600,28 @@ pub fn untangle(line: &mut Vec<Point>) {
     line.dedup_by(|a, b| len(sub(*a, *b)) < 1e-6);
 }
 
+/// Takes the small steps back out of an offset line, where it is laid round the inside of a bend a little tighter than
+/// the offset: such a point waits where the line was, while the road's middle (a point for each of the line's) goes on
+fn unfold(line: &mut [Point], centre: &[Point]) {
+    let back = |from: Point, to: Point, i: usize| {
+        let step = sub(to, from);
+        len(step) < BACK_STEP_M && dot(step, sub(centre[i + 1], centre[i])) < 0.0
+    };
+    let last = line.len().min(centre.len()).saturating_sub(1);
+    for i in 1..last {
+        if back(line[i - 1], line[i], i - 1) {
+            line[i] = line[i - 1];
+        }
+    }
+    // (its end stays where the road ends: the points before it wait there instead)
+    for i in (1..last).rev() {
+        if !back(line[i], line[last], i) {
+            break;
+        }
+        line[i] = line[last];
+    }
+}
+
 /// Where segments `a`–`b` and `c`–`d` cross, strictly inside both
 fn crossing(a: Point, b: Point, c: Point, d: Point) -> Option<Point> {
     let (r, s) = (sub(b, a), sub(d, c));
@@ -565,20 +640,446 @@ fn smoothstep(u: f64) -> f64 {
     u * u * (3.0 - 2.0 * u)
 }
 
+/// Places along a road nearer together than this are drawn as one
+const SAMPLE_M: f64 = 0.05;
+/// A step back along a lane edge up to this long is a fold, not a bend
+const BACK_STEP_M: f64 = 0.3;
+/// How long a lane edge takes to move across the road, for each metre it moves: no kerb bulges out or pinches in faster
+const TAPER_RATE: f64 = 8.0;
+/// A road shorter than this between two junctions, in metres, moves across whole to line up with the road it carries on
+const LOOSE_M: f64 = 30.0;
+
+/// What one side of a join does to meet the other: how far each of its edges moves there, along an S that starts
+/// `lead` metres before the join (on the other side) and is `length` long in all (infinite: the whole of it moves)
+#[derive(Clone, Debug, PartialEq)]
+pub struct Meeting {
+    pub delta: Vec<f64>,
+    pub lead: f64,
+    pub length: f64,
+}
+
+/// One side of a join, as [`meet`] weighs it up
+#[derive(Clone, Copy, Debug)]
+pub struct Side<'a> {
+    /// its lane edges at the join, looking along both
+    pub edges: &'a [f64],
+    /// whether placement fixes it there
+    pub fixed: bool,
+    /// how long it runs on with as many lanes, in metres
+    pub run: f64,
+    /// whether that run ends at a junction, where nothing holds it
+    pub open: bool,
+}
+
+impl Side<'_> {
+    /// How much of it can go to easing
+    fn room(&self) -> f64 {
+        (self.run * if self.open { 0.9 } else { 0.45 }).min(TAPER_M)
+    }
+}
+
+/// What each of two sides does at a join, if anything: its moves add up
+pub type Meetings = [Vec<Meeting>; 2];
+
+/// Shares a move between the side that makes it, `mover`, and the other: over the mover alone where it has the room,
+/// else over both as one S. Gives how the mover's move goes, and the other's (none: it stays), as lead and length.
+fn share(most: f64, mover: Side, other: Side, other_moves: bool) -> [Option<(f64, f64)>; 2] {
+    let want = (most * TAPER_RATE).min(TAPER_M);
+    let room = mover.room();
+    if room >= want || !other_moves || other.room() < 1.0 {
+        return [Some((0.0, room)), None];
+    }
+    let rest = other.room().min(want - room);
+    let length = room + rest;
+    [Some((rest, length)), Some((room, length))]
+}
+
+/// How two pieces of a road meet where one runs on into the other, given which of their edges carry on (`pairs`). The
+/// lanes that carry on line up: the piece placement doesn't fix moves, else the one gaining lanes, else the later one.
+/// Lanes gained open from nothing in the piece that has them, beside those that carry on. Neither goes faster than
+/// [`TAPER_RATE`]: a piece too short for that shares it with the other, and where both are too short the narrower is as
+/// wide as the other all along, as the road widens in the junction before it.
+pub fn meet(a: Side, b: Side, pairs: &[(usize, usize)]) -> Meetings {
+    let (ea, eb) = (a.edges, b.edges);
+    let mut out: Meetings = [vec![], vec![]];
+    if ea.len() == eb.len() && ea.iter().zip(eb).all(|(x, y)| (x - y).abs() < 0.01) {
+        return out;
+    }
+    let mut add = |side: usize, delta: Vec<f64>, how: Option<(f64, f64)>| {
+        if let Some((lead, length)) = how
+            && delta.iter().any(|d| d.abs() >= 0.005)
+        {
+            out[side].push(Meeting { delta, lead, length });
+        }
+    };
+    let most = |delta: &[f64]| delta.iter().fold(0.0_f64, |m, d| m.max(d.abs()));
+    let b_moves = if a.fixed != b.fixed {
+        a.fixed
+    } else if a.run.min(b.run) < 2.0 * SHORT_M && a.run.max(b.run) >= 2.0 * SHORT_M {
+        // a section too short to ease in leaves it to the other
+        b.run > a.run
+    } else if ea.len() != eb.len() {
+        eb.len() > ea.len()
+    } else {
+        true
+    };
+    let (mover, other) = if b_moves { (b, a) } else { (a, b) };
+    let (m, o) = if b_moves { (1, 0) } else { (0, 1) };
+    if ea.len() == eb.len() {
+        // (the same lanes, wider or further over: each edge its own move)
+        let mut delta = vec![0.0; ea.len()];
+        for &(i, j) in pairs {
+            if i < ea.len() && j < eb.len() {
+                delta[if b_moves { j } else { i }] = if b_moves { ea[i] - eb[j] } else { eb[j] - ea[i] };
+            }
+        }
+        let back = match pairs.iter().all(|(i, j)| i == j) {
+            true => delta.iter().map(|d| -d).collect(),
+            false => vec![],
+        };
+        let [mine, theirs] = share(most(&delta), mover, other, !other.fixed && !back.is_empty());
+        add(m, delta, mine);
+        add(o, back, theirs);
+        return out;
+    }
+    // the lanes gained are in the wider piece (`w`): how far the narrower one's edges are from the wider's
+    let b_wide = eb.len() > ea.len();
+    let (wide, narrow) = if b_wide { (b, a) } else { (a, b) };
+    let (w, n) = if b_wide { (1, 0) } else { (0, 1) };
+    let mut from: Vec<Option<f64>> = vec![None; wide.edges.len()];
+    let mut to: Vec<f64> = vec![0.0; narrow.edges.len()];
+    let mut off: Vec<f64> = vec![];
+    for &(i, j) in pairs {
+        let (wi, ni) = if b_wide { (j, i) } else { (i, j) };
+        if wi < from.len() && ni < to.len() {
+            from[wi] = Some(narrow.edges[ni]);
+            to[ni] = wide.edges[wi] - narrow.edges[ni];
+            off.push(to[ni]);
+        }
+    }
+    // (its outer lanes go by the kerbs, as wide as the lanes that open from them)
+    let (wl, nl) = (wide.edges.len() - 1, narrow.edges.len() - 1);
+    to[0] = wide.edges[0] - narrow.edges[0];
+    to[nl] = wide.edges[wl] - narrow.edges[nl];
+    off.sort_by(f64::total_cmp);
+    // (what placement holds stays where it is: the lane edge the way's line runs along, or either side of it; where that
+    // edge is new, the one beside it that moves least)
+    let mut apart = off.get(off.len() / 2).copied().unwrap_or(0.0);
+    if wide.fixed || narrow.fixed {
+        let edges = if wide.fixed { wide.edges } else { narrow.edges };
+        let of = |e: usize| -> Option<f64> {
+            let pair = pairs.iter().map(|&(i, j)| if b_wide { (j, i) } else { (i, j) });
+            pair.filter(|&(wi, ni)| (if wide.fixed { wi } else { ni }) == e)
+                .map(|(wi, ni)| wide.edges[wi] - narrow.edges[ni])
+                .next()
+        };
+        let mut at: Vec<f64> = vec![];
+        for e in on_the_line(edges) {
+            let beside = [e.checked_sub(1), Some(e + 1)].into_iter().flatten().filter_map(of);
+            at.extend(of(e).or_else(|| beside.min_by(|a, b| a.abs().total_cmp(&b.abs()))));
+        }
+        if !at.is_empty() {
+            apart = at.iter().sum::<f64>() / at.len() as f64;
+        }
+    }
+    let opened = (wide.edges[wl] - wide.edges[0]) - (narrow.edges[nl] - narrow.edges[0]);
+    let want = (opened * TAPER_RATE).min(TAPER_M);
+    if narrow.open && !narrow.fixed && wide.room() + narrow.room() < 0.6 * want {
+        add(n, to, Some((0.0, f64::INFINITY)));
+        return out;
+    }
+    let matched: Vec<usize> = (0..from.len()).filter(|&e| from[e].is_some()).collect();
+    // where the wider one's edges go: a lane gained opens from the nearest edge that carries on
+    let mut opening: Vec<f64> = (0..from.len())
+        .map(|e| {
+            let nearest = matched.iter().min_by_key(|&&m| m.abs_diff(e)).copied().unwrap_or(e);
+            from[e].or(from[nearest]).map_or(0.0, |x| x - wide.edges[e])
+        })
+        .collect();
+    // where placement holds one of them, the lanes that carry on line up first, and what it holds only opens
+    if wide.fixed || narrow.fixed {
+        let shift = if m == n { apart } else { -apart };
+        let [mine, theirs] = share(shift.abs(), mover, other, !other.fixed);
+        add(m, vec![shift; mover.edges.len()], mine);
+        add(o, vec![-shift; other.edges.len()], theirs);
+        opening.iter_mut().for_each(|d| *d += apart);
+        to.iter_mut().for_each(|d| *d -= apart);
+    }
+    let [mine, theirs] = share(most(&opening), wide, narrow, true);
+    add(w, opening, mine);
+    add(n, to, theirs);
+    out
+}
+
+/// The lane edges a placed way's own line runs along: one, or those either side of it
+fn on_the_line(edges: &[f64]) -> Vec<usize> {
+    let near = edges.iter().fold(f64::INFINITY, |m, e| m.min(e.abs()));
+    (0..edges.len()).filter(|&e| edges[e].abs() < near + 0.1).collect()
+}
+
+/// A section as it is looking the other way along its road
+pub fn turned(section: &Section) -> Section {
+    let mut out = section.clone();
+    out.reversed = !section.reversed;
+    out.along.reverse();
+    out.leads = vec![];
+    out
+}
+
+/// How long a road's lanes run on from one of its ends with as many lanes, in metres, and whether that is all of it
+fn end_run(sections: &[Section], lengths: &[f64], at_end: bool) -> (f64, bool) {
+    let n = sections.len();
+    let at = |k: usize| if at_end { n - 1 - k } else { k };
+    let lanes = sections[at(0)].layout.refs.len();
+    let mut run = 0.0;
+    for k in 0..n {
+        if sections[at(k)].layout.refs.len() != lanes {
+            return (run, false);
+        }
+        run += lengths[at(k)];
+    }
+    (run, true)
+}
+
+/// A road's end, as a road carrying on from it past a junction sees it
+#[derive(Clone, Copy, Debug)]
+pub struct RoadEnd<'a> {
+    pub sections: &'a [Section],
+    /// each section's length in metres
+    pub lengths: &'a [f64],
+    /// whether this is the road's last end, or its first
+    pub at_end: bool,
+    /// whether another road carries it on past its other end too
+    pub held: bool,
+}
+
+impl<'a> RoadEnd<'a> {
+    /// Its section there
+    pub fn section(&self) -> Option<&'a Section> {
+        if self.at_end {
+            self.sections.last()
+        } else {
+            self.sections.first()
+        }
+    }
+}
+
+/// How two roads meet where one carries the other on past a node others join it at (`a` arriving, `b` leaving): what
+/// each does at its end there, looking along itself. Past a driveway (`through`) they meet as pieces of one road do.
+/// Past a junction, where lanes come and go, only the lanes known to carry on line up, each road moving as a whole (the
+/// others only where `placement` would leave them outside the road).
+pub fn carry(a: RoadEnd, b: RoadEnd, through: bool) -> Meetings {
+    let (Some(sa), Some(sb)) = (a.section(), b.section()) else {
+        return [vec![], vec![]];
+    };
+    // both looking from a through the node into b
+    let sa = if a.at_end { sa.clone() } else { turned(sa) };
+    let sb = if b.at_end { turned(sb) } else { sb.clone() };
+    let (pairs, known) = matching(&sa, &sb);
+    let ea = sa.edges_at(*sa.along.last().unwrap_or(&1.0));
+    let eb = sb.edges_at(*sb.along.first().unwrap_or(&0.0));
+    let (fixed_a, fixed_b) = (sa.placed_at(false), sb.placed_at(true));
+    let mut out = if through {
+        let (run_a, whole_a) = end_run(a.sections, a.lengths, a.at_end);
+        let (run_b, whole_b) = end_run(b.sections, b.lengths, b.at_end);
+        meet(
+            Side {
+                edges: &ea,
+                fixed: fixed_a,
+                run: run_a,
+                open: whole_a && !a.held,
+            },
+            Side {
+                edges: &eb,
+                fixed: fixed_b,
+                run: run_b,
+                open: whole_b && !b.held,
+            },
+            &pairs,
+        )
+    } else {
+        if fixed_a && fixed_b {
+            return [vec![], vec![]];
+        }
+        let mut off: Vec<f64> = pairs.iter().map(|&(i, j)| eb[j] - ea[i]).collect();
+        off.sort_by(f64::total_cmp);
+        let move_a = if known {
+            off[off.len() / 2]
+        } else if fixed_a || fixed_b {
+            // (which lanes go where isn't known, but placement holds one of the roads: the narrower goes just far
+            // enough to lie within the wider)
+            let ends = (eb[0] - ea[0], eb[eb.len() - 1] - ea[ea.len() - 1]);
+            0.0_f64.clamp(ends.0.min(ends.1), ends.0.max(ends.1))
+        } else {
+            0.0
+        };
+        if move_a.abs() < 0.01 {
+            return [vec![], vec![]];
+        }
+        // how far each can move: up to what placement fixes on it
+        let reach = |e: &RoadEnd| -> (f64, bool) {
+            let n = e.sections.len();
+            let mut free = 0.0;
+            for k in 0..n {
+                let k = if e.at_end { n - 1 - k } else { k };
+                if e.sections[k].placed {
+                    return (free, false);
+                }
+                free += e.lengths[k];
+            }
+            (free, true)
+        };
+        let ((free_a, all_a), (free_b, all_b)) = (reach(&a), reach(&b));
+        let loose = |free: f64, all: bool, held: bool| all && !held && free < LOOSE_M;
+        let (loose_a, loose_b) = (loose(free_a, all_a, a.held), loose(free_b, all_b, b.held));
+        let uniform = |shift: f64, lead: f64, length: f64| {
+            vec![Meeting {
+                delta: vec![shift],
+                lead,
+                length,
+            }]
+        };
+        let room = |free: f64, held: bool, all: bool| room_across(free, held && all);
+        let (room_a, room_b) = (room(free_a, a.held, all_a), room(free_b, b.held, all_b));
+        if fixed_b || (loose_a && (!loose_b || free_a < free_b) && !fixed_a) {
+            let length = if loose_a { f64::INFINITY } else { room_a };
+            [uniform(move_a, 0.0, length), vec![]]
+        } else if fixed_a || loose_b {
+            let length = if loose_b { f64::INFINITY } else { room_b };
+            [vec![], uniform(-move_a, 0.0, length)]
+        } else {
+            let length = room_a + room_b;
+            [uniform(move_a, room_b, length), uniform(-move_a, room_a, length)]
+        }
+    };
+    // back to each road's own way along
+    let flip = |m: &mut Vec<Meeting>| {
+        for m in m {
+            m.delta.reverse();
+            m.delta.iter_mut().for_each(|d| *d = -*d);
+        }
+    };
+    if !a.at_end {
+        flip(&mut out[0]);
+    }
+    if b.at_end {
+        flip(&mut out[1]);
+    }
+    out
+}
+
+/// A road's lane edges at one of its ends (looking along the road), moved as its meetings at both its ends move them
+pub fn edges_at_end(end: RoadEnd, meetings: &Meetings) -> Vec<f64> {
+    let Some(section) = (if end.at_end {
+        end.sections.last()
+    } else {
+        end.sections.first()
+    }) else {
+        return vec![];
+    };
+    let along = if end.at_end {
+        section.along.last()
+    } else {
+        section.along.first()
+    };
+    let mut edges = section.edges_at(along.copied().unwrap_or(0.0));
+    let here = usize::from(end.at_end);
+    let length: f64 = end.lengths.iter().sum();
+    for (at, m) in [(here, 0.0), (1 - here, length)]
+        .into_iter()
+        .flat_map(|(side, at)| meetings[side].iter().map(move |m| (at, m)))
+    {
+        let keep = m.keep(at);
+        for (k, e) in edges.iter_mut().enumerate() {
+            *e += match m.delta[..] {
+                [shift] => keep * shift,
+                _ if m.delta.len() == section.layout.refs.len() + 1 && at == 0.0 => keep * m.delta[k],
+                _ => 0.0,
+            };
+        }
+    }
+    edges
+}
+
+/// How far a carriageway moves across where a two-way road splits into two, for its outer kerb to run on from the
+/// road's (`road`: the road's edges at the split, looking into it, `own` the carriageway's), never in towards the other
+/// one: `None` where it stays
+pub fn split(road: &[f64], own: &[f64], on_left: bool, free: f64, held: bool) -> Option<Meeting> {
+    let shift = if on_left {
+        (road.first()? - own.first()?).min(0.0)
+    } else {
+        (road.last()? - own.last()?).max(0.0)
+    };
+    (shift.abs() > 0.01).then(|| Meeting {
+        delta: vec![shift],
+        lead: 0.0,
+        length: room_across(free, held),
+    })
+}
+
+/// How much of a road's end goes to moving across, of `free` metres of it: a short road held at its other end too goes
+/// from the one place to the other over all its length
+fn room_across(free: f64, held: bool) -> f64 {
+    if held && free < 2.0 * TAPER_M {
+        free
+    } else {
+        (free * 0.9).min(TAPER_M)
+    }
+}
+
+impl Meeting {
+    /// How much of its move an edge keeps `d` metres from the join
+    fn keep(&self, d: f64) -> f64 {
+        if self.length > 1e-9 {
+            1.0 - smoothstep((d + self.lead) / self.length)
+        } else {
+            0.0
+        }
+    }
+}
+
 /// Each section's lane edges along the reference line, eased into each other where they differ at a join
 ///
 /// `trim`: how far the lanes stop short of the road's first and last node, where it ends at a junction (until
-/// junctions are drawn, phase 3, so that roads meeting there don't overlap)
+/// junctions are drawn, phase 3, so that roads meeting there don't overlap). Gives how far short they stop as drawn too:
+/// further where a mapped area opens out into the junction
 pub fn lay(
     sections: &[Section],
     line: &ReferenceLine,
     nodes: &[Point],
     stops: [Stop; 2],
-    areas: &[Vec<Vec<Point>>],
-) -> Vec<SectionLines> {
-    let trim = (stops[0].mouth, stops[1].mouth);
+    meetings: &Meetings,
+    mapped: &Mapped,
+) -> (Vec<SectionLines>, [f64; 2]) {
+    let mut trim = (stops[0].mouth, stops[1].mouth);
+    let trims = [trim.0, trim.1];
     let (s_line, s_node) = node_positions(&line.points, nodes);
     let total = *s_line.last().unwrap_or(&0.0);
+    let length_of = |s: &Section| s_node[s.to] - s_node[s.from];
+    // the sections on from one with as many lanes, as far as an ease reaches, how long they are, and whether they are
+    // the last on to the road's end
+    let run_from = |section: usize, onwards: bool, wanted: f64| -> (Vec<usize>, f64, bool) {
+        let lanes = sections[section].layout.refs.len();
+        let mut run = vec![section];
+        let mut length = length_of(&sections[section]);
+        loop {
+            let last = *run.last().unwrap_or(&section);
+            let next = if onwards { last + 1 } else { last.wrapping_sub(1) };
+            let Some(n) = sections.get(next) else {
+                return (run, length, true);
+            };
+            let joined = if onwards {
+                sections[last].to == n.from
+            } else {
+                n.to == sections[last].from
+            };
+            if length >= wanted || !joined || n.layout.refs.len() != lanes {
+                return (run, length, false);
+            }
+            run.push(next);
+            length += length_of(n);
+        }
+    };
     let mut eases: Vec<Ease> = Vec::new();
     for k in 0..sections.len().saturating_sub(1) {
         let (a, b) = (&sections[k], &sections[k + 1]);
@@ -587,75 +1088,54 @@ pub fn lay(
         }
         let ea = a.edges_at(*a.along.last().unwrap_or(&1.0));
         let eb = b.edges_at(*b.along.first().unwrap_or(&0.0));
-        if ea.len() == eb.len() && ea.iter().zip(&eb).all(|(x, y)| (x - y).abs() < 0.01) {
-            continue;
-        }
         let (pairs, _) = matching(a, b);
-        let length_of = |s: &Section| s_node[s.to] - s_node[s.from];
-        // the section that eases: one whose placement doesn't fix this end, else the one gaining lanes, else the
-        // later one (unless it is too short)
-        let (a_fixed, b_fixed) = (a.placed_at(false), b.placed_at(true));
-        let b_eases = if a_fixed != b_fixed {
-            a_fixed
-        } else if length_of(a).min(length_of(b)) < 2.0 * SHORT_M && length_of(a).max(length_of(b)) >= 2.0 * SHORT_M {
-            // a section too short to ease in leaves it to the other
-            length_of(b) > length_of(a)
-        } else if ea.len() != eb.len() {
-            eb.len() > ea.len()
-        } else {
-            true
-        };
-        let (section, at_start, own, other) = if b_eases {
-            (k + 1, true, &eb, &ea)
-        } else {
-            (k, false, &ea, &eb)
-        };
-        // the other's edge for each of this one's: matched, else the nearest matched edge (a lane opening from it)
-        let mut target: Vec<Option<f64>> = vec![None; own.len()];
-        for &(i, j) in &pairs {
-            let (mine, theirs) = if b_eases { (j, i) } else { (i, j) };
-            if mine < target.len() && theirs < other.len() {
-                target[mine] = Some(other[theirs]);
+        let (run_a, length_a, end_a) = run_from(k, false, TAPER_M / 0.45);
+        let (run_b, length_b, end_b) = run_from(k + 1, true, TAPER_M / 0.45);
+        // (a run on to a junction is free there, unless the road carries on lined up with the next)
+        let open = |end: bool, at: usize| end && meetings[at].is_empty() && trims[at] > 0.0;
+        let sides = [
+            Side {
+                edges: &ea,
+                fixed: a.placed_at(false),
+                run: length_a,
+                open: open(end_a, 0),
+            },
+            Side {
+                edges: &eb,
+                fixed: b.placed_at(true),
+                run: length_b,
+                open: open(end_b, 1),
+            },
+        ];
+        let [ma, mb] = meet(sides[0], sides[1], &pairs);
+        for (meeting, run, onwards) in [(ma, run_a, false), (mb, run_b, true)] {
+            for meeting in meeting {
+                eases.push(Ease {
+                    sections: run.clone(),
+                    s_join: s_node[a.to],
+                    onwards,
+                    meeting,
+                });
             }
         }
-        let matched: Vec<usize> = (0..own.len()).filter(|&e| target[e].is_some()).collect();
-        let target: Vec<f64> = (0..own.len())
-            .map(|e| {
-                target[e].unwrap_or_else(|| {
-                    let nearest = matched.iter().min_by_key(|&&m| m.abs_diff(e)).copied().unwrap_or(e);
-                    target[nearest].unwrap_or(own[e])
-                })
-            })
-            .collect();
-        // the run of sections easing: on from the join while they have as many lanes, as far as an ease reaches
-        let mut run = vec![section];
-        let mut run_length = length_of(&sections[section]);
-        loop {
-            let last = *run.last().unwrap_or(&section);
-            let next = if at_start { last + 1 } else { last.wrapping_sub(1) };
-            let Some(n) = sections.get(next) else { break };
-            let joined = if at_start {
-                sections[last].to == n.from
-            } else {
-                n.to == sections[last].from
-            };
-            if run_length >= TAPER_M / 0.45 || !joined || n.layout.refs.len() != own.len() - 1 {
-                break;
-            }
-            run.push(next);
-            run_length += length_of(n);
+    }
+    // and into the roads it carries on into past its ends
+    let past = |at: usize| meetings[at].iter().map(move |meeting| (at, meeting));
+    for (at, meeting) in past(0).chain(past(1)) {
+        let first = if at == 0 { 0 } else { sections.len().saturating_sub(1) };
+        if sections.is_empty() {
+            break;
         }
-        let s_join = if at_start {
-            s_node[sections[section].from]
-        } else {
-            s_node[sections[section].to]
-        };
         eases.push(Ease {
-            sections: run,
-            s_join,
-            onwards: at_start,
-            delta: target.iter().zip(own.iter()).map(|(t, o)| t - o).collect(),
-            length: TAPER_M.min(run_length * 0.45),
+            // (moving across whole, it is all of the road that does)
+            sections: if meeting.delta.len() == 1 {
+                (0..sections.len()).collect()
+            } else {
+                run_from(first, at == 0, f64::INFINITY).0
+            },
+            s_join: if at == 0 { 0.0 } else { total },
+            onwards: at == 0,
+            meeting: meeting.clone(),
         });
     }
 
@@ -663,7 +1143,7 @@ pub fn lay(
     // to one area meet at their joins
     let mut raw = vec![];
     let mut disagrees: Vec<Option<(&'static str, Point)>> = vec![None; sections.len()];
-    if !areas.is_empty() {
+    if !mapped.areas.is_empty() {
         for (k, sec) in sections.iter().enumerate() {
             let mine: Vec<&Ease> = eases.iter().filter(|e| e.sections.contains(&k)).collect();
             let (s0, s1) = (s_node[sec.from], s_node[sec.to]);
@@ -673,14 +1153,13 @@ pub fn lay(
             while s <= s1 {
                 let offs = offsets_at(sec, &mine, &s_node, s);
                 let at = s.clamp(0.0, total);
-                let measure = area_measure(&offs, &line.points, &s_line, &line.cusps, at, areas);
-                // (an edge further out than the line's tightest arc would fold round it; a placed section keeps its
-                // place, but is still checked against the area)
-                if let Measure::Holds(left, right) = measure
-                    && !sec.placed
-                    && (-left).max(right) < 0.9 * line.tightest
-                {
-                    raw.push((s, left, right));
+                let measure = frames(&line.points, &s_line, &line.cusps, at)
+                    .first()
+                    .map_or(Measure::Outside, |&frame| area_measure(&offs, frame, mapped));
+                // (an edge further out than the line's tightest arc would fold round it)
+                let most = 0.9 * line.tightest;
+                if let Some((left, right)) = measure.outline() {
+                    raw.push((s, left.max(-most), right.min(most)));
                 }
                 measured.push((at, measure));
                 s += AREA_STEP_M;
@@ -691,18 +1170,26 @@ pub fn lay(
             });
         }
     }
+    // (where an area opens out into a junction, the junction starts there)
+    for (at, mouth) in [(0, &mut trim.0), (1, &mut trim.1)] {
+        if stops[at].region.is_some() && *mouth > 0.0 {
+            *mouth += flare(&raw, |d| if at == 0 { d } else { total - d }, *mouth);
+        }
+    }
     let fits = smoothed(&raw);
+    let bends = bends(&fits);
     // a short road between two nodes of one junction has nothing of its own to show between their mouths
     let covered =
         stops[0].region.is_some() && stops[0].region == stops[1].region && total - trim.0 - trim.1 < COVERED_M;
-    sections
+    let lines = sections
         .iter()
         .enumerate()
         .map(|(k, sec)| {
             let (s0, s1) = (s_node[sec.from], s_node[sec.to]);
-            // the part drawn: short of the road's ends at a junction, keeping at least half the section
-            let half = (s1 - s0) / 2.0;
-            let squeezed = covered || (k == 0 && trim.0 > half) || (k + 1 == sections.len() && trim.1 > half);
+            // the part drawn: short of the road's ends at a junction, keeping some of the section
+            let most = end_room(s1 - s0, sections.len());
+            let short = if sections.len() > 1 { most - 1.5 } else { most };
+            let squeezed = covered || (k == 0 && trim.0 > short) || (k + 1 == sections.len() && trim.1 > short);
             let paint_cut = (!squeezed).then(|| {
                 [
                     if k == 0 && trim.0 > 0.0 { PAINT_BACK_M } else { 0.0 },
@@ -713,9 +1200,9 @@ pub fn lay(
                     },
                 ]
             });
-            let from = if k == 0 { s0 + trim.0.min(half) } else { s0 };
+            let from = if k == 0 { s0 + trim.0.min(most) } else { s0 };
             let to = if k + 1 == sections.len() {
-                s1 - trim.1.min(half)
+                s1 - trim.1.min(most)
             } else {
                 s1
             };
@@ -725,25 +1212,32 @@ pub fn lay(
             let mut samples: Vec<f64> = vec![from, to];
             samples.extend(s_line.iter().copied().filter(|&s| s > from + 1e-6 && s < to - 1e-6));
             for e in &mine {
-                let steps = ((e.length / 2.0).ceil() as usize).max(8);
-                for i in 1..steps {
-                    let d = e.length * i as f64 / steps as f64;
+                let length = e.meeting.length - e.meeting.lead;
+                if !length.is_finite() {
+                    continue;
+                }
+                let steps = ((length / 2.0).ceil() as usize).max(8);
+                for i in 1..=steps {
+                    let d = length * i as f64 / steps as f64;
                     samples.push(if e.onwards { e.s_join + d } else { e.s_join - d });
                 }
             }
-            // and every few metres where a mapped carriageway area may give the road its outline
-            let fitting = !areas.is_empty() && !sec.placed;
-            if fitting {
-                let mut s = (from / AREA_STEP_M).ceil() * AREA_STEP_M;
-                while s < to {
-                    samples.push(s);
-                    s += AREA_STEP_M;
-                }
+            // and where a mapped carriageway area's outline bends
+            samples.extend(&bends);
+            // and where its lanes move across or change width along the way
+            let l = &sec.layout;
+            if l.widths_along.is_some() || (l.shift_start - l.shift_end).abs() > 0.01 {
+                let steps = (((to - from) / 2.0).ceil() as usize).clamp(8, 60);
+                samples.extend((1..steps).map(|i| from + (to - from) * i as f64 / steps as f64));
             }
             samples.retain(|&s| s >= from - 1e-9 && s <= to + 1e-9);
             samples.sort_by(f64::total_cmp);
-            samples.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
-            let fitted = |s: f64, offs: Vec<f64>| if fitting { fit_into(&fits, s, offs) } else { offs };
+            // (none crowded together, but the last there)
+            samples.dedup_by(|a, b| (*a - *b).abs() < SAMPLE_M);
+            if let Some(last) = samples.last_mut() {
+                *last = to;
+            }
+            let fitted = |s: f64, offs: Vec<f64>| fit_into(&fits, s, offs);
             let count = sec.layout.refs.len() + 1;
             let mut edges: Vec<Vec<Point>> = vec![Vec::with_capacity(samples.len()); count];
             let mut centre = Vec::with_capacity(samples.len());
@@ -779,31 +1273,32 @@ pub fn lay(
                 }
             }
             for edge in edges.iter_mut().chain(sides.iter_mut().flatten()) {
+                unfold(edge, &centre);
                 untangle(edge);
             }
             SectionLines {
                 edges,
                 centre,
-                // (fitted as at the drawn ends, where the junction's mouth meets them)
-                ends: [fitted(from, offsets(s0)), fitted(to, offsets(s1))],
+                ends: [offsets(s0), offsets(s1)],
+                cuts: [fitted(from, offsets(from)), fitted(to, offsets(to))],
                 sides,
                 disagrees: disagrees[k],
                 paint_cut,
             }
         })
-        .collect()
+        .collect();
+    (lines, [trim.0, trim.1])
 }
 
-/// The edges either side of a join, and which section eases into the other's
+/// A run of sections easing from a join
 struct Ease {
     /// the sections easing: the one at the join, and those after it with as many lanes, up to the ease's length
     sections: Vec<usize>,
     /// where the join is along the line, and whether the ease runs on from it (towards the road's end)
     s_join: f64,
     onwards: bool,
-    /// how far each edge moves at the join to meet the other section's (an edge with no match its neighbour's)
-    delta: Vec<f64>,
-    length: f64,
+    /// how far each edge moves (one for all of them where the road moves across whole), and how
+    meeting: Meeting,
 }
 
 /// A section's lane edge offsets at `s` along the line: its layout's at that point of its way, eased into its
@@ -827,20 +1322,25 @@ fn offsets_at(sec: &Section, mine: &[&Ease], s_node: &[f64], s: f64) -> Vec<f64>
     let mut edges = sec.edges_at(f_at(s));
     for e in mine {
         let from_join = if e.onwards { s - e.s_join } else { e.s_join - s };
-        let u = if e.length > 1e-9 { from_join / e.length } else { 1.0 };
-        let keep = 1.0 - smoothstep(u);
-        if keep <= 0.0 || e.delta.len() != edges.len() {
+        let (keep, delta) = (e.meeting.keep(from_join), &e.meeting.delta);
+        if keep <= 0.0 {
             continue;
         }
-        for (edge, delta) in edges.iter_mut().zip(&e.delta) {
-            *edge += keep * delta;
+        if let [shift] = delta[..] {
+            edges.iter_mut().for_each(|edge| *edge += keep * shift);
+        } else if delta.len() == edges.len() {
+            for (edge, delta) in edges.iter_mut().zip(delta) {
+                *edge += keep * delta;
+            }
         }
     }
     edges
 }
 
 /// Samples along a road where a carriageway area is sampled for its outline (step 5f)
-const AREA_STEP_M: f64 = 4.0;
+const AREA_STEP_M: f64 = 1.0;
+/// How far a road's kerb may stray from a carriageway area's outline between the places it is drawn at
+const AREA_TOLERANCE_M: f64 = 0.02;
 /// How far a fit to an area fades out beyond the last place it was measured, and the widest gap it bridges
 const AREA_FADE_M: f64 = 10.0;
 const AREA_GAP_M: f64 = 20.0;
@@ -863,6 +1363,16 @@ pub fn inside_area(p: Point, rings: &[Vec<Point>]) -> bool {
     rings.iter().filter(|ring| inside(p, ring)).count() % 2 == 1
 }
 
+/// What is mapped round a road, in its frame
+#[derive(Debug, Default)]
+pub struct Mapped {
+    /// the carriageway areas (`area:highway=<road>`, wiki: Key:area:highway) near it: each a way's ring, or a
+    /// multipolygon's outer and inner ones
+    pub areas: Vec<Vec<Vec<Point>>>,
+    /// the lines of the other roads near them: an area with another road beside this one in it is both's
+    pub others: Vec<[Point; 2]>,
+}
+
 /// What a mapped carriageway area says of the road at a point
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Measure {
@@ -870,84 +1380,191 @@ pub enum Measure {
     Outside,
     /// its outline straight across: the nearest edge to the left and to the right, in the lanes' offsets
     Holds(f64, f64),
-    /// narrower than 0.6 times the lanes: they don't fit in it
-    Narrow,
-    /// its middle further off the lanes' than half their width (at least 1.5 m): it drifts away from the way
-    Off,
-    /// wider than 2.5 times the lanes: a junction, a plaza or another road's area, which says nothing of this road
+    /// the same, but narrower than 0.6 times the lanes: they hardly fit in it
+    Narrow(f64, f64),
+    /// the same, but its middle further off the lanes' than half their width (at least 1.5 m): it drifts away from
+    /// the way
+    Off(f64, f64),
+    /// it says nothing of this road: wider than [`AREA_WIDEST`] times the lanes (a junction or a plaza), a sliver, with
+    /// another road beside this one in it, or its outline running across the road (the area's own end)
     Wide,
 }
 
-/// Where a mapped carriageway area (`area:highway=<road>`, wiki: Key:area:highway) holds the road at a point, its
-/// outline straight across. It counts only inside the area, where the area is between 0.6 and 2.5 times the lanes'
-/// width and its middle no further off than half of it.
-fn area_measure(
-    offs: &[f64],
-    line: &[Point],
-    s_line: &[f64],
-    cusps: &[usize],
-    s: f64,
-    areas: &[Vec<Vec<Point>>],
-) -> Measure {
+impl Measure {
+    /// The outline the road takes there
+    fn outline(self) -> Option<(f64, f64)> {
+        match self {
+            Measure::Holds(l, r) | Measure::Narrow(l, r) | Measure::Off(l, r) => Some((l, r)),
+            Measure::Outside | Measure::Wide => None,
+        }
+    }
+}
+
+/// An area is a road's own up to this many times as wide as its lanes, and from this share of them
+const AREA_WIDEST: f64 = 3.0;
+const AREA_NARROWEST: f64 = 0.3;
+/// An area's edge at more than this angle to the road runs across it, in degrees
+const AREA_ACROSS_DEG: f64 = 60.0;
+
+/// An area opens out into a junction where its outline leaves the road's line by more than this, over this far, and no
+/// further from the junction than this
+const FLARE_DEG: f64 = 12.0;
+const FLARE_OVER_M: f64 = 5.0;
+const FLARE_MOST_M: f64 = 30.0;
+
+/// Where the mapped carriageway areas hold the road at a point (`at` it and its normal there), their outline straight
+/// across: the narrowest area's, where more than one does
+fn area_measure(offs: &[f64], (at, normal): (Point, Point), mapped: &Mapped) -> Measure {
     let (Some(&first), Some(&last)) = (offs.first(), offs.last()) else {
         return Measure::Outside;
     };
     let band = last - first;
-    let Some(&(p, normal)) = frames(line, s_line, cusps, s).first() else {
-        return Measure::Outside;
-    };
-    let Some(rings) = areas.iter().find(|rings| inside_area(p, rings)) else {
-        return Measure::Outside;
-    };
-    let (mut left, mut right) = (f64::NEG_INFINITY, f64::INFINITY);
-    for w in rings.iter().flat_map(|ring| ring.windows(2)) {
-        let (a, e) = (w[0], sub(w[1], w[0]));
+    // how far along the normal it crosses from `a` to `b`
+    let hit = |a: Point, b: Point| -> Option<f64> {
+        let e = sub(b, a);
         let denom = normal[0] * e[1] - normal[1] * e[0];
         if denom.abs() < 1e-9 {
-            continue;
+            return None;
         }
-        let d = sub(a, p);
-        let t = (d[0] * e[1] - d[1] * e[0]) / denom;
+        let d = sub(a, at);
         let u = (d[0] * normal[1] - d[1] * normal[0]) / denom;
-        if !(0.0..=1.0).contains(&u) {
-            continue;
+        (0.0..=1.0).contains(&u).then(|| (d[0] * e[1] - d[1] * e[0]) / denom)
+    };
+    // the nearest edge each way: how far, and whether it runs across the road
+    let outline = |rings: &Vec<Vec<Point>>| -> Option<[(f64, bool); 2]> {
+        let round: Vec<usize> = (0..rings.len()).filter(|&k| inside(at, &rings[k])).collect();
+        // (in a hole of a multipolygon, an island the way runs through, the road goes past it both sides)
+        let hole = match round.len() {
+            0 => return None,
+            n if n % 2 == 1 => None,
+            _ => round.last().copied(),
+        };
+        let mut sides = [(f64::NEG_INFINITY, true), (f64::INFINITY, true)];
+        for ring in (0..rings.len()).filter(|k| Some(*k) != hole).map(|k| &rings[k]) {
+            for w in ring.windows(2) {
+                let Some(t) = hit(w[0], w[1]) else { continue };
+                let side = usize::from(t >= 0.0);
+                if t.abs() < sides[side].0.abs() {
+                    let e = sub(w[1], w[0]);
+                    let across = dot(e, normal).abs() > len(e) * AREA_ACROSS_DEG.to_radians().sin();
+                    sides[side] = (t, across);
+                }
+            }
         }
-        if t >= 0.0 {
-            right = right.min(t);
-        } else {
-            left = left.max(t);
-        }
-    }
+        Some(sides)
+    };
+    let narrowest = mapped
+        .areas
+        .iter()
+        .filter_map(outline)
+        .min_by(|a, b| (a[1].0 - a[0].0).total_cmp(&(b[1].0 - b[0].0)));
+    let Some([(left, ends_left), (right, ends_right)]) = narrowest else {
+        return Measure::Outside;
+    };
     let width = right - left;
-    if !width.is_finite() || band <= 0.0 || width > band * 2.5 {
+    if !width.is_finite()
+        || band <= 0.0
+        || width > band * AREA_WIDEST
+        || width < band * AREA_NARROWEST
+        || ends_left
+        || ends_right
+    {
+        return Measure::Wide;
+    }
+    let shared = |s: &[Point; 2]| hit(s[0], s[1]).is_some_and(|t| t.abs() > 0.5 && left < t && t < right);
+    if mapped.others.iter().any(shared) {
         return Measure::Wide;
     }
     if width < band * 0.6 {
-        return Measure::Narrow;
+        return Measure::Narrow(left, right);
     }
     if ((left + right) / 2.0 - (first + last) / 2.0).abs() > (band / 2.0).max(1.5) {
-        return Measure::Off;
+        return Measure::Off(left, right);
     }
     Measure::Holds(left, right)
 }
 
+/// How much further from a junction than its `mouth` a mapped area stops opening out into it: where its outline is as
+/// good as straight from there on (`place`: how far along the road a distance from the junction is)
+fn flare(raw: &[(f64, f64, f64)], place: impl Fn(f64) -> f64, mouth: f64) -> f64 {
+    let outline = |d: f64| -> Option<(f64, f64)> {
+        let s = place(d);
+        let after = raw.partition_point(|r| r.0 < s);
+        [after.checked_sub(1), Some(after)]
+            .into_iter()
+            .flatten()
+            .filter_map(|i| raw.get(i))
+            .find(|r| (r.0 - s).abs() <= AREA_STEP_M)
+            .map(|r| (r.1, r.2))
+    };
+    let steps = (FLARE_MOST_M / AREA_STEP_M) as usize;
+    (0..=steps)
+        .map(|k| k as f64 * AREA_STEP_M)
+        .find(|d| match (outline(mouth + d), outline(mouth + d + FLARE_OVER_M)) {
+            (Some(here), Some(on)) => {
+                let opens = (on.0 - here.0).max(here.1 - on.1);
+                opens < FLARE_OVER_M * FLARE_DEG.to_radians().tan()
+            }
+            _ => false,
+        })
+        .unwrap_or(0.0)
+}
+
+/// The places along a road where the outline measured there bends, for its kerbs to be drawn at
+fn bends(fits: &[(f64, f64, f64)]) -> Vec<f64> {
+    let mut out = vec![];
+    let mut from = 0;
+    while let Some(&a) = fits.get(from) {
+        out.push(a.0);
+        // as far on as a straight line from here stays by every measure between
+        let straight = |to: usize| {
+            let b = fits[to];
+            b.0 - a.0 <= 40.0
+                && fits[from..=to].windows(2).all(|w| w[1].0 - w[0].0 <= AREA_STEP_M * 1.5)
+                && fits[from + 1..to].iter().all(|f| {
+                    let t = (f.0 - a.0) / (b.0 - a.0);
+                    (a.1 + (b.1 - a.1) * t - f.1).abs() < AREA_TOLERANCE_M
+                        && (a.2 + (b.2 - a.2) * t - f.2).abs() < AREA_TOLERANCE_M
+                })
+        };
+        let mut to = from + 1;
+        while to + 1 < fits.len() && straight(to + 1) {
+            to += 1;
+        }
+        from = to;
+    }
+    // (and where it fades out beyond the measures, and in before them)
+    let steps = |s: f64, sign: f64| (1..=5).map(move |k| s + sign * AREA_FADE_M * f64::from(k) / 5.0);
+    let mut fades = vec![];
+    for (k, f) in fits.iter().enumerate() {
+        if k == 0 || f.0 - fits[k - 1].0 > AREA_GAP_M {
+            fades.extend(steps(f.0, -1.0));
+        }
+        if fits.get(k + 1).is_none_or(|n| n.0 - f.0 > AREA_GAP_M) {
+            fades.extend(steps(f.0, 1.0));
+        }
+    }
+    out.extend(fades);
+    out
+}
+
 /// How many measures in a row (every [`AREA_STEP_M`]) make a disagreement, so a corner of the area or a kink in the
 /// way isn't one
-const DISAGREE_RUN: usize = 3;
+const DISAGREE_RUN: usize = 10;
 
 /// Whether a carriageway area disagrees with a section measured along it (plan step 5f's check): `area_narrow` where
 /// the lanes don't fit in it, `area_drift` where it drifts away from the way (off its middle, or the way leaving it
 /// between places it holds the road), each for [`DISAGREE_RUN`] measures in a row, with where the run starts. A
 /// section the area never reaches is none of its business.
 pub fn disagreement(measured: &[(f64, Measure)]) -> Option<(&'static str, f64)> {
-    let holds = |m: &Measure| matches!(m, Measure::Holds(..) | Measure::Narrow | Measure::Off);
+    let holds = |m: &Measure| m.outline().is_some();
     let first_hold = measured.iter().position(|(_, m)| holds(m))?;
     let last_hold = measured.iter().rposition(|(_, m)| holds(m))?;
     let mut run: Option<(usize, &'static str)> = None;
     for (i, (_, m)) in measured.iter().enumerate() {
         let code = match m {
-            Measure::Narrow => Some("area_narrow"),
-            Measure::Off => Some("area_drift"),
+            Measure::Narrow(..) => Some("area_narrow"),
+            Measure::Off(..) => Some("area_drift"),
             Measure::Outside if i > first_hold && i < last_hold => Some("area_drift"),
             _ => None,
         };
@@ -965,15 +1582,15 @@ pub fn disagreement(measured: &[(f64, Measure)]) -> Option<(&'static str, f64)> 
     None
 }
 
-/// Measured outlines smoothed so the area's corners don't kink the lanes: a running median of five drops a corner's
-/// spike, then a running mean of five eases what is left (each over the measures next to it, a gap ending the run)
+/// Measured outlines smoothed so the area's corners don't kink the lanes: a running median of three drops a
+/// spike, then a running mean of three eases what is left (each over the measures next to it, a gap ending the run)
 fn smoothed(raw: &[(f64, f64, f64)]) -> Vec<(f64, f64, f64)> {
     let window = |v: &[(f64, f64, f64)], i: usize| -> std::ops::Range<usize> {
         let (mut a, mut b) = (i, i + 1);
-        while a > 0 && i - a < 2 && v[a].0 - v[a - 1].0 <= AREA_GAP_M {
+        while a > 0 && i - a < 1 && v[a].0 - v[a - 1].0 <= AREA_GAP_M {
             a -= 1;
         }
-        while b < v.len() && b - i < 3 && v[b].0 - v[b - 1].0 <= AREA_GAP_M {
+        while b < v.len() && b - i < 2 && v[b].0 - v[b - 1].0 <= AREA_GAP_M {
             b += 1;
         }
         a..b
@@ -1034,7 +1651,7 @@ fn fit_into(fits: &[(f64, f64, f64)], s: f64, offs: Vec<f64>) -> Vec<f64> {
         .collect()
 }
 
-/// How far the carriageway's middle is drawn from where placement puts it, at each end placement fixes (the
+/// How far a placed road's lanes are drawn from where placement puts them, at each end placement fixes (the
 /// yardstick's placement check: within 0.1 m)
 pub fn placement_errors(
     sections: &[Section],
@@ -1059,22 +1676,18 @@ pub fn placement_errors(
                         sec.along.last()
                     };
                     let placed = sec.edges_at(*along?);
-                    // how far the drawn edges lie from where placement puts them: the median, so that a lane
-                    // opening or closing at the join (its edge eased onto its neighbour's) doesn't count
-                    let mut off: Vec<f64> = ends.iter().zip(&placed).map(|(d, p)| d - p).collect();
-                    if off.is_empty() {
+                    // how far the lane edges the way's line runs along are drawn from it (a lane opening beside them
+                    // doesn't count)
+                    let on = on_the_line(&placed);
+                    let (&first, &last) = (on.first()?, on.last()?);
+                    // (and the lane it runs along the middle of, where that lane is still opening, has no place yet)
+                    if ends.len() != placed.len() || ends[last] - ends[first] < (placed[last] - placed[first]) / 2.0 {
                         return None;
                     }
-                    off.sort_by(f64::total_cmp);
-                    let m = off.len() / 2;
-                    let median = if off.len() % 2 == 1 {
-                        off[m]
-                    } else {
-                        (off[m - 1] + off[m]) / 2.0
-                    };
+                    let off = on.iter().map(|&e| ends[e] - placed[e]).sum::<f64>() / on.len() as f64;
                     let frame = frames(&line.points, &s_line, &line.cusps, s_node[i]);
                     let (p, normal) = if road_start { *frame.last()? } else { *frame.first()? };
-                    let drawn = add(p, scale(unit(normal), median));
+                    let drawn = add(p, scale(unit(normal), off));
                     Some(len(sub(drawn, nodes[i])))
                 })
                 .collect()

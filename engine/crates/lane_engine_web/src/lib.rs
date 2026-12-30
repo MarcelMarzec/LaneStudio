@@ -248,7 +248,7 @@ impl Engine {
         let list = movements::solve(&self.store, &regions, &self.weights)
             .iter()
             .filter_map(|j| {
-                let g = junctions::geometry(&self.store, j)?;
+                let g = junctions::geometry_on(&self.store, &self.roads, j)?;
                 let arms = j
                     .arms
                     .iter()
@@ -857,7 +857,7 @@ impl Engine {
         Json::Arr(rings).to_string()
     }
 
-    /// Where the fit moved a way off its carriageway's middle to line its lanes up with the roads either side, and a
+    /// Where moving a way's lanes off its middle lines them up with the roads either side, and a
     /// `placement` tag puts the way line there (plan step 3f, Suggest placement), as JSON: `[{way, key, value}]`, for
     /// ways with no placement of their own; a suggestion to check against the imagery, never written by itself
     #[wasm_bindgen(js_name = placementSuggestions)]
@@ -870,10 +870,11 @@ impl Engine {
                 let l = &section.layout;
                 let whole = matches!((section.along.first(), section.along.last()), (Some(&a), Some(&b))
                     if a.min(b) < 1e-9 && a.max(b) > 1.0 - 1e-9);
-                if !fit::guessed(section) || l.placed.0 || l.placed.1 || l.joined.0 || l.joined.1 || !whole {
+                let Some(shift) = fit::suggested(section) else { continue };
+                if l.placed.0 || l.placed.1 || l.joined.0 || l.joined.1 || !whole {
                     continue;
                 }
-                if let Some((key, value)) = layout::suggest_placement(&l.refs, &l.edges, l.shift_start + section.fitted)
+                if let Some((key, value)) = layout::suggest_placement(&l.refs, &l.edges, l.shift_start + shift)
                     && seen.insert(section.way)
                 {
                     out.push(Json::obj([
@@ -924,7 +925,7 @@ impl Engine {
         let asked = |nodes: &[Id]| nodes.contains(&node);
         let found = movements::solve_with_default(&self.store, &regions, &self.weights, &asked);
         let one = found.first().and_then(|(j, default)| {
-            let g = junctions::geometry(&self.store, j)?;
+            let g = junctions::geometry_on(&self.store, &self.roads, j)?;
             Some(handles::junction(&self.store, j, &g, default.as_ref()))
         });
         let joined = || {
@@ -1266,6 +1267,7 @@ impl Engine {
             &self.store,
             &self.area_tiles,
             &self.line_tiles,
+            &self.roads,
             &self.point_tiles,
             &self.label_names,
             key as TileKey,

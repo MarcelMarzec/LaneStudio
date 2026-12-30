@@ -9,11 +9,11 @@
 use std::collections::HashMap;
 
 use crate::crossings;
-use crate::fit::{Section, SectionLines, guessed, lay, placement_errors, sections};
+use crate::fit::{self, Meetings, RoadEnd, Section, SectionLines, guessed, lay, placement_errors, sections};
 use crate::geo::{EARTH_RADIUS_M, distance_m};
 use crate::heads::{self, Head};
 use crate::json::Json;
-use crate::junctions::{self, Stop};
+use crate::junctions::{self, Across, Stop};
 use crate::labels;
 use crate::network::{Changes, Network, Road, RoadId, is_lane_road};
 use crate::paint::{self, Stroke};
@@ -48,6 +48,11 @@ fn middle(points: &[Point]) -> Point {
     points.first().copied().unwrap_or([0.0, 0.0])
 }
 
+/// A point of a road's way moved onto the middle of its lanes, where `placement` lays them off the way
+fn on_lanes(section: &Section, laid: &SectionLines, point: Point) -> Point {
+    crossings::middle_of_lanes(section, laid, point).map_or(point, |(at, _)| at)
+}
+
 /// A road's shape
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoadShape {
@@ -66,6 +71,8 @@ pub struct RoadShape {
     pub placement: Vec<Vec<f64>>,
     /// where its lanes stop at its first and last node: short of them, at the mouths of the junctions there
     pub stops: [Stop; 2],
+    /// how far short of them they stop as drawn: further where a mapped area opens out into the junction
+    pub mouths: [f64; 2],
     /// for each section, the lines painted along each of its lane edges, left kerb first (step 4a, [`crate::paint`])
     pub paint: Vec<Vec<Vec<Stroke>>>,
     /// for each section, the lines along its roadside on the road's left and right: the lanes' outer edge first, then
@@ -114,6 +121,8 @@ pub struct RoadNumber {
     pub label: labels::Label,
 }
 
+/// A road's name leaves its way for the middle of its lanes where they are this far off it
+const NAME_OFF_M: f64 = 0.75;
 /// Places for a road's numbers are about this far apart: some are on screen however far in the map is, and the page
 /// leaves out those too near another
 const NUMBERS_EVERY_M: f64 = 150.0;
@@ -121,7 +130,13 @@ const NUMBERS_EVERY_M: f64 = 150.0;
 const NUMBERED_ROAD_PX: f64 = 80.0;
 
 /// Where a road's numbers can be shown: evenly along it, the one nearest its middle first and from the furthest out
-fn road_numbers(store: &Store, points: &[Point], sections: &[Section], latitude: f64) -> Vec<RoadNumber> {
+fn road_numbers(
+    store: &Store,
+    points: &[Point],
+    sections: &[Section],
+    lanes: &[SectionLines],
+    latitude: f64,
+) -> Vec<RoadNumber> {
     let steps: Vec<f64> = points
         .windows(2)
         .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
@@ -149,20 +164,22 @@ fn road_numbers(store: &Store, points: &[Point], sections: &[Section], latitude:
         }) else {
             continue;
         };
-        let Some((id, way)) = sections
+        let Some((section, laid, way)) = sections
             .iter()
-            .find(|s| (s.from..s.to).contains(&i))
-            .and_then(|s| Some((s.way, store.way(s.way)?)))
+            .zip(lanes)
+            .find(|(s, _)| (s.from..s.to).contains(&i))
+            .and_then(|(s, l)| Some((s, l, store.way(s.way)?)))
         else {
             continue;
         };
-        let Some(label) = labels::shield(&way.tags, store.profile(id)) else {
+        let Some(label) = labels::shield(&way.tags, store.profile(section.way)) else {
             continue;
         };
         let (a, b, t) = (points[i], points[i + 1], left / steps[i]);
         let middle = k == count / 2;
+        let on_way = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
         out.push(RoadNumber {
-            at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+            at: on_lanes(section, laid, on_way),
             zoom: if middle { long_enough } else { long_enough.max(17) },
             priority: labels::shield_priority(&way.tags) + if middle { 0.5 } else { 0.0 },
             label,
@@ -176,11 +193,84 @@ fn road_numbers(store: &Store, points: &[Point], sections: &[Section], latitude:
 pub struct Roads {
     pub network: Network,
     shapes: HashMap<RoadId, RoadShape>,
+    /// each road's sections as the fit leaves them, before it meets the roads it carries on into
+    bases: HashMap<RoadId, Base>,
+    /// the roads carrying on past each node others join them at ([`Carried`]), and what each road does at its first and
+    /// last node to meet them
+    carried: HashMap<EndOf, Carried>,
+    meetings: HashMap<RoadId, Meetings>,
+    /// each road end by its node, way and the way's next node
+    ends: HashMap<(Id, Id, Id), EndOf>,
     /// mapped carriageway areas (`area:highway=<road>`): their bounds and rings, longitude and latitude; closed ways
     /// by way id, multipolygon relations by relation id
     areas: HashMap<Id, Area>,
     multipolygons: HashMap<Id, Area>,
 }
+
+/// A road's sections, and how long each is in metres
+#[derive(Clone, Debug)]
+struct Base {
+    sections: Vec<Section>,
+    lengths: Vec<f64>,
+}
+
+impl Base {
+    fn end(&self, at_end: bool) -> RoadEnd<'_> {
+        RoadEnd {
+            sections: &self.sections,
+            lengths: &self.lengths,
+            at_end,
+            held: false,
+        }
+    }
+}
+
+/// A two-way road's end where it splits, and the two carriageways' ends there
+type Split = (EndOf, [EndOf; 2]);
+
+/// A road's first end (`false`) or its last
+type EndOf = (RoadId, bool);
+
+static NO_MEETINGS: Meetings = [vec![], vec![]];
+
+/// The road end another carries on from: which, whether each is held at its own other end, and whether they run
+/// straight past a driveway rather than through a junction
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Carried {
+    to: EndOf,
+    held: [bool; 2],
+    through: bool,
+}
+
+/// A road carries on through a junction into one within this many degrees of straight on, and past a driveway within
+/// [`PAST_DEG`]
+const CARRY_DEG: f64 = 35.0;
+const PAST_DEG: f64 = 20.0;
+/// A road between junctions shorter than this, in metres, gives each no more than this share of itself
+const SHORT_ROAD_M: f64 = 25.0;
+const SHORT_SHARE: f64 = 0.36;
+/// A road splits into two carriageways within this many degrees of straight on
+const SPLIT_DEG: f64 = 60.0;
+/// How far out from a node a road's direction there is measured, in metres
+const AIM_M: f64 = 8.0;
+
+/// A road's end as it leaves its node: which way out, along which way, and whether that is one-way
+struct Leaving<'a> {
+    end: EndOf,
+    out: Point,
+    way: &'a crate::store::Way,
+    oneway: bool,
+}
+
+/// Whether two ways are one road as far as their tags say: by its class or its name
+fn kin(a: &crate::store::Way, b: &crate::store::Way) -> bool {
+    let same = |key: &str| tag(&a.tags, key).is_some() && tag(&a.tags, key) == tag(&b.tags, key);
+    same("highway") || same("name")
+}
+
+/// What is mapped round a road, in longitude and latitude: the rings of the carriageway areas near it, and the lines of
+/// the other roads by them
+type Round<'a> = (&'a [&'a Vec<Vec<(f64, f64)>>], &'a [[(f64, f64); 2]]);
 
 /// A carriageway area's bounds (west, south, east, north) and ring
 type Area = ([f64; 4], Vec<Vec<(f64, f64)>>);
@@ -264,6 +354,10 @@ impl Roads {
         Self {
             network: Network::new(),
             shapes: HashMap::new(),
+            bases: HashMap::new(),
+            carried: HashMap::new(),
+            meetings: HashMap::new(),
+            ends: HashMap::new(),
             areas: HashMap::new(),
             multipolygons: HashMap::new(),
         }
@@ -271,6 +365,38 @@ impl Roads {
 
     pub fn shape(&self, id: RoadId) -> Option<&RoadShape> {
         self.shapes.get(&id)
+    }
+
+    /// The middle of a way's lanes along it, in longitude and latitude and in the way's order, where `placement` lays
+    /// them off the way: its name goes there. `None` where they lie on the way, as most do
+    pub fn name_line(&self, way: Id) -> Option<Vec<(f64, f64)>> {
+        let mut pieces: Vec<(usize, Vec<(f64, f64)>)> = vec![];
+        let mut off: f64 = 0.0;
+        for &id in self.network.roads_of(way) {
+            let Some(shape) = self.shapes.get(&id) else { continue };
+            for (section, laid) in shape.sections.iter().zip(&shape.lanes) {
+                let (true, Some(l), Some(r)) = (section.way == way, laid.edges.first(), laid.edges.last()) else {
+                    continue;
+                };
+                for ends in &laid.ends {
+                    if let (Some(l), Some(r)) = (ends.first(), ends.last()) {
+                        off = off.max(((l + r) / 2.0).abs());
+                    }
+                }
+                let mut line = middle_line(l, r);
+                if section.reversed {
+                    line.reverse();
+                }
+                pieces.push((section.span.0, line.iter().map(|p| shape.lon_lat(*p)).collect()));
+            }
+        }
+        if off < NAME_OFF_M {
+            return None;
+        }
+        pieces.sort_by_key(|(at, _)| *at);
+        let mut line: Vec<_> = pieces.into_iter().flat_map(|(_, line)| line).collect();
+        line.dedup();
+        (line.len() > 1).then_some(line)
     }
 
     /// A lane's middle line over its way's nodes `span` (indexes into `way_nodes`, the way's own order), as the lane
@@ -338,11 +464,17 @@ impl Roads {
     /// shapes of the roads that are new or were edited
     pub fn update(&mut self, store: &Store, dirty: &[Id]) -> Changes {
         let mut changes = self.network.update(store, dirty);
-        for id in &changes.removed {
-            self.shapes.remove(id);
-        }
-        // carriageway areas edited: the roads they held or hold are laid again
+        // carriageway areas edited, or with a road edited in them: the roads they held or hold are laid again
         let mut touched: Vec<[f64; 4]> = Vec::new();
+        let mut edited: Vec<[f64; 4]> = Vec::new();
+        let mapped = !self.areas.is_empty() || !self.multipolygons.is_empty();
+        for id in &changes.removed {
+            if let Some(shape) = self.shapes.remove(id).filter(|_| mapped) {
+                edited.push(bounds(shape.points.iter().map(|p| shape.lon_lat(*p))));
+            }
+            self.bases.remove(id);
+            self.meetings.remove(id);
+        }
         for &id in dirty {
             if let Some((b, _)) = self.areas.remove(&id) {
                 touched.push(b);
@@ -384,7 +516,9 @@ impl Roads {
             }
         }
         // where each road stops at its junctions: a road is rebuilt when an edit nearby moves its junction's mouths
-        let mouths = junctions::mouths(store, &Regions::solve(store));
+        let regions = Regions::solve(store);
+        self.line_up(store, &regions, &mut changes);
+        let mouths = junctions::mouths(store, &regions, &|k| self.planned(k));
         let mut stops: HashMap<RoadId, [Stop; 2]> = HashMap::new();
         for road in self.network.roads() {
             stops.insert(road.id, stops_of(store, road, &mouths, &|p| self.in_area(p)));
@@ -398,9 +532,29 @@ impl Roads {
                 changes.reshaped.push(road.id);
             }
         }
+        let around = |road: &Road| bounds(road.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat)));
+        let area_bounds: Vec<[f64; 4]> = self
+            .areas
+            .values()
+            .chain(self.multipolygons.values())
+            .map(|(b, _)| *b)
+            .collect();
+        // (every road's bounds, only where there are areas to look them up for)
+        let near: Vec<(RoadId, [f64; 4])> = if area_bounds.is_empty() {
+            vec![]
+        } else {
+            self.network.roads().map(|road| (road.id, around(road))).collect()
+        };
+        if !area_bounds.is_empty() {
+            let ids: std::collections::HashSet<RoadId> =
+                changes.added.iter().chain(&changes.reshaped).copied().collect();
+            edited.extend(near.iter().filter(|(id, _)| ids.contains(id)).map(|(_, b)| *b));
+            let held = |a: &&[f64; 4]| edited.iter().any(|e| overlaps(e, a));
+            touched.extend(area_bounds.iter().filter(held));
+        }
         if !touched.is_empty() {
             for road in self.network.roads() {
-                let b = bounds(road.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat)));
+                let b = around(road);
                 if touched.iter().any(|t| overlaps(t, &b))
                     && !changes.added.contains(&road.id)
                     && !changes.reshaped.contains(&road.id)
@@ -413,15 +567,32 @@ impl Roads {
         for &id in changes.added.iter().chain(&changes.reshaped) {
             if let Some(road) = self.network.road(id) {
                 let ends = stops.get(&id).copied().unwrap_or_default();
-                let b = bounds(road.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat)));
-                let areas: Vec<&Vec<Vec<(f64, f64)>>> = self
+                let b = around(road);
+                let held: Vec<&Area> = self
                     .areas
                     .values()
                     .chain(self.multipolygons.values())
                     .filter(|(a, _)| overlaps(a, &b))
-                    .map(|(_, ring)| ring)
                     .collect();
-                if let Some(shape) = shape(store, road, &mut widths, ends, &areas) {
+                let areas: Vec<&Vec<Vec<(f64, f64)>>> = held.iter().map(|(_, rings)| rings).collect();
+                // the other roads by those areas
+                let others: Vec<[(f64, f64); 2]> = near
+                    .iter()
+                    .filter(|(other, b)| *other != id && held.iter().any(|(a, _)| overlaps(a, b)))
+                    .filter_map(|(other, _)| self.network.road(*other))
+                    .flat_map(|road| {
+                        let at: Vec<(f64, f64)> = road
+                            .nodes
+                            .iter()
+                            .filter_map(|n| store.node(*n))
+                            .map(|n| (n.lon, n.lat))
+                            .collect();
+                        at.windows(2).map(|w| [w[0], w[1]]).collect::<Vec<_>>()
+                    })
+                    .collect();
+                let meetings = self.meetings.get(&id).unwrap_or(&NO_MEETINGS);
+                let laid = self.bases.get(&id).map_or(vec![], |b| b.sections.clone());
+                if let Some(shape) = shape(store, road, laid, &mut widths, ends, meetings, (&areas, &others)) {
                     self.shapes.insert(id, shape);
                 } else {
                     self.shapes.remove(&id);
@@ -429,6 +600,284 @@ impl Roads {
             }
         }
         changes
+    }
+
+    /// Lines each road up with the one it carries on into past the nodes others join it at, once the sections of the
+    /// roads a batch changed are worked out again; a road that now lies elsewhere at an end joins the reshaped
+    fn line_up(&mut self, store: &Store, regions: &Regions, changes: &mut Changes) {
+        let fresh: std::collections::HashSet<RoadId> = changes.added.iter().chain(&changes.reshaped).copied().collect();
+        for &id in &fresh {
+            let Some(road) = self.network.road(id) else { continue };
+            let sections = sections(store, road);
+            let lengths = sections.iter().map(|s| s.length).collect();
+            self.bases.insert(id, Base { sections, lengths });
+        }
+        // every road's ends, by node
+        self.ends.clear();
+        let mut at_node: HashMap<Id, Vec<EndOf>> = HashMap::new();
+        for road in self.network.roads() {
+            let n = road.nodes.len();
+            let (Some(first), Some(last)) = (road.pieces.first(), road.pieces.last()) else {
+                continue;
+            };
+            if n < 2 {
+                continue;
+            }
+            self.ends
+                .insert((road.nodes[0], first.way, road.nodes[1]), (road.id, false));
+            self.ends
+                .insert((road.nodes[n - 1], last.way, road.nodes[n - 2]), (road.id, true));
+            if !road.is_loop() {
+                at_node.entry(road.nodes[0]).or_default().push((road.id, false));
+                at_node.entry(road.nodes[n - 1]).or_default().push((road.id, true));
+            }
+        }
+        let mut pairs: Vec<(EndOf, EndOf, bool)> = vec![];
+        let mut splits: Vec<Split> = vec![];
+        for (node, mut ends) in at_node {
+            if ends.len() < 3 {
+                continue;
+            }
+            ends.sort_unstable();
+            let through = regions.of(node).is_none();
+            splits.extend((ends.len() == 3).then(|| self.split_at(store, &ends)).flatten());
+            pairs.extend(self.carrying_on(store, &ends, through).map(|(a, b)| (a, b, through)));
+        }
+        let held: std::collections::HashSet<EndOf> = pairs.iter().flat_map(|(a, b, _)| [*a, *b]).collect();
+        let split_ends: std::collections::HashSet<EndOf> = splits.iter().flat_map(|(_, s)| *s).collect();
+        let before = std::mem::take(&mut self.carried);
+        let mut meetings: HashMap<RoadId, Meetings> = HashMap::new();
+        for (a, b, through) in pairs {
+            let holds = [held.contains(&(a.0, !a.1)), held.contains(&(b.0, !b.1))];
+            let carried = Carried {
+                to: b,
+                held: holds,
+                through,
+            };
+            let same = before.get(&a) == Some(&carried) && !fresh.contains(&a.0) && !fresh.contains(&b.0);
+            let found = if same {
+                let was = |(id, end): EndOf| self.meetings.get(&id).map_or(vec![], |m| m[usize::from(end)].clone());
+                [was(a), was(b)]
+            } else {
+                let (Some(base_a), Some(base_b)) = (self.bases.get(&a.0), self.bases.get(&b.0)) else {
+                    continue;
+                };
+                fit::carry(
+                    RoadEnd {
+                        held: holds[0],
+                        ..base_a.end(a.1)
+                    },
+                    RoadEnd {
+                        held: holds[1],
+                        ..base_b.end(b.1)
+                    },
+                    through,
+                )
+            };
+            self.carried.insert(a, carried);
+            for ((id, end), meeting) in [a, b].into_iter().zip(found) {
+                if !meeting.is_empty() {
+                    meetings.entry(id).or_default()[usize::from(end)].extend(meeting);
+                }
+            }
+        }
+        // where a two-way road splits into two carriageways, their outer kerbs run on from its own
+        for (road, sides) in splits {
+            let Some(base) = self.bases.get(&road.0) else { continue };
+            let mut edges = fit::edges_at_end(base.end(road.1), meetings.get(&road.0).unwrap_or(&NO_MEETINGS));
+            let mut with = base.end(road.1).section().and_then(|s| s.with_road(0));
+            if !road.1 {
+                edges = edges.iter().rev().map(|e| -e).collect();
+                with = base
+                    .end(false)
+                    .section()
+                    .and_then(|s| Some(!s.with_road(s.refs().len() - 1)?));
+            }
+            for (id, at_end) in sides {
+                let Some(base) = self.bases.get(&id) else { continue };
+                let end = base.end(at_end);
+                let Some(section) = end.section().filter(|s| !s.placed) else {
+                    continue;
+                };
+                let mut own = fit::edges_at_end(end, &NO_MEETINGS);
+                if at_end {
+                    own = own.iter().rev().map(|e| -e).collect();
+                }
+                let on_left = section.with_road(0).map(|w| w != at_end) == with;
+                let free = base.lengths.iter().sum();
+                let far_held = held.contains(&(id, !at_end)) || split_ends.contains(&(id, !at_end));
+                if let Some(mut m) = fit::split(&edges, &own, on_left, free, far_held) {
+                    if at_end {
+                        m.delta[0] = -m.delta[0];
+                    }
+                    meetings.entry(id).or_default()[usize::from(at_end)].push(m);
+                }
+            }
+        }
+        for road in self.network.roads() {
+            if !fresh.contains(&road.id) && self.meetings.get(&road.id) != meetings.get(&road.id) {
+                changes.reshaped.push(road.id);
+            }
+        }
+        self.meetings = meetings;
+    }
+
+    /// A road's end as it leaves its node
+    fn leaving<'a>(&self, store: &'a Store, (id, at_end): EndOf) -> Option<Leaving<'a>> {
+        let road = self.network.road(id)?;
+        let piece = if at_end {
+            road.pieces.last()?
+        } else {
+            road.pieces.first()?
+        };
+        let n = road.nodes.len();
+        let node = |k: usize| store.node(road.nodes[if at_end { n - 1 - k } else { k }]);
+        let from = node(0)?;
+        let north = EARTH_RADIUS_M.to_radians();
+        let east = north * from.lat.to_radians().cos();
+        let mut out = [0.0, 0.0];
+        for k in 1..n {
+            let to = node(k)?;
+            out = [(to.lon - from.lon) * east, (to.lat - from.lat) * north];
+            if out[0].hypot(out[1]) >= AIM_M {
+                break;
+            }
+        }
+        Some(Leaving {
+            end: (id, at_end),
+            out: crate::reference::unit(out),
+            way: store.way(piece.way)?,
+            oneway: self
+                .bases
+                .get(&id)?
+                .end(at_end)
+                .section()?
+                .layout
+                .model
+                .oneway
+                .is_some(),
+        })
+    }
+
+    /// The split at a node of three road ends, if it is one: a two-way road, and two one-way ones of its kind on ahead
+    /// of it, one leaving the node and one arriving
+    fn split_at(&self, store: &Store, ends: &[EndOf]) -> Option<Split> {
+        let arms: Vec<Leaving> = ends.iter().filter_map(|e| self.leaving(store, *e)).collect();
+        let [road] = arms.iter().filter(|a| !a.oneway).collect::<Vec<_>>()[..] else {
+            return None;
+        };
+        let [l, r] = arms.iter().filter(|a| a.oneway).collect::<Vec<_>>()[..] else {
+            return None;
+        };
+        // (whether its traffic leaves the node)
+        let leaves = |a: &Leaving| -> Option<bool> {
+            let with = self.bases.get(&a.end.0)?.end(a.end.1).section()?.with_road(0)?;
+            Some(with != a.end.1)
+        };
+        let ahead = |a: &Leaving| -crate::reference::dot(road.out, a.out) > SPLIT_DEG.to_radians().cos();
+        let ring = [road, l, r].iter().any(|a| crate::dressing::is_ring(&a.way.tags));
+        let fits = !ring && ahead(l) && ahead(r) && kin(road.way, l.way) && kin(road.way, r.way);
+        (fits && leaves(l)? != leaves(r)?).then_some((road.end, [l.end, r.end]))
+    }
+
+    /// Which of the road ends at a node carry each other on: the two straightest on of a kind, past a driveway only the
+    /// road it joins
+    fn carrying_on(
+        &self,
+        store: &Store,
+        ends: &[EndOf],
+        through: bool,
+    ) -> impl Iterator<Item = (EndOf, EndOf)> + use<> {
+        let arms: Vec<Leaving> = ends.iter().filter_map(|e| self.leaving(store, *e)).collect();
+        let widest = if through { PAST_DEG } else { CARRY_DEG };
+        let mut found: Vec<(f64, usize, usize)> = vec![];
+        for (i, a) in arms.iter().enumerate() {
+            for (j, b) in arms.iter().enumerate().skip(i + 1) {
+                let turn = (-crate::reference::dot(a.out, b.out))
+                    .clamp(-1.0, 1.0)
+                    .acos()
+                    .to_degrees();
+                let ring = |arm: &Leaving| crate::dressing::is_ring(&arm.way.tags);
+                let car = |arm: &Leaving| crate::regions::is_junction_road(arm.way);
+                if a.end.0 != b.end.0
+                    && turn < widest
+                    && ring(a) == ring(b)
+                    && car(a) == car(b)
+                    && a.oneway == b.oneway
+                    && kin(a.way, b.way)
+                {
+                    found.push((turn, i, j));
+                }
+            }
+        }
+        found.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut taken = vec![false; arms.len()];
+        let mut out = vec![];
+        for (_, i, j) in found {
+            if !taken[i] && !taken[j] {
+                taken[i] = true;
+                taken[j] = true;
+                out.push((arms[i].end, arms[j].end));
+            }
+        }
+        out.into_iter()
+    }
+
+    /// How a road lies across where it leaves a node, by the node, its way and the way's next node, before it is laid
+    fn planned(&self, key: &(Id, Id, Id)) -> Option<Across> {
+        let &(id, at_end) = self.ends.get(key)?;
+        let base = self.bases.get(&id)?;
+        let meetings = self.meetings.get(&id).unwrap_or(&NO_MEETINGS);
+        let edges = fit::edges_at_end(base.end(at_end), meetings);
+        let section = if at_end {
+            base.sections.last()?
+        } else {
+            base.sections.first()?
+        };
+        let k = if at_end { base.lengths.len() - 1 } else { 0 };
+        let whole: f64 = base.lengths.iter().sum();
+        // (a short road keeps enough of itself for its arrows)
+        let share = if whole < SHORT_ROAD_M {
+            SHORT_SHARE
+        } else {
+            junctions::MOUTH_SHARE
+        };
+        let room = (whole * share).min(fit::end_room(base.lengths[k], base.lengths.len()));
+        Some(Across {
+            room: Some(room),
+            ..across(section, &edges, at_end)?
+        })
+    }
+
+    /// How a road lies across where it leaves a node, as it is drawn: its kerbs as planned (where it stops comes from
+    /// them), its lanes where they reach the junction's mouth
+    pub fn across(&self, key: &(Id, Id, Id)) -> Option<Across> {
+        let planned = self.planned(key)?;
+        let &(id, at_end) = self.ends.get(key)?;
+        let shape = self.shapes.get(&id)?;
+        let k = if at_end {
+            shape.sections.len().checked_sub(1)?
+        } else {
+            0
+        };
+        let laid = across(
+            shape.sections.get(k)?,
+            &shape.lanes.get(k)?.cuts[usize::from(at_end)],
+            at_end,
+        )?;
+        Some(Across {
+            edges: laid.edges,
+            ..planned
+        })
+    }
+
+    /// The outlines of the mapped carriageway areas that reach within some bounds (west, south, east, north)
+    pub fn area_rings(&self, within: [f64; 4]) -> impl Iterator<Item = &Vec<(f64, f64)>> {
+        self.areas
+            .values()
+            .chain(self.multipolygons.values())
+            .filter(move |(b, _)| overlaps(b, &within))
+            .flat_map(|(_, rings)| rings)
     }
 
     /// Whether a mapped carriageway area holds a point (longitude and latitude)
@@ -754,6 +1203,30 @@ pub fn way_width(tags: &Tags, profile: Option<&Profile>) -> f64 {
     lanes.max(1) as f64 * lane
 }
 
+/// A section's edges (offsets to the right looking along the road) as they lie looking out from the node at one end
+fn across(section: &Section, edges: &[f64], at_end: bool) -> Option<Across> {
+    let (first, last) = (*edges.first()?, *edges.last()?);
+    let strips = section.road_strips();
+    let beside = |side: usize| -> f64 {
+        let on_road = strips[side].iter().take_while(|s| paint::before_kerb(s));
+        on_road.map(|s| s.width).sum()
+    };
+    let (l, r) = (first - beside(0), last + beside(1));
+    Some(if at_end {
+        Across {
+            edges: edges.iter().rev().copied().collect(),
+            kerbs: [r, l],
+            room: None,
+        }
+    } else {
+        Across {
+            edges: edges.iter().map(|e| -e).collect(),
+            kerbs: [-l, -r],
+            room: None,
+        }
+    })
+}
+
 /// How far a road's lanes stop short of its first and last node: the mouth of the junction there (or, at a junction
 /// node in no region, half the widest road meeting there)
 fn stops_of(
@@ -863,9 +1336,11 @@ fn half_widest(store: &Store, node: Id) -> f64 {
 fn shape(
     store: &Store,
     road: &Road,
+    sections: Vec<Section>,
     widths: &mut HashMap<Id, f64>,
     stops: [Stop; 2],
-    areas: &[&Vec<Vec<(f64, f64)>>],
+    meetings: &Meetings,
+    (areas, others): Round,
 ) -> Option<RoadShape> {
     let first = store.node(*road.nodes.first()?)?;
     let origin = (first.lon, first.lat);
@@ -879,7 +1354,6 @@ fn shape(
             Some([(node.lon - origin.0) * east, (node.lat - origin.1) * metres_per_degree])
         })
         .collect::<Option<Vec<Point>>>()?;
-    let sections = sections(store, road);
     // each segment is as wide as twice the furthest its lanes reach from the way line, so offset lines never fold
     let mut segment_widths = Vec::with_capacity(points.len().saturating_sub(1));
     for piece in &road.pieces {
@@ -897,26 +1371,27 @@ fn shape(
             .flatten()
             .flat_map(|&&f| section.edges_at(f))
             .fold(0.0_f64, |m, e| m.max(e.abs()));
+        // (and as far as its ends move across to meet the roads they carry on into)
+        let moved = [section.from == 0, section.to + 1 == points.len()]
+            .into_iter()
+            .zip(meetings)
+            .filter(|(here, _)| *here)
+            .flat_map(|(_, m)| m.iter().flat_map(|m| m.delta.iter()))
+            .fold(0.0_f64, |m, d| m.max(d.abs()));
+        let reach = reach + moved;
         // (and a little more, so the inner kerb of a bend is an arc, not a point)
         for w in segment_widths.iter_mut().take(section.to).skip(section.from) {
             *w = 2.0 * (reach + REACH_MARGIN_M);
         }
     }
     let line = reference_line(&points, &segment_widths);
-    let rings: Vec<Vec<Vec<Point>>> = areas
-        .iter()
-        .map(|rings| {
-            rings
-                .iter()
-                .map(|ring| {
-                    ring.iter()
-                        .map(|(lon, lat)| [(lon - origin.0) * east, (lat - origin.1) * metres_per_degree])
-                        .collect()
-                })
-                .collect()
-        })
-        .collect();
-    let lanes = lay(&sections, &line, &points, stops, &rings);
+    let to_m = |(lon, lat): &(f64, f64)| [(lon - origin.0) * east, (lat - origin.1) * metres_per_degree];
+    let on = |rings: &&Vec<Vec<(f64, f64)>>| rings.iter().map(|ring| ring.iter().map(to_m).collect()).collect();
+    let round = fit::Mapped {
+        areas: areas.iter().map(on).collect(),
+        others: others.iter().map(|s| [to_m(&s[0]), to_m(&s[1])]).collect(),
+    };
+    let (lanes, mouths) = lay(&sections, &line, &points, stops, meetings, &round);
     let placement = placement_errors(&sections, &lanes, &line, &points);
     let paint = sections
         .iter()
@@ -953,12 +1428,17 @@ fn shape(
     let mut signs = Vec::new();
     let mut marks = crossings::road_marks(store, &road.nodes, &points, &sections, &lanes, &mut signs);
     // (a head mapped as an area is drawn as that area)
-    let mapped = |i: usize| rings.iter().any(|rings| crate::fit::inside_area(points[i], rings));
+    let mapped = |i: usize| {
+        round
+            .areas
+            .iter()
+            .any(|rings| crate::fit::inside_area(points[i], rings))
+    };
     let heads = heads::heads(store, &road.nodes, &points, &sections, &lanes, &mapped);
     crossings::limit_signs(store, &points, &sections, &lanes, &mut signs);
     // a bridge's name and kind, and what the road's tags say that its lanes don't, on a board at the middle of its
     // section (step 5i)
-    for section in &sections {
+    for (section, laid) in sections.iter().zip(&lanes) {
         let Some(way) = store.way(section.way) else { continue };
         let board: Vec<String> = [
             crate::structures::bridge_words(&way.tags),
@@ -972,6 +1452,7 @@ fn shape(
         }
         let words = board.join(" · ");
         let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
+        let at = on_lanes(section, laid, at);
         signs.push((
             at,
             crate::signs::Sign::new(
@@ -984,7 +1465,7 @@ fn shape(
             ),
         ));
     }
-    let words = painted_words(store, &road.nodes, &points, &sections);
+    let words = painted_words(store, &road.nodes, &points, &sections, &lanes);
     let roadside = sections
         .iter()
         .map(|section| {
@@ -1046,12 +1527,27 @@ fn shape(
         crate::works::road_marks(&way.tags, kinds, laid, &mut painted);
         if let Some(label) = crate::works::board(&way.tags, kinds) {
             let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
+            let at = on_lanes(section, laid, at);
             // (past the board of what its tags say, where it has one)
             let at = [at[0], at[1] + 6.0];
             signs.push((at, crate::signs::Sign::new(crate::signs::Face::Note, label)));
         }
     }
     painted.append(&mut marks);
+    // the islands of a carriageway multipolygon the road runs round: its holes with the way through them
+    for rings in round.areas.iter().filter(|rings| rings.len() > 1) {
+        for hole in rings.iter().filter(|r| r.len() > 3) {
+            let of_area = rings
+                .iter()
+                .filter(|r| fit::inside(hole[0], r) && !std::ptr::eq(*r, hole))
+                .count();
+            let through = lanes.iter().any(|l| l.centre.iter().any(|p| fit::inside(*p, hole)));
+            if of_area % 2 == 1 && through {
+                let (fill, kerb) = (crate::surfaces::ISLAND.colour, crate::surfaces::ISLAND_KERB);
+                painted.push(crossings::outlined(hole.clone(), fill, kerb));
+            }
+        }
+    }
     let marks = painted;
     let lane_labels = sections
         .iter()
@@ -1077,7 +1573,7 @@ fn shape(
                 .collect()
         })
         .collect();
-    let numbers = road_numbers(store, &points, &sections, origin.1);
+    let numbers = road_numbers(store, &points, &sections, &lanes, origin.1);
     // (an end inside a mapped area is that area's, and a turning head has its own shape)
     let dead_end = |i: usize| {
         let id = road.nodes[i];
@@ -1118,6 +1614,7 @@ fn shape(
         lanes,
         placement,
         stops,
+        mouths,
         paint,
         roadside,
         marks,
@@ -1201,12 +1698,13 @@ fn painted_words(
     nodes: &[Id],
     points: &[Point],
     sections: &[Section],
+    lanes: &[SectionLines],
 ) -> Vec<(Point, crate::signs::Sign)> {
     let mut out = vec![];
     for (i, &id) in nodes.iter().enumerate() {
         let Some(node) = store.node(id) else { continue };
         let Some(text) = node_words(&node.tags) else { continue };
-        let Some(section) = sections.iter().find(|s| s.from <= i && i <= s.to) else {
+        let Some((section, laid)) = sections.iter().zip(lanes).find(|(s, _)| s.from <= i && i <= s.to) else {
             continue;
         };
         let (before, after) = (points[i.saturating_sub(1)], points[(i + 1).min(points.len() - 1)]);
@@ -1233,7 +1731,7 @@ fn painted_words(
             crate::symbols::words_width(&text)
         };
         out.push((
-            points[i],
+            on_lanes(section, laid, points[i]),
             crate::signs::on_road(&name, size, colour).facing(Some(bearing)),
         ));
     }
@@ -1624,7 +2122,7 @@ mod tests {
         let (_, roads, id) = road_in_area(&[(10.0, -1.0), (90.0, -1.0), (90.0, 1.5), (10.0, 1.5)], false);
         let found = roads.shape(id).unwrap().lanes[0].disagrees;
         assert!(
-            matches!(found, Some(("area_narrow", p)) if (p[0] - 12.0).abs() < 0.1),
+            matches!(found, Some(("area_narrow", p)) if (p[0] - 10.0).abs() < 0.1),
             "{found:?}"
         );
         // holding the road at both ends but bending 12 m north in the middle, where the way leaves it

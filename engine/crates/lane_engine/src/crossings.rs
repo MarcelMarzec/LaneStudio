@@ -134,6 +134,13 @@ impl Cross {
     }
 }
 
+/// The middle of a road's lanes beside a point of its way, and which way the road runs there: off the way where
+/// `placement` moves its lanes
+pub(crate) fn middle_of_lanes(section: &Section, lines: &SectionLines, point: Point) -> Option<(Point, Point)> {
+    let c = cross(section, lines, point, true)?;
+    Some((c.p(0.0, (c.left() + c.right()) / 2.0), c.dir))
+}
+
 /// The road across node `i` of its nodes, from the section holding it as laid out
 pub(crate) fn cross(section: &Section, lines: &SectionLines, node: Point, keep_left: bool) -> Option<Cross> {
     let centre = &lines.centre;
@@ -1300,10 +1307,11 @@ pub(crate) fn mini_edge() -> Stroke {
 /// (at a junction the junction draws it: [`crate::junctions::Mini`])
 fn mini_roundabout(c: &Cross, radius: f64, profile: Option<&Profile>, out: &mut Vec<Mark>) {
     let r = (radius * 0.35).clamp(1.0, 4.0);
+    let middle = (c.left() + c.right()) / 2.0;
     let disc = (0..24)
         .map(|k| {
             let (s, cos) = (f64::from(k) * 15.0).to_radians().sin_cos();
-            c.p(r * cos, r * s)
+            c.p(r * cos, middle + r * s)
         })
         .collect();
     out.push(Mark {

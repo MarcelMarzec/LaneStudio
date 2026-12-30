@@ -34,6 +34,12 @@ type Loc = (f64, f64);
 /// The radius of a kerb round a corner between two roads, in metres, where the roads leave room for it; and at the
 /// mouth of a driveway or a parking aisle
 const CORNER_M: f64 = 6.0;
+/// a road onto a roundabout opens out into it: as far round as there is room for
+const FLARE_M: f64 = 20.0;
+/// a road's kerb is on a mapped area's outline this near it, and the outline is a corner's kerb where it goes no further
+/// round than this many times straight across
+const ON_KERB_M: f64 = 0.6;
+const MAPPED_ROUND: f64 = 2.0;
 const DRIVEWAY_CORNER_M: f64 = 2.0;
 /// a guide line shorter than this only adds clutter
 const SHORTEST_GUIDE_M: f64 = 2.0;
@@ -190,14 +196,17 @@ fn kerb_line(a: Point, u: Point, b: Point, v: Point, radius: f64) -> Vec<Point> 
                 line.push(q);
             }
         }
-        _ => {
-            let handle = len(sub(b, a)) * 0.35;
-            let (c, d) = (add(a, scale(u, handle)), sub(b, scale(v, handle)));
-            line.extend((1..8).map(|k| cubic(a, c, d, b, f64::from(k) / 8.0)));
-        }
+        _ => return easy_line(a, u, b, v),
     }
     line.push(b);
     line
+}
+
+/// The same in one easy curve, wherever the two would meet
+fn easy_line(a: Point, u: Point, b: Point, v: Point) -> Vec<Point> {
+    let handle = len(sub(b, a)) * 0.35;
+    let (c, d) = (add(a, scale(u, handle)), sub(b, scale(v, handle)));
+    (0..=8).map(|k| cubic(a, c, d, b, f64::from(k) / 8.0)).collect()
 }
 
 /// A lane edge across a junction from `a` in along `u` to `b` out along `v`: one curve
@@ -405,6 +414,12 @@ fn end<'a>(roads: &'a Roads, frame: &Frame, node: Id, way: Id, next: Id) -> Opti
     })
 }
 
+/// Whether an end is of a roundabout's ring
+fn on_ring(end: &End) -> bool {
+    end.road
+        .is_some_and(|(_, at_end, shape)| shape.rings.get(end_section(shape, at_end)) == Some(&true))
+}
+
 /// The pavement beyond an end's kerb on one side, looking out: one strip as wide as all of it
 fn pavement(end: &End, left: bool) -> Option<Strip> {
     let (_, at_end, shape) = end.road?;
@@ -460,8 +475,87 @@ fn pavement_corner(kerb: &[Point], ends: [Point; 2], from: Strip, to: Strip, fra
     }
 }
 
+/// The outlines of the mapped carriageway areas round some roads' ends
+fn area_rings(roads: &Roads, ends: &[End], frame: &Frame) -> Vec<Vec<Point>> {
+    let kerbs = ends.iter().flat_map(|e| e.kerbs).map(|p| frame.loc(p));
+    let round = kerbs.fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| {
+        [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]
+    });
+    roads
+        .area_rings(round)
+        .map(|ring| ring.iter().map(|p| frame.metres(*p)).collect())
+        .collect()
+}
+
+/// The kerb round a corner from `a` to `b` along a mapped carriageway area's outline, where both are on it and it runs
+/// from one to the other without going far round
+fn mapped_kerb(rings: &[Vec<Point>], a: Point, b: Point) -> Option<Vec<Point>> {
+    // the nearest place on a ring: how far, which of its segments, and where
+    let nearest = |ring: &[Point], p: Point| -> Option<(f64, usize, Point)> {
+        ring.windows(2)
+            .enumerate()
+            .map(|(k, w)| {
+                let d = sub(w[1], w[0]);
+                let l2 = dot(d, d);
+                let t = if l2 > 1e-12 {
+                    (dot(sub(p, w[0]), d) / l2).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                let q = add(w[0], scale(d, t));
+                (len(sub(p, q)), k, q)
+            })
+            .min_by(|x, y| x.0.total_cmp(&y.0))
+    };
+    let most = MAPPED_ROUND * len(sub(b, a)) + 2.0 * CORNER_M;
+    rings
+        .iter()
+        .filter(|ring| ring.len() > 3)
+        .filter_map(|ring| {
+            let ((da, ka, qa), (db, kb, qb)) = (nearest(ring, a)?, nearest(ring, b)?);
+            if da > ON_KERB_M || db > ON_KERB_M {
+                return None;
+            }
+            let n = ring.len() - 1;
+            // both ways round
+            let way = |from: usize, to: usize, qa: Point, qb: Point| -> Vec<Point> {
+                let mut line = vec![qa];
+                let ahead = dot(sub(qb, qa), sub(ring[from + 1], ring[from])) >= 0.0;
+                let steps = if from == to && ahead {
+                    0
+                } else {
+                    (to + n - from - 1) % n + 1
+                };
+                line.extend((1..=steps).map(|i| ring[(from + i) % n]));
+                line.push(qb);
+                line
+            };
+            let long = |line: &[Point]| line.windows(2).map(|w| len(sub(w[1], w[0]))).sum::<f64>();
+            let mut back = way(kb, ka, qb, qa);
+            back.reverse();
+            let on = way(ka, kb, qa, qb);
+            let mut line = if long(&on) < long(&back) { on } else { back };
+            if long(&line) > most {
+                return None;
+            }
+            *line.first_mut()? = a;
+            *line.last_mut()? = b;
+            Some((da + db, line))
+        })
+        .min_by(|x, y| x.0.total_cmp(&y.0))
+        .map(|(_, line)| line)
+}
+
 /// The surface round a node between its roads' ends, its corners' kerbs, and the pavement round them
-fn node_surface(ends: &[&End], node: Point, frame: &Frame, out: &mut Dressing, kerbs: &mut Vec<(usize, Vec<Point>)>) {
+/// (along the outline of a mapped carriageway area in `rings`, where one runs from one road's kerb to the next's)
+fn node_surface(
+    ends: &[&End],
+    node: Point,
+    frame: &Frame,
+    rings: &[Vec<Point>],
+    out: &mut Dressing,
+    kerbs: &mut Vec<(usize, Vec<Point>)>,
+) {
     if ends.len() < 2 {
         return;
     }
@@ -478,7 +572,24 @@ fn node_surface(ends: &[&End], node: Point, frame: &Frame, out: &mut Dressing, k
     for (i, a) in order.iter().enumerate() {
         let b = order[(i + 1) % order.len()];
         ring.push(a.kerbs[1]);
-        let line = kerb_line(a.kerbs[0], scale(a.out, -1.0), b.kerbs[1], b.out, CORNER_M);
+        let radius = match (on_ring(a), on_ring(b)) {
+            (false, false) => CORNER_M,
+            // (the ring itself goes round as one curve)
+            (true, true) => f64::INFINITY,
+            _ => FLARE_M,
+        };
+        let (from, u, to, v) = (a.kerbs[0], scale(a.out, -1.0), b.kerbs[1], b.out);
+        // (two roads side by side: their kerbs would only meet far on past the node, over the road they came from)
+        let past = |t: f64| {
+            let corner = sub(add(from, scale(u, t)), node);
+            t > 0.0 && dot(corner, a.out) < -CORNER_M && dot(corner, b.out) < -CORNER_M
+        };
+        let line = if meet(from, u, to, scale(v, -1.0)).is_some_and(|(t, _)| past(t)) {
+            easy_line(from, u, to, v)
+        } else {
+            kerb_line(from, u, to, v, radius)
+        };
+        let line = mapped_kerb(rings, a.kerbs[0], b.kerbs[1]).unwrap_or(line);
         ring.extend(&line[..line.len() - 1]);
         if let (Some(from), Some(to)) = (pavement(a, true), pavement(b, false))
             && (from.kind == to.kind)
@@ -596,10 +707,18 @@ pub(crate) fn junction(
         }
     }
     let mut kerbs = vec![];
+    let rings = area_rings(roads, &ends, &frame);
     for &id in &region.nodes {
         let Some(node) = store.node(id) else { continue };
         let here: Vec<&End> = ends.iter().filter(|e| e.node == id).collect();
-        node_surface(&here, frame.metres((node.lon, node.lat)), &frame, &mut out, &mut kerbs);
+        node_surface(
+            &here,
+            frame.metres((node.lon, node.lat)),
+            &frame,
+            &rings,
+            &mut out,
+            &mut kerbs,
+        );
     }
     road_ground(&ends, &frame, &mut out);
     clip_kerbs(kerbs, &frame, &mut out);
@@ -838,7 +957,7 @@ fn stop_line(
     if control == Control::Unknown || end.lanes.iter().all(|l| *l == Flow::Both) {
         return;
     }
-    let mouth = shape.stops[usize::from(at_end)].mouth;
+    let mouth = shape.mouths[usize::from(at_end)];
     let own = Frame::at(shape.origin);
     let place = |edge: usize, back: f64| -> Option<Point> {
         if back <= 0.0 {
@@ -944,7 +1063,7 @@ fn inner_lines(store: &Store, road: &crate::network::Road, shape: &RoadShape, fr
             }
         }
         let from_end = if runs_with { total - along[i] } else { along[i] };
-        let back = from_end - shape.stops[usize::from(runs_with)].mouth;
+        let back = from_end - shape.mouths[usize::from(runs_with)];
         let behind = if control == Control::GiveWay {
             TRIANGLE_BACK_M
         } else {
@@ -973,7 +1092,14 @@ pub fn join(store: &Store, roads: &Roads, join: &Join) -> Dressing {
     let mut kerbs = vec![];
     let [a, b] = through[..] else {
         let all: Vec<&End> = ends.iter().collect();
-        node_surface(&all, [0.0; 2], &frame, &mut out, &mut kerbs);
+        node_surface(
+            &all,
+            [0.0; 2],
+            &frame,
+            &area_rings(roads, &ends, &frame),
+            &mut out,
+            &mut kerbs,
+        );
         road_ground(&ends, &frame, &mut out);
         clip_kerbs(kerbs, &frame, &mut out);
         return out;
@@ -1072,6 +1198,55 @@ mod tests {
 
     const PRIMARY: Tags = &[("highway", "primary"), ("lanes", "2")];
     const SIDE: Tags = &[("highway", "residential")];
+
+    /// A crossroads in one mapped area, its north-west corner cut off well back
+    #[test]
+    fn a_junctions_kerbs_follow_the_area_round_it() {
+        let ring = [
+            (-60.0, -4.0),
+            (-4.0, -4.0),
+            (-4.0, -40.0),
+            (4.0, -40.0),
+            (4.0, -4.0),
+            (60.0, -4.0),
+            (60.0, 4.0),
+            (4.0, 4.0),
+            (4.0, 45.0),
+            (-4.0, 45.0),
+            (-4.0, 22.0),
+            (-22.0, 4.0),
+            (-60.0, 4.0),
+        ];
+        let mut nodes: Vec<(Id, f64, f64, Tags)> = vec![
+            (1, 0.0, 0.0, &[]),
+            (2, -90.0, 0.0, &[]),
+            (3, 90.0, 0.0, &[]),
+            (4, 0.0, -70.0, &[]),
+            (5, 0.0, 70.0, &[]),
+        ];
+        let mut round: Vec<Id> = vec![];
+        for (k, &(x, y)) in ring.iter().enumerate() {
+            let id = 100 + k as Id;
+            nodes.push((id, x, y, &[]));
+            round.push(id);
+        }
+        round.push(100);
+        let area: Tags = &[("area:highway", "primary")];
+        let ways: &[(Id, &[Id], Tags)] = &[(10, &[2, 1, 3], PRIMARY), (11, &[4, 1, 5], PRIMARY), (20, &round, area)];
+        let d = drawn(1, &nodes, ways);
+        // the kerb round that corner runs along the area's outline, from one road to the other
+        let on = |p: &&Loc| {
+            let (x, y) = (p.0 / M, p.1 / M);
+            (y - x - 26.0).abs() < 1.0 && (-23.0..-3.0).contains(&x)
+        };
+        let corner = d.kerbs.iter().find(|k| k.iter().filter(on).count() >= 2);
+        let corner = corner.unwrap_or_else(|| panic!("{:?}", d.kerbs));
+        let long: f64 = corner
+            .windows(2)
+            .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+            .sum();
+        assert!(long / M > 20.0, "{}", long / M);
+    }
 
     #[test]
     fn a_side_road_joins_with_round_corners_and_the_centre_line_runs_past_it() {

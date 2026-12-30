@@ -8,6 +8,24 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r29
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* A road's kerbs run on smoothly where its lanes change every few metres, with no bulges or pinches (`Carholme Road` at `Holmes Road`, Lincoln), and corners there are round
+* Where `placement` moves a road across, the lanes move gradually, also with `placement=transition`, and a lane gained beside it opens from nothing where it began as a square step (`A46` at `Carholme Roundabout`)
+* A lane marked `merge_to_left` or `merge_to_right` closes into the lane it merges with, and a road held by `placement` stays exactly on its line while a lane opens beside it
+* A road past a junction lines up with the one before it, and the outer kerbs of a dual carriageway run on from the road it splits from
+* Names, road numbers, painted words, notes, mini-roundabouts, stop lines and lane connections move with the lanes on a road with `placement`
+* At a fork the junction's surface no longer reaches back over the road before it
+* Kerbs open out onto a roundabout in a wider curve, and a roundabout's own kerbs are rounder
+
+#### Roads and signs
+* A road follows its traced area (`area:highway`) as you drag the area's corners: its kerbs lie on the outline, however small the change, and also on a road with `placement`
+* An area round a junction shapes the junction's corners too
+* Multipolygon road areas (`type=multipolygon` with `area:highway`) work the same way, and a road through a hole in one passes an island there
+* An area with two roads side by side in it no longer stretches either of them across the whole of it
+
 # 26.12.30r22
 ##### 2026-Dec-30
 

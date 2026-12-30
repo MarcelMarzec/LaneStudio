@@ -162,11 +162,31 @@ pub struct LanePoint {
     pub point: (f64, f64),
 }
 
+/// A road across where it leaves a node, as it is drawn there: offsets from the way line in metres, left positive looking
+/// out from the node
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Across {
+    /// its lane edges, left to right
+    pub edges: Vec<f64>,
+    /// its kerbs: beyond the lanes where parking or a cycle lane lies between
+    pub kerbs: [f64; 2],
+    /// how far along it the junction there may reach, in metres, where the road runs on past its way's end
+    pub room: Option<f64>,
+}
+
+/// How each road leaving a node lies across it, by the node, the road's way and the way's next node; `None` where it is
+/// not drawn (its lanes are then taken to lie evenly either side of the way)
+pub type Lie<'a> = &'a dyn Fn(&(Id, Id, Id)) -> Option<Across>;
+
 /// An arm in metres: its node, its direction out, its half width, its path, and its lanes across
 struct Shape {
     node: P,
     out: P,
     half: f64,
+    /// its kerbs, its lane edges and the room it has for a mouth, as [`Across`]
+    kerbs: [f64; 2],
+    edges: Vec<f64>,
+    room: Option<f64>,
     path: Vec<P>,
     /// the lanes across from its left kerb to its right, looking out: (arriving lane in driving order, or leaving)
     slots: Vec<Slot>,
@@ -182,6 +202,25 @@ enum Slot {
 }
 
 impl Shape {
+    /// Lays it across as it is drawn
+    fn lies(&mut self, across: Option<Across>) {
+        if let Some(across) = across.filter(|a| a.kerbs[0] - a.kerbs[1] > 0.1) {
+            self.half = (across.kerbs[0] - across.kerbs[1]) / 2.0;
+            self.kerbs = across.kerbs;
+            self.edges = across.edges;
+            self.room = across.room;
+        }
+    }
+
+    /// The width of one of its lanes, in metres
+    fn lane_width(&self) -> f64 {
+        let lanes = self.slots.len().max(1) as f64;
+        match (self.edges.first(), self.edges.last()) {
+            (Some(l), Some(r)) if self.edges.len() == self.slots.len() + 1 => (l - r) / lanes,
+            _ => 2.0 * self.half / lanes,
+        }
+    }
+
     /// The point `d` metres out along the arm and its direction there
     fn along(&self, d: f64) -> (P, P) {
         let mut walked = 0.0;
@@ -223,14 +262,17 @@ impl Shape {
             Slot::Arriving(i) | Slot::Leaving(i) if self.shared => Some(i).filter(|&i| i < self.slots.len()),
             _ => self.slots.iter().position(|s| *s == slot),
         }?;
+        if self.edges.len() == self.slots.len() + 1 {
+            return Some((self.edges[k] + self.edges[k + 1]) / 2.0);
+        }
         let lane = 2.0 * self.half / self.slots.len() as f64;
-        Some(self.half - (k as f64 + 0.5) * lane)
+        Some((self.kerbs[0] + self.kerbs[1]) / 2.0 + self.half - (k as f64 + 0.5) * lane)
     }
 }
 
 /// Where each road stops at each junction (its mouth), in metres along it from the node: by the node, the way and the
 /// way's next node from it. Roads are cut back to these, so no lane line runs into a junction.
-pub fn mouths(store: &Store, regions: &Regions) -> HashMap<(Id, Id, Id), Stop> {
+pub fn mouths(store: &Store, regions: &Regions, lie: Lie) -> HashMap<(Id, Id, Id), Stop> {
     let arms = junction_arms(store);
     let mut out = HashMap::new();
     let north = EARTH_RADIUS_M.to_radians();
@@ -242,7 +284,7 @@ pub fn mouths(store: &Store, regions: &Regions) -> HashMap<(Id, Id, Id), Stop> {
         let east = north * lat0.to_radians().cos();
         let to_m = |id: &Id| store.node(*id).map(|n| [(n.lon - lon0) * east, (n.lat - lat0) * north]);
         for &node in nodes {
-            let (keys, spokes) = spokes_at(store, &arms, node, &to_m);
+            let (keys, spokes) = spokes_at(store, &arms, node, &to_m, lie);
             let refs: Vec<&Shape> = spokes.iter().collect();
             for (key, (mouth, _)) in keys
                 .into_iter()
@@ -259,7 +301,7 @@ pub fn mouths(store: &Store, regions: &Regions) -> HashMap<(Id, Id, Id), Stop> {
             }
         }
     }
-    for join in joins(store, regions) {
+    for join in joins(store, regions, lie) {
         out.extend(join.stops);
     }
     out
@@ -287,6 +329,8 @@ pub struct Join {
     pub stops: Vec<((Id, Id, Id), Stop)>,
     /// the road between them (longitude and latitude), empty where one road runs straight through
     pub surface: Vec<(f64, f64)>,
+    /// its mini-roundabout
+    pub mini: Option<Mini>,
 }
 
 /// a road runs straight through a join when its two sides there are within this many degrees of a straight line
@@ -294,7 +338,7 @@ const THROUGH_DEG: f64 = 20.0;
 
 /// Every join: a road running straight through one is not cut there, so its lines go on past a driveway, and the
 /// others stop at its kerb; elsewhere each road stops at a mouth, with the road surface between them, as at a junction
-pub fn joins(store: &Store, regions: &Regions) -> Vec<Join> {
+pub fn joins(store: &Store, regions: &Regions, lie: Lie) -> Vec<Join> {
     let arms = crate::regions::arms_of(store, crate::network::is_lane_road);
     let north = EARTH_RADIUS_M.to_radians();
     let mut out = vec![];
@@ -303,7 +347,7 @@ pub fn joins(store: &Store, regions: &Regions) -> Vec<Join> {
         let (lon0, lat0) = (at.lon, at.lat);
         let east = north * lat0.to_radians().cos();
         let to_m = |id: &Id| store.node(*id).map(|n| [(n.lon - lon0) * east, (n.lat - lat0) * north]);
-        let (keys, spokes) = spokes_at(store, &arms, node, &to_m);
+        let (keys, spokes) = spokes_at(store, &arms, node, &to_m, lie);
         if spokes.len() != here.len() {
             continue;
         }
@@ -318,8 +362,9 @@ pub fn joins(store: &Store, regions: &Regions) -> Vec<Join> {
             _ => false,
         };
         let mini = mini_radius(store, node);
+        let disc = self::mini(store, node, &spokes.iter().collect::<Vec<_>>());
         let (stops, surface) = if straight && mini.is_none() {
-            let (a, half) = (through[0], spokes[through[0]].half.max(spokes[through[1]].half));
+            let a = through[0];
             let right = |p: P| [p[1], -p[0]];
             let stop = |k: usize| {
                 if through.contains(&k) {
@@ -336,6 +381,18 @@ pub fn joins(store: &Store, regions: &Regions) -> Vec<Join> {
                 // to the road's kerb, by the nearer of its own two sides
                 let cos = dot(spokes[k].out, spokes[a].out).abs();
                 let sin = (1.0 - cos * cos).max(0.0).sqrt().max(0.3);
+                // (how far the road's kerb is on this one's side of it)
+                let half = through
+                    .iter()
+                    .map(|&t| {
+                        let [l, r] = spokes[t].kerbs;
+                        if cross(spokes[t].out, spokes[k].out) > 0.0 {
+                            l
+                        } else {
+                            -r
+                        }
+                    })
+                    .fold(0.0, f64::max);
                 let mouth = ((half - spokes[k].half * cos) / sin).clamp(0.0, (spokes[k].length() / 2.0).max(1.0));
                 Stop {
                     mouth,
@@ -358,6 +415,7 @@ pub fn joins(store: &Store, regions: &Regions) -> Vec<Join> {
         out.push(Join {
             node,
             ways,
+            mini: disc,
             stops: keys.into_iter().zip(stops).collect(),
             surface: surface
                 .into_iter()
@@ -368,14 +426,33 @@ pub fn joins(store: &Store, regions: &Regions) -> Vec<Join> {
     out
 }
 
-/// The mini-roundabout at a node, if it is one
-fn mini(store: &Store, node: Id) -> Option<Mini> {
+/// The middle of the roads meeting at a node, from the node: nearest the middle of every carriageway, so where
+/// `placement` moves them off their ways it moves too
+fn heart(spokes: &[&Shape]) -> P {
+    // (least squares over the spokes' middles, held to the node where they say nothing: along a straight road)
+    let (mut xx, mut xy, mut yy, mut x, mut y) = (0.05, 0.0, 0.05, 0.0, 0.0);
+    for s in spokes {
+        let n = left(s.out);
+        let off = (s.kerbs[0] + s.kerbs[1]) / 2.0;
+        xx += n[0] * n[0];
+        xy += n[0] * n[1];
+        yy += n[1] * n[1];
+        x += n[0] * off;
+        y += n[1] * off;
+    }
+    let det = xx * yy - xy * xy;
+    [(yy * x - xy * y) / det, (xx * y - xy * x) / det]
+}
+
+/// The mini-roundabout at a node, if it is one, in the middle of the roads meeting there
+fn mini(store: &Store, node: Id, spokes: &[&Shape]) -> Option<Mini> {
     let r = mini_radius(store, node)?;
+    let heart = heart(spokes);
     let at = store.node(node)?;
     let north = EARTH_RADIUS_M.to_radians();
     let east = north * at.lat.to_radians().cos();
     let round = |r: f64, steps: usize| -> Vec<(f64, f64)> {
-        ring([0.0; 2], r, steps)
+        ring(heart, r, steps)
             .into_iter()
             .map(|p| (at.lon + p[0] / east, at.lat + p[1] / north))
             .collect()
@@ -389,8 +466,8 @@ fn mini(store: &Store, node: Id) -> Option<Mini> {
 
 /// A join's surface and mini-roundabout as a junction's geometry, with no lines or lanes through it; `None` where it
 /// has neither
-pub fn join_geometry(store: &Store, join: &Join) -> Option<Geometry> {
-    let minis: Vec<Mini> = mini(store, join.node).into_iter().collect();
+pub fn join_geometry(join: &Join) -> Option<Geometry> {
+    let minis: Vec<Mini> = join.mini.clone().into_iter().collect();
     if join.surface.is_empty() && minis.is_empty() {
         return None;
     }
@@ -408,12 +485,14 @@ fn spokes_at(
     arms: &HashMap<Id, Vec<crate::regions::Arm>>,
     node: Id,
     to_m: &dyn Fn(&Id) -> Option<P>,
+    lie: Lie,
 ) -> Spokes {
     let mut keys = vec![];
     let mut spokes = vec![];
     for arm in arms.get(&node).into_iter().flatten() {
         let path = walk(store, arms, arm).nodes;
-        if let (Some(&next), Some(spoke)) = (path.get(1), link_shape(store, arm.way, &path, to_m)) {
+        if let (Some(&next), Some(mut spoke)) = (path.get(1), link_shape(store, arm.way, &path, to_m)) {
+            spoke.lies(lie(&(node, arm.way, next)));
             keys.push((node, arm.way, next));
             spokes.push(spoke);
         }
@@ -423,7 +502,12 @@ fn spokes_at(
 
 /// Solves a junction's geometry
 pub fn geometry(store: &Store, junction: &Junction) -> Option<Geometry> {
-    geometry_with(store, &junction_arms(store), junction)
+    geometry_with(store, &junction_arms(store), junction, &|_| None)
+}
+
+/// Solves a junction's geometry with its lanes where the roads lay them (as `placement` and the fit do)
+pub fn geometry_on(store: &Store, roads: &crate::roads::Roads, junction: &Junction) -> Option<Geometry> {
+    geometry_with(store, &junction_arms(store), junction, &|k| roads.across(k))
 }
 
 /// Solves a junction's geometry with every node's arms (`junction_arms`), read once for all the junctions solved
@@ -431,6 +515,7 @@ pub(crate) fn geometry_with(
     store: &Store,
     all_arms: &HashMap<Id, Vec<crate::regions::Arm>>,
     junction: &Junction,
+    lie: Lie,
 ) -> Option<Geometry> {
     let first = store.node(*junction.nodes.first()?)?;
     let origin = (first.lon, first.lat);
@@ -446,7 +531,7 @@ pub(crate) fn geometry_with(
     let shapes: Vec<Shape> = junction
         .arms
         .iter()
-        .map(|arm| shape(store, arm, &to_m))
+        .map(|arm| shape(store, arm, &to_m, lie))
         .collect::<Option<_>>()?;
 
     // each node of the junction on its own: every road leaving it (spokes: the arms, and the roads inside the
@@ -458,9 +543,9 @@ pub(crate) fn geometry_with(
     let mut pavements: Vec<(Vec<P>, bool)> = vec![];
     let mut minis = vec![];
     for &node in &junction.nodes {
-        let (keys, spokes) = spokes_at(store, all_arms, node, &to_m);
+        let (keys, spokes) = spokes_at(store, all_arms, node, &to_m, lie);
         let refs: Vec<&Shape> = spokes.iter().collect();
-        minis.extend(mini(store, node));
+        minis.extend(mini(store, node, &refs));
         let (reach, polygon, corners) = piece(&refs, mini_radius(store, node).unwrap_or(0.0));
         // round each corner where both roads have a pavement on that side (a's left looking out, b's right)
         for (a, b, curve, outs) in corners {
@@ -493,7 +578,7 @@ pub(crate) fn geometry_with(
         let a = approach.arm;
         let (p, l) = (ends[a].2, left(ends[a].3));
         let lanes = approach.lanes.len();
-        let lane_w = 2.0 * shapes[a].half / shapes[a].slots.len().max(1) as f64;
+        let lane_w = shapes[a].lane_width();
         let offsets: Vec<f64> = (0..lanes).filter_map(|i| shapes[a].offset(Slot::Arriving(i))).collect();
         // (a road of one shared lane has no stop line of its own)
         if offsets.len() == lanes && lanes > 0 && !shapes[a].shared {
@@ -528,7 +613,7 @@ pub(crate) fn geometry_with(
         let mut held: Vec<(Vec<P>, bool)> = vec![];
         for p in &approach.pairs {
             let (i, e, j) = (p.lane, p.exit, p.to);
-            let exit_w = 2.0 * shapes[e].half / shapes[e].slots.len().max(1) as f64;
+            let exit_w = shapes[e].lane_width();
             let (Some(oi), Some(oj)) = (shapes[a].offset(Slot::Arriving(i)), shapes[e].offset(Slot::Leaving(j))) else {
                 continue;
             };
@@ -623,19 +708,20 @@ pub(crate) fn geometry_with(
     })
 }
 
-/// One node of a junction: where each of its spokes stops (past every crossing of another spoke's kerbs, and a
-/// corner, at least `least` out, never past [`MOUTH_SHARE`] of its length) with its mouth's kerb points (left and right, looking out), its
-/// middle and its direction there; and the surface joining the mouths in turn round the node, each corner rounded
 /// A corner of a node's surface: the spoke on its right (looking out, its left kerb), the spoke on its left (its right
 /// kerb), the curve's start, control point and end, and the two spokes' directions out at their mouths
 type Corner = (usize, usize, [P; 3], [P; 2]);
 
+/// One node of a junction: where each of its spokes stops (past every crossing of another spoke's kerbs, and a corner,
+/// at least `least` out, never past [`MOUTH_SHARE`] of its length) with its mouth's kerb points (left and right, looking
+/// out), its middle and its direction there; and the surface joining the mouths in turn round the node, each corner
+/// rounded
 fn piece(spokes: &[&Shape], least: f64) -> (Vec<(f64, Mouth)>, Vec<P>, Vec<Corner>) {
     let n = spokes.len();
     let kerbs = |s: &Shape| {
         [
-            add(s.node, mul(left(s.out), s.half)),
-            sub(s.node, mul(left(s.out), s.half)),
+            add(s.node, mul(left(s.out), s.kerbs[0])),
+            add(s.node, mul(left(s.out), s.kerbs[1])),
         ]
     };
     let mut out = vec![];
@@ -657,7 +743,7 @@ fn piece(spokes: &[&Shape], least: f64) -> (Vec<(f64, Mouth)>, Vec<P>, Vec<Corne
                 }
             }
         }
-        let room = sa.length() * MOUTH_SHARE;
+        let room = sa.room.unwrap_or(sa.length() * MOUTH_SHARE);
         let mouth = if n > 1 {
             (reach + KERB_RADIUS_M).max(sa.half + 1.0).max(least)
         } else {
@@ -666,7 +752,7 @@ fn piece(spokes: &[&Shape], least: f64) -> (Vec<(f64, Mouth)>, Vec<P>, Vec<Corne
         .min(room.max(1.0));
         let (p, u) = sa.along(mouth);
         let l = left(u);
-        out.push((mouth, (add(p, mul(l, sa.half)), sub(p, mul(l, sa.half)), p, u)));
+        out.push((mouth, (add(p, mul(l, sa.kerbs[0])), add(p, mul(l, sa.kerbs[1])), p, u)));
     }
     if n < 2 {
         return (out, vec![], vec![]);
@@ -687,7 +773,19 @@ fn piece(spokes: &[&Shape], least: f64) -> (Vec<(f64, Mouth)>, Vec<P>, Vec<Corne
         // from a's left kerb round to b's right kerb
         let corner = meet(left_a, mul(ua, -1.0), right_b, mul(ub, -1.0))
             .filter(|(t, s)| *t > 0.0 && *s > 0.0)
-            .map(|(t, _)| sub(left_a, mul(ua, t)));
+            .map(|(t, _)| {
+                let c = sub(left_a, mul(ua, t));
+                // (two roads side by side: their kerbs would only meet far on past the node, over the road they came
+                // from)
+                let past = |u: P| dot(sub(c, spokes[a].node), u) < -KERB_RADIUS_M;
+                if past(ua) && past(ub) {
+                    let d = sub(right_b, left_a);
+                    let on = d[0].hypot(d[1]) / 2.0;
+                    mul(add(sub(left_a, mul(ua, on)), sub(right_b, mul(ub, on))), 0.5)
+                } else {
+                    c
+                }
+            });
         if let Some(c) = corner {
             corners.push((a, b, [left_a, c, right_b], [ua, ub]));
             for k in 1..8 {
@@ -759,10 +857,14 @@ fn link_shape(store: &Store, way: Id, nodes: &[Id], to_m: &dyn Fn(&Id) -> Option
     let path: Vec<P> = nodes.iter().map(to_m).collect::<Option<_>>()?;
     let node = *path.first()?;
     let next = path.iter().find(|p| length(sub(**p, node)) > 1e-6)?;
+    let half = way_width(&store.way(way)?.tags, store.profile(way)) / 2.0;
     Some(Shape {
         node,
         out: unit(sub(*next, node)),
-        half: way_width(&store.way(way)?.tags, store.profile(way)) / 2.0,
+        half,
+        kerbs: [half, -half],
+        edges: vec![],
+        room: None,
         path,
         slots: vec![Slot::Both],
         shared: false,
@@ -1380,7 +1482,7 @@ fn straight(a: P, b: P) -> Vec<P> {
         .collect()
 }
 
-fn shape(store: &Store, arm: &ArmEnd, to_m: &dyn Fn(&Id) -> Option<P>) -> Option<Shape> {
+fn shape(store: &Store, arm: &ArmEnd, to_m: &dyn Fn(&Id) -> Option<P>, lie: Lie) -> Option<Shape> {
     let way = store.way(arm.way)?;
     let path: Vec<P> = arm.path.iter().map(to_m).collect::<Option<_>>()?;
     let node = *path.first()?;
@@ -1406,14 +1508,22 @@ fn shape(store: &Store, arm: &ArmEnd, to_m: &dyn Fn(&Id) -> Option<P>) -> Option
     if slots.is_empty() {
         slots.push(Slot::Both);
     }
-    Some(Shape {
+    let half = way_width(&way.tags, store.profile(arm.way)) / 2.0;
+    let mut shape = Shape {
         node,
         out,
-        half: way_width(&way.tags, store.profile(arm.way)) / 2.0,
+        half,
+        kerbs: [half, -half],
+        edges: vec![],
+        room: None,
         path,
         slots,
         shared: arm.shared,
-    })
+    };
+    if let Some(&next) = arm.path.get(1) {
+        shape.lies(lie(&(arm.node, arm.way, next)));
+    }
+    Some(shape)
 }
 
 #[cfg(test)]
@@ -1825,7 +1935,7 @@ mod tests {
             way(1, &[1, 2], road);
             way(2, &[2, 3], road);
             way(3, &[2, 4], &aisle);
-            let mut joins = joins(&store, &Regions::solve(&store));
+            let mut joins = joins(&store, &Regions::solve(&store), &|_| None);
             assert_eq!(joins.len(), 1);
             joins.remove(0)
         };
