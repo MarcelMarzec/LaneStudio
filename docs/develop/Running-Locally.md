@@ -49,8 +49,9 @@ approved at a gate (`APPROVED` in the workflow), with a long session after it. B
 together and timed in short turns, so a busy spell weighs on both. Redraws are compared by their median; the canvas, whose
 frames take a few milliseconds, by the time the quickest quarter of its frames are within, so a machine's busy
 moments don't count. The long session needs no network: the yardstick's data stands in for OpenStreetMap's
-API. It fails if the canvas's tile cache passes its budget (`--budget`, in MB) or the last frame is more than 10%
-slower than the first. `--browser <path>` drives another Chrome or Chromium.
+API. It fails if the canvas's tile cache passes its budget (`--budget`, in MB) or if frames at its first
+five junctions, added up, are more than 10% slower when it returns to them at its end (timed once more before it
+fails). `--browser <path>` drives another Chrome or Chromium.
 
 On a machine with no graphics card, as GitHub's are, the harness has the page make every draw call but draw no pixels:
 drawn in software, a frame holds the page up for a second or more, and no measure counts it.
