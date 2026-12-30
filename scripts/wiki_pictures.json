@@ -18,7 +18,7 @@
   "relations": { "at": "audit-the-plain-oxford", "zoom": 18, "do": [["keys", "Shift+O"]], "clip": "all", "themes": true },
   "transit": { "at": "audit-the-plain-oxford", "zoom": 18, "do": [["keys", "Shift+T", "1"]], "clip": "all", "themes": true },
   "routing": { "at": "uk-channelled-n160206323", "zoom": 18.5, "do": [["keys", "Shift+R"], ["point", 833, 393]], "clip": "all", "themes": true },
-  "connectivity": { "at": "uk-channelled-n160206323", "zoom": 20, "do": [["keys", "Shift+C"], ["press", 880, 421]], "clip": "all", "themes": true },
+  "connectivity": { "at": "uk-channelled-n160206323", "zoom": 20, "do": [["keys", "Shift+C"], ["press", 868, 443]], "clip": "all", "themes": true },
   "limits": { "at": "uk-crossroads-signals-n4490388059", "zoom": 18, "do": [["keys", "Shift+S"]], "clip": "all", "themes": true },
   "shape-tools": { "at": "uk-crossroads-signals-n27229354", "zoom": 19, "do": [["keys", "Shift+L"], ["menu", "Shape"]], "clip": "all", "themes": true },
   "micromapping": { "at": "uk-crossroads-signals-n27229354", "zoom": 19, "do": [["keys", "Shift+K"], ["menu", "Draw"]], "clip": "all", "themes": true },
