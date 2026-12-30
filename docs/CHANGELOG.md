@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r4
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* A junction, a turning head and a road's rounded end are in the road's own surface: cobbles run on through a cobbled street's corners, and a gravel drive ends in gravel (Newland Mews, Lincoln)
+* A bridge is drawn over the road it crosses, and a street over the drives that join it, whichever was mapped first (Brayford Way over Campus Way, Lincoln)
+* No stray dashes where a roundabout widens for a few metres (Liquorpond Street Roundabout, Boston)
+
 # 26.12.30
 ##### 2026-Dec-30
 

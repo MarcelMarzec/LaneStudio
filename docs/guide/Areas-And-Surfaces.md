@@ -25,7 +25,7 @@ The ground round the lanes: surfaces, paths, mapped road areas, buildings, bridg
 setts, gravel and wooden planks (as textures from zoom 18), unpaved, sand, grass, metal. [`surface:colour`](https://wiki.openstreetmap.org/wiki/Key:surface:colour) (or `surface:colour:lanes`) colours a
 lane, road or cycleway, such as a red bus lane. A pavement expected along a street but not mapped is hatched.
 
-Where surfaces overlap, only the one on top shows. **Surface opacity** in Preferences (`P`) fades them all together.
+Where surfaces overlap, only the one on top shows. A bridge is on top of the road below it (`layer=*`), and a street on top of its drives. **Surface opacity** in Preferences (`P`) fades them all together.
 
 ### Paths
 

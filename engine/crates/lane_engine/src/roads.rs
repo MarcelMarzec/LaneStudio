@@ -91,6 +91,9 @@ pub struct RoadShape {
     pub rings: Vec<bool>,
     /// whether nothing joins it at its first and last node, and it is drawn rounded there
     pub dead_ends: [bool; 2],
+    /// what it is drawn over: roads of a lower layer (`layer=*`, else a bridge over the ground and a tunnel under it),
+    /// then of a lesser class, so that a drive ends at the edge of its street
+    pub order: (i32, usize),
     /// for each section, each lane's arrows (as `looks`): its `turn:lanes` value, else a vehicle's own
     /// (`turn:bus:lanes`…), else the road's `turn` for its direction ([`lane_turn`])
     pub turns: Vec<Vec<Option<String>>>,
@@ -1037,6 +1040,17 @@ fn shape(
         .iter()
         .map(|s| store.way(s.way).is_some_and(|w| crate::dressing::is_ring(&w.tags)))
         .collect();
+    let order = sections
+        .iter()
+        .filter_map(|s| store.way(s.way))
+        .map(|w| {
+            (
+                layer(&w.tags),
+                crate::junctions::highway_rank(tag(&w.tags, "highway").unwrap_or("")),
+            )
+        })
+        .max()
+        .unwrap_or_default();
     Some(RoadShape {
         origin,
         points,
@@ -1057,11 +1071,25 @@ fn shape(
         arrows,
         keep_left,
         dead_ends,
+        order,
         rings,
         turns,
         looks,
         labels: lane_labels,
         shield,
+    })
+}
+
+/// A way's layer (wiki: Key:layer): its `layer=*`, else 1 for a bridge and -1 for a tunnel
+fn layer(tags: &crate::store::Tags) -> i32 {
+    let built = |key: &str| tag(tags, key).is_some_and(|v| v != "no");
+    let tagged = tag(tags, "layer").and_then(|v| v.trim().parse().ok());
+    tagged.unwrap_or(if built("bridge") {
+        1
+    } else if built("tunnel") {
+        -1
+    } else {
+        0
     })
 }
 
@@ -1190,6 +1218,20 @@ mod tests {
 
     fn tags(pairs: &[(&str, &str)]) -> Tags {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn a_bridge_is_over_the_road_it_crosses_and_a_tunnel_under_it() {
+        let of = |pairs: &[(&str, &str)]| {
+            let tags: Vec<_> = pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
+            layer(&tags)
+        };
+        assert_eq!(of(&[("highway", "primary")]), 0);
+        assert_eq!(of(&[("bridge", "yes")]), 1);
+        assert_eq!(of(&[("tunnel", "yes")]), -1);
+        assert_eq!(of(&[("bridge", "no")]), 0);
+        // what is tagged comes first
+        assert_eq!(of(&[("bridge", "yes"), ("layer", "3")]), 3);
     }
 
     #[test]

@@ -77,7 +77,8 @@ read from the node or the junction node up to 30 m back, with or without `:forwa
 - **One junction or several.** Nodes are taken as one junction where the roads' widths overlap, where a road crosses both
   halves of a dual carriageway, where signals stand close together, along a turn restriction's via way, and round a small
   roundabout.
-- **Its surface** joins the mouths of the roads meeting there. The kerb and the pavement run round each corner in one curve.
+- **Its surface** joins the mouths of the roads meeting there. The kerb and the pavement run round each corner in one curve. It is made of what
+  its biggest roads are (`surface=*`).
 - **Lane dividers** carry on across it where a road runs straight through with nothing to stop for. Turning lanes have a
   faint dotted line on each side, from zoom 18.
 - **Round a roundabout** the dividers follow the ring, past the roads that join it.
