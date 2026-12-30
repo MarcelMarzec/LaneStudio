@@ -43,8 +43,8 @@ npm run speed -- --memory            # a long session: 60 junctions and back, wi
   `test/speed/results.json`.
 - Redraws are compared by their median, the canvas by its quickest quarter of frames. A slower checkout is timed again and
   judged on both rounds.
-- The long session fails if an edit is lost, the tile cache passes its budget (`--budget`, in MB) or the last frame is more
-  than 10% slower than the first.
+- The long session fails if an edit is lost, the tile cache passes its budget (`--budget`, in MB), or frames at its first five
+  junctions are more than 10% slower when it returns to them at the end.
 - With no graphics card, as on GitHub, the page makes every draw call but draws no pixels.
 
 **Check the rework** runs it on every push against the commit before, and against the last version approved at a gate
