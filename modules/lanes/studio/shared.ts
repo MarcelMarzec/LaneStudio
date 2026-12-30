@@ -4,15 +4,15 @@ import { t } from '../../core/localizer';
 import type { EntityId } from '../../osm';
 import { uiCmd } from '../../ui/cmd';
 import { actionPasteTags } from '../actions/paste_tags';
-import { drawMode } from './mode_draw';
+import { drawMode, traceAreaTool } from './mode_draw';
 import { micromappingTools, shape } from './shape_tools';
 import type { StudioTool } from './studio';
 import { todoTools } from './todo';
 import { studioTool } from './tools';
 
 /*
- * The tools every mode has (rework step 8b), in five drop-downs at the right of the second row: Draw, Shape, Split,
- * Arrange and Tags. iD's operations are iD's own code, asked for the selection as its edit menu asks, with iD's keys
+ * The tools every mode has (rework step 8b), in five groups: Draw, Shape, Split, Arrange and Tags. `toolbox.ts` shows
+ * them as icons, on the strip beside the map and the bar for what is selected. iD's operations are iD's own code, asked for the selection as its edit menu asks, with iD's keys
  * and iD's reasons when one can't run.
  */
 
@@ -69,7 +69,7 @@ const operations = {
 function operationTool(context: iD.Context, id: keyof typeof operations): StudioTool {
     const name = id.replace(/-.*/, '');
     const [title, key] = operations[id];
-    // (asked once for the menu: working out some reasons tries the operation)
+    // (asked once for each showing: working out some reasons tries the operation)
     let found: IDOperation | undefined | null = null;
     const operation = () => {
         if (found === null) found = ((context.mode() as any)?.operations?.() as IDOperation[] | undefined)?.find(o => o.id === id);
@@ -110,44 +110,49 @@ export function pasteTags(context: iD.Context) {
 
 const nothing = (context: iD.Context) => (context.selectedIDs().length ? null : t('_lanes.studio.select_feature'));
 
-/** The drop-downs beside a mode's own tools */
-export function sharedTools(context: iD.Context): StudioTool[] {
+/** Tools of one kind, beside each other under one name */
+export interface ToolGroup {
+    id: 'draw' | 'shape' | 'split' | 'arrange' | 'tags';
+    label: string;
+    tools: StudioTool[];
+}
+
+const group = (id: ToolGroup['id'], tools: StudioTool[]): ToolGroup => ({ id, label: t(`_lanes.studio.groups.${id}`), tools });
+
+/** The strip beside the map: what draws something new, and what reshapes the way it is pointed at */
+export const stripTools = (context: iD.Context): ToolGroup[] => [
+    group('draw', [
+        ...(drawMode(context).tools?.() ?? []).filter(tool => !tool.items && !tool.more),
+        shape(context, 'measure'),
+        ...micromappingTools(context)
+    ]),
+    group('shape', [shape(context, 'improve_way'), shape(context, 'fillet'), shape(context, 'extrude')]),
+    group('split', [shape(context, 'split_here')])
+];
+
+/** The bar over the map: what is done to the features selected */
+export function selectionTools(context: iD.Context): ToolGroup[] {
     const operation = (id: keyof typeof operations) => operationTool(context, id);
     return [
-        studioTool('shared_draw', {
-            items: () => [
-                ...(drawMode(context).tools?.() ?? []).filter(tool => !tool.items && !tool.more),
-                shape(context, 'measure'),
-                ...micromappingTools(context)
-            ]
-        }),
-        studioTool('shared_shape', {
-            items: () => [
-                shape(context, 'improve_way'), shape(context, 'fillet'), shape(context, 'extrude'),
-                operation('orthogonalize'), operation('circularize'), operation('straighten')
-            ]
-        }),
-        studioTool('shared_split', {
-            items: () => [
-                shape(context, 'split_here'), shape(context, 'terrace'), shape(context, 'create_junction'),
-                operation('split'), operation('disconnect'), operation('merge'), operation('extract')
-            ]
-        }),
-        studioTool('shared_arrange', {
-            items: () => [
-                operation('move'), operation('rotate'), shape(context, 'scale'), shape(context, 'duplicate'), shape(context, 'align'),
-                operation('reflect-long'), operation('reflect-short'), operation('reverse'), operation('continue')
-            ]
-        }),
-        studioTool('shared_tags', {
-            items: () => [
-                studioTool('copy_tags', { key: uiCmd('⌘⇧C'), disabled: () => nothing(context), run: () => copyTags(context) }),
-                studioTool('paste_tags', {
-                    key: uiCmd('⌘⇧V'), run: () => pasteTags(context),
-                    disabled: () => nothing(context) ?? (copied ? null : t('_lanes.studio.no_tags_copied'))
-                }),
-                ...todoTools(context)
-            ]
-        })
+        group('shape', [operation('orthogonalize'), operation('circularize'), operation('straighten'), traceAreaTool(context)]),
+        group('split', [
+            shape(context, 'terrace'), shape(context, 'create_junction'),
+            operation('split'), operation('disconnect'), operation('merge'), operation('extract')
+        ]),
+        group('arrange', [
+            operation('move'), operation('rotate'), shape(context, 'scale'), shape(context, 'duplicate'), shape(context, 'align'),
+            operation('reflect-long'), operation('reflect-short'), operation('reverse'), operation('continue')
+        ]),
+        group('tags', [
+            studioTool('copy_tags', { key: uiCmd('⌘⇧C'), disabled: () => nothing(context), run: () => copyTags(context) }),
+            studioTool('paste_tags', {
+                key: uiCmd('⌘⇧V'), run: () => pasteTags(context),
+                disabled: () => nothing(context) ?? (copied ? null : t('_lanes.studio.no_tags_copied'))
+            }),
+            ...todoTools(context)
+        ])
     ];
 }
+
+/** Every tool that all modes have */
+export const sharedTools = (context: iD.Context): StudioTool[] => [...stripTools(context), ...selectionTools(context)].flatMap(({ tools }) => tools);

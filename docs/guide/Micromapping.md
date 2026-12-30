@@ -7,11 +7,11 @@ wiki: [Tag:amenity=parking_space, Tag:amenity=loading_dock]
 
 Parking spaces, docks and rows: many small features drawn, numbered and lined up at once.
 
-![The Draw menu open over a street, with its tools for car parks and docks](../img/guide/micromapping-light.webp)
+![The strip of tools beside a street, with Row of spaces pointed at](../img/guide/micromapping-light.webp)
 
 ## How to use
 
-1. Open **Draw** or **Arrange** at the right of the tool row, and pick a tool.
+1. Pick a tool beside the map. Duplicate and Align are in the bar at the bottom once something is selected.
 2. Click or drag, as the tables below say.
 3. The wheel, `[` and `]` set how many. Each row is one undo step.
 

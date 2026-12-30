@@ -48,10 +48,12 @@ the engine can't start in, until the rework's last phase.
 
 ## The frame
 
-- **One frame** (`ui/frame.ts`): `uiFrame` moves iD's own parts, copying none, into a header, the editor on the left, the map, the
-  open panel on the right and the status bar. iD's code still finds them, and its buttons lie over the right edge.
+- **One frame** (`ui/frame.ts`): `uiFrame` moves iD's own parts, copying none, into a header, the editor on the left, the strip of
+  tools, the map, the open panel on the right and the status bar. iD's code still finds them, and its buttons lie over the right edge.
 - **One panel at a time**: its `ui.togglePanes` opens a panel beside the map and resizes the map.
 - **A mode without settings** gets its panel from `studio/tools_panel.ts`.
+- **The tools every mode has** (`studio/shared.ts`) are icons in `studio/toolbox.ts`: a strip beside the map, and a bar over it with
+  those that work on the selection, worked out after the frame is drawn.
 
 ## Editing
 

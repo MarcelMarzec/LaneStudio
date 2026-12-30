@@ -260,7 +260,11 @@ export function lanesIntroTools(context: iD.Context, reveal: Reveal): Chapter {
             context.map().centerZoom(mainStreetAt, 18.5);
             laneStudio(context).setMode('draw');
         } },
-        { at: () => target('.lanes-tool-row-shared', '.lanes-tool-row'), key: 'tools.shared' },
+        { at: () => target('.lanes-tool-strip', '.main-map'), key: 'tools.strip' },
+        { at: () => target('.lanes-selection-bar.shown', '.main-map'), key: 'tools.selection', before: () => {
+            laneStudio(context).setMode('select');
+            selectMainStreet(context);
+        } },
         { at: () => target('.edit-menu', '.main-map'), key: 'tools.menu', before: () => {
             laneStudio(context).setMode('select');
             selectMainStreet(context);

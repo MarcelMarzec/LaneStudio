@@ -30,6 +30,12 @@ export async function traceRoadArea(context: iD.Context) {
     context.enter(modeSelect(context, wayIDs));
 }
 
+/** Trace road area, for Draw and the bar of what is selected */
+export const traceAreaTool = (context: iD.Context): StudioTool => studioTool('trace_area', {
+    disabled: () => (!laneEngineRunning() ? t('_lanes.studio.needs_engine') : selectedRoad(context) ? null : t('_lanes.studio.select_road')),
+    run: () => { traceRoadArea(context); }
+});
+
 /** iD's favourite and recent presets, as tools that draw them with the first of Point, Line and Area they can be */
 export function presetTools(context: iD.Context): StudioTool[] {
     const geometries = ['point', 'line', 'area'] as const;
@@ -73,11 +79,7 @@ export function drawMode(context: iD.Context): StudioMode {
             studioTool('car_parks', { key: '', items: () => micromappingTools(context).map(tool => ({ ...tool, heading: undefined })) }),
             shape(context, 'terrace', { more: true }),
             shape(context, 'duplicate', { more: true }),
-            studioTool('trace_area', {
-                more: true,
-                disabled: () => (!laneEngineRunning() ? t('_lanes.studio.needs_engine') : selectedRoad(context) ? null : t('_lanes.studio.select_road')),
-                run: () => { traceRoadArea(context); }
-            }),
+            { ...traceAreaTool(context), more: true },
             drawTool(context, 'traffic_island', 'area/highway/traffic_island', 'area', { more: true })
         ]
     };

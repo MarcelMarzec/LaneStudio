@@ -63,14 +63,6 @@
     min-width: 0;
     overflow: hidden;
 }
-.ideditor.lane-studio .lanes-tool-row-shared {
-    display: flex;
-    flex: 0 0 auto;
-    gap: 2px;
-    margin-inline-start: 8px;
-    padding-inline-start: 8px;
-    border-inline-start: 1px solid var(--border-color);
-}
 .ideditor.lane-studio .lanes-tool-row-hint {
     flex: 0 0 auto;
     margin-inline-start: 10px;
@@ -127,6 +119,100 @@
 .ideditor.lane-studio.lanes-tool-row-shown .info-panels,
 .ideditor.lane-studio.lanes-tool-row-shown .lanes-level-picker {
     margin-top: 40px;
+}
+
+/* ---- the tools of every mode, as icons: the strip beside the map, and the bar over it for what is selected ---- */
+.ideditor.lane-studio .lanes-tool-strip {
+    flex: 0 0 auto;
+    display: none;
+    z-index: 14;
+    padding: 1px 4px;
+    border-inline-end: 1px solid var(--ls-card-border);
+    background: var(--ls-page);
+}
+.ideditor.lanes-framed .lanes-tool-strip {
+    display: block;
+}
+.ideditor.lane-studio .lanes-tool-strip .lanes-tool-group {
+    display: grid;
+    padding: 3px 0;
+}
+.ideditor.lane-studio .lanes-tool-strip .lanes-tool-group + .lanes-tool-group {
+    border-top: 1px solid var(--ls-card-border);
+}
+.ideditor.lane-studio button.lanes-tool-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 28px;
+    padding: 0;
+    border-radius: var(--ls-radius);
+    background: transparent;
+    color: var(--text-color);
+}
+.ideditor.lane-studio button.lanes-tool-icon > .icon {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    /* (iD's have parts with no colour of their own) */
+    fill: currentColor;
+}
+.ideditor.lane-studio button.lanes-tool-icon:not(.disabled):hover {
+    background: var(--border-color);
+}
+.ideditor.lane-studio button.lanes-tool-icon.active,
+.ideditor.lane-studio button.lanes-tool-icon.active:hover {
+    background: var(--ls-accent);
+    color: var(--ls-accent-ink);
+}
+.ideditor.lane-studio button.lanes-tool-icon.disabled {
+    cursor: not-allowed;
+}
+.ideditor.lane-studio button.lanes-tool-icon.disabled > .icon {
+    opacity: 0.35;
+}
+.ideditor.lane-studio button.lanes-tool-icon .tooltip {
+    width: max-content;
+    max-width: 240px;
+    white-space: normal;
+}
+/* (two columns where one is too tall) */
+@media (height < 640px) {
+    .ideditor.lane-studio .lanes-tool-strip .lanes-tool-group {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+.ideditor.lane-studio .lanes-selection-bar {
+    position: absolute;
+    z-index: 90;
+    bottom: 16px;
+    inset-inline: 56px;
+    display: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 5px 0;
+    border: 1px solid var(--ls-card-border);
+    border-radius: var(--ls-radius-card);
+    background: var(--ls-card);
+    box-shadow: var(--ls-shadow);
+}
+.ideditor.lane-studio .lanes-selection-bar.shown {
+    display: flex;
+}
+.ideditor.lane-studio .lanes-selection-bar .lanes-tool-group {
+    display: flex;
+    padding: 0 5px;
+}
+.ideditor.lane-studio .lanes-selection-bar .lanes-tool-group + .lanes-tool-group {
+    border-inline-start: 1px solid var(--ls-card-border);
+}
+.ideditor.lane-studio .lanes-selection-bar button.lanes-tool-icon {
+    width: 34px;
+    height: 32px;
 }
 
 /* ---- the drop-downs ---- */
