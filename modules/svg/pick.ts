@@ -406,6 +406,7 @@ let _context: PickContext | null = null;
 let _enabled = false;
 let _active = false;
 let _drawless = false;
+let _apart = false;
 // the features whose SVG is still made while drawless, by why: hovered, selected (with members and the focused
 // parent), highlighted from the sidebar
 const _shown: Record<'hover' | 'select' | 'highlight', Set<string>> = { hover: new Set(), select: new Set(), highlight: new Set() };
@@ -416,11 +417,11 @@ export const svgPick = {
     index: new PickIndex(),
     /** whether targets are being filed */
     get enabled() {
-        return _enabled;
+        return _enabled && !_apart;
     },
     /** whether behaviours ask the pick step rather than the DOM */
     get active() {
-        return _enabled && _active;
+        return svgPick.enabled && _active;
     },
     /** starts filing targets (iD's map must be drawn again to file them all), or stops and forgets them */
     enable(context: PickContext | null) {
@@ -439,10 +440,24 @@ export const svgPick = {
      * same. iD's map must be drawn again in full after a change.
      */
     get drawless() {
-        return _enabled && _active && _drawless;
+        return svgPick.active && _drawless;
     },
     setDrawless(on: boolean) {
         _drawless = on;
+    },
+    /**
+     * Draws with iD's drawing code somewhere other than the map (the turn restrictions field's junction): the canvas
+     * draws none of it, so its SVG is made as iD makes it, and none of its targets are filed among the map's.
+     * `draw` must do all its drawing before it returns.
+     */
+    apart<T>(draw: () => T): T {
+        const before = _apart;
+        _apart = true;
+        try {
+            return draw();
+        } finally {
+            _apart = before;
+        }
     },
     /** whether iD's drawing makes SVG for this feature: always, unless drawless and it is not hovered, selected or highlighted */
     keeps(id: string) {
@@ -483,7 +498,7 @@ export const svgPick = {
     join<T>(selector: string, group: PickGroup, data: T[], key: (d: T) => string,
         shape: (d: T, old: PickShape | undefined) => PickShape | null, filter: (d: T) => boolean,
         classes: string | ((d: T) => string), reorder = false) {
-        if (_enabled) svgPick.index.join(selector, group, data, key, shape, filter, classes, reorder);
+        if (svgPick.enabled) svgPick.index.join(selector, group, data, key, shape, filter, classes, reorder);
     },
     /**
      * what is at a point of the map: a touch target, else what Lane Studio's lane layer draws there, else an area's fill
@@ -499,7 +514,7 @@ export const svgPick = {
     },
     /** forgets a selector's targets, or all of them */
     clear(selector?: string) {
-        if (_enabled) svgPick.index.clear(selector);
+        if (svgPick.enabled) svgPick.index.clear(selector);
     }
 };
 

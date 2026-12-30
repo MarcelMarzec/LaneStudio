@@ -166,6 +166,7 @@ Small hooks that keep iD's behaviour by default, so plain iD (`index.html`) work
 | `uiFeatureInfoUseChips()`, a footer chip per hidden group (with an app's own) in place of one "N hidden features" link | `modules/ui/feature_info.js` | one link to Map Data |
 | `features.setDisabled(keys)`, which groups are hidden in one go (the map views); `rendererFeaturesSetExtraHidden()`, features hidden beyond iD's groups | `modules/renderer/features.js` | none |
 | `svgPick.drawless`: with the canvas drawing iD's map, iD makes no SVG but the highlights (`svgPick.keeps`, `svgPick.show`) | `modules/svg/pick.ts`, `areas.js`, `lines.js`, `points.js`, `vertices.js`, `midpoints.ts`, `labels.js`, `modules/renderer/map.js`, `modules/behavior/hover.js`, `modules/modes/select.js`, `modules/util/util.ts` | off: iD's SVG in full |
+| `svgPick.apart(draw)`: iD's drawing used off the map (the Turn Restrictions field's junction), made in full and not filed for picking | `modules/svg/pick.ts`, `modules/ui/fields/restrictions.js` | as the map |
 | Imagery decoded in the background and shown a few tiles to a frame; `background.follow()`, `loading()` and `retry()` | `modules/renderer/tile_layer.js`, `background.js`; no `alpha-slope5` filter in `modules/svg/defs.ts` and `css/80_app.css` | always on |
 | Redraws that wait for the map to rest (`redrawAfterMove`), and one for several data tiles (`redrawSoon`) | `modules/renderer/map.js` | iD's redraw every 750 ms |
 | Validation in slices of 8 ms, never while the map moves | `modules/core/validator.js`, `modules/id.ts` | always on |
