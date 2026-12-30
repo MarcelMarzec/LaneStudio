@@ -92,7 +92,7 @@ en:
         A mode's key is Shift and a letter. `1` to `9` pick its tools. `Esc` lets go of a tool, then goes back to Select.
 
         - **Draw** (`⇧D`): points, lines, areas, buildings, curves, car parks.
-        - **Lanes** (`⇧L`): paint a value onto lanes, drag widths, add, remove and split.
+        - **Lanes** (`⇧L`): paint types, arrows and lines onto lanes, set widths (at each end too), add, remove and split.
         - **Roadside** (`⇧K`): pavements, cycle lanes and tracks, parking, no waiting, bus bays, hard shoulders, verges.
         - **Markings** (`⇧M`): crossings, stop and give way lines, signals, traffic calming, arrows and words.
         - **Signs** (`⇧G`): traffic signs, direction signs, cameras, street lamps.
@@ -116,7 +116,7 @@ en:
         - **Allowed Access**: a row per kind of traffic; **+ Add access type** adds any other, one direction of it, or times and conditions.
         - **Opening hours** are a week to drag. What changes **at times or in conditions** (`:conditional`) is a list of rules; the later one wins.
         - **Direction sign**: what the sign says, top to bottom.
-        - `width` is kerb to kerb: parking and cycle lanes on the road are part of it.
+        - `width` is kerb to kerb: parking and cycle lanes on the road are part of it. The Width tool can give each end its own.
 
         More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/guide/lanes/).
     roadside:
@@ -243,10 +243,43 @@ en:
     mixed: Mixed
     readonly: "{key} is kept as tagged because its values do not match the lanes. Fix it in the tag editor."
     other_keys: Other lane tags
-  tools:
-    paint_hint: Click lanes on the map to apply this value. Each click is one undo step.
-    paint_key: Paint
-    paint_value: Value
+  paint_tool:
+    lines: Lines between lanes
+    values: Other values
+    no_speed: No limit of its own
+    no_line: This road has no line between lanes to paint. Add a lane first.
+    no_markings: "This road is tagged as having no lane lines (lane_markings=no)."
+    kind:
+      general: General
+      bus: Bus
+      psv: Bus and taxi
+      taxi: Taxi
+      hov: Car share
+      bicycle: Cycle
+      pedestrian: Walking
+      variable: Variable
+    line:
+      dashed: "Dashed: traffic may cross from both sides"
+      solid: "Solid: nobody may cross"
+      one_side: "Solid on one side: traffic on the side you click may not cross"
+    line_short:
+      dashed: Dashed
+      solid: Solid
+      one_side: Solid on one side
+    value:
+      maxspeed: Speed limit
+      surface: Surface
+      access: Access
+      width: Width (m)
+    hint:
+      kind: "Click a lane to change it to: {value}."
+      turn: "Click a lane to paint its arrows: {value}."
+      no_turn: Click a lane to mark it as having no arrows.
+      line_dashed: Click by a line between two lanes to make it dashed. On the centre line, both ways may overtake.
+      line_solid: Click by a line between two lanes to make it solid. On the centre line, nobody may overtake.
+      line_one_side: Click the side of a line whose traffic may not cross it. That side turns solid.
+      value: "Click a lane to give it {name}: {value}."
+      clear: "Click a lane to clear its {name}."
   change:
     "yes": Change allowed both ways
     "no": No lane change
@@ -1045,6 +1078,27 @@ en:
     right_kerb: Right kerb
     edge: "Line between lanes {a} and {b}"
     widths: "Lane widths: {widths} metres"
+    at_start: where the road starts
+    at_end: where the road ends
+  width_tool:
+    pick: Click a road to set its width.
+    along: Along the road
+    same: Same width
+    ends: Different at each end
+    same_tip: One width from end to end (width, width:lanes)
+    ends_tip: A width where the road starts and one where it ends, changing evenly between them (width:start, width:lanes:end)
+    ends_note: "S and E on the map mark the road's start and end."
+    start: Start
+    end: End
+    road: Road width (m)
+    kerbs: Kerb to kerb
+    lanes: Lane widths (m)
+    lane: "Lane {n}"
+    nothing: 0 (opens from nothing)
+    at_ends: Width at each end
+    hint: "Drag a square on the map: a white one moves the line between two lanes, an orange one a kerb. The squares by S and E change that end only."
+    hint_ends: "Drag the squares by S or E to change that end. A lane dragged shut opens from nothing. To widen only part of the road, split it there first (Lane section here)."
+    zoom: Zoom in to 18 to drag the widths on the map.
   placement:
     title: Position of the way
     none: "In the middle of the road (no tag)"
@@ -1917,6 +1971,8 @@ en:
     kind: Changed a lane's type.
     value: Changed a lane's tags.
     width: Changed lane widths.
+    width_start: Changed the width where a road starts.
+    width_end: Changed the width where a road ends.
   menu:
     title: Right-click menu
     find: Find an action
@@ -2345,8 +2401,8 @@ en:
       trace_area: "Add the selected road's surface as an area (area:highway=*)"
       traffic_island: "Draw a traffic island (area:highway=traffic_island)"
       select_lanes: Click lanes to edit them in the sidebar
-      paint: Pick a value in the sidebar, then click lanes to give it to them
-      width: "Drag the lane lines and kerbs of the selected road (width:lanes)"
+      paint: Pick a lane type, arrows, a line or a value in the sidebar, then click lanes to paint them
+      width: "Drag the lane lines and kerbs of the selected road, all along it or at one end (width:lanes, width:lanes:start)"
       place: "Drag the lanes to where the road is on the imagery (placement)"
       add_lane: Add a lane beside the one selected, or on the right of the road
       remove_lane: Remove the selected lanes
@@ -3268,7 +3324,9 @@ en:
     destination_arrow: "Which way the arrow on the sign for a lane points (destination:arrow:lanes): left, right, through and the like."
     destination_country: "The country a lane leads to, as the sign's country code shows (destination:country:lanes), such as F or NL."
     destination_symbol: "Symbols on the sign for a lane (destination:symbol:lanes): airport, hospital, motorway, centre and the like."
-    width_start_end: "A lane that widens or narrows along the road: its width where the way starts (width:lanes:start) and where it ends (width:lanes:end). The lane is drawn changing evenly between them."
+    width_start_end: "A lane that widens or narrows along the road: its width where the way starts (width:lanes:start) and where it ends (width:lanes:end), 0 where it opens from nothing. The lane is drawn changing evenly between them."
+    width_ends: "A road that is not as wide at one end as at the other: its width, kerb to kerb, where the way starts (width:start) and where it ends (width:end). It is drawn changing evenly between them. Lanes have theirs in width:lanes:start and width:lanes:end."
+    road_width: "The road's width in metres from kerb to kerb (width), cycle lanes and parking on the road included, pavements left out. Lanes with no width of their own share it."
     toll: "Whether a lane is tolled (toll:lanes=yes|no), as at a toll plaza."
     payment: "How a lane's toll is paid (payment:cash:lanes, payment:cards:lanes = yes or no per lane)."
     conditional: "What changes at certain times, for certain vehicles or in certain weather, as value @ (condition), such as no @ (Mo-Fr 07:00-10:00) or 50 mph @ (wet). Where several rules match, the later one wins. The tag without :conditional is what holds the rest of the time. A lane's go into the road's access:lanes:conditional or maxspeed:lanes:conditional."
@@ -3288,7 +3346,7 @@ en:
     maxwidth: "The widest vehicle the lane takes (maxwidth:lanes), in metres or feet and inches."
     minspeed: "The lowest speed allowed on the road (minspeed), signed with blue roundels."
     other_keys: "Lane tags on the road that Lane Studio has no field of its own for, so nothing is hidden: one value per lane, separated by |."
-    paint: "Pick what to paint and its value, then click lanes on the map: each click writes it to that lane as one undo step."
+    paint: "Surface, access and width for one lane (surface:lanes, access:lanes, width:lanes). Type a value or pick one, then click lanes on the map: each click is one undo step. Empty clears it."
     parking: "Where cars park on each side (parking:left, parking:right, parking:both): on the road, beside it in bays, half or fully on the pavement, on the shoulder, mapped separately, or no parking."
     parking_access: "Who may park (parking:<side>:access): anyone, permit holders only (private), customers, deliveries or nobody."
     parking_capacity: "How many cars the parking holds (capacity). Usually left out on a road, as it can be worked out from the road's length."

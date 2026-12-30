@@ -343,3 +343,95 @@
 .ideditor.lanes-framed .lanes-mode-in-view {
     margin-top: 16px;
 }
+
+/* the Width tool: a road's widths and its lanes', in one column or one for each end */
+.ideditor.lanes-framed .lanes-width-road {
+    margin: 0 0 12px;
+    font-size: 15px;
+}
+.ideditor.lanes-framed .form-field ul.rows.rows-table.lanes-width-rows li.labeled-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ideditor.lanes-framed .form-field ul.rows.rows-table.lanes-width-rows li.labeled-input > div:first-child {
+    flex: 0 0 96px;
+}
+.ideditor.lanes-framed .form-field ul.rows.rows-table.lanes-width-rows li.labeled-input > div:not(:first-child) {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+}
+.ideditor.lanes-framed .lanes-width-head > div {
+    color: var(--muted-text-color);
+    font-size: 12px;
+}
+
+/* the Paint tool: pictures of paint on the road to pick from, the same in both themes, the one picked outlined */
+.ideditor.lanes-framed .lanes-paint-hint {
+    margin: 0 0 14px;
+    padding: 8px 10px;
+    border-inline-start: 3px solid var(--ls-accent);
+    background: var(--bg-color-2);
+    font-size: 12px;
+    line-height: 1.4;
+}
+.ideditor.lanes-framed .lanes-paint-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+.ideditor.lanes-framed .lanes-paint-arrows { grid-template-columns: repeat(6, 1fr); }
+.ideditor.lanes-framed .lanes-paint-lines { grid-template-columns: repeat(3, 1fr); }
+.ideditor.lanes-framed .lanes-paint-pick {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: auto;
+    padding: 4px;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background: var(--bg-color-2);
+    color: var(--text-color);
+}
+.ideditor.lanes-framed .lanes-paint-pick:hover { background: var(--bg-color-3); }
+.ideditor.lanes-framed .lanes-paint-grid .lanes-paint-pick.active,
+.ideditor.lanes-framed .lanes-paint-grid .lanes-paint-pick.active:is(:hover, :focus, :active) { border-color: var(--ls-accent); background: var(--ls-accent-soft); }
+.ideditor.lanes-framed .lanes-paint-name { font-size: 11px; line-height: 14px; text-align: center; }
+.ideditor.lanes-framed .lanes-paint-pick.active .lanes-paint-name { color: var(--text-color); font-weight: 600; }
+.ideditor.lanes-framed .lanes-paint-tile { display: block; max-width: 100%; border-radius: 3px; }
+.ideditor.lanes-framed .lanes-paint-tile use { color: #fff; fill: #fff; }
+.ideditor.lanes-framed .lanes-paint-road { fill: #3a3d45; }
+.ideditor.lanes-framed .lanes-paint-road.lanes-paint-bus { fill: #a8393b; }
+.ideditor.lanes-framed .lanes-paint-road:is(.lanes-paint-psv, .lanes-paint-taxi) { fill: #a06f18; }
+.ideditor.lanes-framed .lanes-paint-road.lanes-paint-bicycle { fill: #24764a; }
+.ideditor.lanes-framed .lanes-paint-road.lanes-paint-pedestrian { fill: #857a62; }
+.ideditor.lanes-framed .lanes-paint-road.lanes-paint-hov { fill: #3d5c99; }
+.ideditor.lanes-framed .lanes-paint-line,
+.ideditor.lanes-framed .lanes-paint-cross path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+.ideditor.lanes-framed .lanes-paint-cross path { stroke-width: 1.6; stroke-linecap: round; opacity: 0.65; }
+.ideditor.lanes-framed .lanes-paint-none { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: 0.65; }
+/* (the arrow lies on its tile) */
+.ideditor.lanes-framed .lanes-paint-arrows .lane-arrow-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #fff;
+}
+.ideditor.lanes-framed .lanes-paint-more {
+    grid-column: 1 / -1;
+    height: auto;
+    padding: 4px;
+    background: none;
+    color: var(--link-color);
+    font-size: 12px;
+    text-align: start;
+}

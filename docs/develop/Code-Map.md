@@ -26,7 +26,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | --- | --- |
 | The screen's layout | `ui/frame.ts`, `studio/tools_panel.ts` (panel of a mode without settings), `css-lanes/50_frame.css`, `css-lanes/52_inspector.css` |
 | Lanes in the sidebar | `ui/road_fields.ts` (road fields among iD's), `ui/field_groups.ts` (their groups), `ui/lane_fields.ts` (shared parts), `ui/field_info.ts` (i buttons), `ui/field_filter.ts` (iD's fields left out), `ui/placement.ts` |
-| Lanes on the map | `svg/lane_overlay.ts` (selection, hover, clicks), `ui/place_on_map.ts`, `ui/width_on_map.ts`, `actions/paint_lane.ts`, `core/lane_hash.ts` (lanes in the address) |
+| Lanes on the map | `svg/lane_overlay.ts` (selection, hover, clicks), `ui/place_on_map.ts`, `ui/width_on_map.ts`, `studio/width_panel.ts`, `model/widths.ts`, `studio/paint_panel.ts`, `actions/paint_lane.ts`, `actions/paint_line.ts`, `core/lane_hash.ts` (lanes in the address) |
 | Roadside and parking | `ui/roadside_menu.ts`, `ui/parking_fields.ts`, `ui/cycleway_fields.ts`, `model/parking.ts` |
 | Speed mode | `studio/mode_speed.ts`, `core/lane_speed.ts`, `ui/speed_panel.ts`, `ui/speed_roundels.ts`, `model/speed_limits.ts` |
 | Limits and Access modes | `studio/mode_limits.ts`, `studio/mode_access.ts`, `studio/rule_panel.ts`, `studio/region_signs.ts`, `model/vehicle_limits.ts`, `model/road_limits.ts`, `model/access.ts`, `model/access_picks.ts`, `ui/access_field.ts`, `svg/limit_signs.ts` |

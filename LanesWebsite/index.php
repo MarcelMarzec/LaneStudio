@@ -124,7 +124,8 @@ require __DIR__ . '/includes/head.php';
           <li>Lanes drawn at real width over the imagery</li>
           <li>Drawn where <code>placement</code> puts the way: drag it across the lanes, or join the roads either side</li>
           <li>Add, remove and reorder lanes</li>
-          <li>Set direction, turn arrows, widths and limits</li>
+          <li>Set direction, turn arrows and limits, and widths that change along the road</li>
+          <li>Paint lane types, arrows and lines onto lanes, picked from pictures</li>
           <li>Bus and cycle lanes</li>
         </ul>
       </article>

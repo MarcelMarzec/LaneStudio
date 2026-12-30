@@ -18,6 +18,9 @@ export interface PlacementPick {
     slot: number;
 }
 
+/** Where a pick's lane edge or middle is across the road, given the lanes' edges */
+export const slotAt = (edges: number[], slot: number) => (Number.isInteger(slot) ? edges[slot] : (edges[Math.floor(slot)] + edges[Math.ceil(slot)]) / 2);
+
 /**
  * Every place along the lanes the way line can be, as the wiki tags it: on a one-way road `placement` counting the
  * lanes from the left along the way; on a two-way road `placement:forward` or `placement:backward`, counting only that
