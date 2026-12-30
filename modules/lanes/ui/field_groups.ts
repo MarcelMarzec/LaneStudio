@@ -19,7 +19,7 @@ const groupKeys: Record<Exclude<FieldGroup, 'road'>, RegExp> = {
 };
 
 /** Lane Studio's own fields whose group is not told by their first key */
-const own: Record<string, FieldGroup> = { 'lanes/managed': 'lanes', 'lanes/practical': 'road', 'lanes/advisory': 'road' };
+const own: Record<string, FieldGroup> = { 'lanes/managed': 'lanes', 'lanes/practical': 'road', 'lanes/advisory': 'road', 'lanes/width_ends': 'lanes' };
 
 /** The group a road's field is in, by its id and the tag it edits */
 export function roadFieldGroup(field: { id: string; key?: string; keys?: string[] }): FieldGroup {

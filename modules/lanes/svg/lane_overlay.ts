@@ -15,6 +15,7 @@ import type { WayPiece } from '../engine/protocol';
 import { distanceToLine, metricFrame, pointAlong, pointInPolygon, polylineLength } from '../geometry/frame';
 import { dividerAt, laneRefOf, nextDivider, parseLanes, setDivider, type LaneRef } from '../model';
 import { overtakingBanned, withOvertaking } from '../model/street_features';
+import { applying } from '../studio/apply';
 import { openRoadsideMenu } from '../ui/roadside_menu';
 import { editDrawnSign } from '../ui/sign_builder';
 import { attrChanged, pathFor } from './paths';
@@ -70,6 +71,13 @@ export function leftOf(line: Vec2[], p: Vec2): boolean {
         left = d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0]) < 0;
     }
     return left;
+}
+
+/** The line between two lanes of a road nearest a point of the map, and the side of it the point is on: what Paint paints a line on */
+export function nearestDivider(way: osmWay, projection: Projection, point: Vec2): { divider: DividerShape; side: 'left' | 'right' } | null {
+    const lines = clickableDividers(way, laneEnginePieces(way.id)).map(divider => ({ divider, line: divider.line.map(p => projection(p) as Vec2) }));
+    const nearest = lines.map(({ divider, line }) => ({ divider, line, distance: distanceToLine(line, point) })).sort((a, b) => a.distance - b.distance)[0];
+    return nearest ? { divider: nearest.divider, side: leftOf(nearest.line, point) ? 'left' : 'right' } : null;
 }
 
 /** A click on a line between two lanes: who may change lanes across it, or on the centre line who may overtake */
@@ -183,6 +191,14 @@ export function drawLaneRings(group: Group, projection: Projection, cls: string,
     lanes.enter().append('path').attr('class', cls).merge(lanes).each(attrChanged('d', d => path(d.ring, true)));
 }
 
+/** The line between two lanes a click would paint, lit */
+export function drawPaintLine(group: Group, projection: Projection, line: DividerShape | undefined) {
+    const path = pathFor(projection);
+    const lines = group.selectAll<SVGPathElement, DividerShape>('path.paint-line-hover').data(line ? [line] : [], d => d.key);
+    lines.exit().remove();
+    lines.enter().append('path').attr('class', 'paint-line-hover').merge(lines).each(attrChanged('d', d => path(d.line, false)));
+}
+
 /** What the lane layer draws under a pointer event, where a click would act on it rather than on something over it */
 function drawnUnder(event: Event) {
     const picked = svgPickEvent(event);
@@ -232,11 +248,17 @@ export function followLaneClicks(context: iD.Context) {
     });
 }
 
+/** What is pointed at: a lane, and with Paint's lines picked the line a click would paint, with the lane on the side clicked */
+export interface LaneHover { way: string; ref: string; line?: { shape: DividerShape; side: 'left' | 'right' } }
+
+/** Whether clicks paint lines between lanes, rather than lanes */
+const paintingLines = (context: iD.Context) => context.container().classed('lanes-applying') && applying(context)?.id === 'paint' && laneTools(context).paint().key === 'line';
+
 /** The lane or shoulder's road pointed at, redrawn as the pointer moves: `redraw` is called when it changes */
 export function followLaneHover(context: iD.Context, redraw: () => void) {
-    let over: { way: string; ref: string } | null = null;
+    let over: LaneHover | null = null;
     const set = (next: typeof over) => {
-        if (next?.way === over?.way && next?.ref === over?.ref) return;
+        if (next?.way === over?.way && next?.ref === over?.ref && next?.line?.shape.key === over?.line?.shape.key && next?.line?.side === over?.line?.side) return;
         over = next;
         context.container().classed('lanes-over-lane', !!over);
         redraw();
@@ -245,7 +267,12 @@ export function followLaneHover(context: iD.Context, redraw: () => void) {
         .on('pointermove.lanes-overlay', (event: PointerEvent) => {
             if (event.buttons || event.pointerType === 'touch') return set(null);
             const drawn = drawnUnder(event);
-            set(drawn?.kind === 'lane' ? { way: drawn.way, ref: drawn.ref } : null);
+            if (drawn?.kind !== 'lane') return set(null);
+            const next: LaneHover = { way: drawn.way, ref: drawn.ref };
+            const way = paintingLines(context) && context.hasEntity(drawn.way as osmWay['id']) as osmWay | undefined;
+            const line = way && nearestDivider(way, context.projection, context.map().mouse(event) as Vec2);
+            if (line) next.line = { shape: line.divider, side: line.side };
+            set(next);
         })
         .on('pointerleave.lanes-overlay', () => set(null));
     return () => over;

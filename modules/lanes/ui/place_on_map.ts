@@ -1,10 +1,10 @@
 import { t } from '../../core/localizer';
 import { actionChangeTags } from '../../actions/change_tags';
 import type { osmWay } from '../../osm/way';
-import { laneLayout, placementKey, placementShiftOf } from '../geometry/layout';
+import { edgesOf, laneLayout, placementKey, placementShiftOf } from '../geometry/layout';
 import { laneEngineCanvasStats } from '../engine/canvas';
 import { laneTools } from '../core/lane_tools';
-import { pickAt, placementPicks, withPlacement, type PlacementPick } from './placement';
+import { pickAt, placementPicks, slotAt, withPlacement, type PlacementPick } from './placement';
 
 type Handle = 'way' | 'start' | 'end';
 type Vec = [number, number];
@@ -103,12 +103,16 @@ export function uiPlaceOnMap(context: iD.Context) {
         for (const handle of handles) {
             const place = alongWay(points, ENDS[handle]);
             if (!place) continue;
-            const shift = handle === 'end' ? layout.shiftEnd : layout.shiftStart;
+            // the lanes as wide as they are there, on a road that changes width along it
+            const { start: s, end: e } = layout.widthsAlong ?? {};
+            const edges = !s || !e ? layout.edges : edgesOf(handle === 'way' ? s.map((w, i) => (w + e[i]) / 2) : handle === 'end' ? e : s);
+            // (the shift is where the middle of the carriageway is from the way line, right positive)
+            const shift = handle === 'way' ? (layout.shiftStart + layout.shiftEnd) / 2 : handle === 'end' ? layout.shiftEnd : layout.shiftStart;
             const current = handle === 'end' ? end : start;
             // right of the way on screen (y down), and a pick's place across the road from the way line
             const right: Vec = [-place.direction[1], place.direction[0]];
             const across = (metres: number): Vec => [place.at[0] + right[0] * metres * pxPerMetre, place.at[1] + right[1] * metres * pxPerMetre];
-            const [left, rightKerb] = [across(layout.edges[0] - shift), across(layout.edges[layout.edges.length - 1] - shift)];
+            const [left, rightKerb] = [across(edges[0] + shift), across(edges[edges.length - 1] + shift)];
 
             const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             group.setAttribute('class', `lanes-place-handle lanes-place-${handle}`);
@@ -119,7 +123,7 @@ export function uiPlaceOnMap(context: iD.Context) {
             rail.setAttribute('x2', String(rightKerb[0]));
             rail.setAttribute('y2', String(rightKerb[1]));
             group.appendChild(rail);
-            const spots = picks.map(p => across(p.at - shift));
+            const spots = picks.map(p => across(slotAt(edges, p.slot) + shift));
             spots.forEach((spot, i) => {
                 const tick = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
                 tick.setAttribute('class', `lanes-place-tick${i === current ? ' current' : ''}`);

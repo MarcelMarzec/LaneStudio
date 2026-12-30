@@ -197,6 +197,7 @@
     inset: 0 0 auto 0;
     font-size: 14px;
 }
+.ideditor.lanes-framed.lanes-panel-follows .sidebar .lanes-crumbs,
 .ideditor.lanes-framed .sidebar .lanes-crumbs.hide {
     display: none;
 }

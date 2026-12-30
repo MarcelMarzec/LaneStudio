@@ -14,7 +14,7 @@ Every lane is drawn where its tags put it, at its width. Click one to edit it.
 
 1. Select a road, then click a lane on the map or in the sidebar. `Shift`-click adds lanes; `[` and `]` step across.
 2. Set its fields. **Add field** has the rest.
-3. To change many lanes, press `⇧L`, pick **Paint** and a value, and click lanes.
+3. To change many lanes, press `⇧L`, pick **Paint** and what to paint, and click lanes.
 4. `Delete` removes the selected lanes, never the road.
 
 ### Lanes mode
@@ -22,8 +22,8 @@ Every lane is drawn where its tags put it, at its width. Click one to edit it.
 | Tool | Does |
 | --- | --- |
 | Select lanes | Click lanes to edit them |
-| Paint | Gives a value (type, arrows, speed, access, surface, width…) to each lane you click |
-| Width | Drag lane lines and kerbs (`width:lanes`), from zoom 18. A kerb snaps to a mapped one |
+| Paint | Pick a lane type, arrows, a line or a value, then click lanes. The panel says what a click does |
+| Width | Drag lane lines and kerbs, or type widths, from zoom 18 (see [Widths](#widths)) |
 | Place | Drag the lanes onto the imagery (`placement`) |
 | Add lane, Remove lane | Beside the selected lane, or on the right |
 | Lane section here | Splits the road where its lanes change |
@@ -36,7 +36,8 @@ Every lane is drawn where its tags put it, at its width. Click one to edit it.
 - **In Add field**: minimum speed, direction sign (from the start on main roads), size and weight limits, surface, width at
   each end, toll and payment.
 - **At times**: rules such as `no @ (Mo-Fr 07:00-10:00)` for access and speed ([Times and conditions](Times-And-Conditions.md)).
-- **Lines**: click a line between lanes to cycle dashed, solid and crossable one way (`change:lanes`).
+- **Lines**: click a line between lanes to cycle dashed, solid and crossable one way (`change:lanes`), or use **Paint**: the line
+  a click changes lights up. **Solid on one side** is solid for the traffic on the side you click.
 - **Share a lane**: the address keeps the selection (`#id=w108897351&lane=1,2`), counted from the left.
 
 ### An example
@@ -120,6 +121,10 @@ and kept as tagged.
 
 - `width`, `width:carriageway` and `est_width` are **kerb to kerb**, with cycle lanes and parking inside.
 - Lanes share what `width:lanes` leaves.
+- **Different at each end**, in the Width tool, gives the road and its lanes a width at the start (S) and the end (E) of the way.
+  They change evenly between, and a lane of `0` opens from nothing: `width:lanes:end=||0` closes the third.
+- To widen part of a road, split it there first (**Lane section here**).
+- A kerb dragged near a mapped one snaps to it.
 - Untagged lanes: 3.65 m on motorways, trunk and primary roads, 3.5 m secondary, 3.25 m tertiary and unclassified, 2.75 m
   residential and service, 2.4 m living streets. Guessed edges are fainter.
 
@@ -146,6 +151,7 @@ Lanes count from the left, **looking along the way** (even with `oneway=-1`). Is
 | `turn:lanes`, `turn` | Documented | Arrows, and where lanes lead |
 | `change:lanes`, `overtaking` | Documented | The lines |
 | `width:lanes`, `width`, `width:carriageway` | Documented | Widths |
+| `width:start`, `width:end`, `width:lanes:start`, `width:lanes:end` | Proposed | Widths at each end ([the proposal](https://wiki.openstreetmap.org/wiki/Proposal:Suffix_start_and_end)); a direction goes first (`width:lanes:forward:start`) |
 | `placement` | Documented | Where the way runs |
 | `bus:lanes`, `psv:lanes`, `bicycle:lanes`, `access:lanes` | Documented | Type and colour |
 | `maxspeed:lanes`, `destination:lanes` | Documented | The label |

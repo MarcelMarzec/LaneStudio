@@ -46,7 +46,7 @@ import { roadMarkingGeometry, roadMarkingIDs } from '../geometry/road_marking';
 import { isStreetParking, isTrafficIsland, markingColour, overtakingBanned, surfaceGroup, withOvertaking } from '../model/street_features';
 import { metricFrame, offsetPolyline, pointAlong, pointInPolygon, polylineLength } from '../geometry/frame';
 import { parkingBadgeParts, parkingUse, parkingValue } from '../model/parking';
-import { clickableDividers, drawDividers, drawLaneRings, drawRoadsideAdd, followLaneClicks, followLaneHover, laneDrawnAt, laneRings, roadsideEdges } from './lane_overlay';
+import { clickableDividers, drawDividers, drawLaneRings, drawPaintLine, drawRoadsideAdd, followLaneClicks, followLaneHover, laneDrawnAt, laneRings, roadsideEdges } from './lane_overlay';
 import { actionChangeTags } from '../../actions/change_tags';
 import { edgeStructures, isCovered, ringEdges, type StructureShape } from '../geometry/structures';
 import { managedBadge } from '../model/managed';
@@ -948,7 +948,12 @@ export function svgLanes(projection: Projection, context: iD.Context) {
     function drawHover() {
         if (_layer.empty() || !_overEngine) return;
         const over = _over?.();
-        drawLaneRings(_layer.select<SVGGElement>('g.lanes-hover') as any, projection, 'lane-hover', over ? laneRings(over.way, ref => ref === over.ref) : []);
+        const group = _layer.select<SVGGElement>('g.lanes-hover') as any;
+        // (Paint's lines light the line a click paints, and the lane it is solid for where that is one side)
+        const lane = over && (!over.line || tools.paint().value === 'one_side');
+        drawLaneRings(group, projection, 'lane-hover', lane ? laneRings(over.way, over.line
+            ? ref => sameLaneRef(laneRefOf(ref), over.line!.side === 'left' ? over.line!.shape.left : over.line!.shape.right) : ref => ref === over.ref) : []);
+        drawPaintLine(group, projection, over?.line?.shape);
     }
 
     const toPixels = (loc: Vec2) => projection(loc) as Vec2;
