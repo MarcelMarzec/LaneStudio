@@ -5,17 +5,17 @@ keys: [railway, gauge, electrified, railway=level_crossing, railway=signal]
 wiki: [Railways, Key:railway, OpenRailwayMap/Tagging/Signal]
 ---
 
-Track at its gauge with sleepers and rails, level crossings, platforms, signals and overhead wires.
+Track at its gauge, level crossings, platforms, signals and overhead wires.
 
 ![Railway tracks with ballast, sleepers and rails beside a street with tram tracks](../img/guide/railways.webp)
 
 ## How to use
 
-1. Draw and edit railways as in iD: **Add Line**, then search for the kind of track.
-2. For a level crossing, select the node where road and track meet and set its **Barriers**, **Lights** and surface.
-3. For a signal, add a point beside the track and tag it as the
-   [OpenRailwayMap scheme](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging/Signal) says.
-4. **Rail and water** in the Layers pane (`B`) shows railways, water and traffic roads alone.
+1. **Add Line**, then search for the kind of track.
+2. For a level crossing, select the node where road and track meet, and set its **Barriers**, **Lights** and surface.
+3. For a signal, add a point beside the track, tagged as
+   [OpenRailwayMap](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging/Signal) says.
+4. **Rail and water** in the Layers pane (`B`) hides the rest.
 
 ### An example
 
@@ -33,65 +33,50 @@ railway:track_ref=1
 
 ### Track
 
-- At its gauge: [`gauge`](https://wiki.openstreetmap.org/wiki/Key:gauge) (mm), else 1435 mm (main lines, Underground, light rail, trams), 600 mm narrow gauge, 184 mm
-  miniature.
-- Ballast, concrete sleepers (timber on heritage and narrow gauge lines, `railway:preserved=yes`), steel rails;
-  `tracks=n` side by side; conductor rails for [`electrified=rail`](https://wiki.openstreetmap.org/wiki/Tag:electrified=rail) and `4th_rail`.
-- Overhead lines ([`electrified=contact_line`](https://wiki.openstreetmap.org/wiki/Tag:electrified=contact_line)) have their wire over each track, and a
-  mast every 60 m beside it until any mast is mapped (`power=catenary_mast`).
-- Trams run in the road over its lanes unless `embedded=no`.
-- Tunnels are faded; disused track is rusty on weedy ballast; track being built has dashed rails; abandoned,
-  razed and proposed lines are a faint bed with a dashed outline; heritage track has timber sleepers.
-- Railways pass under roads; at a crossing the road is drawn over the track.
-- A track's facts are written at its middle from zoom 19: `railway:track_ref`, `railway:ref`, `usage`, [`railway:track_type`](https://wiki.openstreetmap.org/wiki/Key:railway:track_type), `service`
-  (siding, spur, yard, crossover), `highspeed`, train protection (`railway:etcs`, `railway:pzb`, `railway:lzb`,
-  `railway:aws`, `railway:tpws` and the other systems), power (`voltage`, `frequency`, `electrified:contact_line`,
-  `railway:maximum_current`), `maxspeed` and `maxspeed:freight`, `railway:bidirectional`,
-  `railway:preferred_direction`, `railway:traffic_mode`, `railway:radio`, `railway:track_class`, `loading_gauge`
-  and more. Slab track (`railway:ballastless=yes`) has no sleepers.
+| Tag | Drawn |
+| --- | --- |
+| `gauge` | Rails that far apart: 1435 mm untagged, 600 narrow, 184 miniature |
+| `tracks` | That many, side by side |
+| `electrified` | Conductor rails, or a wire over each track with a mast every 60 m until any is mapped |
+| `railway=tram`, `embedded=no` | In the road, or on its own bed |
+| `railway:preserved=yes`, `railway:ballastless=yes` | Timber sleepers; none |
+| `railway=disused`, `railway=construction`, `railway=abandoned`, `razed`, `proposed` | Rusty; dashed rails; a faint bed with a dashed outline |
+
+Its facts are written at the middle from zoom 19: `railway:track_ref`, `usage`, `service`, `highspeed`, `maxspeed`,
+`voltage`, `frequency`, train protection (`railway:etcs`, `railway:pzb`, `railway:aws`…) and more.
 
 ### Level crossings (`railway=level_crossing`)
 
-A warning triangle beside the road and panels between the rails, then what the tags add. Tracks
-side by side share one pair of barriers:
-
 | Tag | Drawn |
 | --- | --- |
-| [`crossing:surface`](https://wiki.openstreetmap.org/wiki/Key:crossing:surface) | The panels' colour (dark rubber untagged; none with `crossing=informal`) |
-| `crossing:barrier=full`, `double_half`, `yes` | Red and white booms across all lanes, 4 m either side of the track |
-| `crossing:barrier=gate` | Gates |
-| `crossing:barrier=half` | A boom across the lanes coming in |
-| [`crossing:light`](https://wiki.openstreetmap.org/wiki/Key:crossing:light), or barriers that lower themselves | A pair of red lights at the kerb |
-| Barriers or lights | A stop line; a give way line at an open crossing with its saltire |
-| `crossing:saltire=yes`; or no barriers, with lights or `crossing=uncontrolled` | A saltire (`crossing:saltire=no` for none) |
-| `crossing:activation=user` with lights | Miniature red and green lights |
-| `crossing:whistle` | Whistle boards beside the track 40 m before a road's crossing |
-| `crossing:bell`, `crossing:chicane`, `crossing:on_demand`, `crossing:supervision`, `level_crossing=*` | Written under the level crossing's sign from zoom 20 |
+| `crossing:surface` | The panels between the rails |
+| `crossing:barrier=full`, `double_half`, `half`, `gate` | Booms or gates |
+| `crossing:light` | Red lights at the kerb |
+| `crossing:saltire` | A saltire; also added where there are no barriers |
+| `crossing:activation=user` | Small red and green lights |
+| `crossing:whistle` | Whistle boards before a road's crossing |
+| `crossing:bell`, `crossing:chicane`, `crossing:on_demand`, `crossing:supervision` | Written under the crossing's sign, from zoom 20 |
+
+Barriers or lights have a stop line, an open crossing a give way line.
 
 ### Platforms, signals and equipment
 
-- Platforms ([`railway=platform`](https://wiki.openstreetmap.org/wiki/Tag:railway=platform), an area, or a line at its `width`)
-  have a white coping and a yellow safety line on the sides that face a track.
-- Signals ([`railway=signal`](https://wiki.openstreetmap.org/wiki/Tag:railway=signal), tagged as
-  [OpenRailwayMap/Tagging/Signal](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging/Signal) says) are their heads: lamps for a main or distant signal, as many as `:states` lists; an arm with `:form=semaphore`;
-  two white lights for shunting. Their `ref`, kind and code are written under them from zoom 20; other kinds are a blank board.
-- Stations are a blue badge with a train, with their name beside it.
-- Masts ([`power=catenary_mast`](https://wiki.openstreetmap.org/wiki/Tag:power=catenary_mast)) are grey squares where they stand.
-- Drawn on the track: buffer stops ([`railway=buffer_stop`](https://wiki.openstreetmap.org/wiki/Tag:railway=buffer_stop)) red across its end,
-  points ([`railway=switch`](https://wiki.openstreetmap.org/wiki/Tag:railway=switch)) as their tie bar and motor, derailers yellow on the rail, and a stop
-  board beside it ([`railway=stop`](https://wiki.openstreetmap.org/wiki/Tag:railway=stop)). Turntables and traversers are a pit, with a bridge.
-- Signal boxes, `railway:switch` and `railway:turnout_side`, milestones, electrification points
-  (`railway:electricity=power_supply|joint`) and other railway points are badges with their picture.
+- **Platforms** (`railway=platform`): a white coping and a yellow line on the sides facing a track.
+- **Signals** (`railway=signal`): lamps by `:states`, an arm for `:form=semaphore`, with `ref` and kind under it from zoom 20.
+- **Stations**: a blue badge with a train, and the name.
+- **Masts** (`power=catenary_mast`): grey squares.
+- **On the track**: buffer stops, points (`railway=switch`), derailers, stop boards (`railway=stop`), turntables and traversers.
+- **Signal boxes and milestones**: badges with their picture.
 
 ## Tags
 
 | Tag | Status | Lane Studio |
 | --- | --- | --- |
-| [`railway=rail`](https://wiki.openstreetmap.org/wiki/Tag:railway=rail), [`railway=tram`](https://wiki.openstreetmap.org/wiki/Tag:railway=tram), [`railway=light_rail`](https://wiki.openstreetmap.org/wiki/Tag:railway=light_rail), [`railway=subway`](https://wiki.openstreetmap.org/wiki/Tag:railway=subway) | Documented | Track, on ballast or in the road |
-| [`railway=disused`](https://wiki.openstreetmap.org/wiki/Tag:railway=disused), [`railway=abandoned`](https://wiki.openstreetmap.org/wiki/Tag:railway=abandoned), [`railway=construction`](https://wiki.openstreetmap.org/wiki/Tag:railway=construction) | Documented | Track out of use, or not built yet |
-| [`gauge`](https://wiki.openstreetmap.org/wiki/Key:gauge), [`electrified`](https://wiki.openstreetmap.org/wiki/Key:electrified), [`usage`](https://wiki.openstreetmap.org/wiki/Key:usage), [`service`](https://wiki.openstreetmap.org/wiki/Key:service) | Documented | The rails' width, the conductor rails, and the words at the middle |
-| [`railway=level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway=level_crossing), [`crossing:barrier`](https://wiki.openstreetmap.org/wiki/Key:crossing:barrier), [`crossing:light`](https://wiki.openstreetmap.org/wiki/Key:crossing:light) | Documented | Level crossings |
-| [`railway=signal`](https://wiki.openstreetmap.org/wiki/Tag:railway=signal), [`railway=platform`](https://wiki.openstreetmap.org/wiki/Tag:railway=platform), [`railway=station`](https://wiki.openstreetmap.org/wiki/Tag:railway=station) | Documented | Beside the track |
+| `railway=rail`, `railway=tram`, `railway=light_rail`, `railway=subway` | Documented | Track |
+| `railway=disused`, `railway=abandoned`, `railway=construction` | Documented | Track out of use, or not built yet |
+| `gauge`, `electrified`, `usage`, `service` | Documented | Rails, power, and words |
+| `railway=level_crossing`, `crossing:barrier`, `crossing:light` | Documented | Level crossings |
+| `railway=signal`, `railway=platform`, `railway=station` | Documented | Beside the track |
 
 ## Not drawn yet
 

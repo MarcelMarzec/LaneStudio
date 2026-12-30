@@ -4,74 +4,57 @@ zoom: '16'
 wiki: [ID, Tagging for the renderer]
 ---
 
-Lane Studio is iD with the road drawn lane by lane: this page says where everything is.
+Lane Studio is iD, with the road drawn lane by lane.
 
 ![The editor: modes and tools along the top, the sidebar on the left, the map with its lanes, and the Layers pane on the right](../img/guide/getting-started-light.webp)
 
 ## How to use
 
-1. Open **Help** (`H`) → **Start the walkthrough**. It shows the lanes, modes, roadside, tools and panes in a few minutes;
-   click a chapter at the bottom to go straight to it.
+1. Press `H` and **Start the walkthrough**. It takes a few minutes.
 2. Zoom to 18 or closer on a road you know, and click a lane.
-3. Pick a [mode](Modes.md) in the top bar for the job in hand, or press `⌘K` (Ctrl+K) and type what you want to do.
+3. Pick a [mode](Modes.md) in the top bar, or press `⌘K` (Ctrl+K) and type what you want to do.
 4. **Save** as in iD. Tag what is on the ground, not what makes the drawing look right.
 
 ### The screen
 
-- **Top bar**: the [modes](Modes.md) (Select, Draw, Lanes, Roadside, Markings, Signs, Speed, Limits, Access, Connect, Route,
-  Transit, Relations), and under them the tools of the mode you are in.
-- **Sidebar**, with nothing selected: search, then the roads and routes in view. For a selected road, top to bottom: iD's feature type and issues; the **Lanes** section
-  ([Lanes](Lanes.md)); iD's **Fields** with Lane Studio's road fields among them ([Road fields](Road-Fields.md),
-  [Roadside](Roadside.md)); **Roundabout**, **Along the road** or **Look ahead** ([Junctions](Junctions.md)); iD's tags.
-- **Panes** on the right: **Layers** (`B`, in place of iD's Background and Map Data panes: see below), **Preferences** (`P`,
-  settings and About, in place of iD's own), **Map key** (`K`, what every colour and symbol means), **Why** (where each lane's
-  drawing comes from), **Region** (the country's rules) and **Route** ([Tools](Tools.md#region-pane)),
-  then iD's.
-- **Right-click** the map for what can be done there, and `⌘K` (Ctrl+K) to find anything by name or look up a tag
-  ([Right-click menu and search](Menu-And-Search.md)).
-- **What's new**: after an update, a menu lists what changed since your last visit (turn it off under About).
+| Part | Holds |
+| --- | --- |
+| Top bar | The [modes](Modes.md), and under them the mode's tools |
+| Sidebar | Search and the roads in view; for a road, its [lanes](Lanes.md), [fields](Road-Fields.md) and tags |
+| Panes, on the right | **Layers** (`B`), **Preferences** (`P`), **Map key** (`K`), **Why**, **Region** and **Route** ([Tools](Tools.md#region-pane)), then iD's |
+| Right-click, `⌘K` | What can be done here, and [search](Menu-And-Search.md) |
 
-Every Lane Studio field is built like iD's: a bin (removes its tags), undo (back to the last save) and an **i**
-button (a short overview and a link to the wiki page). Rarely needed fields wait in **Add field**.
+Each field has a bin, undo and an **i** button. Rare fields are in **Add field**.
 
 ### Settings (Preferences pane, `P`)
 
 | Setting | Does |
 | --- | --- |
-| Server | The map you edit: OpenStreetMap, OpenGeofiction, OSM's dev server or your own ([Servers](Servers.md)) |
-| Surface opacity | Roads, paths, water, the ground and buildings together: 35% by default; 100% solid, 0% invisible. iD's wireframe (`W`) hides lane surfaces and the areas Lane Studio fills (street parking, platforms, traffic calming…), leaving their outlines and markings; `W` again brings them back at this setting |
-| Lane width | Draws every lane 0.5× to 1.5× its width (1× by default, in steps of 0.05), to line the lanes up with the markings on the imagery; only the drawing changes, never the tags |
-| Map labels | The words on the map: **in your language** (`name:<language>`, then [`name:en`](https://wiki.openstreetmap.org/wiki/Key:name:en), then [`name`](https://wiki.openstreetmap.org/wiki/Key:name)), **in English** (`name:en`, then `name`) or **local names** (`name`, as signed there). Search also finds a feature by its [`alt_name`](https://wiki.openstreetmap.org/wiki/Key:alt_name), [`old_name`](https://wiki.openstreetmap.org/wiki/Key:old_name), [`official_name`](https://wiki.openstreetmap.org/wiki/Key:official_name) or [`short_name`](https://wiki.openstreetmap.org/wiki/Key:short_name) |
-| Privacy | iD's third-party icons setting (iD's Preferences pane is left out) |
-| About | What's new, and links to the website, the [OpenStreetMap wiki page](https://wiki.openstreetmap.org/wiki/Lane_Studio), the [forum post](https://community.openstreetmap.org/t/introducing-lane-studio-a-visual-lane-editor-for-openstreetmap-built-on-id/150572), the GitHub repository, privacy policy and contact page |
+| Server | Picks the map you edit ([Servers](Servers.md)) |
+| Surface opacity | Fades roads, paths, water, the ground and buildings together: 35% by default. `W` hides lane surfaces altogether |
+| Lane width | Draws lanes 0.5× to 1.5× as wide. Tags don't change |
+| Map labels | In your language, in English, or as signed there |
+| Privacy | iD's third-party icons |
+| About | What's new, and links ([OpenStreetMap wiki](https://wiki.openstreetmap.org/wiki/Lane_Studio), [forum](https://community.openstreetmap.org/t/introducing-lane-studio-a-visual-lane-editor-for-openstreetmap-built-on-id/150572)) |
 
 ### Layers pane (`B`)
 
-One pane for what the map shows, in iD's design; `U` opens it at Map Features.
-
 | Section | Does |
 | --- | --- |
-| Backgrounds, Overlays | iD's imagery and overlays |
-| View | **Everything**; **Streets** (nature, land use, power lines and boundaries hidden); **Transit** (bus, tram, train and ferry [lines](Transit.md#lines-on-the-map) over a dimmed map; buildings, indoor, pistes and aerialways hidden too); **Rail and water** (railways, water and traffic roads alone); **Past and future** (everything, gone features too). None is ticked once groups are changed one by one |
-| Style Options | iD's area fill (wireframe `W`, partial, full) and highlight edits |
-| Map Features | iD's groups, each with how many are in view, then **Natural features** ([`natural=*`](https://wiki.openstreetmap.org/wiki/Key:natural) alone), **Land use, car parks kept** ([`landuse=*`](https://wiki.openstreetmap.org/wiki/Key:landuse) alone) and **Gone features** (off by default: `demolished:*`, `removed:*`, `razed:*`, `destroyed:*`, `dismantled:*`, `was:*` with nothing there now, or `railway=razed`; [Lifecycle prefix](https://wiki.openstreetmap.org/wiki/Lifecycle_prefix)) |
-| Lane Studio | **iD's lines and points under lanes** (untick to leave Lane Studio's drawing alone, still clickable; `⇧W`); **Transit lines** ([routes as lines](Transit.md#lines-on-the-map)); **Walking and cycling routes** ([with their waymarks](Relations.md#routes)); **Brand logos** (a shop's logo in place of its marker from zoom 17: [`brand:wikidata=*`](https://wiki.openstreetmap.org/wiki/Key:brand:wikidata), its Wikidata logo (P8972 or P154) from Wikimedia Commons); **OpenStreetMap map when zoomed out** (fades in below zoom 16, not over a background that is already one) |
-| Data Layers, Photo Overlays | iD's OSM data, notes, issues, custom data and street-level photos |
-| Display Options, Imagery Offset | iD's brightness, contrast, sharpness and imagery offset |
+| Backgrounds, Overlays | iD's imagery |
+| View | **Everything**, **Streets**, **Transit** ([lines](Transit.md#lines-on-the-map)), **Rail and water**, or **Past and future** |
+| Style Options | iD's area fill and highlighted edits |
+| Map Features | iD's groups, and natural features, land use and gone features (`demolished:*`, `razed:*`, `removed:*`…) |
+| Lane Studio | iD's lines under lanes (`⇧W`), transit lines, [walking and cycling routes](Relations.md#routes), brand logos (`brand:wikidata`), and OpenStreetMap's map when zoomed out |
+| Data Layers, Photo Overlays | iD's notes, issues, custom data and photos |
+| Display Options, Imagery Offset | iD's |
 
-The footer lists each hidden group as a chip (**Hidden:** Points (361) …); click one to show it again. Groups iD hides
-while there are too many open the pane instead.
-
-On iD's map, disused things ([`disused:*`](https://wiki.openstreetmap.org/wiki/Key:disused:)) are drawn faded and
-abandoned ones ([`abandoned:*`](https://wiki.openstreetmap.org/wiki/Key:abandoned:)) faint, as they are still there.
+The footer shows each hidden group: click it to bring it back. `disused:*` things are faded and `abandoned:*` ones faint.
 
 ### Level picker
 
-While indoor features with levels are in view ([Simple Indoor Tagging](https://wiki.openstreetmap.org/wiki/Simple_Indoor_Tagging)),
-a column of buttons at the map's top left picks one level, top first: only that level's rooms, areas, corridors, walls,
-doors and entrances are drawn. It reads [`level`](https://wiki.openstreetmap.org/wiki/Key:level) lists and ranges
-(`0;1`, `-2-32`), [`repeat_on`](https://wiki.openstreetmap.org/wiki/Key:repeat_on) and names each level by an
-`indoor=level`'s [`level:ref`](https://wiki.openstreetmap.org/wiki/Key:level:ref). **All** shows every level.
+Where indoor levels are mapped ([Simple Indoor Tagging](https://wiki.openstreetmap.org/wiki/Simple_Indoor_Tagging)), buttons at
+the top left show one level at a time, from `level`, `repeat_on` and `level:ref`.
 
 ## What's drawn
 
@@ -79,23 +62,20 @@ doors and entrances are drawn. It reads [`level`](https://wiki.openstreetmap.org
 
 | Zoom | Drawn |
 | --- | --- |
-| below 16 | Nothing can be edited: the standard OpenStreetMap map fades in over the imagery from 16 to 15 |
-| 17 | Lanes, pavements, footways, railways, mapped areas, brand logos |
-| 18 | Lane lines, turn arrows, crossings, stop and give way lines, painted words and symbols (BUS LANE), signs, badges, sleepers, parking bays; editing starts |
-| 19 | Lane labels, give way triangles, parking badges |
-| 20 | What signs' and badges' tags add, written under them |
+| Below 16 | OpenStreetMap's standard map |
+| 17 | Lanes, pavements, railways, mapped areas |
+| 18 | Lines, arrows, painted words, crossings, signs, badges and parking bays; editing starts |
+| 19 | Labels, give way triangles, parking badges |
+| 20 | What else a sign's or badge's tags say, written under it |
 
 ### Vertices
 
-iD's grey points on ways show only where they matter: tagged nodes, way ends and where ways meet. Below zoom 18,
-fences, hedges and other ways that aren't roads, railways or waterways show none. A selected way shows them all.
+A way's points show only where they matter. Select the way to see them all.
 
 ### Memory
 
-Long sessions stay as quick as the start: once more than 400 areas of map data are loaded, those more than three
-screens from the view are let go, and load again when you come back. Nothing you edited, deleted, selected or can
-undo or redo is ever let go. The **Memory** info panel (`⌘I`, then `⌘⇧Y`, or under Data Layers in the Layers pane)
-shows what is loaded, kept and let go.
+After more than 400 areas of map data, those furthest away are let go and load again when you return. Your edits never are. The
+**Memory** panel (`⌘I`, then `⌘⇧Y`) shows what is held.
 
 ## See also
 

@@ -27,15 +27,13 @@ direction (`GB:616`) or a point (`GB:801` a lay-by, `GB:2713.1` an SOS phone).
 
 ### Signs and limits
 
-- **Signs** stand on a post, several on one post one above the other. More than 700 are drawn as their picture: most of Great
-  Britain's, and the common ones of Germany, the Netherlands, France, Spain, Portugal, Italy, Switzerland, Austria, Slovenia,
-  Belgium, Poland, Finland, Sweden, Norway and the United States. Others are a plate with their code.
-- **Cameras** (`highway=speed_camera`) show the limit beside them; `man_made=surveillance` shows the way it looks.
+- **Signs** stand on a post, several one above the other. Most of Great Britain's have their picture, and the common ones of 15
+  other countries. Others are a plate with their code.
+- **Cameras** (`highway=speed_camera`) show their limit; `man_made=surveillance` shows the way it looks.
 - **Limits**: a red ring where a limit starts, each way, from the road's own `maxweight`, `maxheight`, `maxwidth`, `maxlength`,
   `maxaxleload` and `maxweightrating`.
 - **Across the road**: `man_made=gantry` and `highway=toll_gantry`.
-- **Stops**: a red flag on a post for buses, with a shelter (`shelter=yes`); green for trams, blue for stations.
-- **Traffic signals**: heads turned to the traffic they stop.
+- **Stops**: a red flag for buses, with a shelter (`shelter=yes`); green for trams, blue for stations.
 - **Destination signs**: at each `sign` member of the relation, in its `colour:back`.
 - **Countries**: Great Britain, Germany, France, Belgium, Ireland and the United States have their own weight and size signs.
 
@@ -51,16 +49,16 @@ direction (`GB:616`) or a point (`GB:801` a lay-by, `GB:2713.1` an SOS phone).
 
 ### Street furniture
 
-Each is its picture on a small badge, coloured by group. Trees (`diameter_crown`, `leaf_type`) and lamps are drawn from above, at
-their size. Where they crowd, signs come first and a badge without room is a dot. What else the tags say is written under it from
-zoom 20. Click a picture to select what it is of.
+Each is its picture on a small badge, coloured by group; click it to select it. Trees (`diameter_crown`, `leaf_type`) and lamps are
+drawn from above. Where they crowd, signs come first and a badge without room is a dot. The rest of the tags are written under it
+from zoom 20.
 
 | Group | Points |
 | --- | --- |
 | Emergency | `emergency=*`: hydrants, defibrillators, assembly points, life rings… |
 | Amenities | Benches, bins, post boxes, phones, ATMs, fuel, charging, water, clocks, taxi ranks, recycling… |
 | Cycles and parking | Parking, hire, repair, entrances, `park_ride`, `kiss_ride` |
-| Barriers on paths and off roads (on a road they are [drawn across it](Crossings-And-Markings.md)) | `barrier=bollard`, `bollard=*`, `cycle_barrier=*`, planters, bus traps |
+| Barriers off roads (on them, they are drawn across) | `barrier=bollard`, `bollard=*`, `cycle_barrier=*`, planters, bus traps |
 | Poles and cabinets | `man_made` cabinets, CCTV, masts, manholes; `power` poles and transformers |
 | Trees and more | Trees, shrubs, picnic tables, artwork, information, `historic` points |
 | Advertising | `advertising=*` |
@@ -71,12 +69,12 @@ Signals and crossings have words beside them only when they say more than what i
 
 ### Other places
 
-Shops, cafés and the rest of iD's points keep iD's pin, coloured by sort: food orange, shops purple, health red, transport blue,
-parks and nature green, sights brown, other places grey.
+iD's other points keep its pin, coloured by sort: food orange, shops purple, health red, transport blue, nature green, sights brown,
+the rest grey.
 
 ### Road numbers
 
-Each number of a road's `ref` on a plate in its country's style, and motorway junction numbers:
+A plate for each number in `ref`, and motorway junction numbers:
 
 | Country | Plates |
 | --- | --- |
@@ -86,9 +84,7 @@ Each number of a road's `ref` on a plate in its country's style, and motorway ju
 | Netherlands | `A` white on red, `N` black on yellow |
 | Italy | `A` in a green octagon, `SS`, `SR` and `SP` white on blue |
 | United States | The Interstates' and U.S. Routes' shields |
-| Others | As Great Britain's by road class: motorways blue, trunk and primary roads green, the rest white |
-
-A country's style is the `[shield]` part of its [region profile](../develop/Code-Map.md).
+| Others | By road class: motorways blue, trunk and primary green, the rest white |
 
 ## Tags
 
@@ -103,7 +99,7 @@ A country's style is the `[shield]` part of its [region profile](../develop/Code
 
 ## Not drawn yet
 
-- Pictures of the less common signs, and of other countries' signs: a plate with the code.
+- Pictures of the less common signs: a plate with the code.
 
 ## See also
 

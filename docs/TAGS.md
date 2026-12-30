@@ -8,9 +8,9 @@ Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 
 | Lane Studio | Means |
 | --- | --- |
-| ✅ Rendered | Drawn on the map (on the street, or as iD draws it on the GPU map), or used by the Routing tool (said so beside it), with the guide page covering it |
-| 🟡 Could be rendered | On or beside the street, where Lane Studio's layer could draw it, but does not yet |
-| ❌ Cannot be rendered | Not a shape Lane Studio's street layer could draw; the reason is given |
+| ✅ Rendered | Drawn on the map, or used by the Route mode, with the guide page covering it |
+| 🟡 Could be rendered | On or beside the street, but not drawn yet |
+| ❌ Cannot be rendered | Not a shape a street map could draw; the reason is given |
 
 | Group | Keys and tags | ✅ | 🟡 | ❌ |
 | --- | --- | --- | --- | --- |
@@ -97,29 +97,17 @@ Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 
 ## Proposed tags
 
-[Proposed tags](tags/Tags-Proposed.md): 3037 keys and tags proposed on the wiki and not documented yet, from 550 open proposals and `Key:` and `Tag:` pages with the status proposed: 639 rendered, 61 could be, 2337 cannot be.
+[Proposed tags](tags/Tags-Proposed.md): 3037 from 550 open proposals and proposed pages; 639 rendered, 61 could be, 2337 cannot be.
 
 ## How it is made
 
-- Read from the wiki on 2026-12-22: every English `Key:` and `Tag:` page in the trees of
-  [Category:Tags](https://wiki.openstreetmap.org/wiki/Category:Tags) (845 categories,
-  5 levels deep) and [Category:Features](https://wiki.openstreetmap.org/wiki/Category:Features)
-  (6545 categories, 5 levels), translations left out, going
-  deeper until a level adds no more keys or tags; and every one [Map features](https://wiki.openstreetmap.org/wiki/Map_features)
-  links to.
-- Kept: the statuses approved, de facto, in use, imported, undefined and none given. Proposed and voting pages are
-  listed apart (Proposed tags, above); deprecated, obsolete, discardable and imaginary ones are left out (not for mapping).
-- Proposed tags: the [proposals](https://wiki.openstreetmap.org/wiki/Proposal_process) with the status draft,
-  proposed, voting or inactive (English pages), each one's keys from its template, with the values and sub keys its
-  text gives them and any key it names that has no wiki page; and the `Key:` and `Tag:` pages with the status
-  proposed or voting. Keys and tags already documented, on their own page or one theirs redirects to, are left out;
-  a proposal to deprecate tags does not list them.
-- Grouped by the wiki's groups (a tag without one takes its key's); "Other" has none.
-- Lane Studio's answer comes from its code (`modules/lanes/`, and on the rework the engine's `engine/crates/lane_engine/src/`
-  and its table `engine/data/values.yaml`): a key it reads, with the value named in the code or the table, is
-  rendered; the rest is sorted by what it is (on the street, information, a place, land, a rule…). What the street
-  layer can't draw but iD's map draws (a tag of one of iD's presets, or styled by iD's style sheets) is rendered too,
-  "drawn as iD draws it": the rework's GPU map draws iD's map with iD's look and preset icons. The sort is
-  automatic: report a wrong answer as an issue.
-- Made by `node scripts/build_tag_coverage.js` (needs network access): run it again when Lane Studio draws a new
-  key or value.
+- **Read** from the wiki on 2026-12-22: every English `Key:` and `Tag:` page under
+  [Category:Tags](https://wiki.openstreetmap.org/wiki/Category:Tags) (845 categories) and
+  [Category:Features](https://wiki.openstreetmap.org/wiki/Category:Features) (6545), and those
+  [Map features](https://wiki.openstreetmap.org/wiki/Map_features) links to.
+- **Left out**: deprecated, obsolete, discardable and imaginary tags.
+- **Proposed**: tags of the [proposals](https://wiki.openstreetmap.org/wiki/Proposal_process) that are draft, proposed,
+  voting or inactive, unless they are documented already.
+- **Rendered** means Lane Studio's code reads the key and value, or iD's map draws it. The rest is sorted by what it is,
+  automatically: report a wrong answer as an issue.
+- **Made** by `node scripts/build_tag_coverage.js` (needs network). Run it when Lane Studio draws a new key or value.

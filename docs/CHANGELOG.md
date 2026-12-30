@@ -8,6 +8,18 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r6
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* The lines, dots and zigzags of a crossing, and the line traffic waits at before it, are as wide as the original drew them
+
+#### Website
+* The guide's pictures of the map show the new drawing
+
+#### Behind the scenes
+* Merged 26.12.30r2 (the shorter wiki) into the new drawing, and wrote what the new drawing changed into the shorter pages. The crossing line above was this work's own 26.12.30r2
+
 # 26.12.30r5
 ##### 2026-Dec-30
 
@@ -36,11 +48,8 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 # 26.12.30r2
 ##### 2026-Dec-30
 
-#### Lanes and junctions
-* The lines, dots and zigzags of a crossing, and the line traffic waits at before it, are as wide as the original drew them
-
 #### Behind the scenes
-* Merged 26.12.30 (roads and junctions, surfaces and buildings) into this work
+* Merged the rework up to 26.12.29r11 into the shorter wiki
 
 # 26.12.30
 ##### 2026-Dec-30
@@ -144,6 +153,18 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Editing
 * A building is selected by a click anywhere on it, as car parks and plazas are
+
+# 26.12.29r13
+##### 2026-Dec-29
+
+#### Website
+* The wiki says the same in about half the words: tables and short lists in place of long paragraphs, on every guide, front and developer page
+* The FAQ is in three parts, and the privacy policy lists each service your browser contacts, when, and how to avoid it
+* How the engine turns tags into lanes, junctions and routes has a page of its own
+
+#### Behind the scenes
+* Tests hold each page to 1,300 words, and each paragraph, list item and table cell to 60
+* `npm run wiki` also starts when Claude Code runs it, and the wiki's page says to install Chromium first, which draws the diagrams
 
 # 26.12.29r11
 ##### 2026-Dec-29
