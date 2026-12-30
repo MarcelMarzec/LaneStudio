@@ -26,6 +26,14 @@ Lane Studio is iD, with the road drawn lane by lane.
 
 Each field has a bin, undo and an **i** button. Rare fields are in **Add field**.
 
+### Moves you didn't mean
+
+When something goes 20 metres or more, or a very quick press moves a point, a bar over the map asks whether you meant it. Its old
+place is dashed on the map.
+
+- **Move back** undoes it.
+- **Keep** leaves it, and doesn't ask about that feature again. Carrying on editing keeps it too.
+
 ### Settings (Preferences pane, `P`)
 
 | Setting | Does |
@@ -34,6 +42,7 @@ Each field has a bin, undo and an **i** button. Rare fields are in **Add field**
 | Surface opacity | Fades roads, paths, water, the ground and buildings together: 35% by default. `W` hides lane surfaces altogether |
 | Lane width | Draws lanes 0.5× to 1.5× as wide. Tags don't change |
 | Map labels | **Yours** (your language), **English**, or **Local**, as signed there |
+| Editing | Turns off asking about large or quick moves |
 | Privacy | iD's third-party icons |
 | About | What's new, and links ([OpenStreetMap wiki](https://wiki.openstreetmap.org/wiki/Lane_Studio), [forum](https://community.openstreetmap.org/t/introducing-lane-studio-a-visual-lane-editor-for-openstreetmap-built-on-id/150572)) |
 

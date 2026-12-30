@@ -6,6 +6,9 @@
  * While the canvas shows a layer (the ways' lines, or the lane layer), the tiles each batch changed are sent back with
  * what they draw, and any tile the canvas asks for again: the tiles in view at once, the rest after them, a few at a time
  * (`TileQueue`), so a change to every tile (a mode's colours) shows without waiting for places out of view.
+ *
+ * An edit may be one of many, as something is drawn or dragged: only what changed of the tiles in view is sent at once,
+ * for the zoom tier shown, and the rest of those tiles once the edits have stopped for a moment (`resting`).
  */
 import init, { Engine, engineVersion, openingHoursState, regionRules, tileOrigin } from './pkg/lane_engine.js';
 import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, HoursState, LaneGraphCheck, LaneRoutes, LaneTier, RouteLines } from '../modules/lanes/engine/protocol';
@@ -35,6 +38,19 @@ const queue = new TileQueue(tileOrigin);
 /** tiles out of view are meshed for this long, then sent, so an edit or a question never waits much longer */
 const GROUP_MS = 40;
 let sending = false;
+
+/** a part of a lane layer tile: the lanes at a zoom tier, or iD's areas, lines, points and labels */
+type TilePart = number | 'map';
+/** the tier the map is drawn at */
+let tierInView = 0;
+/** the tiles sent whole since the layer was shown: the page has these, so a part of one can be sent alone */
+const whole = new Set<number>();
+/** the parts of tiles that edits changed, or may have, still to be sent once the edits stop */
+const resting = new Map<number, Set<TilePart>>();
+/** how long after the last edit they are sent */
+const REST_MS = 300;
+let restAt = 0;
+let restTimer = false;
 
 /** grows a box (min x, min y, max x, max y) around points: x and y every `stride` numbers */
 function grow(box: number[], data: ArrayLike<number>, stride: number) {
@@ -69,52 +85,70 @@ function labelsOf(engine: Engine, key: number): MapLabels | undefined {
     return { records: all.slice(0, end), coords: all.slice(end, end + 2 * m), text: words.split('\u0001'), ids: ids.split('\u0001') };
 }
 
-/** the given tiles of the layer shown, with their corners and the box around what they draw */
+/** a tile's lanes at a zoom tier, growing the box around them */
+function laneTier(engine: Engine, key: number, tier: number, box: number[]): LaneTier {
+    engine.meshLaneTile(key, tier);
+    const over = engine.meshOver(), [under, underLines] = engine.meshUnder();
+    const fills = engine.meshFills();
+    const labels = engine.meshLabels();
+    const text = engine.meshLabelText();
+    grow(box, fills, 4);
+    return { fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [], under, underLines, over };
+}
+
+/** a tile's areas, lines, points and labels of iD's map, the same at every zoom, growing the box around them */
+function mapPart(engine: Engine, key: number, box: number[]): Partial<EngineTile> {
+    const piecesAndRuns = engine.mapTile(key);
+    const map = piecesAndRuns.subarray(0, piecesAndRuns.length - AREA_RUNS).slice();
+    const mapRuns = Array.from(piecesAndRuns.subarray(piecesAndRuns.length - AREA_RUNS));
+    growPieces(box, map);
+    const linesAndGroups = engine.mapLines(key);
+    const mapLines = linesAndGroups.subarray(0, linesAndGroups.length - LINE_GROUPS).slice();
+    const lineGroups = Array.from(linesAndGroups.subarray(linesAndGroups.length - LINE_GROUPS));
+    growSegments(box, mapLines);
+    const pointsAndGroups = engine.mapPoints(key);
+    const mapPoints = pointsAndGroups.subarray(0, pointsAndGroups.length - POINT_GROUPS).slice();
+    const pointGroups = Array.from(pointsAndGroups.subarray(pointsAndGroups.length - POINT_GROUPS));
+    grow(box, mapPoints, POINT_WORDS);
+    const mapLabels = labelsOf(engine, key);
+    return {
+        ...(map.length ? { map, mapRuns } : {}),
+        ...(mapLines.length ? { mapLines, lineGroups } : {}),
+        ...(mapPoints.length ? { mapPoints, pointGroups } : {}),
+        ...(mapLabels ? { mapLabels } : {})
+    };
+}
+
+/** some parts of a tile of the lane layer, which the page puts with the rest it has */
+function tileParts(engine: Engine, key: number, parts: Set<TilePart>): EngineTile {
+    const [x, y] = tileOrigin(key);
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    const tiers = Array.from(Engine.laneTierZooms(), (_, tier) => (parts.has(tier) ? laneTier(engine, key, tier, box) : null));
+    const map = parts.has('map') ? mapPart(engine, key, box) : { keepMap: true as const };
+    return { key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers, ...map };
+}
+
+/** the given tiles of the layer shown, whole, with their corners and the box around what they draw */
 function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
-    const tierCount = Engine.laneTierZooms().length;
     return Array.from(keys, key => {
         const [x, y] = tileOrigin(key);
         const box = [Infinity, Infinity, -Infinity, -Infinity];
         if (layer === 'lanes') {
-            const tiers: LaneTier[] = [];
-            for (let tier = 0; tier < tierCount; tier++) {
-                engine.meshLaneTile(key, tier);
-                const over = engine.meshOver(), [under, underLines] = engine.meshUnder();
-                const fills = engine.meshFills();
-                const labels = engine.meshLabels();
-                const text = engine.meshLabelText();
-                tiers.push({ fills, lines: engine.meshLines(), picks: engine.meshPicks(), labels, labelText: text ? text.split('\u0001') : [], under, underLines, over });
-                grow(box, fills, 4);
-            }
-            // iD's areas and lines, the same at every zoom
-            const piecesAndRuns = engine.mapTile(key);
-            const map = piecesAndRuns.subarray(0, piecesAndRuns.length - AREA_RUNS).slice();
-            const mapRuns = Array.from(piecesAndRuns.subarray(piecesAndRuns.length - AREA_RUNS));
-            growPieces(box, map);
-            const linesAndGroups = engine.mapLines(key);
-            const mapLines = linesAndGroups.subarray(0, linesAndGroups.length - LINE_GROUPS).slice();
-            const lineGroups = Array.from(linesAndGroups.subarray(linesAndGroups.length - LINE_GROUPS));
-            growSegments(box, mapLines);
-            const pointsAndGroups = engine.mapPoints(key);
-            const mapPoints = pointsAndGroups.subarray(0, pointsAndGroups.length - POINT_GROUPS).slice();
-            const pointGroups = Array.from(pointsAndGroups.subarray(pointsAndGroups.length - POINT_GROUPS));
-            grow(box, mapPoints, POINT_WORDS);
-            const mapLabels = labelsOf(engine, key);
-            const noLanes = !tiers[tierCount - 1]?.fills.length;
-            const noMap = !map.length && !mapLines.length && !mapPoints.length && !mapLabels;
-            return {
-                key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers: noLanes && noMap ? [] : tiers,
-                ...(map.length ? { map, mapRuns } : {}),
-                ...(mapLines.length ? { mapLines, lineGroups } : {}),
-                ...(mapPoints.length ? { mapPoints, pointGroups } : {}),
-                ...(mapLabels ? { mapLabels } : {})
-            };
+            whole.add(key);
+            resting.delete(key);
+            const tiers = Array.from(Engine.laneTierZooms(), (_, tier) => laneTier(engine, key, tier, box));
+            const map = mapPart(engine, key, box);
+            const empty = !tiers[tiers.length - 1]?.fills.length && !Object.keys(map).length;
+            return { key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers: empty ? [] : tiers, ...map };
         }
         const segments = engine.tileLines(key);
         grow(box, segments, 2);
         return { key, origin: [x, y], bounds: box as EngineTile['bounds'], segments };
     });
 }
+
+/** the tiles of the lane layer changed since this was last asked, in any part */
+const changedTiles = (engine: Engine): number[] => [...engine.takeLaneTiles(), ...engine.takeMapTiles()];
 
 function sendTiles(engine: Engine, keys: ArrayLike<number>, seq?: number) {
     if (!keys.length) return;
@@ -129,7 +163,7 @@ function postTiles(meshed: EngineTile[], meshMs: number, seq?: number) {
     const buffers: Transferable[] = [];
     for (const tile of meshed) {
         buffers.push(tile.segments.buffer);
-        for (const tier of tile.tiers ?? []) buffers.push(tier.fills.buffer, tier.lines.buffer, tier.picks.buffer, tier.labels.buffer);
+        for (const tier of tile.tiers ?? []) if (tier) buffers.push(tier.fills.buffer, tier.lines.buffer, tier.picks.buffer, tier.labels.buffer);
         if (tile.map) buffers.push(tile.map.buffer);
         if (tile.mapLines) buffers.push(tile.mapLines.buffer);
         if (tile.mapPoints) buffers.push(tile.mapPoints.buffer);
@@ -143,6 +177,59 @@ function sendChanged(engine: Engine, keys: ArrayLike<number>, seq?: number) {
     queue.add(keys);
     sendTiles(engine, queue.takeInView(), seq);
     sendRest(engine);
+}
+
+/**
+ * Sends what an edit changed (`lanes` and `map`: the tiles whose lanes, or areas, lines, points or labels, did) and shows
+ * now, and leaves the rest of those tiles until the edits stop. A tile the page doesn't have yet is sent as any other is.
+ */
+function sendEdited(engine: Engine, lanes: ArrayLike<number>, map: ArrayLike<number>, seq: number) {
+    const inView = queue.inView([...new Set([...Array.from(lanes), ...Array.from(map)])]);
+    const [laneKeys, mapKeys] = [new Set(Array.from(lanes)), new Set(Array.from(map))];
+    const start = performance.now();
+    const sent: EngineTile[] = [];
+    for (const key of inView) {
+        if (!whole.has(key) || queue.has(key)) continue;
+        const now = new Set<TilePart>();
+        if (laneKeys.has(key)) now.add(tierInView);
+        if (mapKeys.has(key)) now.add('map');
+        // (all of the tile is sent again in the end, a part at a time: what is meshed from more than its own changes with it)
+        const later = resting.get(key) ?? new Set<TilePart>();
+        for (const part of [...Array.from(Engine.laneTierZooms(), (_, tier) => tier), 'map' as const]) later.add(part);
+        for (const part of now) later.delete(part);
+        resting.set(key, later);
+        sent.push(tileParts(engine, key, now));
+        laneKeys.delete(key);
+        mapKeys.delete(key);
+    }
+    postTiles(sent, performance.now() - start, seq);
+    restAt = performance.now() + REST_MS;
+    sendRested(engine);
+    if (laneKeys.size || mapKeys.size) sendChanged(engine, [...laneKeys, ...mapKeys], seq);
+}
+
+/** Sends the parts edits left, one at a time, once there has been no edit for a moment */
+function sendRested(engine: Engine) {
+    if (restTimer || !resting.size) return;
+    restTimer = true;
+    setTimeout(() => {
+        restTimer = false;
+        try {
+            const [next] = resting;
+            if (next && performance.now() >= restAt) {
+                const [key, parts] = next;
+                const [part] = parts;
+                parts.delete(part);
+                if (!parts.size) resting.delete(key);
+                const start = performance.now();
+                if (part !== undefined && layer === 'lanes') postTiles([tileParts(engine, key, new Set([part]))], performance.now() - start);
+            }
+        } catch (error) {
+            resting.clear();
+            scope.postMessage({ kind: 'error', message: String(error) });
+        }
+        sendRested(engine);
+    }, Math.max(0, restAt - performance.now()));
 }
 
 function sendRest(engine: Engine) {
@@ -177,50 +264,53 @@ scope.onmessage = event => {
         if (request.kind === 'layer') {
             layer = request.layer;
             // changes from before are in the tiles sent now
-            engine.takeLaneTiles();
+            changedTiles(engine);
             queue.clear();
+            whole.clear();
+            resting.clear();
             if (layer) sendChanged(engine, layer === 'lanes' ? engine.allLaneTiles() : engine.allTiles());
             return;
         }
         if (request.kind === 'view') {
             queue.view = request.box;
+            if (request.tier !== null) tierInView = request.tier;
             sendTiles(engine, queue.takeInView());
             return;
         }
         if (request.kind === 'style') {
             engine.setMapStyle(request.css, request.areaKeys);
-            const changed = engine.takeLaneTiles();
+            const changed = changedTiles(engine);
             if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'names') {
             engine.setLabelNames(request.languages.join('\n'), request.networkRef, request.ref, request.network);
-            const changed = engine.takeLaneTiles();
+            const changed = changedTiles(engine);
             if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'hide') {
             engine.setMapHide(request.landuse, request.natural, request.originals, request.gone, request.level ?? NaN);
-            const changed = engine.takeLaneTiles();
+            const changed = changedTiles(engine);
             if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'colours') {
             engine.startLaneColours(!!request.colours);
             if (request.colours) engine.setLaneColours(request.colours);
-            const changed = engine.takeLaneTiles();
+            const changed = changedTiles(engine);
             if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'patterns') {
             engine.setMapPatterns(request.names);
-            const changed = engine.takeLaneTiles();
+            const changed = changedTiles(engine);
             if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
         if (request.kind === 'plain') {
             engine.setMapPlain(request.plain);
-            const changed = engine.takeLaneTiles();
+            const changed = changedTiles(engine);
             if (layer === 'lanes') sendChanged(engine, changed);
             return;
         }
@@ -234,7 +324,7 @@ scope.onmessage = event => {
             const dirty = engine.takeDirty();
             engine.updateTiles(dirty);
             engine.updateRoads(dirty);
-            const changedLanes = engine.takeLaneTiles();
+            const changedLanes = changedTiles(engine);
             if (layer === 'lanes') sendChanged(engine, changedLanes);
             return;
         }
@@ -345,12 +435,14 @@ scope.onmessage = event => {
         // the roads, their reference lines and lanes, rebuilt where the batch changed them
         engine.updateRoads(dirty);
         if (request.colours) engine.setLaneColours(request.colours);
-        const changedLanes = engine.takeLaneTiles();
+        const [lanes, map] = [engine.takeLaneTiles(), engine.takeMapTiles()];
         const lengths = dirty.length <= 50 ? Array.from(dirty, (id): [number, number] => [id, engine.wayLength(id)]) : [];
         scope.postMessage({
             kind: 'applied', seq, nodes: engine.nodeCount(), ways: engine.wayCount(), roads: engine.roadCount(), dirty: dirty.length, lengths,
             engineMs: performance.now() - start
         });
-        if (layer) sendChanged(engine, layer === 'lanes' ? changedLanes : changed, seq);
+        if (layer === 'lanes' && request.edit) sendEdited(engine, lanes, map, seq);
+        else if (layer) sendChanged(engine, layer === 'lanes' ? [...lanes, ...map] : changed, seq);
+        scope.postMessage({ kind: 'drawn', seq });
     }).catch(error => scope.postMessage({ kind: 'error', seq: request.kind === 'batch' ? request.seq : undefined, message: String(error) }));
 };

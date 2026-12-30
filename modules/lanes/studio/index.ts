@@ -12,6 +12,8 @@ import { speedMode } from './mode_speed';
 import { transitMode } from './mode_transit';
 import { uiCmd } from '../../ui/cmd';
 import { laneDrawingGuides } from './guides';
+import { laneLiveLine } from './live_line';
+import { laneMoveCheck } from './move_check';
 import { openMenuByKey } from './edit_menu';
 import { stepJunction } from './junction_steps';
 import { studioKeybinding } from './keys';
@@ -29,6 +31,8 @@ export function laneStudioModes(context: iD.Context) {
         drawMode, lanesMode, roadsideMode, markingsMode, signsMode, speedMode, limitsMode, accessMode, connectMode, routeMode, transitMode, relationsMode
     ]) studio.register(mode(context));
     laneDrawingGuides(context);
+    laneLiveLine(context);
+    laneMoveCheck(context);
     laneViewHistory(context);
     const selected = () => context.selectedIDs().length > 0;
     const shapes = Object.fromEntries((Object.entries(shapeLetters) as [ShapeToolID, string][])

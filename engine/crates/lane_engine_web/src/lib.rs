@@ -54,6 +54,8 @@ pub struct Engine {
     label_text: std::cell::RefCell<String>,
 
     changed_lane_tiles: Vec<TileKey>,
+    /// the tiles whose areas, lines, points or labels of iD's map changed since the renderer last asked
+    changed_map_tiles: Vec<TileKey>,
     /// a mode's colours over the lanes (step 8b)
     lane_colours: LaneColours,
     /// the mesh last made, handed over a part at a time
@@ -1016,7 +1018,9 @@ impl Engine {
         let mut nodes = self.store.take_dirty_nodes();
         // a batch of what the engine already had (data loaded with a neighbouring tile's) changes no road
         let mut rebuilt = 0;
-        if self.weights_changed || !ways.is_empty() || !nodes.is_empty() {
+        if self.weights_changed
+            || !(ways.is_empty() && nodes.is_empty() || self.roads.unmoved_by(&self.store, &ways, &nodes))
+        {
             let changes = self.roads.update(&self.store, &ways);
             rebuilt = changes.added.len() + changes.reshaped.len();
             let tiles = self.lane_tiles.update(&self.roads, &changes);
@@ -1041,9 +1045,9 @@ impl Engine {
         let tiles = self.marking_tiles.update(&self.store, &ways);
         self.changed_lane_tiles.extend(tiles);
         let tiles = self.area_tiles.update(&self.store, &ways, false);
-        self.changed_lane_tiles.extend(tiles);
+        self.changed_map_tiles.extend(tiles);
         let tiles = self.line_tiles.update(&self.store, &ways);
-        self.changed_lane_tiles.extend(tiles);
+        self.changed_map_tiles.extend(tiles);
         // signs off the roads, and those whose ways changed (a node joined to or taken off a road)
         for id in &ways {
             if let Some(way) = self.store.way(*id) {
@@ -1057,17 +1061,20 @@ impl Engine {
         let tiles = self.sign_tiles.update(&self.store, &nodes);
         self.changed_lane_tiles.extend(tiles);
         let tiles = self.point_tiles.update(&self.store, &nodes);
-        self.changed_lane_tiles.extend(tiles);
+        self.changed_map_tiles.extend(tiles);
         rebuilt as u32
     }
 
-    /// The lane layer's tiles whose meshes changed since the last call, in order
+    /// The tiles whose lane meshes ([`Engine::mesh_lane_tile`]) changed since the last call, in order
     #[wasm_bindgen(js_name = takeLaneTiles)]
     pub fn take_lane_tiles(&mut self) -> Vec<f64> {
-        let mut keys = std::mem::take(&mut self.changed_lane_tiles);
-        keys.sort_unstable();
-        keys.dedup();
-        keys.into_iter().map(f64::from).collect()
+        taken(&mut self.changed_lane_tiles)
+    }
+
+    /// The tiles whose areas, lines, points or labels of iD's map changed since the last call, in order
+    #[wasm_bindgen(js_name = takeMapTiles)]
+    pub fn take_map_tiles(&mut self) -> Vec<f64> {
+        taken(&mut self.changed_map_tiles)
     }
 
     /// Every tile of the lane layer
@@ -1130,7 +1137,7 @@ impl Engine {
 
     /// Sets iD's look for its own map: its style rules for paths (CSS text, as the page loaded it) and its area keys
     /// (a line per key: the key, then the values that are not areas, separated by tabs). Every area and line is read
-    /// again; the tiles to draw again are in [`Engine::take_lane_tiles`]. Returns how many style rules apply to the map.
+    /// again; the tiles to draw again are in [`Engine::take_map_tiles`]. Returns how many style rules apply to the map.
     #[wasm_bindgen(js_name = setMapStyle)]
     pub fn set_map_style(&mut self, css: &str, area_keys: &str) -> u32 {
         let style = MapStyle::parse(css);
@@ -1138,24 +1145,24 @@ impl Engine {
         let tiles = self
             .area_tiles
             .set_style(&self.store, AreaKeys::parse(area_keys), style);
-        self.changed_lane_tiles.extend(tiles);
+        self.changed_map_tiles.extend(tiles);
         let tiles = self
             .line_tiles
             .set_style(&self.store, AreaKeys::parse(area_keys), MapStyle::parse(css));
-        self.changed_lane_tiles.extend(tiles);
+        self.changed_map_tiles.extend(tiles);
         let tiles = self.point_tiles.set_keys(&self.store, AreaKeys::parse(area_keys));
-        self.changed_lane_tiles.extend(tiles);
+        self.changed_map_tiles.extend(tiles);
         rules
     }
 
     /// Sets the names of iD's fill patterns (`ideditor-pattern-<name>`), a line each, in the order the renderer holds
-    /// their pictures; the tiles to draw again are in [`Engine::take_lane_tiles`]
+    /// their pictures; the tiles to draw again are in [`Engine::take_map_tiles`]
     #[wasm_bindgen(js_name = setMapPatterns)]
     pub fn set_map_patterns(&mut self, names: &str) {
         let tiles = self
             .area_tiles
             .set_patterns(names.lines().filter(|l| !l.is_empty()).map(str::to_owned).collect());
-        self.changed_lane_tiles.extend(tiles);
+        self.changed_map_tiles.extend(tiles);
     }
 
     /// How many areas of iD's map the engine draws
@@ -1175,11 +1182,11 @@ impl Engine {
     }
 
     /// Draws the ground and buildings in iD's look too (iD's map alone, as the golden screenshots compare it), or as
-    /// surfaces; the tiles to draw again are in [`Engine::take_lane_tiles`]
+    /// surfaces; the tiles to draw again are in [`Engine::take_map_tiles`]
     #[wasm_bindgen(js_name = setMapPlain)]
     pub fn set_map_plain(&mut self, plain: bool) {
         let tiles = self.area_tiles.set_plain(plain);
-        self.changed_lane_tiles.extend(tiles);
+        self.changed_map_tiles.extend(tiles);
     }
 
     /// How many lines of iD's map the engine draws
@@ -1207,7 +1214,7 @@ impl Engine {
     }
 
     /// Sets areas' preset icons, for their labels, as the page matches iD's presets (sprites; 0 for none): ways' and
-    /// multipolygons'. The tiles to draw again are in [`Engine::take_lane_tiles`].
+    /// multipolygons'. The tiles to draw again are in [`Engine::take_map_tiles`].
     #[wasm_bindgen(js_name = setAreaIcons)]
     pub fn set_area_icons(&mut self, ways: &[f64], way_icons: &[f64], relations: &[f64], relation_icons: &[f64]) {
         use lane_engine::areas::AreaOf;
@@ -1223,7 +1230,7 @@ impl Engine {
                 .map(|(&id, &icon)| (AreaOf::Relation(id as Id), icon as u32)),
         );
         let tiles = self.area_tiles.set_icons(&icons);
-        self.changed_lane_tiles.extend(tiles);
+        self.changed_map_tiles.extend(tiles);
     }
 
     /// Sets how iD's labels read names: the `name:<lang>` keys to try first, a line each (none: the local `name`
@@ -1246,9 +1253,9 @@ impl Engine {
             return;
         }
         self.label_names = rules;
-        self.changed_lane_tiles.extend(self.area_tiles.tiles());
-        self.changed_lane_tiles.extend(self.line_tiles.tiles());
-        self.changed_lane_tiles.extend(self.point_tiles.tiles());
+        self.changed_map_tiles.extend(self.area_tiles.tiles());
+        self.changed_map_tiles.extend(self.line_tiles.tiles());
+        self.changed_map_tiles.extend(self.point_tiles.tiles());
     }
 
     /// What the Layers pane hides of iD's map beyond iD's filters (`id_style::MapHide`): land use (car parks kept),
@@ -1263,9 +1270,9 @@ impl Engine {
             gone,
             level: (!level.is_nan()).then_some(level),
         };
-        self.changed_lane_tiles.extend(self.area_tiles.set_hide(hide));
-        self.changed_lane_tiles.extend(self.line_tiles.set_hide(hide));
-        self.changed_lane_tiles.extend(self.point_tiles.set_hide(hide));
+        self.changed_map_tiles.extend(self.area_tiles.set_hide(hide));
+        self.changed_map_tiles.extend(self.line_tiles.set_hide(hide));
+        self.changed_map_tiles.extend(self.point_tiles.set_hide(hide));
     }
 
     /// A tile's labels of iD's map (`map_labels.rs`): its records (`LABEL_WORDS` each), its lines' points (x, y
@@ -1436,6 +1443,14 @@ impl Engine {
     pub fn way_length(&self, id: f64) -> f64 {
         self.store.way_length_m(id as i64).unwrap_or(f64::NAN)
     }
+}
+
+/// The tiles in a list of those changed, each once and in order, leaving it empty
+fn taken(changed: &mut Vec<TileKey>) -> Vec<f64> {
+    let mut keys = std::mem::take(changed);
+    keys.sort_unstable();
+    keys.dedup();
+    keys.into_iter().map(f64::from).collect()
 }
 
 /// A tile's north-west corner in iD's Web Mercator, as x and y

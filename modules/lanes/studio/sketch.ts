@@ -2,7 +2,7 @@ import type { Vec2 } from '../../geo/vector';
 
 /** What is drawn over the map while a tool is used */
 export type Sketch =
-    | { line: Vec2[]; closed?: boolean; look?: 'guide' | 'fill' }
+    | { line: Vec2[]; closed?: boolean; look?: 'guide' | 'fill' | 'live' | 'was' | 'moved' }
     | { dot: Vec2; look?: 'target' }
     | { label: string; at: Vec2 };
 
@@ -32,7 +32,7 @@ export function drawSketch(context: iD.Context, svg: SVGSVGElement, sketch: Sket
             if (s.line.length < 2) continue;
             const d = `M${s.line.map(loc => at(loc).map(v => v.toFixed(1)).join(',')).join('L')}${s.closed ? 'Z' : ''}`;
             // a dark line under it, to be seen on light imagery too
-            if (s.look !== 'guide') add('path', 'lanes-shape-casing', { d });
+            if (!s.look || s.look === 'fill') add('path', 'lanes-shape-casing', { d });
             add('path', `lanes-shape-line ${s.look ?? ''}`, { d });
         } else if ('dot' in s) {
             const [cx, cy] = at(s.dot);

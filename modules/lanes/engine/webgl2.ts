@@ -7,15 +7,14 @@
 import { areas, fills, lines, map_lines as mapLinesShader, map_points as mapPointsShader, paint, text } from '../../../engine/pkg/shaders.js';
 import {
     areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, areaRun, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, fadeColour, FILL_DEPTH, FILL_PASSES, FILL_WORDS, fillDraws, LANE_LINES_ZOOM, PAINT_WORDS, TileCache, type LineView,
-    lineGroupRanges, lineShade, pickDrawn, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
-    type PickData, type TileArea
+    lineGroupRanges, lineShade, pickDrawn, placeTiles, POINT_REACH, tierAt, writeDraw, zoomOf, type LineRenderer
 } from './gpu';
+import { freeTile, setHeldTile, type HeldTile, type TileBuffers } from './held_tile';
 import type { PatternAtlas } from './patterns';
 import { MapLabelLayer } from './id_labels';
-import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from './protocol';
+import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS } from './protocol';
 import type { SpriteAtlas } from './sprites';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
-import { engineLabelWords } from './words';
 
 interface GlBuffer {
     buffer: WebGLBuffer;
@@ -23,26 +22,7 @@ interface GlBuffer {
     count: number;
 }
 
-interface GlTile {
-    tile: TileArea;
-    /** the ways' lines (one instance per segment) */
-    lines: GlBuffer | null;
-    /** the lane layer: per tier, its triangles (vertices) and its painted lines (instances) */
-    tiers: { fills: GlBuffer | null; under: number; over: number; underLines: GlBuffer | null; lines: GlBuffer | null; labels: Float32Array; text: string[] }[];
-    /** iD's areas, a piece per instance */
-    map: GlBuffer | null;
-    mapRuns: number[] | undefined;
-    /** iD's lines, a segment per instance, in groups (layers, casings then strokes) */
-    mapLines: GlBuffer | null;
-    lineGroups: number[] | undefined;
-    /** iD's points and vertices, a record per instance, in groups (vertices, then points) */
-    mapPoints: GlBuffer | null;
-    pointGroups: number[] | undefined;
-    /** iD's labels, and its points' records (for the marker boxes labels keep clear of), placed each frame */
-    labels: MapLabels | null;
-    pointRecords: Float32Array | null;
-    pick: PickData | null;
-}
+type GlTile = HeldTile<GlBuffer>;
 
 const OPAQUE: [number, number, number, number] = [1, 1, 1, 1];
 
@@ -316,17 +296,11 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.deleteBuffer(b.buffer);
         gl.deleteVertexArray(b.vao);
     };
-    const tiles = new TileCache<GlTile>(budget, tile => {
-        freeBuffer(tile.lines);
-        for (const tier of tile.tiers) {
-            freeBuffer(tier.fills);
-            freeBuffer(tier.underLines);
-            freeBuffer(tier.lines);
-        }
-        freeBuffer(tile.map);
-        freeBuffer(tile.mapLines);
-        freeBuffer(tile.mapPoints);
-    });
+    const buffers: TileBuffers<GlBuffer> = {
+        make: (what, data) => ({ segments: segmentBuffer, fills: fillBuffer, paint: paintBuffer, areas: areaBuffer, lines: mapLineBuffer, points: pointBuffer })[what](data),
+        free: freeBuffer
+    };
+    const tiles = new TileCache<GlTile>(budget, tile => freeTile(buffers, tile));
     let frame = 0;
     const counts = { segments: 0, triangles: 0 };
     const recount = () => {
@@ -371,31 +345,14 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         },
 
         setTile(tile) {
-            tiles.delete(tile.key);
-            const finest = tile.tiers?.[tile.tiers.length - 1];
-            if (!tileHasDrawing(tile)) return;
-            tiles.set(tile.key, {
-                tile: tileArea(tile),
-                lines: segmentBuffer(tile.segments),
-                map: tile.map ? areaBuffer(tile.map) : null,
-                mapRuns: tile.mapRuns,
-                mapLines: tile.mapLines ? mapLineBuffer(tile.mapLines) : null,
-                lineGroups: tile.lineGroups,
-                mapPoints: tile.mapPoints ? pointBuffer(tile.mapPoints) : null,
-                pointGroups: tile.pointGroups,
-                labels: tile.mapLabels ?? null,
-                pointRecords: tile.mapPoints ?? null,
-                tiers: (tile.tiers ?? []).map(tier => ({
-                    fills: fillBuffer(tier.fills), over: tier.over ?? tier.fills.length / FILL_WORDS, under: tier.under ?? 0, underLines: paintBuffer(tier.lines.subarray(0, (tier.underLines ?? 0) * PAINT_WORDS)), lines: paintBuffer(tier.lines.subarray((tier.underLines ?? 0) * PAINT_WORDS)), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
-                })),
-                pick: finest?.fills.length ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
-            }, tileBytes(tile), frame);
+            setHeldTile(buffers, tiles, tile, frame);
             recount();
         },
 
         draw(view, style) {
             frame++;
             textLayer.fading = false;
+            textLayer.waiting = false;
             let labelsStale = false;
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0);
@@ -599,7 +556,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
             const near = Math.max(view.width, view.height);
             tiles.trim(new Set(placeTiles(tiles.values(), view, near).map(p => p.entry.tile.key)));
             recount();
-            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading || labelsStale };
+            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading || labelsStale, waiting: textLayer.waiting };
         },
 
         pick(view, x, y) {

@@ -8,6 +8,21 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r38
+##### 2026-Dec-30
+
+#### Performance
+* Lines and areas follow the pointer as you draw them, and so do points you drag and features you move: their sides are drawn at the pointer at once. The map behind them used to fall seconds behind (Piccadilly Gardens, Manchester)
+* Drawing or dragging redraws only what changed, for the zoom you are at
+* Labels fading in or out no longer have the map drawn again and again in each frame: after a pan, more than 20 times (Hyde Park Corner)
+
+#### Editing
+* A bar over the map asks when something moved 20 metres or more, or a point moved in a very quick press. **Move back** undoes it, **Keep** leaves it, and carrying on editing keeps it too. Its old place is dashed on the map. Turn it off under Editing in Preferences
+
+#### Behind the scenes
+* The speed check waits for the canvas to rest before each pan, and counts every time it is drawn in a frame, not only the last
+* Merged everything in the rework up to 26.12.30r37. The lines above were 26.12.30r23, r28, r34 and r37 while they were being made
+
 # 26.12.30r37
 ##### 2026-Dec-30
 

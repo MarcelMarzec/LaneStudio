@@ -61,4 +61,10 @@ describe('TileQueue', () => {
     it('counts every tile as in view until the page says what the map shows', () => {
         expect(queue.takeInView()).toHaveLength(5);
     });
+
+    it('says which of some tiles are in view, and leaves the queue as it is', () => {
+        queue.view = viewOf(7920.4, 5266.6, 7920.9, 5266.9);
+        expect(queue.inView([...london, belfast[1]])).toEqual([belfast[1]]);
+        expect([queue.size, queue.has(belfast[1]), queue.has(key(1, 1))]).toEqual([5, true, false]);
+    });
 });

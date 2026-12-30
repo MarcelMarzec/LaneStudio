@@ -20,7 +20,7 @@ import { defaultSurfaceOpacity, laneSettings } from '../core/lane_settings';
 import { isDrawnSurface } from '../model/street_features';
 import { utilStringQs } from '../../util';
 import { laneEngineConnection, laneEngineOnFailed, type EngineTilesReply } from './bridge';
-import { DEFAULT_BUDGET_BYTES, hiddenRules, surfaceFade, type AreaFill, type GpuBackend, type LabelPointer, type LineRenderer, type LineStyle, type LineView, type Picked, type PickedLane } from './gpu';
+import { DEFAULT_BUDGET_BYTES, hiddenRules, surfaceFade, tierAt, zoomOf, type AreaFill, type GpuBackend, type LabelPointer, type LineRenderer, type LineStyle, type LineView, type Picked, type PickedLane } from './gpu';
 import { onLabelPicture } from './id_labels';
 import type { EngineLayer } from './protocol';
 import { mapPatternNames, mapPatterns, patternAtlas } from './patterns';
@@ -81,6 +81,10 @@ let shade = false;
 // iD's map alone, without the lane layer's own drawing (golden screenshots against iD)
 let mapOnly = false;
 let pointerTimer = 0;
+let fadeFrame = 0;
+let waitTimer = 0;
+/** how soon a label whose icon's sheet was still loading is tried again */
+const ICON_RETRY_MS = 250;
 // iD's labels on the canvas (off for golden screenshots, whose iD side hides its own)
 let labels = true;
 // iD's own SVG of the map kept under the canvas, hidden (golden screenshots show it); else iD makes none (step 7h)
@@ -135,10 +139,11 @@ let sentView = '';
 /** Tells the worker what the map shows, once it has moved by about a quarter of a tile, so it sends those tiles first */
 function sendView(view: LineView) {
     const box: ViewBox = [-view.x / view.k, (view.y - view.height) / view.k, (view.width - view.x) / view.k, view.y / view.k];
-    const place = box.map(edge => Math.round(edge / TILE_SIZE * 4)).join();
+    const tier = tierAt(zoomOf(view.k));
+    const place = [...box.map(edge => Math.round(edge / TILE_SIZE * 4)), tier].join();
     if (place === sentView) return;
     sentView = place;
-    laneEngineConnection()?.send({ kind: 'view', box });
+    laneEngineConnection()?.send({ kind: 'view', box, tier });
 }
 
 /** whether iD's map is at its low zoom, as iD's map works it out for its surface's `low-zoom` class: at or below zoom
@@ -247,8 +252,19 @@ function frame() {
         stats.lastEditToFrameMs = performance.now() - editSentAt;
         editSentAt = undefined;
     }
-    // labels fading in or out: draw again next frame until they are done
-    if (drawn.fading) requestAnimationFrame(schedule);
+    // labels fading in or out: draw again next frame until they are done (asked for once, however many times the map was
+    // drawn in this one: each asking for another, a map drawn as the pointer moves would be drawn more and more)
+    if (drawn.fading && !fadeFrame) {
+        fadeFrame = requestAnimationFrame(() => {
+            fadeFrame = 0;
+            schedule();
+        });
+    } else if (drawn.waiting && !waitTimer) {
+        waitTimer = window.setTimeout(() => {
+            waitTimer = 0;
+            schedule();
+        }, ICON_RETRY_MS);
+    }
 }
 
 /**

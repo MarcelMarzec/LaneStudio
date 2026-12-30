@@ -75,6 +75,8 @@ the engine can't start in, until the rework's last phase.
 | Apply by clicking (`apply.ts`) | A click finds the lane under it and runs the pick's action once |
 | Shape tools (`shape_mode.ts`) | A gesture told of pointer, keys and wheel, which sketches over the map and does one action |
 | Snapping guides (`guides.ts`) | Where a point settles, for the shape tools and iD's drawing |
+| Line at the pointer (`live_line.ts`) | What iD draws, drags or moves, in SVG at once; the canvas follows |
+| Asking about moves (`move_check.ts`) | Compares the map before and after iD's drag or Move, and asks over the map |
 | Menu and palette (`command_list.ts`) | Lists of commands. The palette reads every mode's tools from the modes themselves |
 | A mode's colours (`core/lane_look.ts`) | A class per lane, sent to the engine as colours |
 | Route and Connect | Ask the engine for routes and connections, and write the change it plans |

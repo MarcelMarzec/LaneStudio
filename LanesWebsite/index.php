@@ -137,6 +137,7 @@ require __DIR__ . '/includes/head.php';
           <li>Writes <code>lanes</code>, <code>turn:lanes</code> and <code>:forward</code>/<code>:backward</code> keys</li>
           <li>Only changed keys are touched</li>
           <li>Every edit is one undo step</li>
+          <li>Asks when something moves far or by a quick press, and moves it back in one click</li>
           <li>Raw tags stay in view</li>
         </ul>
       </article>
