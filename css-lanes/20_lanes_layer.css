@@ -267,10 +267,20 @@
     fill: rgba(112, 146, 255, 0.35);
 }
 
+/* the line between lanes a click paints */
+.ideditor.lane-studio .lanes-layer .paint-line-hover {
+    fill: none;
+    stroke: #ff922b;
+    stroke-width: 6px;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+
 /* Width tool: every lane line and kerb of the selected road can be dragged sideways */
 .ideditor.lane-studio .lanes-layer .divider-target.width-only {
     pointer-events: none;
 }
+.ideditor.lane-studio.lanes-engine-map.lanes-tool-width .lanes-layer .lanes-divider-targets { display: none; }
 .ideditor.lane-studio.lanes-tool-width .lanes-layer .divider-target,
 .ideditor.lane-studio.lanes-tool-width .lanes-layer .divider-target.width-only {
     pointer-events: stroke;

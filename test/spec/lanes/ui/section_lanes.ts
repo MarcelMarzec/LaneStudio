@@ -269,7 +269,7 @@ describe('Lane Studio sidebar', () => {
             'lanes/sidewalk', 'lanes/parking']);
         expect(more).toEqual(['lit', 'width', 'lanes/minspeed', 'lanes/advisory', 'lanes/practical', 'lanes/maxspeed_hgv', 'lanes/maxspeed_conditional',
             'lanes/priority', 'lanes/junction', 'lanes/structure', 'lanes/shoulder', 'lanes/cycleway', 'lanes/placement',
-            'lanes/destination_sign']);
+            'lanes/width_ends', 'lanes/destination_sign']);
         // iD's structure and advisory fields are replaced where they were
         const bridge = ['name', 'structure', 'maxspeed/advisory', 'junction_line'];
         arrangeFields(bridge, [], 'primary');

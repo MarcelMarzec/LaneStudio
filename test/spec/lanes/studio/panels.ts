@@ -106,6 +106,30 @@ describe('the left menu beside the toolbar', () => {
         expect(side.select('.inspector-wrap').empty()).toBe(false);
     });
 
+    it('keeps the menu of Width as roads are selected, and goes to a road\'s own fields and back', async () => {
+        context.history().merge([
+            new iD.osmNode({ id: 'n1', loc: [0, 0] }), new iD.osmNode({ id: 'n2', loc: [0.001, 0] }), new iD.osmNode({ id: 'n3', loc: [0.002, 0] }),
+            new iD.osmWay({ id: 'w1', nodes: ['n1', 'n2'], tags: { highway: 'primary', lanes: '2', name: 'First Road' } }),
+            new iD.osmWay({ id: 'w2', nodes: ['n2', 'n3'], tags: { highway: 'primary', lanes: '2', name: 'Second Road' } })
+        ]);
+        const studio = laneStudio(context);
+        studio.setMode('lanes');
+        studio.press(studio.tools().find(tool => tool.id === 'width')!);
+        for (const [id, name] of [['w1', 'First Road'], ['w2', 'Second Road']]) {
+            context.enter(iD.modeSelect(context, [id]) as any);
+            await settled();
+            expect(studio.showing()).toBe('mode');
+            expect(side.select('.lanes-width-road').text()).toBe(name);
+        }
+        studio.show('feature');
+        await settled();
+        expect(studio.showing()).toBe('feature');
+        expect(side.select('.lanes-width-road').empty()).toBe(true);
+        studio.show('mode');
+        await settled();
+        expect(side.select('.lanes-width-road').text()).toBe('Second Road');
+    });
+
     it('says in the Speed menu what an advisory speed does, not what a limit does', async () => {
         const studio = laneStudio(context);
         studio.setMode('speed');

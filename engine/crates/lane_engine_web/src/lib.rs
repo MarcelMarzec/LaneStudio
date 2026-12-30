@@ -776,38 +776,46 @@ impl Engine {
         .to_string()
     }
 
-    /// A way's lane edges across the road half way along it, as the lane layer draws them (the fit's move included),
-    /// for Width on the model (plan step 3f), as JSON or `null`: `{edges, refs, fitted}`, edges in metres from the way
-    /// line, right positive looking along the way, left to right; refs as `forward:0`
+    /// A way's lane edges across the road half way along it (`edges`) and at its first and last node (`start`, `end`), as
+    /// the lane layer draws them (the fit's move included), for Width on the model (plan step 3f), as JSON or `null`:
+    /// `{edges, start, end, refs, fitted}`, edges in metres from the way line, right positive looking along the way, left
+    /// to right; refs as `forward:0`
     #[wasm_bindgen(js_name = wayEdges)]
     pub fn way_edges(&self, way: f64) -> String {
         let way = way as Id;
-        let mut found: Option<&fit::Section> = None;
+        let mut sections: Vec<&fit::Section> = vec![];
         for id in self.roads.ids() {
             let Some(shape) = self.roads.shape(id) else { continue };
-            for section in shape.sections.iter().filter(|s| s.way == way) {
-                let (a, b) = match (section.along.first(), section.along.last()) {
-                    (Some(&a), Some(&b)) => (a.min(b), a.max(b)),
-                    _ => continue,
-                };
-                // (the piece half way along the way, else the first)
-                if (a..=b).contains(&0.5) || found.is_none() {
-                    found = Some(section);
-                }
+            sections.extend(shape.sections.iter().filter(|s| s.way == way));
+        }
+        // the piece a point `f` of the way along it is on, else the first
+        let at = |f: f64| -> Option<&fit::Section> {
+            let on = sections.iter().find(|s| match (s.along.first(), s.along.last()) {
+                (Some(&a), Some(&b)) => (a.min(b)..=a.max(b)).contains(&f),
+                _ => false,
+            });
+            on.or(sections.first()).copied()
+        };
+        let edges = |f: f64| {
+            let section = at(f)?;
+            let mut edges = section.edges_at(f);
+            if section.reversed {
+                edges = edges.iter().rev().map(|e| -e).collect();
             }
-        }
-        let Some(section) = found else { return "null".to_owned() };
-        let mut edges = section.edges_at(0.5);
-        if section.reversed {
-            edges = edges.iter().rev().map(|e| -e).collect();
-        }
+            Some(Json::Arr(edges.into_iter().map(Json::Num).collect()))
+        };
+        let Some(section) = at(0.5) else {
+            return "null".to_owned();
+        };
         let refs = section
             .layout
             .refs
             .iter()
             .map(|r| Json::Str(format!("{}:{}", r.direction.as_str(), r.index)));
         Json::obj([
-            ("edges", Some(Json::Arr(edges.into_iter().map(Json::Num).collect()))),
+            ("edges", edges(0.5)),
+            ("start", edges(0.0)),
+            ("end", edges(1.0)),
             ("refs", Some(Json::Arr(refs.collect()))),
             ("fitted", Some(Json::Num(section.fitted))),
         ])
