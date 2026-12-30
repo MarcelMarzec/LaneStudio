@@ -2,8 +2,7 @@
 title: iD core
 ---
 
-Lane Studio runs on iD's core. This is the short version; iD's own
-[ARCHITECTURE.md](https://github.com/openstreetmap/iD/blob/develop/ARCHITECTURE.md) has the long one.
+iD's core in short; its own [ARCHITECTURE.md](https://github.com/openstreetmap/iD/blob/develop/ARCHITECTURE.md) has the rest.
 
 ## Data
 
@@ -33,15 +32,11 @@ Lane Studio runs on iD's core. This is the short version; iD's own
   multipolygon.
 - Elements get classes from their tags (`tag-highway tag-highway-residential`), see [Customising](Customising.md).
 - UI components are d3 functions: `selection.call(uiThing(context))`.
-- d3 also provides fetching, dispatch (events), geo paths and zoom.
 
 ## Validation
 
 `coreValidator` runs rules (`modules/validations/`) on each entity and lists issues in the Issues pane: **errors**
-block upload, **warnings** don't. Rules include `almost_junction`, `close_nodes`, `crossing_ways`,
-`disconnected_way`, `help_request`, `impossible_oneway`, `incompatible_source`, `invalid_format`,
-`mismatched_geometry`, `missing_role`, `missing_tag`, `osm_api_limits`, `outdated_tags`, `private_data`,
-`suspicious_name` and `unsquare_way`; Lane Studio adds `lane_tags` ([Checks](../guide/Checks.md)).
+block upload, **warnings** don't. Lane Studio adds `lane_tags` ([Checks](../guide/Checks.md)).
 
 Changesets record issues as `warnings:<type>:<subtype>=<count>` (left by the user) and `resolved:<type>:<subtype>=<count>`
 (fixed).

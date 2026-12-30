@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r6
+##### 2026-Dec-30
+
+#### Behind the scenes
+* Merged 26.12.30r2 into the one layout: the shorter wiki, with the new layout in it
+
 # 26.12.30r3
 ##### 2026-Dec-30
 
@@ -15,6 +21,12 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * The buttons on the right are iD's column of icons again, over the edge of the map: Report, zoom, find me, then a button for each panel. Point at one to see what it is for
 * The buttons stay where they are when a panel opens, and the map has the width the named buttons took
 * A panel's button stays orange while its panel is open, also just after a click, and its tooltip no longer has an empty shortcut
+
+# 26.12.30r2
+##### 2026-Dec-30
+
+#### Behind the scenes
+* Merged the rework up to 26.12.29r11 into the shorter wiki
 
 # 26.12.29r18
 ##### 2026-Dec-29
@@ -30,6 +42,18 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * The path at the top of the sidebar (Map › road › lane) has a × that closes what is selected
 * `⌘K` finds what to paint on a lane ("bus lane", "paint left"), Section roundabout, Join sections, Ground truth, imagery by name, and settings, which open where they are ("opacity" goes to the slider). Tools are found by their other names too ("distribute", "sign builder", "conditions")
 * Right-clicking a lane under a traffic island or a mapped road area gives the lane's menu
+
+# 26.12.29r13
+##### 2026-Dec-29
+
+#### Website
+* The wiki says the same in about half the words: tables and short lists in place of long paragraphs, on every guide, front and developer page
+* The FAQ is in three parts, and the privacy policy lists each service your browser contacts, when, and how to avoid it
+* How the engine turns tags into lanes, junctions and routes has a page of its own
+
+#### Behind the scenes
+* Tests hold each page to 1,300 words, and each paragraph, list item and table cell to 60
+* `npm run wiki` also starts when Claude Code runs it, and the wiki's page says to install Chromium first, which draws the diagrams
 
 # 26.12.29r11
 ##### 2026-Dec-29

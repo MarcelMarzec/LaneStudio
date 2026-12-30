@@ -12,32 +12,26 @@ What runs along each side of a road: pavements, cycle lanes and tracks, hard sho
 
 ## How to use
 
-1. Press `⇧K` for the Roadside mode, pick what to add, then click the side of each road that has it.
-2. For one road, select it and click the **+** outside the kerb. Pick what to add, fill in its tags, and **Add** writes it as
-   one undo step.
+1. Press `⇧K`, pick what to add, and click the side of each road that has it.
+2. For one road, select it and click the **+** outside the kerb.
 3. Change what is there in the **Pavement**, **Cycleway**, **Hard shoulder** and **Parking** fields. **Forward** is the side
-   beside traffic going along the way (the way's left where traffic keeps left); the tags stay `:left` and `:right`.
+   beside traffic going along the way.
 
 ### The + menu
 
-The same is under **Add to the roadside** in the Lanes section.
-
 | Add | Asks for |
 | --- | --- |
-| Lane | Its type, beside the kerb |
+| Lane | Its type |
 | Hard shoulder | Width |
 | Pavement | Yes or mapped separately, width |
 | Cycleway | Lane, track, shared lane, shared bus lane |
-| Parking | Where, how cars park, fee, time limit, zone ([Street parking](Street-Parking.md)) |
-| No-waiting lines | Double or single yellow, double or single red, times for a single line |
-
-What a side already has is ticked; picking it changes it.
+| Parking | Where, how, fee, time limit, zone ([Street parking](Street-Parking.md)) |
+| No-waiting lines | Double or single, yellow or red |
 
 ### Roadside mode
 
-**Separation** sets what keeps a cycleway
-apart (`cycleway:<side>:separation`); under **More**, the pavement's kerb and a painted or surfaced median (`median`, a
-proposed tag).
+It also has **Separation** (`cycleway:<side>:separation`) and, under **More**, the pavement's kerb and a median (`median`,
+proposed).
 
 ### An example
 
@@ -53,78 +47,62 @@ cycleway:left:width=2
 
 ## What's drawn
 
-From the kerb outwards: hard shoulder, a cycle lane's buffer, cycle lane, parking, bus bay, cycle track, pavement. The kerb is
-a thin grey line, dashed where it is lowered or flush. Where two roads with pavements on the facing sides meet, the
-pavement turns the corner with the kerb.
+From the kerb outwards: hard shoulder, cycle lane, parking, bus bay, cycle track, pavement.
 
 ### Pavements
 
 | Tag | Drawn |
 | --- | --- |
-| `sidewalk:<side>=yes` | A pavement, 2 m until `sidewalk:<side>:width` |
-| `separate` | Nothing (mapped as its own way) |
-| `lane` | A pedestrian lane painted on the road, inside the kerb |
-| Untagged on streets that expect one | A faint strip |
-| `sidewalk:<side>:surface` | Its surface |
-| `sidewalk:<side>:kerb` | Its kerb: lowered, flush or rolled |
+| `sidewalk:<side>=yes` | A pavement, 2 m or `sidewalk:<side>:width` |
+| `separate` | Nothing: its own way is drawn (`footway=sidewalk`) |
+| `lane` | A lane painted on the road |
+| Untagged, where one is expected | A faint strip |
+| `sidewalk:<side>:surface`, `sidewalk:<side>:kerb` | Its surface and kerb |
 
-A pavement mapped separately beside the road offers **Set to mapped separately** (or warns of double mapping). A pavement
-mapped as its own way (`footway=sidewalk`) is drawn in the same colour, so a side tagged `separate` still shows it.
+Beside a pavement mapped on its own, the field offers **Set to mapped separately**.
 
 ### Cycle lanes and tracks
 
 | Tag | Drawn |
 | --- | --- |
-| `cycleway:<side>=lane` | A lane on the road, inside the kerb, with a white line beside the lanes and an arrow every 40 m the way cyclists ride |
-| `track` | A track beyond the kerb |
-| `shared_lane` | Cycle symbols with chevrons in the outer lane |
-| `share_busway` | Cycle symbols in the bus lane |
-| `cycleway:<side>:width` | Its width (lane 1.5 m, track 2 m until tagged) |
+| `cycleway:<side>=lane` | A 1.5 m lane inside the kerb |
+| `track` | A 2 m track beyond the kerb |
+| `shared_lane`, `share_busway` | Cycle symbols in the lane |
+| `cycleway:<side>:width` | Its width |
+| `cycleway:<side>:lane=exclusive\|advisory\|share_parking\|pictogram` | A solid line, dashed, or none |
+| `cycleway:<side>:oneway=yes\|-1\|no` | Arrows |
+| `cycleway:<side>:buffer` | A hatched strip |
+| `cycleway:<side>:separation` | Posts, kerbs, planters or a fence |
+| `cycleway:<side>:surface:colour` | Its colour |
 
-Each side's details fold under the Cycleway field:
-
-| Detail | Tag | Drawn |
-| --- | --- | --- |
-| Line beside it | `cycleway:<side>:lane=exclusive\|advisory\|share_parking\|pictogram` | Solid, dashed (advisory, shared with parking), or none (pictograms only) |
-| Cycles go | `cycleway:<side>:oneway=yes\|-1\|no` | Arrows pointing that way (none for `no`, two ways) |
-| Buffer | `cycleway:<side>:buffer=yes\|<width>` | A hatched strip |
-| Kept apart by | `cycleway:<side>:separation` | Bollards, flex posts and panels as dots; a kerb or bumps grey; planters green; a fence or guard rail a thin grey line |
-| Colour | `cycleway:<side>:surface:colour` | Green, red, blue |
-
-The old `cycleway=opposite_lane` (and `opposite_track`, `opposite`) on a one-way road is one contraflow lane;
-**Upgrade** rewrites it as `cycleway:<side>=lane` + `cycleway:<side>:oneway=-1` + `oneway:bicycle=no`.
+**Upgrade** rewrites the old `cycleway=opposite_lane`, `opposite_track` and `opposite`.
 
 ### Hard shoulders
 
-[`shoulder=*`](https://wiki.openstreetmap.org/wiki/Key:shoulder) (or per side), drawn 2.5 m wide until `shoulder:<side>:width`. Clicking one selects its road and marks
-the field. Motorways have one unless tagged otherwise.
+`shoulder`, 2.5 m or `shoulder:<side>:width`. Motorways have one unless tagged otherwise.
 
 ### Bus lanes and bus bays
 
-- [`bus_bay=left|right|both`](https://wiki.openstreetmap.org/wiki/Key:bus_bay) (on the stretch of road beside it): a layby the kerb goes round, with the yellow
-  BUS STOP box in the UK.
-- Bus lanes tagged the old way (`busway:<side>=lane`) are drawn beside the lanes; the Number of lanes field offers to
-  **Upgrade** them to lanes of their own (`bus:lanes=designated`, on the kerb side).
+- `bus_bay=left|right|both`: a layby, with BUS STOP painted in the UK.
+- `busway:<side>=lane` (old) is drawn, and **Upgrade** makes it a lane of its own.
 
 ### Mapped kerbs and islands
 
-- Kerbs mapped as their own ways ([`barrier=kerb`](https://wiki.openstreetmap.org/wiki/Tag:barrier=kerb)) are a grey line,
-  dashed where `kerb=lowered|flush|no`. With one on both sides, **Set width** in the Lanes section writes the width between
-  them, and traffic islands on the road are counted there.
-- A tagged `width` is shared by the lanes once the cycle lanes and parking on the road have theirs.
+`barrier=kerb` is a grey line, dashed where `kerb=lowered|flush|no`. With one on each side, **Set width** writes the width
+between them.
 
 ## Tags
 
 | Tag | Status | Lane Studio |
 | --- | --- | --- |
-| [`sidewalk`](https://wiki.openstreetmap.org/wiki/Key:sidewalk), [`sidewalk:left`](https://wiki.openstreetmap.org/wiki/Key:sidewalk:left), [`sidewalk:both`](https://wiki.openstreetmap.org/wiki/Key:sidewalk:both) | Documented | Pavements, per side |
-| [`cycleway`](https://wiki.openstreetmap.org/wiki/Key:cycleway), [`cycleway:left`](https://wiki.openstreetmap.org/wiki/Key:cycleway:left), [`cycleway:both`](https://wiki.openstreetmap.org/wiki/Key:cycleway:both) | Documented | Cycle lanes and tracks, per side |
-| `cycleway:left:separation`, `cycleway:left:buffer`, [`cycleway:left:oneway`](https://wiki.openstreetmap.org/wiki/Key:cycleway:left:oneway) | Documented | What keeps a cycleway apart, and which way it runs |
-| [`shoulder`](https://wiki.openstreetmap.org/wiki/Key:shoulder) | Documented | A hard shoulder |
-| [`bus_bay`](https://wiki.openstreetmap.org/wiki/Key:bus_bay) | Documented | A layby for buses |
-| [`verge`](https://wiki.openstreetmap.org/wiki/Key:verge) | Documented | Said on the road's facts, not drawn yet |
-| [`median`](https://wiki.openstreetmap.org/wiki/Proposal:Flush_highway_median) | Proposed | What runs down the middle |
-| `busway`, [`cycleway=opposite_lane`](https://wiki.openstreetmap.org/wiki/Key:cycleway) | Deprecated | Read, never written: **Upgrade** rewrites them |
+| `sidewalk`, `sidewalk:left`, `sidewalk:both` | Documented | Pavements |
+| `cycleway`, `cycleway:left`, `cycleway:both` | Documented | Cycle lanes and tracks |
+| `cycleway:left:separation`, `cycleway:left:buffer`, `cycleway:left:oneway` | Documented | What keeps it apart, and its direction |
+| `shoulder` | Documented | A hard shoulder |
+| `bus_bay` | Documented | A layby for buses |
+| `verge` | Documented | On the road's facts, not drawn yet |
+| `median` | Proposed | What runs down the middle |
+| `busway`, `cycleway=opposite_lane` | Deprecated | Read, never written |
 
 ## See also
 

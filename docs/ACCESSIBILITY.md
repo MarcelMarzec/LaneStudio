@@ -2,63 +2,73 @@
 title: Accessibility
 ---
 
-How well Lane Studio's own features work by keyboard, screen reader, colour and touch. Everything else is iD's, whose
-support is in [iD accessibility](develop/iD-Accessibility.md).
+How well Lane Studio's own features work by keyboard, screen reader, colour and touch. The rest is iD's:
+[iD accessibility](develop/iD-Accessibility.md).
 
 ✅ full support · 🟩 assumed, not well tested · 🟠 partial · ❌ none · 🤷 unknown
 
-## Lane Studio's features
+## Known gaps
+
+|   | Gap | Instead |
+|---|---|---|
+| ❌ | Picking a lane in the Route mode without a pointer | Route from A to B works from the keyboard |
+| ❌ | Languages other than English for Lane Studio's own words | iD's words are translated |
+| 🤷 | Touch screens are not tested, and the Route mode relies on hovering | |
+| 🟠 | Applying a value in a mode needs a click on the road | The same value is in the sidebar's fields |
+| 🟠 | Drawing and dragging with the shape tools needs a pointer | Sizes and counts are fields; `Enter`, `[`, `]` and `Esc` work |
+
+## The screen
 
 |   | Feature | Notes |
 |---|---|---|
-| ✅ | Light and dark themes | Lane Studio's panes, sidebar sections and Routing panel follow your system's setting. Text and what is on the orange accent have a contrast of at least 4.5:1 on every surface in both, which a test checks (`test/spec/lanes/theme.ts`); what has the keyboard's focus is outlined in orange |
-| ✅ | Lane Studio's fields | Built as iD's own fields, many of them among iD's, in named groups: usable with a keyboard and screen readers like iD's, including the dropdowns (lane type, roadside, parking and the tools' pickers), with iD's placeholders. Each has iD's bin and undo buttons and an i button (named for screen readers) that opens a written overview and a link to the wiki page; the overview stays open until it is closed again |
-| ✅ | Centre line and parking choices | Parking's orientations are buttons with their meaning in words for screen readers and in their tooltip, the tagged one pressed (`aria-pressed`) |
-| ✅ | Allowed Access | iD's access field: each row a text input named by its mode, with iD's combobox of values (each value's meaning in words under it); **+ Add access type** is a combobox too, typed by a mode's name or key (`hgv`, `hgv:forward`), Return adds the row and moves to it; a direction row (HGVs: Forward) is explained in words in the list (going the way the line is drawn) |
-| 🟩 | Compact choices (centre line, speeds, structure, active traffic management) | iD's combobox: a text input named by its field, opened with the arrow keys, each value in words beside its sign; typing a name, number or short name (`nsl`) picks one, Return or Tab sets it |
-| ✅ | Roadside + menu | The + at each kerb of the selected road is a button that can be reached with Tab and opened with Enter or Space; the menu is a dialog of buttons and fields, closed with Esc (focus goes back to where it was) or by clicking outside it. "Add to the roadside" in the Lanes section opens it from the sidebar too |
-| ✅ | Turn arrow and lane change buttons | Inactive ones are drawn in the theme's text colour, so they are as clear on the dark theme as on the light one; each is named for screen readers, the lane change buttons with what is beside the lane (another lane, the centre line or the kerb) |
-| ✅ | Active traffic management | Standard buttons and tick boxes, usable from the keyboard, with the state of each button given to screen readers; the map's scheme is in words on a badge, not only a colour |
-| ✅ | Sections and parking details | Along the road, Look ahead, the roundabout and each side's parking details fold away with their headings, as iD's sections do, from the keyboard too; roadside fields label their sides Forward and Backward beside each dropdown |
-| ✅ | Position of the way | The way line's handles under (and, split, over) Lanes along the road are sliders: Tab to one, then the arrow keys, Home and End move it to the next lane edge or middle and Delete takes the tag off; each tells screen readers where it is, and the text under the lanes says it too. The line is solid when tagged and dashed when not, not only coloured |
-| 🟩 | Connect lanes on the map (rework) | Each lane's node at a junction can be reached with Tab and is named (its lane and road); Enter starts, the arrow keys step through the lanes it can lead into (each named, with what the drop writes in a status line), Enter connects and Esc stops. Connections are buttons named in words (lane to lane): Delete takes one away; a picked connection's far end is a named handle (Enter, the arrow keys and Enter move it to another lane, Esc stops). Connections that cross are red with a dot that says which lanes cross, in words. Rings it can't reach are dimmed and say why in words; guessed connections are dashed and ones drawn straight are red as well as listed in the sidebar's Lane connections in words. Targets are 44 px across; on touch a long press starts a drag. Turn restrictions and Via ways: each road's node and each turn is a named button (Enter picks the road, Enter on a turn bans or allows it); banned turns are crossed as well as red, and the sidebar lists every turn in words with a Ban or Allow button |
-| ✅ | Route from A to B (rework) | Every control is a button, tick box or field reached with Tab; while a point is being set, Enter puts it at the map's centre (marked by a cross; the arrow keys move the map) and Esc stops, so no pointer is needed. Stops are a numbered list, each with Move, Earlier, Later and Remove buttons named for the stop; steps and refused turns are listed in words |
-| ✅ | Map time (Now ▾) | A button in the footer, named with the time it shows and reached with Tab; Enter opens the browser's own date and time field (keyboard and screen reader friendly) and a Now button; Esc or Enter closes it back to the button. A picked time is shown in words, and the button is filled, not only coloured |
-| ✅ | Section roundabout (rework) | Buttons for where to split, pressed state given to screen readers, and each relation's change listed in words before **Section it**; on a sectioned ring, Previous section, Next section, Same as previous and Join sections are plain buttons and the section's place is said in words |
-| ✅ | Width on the model (rework) | Each handle across the road is a slider named for its lane line or kerb, with the lane widths in words: Tab to one, then the arrow keys move it 0.1 m |
-| ✅ | Line per lane (rework) | Each lane is a labelled field with two buttons, pressed state given to screen readers |
-| 🟠 | Picking lanes | Lanes are picked on the map or in the sidebar's lane strip with a pointer; once one is selected, `[` and `]` step to the next lane and Delete removes the selected lanes |
-| 🟠 | Lane colours | Lane types are told apart by colour, with labels on each lane from zoom 19; the lane opacity setting (pane shortcut `P`) makes them stronger or fainter, and the lane width setting (a slider, with arrow keys, labelled for screen readers, and a reset button) narrower or wider; `W` (wireframe) hides lane surfaces and `⇧W` iD's lines under them |
-| 🟠 | Street parking and no-waiting lines | Yellow and red lines tell no waiting from no stopping by colour (single or double by their width, as painted); the sidebar's parking fields say the same in words, and a badge on the map gives the fee, time limit and zone in text |
-| 🟠 | Cycle lane details and UK markings | Each side's cycle lane details are iD dropdowns under the Cycleway field, usable from the keyboard. On the map, an advisory cycle lane's line is dashed and a mandatory one solid (not only a colour); a coloured cycle lane or bus lane is a colour alone, with its tag in the fields; tactile paving is red or buff by colour alone, as it is on the ground |
-| ✅ | The screen's layout | A header, the editor on the left, the map, and one panel at a time on the right, opened by iD's column of icon buttons: each is named for screen readers, says what it is for in a tooltip and whether its panel is open. Panels open and close with their buttons or keys. The road fields' group names are buttons that say whether they are open, worked with Enter or Space |
-| 🟠 | Modes and tools | Two labelled toolbars, the modes in the header and the mode's tools over the map: every button is reached with Tab and named, its tooltip gives its key, a greyed one says why, and the mode or tool that is on is given as pressed. Modes have a key each (Shift and a letter), `1` to `9` pick tools, `Esc` lets go, and the footer says in words what is on; drop-downs open and close from the keyboard. Applying a value to a road needs a click |
-| 🟠 | Shape tools | Each has a key and says what to do next in words in the sidebar (a status, read out by screen readers); counts are fields too, and Terrace, Create junction and the tools' `Enter`, `[`, `]` and `Esc` work from the keyboard. Drawing and dragging need a pointer |
-| 🟠 | Car parks, docks and rows | As the shape tools; sizes, counts, numbers and kinds are fields and labelled buttons. Fill with spaces, Count into capacity and Align and space work from the keyboard alone; the others need a pointer for where. Snapping guides are optional (`Alt`) |
-| ✅ | Opening hours, conditions and direction signs | Everything a drag does has a key or a box: a bar of hours takes the arrow keys (Shift for its end), a day opens boxes to type times in, and rules and places move with the up and down arrows on their number. Each says in words what it means, and the tag itself can be typed |
-| ✅ | Right-click menu and command palette | A labelled list with a box to type in, opened with the menu key, `⇧F10` or `⌘K`: arrow keys step, Enter uses, the arrow keys go in and out of a list and Esc closes, back to where the focus was. What can't be used says why in words, and what is on has a tick |
-| ✅ | Breadcrumb, what's in view, status bar | Buttons named in words, reached with Tab; pointing at a road or giving it the focus lights it up. `J` and `⇧J` step between junctions, `⌥Z` goes back to where the map was |
-| ✅ | Imagery alone | Held (`L`), or a tap for anyone who can't hold a key; the command palette has it too. The footer says in words that it is on |
-| 🟠 | Limits mode | Roads are coloured by whether the vehicle picked fits; the sidebar names each colour with its count and lists every limit in view in words |
-| ✅ | Map key | A pane like iD's own, opened with `K` or its button, its sections folding as iD's do; each swatch has its meaning in words beside it, so nothing is told by colour alone |
-| 🟠 | Connect mode | Connections are blue or orange and also listed in words in the panel (lane to lane, worked out or declared, with the relation's tag); a lane change is dashed, not only coloured, and its button in the panel says so. The panel's buttons and switches work from the keyboard and Esc lets go, then leaves; picking lanes needs a click or a tap |
-| 🟠 | Access and Route modes' colours | Roads are coloured by access for the vehicle picked; the panel's key names each colour with its tag values and how many roads in view have it, inherited values are faded and conditional ones edged with dashes (not colour alone), and the values are in the Allowed Access field in words |
-| 🟠 | Speed mode | Lanes are coloured by their speed limit or minimum speed, with a pattern as well as a colour for limits set by their type (national or default, motorway, zone, restricted road); the sidebar lists what each colour means, and the limit itself is shown in the inspector's speed roundels (each named for screen readers). The Speed limit / Minimum speed switch is a pair of buttons. Keys `1` to `9` pick the first nine limits (10 to 70 mph, or 20 to 100 km/h) and Esc lets go; setting the limit still needs a click on the road |
-| ✅ | Map labels | The labels' language is a list of radio buttons in the Preferences pane, each explained in a tooltip; the labels themselves are the map's, as in iD (search finds features by their other names too) |
-| 🟠 | Brand logos | Shown in place of a feature's marker; selecting it shows its name and tags in the inspector as usual. Turned off in the Layers pane |
-| 🟠 | Route lines | Lines are told apart by their number on badges as well as their colour, in black or white words, whichever reads better on it; a stop is a bar, not a colour. Badges need a click or a tap: the Transit and Relations modes list the same routes as buttons |
-| ✅ | Memory panel | One of iD's info panels: `⌘⇧Y` (or `⌘I`) toggles it, its checkbox under Data Layers; plain text, each row with a tooltip |
-| ✅ | Level picker | A group of buttons on the map, each named by its level (or `level:ref`), the one picked given to screen readers as pressed, each with a tooltip; Tab reaches them |
-| ✅ | Server switch | A button in the footer naming the server, and radio buttons in the Preferences pane; the question about unsaved changes is a dialog that takes the keyboard, `Esc` cancels |
-| ✅ | Layers pane | iD's Background and Map Data sections in one pane (`B`; `U` opens it at Map Features), folding as iD's do; views are radio buttons and Lane Studio's groups and layers checkboxes, each explained in a tooltip, with each group's count in words beside it. The footer's hidden groups are links, named with their counts, that show the group again |
-| 🟠 | Painted road markings | Drawn as painted: lines, shark's teeth, zig-zags, patterns, arrows and symbols are told apart by shape, not colour; the Painted marking section gives the marking, stroke, pattern, arrow, symbol and colour in words |
-| 🟠 | Railways, signals and level crossings | Drawn as symbols on the map; what each one is shows in the inspector when it is selected, as for any feature in iD |
-| 🟩 | Report pane | A pane like iD's own, opened with `Alt+K` or its button: the kind of problem is a list of radio buttons (each with its meaning in a tooltip), the text boxes are labelled, the features added are listed in words with their lanes, and whether it was sent is said in words. Features are added by selecting them on the map; reports already made are a list of links, open or fixed in words, not only a colour. Their pins on the map can be reached with Tab and opened with Enter, each named (number, title, open or fixed) and drawn with an icon as well as a colour; what is being reported is outlined (dashed, or a thick line), not only shaded red. Sending without a GitHub username warns in words, with labelled buttons. A one-time offer after the update opens its walkthrough chapter, whose username step has a Skip button. Ground truth's line is in a labelled, read-only box, selected when focused, so it can be copied with the keyboard when the browser refuses the Copy button |
-| 🟩 | What's new menu | A dialog listing the changes since the version you last used; closed with Esc or its button, and turned off under About in the Preferences pane |
-| 🟠 | Water | Water is blue by colour alone; water there part of the year and culverts are also told apart by dashed banks, not only a paler colour; weirs, dams and gates are shapes across the water. The feature's tags are in the sidebar |
-| 🟠 | Building work | Sites, scaffolding and works areas are told apart by pattern (churned ground, a grid, yellow and black stripes) as well as colour; roadworks cones are shapes along the kerb. The Issues pane's construction fixes work from the keyboard |
-| 🟩 | Walkthrough and help | iD's walkthrough and Help pane, with Lane Studio's chapters and pages: keyboard and screen readers as in iD; one step asks for a click on the map (select Main Street), two for a mode's button or key; the rest go on with OK |
-| 🟠 | Website statistics | The figures, latest changesets, lists and leaderboard are text, and the chart has a table view; the map pans and zooms from the keyboard, but its dots are opened with a pointer (the latest five are also buttons in the list beside it) |
-| ❌ | Route mode | Routes are shown for the lane under the pointer; there is no keyboard way to pick a lane in it yet |
-| 🤷 | Touch | Not yet tested on touch screens; the Route mode relies on hovering |
-| ❌ | Translation | Lane Studio's own strings are English only; the rest of the editor uses iD's translations |
+| ✅ | Light and dark themes | Follow your system. Text has a contrast of at least 4.5:1, which a test checks; the focus is outlined in orange |
+| ✅ | Panels on the right | One at a time, from iD's icon buttons: each has a name, a tooltip, and says whether its panel is open |
+| 🟠 | Modes and tools | Labelled toolbars reached with Tab. Tooltips give the key, or why a button is greyed; the footer says what is on |
+| ✅ | Right-click menu and command palette | Opened with the menu key, `⇧F10` or `⌘K`; arrow keys, Enter and Esc |
+| ✅ | Breadcrumb, what's in view, footer | Named buttons. `J` and `⇧J` step between junctions, `⌥Z` goes back |
+| ✅ | Layers pane and Map key | Fold and tab as iD's panes; every swatch has its meaning in words |
+| ✅ | Imagery alone | Hold `L`, or tap it if you can't hold a key |
+| ✅ | Map time | A named button, then the browser's own date and time field |
+| ✅ | Level picker, server switch, map labels | Named buttons and radio buttons; the unsaved changes dialog takes the focus |
+| ✅ | Memory panel | Plain text, `⌘⇧Y` |
+| 🟩 | Walkthrough, help and What's new | As iD's. One step asks for a click on the map |
+| 🟩 | Report pane | Labelled fields, with the result in words. Pins on the map are reached with Tab and opened with Enter |
+
+## Editing
+
+|   | Feature | Notes |
+|---|---|---|
+| ✅ | Lane Studio's fields | Built as iD's, with its bin, undo and a named i button. A group's name is a button that folds it |
+| 🟩 | Compact choices (centre line, speeds, structure) | iD's combobox: type a name or number, Return sets it |
+| ✅ | Allowed Access | A named row per vehicle, with each value's meaning in words |
+| ✅ | Roadside + menu | Tab to the +, Enter opens it, Esc closes it. Also in the sidebar |
+| ✅ | Turn arrows, lane changes, active traffic management | Named buttons that say when they are pressed |
+| ✅ | Position of the way, width on the map | Sliders: Tab to a handle, then the arrow keys |
+| ✅ | Line per lane, section roundabout | Labelled buttons; relation changes are listed in words first |
+| 🟠 | Picking lanes | The first needs a pointer; then `[` and `]` step and Delete removes |
+| 🟩 | Connecting lanes | Tab to a lane's node, Enter starts, the arrow keys choose, Enter connects. Turn restrictions work the same way |
+| 🟠 | Car parks, docks and rows | Fields and buttons work from the keyboard; saying where needs a pointer |
+| ✅ | Opening hours, conditions, direction signs | Every drag has a key or a box, and the tag itself can be typed |
+| ✅ | Route from A to B | Enter puts a point at the map's centre; stops and steps are listed in words |
+
+## Colour on the map
+
+|   | Feature | Told apart by |
+|---|---|---|
+| 🟠 | Lane types | Colour, with a label on each lane from zoom 19. Lane opacity can be changed in Preferences |
+| 🟠 | Speed mode | Colour, a pattern for limits set by type, and the sidebar's list |
+| 🟠 | Limits, Access and Route modes | Colour, with a key naming each colour and its count; conditional access has dashed edges |
+| 🟠 | Connections | Blue or orange, dashed for a lane change, a dot where lanes cross, and a list in words |
+| 🟠 | Route lines | Colour and the number on their badges |
+| 🟠 | Yellow and red kerb lines | Colour alone; the parking fields and badges say the same in words |
+| 🟠 | Cycle and bus lane surfaces, tactile paving | Colour alone, as on the ground; the tag is in the fields |
+| 🟠 | Painted markings | Shape, and the fields' words |
+| 🟠 | Water | Blue alone; dashed banks for culverts and seasonal water |
+| 🟠 | Building work | Pattern as well as colour |
+| 🟠 | Railways, signals, brand logos | Symbols; the sidebar names what is selected |
+
+## The website
+
+|   | Feature | Notes |
+|---|---|---|
+| 🟠 | Statistics | Figures in text, the chart as a table too. The map's dots need a pointer |

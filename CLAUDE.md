@@ -107,7 +107,7 @@ Before committing, look at what the change touches and check the documents that 
 | [LANES.md](docs/LANES.md) | The guide's front page: what Lane Studio is, and the guide's pages | A guide page is added, renamed or removed |
 | `docs/guide/` | The user guide, a page per area, listed in [LANES.md](docs/LANES.md), each with a picture | Anything users see or do, or any tag Lane Studio reads, changes |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code fits together: modules, how a frame is drawn, editing, tools, caching | The structure, the drawing steps or a module's job changes |
-| `docs/develop/` | Running locally, the code map (where each part lives, iD's hooks), the wiki and how its pages are written, iD's core, customising, iD's accessibility | A file, folder, setup step or iD hook is added, moved or removed |
+| `docs/develop/` | Running locally, the code map (where each part lives, iD's hooks), the engine, the wiki and how its pages are written, iD's core, customising, iD's accessibility | A file, folder, setup step or iD hook is added, moved or removed |
 | Walkthrough and help (`modules/lanes/ui/intro.ts`, `modules/lanes/ui/help.ts`, `_lanes.intro` and `_lanes.help` in `data/lanes.yaml`) | Lane Studio's walkthrough chapters and Help pane pages | A feature users would notice is added, changed or removed, or a part of the screen they point at moves |
 | [TAGS.md](docs/TAGS.md) and `docs/tags/` | Every key and tag on the OSM wiki, and those its open proposals propose (`Tags-Proposed.md`), and whether Lane Studio draws it, could, or cannot (and why); split by letter to stay under 100 KB | Lane Studio draws a key or value it did not: run `node scripts/build_tag_coverage.js` (needs network) |
 | [API.md](docs/API.md) | Starting Lane Studio on a page, files it serves, URL parameters, build settings | `LaneStudio.init`, served files, URL parameters or environment variables change |
@@ -137,6 +137,8 @@ checks them:
   into a manual: split it when it covers more than one thing.
 - **Lead with what to do or what is drawn**, then the tags. Prefer a table or a short list to a paragraph, one fact
   per line; cut history, repetition and asides. Link to another page rather than repeating it.
+- **Few words**: at most 1,300 to a page (the Code map 2,500) and 60 to a paragraph, list item or table cell, which the
+  tests check. Cut before you add; never raise a limit to fit a page.
 - **One layout for guide pages**: a sentence, a picture, How to use, What's drawn, Tags, Not drawn yet, See also.
 - **Links go down or across**, never to the page above, and no two pages link to each other.
 - **Pictures are taken by `npm run wiki:pictures`** (`scripts/wiki_pictures.json`), never by hand: take a page's again when
