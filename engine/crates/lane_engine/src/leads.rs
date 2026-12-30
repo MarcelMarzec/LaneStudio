@@ -213,8 +213,11 @@ pub fn worked_out(a: &Section, b: &Section) -> Vec<JoinLink> {
     };
     let mut both = |k: usize, j: usize, gained_in_b: bool| {
         let (forward, backward) = ways(k, j);
+        // (each way of a shared lane is the only lane of its traffic)
+        let shared = a.with_road(k).is_none() != b.with_road(j).is_none() && na.max(nb) == 2;
         let (into_b, into_a) = match carry_a[k] {
             Some(x) if x == j => (Kind::Along, Kind::Along),
+            _ if shared => (Kind::Along, Kind::Along),
             _ if gained_in_b => (Kind::Fork, Kind::Merge),
             _ => (Kind::Merge, Kind::Fork),
         };
@@ -242,7 +245,9 @@ pub fn worked_out(a: &Section, b: &Section) -> Vec<JoinLink> {
             Some(j) => both(k, j, false),
             None => {
                 let w = a.with_road(k);
-                let Some(q) = nearest(k, &carry_a, &|q| fits(a.with_road(q), w)) else {
+                // (the lanes of a two-way road both lead into one shared lane)
+                let into_shared = |q: usize| carry_a[q].is_some_and(|j| b.with_road(j).is_none());
+                let Some(q) = nearest(k, &carry_a, &|q| fits(a.with_road(q), w) || into_shared(q)) else {
                     continue;
                 };
                 both(k, carry_a[q].unwrap_or_default(), false);
@@ -254,7 +259,8 @@ pub fn worked_out(a: &Section, b: &Section) -> Vec<JoinLink> {
             continue;
         }
         let w = b.with_road(j);
-        let Some(q) = nearest(j, &carry_b, &|q| fits(b.with_road(q), w)) else {
+        let into_shared = |q: usize| carry_b[q].is_some_and(|k| a.with_road(k).is_none());
+        let Some(q) = nearest(j, &carry_b, &|q| fits(b.with_road(q), w) || into_shared(q)) else {
             continue;
         };
         both(carry_b[q].unwrap_or_default(), j, true);

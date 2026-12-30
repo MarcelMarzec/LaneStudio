@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r37
+##### 2026-Dec-30
+
+#### Behind the scenes
+* Merged Paint and Width, the left menus, and the signs, medians and verges (up to 26.12.30r35) into the routes that follow their lanes
+* Routes read the way along a road number (`A46(S)`) as the signs on the map do
+
 # 26.12.30r35
 ##### 2026-Dec-30
 
@@ -40,6 +47,13 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 #### Behind the scenes
 * Merged the left menus that follow the toolbar with Paint from pictures and widths at each end of a road (26.12.30r28)
 
+# 26.12.30r30
+##### 2026-Dec-30
+
+#### Behind the scenes
+* Merged the rework up to 26.12.30r22 into the routes that follow their lanes
+* The tests of the bar for what is selected forget the tags they copied, which failed another test when run before it
+
 # 26.12.30r29
 ##### 2026-Dec-30
 
@@ -65,6 +79,21 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Behind the scenes
 * Merged the tools as icons beside the map (26.12.30r22). The lines above were 26.12.30r19 and r21 while they were being made, numbers other changes took
+
+# 26.12.30r27
+##### 2026-Dec-30
+
+#### Routing tool
+* A route from A to B is chosen lane by lane, so it only takes turns its lanes can make, and changes lane where there is room (Liquorpond Street Roundabout, Boston; the Magic Roundabout, Swindon)
+* Every turn restriction is obeyed, those over several roads or points too: they were forgotten once the route was on the road in between
+* The route's line keeps to its lane as the road is drawn, from A to B, and eases across in a smooth curve to change lane
+* A route can turn back round a roundabout, and carries on where a road narrows to one lane for both ways (Priory Gate, Lincoln)
+
+#### Lanes and junctions
+* Beside a lane for turning right only, the lane on its left never turns right, on roundabouts too
+* The last metres to a junction take the arrows and signs of the road before them where they have none
+* The signs over lanes say where they go: `destination:lanes`, `destination:ref:lanes`, `destination:arrow:lanes` and destination sign relations, with directions such as `A46(S)`
+* Lanes without arrows all go on past a side road, and `merge_to_left` lanes go on ahead (Drove Road, Swindon)
 
 # 26.12.30r26
 ##### 2026-Dec-30

@@ -25,7 +25,7 @@ use crate::network::is_lane_road;
 use crate::regions::{Arm, Regions, arms_of, is_junction_road, junction_arms, tag};
 use crate::roads::Roads;
 use crate::store::{Id, Store};
-use crate::tags::lanes::{Direction, LaneRef};
+use crate::tags::lanes::{Direction, DriveSide, LaneRef};
 
 /// A lane of one piece of a way: the way, the index of the piece's first node in the way's order, and the lane
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -113,6 +113,14 @@ pub struct LaneGraph {
     /// turns a restriction bans, from the lanes that would make them: no link of the graph, but a mode it excepts
     /// (`except=bus`) may take them ([`crate::lane_routes`])
     pub excepted: Vec<Link>,
+    /// turns the roads allow but no lane's arrows are for (a side road the arrows leave out), from the lane on their
+    /// side: no link of the graph, but a route with no other way takes them ([`crate::lane_search`])
+    pub unserved: Vec<Link>,
+    /// round a roundabout and back the way it came, onto the other side of a dual carriageway: no link of the graph,
+    /// having no connector, but a route may turn back there
+    pub back: Vec<Link>,
+    /// the junction nodes driven through by those of the two above that have several, by the lanes they join
+    pub driven: HashMap<(usize, usize), Vec<Id>>,
     /// the lanes of roads inside a junction, which its connectors cross
     pub inside: HashSet<usize>,
     /// how those lanes are driven, node by node ([`LaneGraph::lead_on`]): into them, from one to the next and out
@@ -121,6 +129,9 @@ pub struct LaneGraph {
 
 /// A connector as its junction draws it: the junction's first node, and (arm, lane) at each end
 pub type Crossing = (Id, (usize, usize), (usize, usize));
+
+/// A link into an exit of its junction, by the exit's arm
+type Exit = (usize, Link);
 
 /// The piece of a way leaving one of its nodes (by index) one way: (way, node index, forward) → piece's start
 type Pieces = HashMap<(Id, usize, bool), usize>;
@@ -203,6 +214,56 @@ impl LaneGraph {
             }
         }
         out
+    }
+
+    /// The turns no lane's arrows are for at an approach, from the lane on their side
+    fn unserved(&self, store: &Store, pieces: &Pieces, junction: &Junction, approach: &Approach) -> Vec<Exit> {
+        let arm = &junction.arms[approach.arm];
+        let place = |e: usize| approach.exits.iter().position(|x| x.0 == e);
+        let left_out = approach.exits.iter().enumerate();
+        left_out
+            .filter(|(_, (e, _))| !approach.pairs.iter().any(|p| p.exit == *e))
+            .filter_map(|(at, &(exit, _))| {
+                // (the last lane for a road to its left, else the first)
+                let lane = approach
+                    .pairs
+                    .iter()
+                    .filter(|p| place(p.exit).is_some_and(|q| q < at))
+                    .map(|p| p.lane)
+                    .max()
+                    .unwrap_or(0);
+                let onto = &junction.arms[exit];
+                let to = if lane == 0 { 0 } else { onto.exit_lanes.checked_sub(1)? };
+                let link = Link {
+                    from: self.lane_of(store, pieces, arm, true, lane)?,
+                    to: self.lane_of(store, pieces, onto, false, to)?,
+                    kind: Kind::Connector,
+                    guessed: true,
+                };
+                Some((exit, link))
+            })
+            .collect()
+    }
+
+    /// The ways back round a roundabout from an approach, from its lane nearest the middle
+    fn back(&self, store: &Store, pieces: &Pieces, junction: &Junction, approach: &Approach) -> Vec<Exit> {
+        let arm = &junction.arms[approach.arm];
+        let left = store.drive_side(arm.way) == DriveSide::Left;
+        let inner = |lanes: usize| if left { lanes.checked_sub(1) } else { Some(0) };
+        let link = |&exit: &usize| {
+            let onto = &junction.arms[exit];
+            // (the lane its arrow sends back, where one does)
+            let arrow = |k: &usize| arm.approach[*k].iter().any(|v| v == "reverse");
+            let lane = (0..arm.approach.len()).find(arrow).or(inner(arm.approach.len()))?;
+            let link = Link {
+                from: self.lane_of(store, pieces, arm, true, lane)?,
+                to: self.lane_of(store, pieces, onto, false, inner(onto.exit_lanes)?)?,
+                kind: Kind::Connector,
+                guessed: true,
+            };
+            Some((exit, link))
+        };
+        approach.back.iter().filter_map(link).collect()
     }
 
     /// Finds how lanes lead on where the junctions' connectors don't say, for the router. Where a driveway, a parking
@@ -489,6 +550,8 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
         };
         let mut found = vec![];
         let mut excepted = vec![];
+        let mut unserved = vec![];
+        let mut back = vec![];
         for approach in &junction.approaches {
             for p in &approach.pairs {
                 if let (Some(from), Some(to)) = (
@@ -503,6 +566,19 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
                 }
             }
             excepted.extend(graph.banned(store, &pieces, junction, approach));
+            for (left_out, to) in [(true, &mut unserved), (false, &mut back)] {
+                let found = if left_out {
+                    graph.unserved(store, &pieces, junction, approach)
+                } else {
+                    graph.back(store, &pieces, junction, approach)
+                };
+                for (exit, link) in found {
+                    if let Some(nodes) = junction.driven.get(&(approach.arm, exit)) {
+                        graph.driven.insert((link.from, link.to), nodes.clone());
+                    }
+                    to.push(link);
+                }
+            }
             for (lane, arrow) in &approach.missing {
                 if let Some(id) = lane_of(&graph, approach.arm, true, *lane) {
                     found.push((id, usize::MAX, false));
@@ -526,6 +602,8 @@ pub fn build(store: &Store, roads: &Roads, regions: &Regions, junctions: &[Junct
             graph.link(from, to, Kind::Connector, guessed);
         }
         graph.excepted.extend(excepted);
+        graph.unserved.extend(unserved);
+        graph.back.extend(back);
         relation_checks.extend(junction.problems.iter().copied());
     }
 

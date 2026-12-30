@@ -212,7 +212,7 @@ require __DIR__ . '/includes/head.php';
         <ul>
           <li>Hover a lane to see every route from it</li>
           <li>For cars, vans, lorries, buses, taxis and bicycles</li>
-          <li>Follows turn arrows, connections and restrictions</li>
+          <li>Follows turn arrows, signs over lanes, connections and restrictions</li>
           <li>Drawn lane by lane, through every junction on the way</li>
           <li>Roads coloured by access for that vehicle</li>
         </ul>

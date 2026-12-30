@@ -15,8 +15,9 @@ use crate::geo::distance_m;
 use crate::graph::{Kind, LaneGraph, LaneId};
 use crate::regions::{Regions, tag};
 use crate::route::{Graph, Route};
-use crate::store::Store;
-use crate::tags::lanes::Direction;
+use crate::store::{Id, Store};
+use crate::tags::lanes::{Direction, DriveSide};
+use crate::tags::profile::Profile;
 
 /// A lane change's cost in seconds: a base, and more where the room before the next junction is short
 const CHANGE_S: f64 = 2.0;
@@ -25,7 +26,7 @@ const SHORT_BLOCK_M: f64 = 50.0;
 /// no lane change with less room than this before a junction (never at the line)
 pub(crate) const LAST_CHANGE_M: f64 = 10.0;
 /// a lane that ends, merging into its neighbour
-const MERGE_S: f64 = 1.0;
+pub(crate) const MERGE_S: f64 = 1.0;
 /// lanes within this many seconds of the cheapest are lanes to use
 const TO_USE_S: f64 = 0.5;
 
@@ -80,7 +81,7 @@ impl LaneRoute {
 }
 
 /// The cost of a lane change with `room` metres left before the next junction; `None` where too close to change
-fn change_cost(room: f64) -> Option<f64> {
+pub(crate) fn change_cost(room: f64) -> Option<f64> {
     (room >= LAST_CHANGE_M).then(|| CHANGE_S + SHORT_BLOCK_S * (-room / SHORT_BLOCK_M).exp())
 }
 
@@ -298,13 +299,80 @@ pub fn lanes_along(
     })
 }
 
-/// How much of a piece of road a lane change takes, as shares of its length: the route keeps to its lane before, eases
-/// across over the middle and keeps to the new lane after
-const CHANGE_FROM: f64 = 0.35;
-const CHANGE_TO: f64 = 0.65;
-/// lanes whose ends are this near meet; those that don't are joined by a curve over this much of each
+/// A lane change's length drawn: what is driven in this many seconds, within these metres where the road has the room
+const CHANGE_DRAWN_S: f64 = 2.5;
+const CHANGE_DRAWN_M: (f64, f64) = (18.0, 60.0);
+/// how far a route keeps to its lane at most before it changes, in metres, and the share of the road changes may take
+const SETTLE_M: f64 = 15.0;
+const CHANGE_SHARE: f64 = 0.9;
+/// the points a change is drawn by are this far apart, in metres
+const BEND_STEP_M: f64 = 1.5;
+/// lanes whose ends are this near meet; those that don't are joined by a curve over this much of each, or where a lane
+/// begins or ends beside another over three times how far apart they are, within these metres
 const MEET_M: f64 = 0.5;
 const CURVE_M: f64 = 8.0;
+const ASIDE_CURVE_M: (f64, f64) = (4.0, 20.0);
+
+/// a connector shorter than this whose ends are nearer than this share of its length turns back on itself: a hard turn
+/// into a road beside the one it leaves, which a vehicle cuts rather than driving past it and back
+const HOOK_M: f64 = 25.0;
+const HOOK_SHARE: f64 = 0.6;
+
+fn hooked(line: &[(f64, f64)]) -> bool {
+    let metres = metres_of(line);
+    metres < HOOK_M
+        && line
+            .first()
+            .zip(line.last())
+            .is_some_and(|(a, b)| distance_m(*a, *b) < HOOK_SHARE * metres)
+}
+
+fn metres_of(line: &[(f64, f64)]) -> f64 {
+    line.windows(2).map(|w| distance_m(w[0], w[1])).sum()
+}
+
+/// How far along a line the nearest place to a point is, as a share of its length
+fn share_at(line: &[(f64, f64)], at: (f64, f64)) -> f64 {
+    let k = at.1.to_radians().cos();
+    let flat = |p: (f64, f64)| ((p.0 - at.0) * k, p.1 - at.1);
+    let (mut walked, mut best) = (0.0, (f64::INFINITY, 0.0));
+    for w in line.windows(2) {
+        let (p, q) = (flat(w[0]), flat(w[1]));
+        let d = (q.0 - p.0, q.1 - p.1);
+        let length = d.0.hypot(d.1);
+        let t = (-(p.0 * d.0 + p.1 * d.1) / (length * length).max(1e-18)).clamp(0.0, 1.0);
+        let off = (p.0 + d.0 * t).hypot(p.1 + d.1 * t);
+        if off < best.0 {
+            best = (off, walked + length * t);
+        }
+        walked += length;
+    }
+    (best.1 / walked.max(1e-18)).clamp(0.0, 1.0)
+}
+
+/// Lanes side by side driven one after another along a piece of road, from share `from` of it to share `to`: on in the
+/// first, then across to each next in an S-bend of about `each` metres (less where the road is short), and on in the last
+fn weave(lines: &[Vec<(f64, f64)>], from: f64, to: f64, each: f64) -> Vec<(f64, f64)> {
+    let whole = metres_of(&lines[0]).max(1e-6);
+    let changes = lines.len() - 1;
+    let room = (to - from).max(0.0) * whole;
+    let each = each.min(room * CHANGE_SHARE / changes as f64);
+    let first = from * whole + ((room - each * changes as f64) / 2.0).min(SETTLE_M);
+    let mut out = part(&lines[0], from, first / whole);
+    let steps = (each / BEND_STEP_M).ceil().clamp(4.0, 60.0) as usize;
+    for (k, pair) in lines.windows(2).enumerate() {
+        for s in 1..=steps {
+            let u = s as f64 / steps as f64;
+            let f = (first + each * (k as f64 + u)) / whole;
+            // (smootherstep: it leaves one lane and joins the next without a corner)
+            let w = u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
+            let (p, q) = (point_at(&pair[0], f), point_at(&pair[1], f));
+            out.push((p.0 + (q.0 - p.0) * w, p.1 + (q.1 - p.1) * w));
+        }
+    }
+    out.extend(part(&lines[changes], (first + each * changes as f64) / whole, to));
+    out
+}
 
 /// The point a share `f` of the way along a line (longitude and latitude, short enough to measure flat)
 fn point_at(line: &[(f64, f64)], f: f64) -> (f64, f64) {
@@ -350,15 +418,19 @@ fn part(line: &[(f64, f64)], from: f64, to: f64) -> Vec<(f64, f64)> {
 /// Joins the end of a line to another with a curve, over the last and first few metres of the two, where the lanes they
 /// follow don't meet end to end (across a node inside a junction, which has no connector drawn, or where a road gains
 /// lanes); gives what is left of the other
-fn curve_on(before: &mut Vec<(f64, f64)>, line: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
-    let metres = |l: &[(f64, f64)]| l.windows(2).map(|w| distance_m(w[0], w[1])).sum::<f64>();
+fn curve_on(before: &mut Vec<(f64, f64)>, line: Vec<(f64, f64)>, aside: bool) -> Vec<(f64, f64)> {
     let (Some(&end), Some(&start)) = (before.last(), line.first()) else {
         return line;
     };
     if before.len() < 2 || line.len() < 2 || distance_m(end, start) < MEET_M {
         return line;
     }
-    let share = |l: &[(f64, f64)]| (CURVE_M / metres(l).max(1e-6)).min(0.45);
+    let over = if aside {
+        (3.0 * distance_m(end, start)).clamp(ASIDE_CURVE_M.0, ASIDE_CURVE_M.1)
+    } else {
+        CURVE_M
+    };
+    let share = |l: &[(f64, f64)]| (over / metres_of(l).max(1e-6)).min(0.45);
     let (cut, skip) = (share(before), share(&line));
     let from = part(before, 1.0 - cut, 1.0);
     let onto = part(&line, 0.0, skip);
@@ -400,29 +472,58 @@ impl LaneLines<'_> {
         self.roads.lane_line(id.way, nodes, self.lanes.spans[lane], id.lane)
     }
 
-    /// A route drawn lane by lane (the Route tool's line): each lane's middle in turn, easing across in an S-bend over
-    /// the middle of a piece where the route changes lane, and across each junction on the connector it takes; in
-    /// longitude and latitude
+    /// A route drawn lane by lane (the Route tool's line): each lane's middle in turn, easing across in an S-bend where
+    /// the route changes lane, and across each junction on the connector it takes; in longitude and latitude
     pub fn drawn(&self, lanes: &[usize], links: &[Kind]) -> Vec<(f64, f64)> {
+        self.drawn_from(lanes, links, None, None)
+    }
+
+    /// The same, from the place on its first lane nearest `from` to the place on its last nearest `to`
+    pub fn drawn_from(
+        &self,
+        lanes: &[usize],
+        links: &[Kind],
+        from: Option<(f64, f64)>,
+        to: Option<(f64, f64)>,
+    ) -> Vec<(f64, f64)> {
         let mut pieces: Vec<Vec<(f64, f64)>> = vec![];
         let far = |a: &(f64, f64), b: &(f64, f64)| (a.0 - b.0).hypot(a.1 - b.1);
-        for (i, &l) in lanes.iter().enumerate() {
+        let mut i = 0;
+        while i < lanes.len() {
+            // the lanes changed into one after another on this piece of road
+            let mut end = i + 1;
+            while end < lanes.len() && links.get(end - 1) == Some(&Kind::Change) {
+                end += 1;
+            }
             let link = i.checked_sub(1).and_then(|k| links.get(k));
-            if link == Some(&Kind::Connector)
-                && let Some(line) = (self.across)(lanes[i - 1], l)
-            {
-                pieces.push(line);
+            if link == Some(&Kind::Connector) {
+                match (self.across)(lanes[i - 1], lanes[i]) {
+                    Some(line) if hooked(&line) => {}
+                    Some(line) => pieces.push(line),
+                    // (a turn with no connector drawn: along the roads inside the junction)
+                    None => {
+                        for line in self.through(lanes[i - 1], lanes[i]) {
+                            let line = match pieces.last_mut() {
+                                Some(before) => curve_on(before, line, false),
+                                None => line,
+                            };
+                            pieces.push(line);
+                        }
+                    }
+                }
             }
-            let mut line = self.line(l);
-            if line.len() < 2 {
+            let mut lines: Vec<Vec<(f64, f64)>> = lanes[i..end].iter().map(|&l| self.line(l)).collect();
+            lines.retain(|l| l.len() >= 2);
+            let Some(line) = lines.first_mut() else {
+                i = end;
                 continue;
-            }
+            };
             // (a lane used both ways, drawn the way its way goes: turned the way the route goes along it)
-            if self.lanes.lanes[l].lane.direction == Direction::BothWays {
+            if self.lanes.lanes[lanes[i]].lane.direction == Direction::BothWays {
                 let (first, last) = (line[0], line[line.len() - 1]);
-                let turned = match pieces.last().filter(|p| p.len() >= 2 && link != Some(&Kind::Change)) {
+                let turned = match pieces.last().filter(|p| p.len() >= 2) {
                     Some(before) => far(&before[before.len() - 1], &last) < far(&before[before.len() - 1], &first),
-                    None => lanes.get(i + 1).is_some_and(|&next| {
+                    None => lanes.get(end).is_some_and(|&next| {
                         let next = self.line(next);
                         next.first()
                             .zip(next.last())
@@ -433,31 +534,110 @@ impl LaneLines<'_> {
                     line.reverse();
                 }
             }
-            match pieces.last_mut() {
-                Some(before) if link == Some(&Kind::Change) && before.len() >= 2 => {
-                    // (smoothstep across, the two lanes taken at the same share of the piece)
-                    let mut bend = part(before, 0.0, CHANGE_FROM);
-                    let steps = 12;
-                    for s in 1..steps {
-                        let f = CHANGE_FROM + (CHANGE_TO - CHANGE_FROM) * s as f64 / steps as f64;
-                        let u = (s as f64 / steps as f64).clamp(0.0, 1.0);
-                        let w = u * u * (3.0 - 2.0 * u);
-                        let (p, q) = (point_at(before, f), point_at(&line, f));
-                        bend.push((p.0 + (q.0 - p.0) * w, p.1 + (q.1 - p.1) * w));
-                    }
-                    bend.extend(part(&line, CHANGE_TO, 1.0));
-                    *before = bend;
-                }
-                Some(before) => {
-                    let rest = curve_on(before, line);
-                    pieces.push(rest);
-                }
-                None => pieces.push(line),
-            }
+            let start = if i == 0 {
+                from.map_or(0.0, |p| share_at(&lines[0], p))
+            } else {
+                0.0
+            };
+            let last = &lines[lines.len() - 1];
+            let stop = if end == lanes.len() {
+                to.map_or(1.0, |p| share_at(last, p))
+            } else {
+                1.0
+            };
+            let line = if lines.len() > 1 {
+                weave(&lines, start, stop.max(start), self.change_m(lanes[i]))
+            } else if start > 0.0 || stop < 1.0 {
+                part(&lines[0], start, stop.max(start))
+            } else {
+                lines.swap_remove(0)
+            };
+            let line = match pieces.last_mut() {
+                Some(before) => curve_on(before, line, link != Some(&Kind::Connector)),
+                None => line,
+            };
+            pieces.push(line);
+            i = end;
         }
         let mut out: Vec<(f64, f64)> = pieces.into_iter().flatten().collect();
         out.dedup();
         out
+    }
+
+    /// The lanes of the roads inside a junction from one lane to another its connectors don't join (back round a
+    /// roundabout), keeping as far from the middle of the road as the first
+    fn through(&self, from: usize, to: usize) -> Vec<Vec<(f64, f64)>> {
+        let (lg, store) = (self.lanes, self.store);
+        let Some(nodes) = lg.driven.get(&(from, to)) else {
+            return vec![];
+        };
+        // (a one-way road's lanes from the side traffic turns across)
+        let left = store.drive_side(lg.lanes[from].way) == DriveSide::Left;
+        let beside = |lane: usize| {
+            let id = lg.lanes[lane];
+            (0..lg.lanes.len())
+                .filter(|&l| (lg.lanes[l].way, lg.lanes[l].start) == (id.way, id.start))
+                .filter(|&l| lg.lanes[l].lane.direction == id.lane.direction)
+                .count()
+        };
+        let place = |lane: usize| {
+            let index = lg.lanes[lane].lane.index;
+            if left { beside(lane) - 1 - index } else { index }
+        };
+        let own = place(from);
+        let mut out: Vec<Vec<(f64, f64)>> = vec![];
+        let mut k = 0;
+        while k + 1 < nodes.len() {
+            // the lane going from this node to the next, and as far along it as they go
+            let at = |id: Id, n: Id| store.way(id).and_then(|w| w.nodes.iter().position(|&x| x == n));
+            let lane = lg
+                .inside
+                .iter()
+                .copied()
+                .filter(|&l| {
+                    let (id, span) = (lg.lanes[l], lg.spans[l]);
+                    let Some(way) = store.way(id.way) else { return false };
+                    let ahead = |i: usize, j: usize| match id.lane.direction {
+                        Direction::Forward => j == i + 1,
+                        Direction::Backward => i == j + 1,
+                        Direction::BothWays => i.abs_diff(j) == 1,
+                    };
+                    (span.0..span.1).any(|i| {
+                        let pair = (way.nodes[i], way.nodes[i + 1]);
+                        pair == (nodes[k], nodes[k + 1]) && ahead(i, i + 1)
+                            || pair == (nodes[k + 1], nodes[k]) && ahead(i + 1, i)
+                    })
+                })
+                .min_by_key(|&l| (place(l).abs_diff(own), l));
+            let Some(lane) = lane else {
+                k += 1;
+                continue;
+            };
+            let id = lg.lanes[lane].way;
+            let first = k;
+            k += 1;
+            while k + 1 < nodes.len() && at(id, nodes[k + 1]).is_some() && at(id, nodes[k]).is_some() {
+                k += 1;
+            }
+            let line = self.line(lane);
+            let share = |n: Id| store.node(n).map(|n| share_at(&line, (n.lon, n.lat)));
+            if let (Some(a), Some(b)) = (share(nodes[first]), share(nodes[k]))
+                && a < b
+            {
+                out.push(part(&line, a, b));
+            }
+        }
+        out
+    }
+
+    /// How long a change out of a lane is drawn, by how fast its road is driven
+    fn change_m(&self, lane: usize) -> f64 {
+        let id = self.lanes.lanes[lane];
+        let speed = self.store.way(id.way).map_or(50.0, |w| {
+            let profile = self.store.profile(id.way).unwrap_or_else(Profile::world);
+            crate::route::speed_kmh(&w.tags, id.lane.direction != Direction::Backward, profile)
+        });
+        (speed / 3.6 * CHANGE_DRAWN_S).clamp(CHANGE_DRAWN_M.0, CHANGE_DRAWN_M.1)
     }
 
     /// The same up to the start of the last lane: what leads into it
@@ -484,7 +664,7 @@ mod tests {
     use crate::movements::{Weights, solve};
     use crate::roads::Roads;
     use crate::route::{Mode, Search};
-    use crate::store::{Id, Node, Tags, Way};
+    use crate::store::{Node, Tags, Way};
 
     const M: f64 = 1.0 / 111_195.0;
 
@@ -553,6 +733,7 @@ mod tests {
             goal_at: at,
             within: None,
             restrictions: true,
+            u_turns: true,
         })?;
         let first = start.and_then(|k| {
             lanes
@@ -631,6 +812,7 @@ mod tests {
                 goal_at: at,
                 within: None,
                 restrictions: true,
+                u_turns: true,
             })
             .unwrap();
         let first = lanes

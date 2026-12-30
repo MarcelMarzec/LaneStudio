@@ -17,7 +17,7 @@ use crate::guidance::{Refused, refused_at, turn_word, wrap};
 use crate::json::Json;
 use crate::lane_route::{LAST_CHANGE_M, LaneLines, may_use, runs};
 use crate::regions::{Regions, is_junction_road, is_ring};
-use crate::route::{Graph, Search};
+use crate::route::{Active, Graph, ROUND_DEG, Search};
 use crate::store::{Id, Store};
 
 /// how far a route goes, how many junctions it passes, and how many routes there are at most
@@ -65,8 +65,12 @@ pub struct Onward {
     /// its lanes in the lane graph, and the link taken into each after the first
     pub lanes: Vec<usize>,
     pub links: Vec<Kind>,
+    /// the road graph's arcs it drives, those inside the junctions it crosses among them
+    pub arcs: Vec<usize>,
     pub turns: Vec<Turn>,
     pub metres: f64,
+    /// how many of its metres are left undriven at the end of its last lane (a gate part way along)
+    pub short: f64,
     pub end: End,
 }
 
@@ -87,7 +91,7 @@ pub struct Routes {
 }
 
 /// A piece of a road and the way along it: its way, where the piece starts, and whether it is driven the way's own way
-type PieceId = (Id, usize, bool);
+pub(crate) type PieceId = (Id, usize, bool);
 
 /// A route so far: the fewest lane changes first, then the shortest
 struct Going {
@@ -101,6 +105,8 @@ struct Going {
     /// the road graph's last arc along the lane it is in, and that piece's metres
     last: usize,
     length: f64,
+    /// the restrictions its traffic may be part way along, by where it came from ([`Graph::came`])
+    came: Vec<Active>,
     /// the pieces of road driven, whichever lane of each
     roads: Vec<PieceId>,
 }
@@ -132,21 +138,41 @@ impl Ord for Going {
     }
 }
 
-/// The roads a turn takes through a junction, its word, and off a roundabout its exit's number
-fn turn(store: &Store, g: &Graph, regions: &Regions, from: usize, to: usize) -> Option<(Turn, Vec<usize>)> {
+/// Drives on along arcs in a row, `came` the restrictions its traffic may be part way along: those it may be then, or
+/// how many arcs it gets along before all of it is refused
+fn follow(g: &Graph, arcs: &[usize], came: &[Active]) -> Result<Vec<Active>, usize> {
+    let mut now = came.to_vec();
+    for (k, w) in arcs.windows(2).enumerate() {
+        now = now.iter().filter_map(|&active| g.on(w[0], w[1], active).ok()).collect();
+        now.sort_unstable();
+        now.dedup();
+        if now.is_empty() {
+            return Err(k + 1);
+        }
+    }
+    Ok(now)
+}
+
+/// A way through a junction: the turn, the arcs it takes from the one before the junction to the one after, and the
+/// restrictions its traffic may be part way along then
+pub(crate) struct Crossed {
+    pub turn: Turn,
+    pub arcs: Vec<usize>,
+    pub came: Vec<Active>,
+}
+
+/// The way from arc `from` through the junction at its end into arc `to`, for traffic that may be part way along the
+/// restrictions `came`: straight over, else by the junction's own roads, but never by turning back or going round the
+/// block inside it (which would get round a banned turn)
+fn turn(store: &Store, g: &Graph, regions: &Regions, from: usize, to: usize, came: &[Active]) -> Option<Crossed> {
     let (a, b) = (&g.arcs[from], &g.arcs[to]);
-    let within: HashSet<Id> = regions
-        .of(a.to)
-        .map(|r| r.iter().copied().collect())
-        .unwrap_or_default();
-    let arcs = if a.to == b.from {
-        g.refusal(from, to).is_none().then(|| vec![from, to])
-    } else {
-        None
-    };
+    let straight = (a.to == b.from).then(|| vec![from, to]).and_then(|arcs| {
+        let came = follow(g, &arcs, came).ok()?;
+        Some((arcs, came))
+    });
     // (through the junction's own roads; its ends are outside it, so they are let in by name)
-    let arcs = arcs.or_else(|| {
-        let mut within = within;
+    let (arcs, came) = straight.or_else(|| {
+        let mut within: HashSet<Id> = regions.inside(store, a.to).into_iter().collect();
         within.extend([a.from, a.to, b.from, b.to]);
         let search = Search {
             starts: vec![(from, 0.0)],
@@ -154,8 +180,15 @@ fn turn(store: &Store, g: &Graph, regions: &Regions, from: usize, to: usize) -> 
             goal_at: store.node(b.to).map_or((0.0, 0.0), |n| (n.lon, n.lat)),
             within: Some(&within),
             restrictions: true,
+            u_turns: false,
         };
-        g.search(&search).map(|r| r.arcs)
+        let arcs = came
+            .iter()
+            .filter_map(|&active| g.search_on(&search, active))
+            .map(|(route, _)| route.arcs)
+            .find(|arcs| g.winding(arcs).abs() < ROUND_DEG)?;
+        let came = follow(g, &arcs, came).ok()?;
+        Some((arcs, came))
     })?;
     let ring = |arc: usize| store.way(g.arcs[arc].way).is_some_and(|w| is_ring(&w.tags));
     let round: Vec<usize> = arcs.iter().copied().filter(|&a| ring(a)).collect();
@@ -170,16 +203,34 @@ fn turn(store: &Store, g: &Graph, regions: &Regions, from: usize, to: usize) -> 
         turn: turn_word(wrap(b.heading - a.heading)),
         exit,
     };
-    Some((turn, arcs))
+    Some(Crossed { turn, arcs, came })
 }
 
 /// The lane graph's links as a lane leads on or is led into: across a junction from outside it by its connectors, inside
 /// it node by node; and which ways a lane may be driven
-struct Ways<'a> {
-    store: &'a Store,
-    lg: &'a LaneGraph,
-    regions: &'a Regions,
-    g: &'a Graph<'a>,
+pub(crate) struct Ways<'a> {
+    pub store: &'a Store,
+    pub lg: &'a LaneGraph,
+    pub regions: &'a Regions,
+    pub g: &'a Graph<'a>,
+}
+
+/// One way a lane may be driven: its piece, the road graph's arcs along it and its metres
+#[derive(Clone, Debug)]
+pub(crate) struct Run {
+    pub piece: PieceId,
+    pub arcs: Vec<usize>,
+    pub metres: f64,
+}
+
+impl Run {
+    pub fn first(&self) -> usize {
+        self.arcs[0]
+    }
+
+    pub fn last(&self) -> usize {
+        self.arcs[self.arcs.len() - 1]
+    }
 }
 
 impl Ways<'_> {
@@ -189,7 +240,7 @@ impl Ways<'_> {
 
     /// Whether a link starts where an arc ends and leads to where the next begins (a lane used both ways has links at
     /// each of its ends)
-    fn meets(&self, from: usize, to: usize, kind: Kind) -> bool {
+    pub fn meets(&self, from: usize, to: usize, kind: Kind) -> bool {
         let (a, b) = (self.g.arcs[from].to, self.g.arcs[to].from);
         a == b
             || kind == Kind::Connector
@@ -199,24 +250,25 @@ impl Ways<'_> {
                     .is_some_and(|r| self.regions.of(b).is_some_and(|s| r == s))
     }
 
-    fn usable(&self, lane: usize) -> bool {
+    pub fn usable(&self, lane: usize) -> bool {
         may_use(self.store, self.g, &self.lg.lanes[lane])
     }
 
-    /// Each way a lane may be driven: its piece, its first and last arcs and its metres
-    fn runs(&self, lane: usize) -> Vec<(PieceId, usize, usize, f64)> {
+    /// Each way a lane may be driven
+    pub fn runs(&self, lane: usize) -> Vec<Run> {
         let id = self.lg.lanes[lane];
         runs(self.store, self.lg, self.g, lane)
             .into_iter()
-            .map(|(forward, arcs)| {
-                let metres = arcs.iter().map(|&a| self.g.arcs[a].metres).sum();
-                ((id.way, id.start, forward), arcs[0], arcs[arcs.len() - 1], metres)
+            .map(|(forward, arcs)| Run {
+                piece: (id.way, id.start, forward),
+                metres: arcs.iter().map(|&a| self.g.arcs[a].metres).sum(),
+                arcs,
             })
             .collect()
     }
 
     /// Whether a link goes on along a road past a driveway or a parking aisle, from the lane whose last arc is `last`
-    fn past(&self, last: usize, link: &Link) -> bool {
+    pub fn past(&self, last: usize, link: &Link) -> bool {
         let road = |lane: usize| self.store.way(self.lg.lanes[lane].way).is_some_and(is_junction_road);
         link.kind == Kind::Connector
             && self.regions.of(self.g.arcs[last].to).is_none()
@@ -224,8 +276,20 @@ impl Ways<'_> {
             && road(link.to)
     }
 
-    fn turn(&self, from: usize, to: usize) -> Option<(Turn, Vec<usize>)> {
-        turn(self.store, self.g, self.regions, from, to)
+    pub fn turn(&self, from: usize, to: usize, came: &[Active]) -> Option<Crossed> {
+        turn(self.store, self.g, self.regions, from, to, came)
+    }
+}
+
+/// Drives along a run: the restrictions its traffic may be part way along at its end, the last of its arcs it gets along
+/// and the metres it falls short of the end (none of its traffic past a gate)
+fn along(g: &Graph, run: &Run, came: &[Active]) -> (Vec<Active>, usize, f64) {
+    match follow(g, &run.arcs, came) {
+        Ok(came) => (came, run.arcs.len() - 1, 0.0),
+        Err(k) => {
+            let left = run.arcs[k..].iter().map(|&a| g.arcs[a].metres).sum();
+            (vec![], k - 1, left)
+        }
     }
 }
 
@@ -257,27 +321,34 @@ fn search(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: us
     let mut heap: BinaryHeap<Going> = ways
         .runs(start)
         .into_iter()
-        .map(|(piece, _, last, metres)| Going {
-            changes: 0,
-            route: Onward {
-                lanes: vec![start],
-                links: vec![],
-                turns: vec![],
-                metres,
-                end: End::Limit,
-            },
-            junctions: 0,
-            passed: 0,
-            crossed: change,
-            last,
-            length: metres,
-            roads: vec![piece],
+        .map(|run| {
+            let came = g.came(run.first());
+            let (came, last, short) = along(g, &run, &came);
+            Going {
+                changes: 0,
+                route: Onward {
+                    lanes: vec![start],
+                    links: vec![],
+                    arcs: run.arcs[..=last].to_vec(),
+                    turns: vec![],
+                    metres: run.metres - short,
+                    short,
+                    end: End::Limit,
+                },
+                junctions: 0,
+                passed: 0,
+                crossed: change,
+                last: run.arcs[last],
+                length: run.metres,
+                came,
+                roads: vec![run.piece],
+            }
         })
         .collect();
     let mut seen = HashSet::new();
     let mut finished: HashSet<Vec<PieceId>> = HashSet::new();
-    let close = |out: &mut Routes, arc: usize, onto: Option<usize>| {
-        for refused in refused_at(store, g, arc, onto) {
+    let close = |out: &mut Routes, arc: usize, onto: Option<usize>, came: &[Active]| {
+        for refused in refused_at(store, g, arc, onto, came) {
             let closed = Closed {
                 from: g.arcs[arc].way,
                 node: g.arcs[arc].to,
@@ -307,6 +378,12 @@ fn search(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: us
                 });
             }
         };
+        // (a gate part way along its lane: no way on, nor out of the lane past it)
+        if going.came.is_empty() {
+            close(&mut out, last, None, &[0]);
+            finish(&mut out, End::Blocked);
+            continue;
+        }
         if going.route.metres >= REACH_M {
             finish(&mut out, End::Limit);
             continue;
@@ -317,9 +394,9 @@ fn search(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: us
                 // (not in the lane asked about, nor in the last metres)
                 if going.crossed && going.length >= LAST_CHANGE_M && ways.usable(link.to) {
                     let forward = going.roads.last().is_some_and(|p| p.2);
-                    let Some((_, _, last, _)) = ways.runs(link.to).into_iter().find(|r| r.0.2 == forward) else {
+                    if !ways.runs(link.to).iter().any(|r| r.piece.2 == forward) {
                         continue;
-                    };
+                    }
                     let mut route = going.route.clone();
                     route.lanes.push(link.to);
                     route.links.push(Kind::Change);
@@ -331,13 +408,14 @@ fn search(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: us
                         crossed: true,
                         last,
                         length: going.length,
+                        came: going.came.clone(),
                         roads: going.roads.clone(),
                     });
                 }
                 continue;
             }
             let runs = ways.runs(link.to);
-            let next = runs.iter().find(|r| ways.meets(last, r.1, link.kind));
+            let next = runs.iter().find(|r| ways.meets(last, r.first(), link.kind));
             if next.is_none() && !runs.is_empty() {
                 continue;
             }
@@ -357,16 +435,19 @@ fn search(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: us
                 continue;
             }
             let next = next.filter(|_| ways.usable(link.to));
-            let made = next.and_then(|&next| Some((ways.turn(last, next.1)?, next)));
-            let Some(((turn, arcs), (piece, first, end, metres))) = made else {
+            let made = next.and_then(|next| Some((ways.turn(last, next.first(), &going.came)?, next)));
+            let Some((Crossed { turn, arcs, came }, run)) = made else {
                 refused += 1;
-                close(&mut out, last, None);
+                close(&mut out, last, None, &going.came);
                 continue;
             };
+            let (piece, first) = (run.piece, run.first());
             on += 1;
             if connector {
+                let mut now = going.came.clone();
                 for pair in arcs.windows(2) {
-                    close(&mut out, pair[0], Some(pair[1]));
+                    close(&mut out, pair[0], Some(pair[1]), &now);
+                    now = follow(g, pair, &now).unwrap_or_default();
                 }
             }
             // (never round and round)
@@ -378,7 +459,11 @@ fn search(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: us
             let mut route = going.route.clone();
             route.lanes.push(link.to);
             route.links.push(link.kind);
-            route.metres += metres;
+            let (came, end, short) = along(g, run, &came);
+            route.arcs.extend(&arcs[1..arcs.len() - 1]);
+            route.arcs.extend(&run.arcs[..=end]);
+            route.metres += run.metres - short;
+            route.short = short;
             // (going on round a roundabout is no turn)
             if connector && !past && !(ring(last) && ring(first)) {
                 route.turns.push(turn);
@@ -389,8 +474,9 @@ fn search(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: us
                 junctions: going.junctions + usize::from(crossing),
                 passed: going.passed + usize::from(joined),
                 crossed: going.crossed || connector && !past,
-                last: end,
-                length: metres,
+                last: run.arcs[end],
+                length: run.metres,
+                came,
                 roads,
             });
         }
@@ -426,28 +512,32 @@ fn search(store: &Store, lg: &LaneGraph, regions: &Regions, g: &Graph, start: us
 /// The lanes that lead into a lane from the junction before it (and the driveways between): back along its road, then
 /// one connector back
 fn into(ways: &Ways, start: usize) -> Vec<(Vec<usize>, Vec<Kind>)> {
+    let g = ways.g;
     let mut out = vec![];
     let mut back: Vec<_> = ways
         .runs(start)
         .into_iter()
-        .map(|(_, first, _, _)| (vec![start], vec![], first))
+        .map(|run| (vec![start], vec![], run.first()))
         .collect();
     let mut seen = HashSet::from([start]);
     while let Some((lanes, kinds, first)) = back.pop() {
         for link in ways.links().filter(|l| l.to == lanes[0] && l.kind != Kind::Change) {
             let runs = ways.runs(link.from);
-            let Some(run) = runs.iter().find(|r| ways.meets(r.2, first, link.kind)) else {
+            let Some(run) = runs.iter().find(|r| ways.meets(r.last(), first, link.kind)) else {
                 continue;
             };
-            if !ways.usable(link.from) || ways.turn(run.2, first).is_none() || !seen.insert(link.from) {
+            if !ways.usable(link.from)
+                || ways.turn(run.last(), first, &g.came(run.last())).is_none()
+                || !seen.insert(link.from)
+            {
                 continue;
             }
             let path = [&[link.from], &lanes[..]].concat();
             let links = [&[link.kind], &kinds[..]].concat();
-            if link.kind == Kind::Connector && !ways.past(run.2, link) {
+            if link.kind == Kind::Connector && !ways.past(run.last(), link) {
                 out.push((path, links));
             } else {
-                back.push((path, links, run.1));
+                back.push((path, links, run.first()));
             }
         }
     }
