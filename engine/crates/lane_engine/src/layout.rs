@@ -356,6 +356,15 @@ fn joined_kerbs(store: &Store, way_id: Id, at_start: bool) -> Option<(Vec<f64>, 
     })
 }
 
+/// The edges of lanes this wide side by side, from the middle of them all
+fn edges_of(widths: &[f64]) -> Vec<f64> {
+    let mut edges = vec![-widths.iter().sum::<f64>() / 2.0];
+    for w in widths {
+        edges.push(edges[edges.len() - 1] + w);
+    }
+    edges
+}
+
 /// A way's lanes across the road, as `laneLayout` gives them (`depth` 1 for a road joining another, whose own joins
 /// are not followed)
 pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
@@ -374,9 +383,17 @@ pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
 
     // `width` is the carriageway kerb to kerb, cycle lanes and parking on the road included (wiki: Key:width), so the
     // lanes have what those leave; lanes with no `width:lanes` share what the others leave
+    // (a road whose two ends are given, `width:start` and `width:end`, is as wide as both on average between them)
+    let end_kerbs = |end: &str| {
+        ["width", "width:carriageway", "est_width"]
+            .iter()
+            .find_map(|key| parse_width(tag(tags, &format!("{key}:{end}"))))
+    };
+    let kerbs_along = (end_kerbs("start"), end_kerbs("end"));
     let kerb_to_kerb = parse_width(tag(tags, "width"))
         .or_else(|| parse_width(tag(tags, "width:carriageway")))
-        .or_else(|| parse_width(tag(tags, "est_width")));
+        .or_else(|| parse_width(tag(tags, "est_width")))
+        .or_else(|| Some((kerbs_along.0? + kerbs_along.1?) / 2.0));
     let tagged: Vec<Option<f64>> = refs
         .iter()
         .map(|r| parse_width(value(r, "width:lanes").as_deref()))
@@ -405,28 +422,39 @@ pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
         })
         .collect();
 
-    // lanes changing width along the way, from `width:lanes:start` to `width:lanes:end`
-    let along = |id: &str| -> Vec<f64> {
-        refs.iter()
+    // lanes changing width along the way: at each end a lane's own `width:lanes:start` (or `:end`), and the other lanes
+    // sharing what those leave of the road's `width:start` as they share the rest of the way, else as wide as there
+    let along = |id: &str, kerbs: Option<f64>| -> Vec<f64> {
+        let own: Vec<Option<f64>> = refs.iter().map(|r| parse_width(value(r, id).as_deref())).collect();
+        let shared: f64 = own
+            .iter()
             .zip(&widths)
-            .map(|(r, w)| parse_width(value(r, id).as_deref()).map_or(*w, |t| t * scale))
+            .filter(|(o, _)| o.is_none())
+            .map(|(_, w)| w)
+            .sum();
+        let left = kerbs.map(|k| k - roadside.on_carriageway() - own.iter().flatten().sum::<f64>());
+        let share = match left {
+            Some(left) if left >= 0.0 && shared > 0.0 => left * scale / shared,
+            _ => 1.0,
+        };
+        own.iter()
+            .zip(&widths)
+            .map(|(o, w)| o.map_or(w * share, |t| t * scale))
             .collect()
     };
-    let start_widths = along("width:lanes:start");
-    let end_widths = along("width:lanes:end");
+    let start_widths = along("width:lanes:start", kerbs_along.0);
+    let end_widths = along("width:lanes:end", kerbs_along.1);
     let changing = widths
         .iter()
         .enumerate()
         .any(|(i, w)| (start_widths[i] - w).abs() > 0.01 || (end_widths[i] - w).abs() > 0.01);
 
     let total: f64 = widths.iter().sum();
-    let mut edges = vec![-total / 2.0];
-    for w in &widths {
-        edges.push(edges[edges.len() - 1] + w);
-    }
+    let edges = edges_of(&widths);
 
-    let mut shift_start = tagged_shift(tags, End::Start, &refs, &edges);
-    let mut shift_end = tagged_shift(tags, End::End, &refs, &edges);
+    // (placement counts the lanes as wide as they are at that end)
+    let mut shift_start = tagged_shift(tags, End::Start, &refs, &edges_of(&start_widths));
+    let mut shift_end = tagged_shift(tags, End::End, &refs, &edges_of(&end_widths));
     let mut placed = (shift_start.is_some(), shift_end.is_some());
     let mut widths_along = changing.then(|| (start_widths.clone(), end_widths.clone()));
     let mut joined = (false, false);

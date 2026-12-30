@@ -8,19 +8,37 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
-# 26.12.30r28
+# 26.12.30r34
 ##### 2026-Dec-30
 
 #### Performance
 * Lines and areas follow the pointer as you draw them, and so do points you drag and features you move: their sides are drawn at the pointer at once. The map behind them used to fall seconds behind (Piccadilly Gardens, Manchester)
 * Drawing or dragging redraws only what changed, for the zoom you are at
-* Labels fading in no longer have the map drawn several times a frame
+* Labels fading in or out no longer have the map drawn again and again in each frame: after a pan, more than 20 times (Hyde Park Corner)
 
 #### Editing
 * A bar over the map asks when something moved 20 metres or more, or a point moved in a very quick press. **Move back** undoes it, **Keep** leaves it, and carrying on editing keeps it too. Its old place is dashed on the map. Turn it off under Editing in Preferences
 
 #### Behind the scenes
-* Merged the tools as icons beside the map (v26.12.30r22). The lines above were first numbered 26.12.30r23, which another branch made too
+* The speed check counts every time the canvas is drawn in a frame, not only the last
+* Merged the tools as icons beside the map (26.12.30r22) and the new Paint and Width (26.12.30r28). The lines above were 26.12.30r23 and r28 while they were being made, numbers other changes took
+
+# 26.12.30r28
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* **Paint** has a new menu: pick a lane type, turn arrows (several at once) or a line from pictures, then click lanes. A note at the top says what a click will do
+* Paint draws the lines between lanes too: dashed, solid, or solid for the traffic on the side you click (`change:lanes`, and `overtaking` on the centre line). The line a click changes lights up under the pointer
+* **Width** can be different at each end of a road: drag the handles at **S** and **E** on the map, or type the widths in its menu (`width:start`, `width:end`, `width:lanes:start`, `width:lanes:end`). A lane dragged shut opens from nothing (`||0`)
+* Width has a menu of its own, with the road's width and each lane's. What is not tagged shows how wide it is drawn
+* Roads with `width:start` and `width:end` are drawn widening or narrowing along their length, and `placement` counts the lanes as wide as they are at each end
+* The new field **Width at each end** is in a road's Lanes group
+* Dragging a kerb keeps the road's own `width` in step
+* Place shows its marks on the lanes they are for: they were mirrored across the road where the way is not down the middle
+* Paint and Lane section let go of Width or Place, so two tools are never on together
+
+#### Behind the scenes
+* Merged the tools as icons beside the map (26.12.30r22). The lines above were 26.12.30r19 and r21 while they were being made, numbers other changes took
 
 # 26.12.30r22
 ##### 2026-Dec-30

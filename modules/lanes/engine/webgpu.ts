@@ -437,6 +437,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         draw(view, style) {
             frame++;
             textLayer.fading = false;
+            textLayer.waiting = false;
             let labelsStale = false;
             const placed = placeTiles(tiles.values(), view, style.width);
             const zoom = zoomOf(view.k);
@@ -616,7 +617,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             const near = Math.max(view.width, view.height);
             tiles.trim(new Set(placeTiles(tiles.values(), view, near).map(p => p.entry.tile.key)));
             recount();
-            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading || labelsStale };
+            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading || labelsStale, waiting: textLayer.waiting };
         },
 
         pick(view, x, y) {

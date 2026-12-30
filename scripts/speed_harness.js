@@ -191,7 +191,8 @@ export async function skipSoftwareDrawing(page) {
 
 /**
  * times some redraws in the page, panning back and forth, with the lanes layer on or off, and the canvas's own frame for
- * each: drawn again where the map stands it would show the labels it has, not place them
+ * each: drawn again where the map stands it would show the labels it has, not place them. A canvas drawn more than once in
+ * the frame counts as often: only the last is timed, and it finds everything the first has just worked out
  */
 function timePans(page, lanes, pans = PANS) {
   return page.evaluate(async ({ pans, px, pause, lanes }) => {
@@ -204,10 +205,7 @@ function timePans(page, lanes, pans = PANS) {
     const wait = time => new Promise(resolve => {
       setTimeout(resolve, time);
     });
-    const lastFrame = () => {
-      const canvas = engine?.stats?.()?.canvas;
-      return canvas?.on ? canvas.lastFrameMs : null;
-    };
+    const canvas = () => engine?.stats?.()?.canvas;
     const rows = [];
     // turning the layer off or on redraws the map, so the first pan waits its turn as the others do
     layer?.enabled(lanes);
@@ -217,13 +215,18 @@ function timePans(page, lanes, pans = PANS) {
       await nextFrame();
       await nextFrame();
       // the first callback of the next frame, before the lanes layer's, and one after it
-      const frameStart = nextFrame();
+      let framesBefore = 0;
+      const frameStart = nextFrame().then(at => {
+        framesBefore = canvas()?.frames ?? 0;
+        return at;
+      });
       const start = performance.now();
       map.pan([i % 2 ? -px : px, 0]);
       const panMs = performance.now() - start;
       const frameEnd = nextFrame();
       const [a, b] = await Promise.all([frameStart, frameEnd]);
-      rows.push({ redrawMs: panMs + b - a, canvasMs: lastFrame() });
+      const drawn = canvas();
+      rows.push({ redrawMs: panMs + b - a, canvasMs: drawn?.on ? drawn.lastFrameMs * Math.max(1, drawn.frames - framesBefore) : null });
       await wait(pause);
     }
     layer?.enabled(true);

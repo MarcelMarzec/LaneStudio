@@ -3,7 +3,7 @@ import { laneLayout } from '../../../../modules/lanes/geometry/layout';
 import { laneRefOf } from '../../../../modules/lanes/model';
 import { placementPicks } from '../../../../modules/lanes/ui/placement';
 import {
-    actionWidthOnModel, edgesAfterDrag, kerbsCrossing, placementAfterDrag
+    actionWidthAtEnd, actionWidthOnModel, edgesAfterDrag, kerbsCrossing, placementAfterDrag, placementAfterEndDrag
 } from '../../../../modules/lanes/ui/width_on_map';
 
 const m = 1 / 111320;
@@ -61,6 +61,38 @@ describe('Width on the model', () => {
         expect(placementAfterDrag(plain.entity('w1').tags, picks, [-6, -3, 0, 3], false)?.value).toBe('right_of:2');
         // placement split at the ends is left alone
         expect(placementAfterDrag({ 'placement:start': 'right_of:1', 'placement:end': 'right_of:2' }, picks, [0, 1, 6, 9], true)).toBeUndefined();
+    });
+
+    it('closes a lane to nothing at an end of the road, and stops there', () => {
+        expect(edgesAfterDrag(centred, 3, 1.8, true)).toEqual([-4.5, -1.5, 1.5, 1.5]);
+        expect(edgesAfterDrag(centred, 3, -2, true)).toEqual([-4.5, -1.5, 1.5, 1.5]);
+        expect(edgesAfterDrag(centred, 0, 2, true)).toEqual([-1.5, -1.5, 1.5, 4.5]);
+        expect(edgesAfterDrag(centred, 3, 2.3, true)![3]).toBeCloseTo(2.3, 9);
+    });
+
+    it('writes the lanes that are not as wide at an end as the rest of the way, in width:lanes:start or :end', () => {
+        const graph = road({ 'width:lanes': '3|3|3' });
+        const tags = actionWidthAtEnd('w1', refs, { start: [-4.5, -1.5, 1.5, 1.5], end: centred }, 'start', true)(graph).entity('w1').tags;
+        expect(tags).toMatchObject({ 'width:lanes': '3|3|3', 'width:lanes:start': '||0', 'placement': 'middle_of:2' });
+        // back as wide as the rest: nothing to say about that end
+        const back = actionWidthAtEnd('w1', refs, { start: centred, end: centred }, 'start', true)(road(tags)).entity('w1').tags;
+        expect(back['width:lanes:start']).toBeUndefined();
+        // a line between lanes, and a road with a width of its own there kept in step
+        const own = actionWidthAtEnd('w1', refs, { start: centred, end: [-4.5, -1.5, 1.5, 5.5] }, 'end', true)(road({ 'width:lanes': '3|3|3', 'width:end': '9' }));
+        expect(own.entity('w1').tags).toMatchObject({ 'width:lanes:end': '3|3|4', 'width:end': '10' });
+    });
+
+    it('gives placement to both ends where one pick holds at both, else to each', () => {
+        const graph = road({ 'width:lanes': '3|3|3' });
+        const picks = placementPicks(laneLayout(graph.entity('w1') as any, graph));
+        const values = (drawn: Parameters<typeof placementAfterEndDrag>[2], tags: Tags = {}) => {
+            const said = placementAfterEndDrag(tags, picks, drawn, 'end', true);
+            return said && [said.start.value, said.end.value];
+        };
+        expect(values({ start: centred, end: centred })).toBeUndefined();
+        expect(values({ start: centred, end: [-4.5, -1.5, 1.5, 7.5] })).toEqual(['middle_of:2', 'middle_of:2']);
+        expect(values({ start: centred, end: [-9, -6, -3, 0] })).toEqual(['middle_of:2', 'right_of:3']);
+        expect(values({ start: centred, end: [-9, -6, -3, 0] }, { placement: 'transition' })).toBeUndefined();
     });
 
     it('finds mapped kerbs crossing the rail', () => {

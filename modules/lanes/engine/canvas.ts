@@ -82,6 +82,9 @@ let shade = false;
 let mapOnly = false;
 let pointerTimer = 0;
 let fadeFrame = 0;
+let waitTimer = 0;
+/** how soon a label whose icon's sheet was still loading is tried again */
+const ICON_RETRY_MS = 250;
 // iD's labels on the canvas (off for golden screenshots, whose iD side hides its own)
 let labels = true;
 // iD's own SVG of the map kept under the canvas, hidden (golden screenshots show it); else iD makes none (step 7h)
@@ -256,6 +259,11 @@ function frame() {
             fadeFrame = 0;
             schedule();
         });
+    } else if (drawn.waiting && !waitTimer) {
+        waitTimer = window.setTimeout(() => {
+            waitTimer = 0;
+            schedule();
+        }, ICON_RETRY_MS);
     }
 }
 

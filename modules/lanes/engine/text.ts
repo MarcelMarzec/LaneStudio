@@ -846,9 +846,11 @@ export class TextLayer {
     atlas: GlyphAtlas;
     /** whether a label is still fading in or out after the last frame: the page draws again until none is */
     fading = false;
+    /** whether an icon's sheet was still loading in the last frame: the page tries again shortly */
+    waiting = false;
     private shown = new Map<string, PlacedLabel>();
     private last = 0;
-    /** the labels last placed, their triangles, and whether any was still fading in them */
+    /** the labels last placed, their triangles, and whether any was still fading in them, or waiting for its icon */
     private placed: { still: Still; labels: PlacedLabel[]; vertices: Float32Array; fading: boolean } | null = null;
     private offset: [number, number] = [0, 0];
 
@@ -901,9 +903,9 @@ export class TextLayer {
         this.shown = next;
         this.atlas.waiting = false;
         const vertices = labelVertices(out, this.atlas);
-        // (drawn again too while an icon's sheet loads)
-        this.fading = this.atlas.waiting || out.some(l => (l.opacity ?? 1) < 1);
-        this.placed = { still: kept && this.placed ? this.placed.still : new Still(view, look(), content, now), labels, vertices, fading: this.fading };
+        this.waiting = this.atlas.waiting;
+        this.fading = out.some(l => (l.opacity ?? 1) < 1);
+        this.placed = { still: kept && this.placed ? this.placed.still : new Still(view, look(), content, now), labels, vertices, fading: this.fading || this.waiting };
         return { vertices, labels, offset, stale };
     }
 }

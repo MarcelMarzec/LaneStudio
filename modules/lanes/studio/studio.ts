@@ -52,7 +52,12 @@ export interface StudioMode {
     /** Esc with a tool on: lets go of what is picked, and says whether there was anything to let go of */
     escape?: () => boolean;
     /** what the sidebar shows while nothing is selected, in place of the feature search */
-    panel?: { render: (selection: Selection) => void; remove?: () => void };
+    panel?: {
+        render: (selection: Selection) => void;
+        remove?: () => void;
+        /** stays while a feature is selected too, as the panel is about it (Width: the road selected) */
+        follows?: boolean;
+    };
     /** what a click on the map takes while no tool of its own is in use, where that isn't everything (`pressable.ts`) */
     pressable?: Pressable;
     /** calls the listener whenever the mode's tools or panel may have changed */
@@ -106,7 +111,7 @@ export function laneStudio(context: iD.Context): Studio {
     function showPanel() {
         const iDs = context.mode()?.id ?? '';
         // (a shape tool with choices of its own has them there)
-        const wanted = iDs === 'lanes-shape' ? shapeMode()?.panel ?? current().panel : ['browse', 'add-point', 'add-line', 'add-area', 'add-note', 'lanes-apply', 'lanes-routing', 'lanes-connectivity'].includes(iDs) ? current().panel : undefined;
+        const wanted = iDs === 'select' && current().panel?.follows ? current().panel : iDs === 'lanes-shape' ? shapeMode()?.panel ?? current().panel : ['browse', 'add-point', 'add-line', 'add-area', 'add-note', 'lanes-apply', 'lanes-routing', 'lanes-connectivity'].includes(iDs) ? current().panel : undefined;
         const sidebar = (context.ui() as any)?.sidebar;
         if (!sidebar) return;
         if (_panel && _panel !== wanted) {
@@ -116,6 +121,8 @@ export function laneStudio(context: iD.Context): Studio {
         }
         if (wanted && (wanted !== _panel || container().select('.sidebar-component').empty())) sidebar.show(wanted.render);
         _panel = wanted;
+        // (a panel about the feature selected has it for its heading, not under the feature's own)
+        container().classed('lanes-panel-follows', !!wanted && iDs === 'select');
     }
 
     const studio: Studio = {

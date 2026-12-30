@@ -105,6 +105,8 @@ export interface Drawn {
     wanted: number[];
     /** whether a label is still fading: another frame is wanted soon */
     fading?: boolean;
+    /** whether an icon in a label is still loading: another frame is wanted shortly */
+    waiting?: boolean;
 }
 
 export interface LineRenderer {

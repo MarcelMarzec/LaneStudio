@@ -150,6 +150,18 @@ describe('the lane layer\'s labels', () => {
         expect(pictureAt(placed, [140, 100])).toBeNull();
     });
 
+    it('tries a label again shortly while its icon\'s sheet loads, and does not call that fading', () => {
+        let loaded = false;
+        const layer = new TextLayer(new GlyphAtlas(square, () => (loaded ? square() : 'wait')));
+        const badge = { ...tile([{ x: 100, y: 100, text: `maki-bench||${'\u001f'}n5`, kind: 13, angle: 1000 }]), key: 7 };
+        layer.frame([badge], view, 19, 1000);
+        const before = layer.frame([badge], view, 19, 1000 + 2 * FADE_MS).vertices;
+        expect([layer.waiting, layer.fading]).toEqual([true, false]);
+        loaded = true;
+        expect(layer.frame([badge], view, 19, 1000 + 3 * FADE_MS).vertices.length).toBeGreaterThan(before.length);
+        expect([layer.waiting, layer.fading]).toEqual([false, false]);
+    });
+
     it('fades a label in when it is placed and out when another takes its place', () => {
         const layer = new TextLayer(new GlyphAtlas(square));
         // the fill's alpha byte of the first vertex
