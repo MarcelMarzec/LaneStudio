@@ -214,6 +214,31 @@ impl Regions {
         self.region_of.get(&node).map(|&i| self.regions[i].as_slice())
     }
 
+    /// Every node of the junction a node is in: its junction nodes, and those between them along the roads inside it
+    /// (the bends of a roundabout's ring); none for a node in no junction
+    pub(crate) fn inside(&self, store: &Store, node: Id) -> Vec<Id> {
+        let Some(nodes) = self.of(node) else { return vec![] };
+        let mut out = nodes.to_vec();
+        let mut ways: Vec<Id> = nodes.iter().flat_map(|&n| store.ways_of(n)).copied().collect();
+        ways.sort_unstable();
+        ways.dedup();
+        for way in ways
+            .iter()
+            .filter_map(|&w| store.way(w))
+            .filter(|w| is_junction_road(w))
+        {
+            let mut since: Option<usize> = None;
+            for (k, n) in way.nodes.iter().enumerate().filter(|(_, n)| self.of(**n).is_some()) {
+                let here = nodes.binary_search(n).is_ok();
+                if let Some(from) = since.filter(|_| here) {
+                    out.extend(&way.nodes[from + 1..k]);
+                }
+                since = here.then_some(k);
+            }
+        }
+        out
+    }
+
     /// Finds every junction in the store by the module's rules
     pub fn solve(store: &Store) -> Self {
         let arms = junction_arms(store);
