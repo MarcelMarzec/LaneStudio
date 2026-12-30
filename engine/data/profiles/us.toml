@@ -10,6 +10,7 @@ countries = "US"
 drive_side = "right"
 
 [source]
+shield = "MUTCD section 2D.11 and figure 2D-3 (M1-1 Interstate, M1-4 U.S. Route), read 30 December 2026"
 drive_side = "Uniform Vehicle Code: traffic keeps right"
 lane_width = "None sourced yet: the world default's 3 m"
 paint = "MUTCD 11th edition (December 2023), Part 3: sections 3A.04 (widths and patterns), 3B.01, 3B.06, 3B.09 (colours), 3B.10 (edge lines), 3B.19 (stop and yield lines), read 21 December 2026"
@@ -51,3 +52,18 @@ R12-1 = "Weight limit | maxweight=N st | st"
 R12-2 = "Axle weight limit | maxaxleload=N st | st"
 R12-3 = "Empty weight limit | maxunladenweight:hgv=N lbs | lbs"
 W12-2 = "Low clearance | maxheight=N | ft"
+
+# Road numbers: the Interstates' red and blue shield and the U.S. Routes' white one on black (MUTCD section 2D.11), with
+# the number alone in them; states' and counties' own designs differ, so theirs are plain plates with the whole ref.
+[shield]
+I = "#1d4f91"
+I_text = "#ffffff"
+I_shape = "interstate"
+US = "#ffffff"
+US_shape = "us"
+motorway = "#ffffff"
+motorway_text = "#000000"
+trunk = "#ffffff"
+trunk_text = "#000000"
+primary = "#ffffff"
+primary_text = "#000000"

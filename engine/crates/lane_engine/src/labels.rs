@@ -9,8 +9,8 @@
 //!   (`hgv:lanes`, `maxheight:lanes`, `maxwidth:lanes`, `maxweight:lanes`) and payment (`toll:lanes`,
 //!   `payment:cash:lanes`, `payment:cards:lanes`), and on each direction's middle lane the road's lorry and advised
 //!   limits and lorry overtaking ban. Words are `{_lanes.labels.*}` keys the page translates. From zoom 19.
-//! - A road's shield: its `ref` (a list as `A1 / A2`), coloured by the profile's `[shield]` for its `highway=*`, or
-//!   black on white. From zoom 16.
+//! - A road's numbers: a plate for each in its `ref`, as the country signs them (the profile's `[shield]`). From
+//!   zoom 16.
 
 use crate::regions::tag;
 use crate::store::Tags;
@@ -229,18 +229,38 @@ pub fn lane_label(lane: &Lane, tags: &Tags, one_way: bool, middle: Option<&str>)
     })
 }
 
-/// A road's number shield, or `None` with no `ref`
+/// What separates the plates of a road with several numbers, as signs on one post are
+const NEXT_PLATE: char = '\u{1e}';
+
+/// A road's numbers as the country signs them, a plate for each: `A46|box|#00703c|#ffd200|#ffffff` (the number, its
+/// plate's shape, and its background, text and edge colours); `None` with no `ref`, or on a slip road, which is signed
+/// with where it leads
 pub fn shield(tags: &Tags, profile: Option<&Profile>) -> Option<Label> {
-    let text = items(tag(tags, "ref")?).join(" / ");
-    if text.is_empty() {
+    let highway = tag(tags, "highway").unwrap_or("");
+    if highway.ends_with("_link") {
         return None;
     }
-    let highway = tag(tags, "highway").unwrap_or("");
-    let (background, colour) = profile.and_then(|p| p.shield(highway)).unwrap_or((WHITE, BLACK));
+    let profile = profile.unwrap_or(Profile::world());
+    let hex = |[r, g, b, _]: [u8; 4]| format!("#{r:02x}{g:02x}{b:02x}");
+    let numbers = items(tag(tags, "ref")?);
+    let first = profile.shield(highway, numbers.first()?);
+    let plates: Vec<String> = numbers
+        .iter()
+        .map(|number| {
+            let s = profile.shield(highway, number);
+            let words = number.replace('|', "/");
+            // (the United States' shields hold the number alone)
+            let words = match s.shape.as_str() {
+                "interstate" | "us" => words.trim_start_matches(|c: char| !c.is_ascii_digit()),
+                _ => &words,
+            };
+            [words, &s.shape, &hex(s.background), &hex(s.text), &hex(s.edge)].join("|")
+        })
+        .collect();
     Some(Label {
-        text,
-        background,
-        colour,
+        text: plates.join(&NEXT_PLATE.to_string()),
+        background: first.background,
+        colour: first.text,
     })
 }
 
@@ -331,16 +351,27 @@ mod tests {
     }
 
     #[test]
-    fn a_roads_number_is_a_shield_in_the_regions_colours() {
+    fn a_roads_numbers_are_plates_in_the_countrys_colours() {
         let gb = Profile::for_country("GB");
-        let trunk = shield(&tags(&[("highway", "trunk"), ("ref", "A1;A6")]), gb).unwrap();
-        assert_eq!(trunk.text, "A1 / A6");
-        assert_eq!(trunk.colour, [255, 210, 0, 255]);
-        let link = shield(&tags(&[("highway", "motorway_link"), ("ref", "M1")]), gb).unwrap();
-        assert_eq!(link.background, [29, 92, 168, 255]);
+        let road = |highway: &str, number: &str| shield(&tags(&[("highway", highway), ("ref", number)]), gb);
+        assert_eq!(
+            road("trunk", "A1;M62").unwrap().text,
+            "A1|box|#00703c|#ffd200|#ffffff\u{1e}M62|box|#1d5ca8|#ffffff|#ffffff"
+        );
+        assert_eq!(
+            road("secondary", "B1188").unwrap().text,
+            "B1188|box|#ffffff|#000000|#000000"
+        );
+        // a slip road has none, nor a road with no number
+        assert!(road("motorway_link", "M1").is_none());
         assert!(shield(&tags(&[("highway", "primary")]), gb).is_none());
-        // no profile: black on white
-        let plain = shield(&tags(&[("highway", "primary"), ("ref", "B1")]), None).unwrap();
-        assert_eq!((plain.background, plain.colour), (WHITE, BLACK));
+        // no profile: the default's
+        let plain = shield(&tags(&[("highway", "motorway"), ("ref", "E1")]), None).unwrap();
+        assert_eq!(plain.text, "E1|box|#1d5ca8|#ffffff|#ffffff");
+        let us = shield(
+            &tags(&[("highway", "motorway"), ("ref", "I 80;US 101")]),
+            Profile::for_country("US"),
+        );
+        assert!(us.unwrap().text.starts_with("80|interstate|"));
     }
 }

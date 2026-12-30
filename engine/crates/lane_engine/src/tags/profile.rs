@@ -26,6 +26,7 @@ const FILES: &[(&str, &str)] = &[
     ("it", include_str!("../../../../data/profiles/it.toml")),
     ("be", include_str!("../../../../data/profiles/be.toml")),
     ("us", include_str!("../../../../data/profiles/us.toml")),
+    ("nl", include_str!("../../../../data/profiles/nl.toml")),
 ];
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -38,8 +39,9 @@ pub struct Profile {
     pub lane_widths: Vec<(String, f64)>,
     /// how the lines between lanes look, where the profile says
     pub paint: Option<Paint>,
-    /// road number shields by `highway=*` (links as their road): background and text colour (`[shield]`)
-    pub shields: Vec<(String, [u8; 4], [u8; 4])>,
+    /// how road numbers are signed (`[shield]`), by the letters a number starts with (`A`, `AP`), the brackets it ends
+    /// with (`(M)`), or the road's `highway=*`
+    pub shields: Vec<(String, Shield)>,
     /// the files read, from the world's to the country's (`world`, `gb`)
     pub layers: Vec<String>,
     /// where each part's facts come from, by section (`[source]`: `paint = "…"`), the most specific file's
@@ -50,6 +52,32 @@ pub struct Profile {
     pub speed_types: Vec<(String, String)>,
     /// who may use a road where its tags don't say, by `"<highway> <mode>"` (`[access_default]`)
     pub access_defaults: Vec<(String, String)>,
+}
+
+/// How a country signs a road's number (`[shield]`: `A = "#00703c"`, with `A_text`, `A_edge` and `A_shape` beside it)
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shield {
+    pub background: [u8; 4],
+    pub text: [u8; 4],
+    /// the line round it: black round black words, white round any other, unless the profile says
+    pub edge: [u8; 4],
+    /// `box` (a plate, the default), `hexagon`, `octagon`, or `interstate` and `us` (the United States' shields, with
+    /// the number alone in them); the page draws each (modules/lanes/engine/pictures.ts, `SHIELDS`)
+    pub shape: String,
+}
+
+const WHITE: [u8; 4] = [255; 4];
+const BLACK: [u8; 4] = [0, 0, 0, 255];
+
+impl Default for Shield {
+    fn default() -> Shield {
+        Shield {
+            background: WHITE,
+            text: BLACK,
+            edge: BLACK,
+            shape: "box".to_owned(),
+        }
+    }
 }
 
 /// A painted line's look, in metres: its width, and its marks and gaps (a gap of 0: continuous)
@@ -531,16 +559,25 @@ impl Profile {
                 .get("shield")
                 .map(|s| {
                     s.iter()
-                        .filter(|(k, _)| !k.ends_with("_text"))
-                        .filter_map(|(k, v)| {
+                        .filter(|(k, _)| !["_text", "_edge", "_shape"].iter().any(|part| k.ends_with(part)))
+                        .map(|(k, v)| {
                             let Value::Text(background) = v else {
-                                return None;
+                                return Err(format!("[shield] {k} is not a colour"));
                             };
-                            let text = text("shield", &format!("{k}_text")).unwrap_or_else(|| "#000000".to_owned());
-                            Some((k.clone(), read_colour(background).ok()?, read_colour(&text).ok()?))
+                            let part = |name: &str| text("shield", &format!("{k}_{name}"));
+                            let words = part("text").map_or(Ok(BLACK), |t| read_colour(&t))?;
+                            let edge = if words == BLACK { BLACK } else { WHITE };
+                            let shield = Shield {
+                                background: read_colour(background)?,
+                                text: words,
+                                edge: part("edge").map_or(Ok(edge), |t| read_colour(&t))?,
+                                shape: part("shape").unwrap_or_else(|| "box".to_owned()),
+                            };
+                            Ok((k.clone(), shield))
                         })
-                        .collect()
+                        .collect::<Result<Vec<_>, String>>()
                 })
+                .transpose()?
                 .unwrap_or_default(),
             layers: Vec::new(),
             sources: Vec::new(),
@@ -585,13 +622,20 @@ impl Profile {
             .map(|(_, v)| v.as_str())
     }
 
-    /// A road number shield's background and text colour for a road of this `highway=*` (a link as its road)
-    pub fn shield(&self, highway: &str) -> Option<([u8; 4], [u8; 4])> {
+    /// How a road's number is signed: by the brackets it ends with (`A1(M)`: `(M)`), else the letters it starts with
+    /// (`A46`: `A`), else the road's `highway=*` (a link as its road); black on white where the profile has none of them
+    pub fn shield(&self, highway: &str, number: &str) -> Shield {
+        let ending = number.find('(').map_or("", |at| &number[at..]);
+        let letters = number
+            .find(|c: char| !c.is_ascii_alphabetic())
+            .map_or(number, |at| &number[..at]);
         let class = highway.trim_end_matches("_link");
-        self.shields
+        [ending, letters, class]
             .iter()
-            .find(|(h, _, _)| h == class)
-            .map(|(_, b, t)| (*b, *t))
+            .filter(|key| !key.is_empty())
+            .find_map(|key| self.shields.iter().find(|(k, _)| k == key))
+            .map(|(_, shield)| shield.clone())
+            .unwrap_or_default()
     }
 
     /// The width of a lane with none tagged, on a road of this `highway=*`
@@ -637,20 +681,41 @@ mod tests {
     }
 
     #[test]
-    fn road_number_shields_take_each_countrys_colours() {
-        let (white, black, blue, yellow) = ([255; 4], [0, 0, 0, 255], [0x1d, 0x5c, 0xa8, 255], [0xff, 0xd2, 0, 255]);
-        assert_eq!(Profile::of("DE").shield("motorway_link"), Some((blue, white)));
-        assert_eq!(Profile::of("DE").shield("primary"), Some((yellow, black)));
-        // a Landesstraße keeps the world default
-        assert_eq!(Profile::of("DE").shield("secondary"), Some((white, black)));
+    fn road_numbers_are_signed_as_each_country_signs_them() {
+        let (blue, green, yellow) = ([0x1d, 0x5c, 0xa8, 255], [0, 0x70, 0x3c, 255], [0xff, 0xd2, 0, 255]);
+        let red = [0xc8, 0x10, 0x2e, 255];
+        let look = |country: &str, highway: &str, number: &str| {
+            let s = Profile::of(country).shield(highway, number);
+            (s.background, s.text, s.edge, s.shape)
+        };
+        let plate = |background, text, edge| (background, text, edge, "box".to_owned());
+        // Great Britain: by the number's letter, whatever the road is mapped as
+        assert_eq!(look("GB", "motorway", "M1"), plate(blue, WHITE, WHITE));
+        assert_eq!(look("GB", "motorway", "A1(M)"), plate(blue, WHITE, WHITE));
+        assert_eq!(look("GB", "trunk", "A46"), plate(green, yellow, WHITE));
+        assert_eq!(look("GB", "primary", "A15"), plate(green, yellow, WHITE));
+        assert_eq!(look("GB", "secondary", "B1188"), plate(WHITE, BLACK, BLACK));
+        // the default is the same look by the road's class, for countries with no colours of their own
+        assert_eq!(look("ZZ", "motorway_link", "A2"), plate(blue, WHITE, WHITE));
+        assert_eq!(look("ZZ", "primary", "12"), plate(green, yellow, WHITE));
+        assert_eq!(look("ZZ", "secondary", "120"), plate(WHITE, BLACK, BLACK));
         assert_eq!(
-            Profile::of("IT").shield("motorway"),
-            Some(([0, 0x84, 0x3d, 255], white))
+            look("DE", "motorway", "A 3"),
+            (blue, WHITE, WHITE, "hexagon".to_owned())
         );
-        assert_eq!(Profile::of("IT").shield("secondary"), Some((blue, white)));
-        assert_eq!(Profile::of("AT").shield("motorway"), Some((white, black)));
-        assert_eq!(Profile::of("AT").shield("primary"), Some((blue, white)));
-        assert_eq!(Profile::of("ES").shield("motorway"), Some((blue, white)));
+        assert_eq!(look("DE", "primary", "B 9"), plate(yellow, BLACK, BLACK));
+        assert_eq!(look("IT", "motorway", "A1").3, "octagon");
+        assert_eq!(look("IT", "tertiary", "SP12"), plate(blue, WHITE, WHITE));
+        assert_eq!(look("FR", "motorway", "A 7"), plate(red, WHITE, WHITE));
+        assert_eq!(look("FR", "secondary", "D 906"), plate(yellow, BLACK, BLACK));
+        assert_eq!(look("NL", "motorway", "A2"), plate(red, WHITE, WHITE));
+        assert_eq!(look("NL", "secondary", "N201"), plate(yellow, BLACK, BLACK));
+        assert_eq!(look("US", "motorway", "I 80").3, "interstate");
+        assert_eq!(look("US", "primary", "US 101").3, "us");
+        assert_eq!(look("US", "primary", "CA 1"), plate(WHITE, BLACK, BLACK));
+        // Spain: the letters it is sure of, the rest plain
+        assert_eq!(look("ES", "motorway", "AP-7"), plate(blue, WHITE, WHITE));
+        assert_eq!(look("ES", "primary", "M-501"), plate(WHITE, BLACK, BLACK));
     }
 
     #[test]
@@ -683,7 +748,7 @@ mod tests {
         assert_eq!(paint.centre_fast.mark, 3.0);
         assert_eq!(paint.centre_fast.gap, 9.0);
         assert!(ie.source("paint").unwrap().contains("chapter 7"));
-        assert_eq!(ie.shield("trunk_link").unwrap().1, [0xff, 0xd2, 0x00, 255]);
+        assert_eq!(ie.shield("trunk", "N4").text, [0xff, 0xd2, 0x00, 255]);
     }
 
     #[test]

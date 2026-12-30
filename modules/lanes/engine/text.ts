@@ -8,7 +8,7 @@
  * Text is laid out a character at a time: no kerning, ligatures or right-to-left shaping yet.
  */
 import type { LineView } from './gpu';
-import { badge, badgeDot, onGround, onPost, painted, railHead, signalHead, type Drawing, type Layer } from './pictures';
+import { badge, badgeDot, onGround, onPost, painted, railHead, roadNumbers, signalHead, type Drawing, type Layer } from './pictures';
 
 /** What one label holds, in 32-bit words (mesh.rs, LABEL_WORDS) */
 export const LABEL_WORDS = 8;
@@ -32,18 +32,18 @@ const EDGE = 1 - CUTOFF;
 const HALO = 0.42;
 const FONT = `600 ${GLYPH_PX}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
 
-type Shape = 'box' | 'note' | 'signal' | 'wigwag' | 'head' | 'saltire' | 'picture' | 'post' | 'ground';
+type Shape = 'box' | 'note' | 'signal' | 'wigwag' | 'head' | 'saltire' | 'picture' | 'post' | 'ground' | 'number';
 
 /**
  * each kind of label: its text size, the room round its words in CSS pixels, and its shape. 0 is a lane's label, 1 a
- * shield, 8 a plate with a destination sign's words; the rest are signs.rs's `Face`: 9 a traffic signal's head, 10 a
+ * road's numbers on their plates, 8 a plate with a destination sign's words; the rest are signs.rs's `Face`: 9 a traffic signal's head, 10 a
  * level crossing's lights, 11 a railway signal's head with its words on a plate under it, 12 a level crossing's
  * saltire, 13 a picture on a badge, 14 signs on a post, 15 a picture on the ground at its size and 16 words with no box
  */
 const BOX = { size: 11, padX: 3, padY: 2, shape: 'box' as Shape };
 const KINDS: { size: number; padX: number; padY: number; shape: Shape }[] = [
     BOX,
-    { size: 11, padX: 4, padY: 2, shape: 'box' },
+    { size: 0, padX: 0, padY: 0, shape: 'number' },
     BOX, BOX, BOX, BOX, BOX, BOX,
     { size: 10, padX: 3, padY: 2, shape: 'box' },
     { size: 0, padX: 0, padY: 0, shape: 'signal' },
@@ -67,6 +67,8 @@ const NOTE_ZOOM = 20;
 export const signSize = (zoom: number) => Math.round(Math.max(14, Math.min(40, 14 + (zoom - 17) * 6.5)));
 /** how big a badge is */
 export const badgeSize = (zoom: number) => Math.round(Math.max(14, Math.min(28, 16 + (zoom - 18) * 4)));
+/** how tall a road number's plate is, as the first Lane Studio had it */
+const numberSize = (zoom: number) => Math.round(Math.max(15, Math.min(22, 15 + (zoom - 17) * 2.5)));
 /** how tall a signal's head is */
 const signalSize = (zoom: number) => Math.round(Math.max(12, Math.min(32, 13 + (zoom - 18) * 5)));
 const DOT_PX = 8;
@@ -453,7 +455,7 @@ export function pictureWords(text: string): { faces: { name: string; value: stri
 }
 
 /** what is written under a picture zoomed right in */
-const noteOf = (shape: Shape, text: string) => shape === 'head' ? railSignal(text).words : pictureWords(text).faces.map(face => face.note).filter(Boolean).join(' · ');
+const noteOf = (shape: Shape, text: string) => shape === 'number' ? '' : shape === 'head' ? railSignal(text).words : pictureWords(text).faces.map(face => face.note).filter(Boolean).join(' · ');
 
 /** drawings kept, by what they show */
 const MAX_DRAWINGS = 2000;
@@ -471,6 +473,7 @@ function drawingOf(label: PlacedLabel, measure: (text: string, size: number) => 
         else if (shape === 'post') drawing = onPost(faces, facing, measure);
         else if (shape === 'ground') drawing = onGround(faces[0].name) ?? painted(faces[0].name, hexOf(label.colour), measure);
         else if (shape === 'picture') drawing = badge(faces[0].name, hexOf(label.background), facing);
+        else if (shape === 'number') drawing = roadNumbers(label.text, measure);
         else if (shape === 'head') drawing = railHead(railSignal(label.text).head);
         else drawing = signalHead(shape === 'saltire' ? 'saltire' : shape === 'wigwag' ? 'wigwag' : label.text);
         if (drawings.size >= MAX_DRAWINGS) drawings.clear();
@@ -554,7 +557,7 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
     const grid = new Map<number, number[][]>();
     const placed: PlacedLabel[] = [];
     // the same road number again only this far from where it was last shown
-    const REPEAT_PX = 300;
+    const REPEAT_PX = 500;
     const shown = new Map<string, [number, number][]>();
     // what lies on the ground first, under everything and in nothing's way
     for (const label of wanted) if (label.kind === GROUND) placed.push(label);
@@ -608,7 +611,7 @@ function placePicture(
     const facing = Math.abs(labels[o + 2] - NO_FACING) < 1 ? null : Math.round(labels[o + 2] * 36) / 36;
     const { faces, node } = pictureWords(words);
     const x = origin[0] + labels[o] * view.k, y = origin[1] - labels[o + 1] * view.k;
-    let size = shape === 'post' || shape === 'head' ? signSize(zoom) : shape === 'picture' ? badgeSize(zoom) : signalSize(zoom);
+    let size = shape === 'post' || shape === 'head' ? signSize(zoom) : shape === 'picture' ? badgeSize(zoom) : shape === 'number' ? numberSize(zoom) : signalSize(zoom);
     if (shape === 'ground') {
         // (a metre is longer on a Web Mercator map the further from the equator)
         const north = (view.height / 2 - view.y) / view.k;

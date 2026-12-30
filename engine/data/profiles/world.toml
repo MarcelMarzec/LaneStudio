@@ -11,21 +11,23 @@ name = "World default"
 drive_side = "Where the way is, from country-coder (and the way's driving_side tag), never from the profile"
 lane_width = "None: 3 m lanes until the country has a profile"
 paint = "None: plain thin lines, since the dash patterns differ by country"
-shield = "None: road numbers in black on white, since sign colours differ by country"
+shield = "Great Britain's colours, until a country's profile gives its own"
 speed = "OSRM car profile (profiles/car.lua, speeds by highway): a guess at how fast traffic goes on a road with no limit tagged, never a legal limit"
 maxspeed_type = "OSM wiki Key:maxspeed, its table of implicit values"
 access_default = "OSM wiki OSM tags for routing/Access restrictions, its worldwide table (not formally adopted)"
 
-# road numbers as plain black on white shields, until a country's profile gives its signs' colours
+# Road numbers as plates in Great Britain's colours (gb.toml), by highway=*, until a country's profile gives its own.
+# A key is a road's highway=*, the letters a number starts with (A, AP) or the brackets it ends with ((M)): the most
+# exact is used, brackets first. Beside each: _text (black where left out), _edge (black round black words, else white)
+# and _shape (box, hexagon, octagon, interstate or us).
 [shield]
-motorway = "#ffffff"
-motorway_text = "#000000"
-trunk = "#ffffff"
-trunk_text = "#000000"
-primary = "#ffffff"
-primary_text = "#000000"
+motorway = "#1d5ca8"
+motorway_text = "#ffffff"
+trunk = "#00703c"
+trunk_text = "#ffd200"
+primary = "#00703c"
+primary_text = "#ffd200"
 secondary = "#ffffff"
-secondary_text = "#000000"
 
 # How fast the router guesses traffic goes, in km/h, on a road with no maxspeed (or one that names no number): by
 # highway=*, from OSRM's car profile (busway and bus_guideway, which it doesn't route, as tertiary). A tagged limit is driven at 0.8 of itself, as OSRM does.

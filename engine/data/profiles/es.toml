@@ -42,8 +42,12 @@ stop = "0.4"
 give_way = "0.4 0.8 0.4"
 give_way_lines = 1
 
-# road number shields: autopistas and autovías white on blue; the rest are left to the world default. The colours are
-# close to the signs', not their exact paint.
+# Road numbers: autopistas and autovías white on blue; every other road plain black on white, since the words' colour on
+# red national and orange, green and yellow regional plates is not given. The blue is close to the signs'.
 [shield]
 motorway = "#1d5ca8"
 motorway_text = "#ffffff"
+trunk = "#ffffff"
+trunk_text = "#000000"
+primary = "#ffffff"
+primary_text = "#000000"

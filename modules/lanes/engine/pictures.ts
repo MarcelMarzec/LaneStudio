@@ -235,6 +235,76 @@ function plate(words: string, measure: Measure, paint = WHITE, ink = BLACK, size
     };
 }
 
+/* ---------- road numbers ---------- */
+
+/** A plate a road's number is on: what is said on it, its shape and its colours (labels.rs, `shield`) */
+export interface NumberPlate {
+    words: string;
+    shape: string;
+    paint: string;
+    ink: string;
+    edge: string;
+}
+
+/** The plates in a road number label's words: `A46|box|#00703c|#ffd200|#ffffff`, several separated by U+001E */
+export const numberPlates = (text: string): NumberPlate[] => text.split('\u001e').map(part => {
+    const [words, shape = 'box', paint = WHITE, ink = BLACK, edge = ink] = part.split('|');
+    return { words, shape, paint, ink, edge };
+});
+
+/** each plate's outline, `w` from its middle to its sides, `inset` in from its edge */
+const PLATE_SHAPES: Record<string, (w: number, inset: number) => string> = {
+    box: (w, inset) => box(inset - w, inset - 10, w - inset, 10 - inset, 3.6 - inset * 0.8),
+    // the Autobahn's
+    hexagon: (w, inset) => polygon([[inset * 1.2 - w, 0], [6.4 - w + inset * 0.4, inset - 10], [w - 6.4 - inset * 0.4, inset - 10], [w - inset * 1.2, 0], [w - 6.4 - inset * 0.4, 10 - inset], [6.4 - w + inset * 0.4, 10 - inset]]),
+    // the autostrada's
+    octagon: (w, inset) => {
+        const [x, y, cut] = [w - inset, 10 - inset, 5.4 - inset * 0.4];
+        return polygon([[cut - x, -y], [x - cut, -y], [x, cut - y], [x, y - cut], [x - cut, y], [cut - x, y], [-x, y - cut], [-x, cut - y]]);
+    }
+};
+
+/** the Interstates' shield, and the U.S. Routes', `k` times as wide as they are for two figures */
+const interstate = (k: number, inset: number) => {
+    const s = 1 - inset / 10;
+    const at = (x: number, y: number) => `${n(x * k * s)} ${n(y * s)}`;
+    return `M${at(-8.4, -9.4)}Q${at(-4, -7.6)} ${at(0, -9.8)}Q${at(4, -7.6)} ${at(8.4, -9.4)}Q${at(11.4, -4)} ${at(10.6, 0.6)}Q${at(9.4, 7)} ${at(0, 10)}Q${at(-9.4, 7)} ${at(-10.6, 0.6)}Q${at(-11.4, -4)} ${at(-8.4, -9.4)}Z`;
+};
+const usRoute = (k: number) => {
+    const at = (x: number, y: number) => `${n(x * k)} ${n(y)}`;
+    return `M${at(-6, -8.8)}Q${at(-3, -7)} ${at(0, -8.8)}Q${at(3, -7)} ${at(6, -8.8)}L${at(8.8, -6)}Q${at(7, -3)} ${at(8.8, 0.4)}Q${at(9.6, 6.6)} ${at(0, 9)}Q${at(-9.6, 6.6)} ${at(-8.8, 0.4)}Q${at(-7, -3)} ${at(-8.8, -6)}Z`;
+};
+
+/** One plate's layers with its middle at 0, and half its width */
+function numberPlate({ words, shape, paint, ink, edge }: NumberPlate, measure: Measure): { layers: Layer[]; half: number } {
+    if (shape === 'interstate' || shape === 'us') {
+        const k = words.length > 2 ? 1.25 : 1;
+        const say: Layer = { paint: ink, words, scale: fitted(words, 16 * k, 11.5, measure), y: 1.2 };
+        if (shape === 'us') return { layers: [{ paint: BLACK, path: box(-10 * k, -10, 10 * k, 10, 1.6) }, { paint, path: usRoute(k) }, say], half: 10 * k };
+        const band = `M${n(-9.6 * k)} -4.6Q${n(-9 * k)} -7.4 ${n(-7.8 * k)} -8.2Q${n(-3.8 * k)} -6.8 0 -8.6Q${n(3.8 * k)} -6.8 ${n(7.8 * k)} -8.2Q${n(9 * k)} -7.4 ${n(9.6 * k)} -4.6Z`;
+        return { layers: [{ paint: edge, path: interstate(k, 0) }, { paint, path: interstate(k, 1.2) }, { paint: '#b01c2e', path: band }, { ...say, y: 1.8 }], half: 10.9 * k };
+    }
+    const outline = PLATE_SHAPES[shape] ?? PLATE_SHAPES.box;
+    const size = 13;
+    // (to the half unit, so that few outlines are kept in the atlas)
+    const half = Math.max(13, Math.ceil(measure(words, size) + (shape === 'box' ? 9 : 14)) / 2);
+    return { layers: [{ paint: edge, path: outline(half, 0) }, { paint, path: outline(half, 1.3) }, { paint: ink, words, scale: size }], half };
+}
+
+/** A road's numbers, its plates side by side as they are on a road's own signs */
+export function roadNumbers(text: string, measure: Measure = roughly): Drawing {
+    const plates = numberPlates(text).map(plate => numberPlate(plate, measure));
+    const apart = 2.5;
+    const across = plates.reduce((sum, { half }) => sum + 2 * half, 0) + (plates.length - 1) * apart;
+    let x = -across / 2;
+    const layers = plates.flatMap(plate => {
+        const middle = x + plate.half;
+        x += 2 * plate.half + apart;
+        return plate.layers.map(layer => ({ ...layer, x: (layer.x ?? 0) + middle }));
+    });
+    return { layers, box: [-across / 2, -10, across / 2, 10] };
+}
+
 /** The frames a sign's line in the table can name */
 const FRAMES: Record<string, Frame> = {
     // prohibitions: a red ring, and one with a bar through what it shows

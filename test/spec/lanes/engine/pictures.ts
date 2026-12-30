@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 import {
-    badge, drawingMarkup, faceOf, hasPictogram, onGround, onPost, painted, railHead, signFace, signLine, signalHead, type Drawing
+    badge, drawingMarkup, faceOf, hasPictogram, onGround, onPost, painted, railHead, roadNumbers, signFace, signLine, signalHead, type Drawing
 } from '../../../../modules/lanes/engine/pictures';
 import { humanSigns, signTable } from '../../../../modules/lanes/engine/sign_table';
 
@@ -75,5 +75,20 @@ describe('the lane layer\'s pictures', () => {
         expect(missing(painted('maki-wheelchair'))).toEqual([]);
         // the sidebar's picture is the same layers
         expect(drawingMarkup(signFace('GB:616', ''))).toContain('<path');
+    });
+
+    it('puts a road\'s numbers on plates of their country\'s shape and colours', () => {
+        const paints = (text: string) => roadNumbers(text).layers.map(l => l.paint);
+        expect(paints('B1188|box|#ffffff|#000000|#000000')).toEqual(['#000000', '#ffffff', '#000000']);
+        const [green, blue] = ['#00703c', '#1d5ca8'];
+        const both = roadNumbers(`A46|box|${green}|#ffd200|#ffffff\u001eM69|box|${blue}|#ffffff|#ffffff`);
+        expect(both.layers.map(l => l.words).filter(Boolean)).toEqual(['A46', 'M69']);
+        expect(both.layers.map(l => l.paint)).toEqual(expect.arrayContaining([green, blue, '#ffd200']));
+        // side by side, in the order tagged
+        const [a, m] = both.layers.filter(l => l.words).map(l => l.x!);
+        expect(a).toBeLessThan(0);
+        expect(m).toBeGreaterThan(0);
+        const outlines = ['box', 'hexagon', 'octagon', 'interstate', 'us'].map(shape => roadNumbers(`80|${shape}|#ffffff|#000000|#000000`).layers[1].path);
+        expect(new Set(outlines).size).toBe(5);
     });
 });

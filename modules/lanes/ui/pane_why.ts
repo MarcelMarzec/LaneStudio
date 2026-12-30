@@ -271,7 +271,7 @@ function uiSectionWhyRegion(context: iD.Context) {
             item(t('_lanes.why.region.parts.paint'), lineInWords('0.15'), source.paint);
         }
         const shields = sections.shield ?? {};
-        const roads = Object.keys(shields).filter(key => !key.endsWith('_text'));
+        const roads = Object.keys(shields).filter(key => !/_(text|edge|shape)$/.test(key));
         if (roads.length) item(t('_lanes.why.region.parts.shield'), roads.join(', '), source.shield);
         // the router's guesses by road class where no limit is tagged, and the limits this country's road types set
         const speeds = Object.entries(sections.speed ?? {}).map(([highway, kmh]) => `${highway} ${kmh} km/h`);

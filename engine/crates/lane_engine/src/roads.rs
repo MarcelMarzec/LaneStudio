@@ -91,9 +91,76 @@ pub struct RoadShape {
     pub turns: Vec<Vec<Option<String>>>,
     /// for each section, each lane's look, left to right along the road (as `section.refs()`)
     pub looks: Vec<Vec<paint::Look>>,
-    /// for each section, each lane's label (as `looks`), and the road's number shield with its priority
+    /// for each section, each lane's label (as `looks`)
     pub labels: Vec<Vec<Option<labels::Label>>>,
-    pub shield: Option<(labels::Label, f32)>,
+    /// where the road's numbers can be shown along it
+    pub numbers: Vec<RoadNumber>,
+}
+
+/// A place a road's numbers can be shown: on its line, from a zoom, and how much it matters when labels collide
+#[derive(Clone, Debug, PartialEq)]
+pub struct RoadNumber {
+    pub at: Point,
+    pub zoom: u32,
+    pub priority: f32,
+    pub label: labels::Label,
+}
+
+/// Places for a road's numbers are about this far apart: some are on screen however far in the map is, and the page
+/// leaves out those too near another
+const NUMBERS_EVERY_M: f64 = 150.0;
+/// the least of a road that shows its number, in pixels
+const NUMBERED_ROAD_PX: f64 = 80.0;
+
+/// Where a road's numbers can be shown: evenly along it, the one nearest its middle first and from the furthest out
+fn road_numbers(store: &Store, points: &[Point], sections: &[Section], latitude: f64) -> Vec<RoadNumber> {
+    let steps: Vec<f64> = points
+        .windows(2)
+        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
+        .collect();
+    let length: f64 = steps.iter().sum();
+    if length <= 0.0 {
+        return Vec::new();
+    }
+    // the zoom at which the whole road is long enough
+    let metres_per_pixel = 2.0 * std::f64::consts::PI * 6_378_137.0 * latitude.to_radians().cos() / 256.0;
+    let long_enough = (NUMBERED_ROAD_PX * metres_per_pixel / length)
+        .log2()
+        .ceil()
+        .clamp(16.0, 24.0) as u32;
+    let count = (length / NUMBERS_EVERY_M).round().max(1.0) as usize;
+    let mut out = Vec::new();
+    for k in 0..count {
+        let mut left = length * (k as f64 + 0.5) / count as f64;
+        let Some(i) = steps.iter().position(|step| {
+            let here = left <= *step && *step > 0.0;
+            if !here {
+                left -= step;
+            }
+            here
+        }) else {
+            continue;
+        };
+        let Some((id, way)) = sections
+            .iter()
+            .find(|s| (s.from..s.to).contains(&i))
+            .and_then(|s| Some((s.way, store.way(s.way)?)))
+        else {
+            continue;
+        };
+        let Some(label) = labels::shield(&way.tags, store.profile(id)) else {
+            continue;
+        };
+        let (a, b, t) = (points[i], points[i + 1], left / steps[i]);
+        let middle = k == count / 2;
+        out.push(RoadNumber {
+            at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+            zoom: if middle { long_enough } else { long_enough.max(17) },
+            priority: labels::shield_priority(&way.tags) + if middle { 0.5 } else { 0.0 },
+            label,
+        });
+    }
+    out
 }
 
 /// Every road with its shape, kept up to date batch by batch
@@ -1007,15 +1074,7 @@ fn shape(
                 .collect()
         })
         .collect();
-    let shield = sections
-        .get(sections.len() / 2)
-        .and_then(|s| Some((s.way, store.way(s.way)?)))
-        .and_then(|(id, w)| {
-            Some((
-                labels::shield(&w.tags, store.profile(id))?,
-                labels::shield_priority(&w.tags),
-            ))
-        });
+    let numbers = road_numbers(store, &points, &sections, origin.1);
     Some(RoadShape {
         origin,
         points,
@@ -1037,7 +1096,7 @@ fn shape(
         turns,
         looks,
         labels: lane_labels,
-        shield,
+        numbers,
     })
 }
 

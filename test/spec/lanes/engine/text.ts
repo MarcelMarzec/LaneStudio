@@ -72,6 +72,15 @@ describe('the lane layer\'s labels', () => {
         expect(placeLabels([shields], view, 19, width).map(p => Math.round(p.x))).toEqual([100, 600]);
     });
 
+    it('gives a road number a plate for each number, as wide as they are', () => {
+        const [one, two] = ['A46', 'A46|box|#00703c|#ffd200|#ffffff\u001eM69|box|#1d5ca8|#ffffff|#ffffff'].map(text => placeLabels([tile([{ x: 300, y: 300, text, kind: 1 }])], view, 19, width)[0]);
+        expect(one.height).toBe(20);
+        expect(two.height).toBe(20);
+        expect(two.width).toBeGreaterThan(2 * one.width);
+        // upright, and no node of its own to click
+        expect([two.angle, two.node]).toEqual([0, '']);
+    });
+
     it('keeps street furniture apart: the same words again only well away, and a margin round each', () => {
         const benches = tile([
             { x: 100, y: 100, text: 'BENCH', priority: 4 },
@@ -199,7 +208,7 @@ describe('the lane layer\'s labels', () => {
     });
 
     it('keeps a colour\'s bytes as they are: white is not a number as a float, and Safari would change it', () => {
-        const placed = placeLabels([tile([{ x: 100, y: 100, text: 'A57', kind: 1 }])], view, 19, width);
+        const placed = placeLabels([tile([{ x: 100, y: 100, text: 'A57' }])], view, 19, width);
         const vertices = labelVertices(placed, new GlyphAtlas(square));
         const colours = new Uint32Array(vertices.buffer, vertices.byteOffset, vertices.length).filter((_, i) => i % TEXT_WORDS === 4);
         // (the last glyph's own colour, 0xffffffff in the tile)

@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r3
+##### 2026-Dec-30
+
+#### Roads and signs
+* Road numbers are on plates like the road's own signs: in Great Britain motorways (`M1`, `A1(M)`) white on blue, A roads yellow on green and B roads black on white, with a plate for each number (`A46;A1`)
+* Other countries have their own: Germany's hexagon and yellow plates, France's and the Netherlands' red and yellow ones, Italy's octagon, the United States' shields. A country without its own takes Great Britain's by road class
+* A long road shows its number again along it, and slip roads and very short pieces no longer show one
+
 # 26.12.29r19
 ##### 2026-Dec-29
 

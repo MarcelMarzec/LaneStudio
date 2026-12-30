@@ -76,7 +76,19 @@ parks and nature green, sights brown, other places grey.
 
 ### Road numbers
 
-Shields in the country's colours, and motorway junction numbers.
+Each number of a road's `ref` on a plate in its country's style, and motorway junction numbers:
+
+| Country | Plates |
+| --- | --- |
+| Great Britain | `M` and `A1(M)` white on blue, `A` yellow on green, `B` black on white |
+| Germany | `A` in a blue hexagon, `B` black on yellow |
+| France | `A` and `N` white on red, `D` black on yellow |
+| Netherlands | `A` white on red, `N` black on yellow |
+| Italy | `A` in a green octagon, `SS`, `SR` and `SP` white on blue |
+| United States | The Interstates' and U.S. Routes' shields |
+| Others | As Great Britain's by road class: motorways blue, trunk and primary roads green, the rest white |
+
+A country's style is the `[shield]` part of its [region profile](../develop/Code-Map.md).
 
 ## Tags
 
@@ -86,7 +98,7 @@ Shields in the country's colours, and motorway junction numbers.
 | `highway=speed_camera`, `type=enforcement` | Documented | Cameras, and what they enforce |
 | `maxweight`, `maxheight`, `maxwidth`, `maxlength`, `maxaxleload`, `maxweightrating` | Documented | A sign where it starts |
 | `priority` | Documented | Who goes first |
-| `ref` | Documented | A shield |
+| `ref` | Documented | A plate for each number |
 | `highway=street_lamp`, `highway=milestone`, `highway=traffic_mirror`, `highway=toll_gantry` | Documented | What stands in the street |
 
 ## Not drawn yet

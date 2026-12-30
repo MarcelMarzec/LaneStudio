@@ -1134,12 +1134,10 @@ fn mesh_road(shape: &RoadShape, colours: &LaneColours, tile: (f64, f64), zoom: u
             mesh.push_sign(to_tile(p), sign, MARKING_DETAIL_ZOOM, 9.0);
         }
     }
-    // the road's number, once, at its middle
-    if let Some((label, priority)) = &shape.shield {
-        let length: f64 = shape.points.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
-        if let Some(p) = back_along(&shape.points, false, length / 2.0) {
-            mesh.push_label(to_tile(&p), 0.0, 1.0, TIER_ZOOMS[0], *priority, label);
-        }
+    // the road's numbers (each tier's mesh holds those shown before the next)
+    for number in shape.numbers.iter().filter(|n| n.zoom <= zoom + 1) {
+        let priority = number.priority;
+        mesh.push_label(to_tile(&number.at), 0.0, 1.0, number.zoom, priority, &number.label);
     }
 }
 
@@ -2660,8 +2658,9 @@ mod tests {
             mesh
         };
         let (low, high) = (mesh(16), mesh(18));
-        assert_eq!(low.label_text, vec!["A1"]);
-        assert_eq!(high.label_text, vec!["Leeds", "York", "A1"]);
+        let number = "A1|box|#00703c|#ffd200|#ffffff";
+        assert_eq!(low.label_text, vec![number]);
+        assert_eq!(high.label_text, vec!["Leeds", "York", number]);
         assert_eq!(high.labels.len(), 3 * LABEL_WORDS);
         // the lanes' labels point the way they go: north
         let angle = high.labels[2];

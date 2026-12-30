@@ -243,7 +243,7 @@ a road's nodes (`roads::node_words`) are pictures too, facing the way they are r
   tier never meshes again; line widths and dashes, in metres, are scaled in the shader. Nothing is drawn below
   zoom 16, and only tiles in view are drawn.
 - **Labels** (step 4b, `labels.rs`, `text.ts`, `text.wgsl`): each tile's mesh carries its labels (a lane's
-  destinations from zoom 19, a road's number as a shield in the profile's `[shield]` colours from 16) as points with
+  destinations from zoom 19, a road's numbers from 16, on plates in the profile's `[shield]` colours and shapes) as points with
   an angle, a priority and their words; a word to translate is written `{_lanes.labels.<key>}` (or `{…|<limit>}`)
   and put in the reader's language when the tile arrives (`words.ts`). Each frame `text.ts` places them on screen by
   priority so none overlap (the same number shown again only 300 px away; street furniture, ranked by `signs::Rank`,
