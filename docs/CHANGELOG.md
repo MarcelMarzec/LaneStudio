@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r12
+##### 2026-Dec-30
+
+#### Behind the scenes
+* The build tries a dropped download again, up to four times, instead of failing: taginfo closing a connection failed the checks of 26.12.30r6
+
 # 26.12.30r6
 ##### 2026-Dec-30
 

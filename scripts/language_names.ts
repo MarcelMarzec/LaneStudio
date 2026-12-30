@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ianaRegistry from 'language-subtag-registry/data/json/registry.json' with { type: 'json' };
+import { fetchJson } from './fetch_json.js';
 
 const cldrMainDir = 'node_modules/cldr-localenames-full/main/';
 const rematchCodes: Record<string, string> = {
@@ -307,9 +308,9 @@ async function getNameTagsFromTaginfo(): Promise<string[]> {
         });
         // eslint-disable-next-line no-console
         console.log(`fetching name:* tags from taginfo (page ${page})`);
-        const response: TaginfoResponse = await fetch(
+        const response: TaginfoResponse = await fetchJson(
             `https://taginfo.openstreetmap.org/api/4/keys/all?${qs}`
-        ).then(r => r.json());
+        );
 
         if (!response.data.length) break; // reached the final page
 
