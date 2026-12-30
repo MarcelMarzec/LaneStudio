@@ -32,6 +32,8 @@ export type EngineRequest =
     | { kind: 'colours'; colours: Float64Array | null }
     /** the names of iD's fill patterns, a line each, in the order the renderer holds their pictures */
     | { kind: 'patterns'; names: string }
+    /** iD's map alone, its ground and buildings in iD's look too (`LaneStudio.engine.mapOnly`), or as surfaces */
+    | { kind: 'plain'; plain: boolean }
     /** why a lane is drawn as it is (`ref` as `forward:0`) */
     | { kind: 'why'; id: number; way: number; ref: string }
     /** what the lane graph's checks find (engine/crates/lane_engine/src/graph.rs) */
@@ -224,6 +226,8 @@ export interface EngineTile {
     tiers?: LaneTier[];
     /** the lane layer: iD's areas, when the tile has any, as pieces (`AREA_WORDS` each), each area's in turn */
     map?: Float32Array;
+    /** how many of those pieces each run has: areas in iD's look, the ground, buildings (`AREA_RUNS`) */
+    mapRuns?: number[];
     /** the lane layer: iD's lines, when the tile has any, as segments (`LINE_WORDS` each) in iD's drawing order */
     mapLines?: Float32Array;
     /** how many of `mapLines`' segments are in each of their `LINE_GROUPS` groups (iD's layers -10 to 10, casings,
@@ -257,6 +261,9 @@ export interface MapLabels {
  * rules that hide it, a line's first point and how many, and its flags (1: left out with the lane layer)
  */
 export const MAP_LABEL_WORDS = 12;
+
+/** the runs a tile's areas are in (areas.rs, LAYERS): areas in iD's look, the ground, buildings */
+export const AREA_RUNS = 3;
 
 /**
  * What one piece of iD's areas holds, in 32-bit words (engine/crates/lane_engine/src/areas.rs, AREA_WORDS): three

@@ -183,6 +183,7 @@ require __DIR__ . '/includes/head.php';
           <li>Guide lines show where each lane leads</li>
           <li>Roundabouts, crossings, stop lines, signs and railways</li>
           <li>UK markings: zig-zags, BUS LANE, advanced stop lines</li>
+          <li>Paving, setts and gravel drawn as they look; buildings and parks in the same style</li>
           <li>Painted markings found in Add Feature, tagged per the wiki</li>
         </ul>
       </article>

@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30
+##### 2026-Dec-30
+
+#### Roads and signs
+* Painted hatching and chevrons are as close together as the original drew them (Brayford Way, Lincoln)
+
+#### Behind the scenes
+* Merged 26.12.29r15 and 26.12.29r16 into this work: surfaces with their textures, and the opacity slider
+
 # 26.12.29r17
 ##### 2026-Dec-29
 
@@ -29,6 +38,36 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Editing
 * With "iD's lines and points under lanes" off, iD's dashed paths, fences, walls and dots are gone too wherever Lane Studio draws them
+
+# 26.12.29r16
+##### 2026-Dec-29
+
+#### Roads and signs
+* A pedestrian street cycles may use (`highway=pedestrian` + `bicycle=designated`) keeps its pavement's colour, not a cycleway's green (Brayford Wharf North, Lincoln)
+
+#### Behind the scenes
+* Merged 26.12.29r11 into this work
+
+# 26.12.29r15
+##### 2026-Dec-29
+
+#### Roads and signs
+* Surfaces are drawn again with their textures, as the original draws them: paving stones, setts, gravel, planks and the rest (`surface`), on roads, pavements, paths, plazas, islands and car parks, at every zoom the lanes are drawn at. A pavement nobody has mapped is hatched
+* Buildings, parks, gardens, woods, pitches, runways, car parks and petrol stations are filled whole, as the roads are, in place of iD's band round their edge. A building takes its `roof:colour` or `building:colour`
+* The opacity slider works: it fades roads, paths, pavements, water, the ground and buildings together, from nothing at 0% to solid at 100%
+* Where surfaces overlap only the one on top shows, so junctions and crossing paths no longer get darker
+* Shared paths are striped, segregated ones split in two, steps have treads and their ramp, pedestrian streets are 4 m wide, path ends are rounded, and a coloured cycleway (`surface:colour=red`) has its colour
+* Plazas with a garden or a building cut out of them are filled whole (Brayford Wharf North, Lincoln)
+* The last stretch of iD's dashed lines is no longer fainter than the rest
+
+#### Editing
+* A building is selected by a click anywhere on it, as car parks and plazas are
+
+# 26.12.29r11
+##### 2026-Dec-29
+
+#### Behind the scenes
+* The long session in the checks fails again when the map's frames get 10% slower by its end: it adds up five junctions' frames, timed at the start and the end, as one junction's take too little time to tell
 
 # 26.12.29r10
 ##### 2026-Dec-29

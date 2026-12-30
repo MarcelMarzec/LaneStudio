@@ -84,7 +84,7 @@ In a country that paints none, a faint dotted line shows the restriction.
   fields without the `parking:<side>:` prefix. They are grey, with a solid outline where the bays are painted
   ([`markings=yes`](https://wiki.openstreetmap.org/wiki/Key:markings)), else dashed. Each has a preset (Parking lane, Parking
   layby, Pavement parking, Half-on-pavement parking, Shoulder parking).
-- Car parks (`amenity=parking`, no `parking=*` or `parking=surface`) are asphalt, and can be clicked anywhere on it.
+- Car parks (`amenity=parking`, no `parking=*` or `parking=surface`) are asphalt or their `surface`, under the roads and spaces in them, and can be clicked anywhere on them.
 - Parking spaces (`amenity=parking_space`) are drawn in layers from zoom 18, words from 19, so a list of
   [`parking_space=*`](https://wiki.openstreetmap.org/wiki/Key:parking_space) values draws in any order:
 

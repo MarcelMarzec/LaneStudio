@@ -23,6 +23,7 @@ use crate::junctions::Control;
 use crate::regions::tag;
 use crate::roadside::{CycleLine, KerbMark, Strip, StripKind};
 use crate::store::Tags;
+use crate::surfaces::{Material, material};
 use crate::tags::lanes::{Direction, Lane, built_highway, lane_oneway};
 use crate::tags::profile::{Dash, Profile};
 
@@ -455,6 +456,8 @@ pub fn lane_kind(lane: &Lane, tags: &Tags, direction: Direction) -> Kind {
 pub struct Look {
     pub kind: Kind,
     pub colour: Option<[u8; 4]>,
+    /// what it is made of (`surface:lanes`, or the road's `surface`)
+    pub surface: Option<Material>,
 }
 
 /// A lane's [`Look`]
@@ -520,6 +523,11 @@ pub fn lane_look(lane: &Lane, tags: &Tags, direction: Direction) -> Look {
     Look {
         kind: lane_kind(lane, tags, direction),
         colour,
+        surface: material(
+            lane.value("surface:lanes")
+                .filter(|v| !v.is_empty())
+                .or_else(|| tag(tags, "surface")),
+        ),
     }
 }
 

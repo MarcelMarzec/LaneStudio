@@ -24,6 +24,7 @@
 use crate::markings::{Fill, Marking, Pattern};
 use crate::paint::Stroke;
 use crate::store::Tags;
+use crate::surfaces::{self, Texture};
 use crate::tags::profile::Dash;
 use crate::tags::{tag, units};
 
@@ -48,10 +49,11 @@ const BEAM: [u8; 4] = [175, 175, 170, 240];
 const RUST: [u8; 4] = [150, 88, 52, 255];
 const WEEDY: [u8; 4] = [128, 136, 104, 200];
 const TIMBER: [u8; 4] = [128, 88, 48, 255];
-const WATER: [u8; 4] = [84, 146, 214, 220];
-const BANK: [u8; 4] = [60, 110, 170, 255];
-const WASTEWATER: [u8; 4] = [110, 128, 104, 220];
-const PLATFORM: [u8; 4] = [196, 190, 178, 235];
+const WATER: [u8; 4] = surfaces::WATER;
+const BANK: [u8; 4] = surfaces::BANK;
+/// water there part of the year, and what comes out of a sewage works
+const DRY: [u8; 4] = [120, 170, 205, 102];
+const WASTEWATER: [u8; 4] = [96, 130, 110, 153];
 const PLATFORM_EDGE: [u8; 4] = [236, 200, 60, 255];
 
 /// Whether a way is rail, water or a platform these functions draw
@@ -107,9 +109,9 @@ fn water_area(tags: &Tags, points: Vec<(f64, f64)>) -> Marking {
     let (colour, bank) = if hidden {
         (faded(base, 0.35), dashed(0.0, 0.3, 2.0, 2.0, BANK))
     } else if dry {
-        (faded(base, 0.5), dashed(0.0, 0.3, 2.0, 1.5, BANK))
+        (DRY, dashed(0.0, 0.3, 2.0, 1.5, BANK))
     } else {
-        (base, solid(0.0, 0.3, BANK))
+        (base, solid(0.0, 0.15, surfaces::SHORE))
     };
     Marking {
         points,
@@ -125,6 +127,9 @@ fn water_area(tags: &Tags, points: Vec<(f64, f64)>) -> Marking {
         band: 0.0,
         under: true,
         holes: vec![],
+        texture: Texture::Plain,
+        parts: vec![],
+        round: false,
     }
 }
 
@@ -144,7 +149,7 @@ fn covered(tags: &Tags) -> bool {
 }
 
 /// Drawn over the roads: on a bridge or above them
-fn raised(tags: &Tags) -> bool {
+pub(crate) fn raised(tags: &Tags) -> bool {
     !no(tag(tags, "bridge"))
         || tag(tags, "layer")
             .and_then(|l| l.parse::<i32>().ok())
@@ -267,6 +272,9 @@ fn line(points: Vec<(f64, f64)>, band: f64, colour: [u8; 4], lines: Vec<(Stroke,
         band,
         under,
         holes: vec![],
+        texture: if under { Texture::Plain } else { Texture::Paint },
+        parts: vec![],
+        round: false,
     }
 }
 
@@ -303,13 +311,7 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
         } else {
             vec![]
         };
-        return Some(line(
-            points,
-            width,
-            if dry { faded(WATER, 0.5) } else { WATER },
-            banks,
-            true,
-        ));
+        return Some(line(points, width, if dry { DRY } else { WATER }, banks, true));
     }
     if let Some((width, colour)) = barrier(waterway) {
         return Some(line(points, width, colour, vec![], false));
@@ -323,14 +325,17 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
                 lines: vec![solid(0.0, 0.3, PLATFORM_EDGE)],
                 fill: Fill::Solid,
                 hatch: (0.0, 0.0, 0.0),
-                colour: PLATFORM,
+                colour: surfaces::PLATFORM.colour,
                 ground: None,
                 arrows: vec![],
                 words: vec![],
-                detail_only: true,
+                detail_only: false,
                 band: 0.0,
                 under: true,
                 holes: vec![],
+                texture: surfaces::PLATFORM.texture,
+                parts: vec![],
+                round: false,
             });
         }
         let width = metres(tags, "width")
@@ -340,7 +345,9 @@ pub fn feature(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
             solid(-width / 2.0 + 0.15, 0.3, PLATFORM_EDGE),
             solid(width / 2.0 - 0.15, 0.3, PLATFORM_EDGE),
         ];
-        return Some(line(points, width, PLATFORM, edges, true));
+        let mut platform = line(points, width, surfaces::PLATFORM.colour, edges, true);
+        platform.texture = surfaces::PLATFORM.texture;
+        return Some(platform);
     }
     None
 }
