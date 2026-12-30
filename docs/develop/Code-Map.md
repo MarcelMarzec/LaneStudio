@@ -126,7 +126,7 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | `junctions.rs`, `dressing.rs` | Mouths and connectors; how a junction is drawn |
 | `connect.rs`, `leads.rs`, `handles.rs` | What dropping a lane on another writes, lanes led across a join, and the connections the page draws |
 | `graph.rs` | The lane graph and its checks |
-| `route.rs`, `lane_route.rs`, `lane_routes.rs` | Routes by road, lane by lane, and every way on from a lane |
+| `route.rs`, `lane_search.rs`, `lane_route.rs`, `lane_routes.rs` | Routes by road, from A to B lane by lane, the lanes and line along one, and every way on from a lane |
 | `guidance.rs` | Which lanes to be in |
 | `route_lines.rs` | Transit lines side by side |
 

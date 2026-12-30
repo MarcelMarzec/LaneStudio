@@ -12,7 +12,7 @@
 use crate::graph::LaneGraph;
 use crate::lane_route::LaneRoute;
 use crate::regions::{Regions, tag};
-use crate::route::{Graph, Refusal, Route, at_time, passable};
+use crate::route::{Active, Graph, Refusal, Route, at_time, passable};
 use crate::store::{Id, MemberKind, Store, Tags};
 use crate::tags::lanes::parse_lanes;
 use crate::tags::profile::Profile;
@@ -139,8 +139,9 @@ fn against_one_way(why: &str) -> bool {
 }
 
 /// The ways out of `node` the route could not take from arc `a` (other than going back), each with why: turn
-/// restrictions, barriers, access and limits; not one-way roads leading in
-pub(crate) fn refused_at(store: &Store, g: &Graph, a: usize, taken: Option<usize>) -> Vec<Refused> {
+/// restrictions (those its traffic may be part way along, `came`, among them), barriers, access and limits; not one-way
+/// roads leading in
+pub(crate) fn refused_at(store: &Store, g: &Graph, a: usize, taken: Option<usize>, came: &[Active]) -> Vec<Refused> {
     let x = &g.arcs[a];
     let node = x.to;
     let mut out = vec![];
@@ -161,7 +162,12 @@ pub(crate) fn refused_at(store: &Store, g: &Graph, a: usize, taken: Option<usize
                     continue;
                 }
                 let why = match g.arc(w, node, to) {
-                    Some(b) => match g.refusal(a, b) {
+                    Some(b) => match came
+                        .iter()
+                        .map(|&active| g.on(a, b, active).err())
+                        .min_by_key(Option::is_some)
+                        .flatten()
+                    {
                         Some(Refusal::Restriction(r)) => {
                             let value = store
                                 .relation(r)
@@ -217,6 +223,11 @@ pub fn steps(
             .and_then(|(_, regions, _)| regions.of(node))
             .and_then(|r| r.first().copied())
     };
+    // the restrictions the route is part way along at each of its arcs
+    let mut active = vec![0];
+    for w in arcs.windows(2) {
+        active.push(g.on(w[0], w[1], active[active.len() - 1]).unwrap_or(0));
+    }
     let (mut metres, mut seconds) = (0.0, 0.0);
     let mut i = 0;
     while i < arcs.len() {
@@ -235,9 +246,9 @@ pub fn steps(
         }
         // through a junction of several nodes to the arc that leaves it
         let mut j = i + 1;
-        let mut refused = refused_at(store, g, a, Some(arcs[j]));
+        let mut refused = refused_at(store, g, a, Some(arcs[j]), &[active[i]]);
         while here.is_some() && j + 1 < arcs.len() && region(g.arcs[arcs[j]].to) == here {
-            for r in refused_at(store, g, arcs[j], Some(arcs[j + 1])) {
+            for r in refused_at(store, g, arcs[j], Some(arcs[j + 1]), &[active[j]]) {
                 if !refused.contains(&r) {
                     refused.push(r);
                 }
@@ -491,6 +502,7 @@ mod tests {
                 goal_at: at,
                 within: None,
                 restrictions: true,
+                u_turns: true,
             })
             .unwrap();
         let lr = lanes_along(&s, &lanes, &regions, &g, &route, None).unwrap();

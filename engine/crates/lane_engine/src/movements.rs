@@ -20,8 +20,9 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::geo::EARTH_RADIUS_M;
+use crate::junctions::highway_rank;
 use crate::regions::{Arm, Regions, Walk, junction_arms, tag, walk};
-use crate::route::{self, Graph, Mode};
+use crate::route::{self, Graph, Mode, Side};
 use crate::store::{Id, MemberKind, Store, Tags};
 use crate::tags::lanes::{Direction, DriveSide, parse_lanes};
 
@@ -103,6 +104,8 @@ pub struct Approach {
     /// the exits it can take, left to right, and those a turn restriction bans, with the turn to each
     pub exits: Exits,
     pub banned: Exits,
+    /// round a roundabout, the exits back the way it came (the other side of a dual carriageway): no movement drawn
+    pub back: Vec<usize>,
 }
 
 /// One lane's way into one exit: approach lane `lane` (from the left, driving in) to lane `to` of arm `exit` (from
@@ -149,6 +152,9 @@ pub struct Junction {
     pub approaches: Vec<Approach>,
     /// the roads inside the junction, each way they may be driven
     pub links: Vec<Link>,
+    /// the junction nodes driven through from one arm to another ((approach, exit)), where there are several: the
+    /// quickest way no restriction refuses
+    pub driven: HashMap<(usize, usize), Vec<Id>>,
     /// connectivity relations at the junction it can't follow
     pub problems: Vec<(Id, RelationProblem)>,
 }
@@ -262,11 +268,12 @@ fn one_way(tags: &Tags) -> Option<bool> {
 
 /// A turn restriction: from a way, through nodes, to a way; `only` for `only_*`
 struct Restriction {
-    from: Id,
-    to: Id,
+    from: Vec<Id>,
+    to: Vec<Id>,
     via_nodes: Vec<Id>,
     via_ways: Vec<Id>,
     only: bool,
+    side: Side,
 }
 
 fn restrictions(store: &Store) -> Vec<Restriction> {
@@ -291,9 +298,9 @@ fn restrictions(store: &Store) -> Vec<Restriction> {
                 .collect::<Vec<_>>()
         };
         let (from, to) = (ways("from"), ways("to"));
-        let (Some(&from), Some(&to)) = (from.first(), to.first()) else {
+        if from.is_empty() || to.is_empty() {
             continue;
-        };
+        }
         let via_nodes = relation
             .members
             .iter()
@@ -306,6 +313,7 @@ fn restrictions(store: &Store) -> Vec<Restriction> {
             via_nodes,
             via_ways: ways("via"),
             only,
+            side: Side::of(kind),
         });
     }
     out
@@ -483,10 +491,11 @@ pub fn solve_one(store: &Store, nodes: &[Id], weights: &Weights, arrows: Option<
 }
 
 /// The relations a junction's movements follow: turn restrictions (as the solver and, for a car and a bus, the router
-/// read them) and connectivity relations
+/// read them), connectivity relations and destination signs
 struct Relations {
     restrictions: Vec<Restriction>,
     connectivities: Vec<Connectivity>,
+    boards: Vec<Board>,
     rules: [Vec<route::Restriction>; 2],
 }
 
@@ -495,6 +504,7 @@ impl Relations {
         Relations {
             restrictions: restrictions(store),
             connectivities: connectivities(store),
+            boards: boards(store),
             rules: [
                 route::restrictions(store, &Mode::CAR, None),
                 route::restrictions(store, &Mode::BUS, None),
@@ -613,6 +623,13 @@ fn junction(
                 .way(l.way)
                 .is_some_and(|w| matches!(tag(&w.tags, "junction"), Some("roundabout" | "circular")))
         });
+    let mini = |n: &Id| {
+        store
+            .node(*n)
+            .is_some_and(|n| tag(&n.tags, "highway") == Some("mini_roundabout"))
+    };
+    // (every exit of a roundabout is taken from one lane or another)
+    let round = ring_way || nodes.iter().any(mini);
     // how many nodes along the roads inside the junction each node is from another (round a ring, the order it
     // reaches them)
     let hops = |from: Id| -> HashMap<Id, usize> {
@@ -634,6 +651,7 @@ fn junction(
         arms: ends,
         approaches: vec![],
         links: inner,
+        driven: HashMap::new(),
         problems: vec![],
     };
     // the router over the junction's own roads, so an exit no car or bus can drive to (a restriction along a road
@@ -658,16 +676,16 @@ fn junction(
         let these = rules[i].iter().filter(|r| r.from_any(&ways)).cloned().collect();
         Graph::build_from(store, mode, &ways, these, None)
     });
-    let drivable = |a: &ArmEnd, e: &ArmEnd| -> bool {
+    let drive = |a: &ArmEnd, e: &ArmEnd| -> Result<Vec<Id>, bool> {
         if a.path.len() < 2 || e.path.len() < 2 {
-            return true;
+            return Err(false);
         }
         route::through(
             &graphs,
             (a.way, a.path[1], a.path[0]),
             (e.way, e.path[0], e.path[1]),
             &within,
-        ) != Some(false)
+        )
     };
     for a in 0..junction.arms.len() {
         let arm = &junction.arms[a];
@@ -676,23 +694,60 @@ fn junction(
         }
         let reached = reach(arm.node);
         let here = |r: &Restriction| {
-            r.from == arm.way
+            r.from.contains(&arm.way)
                 && (r.via_nodes.iter().any(|n| inside.contains(n))
                     || r.via_ways.iter().any(|w| inner_ways.contains(w))
                     || (r.via_nodes.is_empty() && r.via_ways.is_empty()))
         };
+        // the exit a restriction is about: its `to` road, or of the two ways along one that carries on past the junction,
+        // the one its value says (none where that road is inside the junction: the router sees to that)
+        let carries_on = junction
+            .arms
+            .iter()
+            .filter(|x| x.way == arm.way && x.node == arm.node)
+            .count()
+            > 1;
+        let bans = |r: &Restriction, e: usize| {
+            let of = |x: &usize| *x != a && r.to.contains(&junction.arms[*x].way);
+            let meant = (0..junction.arms.len()).filter(of).min_by(|&x, &y| {
+                let off = |e| r.side.off(junction.turn(a, e));
+                off(x).total_cmp(&off(y))
+            });
+            // (arriving along a road that carries on, from the side it isn't about)
+            let meant = meant.filter(|&m| !carries_on || r.side.fits(junction.turn(a, m)));
+            meant.is_some_and(|m| (m == e) != r.only)
+        };
+        let mut driven = vec![];
         let (mut exits, banned): (Exits, Exits) = (0..junction.arms.len())
             .filter(|&e| e != a && junction.arms[e].exit_lanes > 0 && reached.contains(&junction.arms[e].node))
             .map(|e| (e, junction.turn(a, e)))
             .filter(|(_, t)| t.abs() <= MAX_TURN_DEG)
             .partition(|(e, _)| {
-                let to = junction.arms[*e].way;
-                !restrictions
-                    .iter()
-                    .filter(|r| here(r))
-                    .any(|r| if r.only { r.to != to } else { r.to == to })
-                    && drivable(&junction.arms[a], &junction.arms[*e])
+                !restrictions.iter().filter(|r| here(r)).any(|r| bans(r, *e))
+                    && match drive(&junction.arms[a], &junction.arms[*e]) {
+                        Ok(nodes) => {
+                            if nodes.len() > 1 {
+                                driven.push(((a, *e), nodes));
+                            }
+                            true
+                        }
+                        Err(refused) => !refused,
+                    }
             });
+        let back: Vec<usize> = (0..junction.arms.len())
+            .filter(|&e| ring_way && e != a && junction.arms[e].exit_lanes > 0)
+            .filter(|&e| reached.contains(&junction.arms[e].node) && junction.turn(a, e).abs() > MAX_TURN_DEG)
+            .filter(|&e| !restrictions.iter().filter(|r| here(r)).any(|r| bans(r, e)))
+            .filter(|&e| {
+                let nodes = drive(&junction.arms[a], &junction.arms[e]).unwrap_or_default();
+                let round = nodes.len() > 1;
+                if round {
+                    driven.push(((a, e), nodes));
+                }
+                round
+            })
+            .collect();
+        junction.driven.extend(driven);
         // left to right: by the turn, or round a ring in the order it reaches them (the first exit the outermost
         // lane's: the left where traffic keeps left, else the right)
         exits.sort_by(|x, y| y.1.total_cmp(&x.1));
@@ -706,7 +761,38 @@ fn junction(
             });
         }
         let arrows = &junction.arms[a].approach;
-        let mut lanes = share(arrows, &exits, &banned, &junction.arms, weights);
+        // what each lane's arrows and signs say, on this road or, where they say nothing, on the one before it
+        let mut says: Vec<Says> = lanes_say(store, arm.way, !arm.forward, arm.shared);
+        says.resize(arrows.len(), Says::default());
+        for (lane, arrows) in says.iter_mut().zip(arrows) {
+            lane.arrows.clone_from(arrows);
+        }
+        if says.iter().all(Says::nothing) {
+            says = carried(store, arms, arm).unwrap_or(says);
+        }
+        let signed = if says.iter().any(|l| !l.signs.is_empty()) {
+            signed_exits(store, &relations.boards, &says, arm, &junction.arms, &exits)
+        } else {
+            vec![vec![]; says.len()]
+        };
+        for lane in says.iter_mut().filter(|l| !l.points()) {
+            lane.merges = lane.arrows.iter().any(|v| v.starts_with("merge_to_"));
+            if lane.merges {
+                lane.arrows = vec!["through".to_owned()];
+            }
+        }
+        let rank = |e: usize| {
+            let highway = store.way(junction.arms[e].way).and_then(|w| tag(&w.tags, "highway"));
+            highway.map_or(0, highway_rank)
+        };
+        let ahead = exits
+            .iter()
+            .filter(|&&(e, t)| t.abs() <= 45.0 && rank(e) == rank(a) && junction.arms[e].exit_lanes >= says.len())
+            .min_by(|x, y| x.1.abs().total_cmp(&y.1.abs()))
+            .map(|x| x.0)
+            .filter(|&s| !round && exits.iter().all(|&(e, _)| e == s || rank(e) < rank(a)));
+        let roads = Roads { round, ahead };
+        let mut lanes = share(&says, &signed, &exits, &banned, &junction.arms, weights, roads);
         // arrows that point to no exit it can take (a U-turn arrow excepted: a lane may turn back on its road)
         let missing = arrows
             .iter()
@@ -801,6 +887,7 @@ fn junction(
             missing,
             exits,
             banned,
+            back,
         });
     }
     Some(junction)
@@ -855,15 +942,262 @@ fn default_pairs(lanes: &[LaneMove], reachable: &[(usize, f64)], arms: &[ArmEnd]
     out
 }
 
-/// Each approach lane's exits: as its arrows say where it has them, else guessed
+/// What a lane's arrows and signs say about where it goes
+#[derive(Clone, Debug, Default)]
+struct Says {
+    /// `turn:lanes`, else the arrow of the sign over it (`destination:arrow:lanes`)
+    arrows: Vec<String>,
+    /// the roads and places its signs name (`destination:ref:lanes`, `destination:lanes` …)
+    signs: Vec<Place>,
+    /// it goes ahead into the lane beside it (`merge_to_left`), so it goes on past a side road, or turns into it
+    merges: bool,
+}
+
+/// What a junction's shape says of an approach's lanes
+#[derive(Clone, Copy, Default)]
+struct Roads {
+    /// a roundabout: every exit is taken from one lane or another
+    round: bool,
+    /// the exit its road carries on along with as many lanes, past none but lesser roads
+    ahead: Option<usize>,
+}
+
+impl Says {
+    /// whether its arrows say where it goes
+    fn points(&self) -> bool {
+        self.arrows.iter().any(|v| turn_matches(v, 0.0).is_some())
+    }
+
+    fn nothing(&self) -> bool {
+        !self.points() && self.signs.is_empty()
+    }
+}
+
+/// A road or place on a sign, and the way its road goes from there where it says (`A46 South`, `A46(S)`), in degrees
+/// anticlockwise from east
+#[derive(Clone, Debug, PartialEq)]
+struct Place {
+    name: String,
+    goes: Option<f64>,
+}
+
+impl Place {
+    /// The places in a value (`A46 (S);Newark`)
+    fn all(value: &str) -> impl Iterator<Item = Place> {
+        value
+            .split(';')
+            .map(Place::read)
+            .filter(|p| !p.name.is_empty() && p.name != "none")
+    }
+
+    fn read(value: &str) -> Place {
+        let whole = value.trim().to_lowercase();
+        // (a road's number all in brackets: the road leads to it)
+        let whole = match whole.strip_prefix('(').and_then(|v| v.strip_suffix(')')) {
+            Some(inner) if !inner.contains(['(', ')']) => inner.trim().to_owned(),
+            _ => whole,
+        };
+        // the last word, or what is last in brackets (but `A1(M)` is a road's number)
+        let ending = |s: &str| -> Option<(String, String)> {
+            if let Some(open) = s.strip_suffix(')').and_then(|s| s.rfind('(')) {
+                return Some((s[..open].trim().to_owned(), s[open + 1..s.len() - 1].trim().to_owned()));
+            }
+            let (name, last) = s.rsplit_once(' ')?;
+            Some((name.trim().to_owned(), last.to_owned()))
+        };
+        // (only after a road's number: `Ormesby South` and `Lincoln E` are places)
+        let road = |name: &str| name.chars().any(|c| c.is_ascii_digit());
+        if let Some((name, last)) = ending(&whole).filter(|(name, _)| road(name)) {
+            let goes = match last.trim_end_matches("bound") {
+                "n" | "north" => Some(90.0),
+                "ne" | "northeast" => Some(45.0),
+                "e" | "east" => Some(0.0),
+                "se" | "southeast" => Some(-45.0),
+                "s" | "south" => Some(-90.0),
+                "sw" | "southwest" => Some(-135.0),
+                "w" | "west" => Some(180.0),
+                "nw" | "northwest" => Some(135.0),
+                _ => None,
+            };
+            let round = matches!(
+                last.as_str(),
+                "cw" | "acw" | "ccw" | "clockwise" | "anticlockwise" | "anti-clockwise"
+            );
+            if goes.is_some() || round {
+                return Place { name, goes };
+            }
+        }
+        Place {
+            name: whole,
+            goes: None,
+        }
+    }
+}
+
+/// A `type=destination_sign` relation: what it names, from which roads and onto which
+struct Board {
+    from: Vec<Id>,
+    to: Vec<Id>,
+    places: Vec<Place>,
+}
+
+fn boards(store: &Store) -> Vec<Board> {
+    let signs = store.relations().map(|(_, r)| r);
+    signs
+        .filter(|r| tag(&r.tags, "type") == Some("destination_sign"))
+        .map(|r| {
+            let ways = |role: &str| {
+                let of = r.members.iter().filter(|m| m.kind == MemberKind::Way && m.role == role);
+                of.map(|m| m.id).collect()
+            };
+            Board {
+                from: ways("from"),
+                to: ways("to"),
+                places: SIGNS
+                    .iter()
+                    .filter_map(|key| tag(&r.tags, key))
+                    .flat_map(Place::all)
+                    .collect(),
+            }
+        })
+        .collect()
+}
+
+/// What the lanes of a way driven one way along it say, left to right
+fn lanes_say(store: &Store, way: Id, forward: bool, shared: bool) -> Vec<Says> {
+    let Some(w) = store.way(way) else { return vec![] };
+    let model = parse_lanes(&w.tags, store.drive_side(way));
+    let direction = if shared {
+        Direction::BothWays
+    } else if forward {
+        Direction::Forward
+    } else {
+        Direction::Backward
+    };
+    let says = |lane: &crate::tags::lanes::Lane| {
+        let arrows = |key: &str| -> Vec<String> {
+            let value = lane.value(key).unwrap_or("");
+            value
+                .split(';')
+                .map(|v| v.trim().to_owned())
+                .filter(|v| !v.is_empty())
+                .collect()
+        };
+        let mut out = Says {
+            arrows: arrows("turn:lanes"),
+            signs: SIGNS
+                .iter()
+                .filter_map(|key| lane.value(&format!("{key}:lanes")))
+                .flat_map(Place::all)
+                .collect(),
+            merges: false,
+        };
+        if !out.points() {
+            out.arrows = arrows("destination:arrow:lanes");
+        }
+        out
+    };
+    model.lanes[direction.index()].iter().map(says).collect()
+}
+
+/// The keys a sign's roads and places are tagged with (wiki: Key:destination)
+const SIGNS: [&str; 5] = [
+    "destination:ref",
+    "destination:ref:to",
+    "destination:int_ref",
+    "destination",
+    "destination:street",
+];
+
+/// The exits each lane's signs name: those whose road has that number or name, is signed for it (`destination`,
+/// `destination:ref`), or a `type=destination_sign` relation from the approach says leads there; where a sign says
+/// which way its road goes and several fit, those nearest that way
+fn signed_exits(
+    store: &Store,
+    boards: &[Board],
+    says: &[Says],
+    from: &ArmEnd,
+    arms: &[ArmEnd],
+    exits: &[(usize, f64)],
+) -> Vec<Vec<usize>> {
+    let named: Vec<(usize, Vec<Place>)> = exits
+        .iter()
+        .filter_map(|&(e, _)| {
+            let arm = &arms[e];
+            let tags = &store.way(arm.way)?.tags;
+            let own = if arm.forward { "forward" } else { "backward" };
+            let keys = SIGNS
+                .iter()
+                .filter_map(|key| tag(tags, &format!("{key}:{own}")).or_else(|| tag(tags, key)));
+            let road = ["ref", "int_ref", "name"].into_iter().filter_map(|key| tag(tags, key));
+            let mut places: Vec<Place> = keys.chain(road).flat_map(Place::all).collect();
+            let boards = boards
+                .iter()
+                .filter(|b| b.from.contains(&from.way) && b.to.contains(&arm.way));
+            places.extend(boards.flat_map(|b| b.places.iter().cloned()));
+            Some((e, places))
+        })
+        .collect();
+    let of = |sign: &Place| -> Vec<usize> {
+        let fits = named
+            .iter()
+            .filter(|(_, places)| places.iter().any(|p| p.name == sign.name));
+        let fits: Vec<usize> = fits.map(|(e, _)| *e).collect();
+        let Some(goes) = sign.goes.filter(|_| fits.len() > 1) else {
+            return fits;
+        };
+        let off = |e: usize| {
+            let d = (arms[e].out - goes).rem_euclid(360.0);
+            d.min(360.0 - d)
+        };
+        fits.into_iter()
+            .min_by(|&a, &b| off(a).total_cmp(&off(b)))
+            .into_iter()
+            .collect()
+    };
+    says.iter()
+        .map(|lane| {
+            let mut out: Vec<usize> = lane.signs.iter().flat_map(of).collect();
+            out.sort_by_key(|e| exits.iter().position(|x| x.0 == *e));
+            out.dedup();
+            out
+        })
+        .collect()
+}
+
+/// What the lanes of the road before an approach say, for one that says nothing: the last few metres to a junction are
+/// often a way of their own, its arrows only on the longer way they carry on from. `None` where the road before has
+/// other lanes or says nothing either, or where another road joins between
+fn carried(store: &Store, arms: &HashMap<Id, Vec<Arm>>, arm: &ArmEnd) -> Option<Vec<Says>> {
+    let way = store.way(arm.way).filter(|_| !arm.shared)?;
+    let end = if arm.forward {
+        way.nodes.last()
+    } else {
+        way.nodes.first()
+    }?;
+    if arm.path.last() != Some(end) || way.nodes.first() == way.nodes.last() {
+        return None;
+    }
+    let [a, b] = arms.get(end)?[..] else { return None };
+    let before = if a.way == arm.way { b } else { a };
+    let says = lanes_say(store, before.way, !before.forward, false);
+    (before.way != arm.way && says.len() == arm.approach.len() && !says.iter().all(Says::nothing)).then_some(says)
+}
+
+/// Each approach lane's exits: as its arrows say where it has them (the exit its signs name, where they could be for
+/// several), else as its signs say, else guessed. The lanes with none beside lanes with
+/// some take the ways on those leave, on their own side of them (beside a lane for turning right only, the left lane
+/// goes ahead and left, never right)
 fn share(
-    arrows: &[Vec<String>],
+    says: &[Says],
+    signed: &[Vec<usize>],
     exits: &[(usize, f64)],
     banned: &[(usize, f64)],
     arms: &[ArmEnd],
     weights: &Weights,
+    roads: Roads,
 ) -> Vec<LaneMove> {
-    let n = arrows.len();
+    let n = says.len();
     if exits.is_empty() {
         return vec![
             LaneMove {
@@ -873,34 +1207,145 @@ fn share(
             n
         ];
     }
-    let tagged = arrows.iter().any(|a| a.iter().any(|v| turn_matches(v, 0.0).is_some()));
-    if tagged {
-        let straightest = exits.iter().min_by(|x, y| x.1.abs().total_cmp(&y.1.abs())).map(|e| e.0);
-        return arrows
+    if says
+        .iter()
+        .zip(signed)
+        .any(|(l, s)| l.points() && !l.merges || !s.is_empty())
+    {
+        let mut out: Vec<LaneMove> = says
             .iter()
-            .map(|lane| {
-                let mut out: Vec<usize> = lane.iter().filter_map(|v| arrow_exit(v, exits, banned)).collect();
-                out.dedup();
-                if out.is_empty() {
-                    return LaneMove {
-                        exits: straightest.into_iter().collect(),
-                        guessed: true,
-                    };
+            .zip(signed)
+            .map(|(lane, signed)| {
+                let of = |v: &String, signs: bool| {
+                    let named: Vec<(usize, f64)> = exits
+                        .iter()
+                        .filter(|(e, t)| signs && signed.contains(e) && turn_matches(v, *t) == Some(true))
+                        .copied()
+                        .collect();
+                    arrow_exit(v, if named.is_empty() { exits } else { &named }, banned)
+                };
+                let by = |signs: bool| -> Vec<usize> {
+                    let mut to: Vec<usize> = lane.arrows.iter().filter_map(|v| of(v, signs)).collect();
+                    to.dedup();
+                    to
+                };
+                let mut to = if lane.points() { by(true) } else { signed.clone() };
+                to.dedup();
+                // (a sign may name one of the two roads its arrows are for: each arrow keeps its own)
+                let plain = by(false);
+                if plain.len() > to.len() {
+                    to = plain;
                 }
                 LaneMove {
-                    exits: out,
-                    guessed: false,
+                    guessed: to.is_empty(),
+                    exits: to,
                 }
             })
             .collect();
+        share_rest(&mut out, says, exits, arms, weights);
+        turn_too(&mut out, says, exits, roads.round);
+        return out;
     }
-    guess(n, exits, arms, weights)
-        .into_iter()
+    // (past a side road every lane of a road goes on, the outer ones turning into it as well)
+    let plan = match roads.ahead.and_then(|s| exits.iter().position(|e| e.0 == s)) {
+        Some(ahead) => {
+            let mut plan = vec![(ahead, ahead); n];
+            plan[0].0 = 0;
+            plan[n - 1].1 = exits.len() - 1;
+            plan
+        }
+        None => guess(n, exits, arms, weights),
+    };
+    let straight = (0..exits.len())
+        .min_by(|&x, &y| exits[x].1.abs().total_cmp(&exits[y].1.abs()))
+        .unwrap_or(0);
+    // (a lane that merges goes on first of all)
+    let merged = plan.into_iter().zip(says).map(|((a, b), lane)| match lane.merges {
+        true => (a.min(straight), b.max(straight)),
+        false => (a, b),
+    });
+    merged
         .map(|(a, b)| LaneMove {
             exits: exits[a..=b].iter().map(|e| e.0).collect(),
             guessed: true,
         })
         .collect()
+}
+
+/// Gives each run of lanes with no exit by their arrows the exits no lane is for between those of the lanes either side;
+/// with none left there, the straightest they may take without crossing them
+fn share_rest(lanes: &mut [LaneMove], says: &[Says], exits: &[(usize, f64)], arms: &[ArmEnd], weights: &Weights) {
+    let place = |e: usize| exits.iter().position(|x| x.0 == e);
+    let served: Vec<Vec<usize>> = lanes
+        .iter()
+        .map(|l| l.exits.iter().filter_map(|&e| place(e)).collect())
+        .collect();
+    let mut k = 0;
+    while k < lanes.len() {
+        if !served[k].is_empty() {
+            k += 1;
+            continue;
+        }
+        let end = (k..lanes.len()).find(|&i| !served[i].is_empty()).unwrap_or(lanes.len());
+        let low = served[..k].iter().flatten().max().copied();
+        let high = served[end..].iter().flatten().min().copied();
+        let (first, last) = (low.unwrap_or(0), high.unwrap_or(exits.len() - 1));
+        // (its arrows point where it can't go, to a banned turn: it goes no other way on its own account)
+        let own = says[k..end].iter().all(|l| !l.points());
+        let free: Vec<(usize, f64)> = exits
+            .iter()
+            .enumerate()
+            .filter(|(p, _)| own && (first..=last).contains(p) && !served.iter().any(|s| s.contains(p)))
+            .map(|(_, e)| *e)
+            .collect();
+        if free.is_empty() {
+            let mut within = exits.iter().take(last + 1).skip(first).collect::<Vec<_>>();
+            if within.is_empty() {
+                within = exits.iter().collect();
+            }
+            let ahead = within.iter().min_by(|x, y| x.1.abs().total_cmp(&y.1.abs()));
+            for lane in &mut lanes[k..end] {
+                lane.exits = ahead.iter().map(|e| e.0).collect();
+            }
+        } else {
+            let mut plan = guess(end - k, &free, arms, weights);
+            // (one the guess leaves out is the lane's beside it: no other lane leads there)
+            for p in 0..free.len() {
+                if !plan.iter().any(|&(a, b)| (a..=b).contains(&p)) {
+                    match plan.iter_mut().rev().find(|(_, b)| *b < p) {
+                        Some(lane) => lane.1 = p,
+                        None => plan[0].0 = p,
+                    }
+                }
+            }
+            for (lane, (a, b)) in lanes[k..end].iter_mut().zip(plan) {
+                lane.exits = free[a..=b].iter().map(|e| e.0).collect();
+            }
+        }
+        k = end;
+    }
+}
+
+/// Adds the exits no lane leads to that an arrow could be for as well (two roads to the right, one arrow to the right;
+/// at a roundabout, any between or past those the arrows are for), from the lane beside them, so none cross
+fn turn_too(lanes: &mut [LaneMove], says: &[Says], exits: &[(usize, f64)], ring: bool) {
+    for (p, &(e, t)) in exits.iter().enumerate() {
+        if lanes.iter().any(|l| l.exits.contains(&e)) {
+            continue;
+        }
+        let leads = |i: usize, q: usize| lanes[i].exits.contains(&exits[q].0);
+        let left = (0..p).rev().find_map(|q| (0..lanes.len()).rev().find(|&i| leads(i, q)));
+        let right = (p + 1..exits.len()).find_map(|q| (0..lanes.len()).find(|&i| leads(i, q)));
+        let beside = [left, right];
+        let could = |i: &usize| {
+            let lane = &says[*i];
+            !lane.points() || lane.merges || lane.arrows.iter().any(|v| turn_matches(v, t) == Some(true))
+        };
+        let from = beside.iter().flatten().copied().find(could);
+        if let Some(i) = from.or(if ring { left.or(right) } else { None }) {
+            lanes[i].exits.push(e);
+        }
+    }
 }
 
 /// Exits by arm, with the turn to each
@@ -1047,6 +1492,107 @@ mod tests {
         assert_eq!(*turns[2].last().unwrap(), -90.0);
         let order: Vec<f64> = turns.iter().flatten().copied().collect();
         assert!(order.windows(2).all(|w| w[0] >= w[1]), "{order:?}");
+    }
+
+    #[test]
+    fn a_lane_beside_a_right_turn_lane_never_turns_right() {
+        let two = [("highway", "primary"), ("oneway", "yes"), ("lanes", "2")];
+        // (the left lane has no arrow: it goes left and ahead, whatever the right one leaves)
+        let mut store = crossroads(&[&two[..], &[("turn:lanes", "|right")]].concat());
+        assert_eq!(moves(&store).1, vec![vec![90.0, 0.0], vec![-90.0]]);
+        // no road ahead: the left lane's only way on is left
+        store.delete_way(12);
+        assert_eq!(moves(&store).1, vec![vec![90.0], vec![-90.0]]);
+    }
+
+    #[test]
+    fn past_a_side_road_every_lane_goes_on() {
+        // a primary road straight on over a residential one: both lanes ahead, the outer ones turning too
+        let two = [("highway", "primary"), ("oneway", "yes"), ("lanes", "2")];
+        let past = |approach: &[(&str, &str)]| {
+            let mut store = crossroads(&[&two[..], approach].concat());
+            let nodes = vec![1, 4];
+            store.set_way(
+                12,
+                Way {
+                    nodes,
+                    tags: tags(&two),
+                },
+            );
+            moves(&store).1
+        };
+        assert_eq!(past(&[]), vec![vec![90.0, 0.0], vec![0.0, -90.0]]);
+        // (a lane that merges goes on as well)
+        let merging = past(&[("turn:lanes", "|merge_to_left")]);
+        assert_eq!(merging, vec![vec![90.0, 0.0], vec![0.0, -90.0]]);
+    }
+
+    #[test]
+    fn the_last_metres_to_a_junction_have_the_arrows_before_them() {
+        let two = [("highway", "primary"), ("oneway", "yes"), ("lanes", "2")];
+        let mut store = crossroads(&two);
+        let far = Node {
+            lon: -300.0 * M,
+            lat: 0.0,
+            tags: vec![],
+        };
+        store.set_node(6, far);
+        let before = tags(&[&two[..], &[("turn:lanes", "left;through|right")]].concat());
+        store.set_way(
+            9,
+            Way {
+                nodes: vec![6, 2],
+                tags: before,
+            },
+        );
+        assert_eq!(moves(&store).1, vec![vec![90.0, 0.0], vec![-90.0]]);
+    }
+
+    #[test]
+    fn a_lanes_signs_say_which_road_it_leads_to() {
+        let two = [("highway", "primary"), ("oneway", "yes"), ("lanes", "2")];
+        let with = |signs: &[(&str, &str)], north: &[(&str, &str)], east: &[(&str, &str)]| {
+            let mut store = crossroads(&[&two[..], signs].concat());
+            for (id, end, t) in [(11, 3, north), (12, 4, east)] {
+                let nodes = vec![1, end];
+                store.set_way(
+                    id,
+                    Way {
+                        nodes,
+                        tags: tags(&[&[("highway", "primary")], t].concat()),
+                    },
+                );
+            }
+            moves(&store).1
+        };
+        // no arrows: the left lane is signed for the road to the left, the right one takes the rest
+        let signs = [("destination:ref:lanes", "A46|")];
+        assert_eq!(
+            with(&signs, &[("ref", "A46")], &[("ref", "A15")]),
+            vec![vec![90.0], vec![0.0, -90.0]]
+        );
+        // one road, both ways: the sign says which
+        let signs = [("destination:ref:lanes", "A46(N)|A46 East")];
+        let both = with(&signs, &[("ref", "A46")], &[("ref", "A46")]);
+        assert_eq!((both[0][0], both[1][0]), (90.0, 0.0));
+        // a place the exit is signed for
+        let signs = [("destination:lanes", "Newark|")];
+        let there = with(&signs, &[("destination", "Leeds;Newark")], &[]);
+        assert_eq!(there[0], vec![90.0]);
+        // the arrow over a lane on its sign
+        let signs = [("destination:arrow:lanes", "left|through")];
+        assert_eq!(with(&signs, &[], &[])[0], vec![90.0]);
+    }
+
+    #[test]
+    fn a_road_on_a_sign_and_the_way_it_goes() {
+        let read = |v: &str| (Place::read(v).name, Place::read(v).goes);
+        assert_eq!(read("A46(S)"), ("a46".to_owned(), Some(-90.0)));
+        assert_eq!(read("A167(M) North"), ("a167(m)".to_owned(), Some(90.0)));
+        assert_eq!(read("M25 (ACW)"), ("m25".to_owned(), None));
+        assert_eq!(read("A1(M)"), ("a1(m)".to_owned(), None));
+        assert_eq!(read("(A346)"), ("a346".to_owned(), None));
+        assert_eq!(read("South"), ("south".to_owned(), None));
     }
 
     #[test]

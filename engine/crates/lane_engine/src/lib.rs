@@ -35,6 +35,7 @@ pub mod labels;
 pub mod lane_colours;
 pub mod lane_route;
 pub mod lane_routes;
+pub mod lane_search;
 pub mod layout;
 pub mod leads;
 pub mod limits;

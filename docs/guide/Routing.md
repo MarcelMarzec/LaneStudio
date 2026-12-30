@@ -25,15 +25,17 @@ Where each lane can go, for each vehicle, and the way between two places lane by
 
 ## What's drawn
 
-- The route, along its lanes and through each junction.
+- The route, in its lanes and through each junction as the road is drawn, easing across in a smooth curve to change lane.
 - Roads in the colour of their access for that vehicle.
 
 ### How routes are found
 
 | Reads | From |
 | --- | --- |
-| Turns | `turn:lanes`, `type=connectivity`, `type=restriction` with `except` |
-| Lane changes | `change:lanes`; made early, never into a lane closed to the vehicle |
+| Turns | `turn:lanes`, `type=connectivity` |
+| Banned turns | Every `type=restriction`, over several roads or nodes too, with `except` |
+| Signs over lanes | `destination:lanes`, `destination:ref:lanes`, `destination:arrow:lanes`, `destination_sign` relations |
+| Lane changes | `change:lanes`; made where there is room, never into a lane closed to the vehicle |
 | Who may go | `access`, `motor_vehicle`, `hgv`, `bicycle`… by the wiki's hierarchy, per lane too; barriers |
 | One way | `oneway`, `oneway:bicycle=no`, `oneway:bus=no`, `oneway:psv=no`, contraflow `cycleway` |
 | Size | `maxheight`, `maxweight`, `maxweightrating`, `maxaxleload`, `maxunladenweight`, `maxwidth`, `maxlength`, `hazmat` |
@@ -45,6 +47,10 @@ Where each lane can go, for each vehicle, and the way between two places lane by
 - `discouraged` only makes a road slower.
 - A lane's routes go on up to 450 m or four junctions. A roundabout counts as one, passing a driveway as none.
 - A lane that becomes a bus lane leads on in the lane beside it.
+- Lanes never cross: beside a right-only lane, the lane on its left goes ahead or left, on roundabouts too.
+- Past a side road, lanes without arrows all go on. The outer ones may turn off as well.
+- A sign naming a road and a direction, such as `A46(S)`, leads to the exit going that way.
+- A route turns against the arrows only when the way round is much longer.
 - An arrow that leads into a banned turn is flagged in [Checks](Checks.md).
 
 ### Roundabouts

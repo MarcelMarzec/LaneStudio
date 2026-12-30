@@ -600,7 +600,7 @@ impl Engine {
         Json::Arr(rows).to_string()
     }
 
-    /// The quickest route between two points (plan step 6a) for `mode` (`car`, `motorcycle`, `van`, `lorry`, `hazmat`, `bus`, `bicycle` or `foot`), each point taken to the
+    /// The quickest route between two points (plan step 6a), chosen lane by lane, for `mode` (`car`, `motorcycle`, `van`, `lorry`, `hazmat`, `bus`, `bicycle` or `foot`), each point taken to the
     /// nearest road it may use, leaving at `departure` (`YYYY-MM-DDTHH:MM`, step 6d; empty: the map's time): as JSON `{ metres, seconds, ways, path, lanes, steps }` (`path` the route's
     /// points as longitude and latitude, from the first arc's start; `lanes` the lanes driven, each `{ way, ref, link }`
     /// with the link taken into it, step 6b, or `null` where the lane graph doesn't lead all the way; `steps` the guidance at
@@ -634,7 +634,14 @@ impl Engine {
             },
         };
         let g = Graph::build_at(&self.store, mode, at);
-        let Some(r) = g.between((from_lon, from_lat), (to_lon, to_lat)) else {
+        let (from, to) = ((from_lon, from_lat), (to_lon, to_lat));
+        // lane by lane, where lanes lead there (the regions and lane graph kept for the next route until the data
+        // changes); else by the roads alone, with lanes where the lane graph leads all the way along them
+        let read = self.read_routing();
+        let (regions, lane_graph) = (&read.0, &read.1);
+        let across = |a, b| self.across(lane_graph, a, b);
+        let lines = self.lane_lines(lane_graph, &across);
+        let Some((r, lane_route)) = lane_engine::lane_search::route(&lines, regions, &g, from, to) else {
             return "null".to_owned();
         };
         let mut ways: Vec<Json> = vec![];
@@ -653,11 +660,6 @@ impl Engine {
                 }
             }
         }
-        // lane by lane (step 6b), where the lane graph leads all the way (the regions and lane graph kept for the next
-        // route until the data changes)
-        let read = self.read_routing();
-        let (regions, lane_graph) = (&read.0, &read.1);
-        let lane_route = lane_engine::lane_route::lanes_along(&self.store, lane_graph, regions, &g, &r, None);
         let lanes = lane_route.as_ref().map(|lr| {
             Json::Arr(
                 lr.lanes
@@ -689,8 +691,8 @@ impl Engine {
         // the route drawn lane by lane, with an S-bend at each lane change
         let lane_path = lane_route.as_ref().map(|lr| {
             Json::Arr(
-                self.lane_lines(lane_graph, &|a, b| self.across(lane_graph, a, b))
-                    .drawn(&lr.lanes, &lr.links)
+                lines
+                    .drawn_from(&lr.lanes, &lr.links, Some(from), Some(to))
                     .into_iter()
                     .map(|(x, y)| Json::Arr(vec![Json::Num(x), Json::Num(y)]))
                     .collect(),
