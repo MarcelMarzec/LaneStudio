@@ -13,12 +13,14 @@ Roads coloured by speed limit, or by whether a vehicle fits their weight and siz
 ## How to use
 
 1. Press `⇧S` for speed, or `⇧H` for weight, height, width and length.
-2. Pick a limit or sign (`1` to `9`). In Limits, give its number in the sidebar.
-3. Click each road it holds on. In Speed, `Shift`-click for one lane.
+2. Pick a limit or sign from its picture (`1` to `9`), then the number on it.
+3. Click each road it holds on, and again to take it off. In Speed, `Shift`-click for one lane.
+
+**Clear limits** takes every limit off a road. **More of the country's signs** has the rest.
 
 ### More speed tools
 
-| Tool (under **More**) | Writes |
+| Tool (under **More**, or **Advisory and variable limits** in the menu) | Writes |
 | --- | --- |
 | Limit types | `maxspeed:type` with its limit |
 | Variable limit | `maxspeed:variable=yes` |
@@ -27,7 +29,7 @@ Roads coloured by speed limit, or by whether a vehicle fits their weight and siz
 
 ### For part of a road, or part of the day
 
-In Limits and Access, under **More**:
+In Limits and Access, under **Only some lanes, directions or times**:
 
 | Choice | Writes |
 | --- | --- |

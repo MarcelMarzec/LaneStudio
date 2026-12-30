@@ -12,7 +12,9 @@ import { speedPanel } from '../ui/speed_panel';
 import { applying, applyWithClicks, type ApplyTarget, type Applied } from './apply';
 import { roadsAnd } from './pressable';
 import { shape } from './shape_tools';
-import type { StudioMode, StudioTool } from './studio';
+import { foldedPart } from './pick_panel';
+import { laneStudio, type StudioMode, type StudioTool } from './studio';
+import { toolButtons } from './tools_panel';
 import { applyTool, studioTool, tagsChange } from './tools';
 
 /** The limits on the row, for the keys 1 to 6: those met most where speeds are in mph (the UK, the US) or km/h; the panel has them all */
@@ -24,7 +26,16 @@ export function rowLimits(unit: SpeedUnit, country: string | undefined): number[
 /** Speed (⇧S): lanes coloured by their limit, and a limit put on each road clicked (Shift: that lane alone) */
 export function speedMode(context: iD.Context): StudioMode {
     const speed = laneSpeed(context);
-    const panel = speedPanel(context);
+    const panel = speedPanel(context, body => {
+        const tools = laneStudio(context).tools();
+        const advised = tools.filter(tool => tool.id.startsWith('advisory-'));
+        const variable = tools.filter(tool => tool.id === 'variable');
+        const on = [...advised, ...variable].find(tool => tool.active?.());
+        foldedPart(context, body, 'speed', t('_lanes.studio.speed_more'), on?.label ?? '', part => {
+            toolButtons(context, part, t('_lanes.studio.advisory'), [...variable, ...advised]);
+        }, false, !!on);
+        return on ? t('_lanes.studio.click_writes', { what: on.label }) : null;
+    });
 
     const apply = ({ way, lane, laneOnly }: ApplyTarget): Applied => {
         const pick = speed.picked();
@@ -65,7 +76,16 @@ export function speedMode(context: iD.Context): StudioMode {
 
     return {
         id: 'speed',
-        panel: { render: panel.render, remove: panel.remove },
+        panel: {
+            render(selection) {
+                panel.render(selection as any);
+                laneStudio(context).on('change.panel-speed', panel.update);
+            },
+            remove() {
+                laneStudio(context).on('change.panel-speed', null);
+                panel.remove();
+            }
+        },
         pressable: roadsAnd('road_or_sign', tags => !!tags.traffic_sign || tags.highway === 'speed_camera'),
         enter() {
             speed.setActive(true);
@@ -109,7 +129,7 @@ export function speedMode(context: iD.Context): StudioMode {
                     else tags['maxspeed:advisory'] = value;
                     return tagsChange(target, tags, t('_lanes.annotation.speed'));
                 }, {
-                    more: true, label: speedText(n, unit), tip: `maxspeed:advisory=${formatSpeed(n, unit)}`, heading: i ? undefined : t('_lanes.studio.advisory')
+                    more: true, label: t('_lanes.speed.advisory_speed', { speed: speedText(n, unit) }), tip: `maxspeed:advisory=${formatSpeed(n, unit)}`, heading: i ? undefined : t('_lanes.studio.advisory')
                 }))),
                 studioTool('minimum', {
                     more: true, heading: t('_lanes.studio.shown'), active: () => speed.measure() === 'minspeed',

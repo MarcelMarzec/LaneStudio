@@ -6,7 +6,9 @@ import { prefs } from '../../core/preferences';
 import { t, localizer } from '../../core/localizer';
 import { uiTooltip } from '../tooltip';
 import { svgIcon } from '../../svg/icon';
+import { utilGetSetValue, utilNoAuto } from '../../util';
 import { uiCmd } from '../cmd';
+import { uiCombobox } from '../combobox';
 import { uiSettingsCustomBackground } from '../settings/custom_background';
 import { uiMapInMap } from '../map_in_map';
 import { uiSection } from '../section';
@@ -14,6 +16,7 @@ import { uiSection } from '../section';
 export function uiSectionBackgroundList(context) {
 
     var _backgroundList = d3_select(null);
+    var _chosenVariants = {};
 
     var _settingsCustomBackground = uiSettingsCustomBackground(context)
         .on('change', customChanged);
@@ -137,10 +140,7 @@ export function uiSectionBackgroundList(context) {
     function setTooltips(selection) {
         selection.each(function(d, i, nodes) {
             const item = d3_select(this).select('label');
-            const select = d3_select(this).select('select').node();
-            if (select) {
-                d = d.variants[select.selectedIndex].source;
-            }
+            d = chosenVariant(d).source;
             const hasDescription = d.hasDescription();
             const span = item.select('span');
             const isOverflowing = (span.property('clientWidth') !== span.property('scrollWidth'));
@@ -227,12 +227,7 @@ export function uiSectionBackgroundList(context) {
                 return d.id;
             })
             .on('change', function(d3_event, d) {
-                if (d.variants.length > 1) {
-                    const selectedVariantIndex = d3_select(this.parentElement).select('select').node().selectedIndex;
-                    change(d3_event, d.variants[selectedVariantIndex].source);
-                } else {
-                    change(d3_event, d);
-                }
+                change(d3_event, chosenVariant(d).source);
             });
 
         label
@@ -241,16 +236,13 @@ export function uiSectionBackgroundList(context) {
                 const self = d3_select(this);
                 if (d.variants.length > 1) {
                     self.append('span').text(d.prefix + ' ');
-                    self.append('select')
-                        .on('change', function(d3_event, d) {
-                            change(d3_event, d.variants[this.selectedIndex].source);
-                        })
-                        .selectAll('option')
-                        .data(d => d.variants)
-                        .enter()
-                        .append('option')
-                        .attr('value', d => d.source.id)
-                        .text(d => d.variant);
+                    self.append('span')
+                        .attr('class', 'layer-variant')
+                        .append('input')
+                        .attr('type', 'text')
+                        .attr('aria-label', d.prefix)
+                        .call(utilNoAuto)
+                        .call(variantPicker, d, change);
                     self.append('span').text(' ' + d.suffix);
                 } else {
                     d.label()(self);
@@ -295,13 +287,45 @@ export function uiSectionBackgroundList(context) {
             .classed('switch', (d) => d.variants.some((variant) =>
                 variant.source.id === previousBackgroundID()))
             .call(setTooltips);
-        item.selectAll('input')
+        item.selectAll('input[name="background-layer"]')
             .property('checked', active);
         item.filter(active)
-            .selectAll('select')
-            .property('selectedIndex', (d) =>
-                d.variants.findIndex((variant) =>
-                    context.background().showsLayer(variant.source)));
+            .each((d) => {
+                _chosenVariants[d.id] = d.variants.find((variant) =>
+                    context.background().showsLayer(variant.source)).source.id;
+            });
+        item.selectAll('.layer-variant input')
+            .each(function(d) { utilGetSetValue(d3_select(this), chosenVariant(d).variant); });
+    }
+
+
+    // the year (or other variant) picked of an imagery that comes in several: the newest until another is
+    function chosenVariant(d) {
+        return d.variants.find((variant) => variant.source.id === _chosenVariants[d.id]) || d.variants[0];
+    }
+
+
+    // the variants as a list to pick from or to type in
+    function variantPicker(input, d, change) {
+        const pick = (d3_event) => {
+            const typed = utilGetSetValue(input).trim().toLowerCase();
+            const found = d.variants.find((variant) => variant.variant.toLowerCase() === typed) ||
+                (typed && d.variants.find((variant) => variant.variant.toLowerCase().includes(typed)));
+            if (!found || found === chosenVariant(d)) {
+                utilGetSetValue(input, chosenVariant(d).variant);
+                return;
+            }
+            _chosenVariants[d.id] = found.source.id;
+            change(d3_event, found.source);
+        };
+        input
+            .call(uiCombobox(context, 'background-variant')
+                .data(d.variants.map((variant) => ({ value: variant.variant })))
+                .minItems(1)
+                .replaces(true)
+                .on('accept', () => pick()))
+            .on('change', pick)
+            .on('click', (d3_event) => d3_event.preventDefault());
     }
 
 

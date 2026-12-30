@@ -139,9 +139,8 @@ describe('the hours, conditions and sign editors', () => {
             type(cells('[data-cell="list|ref"]')[0], 'A16');
             press('.lane-choice-backward');
             type(cells('[data-cell="0|"]')[0], 'Lincoln');
-            const who = all('.lanes-sign-who select')[0] as HTMLSelectElement;
-            who.value = 'hgv';
-            who.dispatchEvent(new Event('change'));
+            // (typed as its value or its name)
+            type(all('.lanes-sign-who input')[0], 'hgv');
             type(cells('[data-cell="0|"]')[0], 'Docks');
             expect(tags()).toEqual({ highway: 'primary', 'destination:ref:forward': 'A16', 'destination:backward': 'Lincoln', 'destination:hgv:backward': 'Docks' });
         });

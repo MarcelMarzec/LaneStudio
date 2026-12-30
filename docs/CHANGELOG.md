@@ -8,6 +8,24 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r31
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* The menu of **Width** stays as you select roads, and the trail over it goes to the road's own fields and back
+
+#### Behind the scenes
+* Merged the left menus that follow the toolbar with Paint from pictures and widths at each end of a road (26.12.30r28)
+
+# 26.12.30r29
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* Turn restrictions and Via ways list each turn in the left menu with Allow, Ban and Only, as a click on its line does
+
+#### Behind the scenes
+* Merged the left menus that follow the toolbar with Connect and Transit showing what you can click (26.12.30r19), and with the tools as icons beside the map (26.12.30r22)
+
 # 26.12.30r28
 ##### 2026-Dec-30
 
@@ -33,6 +51,24 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Behind the scenes
 * Merged Connect and Transit showing what you can click (v26.12.30r19)
+
+# 26.12.30r21
+##### 2026-Dec-30
+
+#### Roads and signs
+* The Limits, Signs and Access menus work as Speed's does: pick a sign from its picture, then its number, then click roads. A line says what each click writes
+* Every version of a sign is shown together: the weight limits in tonnes and long tons, keep left and keep right. The rest are in groups, or found by name or number
+* A sign put up adds its restriction to the road from the sign on (`maxweightrating=7.5` for a `GB:626.2A`), and No right turn a turn restriction at the junction ahead. Or pick Whole road, or Sign only
+* Changing a sign, or its number, changes the road that says what it did
+* Speed signs, speed cameras, red light cameras and message signs have one menu: which it is, its number, the road, the way it faces. A speed camera can take the road's limit
+* Clear limits takes every limit off a road
+* Speed's menu has the advisory and variable limits too
+
+#### Editing
+* The left menu follows the toolbar in every mode, and names the tool that is on. In Connect it lists the lane connections, the turns or the turns by way of other roads as you switch
+* Map › mode › feature above the left menu goes back and forth between a mode and the feature selected
+* A junction's own fields come first when its point is selected; its connections are one button away, in Connect
+* Every drop-down can be typed in, and suggests what matches
 
 # 26.12.30r20
 ##### 2026-Dec-30

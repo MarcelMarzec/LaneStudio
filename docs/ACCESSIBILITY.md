@@ -39,7 +39,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 |   | Feature | Notes |
 |---|---|---|
 | ✅ | Lane Studio's fields | Built as iD's, with its bin, undo and a named i button. A group's name is a button that folds it |
-| 🟩 | Compact choices (centre line, speeds, structure) | iD's combobox: type a name or number, Return sets it |
+| 🟩 | Every drop-down | iD's combobox: type part of a name or number, Return takes the match |
 | ✅ | Allowed Access | A named row per vehicle, with each value's meaning in words |
 | ✅ | Roadside + menu | Tab to the +, Enter opens it, Esc closes it. Also in the sidebar |
 | ✅ | Turn arrows, lane changes, active traffic management | Named buttons that say when they are pressed |
