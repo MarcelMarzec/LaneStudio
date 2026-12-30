@@ -5,11 +5,12 @@ mode: Every mode
 
 Draw and reshape buildings, curves and roads, in any mode.
 
-![The Shape menu open, at the right of the tool row](../img/guide/shape-tools-light.webp)
+![A road selected: the strip of drawing tools beside the map, and the bar of tools that work on it](../img/guide/shape-tools-light.webp)
 
 ## How to use
 
-1. Open **Draw**, **Shape**, **Split** or **Arrange** at the right of the tool row, or press the tool's key.
+1. Click the tool's icon beside the map, or press its key. Terrace, Create junction and Scale are in the bar at the bottom once
+   something they work on is selected.
 2. Click or drag. The footer says what comes next.
 3. `Esc` goes back to the mode you were in.
 

@@ -270,7 +270,8 @@ require __DIR__ . '/includes/head.php';
         <h3>Read the map, report what's wrong</h3>
         <ul>
           <li>Thirteen modes, one a job, each with its own tools and key</li>
-          <li>Shape tools: buildings, arcs, curves, rounded corners, terraces</li>
+          <li>Drawing tools always beside the map: buildings, arcs, curves, rounded corners, measuring</li>
+          <li>Select something, and a bar shows the tools that work on it: split, reverse, terrace, copy tags and more</li>
           <li>Rows of parking spaces, loading docks and copies in one go, and guides that line up what you draw</li>
           <li>Right-click menu that knows a lane from a road, a junction or a building</li>
           <li>Hold L to see the imagery alone, and Alt+Z to go back to where you were</li>

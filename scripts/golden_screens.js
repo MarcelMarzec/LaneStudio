@@ -139,9 +139,9 @@ const screens = {
   }])),
   mode_menu: async page => {
     await select(road)(page);
-    await page.keyboard.press('Shift+S');
+    await page.keyboard.press('Shift+K');
     await page.waitForTimeout(500);
-    await page.click('.lanes-tool[data-tool=shared_shape]');
+    await page.click('.lanes-tool[data-tool=parking]');
   },
   layers: pane('lanes-layers'),
   settings: pane('lane-studio'),
