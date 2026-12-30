@@ -1,4 +1,4 @@
-import { compare, heldUp, measures, median, places, pooled, quickHalf, quickQuarter, skipSoftwareDrawing, summary, turnsAt, turnsOf, zooms } from '../../../scripts/speed_harness.js';
+import { canvasTime, compare, heldUp, measures, median, places, pooled, quickHalf, skipSoftwareDrawing, summary, turnsAt, turnsOf, zooms } from '../../../scripts/speed_harness.js';
 
 /** The speed harness (scripts/speed_harness.js): what it times, and when it fails a checkout */
 describe('the speed harness', () => {
@@ -15,15 +15,14 @@ describe('the speed harness', () => {
         expect(median([])).toBeNull();
     });
 
-    it('times the canvas by its quick quarter, which a busy machine does not move and slower drawing does', () => {
-        // two runs at Clerkenwell, zoom 18, of builds whose canvas is the same: their medians are 15% apart
-        const quiet = [7.2, 6.1, 5.5, 5.6, 4.9, 8.5, 5.9, 7.9, 6.3, 8.2, 7.9, 9.7];
-        const busy = [11.5, 8.1, 5.5, 6.5, 5.5, 7.1, 5.8, 7.4, 8.4, 9.3, 15.7, 12.4];
-        expect(quickQuarter(quiet)).toBe(5.6);
-        expect(quickQuarter(busy)).toBe(5.8);
-        expect(quickQuarter(quiet.map(ms => ms * 1.2))).toBeCloseTo(6.72);
-        expect(quickQuarter([null, 3, undefined])).toBe(3);
-        expect(quickQuarter([])).toBeNull();
+    it('times the canvas by its frames less the slowest quarter, which a busy machine holds up', () => {
+        expect(canvasTime([1, 2, 3, 30])).toBe(2);
+        expect(canvasTime([1.2, 2.4, 3.6, 36])).toBeCloseTo(2.4);
+        expect(canvasTime([null, 3, undefined])).toBe(3);
+        expect(canvasTime([])).toBeNull();
+        // half the frames nearly free (labels kept from the one before): slower work in the others still shows
+        const kept = [0.2, 0.2, 0.2, 0.2, 2, 2, 2, 2];
+        expect(canvasTime(kept.map(ms => ms === 2 ? 2.4 : ms))! / canvasTime(kept)!).toBeGreaterThan(1.1);
     });
 
     it('times both checkouts in short turns, each going first as often as the other', () => {
@@ -38,11 +37,11 @@ describe('the speed harness', () => {
 
     it('judges two rounds of a view by all their timings together', () => {
         const round = (redraws: number[]) => ({
-            rows: redraws.map(redrawMs => ({ redrawMs, canvasMs: [redrawMs / 10] })), noLanes: redraws.map(redrawMs => ({ redrawMs: redrawMs / 2 }))
+            rows: redraws.map(redrawMs => ({ redrawMs, canvasMs: redrawMs / 10 })), noLanes: redraws.map(redrawMs => ({ redrawMs: redrawMs / 2 }))
         });
         const [first, second] = [round([180, 190, 200]), round([100, 110, 120])];
-        expect(summary(first)).toEqual({ redrawMs: 190, noLanesMs: 95, canvasMs: 18 });
-        expect(summary(pooled(first, second))).toEqual({ redrawMs: 150, noLanesMs: 75, canvasMs: 11 });
+        expect(summary(first)).toEqual({ redrawMs: 190, noLanesMs: 95, canvasMs: 19 });
+        expect(summary(pooled(first, second))).toEqual({ redrawMs: 150, noLanesMs: 75, canvasMs: 14 });
         // (slower in both rounds is still slower)
         expect(summary(pooled(first, first)).redrawMs).toBe(190);
     });
@@ -66,7 +65,7 @@ describe('the speed harness', () => {
 
         // twice as slow, but 0.4 ms in all is below what can be timed
         const tiny = compare({ a: view(100, 40, 0.2) }, { a: view(100, 40, 0.4) });
-        expect(tiny.find(v => v.measure === 'canvasMs')).toMatchObject({ ratio: 2, slower: false });
+        expect(tiny.find(v => v.measure === 'canvasMs')).toMatchObject({ ratio: 2, slower: false, unjudged: true });
     });
 
     it('times a short frame by the mean of its quicker half, finer than the clock', () => {

@@ -8,11 +8,17 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r11
+##### 2026-Dec-30
+
+#### Behind the scenes
+* Merged the rework up to 26.12.30r6 into the one layout: the shorter wiki, with the new layout in it, and the speed check
+
 # 26.12.30r6
 ##### 2026-Dec-30
 
 #### Behind the scenes
-* Merged 26.12.30r2 into the one layout: the shorter wiki, with the new layout in it
+* The speed check catches a slower map canvas again: it times the frame after each pan, as the frames it timed became nearly free when labels began to be kept while the map stands still, and it warns when a measure is too quick to judge
 
 # 26.12.30r3
 ##### 2026-Dec-30
