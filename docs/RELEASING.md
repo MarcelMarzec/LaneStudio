@@ -6,77 +6,71 @@ Every commit is a version; a deploy ships the version the branch is at.
 
 ## Every commit
 
-1. Checks pass: `npm run lint`, `npx tsc`, `npm run test:once`, and `npm run test:engine` on the rework (the
-   **Check the rework** workflow runs them all on its pushes, and the speed harness against the commit before).
-2. The version is the commit's date, `YY.MM.DD` (`26.10.21`), then `r2`, `r3` … for later commits that day, counted
-   across both branches, `mm/lane-studio-main` and `mm/lane-studio-rework`, so a version is never made twice. Set it in
-   `modules/lanes/version.ts` only. It shows as `v26.10.21` and is written as `created_by=LaneStudio 26.10.21`.
-3. Add its section at the top of [CHANGELOG.md](CHANGELOG.md): `# YY.MM.DD`, the date (`##### 2026-Oct-21`), then
-   what changed under `####` headings. The what's new menu shows it.
-4. Commit with the version first in the title (`v26.10.21: what changed`) and push.
+1. Run the checks: `npm run lint`, `npx tsc`, `npm run test:once`, and `npm run test:engine` on the rework.
+2. Set the version in `modules/lanes/version.ts`: the date, `YY.MM.DD`, then `r2`, `r3`… for later commits that day, counted
+   across `mm/lane-studio-main` and `mm/lane-studio-rework`.
+3. Add its section at the top of [CHANGELOG.md](CHANGELOG.md). The what's new menu shows it.
+4. Commit with the version first (`v26.10.21: what changed`) and push. **Check the rework** runs the checks and times the
+   commit.
 
-The full rules are in [CLAUDE.md](../CLAUDE.md); `test/spec/lanes/version.ts` checks them.
+[CLAUDE.md](../CLAUDE.md) has the full rules, and `test/spec/lanes/version.ts` checks them.
 
 ## One-time setup
 
-1. **OAuth 2 application** on openstreetmap.org (My Account → OAuth 2 applications): redirect URI
-   `https://<domain>/editor/land.html`; confidential **no** (PKCE, no secret); permissions: read and modify user
-   preferences, modify the map, read GPS traces, modify notes. Register one on the dev server too to test there.
-   To let people save to OpenGeofiction, register one there the same way.
-2. **GitHub** (Settings → Secrets and variables → Actions): variable `OSM_CLIENT_ID` (public by design), and
-   optionally `OGF_CLIENT_ID` and `OSM_DEV_CLIENT_ID` (OpenGeofiction and the dev server; without them people give their
-   own in Preferences), `LOCATOR_OVERLAY_URL` and `LOCATOR_OVERLAY_CREDIT` (a roads tile layer for zoomed-out views, whose
-   terms allow it); secrets
-   `FTP_SERVER`, `FTP_LANES_USERNAME` and `FTP_LANES_PASSWORD` (an account opening in `/editor/`),
-   `FTP_ROOT_USERNAME` and `FTP_ROOT_PASSWORD` (one opening at the web root).
+1. **OAuth 2 application** on openstreetmap.org (My Account → OAuth 2 applications), and the same on the dev server and
+   OpenGeofiction if people should save there:
+   - redirect URI `https://<domain>/editor/land.html`;
+   - confidential: **no**;
+   - permissions: read and modify user preferences, modify the map, read GPS traces, modify notes.
+2. **GitHub** (Settings → Secrets and variables → Actions):
+
+   | Name | Kind | Holds |
+   | --- | --- | --- |
+   | `OSM_CLIENT_ID` | Variable | The application's client ID (public) |
+   | `OGF_CLIENT_ID`, `OSM_DEV_CLIENT_ID` | Variable, optional | The same for OpenGeofiction and the dev server |
+   | `LOCATOR_OVERLAY_URL`, `LOCATOR_OVERLAY_CREDIT` | Variable, optional | A roads tile layer for zoomed-out views |
+   | `FTP_SERVER` | Secret | The FTP host |
+   | `FTP_LANES_USERNAME`, `FTP_LANES_PASSWORD` | Secret | An account opening in `/editor/` |
+   | `FTP_ROOT_USERNAME`, `FTP_ROOT_PASSWORD` | Secret | An account opening at the web root |
+
+3. **On the server**: a database and cron job for the [statistics](develop/Statistics.md), and a GitHub token for the
+   [reports](develop/Reports.md).
 
 ## Deploying
 
-1. Actions → **Deploy LaneStudio to server** → Run workflow, and what to deploy: the editor, the website, the wiki or
-   all three. It builds `mm/lane-studio-main` only; the rework branch is never deployed before the switch.
-   - The editor: `npm run all` packages `dist-lanes/` (`index.html`, `land.html`, `dist/`, `.htaccess`), uploaded to
-     `/editor/`. The code and styles are loaded with a stamp of their contents, and Lane Studio's strings and changelog with
-     its version, so visitors get the new version, and its text, at once.
-   - The rework's copy of the workflow also installs Rust and wasm-bindgen (`.github/actions/setup-engine/`), so after
-     the switch `npm run all` builds the engine too: `lane_engine_worker.js` and `lane_engine_bg.wasm` in `dist/`.
-   - The website (`LanesWebsite/`: overview, statistics, changelog, privacy) goes to the web root with the current
-     changelog, under its own upload record so it never deletes the editor. The statistics' `config.php` and the
-     `data/` files the collector writes stay on the server untouched.
-2. Check: the footer shows the version, you can log in, a test changeset says `created_by=LaneStudio YY.MM.DD`,
-   and the map on `/statistics` shows its changesets.
+Actions → **Deploy LaneStudio to server** → Run workflow, and pick what to deploy. It builds `mm/lane-studio-main` only.
 
-By hand: set `ID_API_CONNECTION_URL`, `ID_API_CONNECTION_API_URL` and `ID_API_CONNECTION_CLIENT_ID`, run
-`npm run all` (on the rework, with Rust set up: [Running locally](develop/Running-Locally.md#rust-for-the-engine)), and
-upload `dist-lanes/` (with its `.htaccess`) to `/editor/`.
+| Part | From | Goes to |
+| --- | --- | --- |
+| Editor | `npm run all`, which fills `dist-lanes/` | `/editor/` |
+| Website | `LanesWebsite/` and the changelog | The web root |
+| Wiki | `docs/` ([The wiki](develop/Wiki.md)) | `/wiki/` |
+
+Then check that the footer shows the version, you can log in, a test changeset says `created_by=LaneStudio YY.MM.DD`, and
+`/statistics` shows it.
+
+**By hand**: set `ID_API_CONNECTION_URL`, `ID_API_CONNECTION_API_URL` and `ID_API_CONNECTION_CLIENT_ID`, run `npm run all`
+(the rework needs [Rust](develop/Running-Locally.md#rust-for-the-engine)), and upload `dist-lanes/` with its `.htaccess`.
 
 ## The website
 
-`LanesWebsite/` is a PHP site: `index.php`, `statistics.php`, `changelog.php` (renders the changelog),
-`privacy_policy.php`, `report.php` (reports from the editor's Report pane), `error.php`, `includes/` (settings,
-header, footer, icons, Markdown, the statistics, the reports' settings) and `assets/`. Run it with `php -S localhost:8000 router.php` in that folder.
+A PHP site: a file per page, `includes/` (settings, header, footer) and `assets/`. Run it with
+`php -S localhost:8000 router.php` in `LanesWebsite/`.
 
-Its `.htaccess` sends the site's own Content-Security-Policy, replacing any the host sends from a parent folder: it
-allows jsDelivr (MapLibre), OpenFreeMap and Google Fonts, and no inline scripts (page scripts go in `assets/js/`).
-The editor's `.htaccess` sends none. When the website loads something from a new host, add it there.
-
-The statistics need a database and a cron job on the server, set up once: [Statistics](develop/Statistics.md).
-Reports need a GitHub token (or a mailbox) on the server, set up once: [Reports](develop/Reports.md). Deploys leave
-`includes/statistics/config.php`, `includes/report/config.php` and `includes/report/limits.json` alone.
+- Its `.htaccess` sends a Content-Security-Policy: add any new host it loads from there. Page scripts go in `assets/js/`, as
+  inline ones are refused.
+- Deploys never touch `includes/statistics/config.php`, `includes/report/config.php`, `includes/report/limits.json` or the
+  collector's `data/`.
 
 ## The wiki
 
-The wiki at `/wiki/` is `docs/` as a Starlight site ([The wiki](develop/Wiki.md)). The **Publish the wiki** workflow builds
-it and uploads what changed with the website's FTP account, on every push to main that changes `docs/` and from the deploy.
-Its `.htaccess`, written by the build, sends a Content-Security-Policy of its own that allows nothing from elsewhere. The
-old GitHub wiki's pages are signposts to the new addresses, written by `scripts/build_wiki.js`.
-
-Two workflows open pull requests of their own, each a version like any commit (`scripts/new_version.js`): the deploy, with
-the guide's pictures that changed, and the monthly check of the OpenStreetMap wiki. Look at them and merge them
-([The wiki](develop/Wiki.md#the-monthly-check-of-the-openstreetmap-wiki)).
+**Publish the wiki** builds it and uploads what changed on every push to main that touches `docs/`, and from the deploy. The
+deploy (new guide pictures) and the monthly check of the OpenStreetMap wiki open pull requests of their own: look at them and
+merge them ([The wiki](develop/Wiki.md#the-monthly-check-of-the-openstreetmap-wiki)).
 
 ## Taking in a new iD version
 
-Merge the iD release tag (or `develop`) into a branch off `mm/lane-studio-main`, resolve conflicts in the hooked files
-([Code map](develop/Code-Map.md#id-hooks)), run `npm ci` and `npm run all`, run the checks, and look at a few junctions
-and roundabouts before merging. On the rework, take `npm run golden:screens -- --out test/golden/before` first and compare
-with `--against` after: a screen that changed shows markup of iD's that moved under the restyle.
+1. Merge the iD release tag into a branch off `mm/lane-studio-main`, and resolve conflicts in the
+   [hooked files](develop/Code-Map.md#id-hooks).
+2. Run `npm ci`, `npm run all` and the checks, and look at a few junctions and roundabouts.
+3. On the rework, run `npm run golden:screens -- --out test/golden/before` first, and compare with `--against` after.

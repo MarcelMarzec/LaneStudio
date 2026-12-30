@@ -3,7 +3,7 @@ title: The wiki
 ---
 
 Lane Studio's wiki, at [lanestudio.marcelmarzec.com/wiki](https://lanestudio.marcelmarzec.com/wiki/), is `docs/` as a
-[Starlight](https://starlight.astro.build) site: plain files, with no database or accounts. Edit the documents, and it follows.
+[Starlight](https://starlight.astro.build) site. Edit the documents, and it follows.
 
 ## How a page gets there
 
@@ -28,29 +28,29 @@ flowchart LR
 | The check of every link, and the server's settings (`.htaccess`) | `wiki/finish.js` |
 | Pictures of the editor | `scripts/wiki_pictures.js`, from the list in `scripts/wiki_pictures.json` |
 | Mermaid diagrams, and roads drawn from `tags` blocks | `scripts/wiki_diagrams.js`, `scripts/tag_diagrams.js` |
-| Publishing | the **Publish the wiki** workflow, on every change to `docs/` or `wiki/` on main, by hand, or from the deploy |
+| Publishing | The **Publish the wiki** workflow: on changes to `docs/` or `wiki/` on main, by hand, or from the deploy |
 
-Publishing uses the website's FTP account (`FTP_ROOT_USERNAME`, `FTP_ROOT_PASSWORD`), so there is nothing to set up on the
-server. It keeps its own list of the files it uploaded (`.ftp-deploy-wiki-state.json`) and touches no others.
+Publishing uses the website's FTP account and touches only the files it uploaded itself (`.ftp-deploy-wiki-state.json`).
 
 ## Try it
 
 ```sh
-npm ci && npm ci --prefix wiki    # once
+npm ci && npm ci --prefix wiki    # once, and again when the packages change
+npx playwright-core install chromium    # once: it draws the diagrams
 npm run wiki                      # at http://localhost:4321/wiki/, following each change
 npm run wiki:build                # into wiki/dist/, as it is published
 ```
 
-- The build stops at a link, heading or picture that isn't there, and at an example with a tag the OpenStreetMap wiki
-  doesn't have. The checks run it on every pull request.
+- The build stops at a broken link, heading or picture, and at an example with a tag the OpenStreetMap wiki doesn't have.
+- Started by Claude Code, the preview stays on in the background: `npm run wiki -- stop` ends it.
 - The search works only in the built site: `npm --prefix wiki run preview` shows that.
-- A new Mermaid diagram is drawn when the site starts: start it again to see one.
+- Start it again to see a new Mermaid diagram.
 - `npm run wiki:pictures` takes the guide's pictures again on a built checkout; `-- --only lanes,signs` takes some.
 
 ## The pictures stay as the editor is
 
-Each deploy of the editor takes the guide's pictures again. Those that look different go in a pull request, *The guide's
-pictures, taken again*: look at them and merge it.
+Each deploy of the editor takes the guide's pictures again, and opens a pull request with those that changed. Look at them and
+merge it.
 
 ## The monthly check of the OpenStreetMap wiki
 
@@ -71,10 +71,9 @@ It opens an issue labelled `tagging change` for each lane page whose tags change
    `LANES_WRITE_FIXTURES=1 npx vitest run test/spec/lanes/model/wiki_examples.ts`.
 3. Merge it.
 
-Both need the repository's setting **Settings → Actions → General → Allow GitHub Actions to create and approve pull
-requests**. Between checks, watch the core lane pages on the OpenStreetMap wiki to hear of a change by email.
+Both pull requests need **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**.
 
 ## Updating Starlight
 
 In `wiki/`, run `npx @astrojs/upgrade`, then build it and look at a guide page, a tag page and the search, in both themes.
-Starlight changes its styles between versions, and `lane-studio.css` sits on top of them.
+Its styles change between versions, and `lane-studio.css` sits on top of them.
