@@ -8,6 +8,29 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r35
+##### 2026-Dec-30
+
+#### Roads and signs
+* The way along a road number (`A46(S)`, `M25(CW)`) is typed or picked as every other list in the sidebar is
+
+#### Behind the scenes
+* The rework up to 26.12.30r31 (left menus that follow the toolbar, and signs and limits picked from pictures) merged in, before this goes into it
+* The tools as icons beside the map were merged in as 26.12.30r31 while this was being made, a number another change took
+
+# 26.12.30r33
+##### 2026-Dec-30
+
+#### Behind the scenes
+* The rework up to 26.12.30r28 (Paint from pictures, and widths at each end of a road) merged in, before this goes into it
+* A test of the right-click menu no longer depends on which tests ran before it: copied tags are kept for each map
+
+# 26.12.30r32
+##### 2026-Dec-30
+
+#### Performance
+* Road names are placed quicker as the map moves, most of all zoomed out over a city (Clerkenwell, Hyde Park Corner)
+
 # 26.12.30r31
 ##### 2026-Dec-30
 
@@ -42,6 +65,46 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Behind the scenes
 * Merged the tools as icons beside the map (26.12.30r22). The lines above were 26.12.30r19 and r21 while they were being made, numbers other changes took
+
+# 26.12.30r26
+##### 2026-Dec-30
+
+#### Behind the scenes
+* The tag coverage tables say that medians (`median=*`) are drawn
+
+# 26.12.30r25
+##### 2026-Dec-30
+
+#### Roads and signs
+* A direction sign with no room beside its road stands a little further out or along it, where it was left out (`Holdingham Roundabout`, M6 junction 6)
+
+#### Website
+* The guide's pictures of direction signs and the roadside show the new signs
+
+# 26.12.30r24
+##### 2026-Dec-30
+
+#### Behind the scenes
+* The rework up to 26.12.30r19 (Connect and Transit showing what you can click) merged in, before this goes into it
+
+# 26.12.30r23
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* The lines between lanes are drawn on short roads between two junctions and across a dual carriageway, where they were missing
+* A median (`median=stripes`, `surface` or `yes`) is drawn down the middle of its road, as wide as `median:width`, and widens the road
+* The centre line is what `divider=solid_line`, `double_solid_line`, `dashed_line` or `no` says
+
+#### Roads and signs
+* Direction signs are drawn on the map as they stand: a road's beside its start (`destination`), its lanes' side by side before the junction with an arrow down to each lane (`destination:lanes`), and one only a single approach sees at its `sign` node or beside that road (`type=destination_sign`)
+* They are in the country's colours or the tagged ones, with their road numbers, symbols, arrows and distances. The words along each lane have the same colours
+* The direction sign and the destination are one: click a sign to change it, and the road's or lane's destination changes with it, as it does the other way round
+* The Direction sign field has the road's sign and each lane's. The selected lanes in the Lanes section have it too, in place of seven separate Destination rows
+* A road number can have the way along the road that is signed: N, NE, E, SE, S, SW, W, NW, CW or ACW, as in `A46(S)` and `M25(CW)`, or the word in the United States and Canada (`I 95 South`)
+* A road's name is written once where it was repeated on each of its pieces, and again further along. Road numbers are as they were
+* Verges are drawn: `verge=left`, `right` or `both`, with `verge:<side>:width` and `verge:<side>:surface`, also round corners
+* The gap between the two carriageways of a street is shaded a faint green where nothing is mapped. Islands, grass and kerbs are drawn over it
+* The Map key shows verges, medians and that gap
 
 # 26.12.30r22
 ##### 2026-Dec-30

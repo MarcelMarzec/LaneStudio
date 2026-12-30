@@ -1,10 +1,10 @@
 //! The roadside: what lies beside a way's lanes on each side, kerb outwards (step 5a). Hard shoulders, cycle lanes
-//! and their buffers, bus lanes in the old scheme, street parking, pedestrian lanes, bus bays, cycle tracks and
-//! pavements, each a strip with its width, as `modules/lanes/geometry/layout.ts`'s `roadsideStrips` reads them, and the
-//! lines painted along the kerb where parking is restricted (`model/parking.ts`'s `kerbMarking`).
+//! and their buffers, bus lanes in the old scheme, street parking, pedestrian lanes, bus bays, verges, cycle
+//! tracks and pavements, each a strip with its width, as `modules/lanes/geometry/layout.ts`'s `roadsideStrips` reads
+//! them, and the lines painted along the kerb where parking is restricted (`model/parking.ts`'s `kerbMarking`).
 //!
 //! Wiki: Key:sidewalk (and Sidewalks: a side tagged `separate` is mapped as its own way, so the road draws none),
-//! Key:cycleway, Key:shoulder, Key:busway, Street parking, Key:bus_bay.
+//! Key:cycleway, Key:shoulder, Key:busway, Key:verge, Street parking, Key:bus_bay.
 
 use crate::json::Json;
 use crate::layout::parse_width;
@@ -52,6 +52,8 @@ pub enum StripKind {
     Parking,
     BusLane,
     BusBay,
+    /// the strip between the kerb and what lies beyond it, grass unless `verge:<side>:surface` says
+    Verge,
 }
 
 impl StripKind {
@@ -67,6 +69,7 @@ impl StripKind {
             StripKind::Parking => "parking",
             StripKind::BusLane => "bus_lane",
             StripKind::BusBay => "bus_bay",
+            StripKind::Verge => "verge",
         }
     }
 }
@@ -176,7 +179,7 @@ pub struct Strip {
     pub assumed: bool,
     pub cycle: Option<Cycle>,
     pub parking: Option<Parking>,
-    /// a pavement's `sidewalk:<side>:surface` and the kerb between it and the road (`sidewalk:<side>:kerb`)
+    /// a verge's `verge:<side>:surface`, or a pavement's `sidewalk:<side>:surface` and the kerb between it and the road (`sidewalk:<side>:kerb`)
     pub surface: Option<String>,
     pub kerb: Option<String>,
 }
@@ -789,6 +792,15 @@ fn strips(tags: &Tags, side: Side, ctx: &Context) -> Vec<Strip> {
         out.push(Strip::plain(StripKind::BusBay, None, 3.0));
     }
 
+    // a verge beyond the kerb (wiki: Key:verge); `separate` is mapped as its own area, so the road draws none
+    if side_value(tags, "verge", side) == Some("yes") {
+        let width = parse_width(sided(tags, "verge", side, "width", true));
+        out.push(Strip {
+            surface: detail(tags, "verge", side, "surface").map(str::to_owned),
+            ..Strip::plain(StripKind::Verge, width, 2.0)
+        });
+    }
+
     if let Some(v @ ("track" | "opposite_track")) = cycleway {
         out.push(Strip {
             cycle: Some(cycle(tags, side, v, ctx)),
@@ -966,5 +978,27 @@ mod tests {
             None
         );
         assert_eq!(mark(&[("parking:left:restriction:conditional", "nonsense")]), None);
+    }
+
+    #[test]
+    fn a_verge_is_between_the_kerb_and_the_pavement_by_its_side_width_and_surface() {
+        let r = of(&[("highway", "tertiary"), ("sidewalk", "both"), ("verge", "left")]);
+        assert_eq!(kinds(&r, Side::Left), ["verge", "sidewalk"]);
+        assert_eq!(kinds(&r, Side::Right), ["sidewalk"]);
+        assert!(r.side(Side::Left)[0].assumed);
+        let r = of(&[
+            ("highway", "tertiary"),
+            ("sidewalk", "no"),
+            ("verge:right", "yes"),
+            ("verge:right:width", "3.5"),
+            ("verge:right:surface", "gravel"),
+        ]);
+        assert_eq!(r.side(Side::Right)[0].width, 3.5);
+        assert_eq!(r.side(Side::Right)[0].surface.as_deref(), Some("gravel"));
+        // mapped as its own area, or none
+        for v in ["separate", "no", "none"] {
+            let r = of(&[("highway", "tertiary"), ("sidewalk", "no"), ("verge", v)]);
+            assert!(kinds(&r, Side::Left).is_empty(), "{v}");
+        }
     }
 }

@@ -47,7 +47,7 @@ pub fn turn(a: Point, b: Point, c: Point) -> f64 {
 }
 
 /// The distance from `p` to the segment `a`–`b`
-fn to_segment(p: Point, a: Point, b: Point) -> f64 {
+pub(crate) fn to_segment(p: Point, a: Point, b: Point) -> f64 {
     let ab = sub(b, a);
     let l2 = dot(ab, ab);
     let t = if l2 == 0.0 {

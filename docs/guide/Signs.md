@@ -42,7 +42,7 @@ direction (`GB:616`) or a point (`GB:801` a lay-by, `GB:2713.1` an SOS phone).
   `maxaxleload` and `maxweightrating`.
 - **Across the road**: `man_made=gantry` and `highway=toll_gantry`.
 - **Stops**: a red flag for buses, with a shelter (`shelter=yes`); green for trams, blue for stations.
-- **Destination signs**: at each `sign` member of the relation, in its `colour:back`.
+- **Direction signs**: beside the road or over its lanes, from their destinations ([Direction signs](Direction-Signs.md)).
 - **Countries**: Great Britain, Germany, France, Belgium, Ireland and the United States have their own weight and size signs.
 
 ### Speed limits on the road

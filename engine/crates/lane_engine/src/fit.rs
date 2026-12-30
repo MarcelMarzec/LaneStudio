@@ -17,7 +17,7 @@
 
 use crate::geo::distance_m;
 use crate::junctions::Stop;
-use crate::layout::{WayLayout, way_layout};
+use crate::layout::{Median, WayLayout, way_layout};
 use crate::leads::{self, Lead};
 use crate::network::Road;
 use crate::reference::{Point, ReferenceLine, add, dot, len, scale, sub, unit};
@@ -72,6 +72,7 @@ impl Section {
             Some((start, end)) => start.iter().zip(end).map(|(a, b)| a + (b - a) * f).collect(),
             None => l.widths.clone(),
         };
+        let widths = l.with_median(widths);
         let total: f64 = widths.iter().sum();
         let shift = l.shift_start + (l.shift_end - l.shift_start) * f + self.fitted;
         let mut edges = Vec::with_capacity(widths.len() + 1);
@@ -100,6 +101,17 @@ impl Section {
     pub fn road_strips(&self) -> [&[Strip]; 2] {
         let [left, right] = &self.layout.roadside.strips;
         if self.reversed { [right, left] } else { [left, right] }
+    }
+
+    /// Its median, and the lane edge it is over, looking along the road
+    pub fn median(&self) -> Option<(usize, &Median)> {
+        let median = self.layout.median.as_ref()?;
+        let at = if self.reversed {
+            self.layout.refs.len() - median.at
+        } else {
+            median.at
+        };
+        Some((at, median))
     }
 
     /// The kerb paint for parking restrictions on the road's left and right looking along the road
