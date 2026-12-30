@@ -10,6 +10,7 @@ import {
 } from '../ui/speed_roundels';
 import { speedPanel } from '../ui/speed_panel';
 import { applying, applyWithClicks, type ApplyTarget, type Applied } from './apply';
+import { roadsAnd } from './pressable';
 import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, studioTool, tagsChange } from './tools';
@@ -65,6 +66,7 @@ export function speedMode(context: iD.Context): StudioMode {
     return {
         id: 'speed',
         panel: { render: panel.render, remove: panel.remove },
+        pressable: roadsAnd('road_or_sign', tags => !!tags.traffic_sign || tags.highway === 'speed_camera'),
         enter() {
             speed.setActive(true);
             speed.on('change.speed-mode', sync);

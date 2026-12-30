@@ -19,6 +19,8 @@ import { uiPaneRoute } from '../ui/pane_route';
 import { uiBreadcrumb } from '../ui/breadcrumb';
 import { laneInView } from '../ui/in_view';
 import { uiConnectOnMap } from '../ui/connect_on_map';
+import { uiPressableOnMap } from '../ui/pressable_on_map';
+import { uiPressable } from '../studio/pressable';
 import { uiPlaceOnMap } from '../ui/place_on_map';
 import { uiWidthOnMap } from '../ui/width_on_map';
 import { uiIntroSetChapters } from '../../ui/intro/intro';
@@ -314,7 +316,9 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     laneEngineCanvas(context);
     uiPlaceOnMap(context);
     uiWidthOnMap(context);
+    uiPressableOnMap(context);
     uiConnectOnMap(context);
+    uiPressable(context);
     // the lanes' colours for Speed, Limits, Access and Route, on the new engine's map as on the lanes layer
     laneLookOnEngine(context);
 

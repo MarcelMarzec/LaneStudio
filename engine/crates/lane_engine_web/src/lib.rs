@@ -444,8 +444,10 @@ impl Engine {
     /// What banning the turn from one road into another at a junction writes, or allowing it again (plan step 3e,
     /// Connect › Turn restrictions), as JSON: `{kind: 'restriction', relation, from, viaNode, viaWays, to, value, ends}`
     /// (`value` the new restriction's, or empty with `relation` the one to delete) or `{kind: 'refused', reason}`; each
-    /// road by its way, the junction node it reaches and its next node out (0: any), a road into itself a U-turn
+    /// road by its way, the junction node it reaches and its next node out (0: any), a road into itself a U-turn. `rule`
+    /// is what the turn is to be: `allow`, `ban` or `only` (an `only_*` restriction), or `toggle` between the first two
     #[wasm_bindgen(js_name = restrictPlan)]
+    #[allow(clippy::too_many_arguments)]
     pub fn restrict_plan(
         &self,
         from_way: f64,
@@ -454,6 +456,7 @@ impl Engine {
         to_way: f64,
         to_node: f64,
         to_next: f64,
+        rule: &str,
     ) -> String {
         let regions = Regions::solve(&self.store);
         plan_json(connect::restrict(
@@ -462,6 +465,7 @@ impl Engine {
             &self.weights,
             (from_way as Id, from_node as Id, from_next as Id),
             (to_way as Id, to_node as Id, to_next as Id),
+            connect::TurnRule::named(rule).unwrap_or(connect::TurnRule::Toggle),
         ))
     }
 
