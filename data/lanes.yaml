@@ -82,7 +82,7 @@ en:
         - **On the left, what you edit**: the *Lanes* of the selected road, then its fields in groups (*Road*, *Roadside*, *Parking*, *Access*). Each field's **i** button explains it.
         - **On the right, everything else**, one panel at a time: *Layers* (`B`), *Preferences* (`P`), *Map key* (`K`), *Region* (the road rules where the map is), *Route*, *Why* (where each lane came from) and *Report* (`Alt+K`).
         - **Footer**: the map you edit, the country whose rules are drawn, the time shown and how many lane counts are guessed. Click one to change it.
-        - **Checks** of lane tags in the Issues pane.
+        - **Checks** of lane tags in the Issues pane, and a question when something moves 20 metres or more or by a very quick press: **Move back** or **Keep**.
 
         Tag what is on the ground, not what makes the drawing look right. The walkthrough (below) shows it all in a few minutes; the full guide is on the [wiki](https://lanestudio.marcelmarzec.com/wiki/).
     modes:
@@ -1531,6 +1531,9 @@ en:
     wireframe_note: "Wireframe (W) is on: lane surfaces are hidden, leaving their outlines and markings. Press W again to bring them back."
     renderer_note: "Lane Studio draws what the tags say. Don't tag for the renderer: tag what is on the ground, even where the drawing looks wrong, and report the drawing instead."
     renderer_link: Tagging for the renderer
+    editing: Editing
+    ask_moves: Ask about large or quick moves
+    ask_moves_tip: When something goes 20 metres or more, or a very quick press moves it, ask whether that was meant.
     about: About Lane Studio
     whats_new_option: Show what's new after an update
     whats_new_tip: After Lane Studio is updated, list what changed since the version you last used.
@@ -1542,6 +1545,15 @@ en:
     contact: Contact and feedback
     forum: OpenStreetMap forum post
     wiki: OpenStreetMap wiki page
+  move_check:
+    large: "{feature} moved {distance}. Did you mean to?"
+    quick: "{feature} moved {distance} in a quick press. Did you mean to?"
+    point_of: "A point of {feature}"
+    features: "{count} features"
+    back: Move back
+    back_tip: "Put it back where it was ({key})"
+    keep: Keep
+    keep_tip: Leave it where it is now
   report:
     title: Report
     pane_description: Report a drawing problem

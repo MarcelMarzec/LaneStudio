@@ -247,6 +247,58 @@
     stroke-dasharray: 4 3;
     filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
 }
+/* what iD draws, drags or moves, at the pointer while the canvas catches up */
+.ideditor.lane-studio .lanes-shape-line.live {
+    stroke: #fff;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+/* where something was before a move that is asked about, and how it went from there */
+.ideditor.lane-studio .lanes-shape-line.was,
+.ideditor.lane-studio .lanes-shape-line.moved {
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+.ideditor.lane-studio .lanes-shape-line.moved {
+    stroke: var(--ls-accent);
+}
+.ideditor.lane-studio .lanes-move-check {
+    position: absolute;
+    z-index: 90;
+    top: 12px;
+    inset-inline: 56px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: 640px;
+    margin-inline: auto;
+    padding: 8px 8px 8px 14px;
+    border: 1px solid var(--ls-card-border);
+    border-radius: var(--ls-radius-card);
+    background: var(--ls-card);
+    color: var(--text-color);
+    box-shadow: var(--ls-shadow);
+}
+.ideditor.lane-studio.lanes-tool-row-shown .lanes-move-check {
+    top: 52px;
+}
+.ideditor.lane-studio .lanes-move-check p {
+    min-width: 0;
+    margin: 0 6px 0 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+}
+.ideditor.lane-studio .lanes-move-check button {
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: var(--ls-radius);
+}
 .ideditor.lane-studio .lanes-shape-dot {
     fill: #fff;
     stroke: rgba(0, 0, 0, 0.7);

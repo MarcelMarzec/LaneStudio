@@ -1,7 +1,9 @@
 /*
  * Keeps the engine's copy of the map in step with iD's: every node and way iD loads or edits is sent to the engine's
  * worker (engine/worker.ts) in batches (encode.ts). Changes made in one go (an edit, a drag step, a tile of data) are sent
- * together, after the code making them has finished.
+ * together, after the code making them has finished. While something is drawn or dragged the engine is sent one batch at a
+ * time: what changes while it works on one goes together in the next, so it always draws the latest and never falls
+ * behind the pointer.
  *
  * Phase 0 of the rework: the engine only keeps the copy and reports what changed. `LaneStudio.engine.stats()` shows
  * its counts and how long an edit takes to reach the engine and come back. The canvas (canvas.ts) can draw the
@@ -477,7 +479,49 @@ export function laneEngine(context: coreContext) {
     // when each batch was sent, and whether it carried an edit; and the last edit, for the canvas's timing
     const sent = new Map<number, { time: number; edit: boolean }>();
     let lastEdit = { seq: 0, time: 0 };
-    connection = { send: request => worker.postMessage(request), onTiles: null };
+    // the edit the engine is working on, until what it changed on the map has been sent back
+    let working: number | null = null;
+    // what to send: ids gathered until the code changing the graph has finished, then read from the graph as it is
+    const pending = new Set<string>();
+    let reset = false;
+    let edit = false;
+    let scheduled = false;
+    let seq = 0;
+
+    const flush = () => {
+        // (an edit may have sent what was loaded before it already)
+        if (!pending.size && !reset) return;
+        const graph = context.graph();
+        const present: OsmEntity[] = [];
+        const gone: string[] = [];
+        for (const id of pending) {
+            const entity = graph.hasEntity(id as OsmEntity['id']);
+            if (entity) present.push(entity);
+            else gone.push(id);
+        }
+        // where each way is (its side of the road and its country, which picks its region profile), and each tagged
+        // node's preset icon, as iD's map shows it
+        const batch = encodeBatch(present, gone, reset, way => lanePlace(way, graph), node => spriteNumber(presetManager.match(node, graph)?.icon),
+            entity => areaIcon(entity, graph));
+        const request: EngineRequest = { kind: 'batch', seq: ++seq, batch, colours: colourer ? coloursOf(present, graph) : undefined, edit };
+        if (edit) working = seq;
+        const time = performance.now();
+        sent.set(seq, { time, edit });
+        if (edit) lastEdit = { seq, time };
+        worker.postMessage(request, batchBuffers(batch));
+        pending.clear();
+        reset = false;
+        edit = false;
+    };
+
+    connection = {
+        send: request => {
+            // (a question is about the map as it is now: what waits for the engine goes before it)
+            if (request.kind !== 'view' && request.kind !== 'tiles') flush();
+            worker.postMessage(request);
+        },
+        onTiles: null
+    };
     // the map shows conditional values as they are now (or at `engine_time` in the address), in the page's local time
     laneEngineSetTime(engineTimeFromAddress() ?? localTime(new Date()));
     // the lane graph's checks, asked for once changes have stopped coming for a moment
@@ -511,6 +555,10 @@ export function laneEngine(context: coreContext) {
             // default, and checking every load keeps the worker busy while the map is drawn)
             if (batch?.edit || prefs('validate-what') === 'all') askForChecks();
             for (const listener of appliedListeners.values()) listener();
+        } else if (reply.kind === 'drawn') {
+            if (reply.seq !== working) return;
+            working = null;
+            if (edit) flush();
         } else if (reply.kind === 'tiles') {
             connection?.onTiles?.(reply, reply.seq !== undefined && reply.seq === lastEdit.seq ? lastEdit.time : undefined);
         } else if (reply.kind === 'hours') {
@@ -559,43 +607,11 @@ export function laneEngine(context: coreContext) {
             Object.assign(stats, { checksMs: reply.ms, checks: reply.checks.length });
             laneEngineReceiveChecks(reply.checks);
         } else {
+            if (reply.seq !== undefined && reply.seq === working) working = null;
             fail(reply.message);
         }
     };
     worker.onerror = event => fail(event.message || 'the worker failed to load');
-
-    // what to send: ids gathered until the code changing the graph has finished, then read from the graph as it is
-    const pending = new Set<string>();
-    let reset = false;
-    let edit = false;
-    let scheduled = false;
-    let seq = 0;
-
-    const flush = () => {
-        scheduled = false;
-        // (an edit may have sent what was loaded before it already)
-        if (!pending.size && !reset) return;
-        const graph = context.graph();
-        const present: OsmEntity[] = [];
-        const gone: string[] = [];
-        for (const id of pending) {
-            const entity = graph.hasEntity(id as OsmEntity['id']);
-            if (entity) present.push(entity);
-            else gone.push(id);
-        }
-        // where each way is (its side of the road and its country, which picks its region profile), and each tagged
-        // node's preset icon, as iD's map shows it
-        const batch = encodeBatch(present, gone, reset, way => lanePlace(way, graph), node => spriteNumber(presetManager.match(node, graph)?.icon),
-            entity => areaIcon(entity, graph));
-        const request: EngineRequest = { kind: 'batch', seq: ++seq, batch, colours: colourer ? coloursOf(present, graph) : undefined };
-        const time = performance.now();
-        sent.set(seq, { time, edit });
-        if (edit) lastEdit = { seq, time };
-        worker.postMessage(request, batchBuffers(batch));
-        pending.clear();
-        reset = false;
-        edit = false;
-    };
 
     const queue = (ids: Iterable<string>, isEdit: boolean) => {
         for (const id of ids) {
@@ -608,7 +624,10 @@ export function laneEngine(context: coreContext) {
             setTimeout(flush);
         } else if (!scheduled) {
             scheduled = true;
-            queueMicrotask(flush);
+            queueMicrotask(() => {
+                scheduled = false;
+                if (working === null || reset) flush();
+            });
         }
     };
 

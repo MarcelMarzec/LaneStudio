@@ -21,6 +21,9 @@ flowchart LR
 
 - `bridge.ts` listens to iD's history, gathers the ids that changed and sends them as one batch of flat arrays, without copying.
 - Only what an edit touched is worked out again, and only its tiles are sent back, those in view first.
+- **One batch at a time**: edits made while the worker draws one wait and go together, so it never falls behind the pointer.
+- **Parts of a tile**: while edits keep coming, a tile in view sends only what changed of it (iD's map or the lanes), for the
+  zoom tier shown. The rest follows 0.3 s after they stop.
 - An edit comes back in under 1 ms. `LaneStudio.engine.stats()` shows the times.
 
 ## Tags

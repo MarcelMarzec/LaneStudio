@@ -22,7 +22,7 @@ describe('the engine\'s lane layer', () => {
         // every tile drawn is among those changed (the engine is shared by the test files a worker runs, so tiles an
         // earlier one drew, emptied by the reset, are changed too)
         const keys = Array.from(engine.allLaneTiles());
-        const changed = Array.from(engine.takeLaneTiles());
+        const changed = [...engine.takeLaneTiles(), ...engine.takeMapTiles()];
         expect(keys.filter(key => !changed.includes(key))).toEqual([]);
         expect(keys.length).toBeGreaterThan(0);
 

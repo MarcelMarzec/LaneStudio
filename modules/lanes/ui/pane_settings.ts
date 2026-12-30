@@ -173,6 +173,36 @@ function uiSectionLaneDisplay(context: iD.Context) {
 }
 
 
+/** "Editing": what Lane Studio asks about while you edit */
+function uiSectionLaneEditing(context: iD.Context) {
+    const settings = laneSettings(context);
+    const section = (uiSection('lanes-editing', context) as any)
+        .label(() => t.append('_lanes.settings.editing'))
+        .disclosureContent(render);
+    settings.on('change.pane-editing', () => section.reRender());
+
+    function render(selection: Div) {
+        let list = selection.selectAll<HTMLUListElement, number>('.lanes-editing-list').data([0]);
+        const enter = list.enter().append('ul').attr('class', 'layer-list lanes-settings-list lanes-editing-list');
+        const label = enter.append('li').attr('class', 'lanes-ask-moves-setting')
+            .call((uiTooltip() as any).title(() => t.append('_lanes.settings.ask_moves_tip')).placement('top'))
+            .append('label');
+        label.append('input')
+            .attr('type', 'checkbox')
+            .on('change', function(this: HTMLInputElement) { settings.setAskMoves(this.checked); });
+        label.append('span').text(t('_lanes.settings.ask_moves'));
+
+        list = enter.merge(list);
+        list.select('.lanes-ask-moves-setting')
+            .classed('active', settings.askMoves())
+            .select('input')
+            .property('checked', settings.askMoves());
+    }
+
+    return section;
+}
+
+
 /** "About Lane Studio": the what's new menu (and whether it shows after updates), and links to the website,
  *  OpenStreetMap wiki page and forum post, GitHub repository, privacy policy and contact page */
 function uiSectionLaneAbout(context: iD.Context) {
@@ -236,5 +266,5 @@ export function uiPaneLaneStudio(context: iD.Context) {
         .description(t.append('_lanes.settings.description'))
         .iconName('lanes-icon-pane')
         // (with iD's privacy setting, third-party icons, in place of iD's Preferences pane)
-        .sections([uiSectionServer(context), uiSectionLaneDisplay(context), uiSectionPrivacy(context), uiSectionReportSettings(context), uiSectionLaneAbout(context)]);
+        .sections([uiSectionServer(context), uiSectionLaneDisplay(context), uiSectionLaneEditing(context), uiSectionPrivacy(context), uiSectionReportSettings(context), uiSectionLaneAbout(context)]);
 }

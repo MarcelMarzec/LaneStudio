@@ -195,20 +195,6 @@ export function tierAt(zoom: number): number | null {
 
 /* ---------- the tile cache ---------- */
 
-/** what the GPU and picking hold for a lane layer tile, in bytes */
-export function tileBytes(tile: EngineTile): number {
-    let bytes = tile.segments.byteLength;
-    for (const tier of tile.tiers ?? []) bytes += tier.fills.byteLength + tier.lines.byteLength + (tier.labels?.byteLength ?? 0);
-    // picking keeps the finest tier's triangles and the pick records on the main thread too
-    const finest = tile.tiers?.[tile.tiers.length - 1];
-    if (finest) bytes += finest.fills.byteLength + finest.picks.byteLength;
-    if (tile.map) bytes += tile.map.byteLength;
-    if (tile.mapLines) bytes += tile.mapLines.byteLength;
-    if (tile.mapPoints) bytes += tile.mapPoints.byteLength;
-    if (tile.mapLabels) bytes += tile.mapLabels.records.byteLength + tile.mapLabels.coords.byteLength;
-    return bytes;
-}
-
 /** The GPU's memory budget to start with: the plan's 300 MB for buffers, less on a phone */
 export const DEFAULT_BUDGET_BYTES = 300 * 1024 * 1024;
 
@@ -250,6 +236,21 @@ export class TileCache<T extends { tile: TileArea }> {
         this.delete(key);
         this.entries.set(key, { entry, bytes, used: frame });
         this.total += bytes;
+    }
+
+    /** takes a tile out without freeing it, to put another in its place that keeps some of it */
+    take(key: number): T | undefined {
+        this.gone.delete(key);
+        const held = this.entries.get(key);
+        if (!held) return undefined;
+        this.total -= held.bytes;
+        this.entries.delete(key);
+        return held.entry;
+    }
+
+    /** whether a tile was let go, and will be asked for whole when it is in view again */
+    isLetGo(key: number) {
+        return this.gone.has(key);
     }
 
     /** removes a tile for good: the engine has nothing there now */
@@ -390,12 +391,6 @@ export function placeTiles<T extends { tile: TileArea }>(tiles: Iterable<T>, vie
 /** writes one draw's uniforms at `offset` (in floats) */
 export function writeDraw(out: Float32Array, offset: number, origin: [number, number], view: LineView, style: LineStyle, shade?: number) {
     out.set([origin[0], origin[1], view.k, style.width, view.width, view.height, view.pixelRatio, shade ?? (style.shade ? 1 : 0), ...style.color], offset);
-}
-
-/** whether a tile has anything to draw: the ways' lines, the lane layer's finest tier, or iD's areas or lines */
-export function tileHasDrawing(tile: EngineTile): boolean {
-    return !!tile.segments.length || !!tile.tiers?.[tile.tiers.length - 1]?.fills.length || !!tile.map?.length || !!tile.mapLines?.length ||
-        !!tile.mapPoints?.length || !!tile.mapLabels;
 }
 
 /** iD's points and vertices reach this far from their nodes, in CSS pixels: a tile is drawn for them this far out */

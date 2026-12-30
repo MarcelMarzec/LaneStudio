@@ -44,6 +44,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Relations: at junctions | `ui/junction_relations.ts`, `ui/role_rows.ts`, `model/junction_checks.ts`, `osm/turn_between.ts` |
 | Relations: route fields | `core/route_fields.ts`, `model/route_tags.ts`, `model/osmc_symbol.ts`, `ui/osmc_field.ts`, `model/road_networks.ts` |
 | Shape tools | `studio/shape_mode.ts`, `studio/shapes_draw.ts`, `studio/shapes_edit.ts`, `studio/shape_tools.ts` (keys), `geometry/shapes.ts` |
+| While something moves | `studio/live_line.ts` (its line at the pointer), `studio/move_check.ts` (asks about large and quick moves) |
 | Micromapping | `studio/spaces.ts`, `studio/arrange_tools.ts`, `studio/guides.ts`, `studio/shape_fields.ts`, `geometry/bays.ts`, `geometry/arrange.ts`, `model/car_park.ts` |
 | Menu and command palette | `studio/command_list.ts` (what both are made of), `studio/edit_menu.ts`, `studio/menu_items.ts`, `studio/palette.ts`, `studio/palette_items.ts`, `css-lanes/14_commands.css` |
 | Tag lookup | `core/tag_lookup.ts`, `studio/tag_writers.ts`, `scripts/build_lanes_tags.js` |
@@ -66,6 +67,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | --- | --- |
 | `bridge.ts`, `encode.ts`, `protocol.ts` | Send iD's nodes and ways to the worker with every edit |
 | `tile_queue.ts` | Which changed tiles are sent first |
+| `held_tile.ts` | What a renderer holds of a tile, and the parts an edit replaces |
 | `canvas.ts`, `webgpu.ts`, `webgl2.ts`, `gpu.ts` | The GPU canvas, its two renderers, and what they share: zoom tiers, tile cache, picking |
 | `pieces.ts` | Each way's lanes, kept for what the page draws over them |
 | `text.ts`, `words.ts`, `id_labels.ts` | Labels, their language, and iD's labels |
