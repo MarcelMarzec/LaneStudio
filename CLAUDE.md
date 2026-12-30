@@ -154,7 +154,8 @@ Lane Studio's sidebar is one menu with iD's, not two designed separately. **Ever
 way**:
 
 - **One layout** ([modules/lanes/ui/frame.ts](modules/lanes/ui/frame.ts)): modes along the top, their tools over the map,
-  what is edited on the left, and every other panel on the right, one at a time, opened from iD's column of icon buttons
+  the tools of every mode as icons in a strip beside the map and a bar for what is selected (chosen by the user, 30 December
+  2026), what is edited on the left, and every other panel on the right, one at a time, opened from iD's column of icon buttons
   down the right edge (chosen by the user, 29 December 2026). A new panel is an iD pane (`uiInitAddPane`) with an icon,
   a tooltip and a name in `_lanes.frame.panels`, and a new road field gets a group
   ([modules/lanes/ui/field_groups.ts](modules/lanes/ui/field_groups.ts)); never a floating menu or box of its own.

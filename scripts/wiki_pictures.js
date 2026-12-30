@@ -23,8 +23,8 @@ const args = parseArgs({
 }).values;
 
 const VIEW = { width: 1360, height: 860 };
-/** the middle of the map, between the sidebar and the buttons on the right */
-const MAP = { x: 420, y: 162, width: 900, height: 560 };
+/** the middle of the map, between the strip of tools and the buttons on the right */
+const MAP = { x: 422, y: 162, width: 898, height: 560 };
 /** the whole window */
 const ALL = { x: 0, y: 0, ...VIEW };
 
@@ -78,9 +78,9 @@ const click = where => async page => {
   await page.locator(where).first().click();
   await pause(page);
 };
-/** opens one of the menus at the right of the tool row */
-const menu = name => async page => {
-  await page.locator('.lanes-tool-row-shared .lanes-tool', { hasText: name }).first().click();
+/** points at an icon on the strip or the bar of what is selected, by the tool's id, so its name shows */
+const tool = id => async page => {
+  await page.locator(`.lanes-tool-icon[data-tool="${id}"]`).first().hover();
   await pause(page);
 };
 const point = (x, y) => async page => {
@@ -95,7 +95,7 @@ const type = text => async page => {
   await page.keyboard.type(text, { delay: 40 });
   await pause(page);
 };
-const steps = { keys, pane, select, tagged, click, menu, point, press, type };
+const steps = { keys, pane, select, tagged, click, tool, point, press, type };
 
 /**
  * the engine done with all it was asked, such as every road in a mode's colours: its worker answers in turn, so once it

@@ -36,13 +36,16 @@ export function tagsChange(target: ApplyTarget, tags: Tags, annotation: string):
         : { action: actionChangeTags(target.way.id, tags), annotation };
 }
 
-/** which tool's preset is being drawn (iD's drawing modes don't say) */
-const drawn = new WeakMap<iD.Context, string>();
+/** which tool's preset is being drawn, and the mode it started (iD's drawing modes don't say) */
+const drawn = new WeakMap<iD.Context, { tool: string; mode: unknown }>();
 
 /** A tool that draws a preset (`highway/street_lamp`) with iD's own Point, Line or Area */
 export function drawTool(context: iD.Context, id: string, presetID: string, geometry: 'point' | 'line' | 'area', rest: Partial<StudioTool> = {}): StudioTool {
     const add = { point: modeAddPoint, line: modeAddLine, area: modeAddArea }[geometry] as (context: iD.Context, mode: object) => { id: string; preset?: { id: string } };
-    const on = () => drawn.get(context) === id && utilIsDrawing(context.mode()?.id ?? '');
+    const on = () => {
+        const now = drawn.get(context);
+        return now?.tool === id && (context.mode() === now.mode || utilIsDrawing(context.mode()?.id ?? ''));
+    };
     return studioTool(id, {
         active: on,
         disabled: () => (context.editable() ? null : t('_lanes.studio.zoom_in')),
@@ -52,8 +55,9 @@ export function drawTool(context: iD.Context, id: string, presetID: string, geom
                 return;
             }
             const preset = presetManager.item(presetID);
-            drawn.set(context, id);
-            context.enter(add(context, { title: rest.label ?? t(`_lanes.studio.tools.${id}`), button: geometry, preset }) as any);
+            const mode = add(context, { title: rest.label ?? t(`_lanes.studio.tools.${id}`), button: geometry, preset });
+            drawn.set(context, { tool: id, mode });
+            context.enter(mode as any);
         },
         ...rest
     });
