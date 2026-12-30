@@ -45,10 +45,12 @@ flowchart LR
 2. **Reference line** (`reference.rs`): each corner becomes an arc of half the road's width, within half the width of every
    node.
 3. **Lanes** (`layout.rs`): count, widths and `placement` for each way.
-4. **Fit** (`fit.rs`): a section with `placement` stays put. The rest move across the road to meet their neighbours (least
-   squares over the lane edges), and what still differs eases over up to 30 m. Lanes that carry on are matched by count, arrows or
-   placement.
-5. **Suggest placement**: a way the fit moved off the middle is offered a `placement` tag in Issues, never written by
+4. **Fit** (`fit.rs`): a section with `placement` stays put. The rest move across to meet their neighbours (least squares
+   over the lane edges). What still differs eases over up to 30 m, never faster than 1 m across in 8 (`meet`), also past
+   a junction (`carry`, `Roads::line_up`). Lanes are matched by count, arrows, merges or placement.
+5. **Mapped areas** (`area_measure` in `fit.rs`): every metre, a carriageway area's outline replaces the outer lane edges. Where
+   it opens out into a junction, the road stops there and the corner's kerb follows the area (`mapped_kerb` in `dressing.rs`).
+6. **Suggest placement**: a way the fit moved off the middle is offered a `placement` tag in Issues, never written by
    itself.
 
 ## Junctions
@@ -59,7 +61,8 @@ flowchart LR
 2. **Movements** (`movements.rs`): each approach's lanes are shared over the exits it may reach, left to right so none cross. The
    order of trust is `type=connectivity`, then `turn:lanes`, then the signs over the lanes, then the cheapest guess, marked as
    one.
-3. **Geometry** (`junctions.rs`): the mouth where each road stops, and a connector per movement along the roads inside. One that
+3. **Geometry** (`junctions.rs`): the mouth where each road stops, and a connector per movement along the roads inside, from
+   the lanes as the roads lay them (`Across`). One that
    would fold is drawn straight and flagged. Only Connect draws connectors.
 4. **Dressing** (`dressing.rs`): the surface, the kerbs and pavements round its corners, the dividers across it and round a
    roundabout, and the stop lines.

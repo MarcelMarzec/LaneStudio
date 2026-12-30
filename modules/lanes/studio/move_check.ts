@@ -173,8 +173,8 @@ export function laneMoveCheck(context: iD.Context) {
     stamp('pointerdown', at => { down = at; });
     stamp('pointerup', at => {
         up = at;
-        // (iD puts back what is let go where it can't be)
-        bounced = context.surface().classed('nope');
+        // (iD puts back what is let go where it can't be; a map not drawn yet has no surface)
+        bounced = context.surface()?.classed('nope') ?? false;
     });
 
     // the next edit, or an undo, answers it

@@ -600,6 +600,7 @@ mod tests {
         let layout = way_layout(&s, 10, 0).unwrap();
         (
             Section {
+                length: 0.0,
                 way: 10,
                 layout,
                 reversed: false,
@@ -609,6 +610,7 @@ mod tests {
                 along: vec![0.0, 1.0],
                 placed: false,
                 fitted: 0.0,
+                lined_up: 0.0,
                 leads: vec![],
             },
             way_tags,

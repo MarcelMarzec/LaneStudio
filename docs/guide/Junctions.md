@@ -63,8 +63,11 @@ two-way road also needs `direction`.
   and one-way roads take exits away.
 - **Where roads join**: each direction's lanes line up. A gained lane opens beside its neighbour, by the middle line unless its
   arrow turns to the kerb, and a lost one closes. A road with `placement` stays put.
+- **Straight on**: a road past a junction lines up with the one before it, and a dual carriageway's kerbs run on from the
+  road it splits from.
 
-- **Its surface**: what its biggest roads are made of, with the kerb and pavement in one curve round each corner.
+- **Its surface**: what its biggest roads are made of, with the kerb and pavement in one curve round each corner. Kerbs open out
+  onto a roundabout, and follow a [mapped area](Areas-And-Surfaces.md#mapped-road-areas) where one covers the junction.
 - **Lane dividers** carry on where a road runs straight through with nothing to stop for, and round a roundabout's ring. Turning
   lanes have no line.
 - **Lines from lane to lane** show only in [Connect mode](Connectivity.md) and when a junction is selected.

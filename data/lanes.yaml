@@ -1493,7 +1493,7 @@ en:
     all_same: Every way of the road already has these lanes.
     refused: "{n} ways are one-way where this one is two-way (or the other way about), so they are left as they are."
     trace: Trace road area
-    trace_tip: "Adds the road's carriageway as drawn (area:highway) round its outer lanes, between the junctions. Check it against the imagery before saving."
+    trace_tip: "Adds the road's carriageway as drawn (area:highway) round its outer lanes, between the junctions. Drag its corners to match the imagery: the road follows."
   junction_panel:
     title: Junction
     summary: "{roads} roads meet here, with {links} lane connections and {banned} banned turns."

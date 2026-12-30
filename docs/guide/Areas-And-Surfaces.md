@@ -12,7 +12,8 @@ The ground round the lanes: surfaces, paths, mapped road areas, buildings, bridg
 ## How to use
 
 1. Set **Surface** and **Width** in a road's or path's fields.
-2. To map a road's outline, select the road and use **Trace road area**. Check it against the imagery.
+2. To map a road's outline, select the road and use **Trace road area**. Drag its corners to match the imagery: the road
+   follows.
 3. For anything else, search **Add Area** or **Add Line**.
 
 ## What's drawn
@@ -55,8 +56,10 @@ OpenStreetMap has no tag for which side is for cycles, so the foot part is drawn
 | `emergency`, `prohibited` | White hatching (use `road_marking=restriction` instead) |
 | `bus`, `bus_stop`, `taxi_stop` | Bus lane red |
 
-- Lanes fit an area 0.6 to 2.5 times their width, and never on a way with `placement`. [Checks](Checks.md) says where the two
-  disagree.
+- The kerbs follow the area's outline and the lanes share its width, also on a way with `placement`. [Checks](Checks.md) says
+  where the two disagree.
+- An area is left out where it is over 3 times as wide as the lanes, or where two roads run side by side in it.
+- A `type=multipolygon` relation works as a closed way does. A road through one of its holes passes an island there.
 - `area=yes` with `highway=*` is a plaza: roads inside draw only lines and arrows.
 
 ### Buildings and the ground

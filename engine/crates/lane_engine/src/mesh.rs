@@ -428,7 +428,10 @@ impl JunctionTiles {
         }
         let kept: HashSet<Id> = next.keys().copied().collect();
         for j in movements::solve_these(store, &arms, again.into_iter(), weights) {
-            let (Some(&first), Some(g)) = (j.nodes.first(), junctions::geometry_with(store, &arms, &j)) else {
+            let (Some(&first), Some(g)) = (
+                j.nodes.first(),
+                junctions::geometry_with(store, &arms, &j, &|k| roads.across(k)),
+            ) else {
                 continue;
             };
             let Some(node) = store.node(first) else { continue };
@@ -451,8 +454,8 @@ impl JunctionTiles {
             self.made_from.insert(first, (j.nodes, near));
         }
         // and the roads meeting where no junction is: driveways and parking aisles
-        for join in junctions::joins(store, &regions) {
-            if let (Some(node), Some(g)) = (store.node(join.node), junctions::join_geometry(store, &join)) {
+        for join in junctions::joins(store, &regions, &|k| roads.across(k)) {
+            if let (Some(node), Some(g)) = (store.node(join.node), junctions::join_geometry(&join)) {
                 next.insert(join.node, (tile_of(node.lon, node.lat), g));
                 self.dressings.insert(join.node, dressing::join(store, roads, &join));
                 self.grounds

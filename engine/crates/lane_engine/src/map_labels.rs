@@ -9,6 +9,7 @@
 use crate::areas::{AreaOf, AreaTiles};
 use crate::map_lines::LineTiles;
 use crate::map_points::{POINT, PointTiles};
+use crate::roads::Roads;
 use crate::store::{Store, Tags};
 use crate::tags::tag;
 use crate::tiles::{TileKey, mercator, tile_origin};
@@ -210,6 +211,7 @@ pub fn mesh(
     store: &Store,
     areas: &AreaTiles,
     lines: &LineTiles,
+    roads: &Roads,
     points: &PointTiles,
     names: &NameRules,
     key: TileKey,
@@ -311,7 +313,12 @@ pub fn mesh(
                 .iter()
                 .all(|c| tag(tags, &format!("name:{c}")).is_none());
         let first = coords.len() / 2;
-        for &(lon, lat) in &line.points {
+        let on_lanes = if line.lanes_drawn {
+            roads.name_line(line.id)
+        } else {
+            None
+        };
+        for &(lon, lat) in on_lanes.as_ref().unwrap_or(&line.points) {
             let (x, y) = mercator(lon, lat);
             coords.push((x - ox) as f32);
             coords.push((y - oy) as f32);
@@ -328,7 +335,7 @@ pub fn mesh(
                 0.0,
                 line.features as f32,
                 first as f32,
-                line.points.len() as f32,
+                (coords.len() / 2 - first) as f32,
                 if skip { LANES_SKIP as f32 } else { 0.0 },
                 0.0,
             ],

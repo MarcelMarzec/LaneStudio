@@ -141,6 +141,9 @@ where: drag its handle and it snaps to lane edges and middles. **Different at ea
 | `placement=transition` | Across, between the roads at either end |
 | `placement:start`, `placement:end` | Differently at each end |
 
+Where it changes, the lanes move across gradually and a gained lane opens from nothing. Signs, crossings, names and road
+numbers move with them.
+
 Lanes count from the left, **looking along the way** (even with `oneway=-1`). Issues flags values that don't fit the road.
 
 ## Tags
