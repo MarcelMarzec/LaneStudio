@@ -1004,6 +1004,9 @@ en:
       parking: Parking on the road
       parking_kerb: Parking on the pavement
       bus_bay: Bus bay
+      verge: Verge
+      median: Painted median
+      reservation: Between two carriageways, nothing mapped
       footway: Footway or path
       cycleway: Cycleway
       zebra: Zebra crossing

@@ -4,7 +4,8 @@
  * in the language chosen, its place in iD's label stack); here they are placed by priority, each kept only where its
  * collision boxes overlap none kept before and lie on the map, as iD does: point and vertex markers first, then a
  * line's words along its middle (or 45 %, 55 % … of the way), an area's icon and words at its centroid, a point's
- * words beside it, and an address point's house number in its shield (from zoom 18, as the plan asks).
+ * words beside it, and an address point's house number in its shield (from zoom 18, as the plan asks). Unlike iD, a
+ * street of many ways has its name every NAME_REPEAT_PX, not on each of them.
  *
  * They are drawn with the lane labels' glyphs (text.ts): iD's 12 px bold words (10 px beside points) in #333 with a
  * 2.5 px white halo, the halos of every label first so one label's halo never covers another's words. Area icons
@@ -132,6 +133,27 @@ function stacksOf(records: Float32Array): Map<number, number[]> {
         tileStacks.set(records, stacks);
     }
     return stacks;
+}
+
+/** the same name along a street's ways again only this far from where it is already written, in pixels */
+export const NAME_REPEAT_PX = 600;
+
+/** how long each of a tile's lines is, in the tile's radians, worked out once for each tile */
+const tileLengths = new WeakMap<Float32Array, Float32Array>();
+function lengthsOf(records: Float32Array, coords: Float32Array): Float32Array {
+    let lengths = tileLengths.get(records);
+    if (!lengths) {
+        lengths = new Float32Array(records.length / MAP_LABEL_WORDS);
+        for (let i = 0; i < lengths.length; i++) {
+            const o = i * MAP_LABEL_WORDS;
+            if (records[o] !== LINE) continue;
+            for (let k = records[o + 8] + 1; k < records[o + 8] + records[o + 9]; k++) {
+                lengths[i] += Math.sqrt((coords[2 * k] - coords[2 * k - 2]) ** 2 + (coords[2 * k + 1] - coords[2 * k - 1]) ** 2);
+            }
+        }
+        tileLengths.set(records, lengths);
+    }
+    return lengths;
 }
 
 // (these run for every line's name on every frame, and `Math.hypot` takes many times as long as a square root)
@@ -265,7 +287,9 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         if (tryInsert([box]) && !nearPointer([box, marker])) placed.push({ kind: 'text', text, size, x, y, anchor: rtl ? 'end' : 'start' });
     };
 
-    // a line's words along it, in its middle or as near as they fit
+    // where each line's name is written already
+    const written = new Map<string, [number, number][]>();
+    // a line's words along it, in its middle or as near as they fit, unless the same name is near
     const lineLabel = (tile: TileMapLabels, r: Float32Array, c: Float32Array, o: number, text: string, size: number) => {
         if (!text) return;
         const textWidthPx = width(text, size);
@@ -288,6 +312,8 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
             if (start < 0 || start + textWidthPx > total) continue;
             let sub = subpath(points, along, start, start + textWidthPx);
             if (sub.length < 2 || sub.every(p => p[0] < 0 || p[1] < 0 || p[0] > w || p[1] > h)) continue;
+            const [middle] = subpath(points, along, start + textWidthPx / 2, start + textWidthPx / 2);
+            if (written.get(text)?.some(at => length(at, middle) < NAME_REPEAT_PX)) continue;
             if (reversed(sub)) sub = sub.reverse();
             // small collision boxes along the words
             const boxes: Box[] = [];
@@ -301,6 +327,9 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
                 }
             }
             if (tryInsert(boxes)) {
+                const list = written.get(text);
+                if (list) list.push(middle);
+                else written.set(text, [middle]);
                 if (!nearPointer(boxes)) placed.push({ kind: 'path', text, size, path: sub });
                 return;
             }
@@ -337,21 +366,27 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         }
     };
 
+    const place = (tile: TileMapLabels, i: number) => {
+        const { records: r, coords: c, text: words, ids } = tile.labels!;
+        const o = i * MAP_LABEL_WORDS;
+        const kind = r[o];
+        if (hiddenBy(r[o + 7], hidden)) return;
+        if (lanes && r[o + 10] & LANES_SKIP && kind !== AREA) return;
+        id = ids?.[i] ?? '';
+        const text = words[i] ?? '';
+        if (kind === POINT_LABEL || kind === VERTEX_LABEL) pointLabel(tile, r, o, text, r[o + 2]);
+        else if (kind === LINE) lineLabel(tile, r, c, o, text, r[o + 2]);
+        else if (kind === AREA) areaLabel(tile, r, o, text, r[o + 2]);
+    };
     for (const stack of stacks) {
+        // (a street's name goes on its longest ways, so it stays put as the map moves; what isn't a line has no length)
+        const here: { tile: TileMapLabels; i: number; length: number }[] = [];
         for (const { tile, labels, stacks: own } of labelled) {
-            const { records: r, coords: c, text: words, ids } = labels;
-            for (const i of own.get(stack) ?? []) {
-                const o = i * MAP_LABEL_WORDS;
-                const kind = r[o];
-                if (hiddenBy(r[o + 7], hidden)) continue;
-                if (lanes && r[o + 10] & LANES_SKIP && kind !== AREA) continue;
-                id = ids?.[i] ?? '';
-                const text = words[i] ?? '';
-                if (kind === POINT_LABEL || kind === VERTEX_LABEL) pointLabel(tile, r, o, text, r[o + 2]);
-                else if (kind === LINE) lineLabel(tile, r, c, o, text, r[o + 2]);
-                else if (kind === AREA) areaLabel(tile, r, o, text, r[o + 2]);
-            }
+            const lengths = lengthsOf(labels.records, labels.coords);
+            for (const i of own.get(stack) ?? []) here.push({ tile, i, length: lengths[i] });
         }
+        here.sort((a, b) => b.length - a.length);
+        for (const { tile, i } of here) place(tile, i);
     }
     return placed;
 }

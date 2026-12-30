@@ -28,7 +28,7 @@ export interface LaneInfo {
 }
 
 export type RoadsideKind = 'shoulder' | 'sidewalk' | 'sidewalk_unknown' | 'sidewalk_lane' | 'cycle_lane' | 'cycle_buffer' | 'cycle_track'
-    | 'parking' | 'bus_lane' | 'bus_bay';
+    | 'parking' | 'bus_lane' | 'bus_bay' | 'verge';
 
 /** A cycle lane or track's details (wiki: Key:cycleway) */
 export interface CycleDetail {
@@ -420,6 +420,13 @@ function roadsideStrips(tags: Tags, side: Side, shoulderSide: Side | null, runni
 
     // a bus bay (`bus_bay=left|right|both`, on the stretch of road beside it): a layby the kerb goes round
     if (tags.bus_bay === side || tags.bus_bay === 'both') strips.push({ kind: 'bus_bay', width: 3, assumed: true });
+
+    // a verge beyond the kerb (wiki: Key:verge); one mapped as its own area (`separate`) is drawn there
+    if (sideValue(tags, 'verge', side) === 'yes') {
+        const vergeTag = (key: string) => tags[`verge:${side}:${key}`] ?? tags[`verge:both:${key}`] ?? tags[`verge:${key}`];
+        const vergeWidth = parseWidth(vergeTag('width'));
+        strips.push({ kind: 'verge', width: vergeWidth ?? 2, assumed: vergeWidth === undefined, surface: surfaceGroup(vergeTag('surface')) });
+    }
 
     if (cycleway === 'track' || cycleway === 'opposite_track') {
         strips.push({ kind: 'cycle_track', width: cycleWidth ?? 2, assumed: cycleWidth === undefined, cycle: cycleDetail(tags, side, cycleway, travel, contraflow) });

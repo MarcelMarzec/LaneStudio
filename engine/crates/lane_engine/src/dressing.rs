@@ -40,6 +40,8 @@ const DRIVEWAY_CORNER_M: f64 = 2.0;
 const SHORTEST_GUIDE_M: f64 = 2.0;
 /// how far before a give way line the middle of its triangle is, and how much further back that puts a turn arrow
 const TRIANGLE_BACK_M: f64 = 4.0;
+/// a line across a junction this near a road's own lane line is that line carrying on, in metres
+const CARRIED_M: f64 = 1.2;
 /// how much of a road beside a junction is kept to end other lines at, in metres from its mouth
 const GROUND_M: f64 = 40.0;
 /// a movement turning less than this runs straight on, and past the second it doubles back
@@ -64,10 +66,11 @@ pub struct Guide {
     pub strokes: Vec<Stroke>,
 }
 
-/// The pavement round a corner: along the kerb, and along its outer edge the same way, as wide and as made as `strip`
+/// A pavement or verge round a corner: along its inner edge (the kerb, unless a verge is between), and along its outer
+/// edge the same way, as made as `strip`
 #[derive(Clone, Debug, PartialEq)]
 pub struct Corner {
-    pub kerb: Vec<Loc>,
+    pub inner: Vec<Loc>,
     pub outer: Vec<Loc>,
     pub strip: Strip,
 }
@@ -408,53 +411,56 @@ fn end<'a>(roads: &'a Roads, frame: &Frame, node: Id, way: Id, next: Id) -> Opti
     })
 }
 
-/// The pavement beyond an end's kerb on one side, looking out: one strip as wide as all of it
-fn pavement(end: &End, left: bool) -> Option<Strip> {
-    let (_, at_end, shape) = end.road?;
-    let section = shape.sections.get(end_section(shape, at_end))?;
-    let side = usize::from(left == at_end);
-    let mut beyond = section.road_strips()[side]
-        .iter()
-        .skip_while(|s| before_kerb(s))
-        .take_while(|s| matches!(s.kind, StripKind::Sidewalk | StripKind::SidewalkUnknown));
-    let mut strip = beyond.next()?.clone();
-    strip.width += beyond.map(|s| s.width).sum::<f64>();
-    Some(strip)
+/// The verge and the pavement beyond an end's kerb on one side, looking out: the pavement one strip as wide as all of it
+fn beyond_kerb(end: &End, left: bool) -> [Option<Strip>; 2] {
+    let strips = end.road.and_then(|(_, at_end, shape)| {
+        let section = shape.sections.get(end_section(shape, at_end))?;
+        Some(section.road_strips()[usize::from(left == at_end)])
+    });
+    let mut beyond = strips.into_iter().flatten().skip_while(|s| before_kerb(s)).peekable();
+    let verge = beyond.next_if(|s| s.kind == StripKind::Verge).cloned();
+    let mut walk = beyond.take_while(|s| matches!(s.kind, StripKind::Sidewalk | StripKind::SidewalkUnknown));
+    let pavement = walk.next().cloned().map(|mut strip| {
+        strip.width += walk.map(|s| s.width).sum::<f64>();
+        strip
+    });
+    [verge, pavement]
 }
 
-/// The pavement round a corner, along its kerb line from one road's to the other's: as wide as each where it meets it
-fn pavement_corner(kerb: &[Point], ends: [Point; 2], from: Strip, to: Strip, frame: &Frame) -> Corner {
+/// A strip round a corner, along its kerb line from one road's to the other's: as wide as each road's where it meets
+/// it, and as far beyond the kerb (`inner`, 0 beside it)
+fn corner(kerb: &[Point], ends: [Point; 2], inner: [f64; 2], from: Strip, to: Strip, frame: &Frame) -> Corner {
     let total: f64 = kerb.windows(2).map(|w| len(sub(w[1], w[0]))).sum::<f64>().max(1e-9);
-    let mut walked = 0.0;
     let n = kerb.len();
-    let mut outer = Vec::with_capacity(n);
-    for (i, p) in kerb.iter().enumerate() {
-        let along = if i == 0 {
-            ends[0]
-        } else if i + 1 == n {
-            ends[1]
-        } else {
-            unit(sub(kerb[i + 1], kerb[i - 1]))
-        };
-        if i > 0 {
-            walked += len(sub(*p, kerb[i - 1]));
+    // the line as far out from the kerb as given at each end
+    let out = |at: [f64; 2]| -> Vec<Point> {
+        let mut walked = 0.0;
+        let mut kept: Vec<Point> = Vec::with_capacity(n);
+        for (i, p) in kerb.iter().enumerate() {
+            let next = sub(kerb[(i + 1).min(n - 1)], kerb[i.saturating_sub(1)]);
+            let along = if i == 0 {
+                ends[0]
+            } else if i + 1 == n {
+                ends[1]
+            } else {
+                unit(next)
+            };
+            if i > 0 {
+                walked += len(sub(*p, kerb[i - 1]));
+            }
+            // (the road is on the left of its kerb, going from one road round to the next on its left)
+            let moved = sub(*p, scale(left(along), at[0] + (at[1] - at[0]) * walked / total));
+            // a strip wider than its corner is round would fold back on itself: its edge waits at the fold
+            match kept.last() {
+                Some(last) if dot(sub(moved, *last), next) < 0.0 && i + 1 < n => kept.push(*last),
+                _ => kept.push(moved),
+            }
         }
-        let width = from.width + (to.width - from.width) * walked / total;
-        // (the road is on the left of its kerb, going from one road round to the next on its left)
-        outer.push(sub(*p, scale(left(along), width)));
-    }
-    // a pavement wider than its corner is round would fold back on itself: its outer edge waits at the fold
-    let mut kept: Vec<Point> = vec![];
-    for (i, p) in outer.iter().enumerate() {
-        let along = sub(kerb[(i + 1).min(n - 1)], kerb[i.saturating_sub(1)]);
-        match kept.last() {
-            Some(last) if dot(sub(*p, *last), along) < 0.0 && i + 1 < n => kept.push(*last),
-            _ => kept.push(*p),
-        }
-    }
+        kept
+    };
     Corner {
-        kerb: frame.locs(kerb),
-        outer: frame.locs(&kept),
+        inner: frame.locs(&out(inner)),
+        outer: frame.locs(&out([inner[0] + from.width, inner[1] + to.width])),
         strip: if from.assumed || from.kind == StripKind::SidewalkUnknown {
             from
         } else {
@@ -483,11 +489,16 @@ fn node_surface(ends: &[&End], node: Point, frame: &Frame, out: &mut Dressing, k
         ring.push(a.kerbs[1]);
         let line = kerb_line(a.kerbs[0], scale(a.out, -1.0), b.kerbs[1], b.out, CORNER_M);
         ring.extend(&line[..line.len() - 1]);
-        if let (Some(from), Some(to)) = (pavement(a, true), pavement(b, false))
-            && (from.kind == to.kind)
-        {
-            out.pavements
-                .push(pavement_corner(&line, [scale(a.out, -1.0), b.out], from, to, frame));
+        let mut inner = [0.0; 2];
+        for (from, to) in beyond_kerb(a, true).into_iter().zip(beyond_kerb(b, false)) {
+            let past = [&from, &to].map(|s| s.as_ref().map_or(0.0, |s| s.width));
+            if let (Some(from), Some(to)) = (from, to)
+                && from.kind == to.kind
+            {
+                let along = [scale(a.out, -1.0), b.out];
+                out.pavements.push(corner(&line, along, inner, from, to, frame));
+            }
+            inner = [inner[0] + past[0], inner[1] + past[1]];
         }
         kerbs.push((owner, line));
     }
@@ -1051,6 +1062,33 @@ pub fn area_in(ring: &[Loc], origin: Loc) -> Area {
     Area::new(ring.iter().map(|p| frame.metres(*p)).collect())
 }
 
+/// Whether a line drawn across the junction runs over the middle of a road's lane line (in metres from `origin`), so that
+/// the road's own would double it
+pub fn carried(drawn: &Dressing, line: &[Point], origin: Loc) -> bool {
+    let frame = Frame::at(origin);
+    let run: f64 = line.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+    let mut left = run / 2.0;
+    let Some(middle) = line.windows(2).find_map(|w| {
+        let l = len(sub(w[1], w[0]));
+        if l >= left && l > 0.0 {
+            return Some(add(w[0], scale(sub(w[1], w[0]), left / l)));
+        }
+        left -= l;
+        None
+    }) else {
+        return false;
+    };
+    drawn.guides.iter().any(|g| {
+        let mut before: Option<Point> = None;
+        g.line.iter().any(|p| {
+            let p = frame.metres(*p);
+            let near = before.is_some_and(|a| to_segment(middle, a, p) < CARRIED_M);
+            before = Some(p);
+            near
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1162,5 +1200,22 @@ mod tests {
         assert!(past.count() >= 1, "{:?}", d.guides);
         // and no line leads off it: its lanes are its own
         assert!(d.guides.iter().all(|g| g.strokes.iter().all(|s| s.dash != GUIDE)));
+    }
+
+    #[test]
+    fn a_guide_over_the_middle_of_a_lane_line_carries_it() {
+        let origin = (0.0, 0.0);
+        let frame = Frame::at(origin);
+        let drawn = |y: f64| Dressing {
+            guides: vec![Guide {
+                line: frame.locs(&[[-5.0, y], [25.0, y]]),
+                strokes: vec![],
+            }],
+            ..Dressing::default()
+        };
+        let line = [[0.0, 0.0], [4.0, 0.0], [20.0, 0.0]];
+        assert!(carried(&drawn(0.5), &line, origin));
+        assert!(!carried(&drawn(3.0), &line, origin));
+        assert!(!carried(&Dressing::default(), &line, origin));
     }
 }

@@ -91,6 +91,7 @@ that is `narrow=yes` or under 4.5 m.
 | Double solid centre line | `overtaking=no` |
 | Solid on one side | `overtaking=forward\|backward`, `overtaking:forward\|backward=no` |
 | Hazard warning line | `overtaking=caution` |
+| The centre line as painted | `divider=dashed_line\|solid_line\|double_solid_line\|no` |
 | None | `lane_markings=no`, or no `lanes` tag |
 
 Click a side of the centre line to ban or allow overtaking there.

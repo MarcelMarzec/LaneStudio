@@ -55,6 +55,17 @@ describe('iD\'s labels on the GPU', () => {
         expect(label.path[label.path.length - 1][0]).toBeCloseTo(433);
     });
 
+    it('writes a road\'s name once where its pieces are close, on the longest, and again further on', () => {
+        const piece = (x0: number, x1: number, y = 300) => ({ kind: 0, text: 'High St', line: [[x0, y], [x1, y]] as [number, number][] });
+        const near = placeMapLabels([tile([piece(0, 100), piece(110, 400), piece(410, 500)])], options(), width);
+        expect(near).toHaveLength(1);
+        expect((near[0] as { path: [number, number][] }).path[0][0]).toBeGreaterThan(200);
+        const far = placeMapLabels([tile([piece(0, 100), piece(700, 790)])], options(), width);
+        expect(far).toHaveLength(2);
+        // another street beside it is named too
+        expect(placeMapLabels([tile([piece(0, 300), { ...piece(0, 300, 340), text: 'Low St' }])], options(), width)).toHaveLength(2);
+    });
+
     it('leaves out a line shorter than its words and 20 px, and tries further along where the middle is taken', () => {
         expect(placeMapLabels([tile([{ kind: 0, text: 'High Street', line: [[100, 300], [180, 300]] }])], options(), width)).toHaveLength(0);
         const placed = placeMapLabels([tile([

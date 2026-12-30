@@ -120,10 +120,6 @@ Paths have them from zoom 19, with their use (`footway=residential`, `footway=se
 | `active_traffic_management`, `maxspeed:variable` | Documented | The scheme |
 | `roundabout:shape` | Proposed | Offered on a roundabout |
 
-## Not drawn yet
-
-- What divides a road (`divider=solid_line`, `dashed_line`): only on its facts.
-
 ## See also
 
 - [Roadside](Roadside.md)

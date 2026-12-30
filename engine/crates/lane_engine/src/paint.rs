@@ -20,6 +20,7 @@
 
 use crate::fit::Section;
 use crate::junctions::Control;
+use crate::layout::Median;
 use crate::regions::tag;
 use crate::roadside::{CycleLine, KerbMark, Strip, StripKind};
 use crate::store::Tags;
@@ -82,9 +83,10 @@ pub enum Line {
     /// a double line: continuous on the left side (looking along the road) when `true`, and on the right when its
     /// second is `true`; broken on a side that may cross
     Double(bool, bool),
-    /// the warning and double lines between the two directions (as `Warning` and `Double`), in the centre line's
+    /// the warning, solid and double lines between the two directions (as `Warning`, `Solid` and `Double`), in the centre line's
     /// colour where the region paints it apart from lane lines (yellow in the United States)
     CentreWarning,
+    CentreSolid,
     CentreDouble(bool, bool),
     Bus,
     Edge,
@@ -150,6 +152,14 @@ pub fn line_at(section: &Section, tags: &Tags, k: usize, edge_line: bool) -> Lin
             Some(w) if w != section.reversed => Direction::Forward,
             Some(_) => Direction::Backward,
         };
+        // what is painted there, where the tags say (wiki: Key:divider)
+        match tag(tags, "divider") {
+            Some("no") => return Line::None,
+            Some("dashed_line") => return Line::Centre,
+            Some("solid_line") => return Line::CentreSolid,
+            Some("double_solid_line") => return Line::CentreDouble(true, true),
+            _ => {}
+        }
         let banned_left = overtaking_banned(tags, way_direction(left));
         let banned_right = overtaking_banned(tags, way_direction(right));
         return match (banned_left, banned_right) {
@@ -171,6 +181,15 @@ pub fn line_at(section: &Section, tags: &Tags, k: usize, edge_line: bool) -> Lin
         // the continuous line on the side of the lane that may not cross
         (l, r) => Line::Double(!l, !r),
     }
+}
+
+/// The lines either side of a median, that far apart, in place of the line down the middle
+pub fn median_strokes(median: &Median, profile: Option<&Profile>) -> Vec<Stroke> {
+    let side = |offset: f64| {
+        let line = strokes(Line::CentreSolid, profile);
+        line.into_iter().map(move |stroke| Stroke { offset, ..stroke })
+    };
+    side(-median.width / 2.0).chain(side(median.width / 2.0)).collect()
 }
 
 /// The strokes of a line, in the region's colours (white with no profile)
@@ -208,6 +227,7 @@ pub fn strokes(line: Line, profile: Option<&Profile>) -> Vec<Stroke> {
         Line::Warning => one(WARNING_LINE, colour),
         Line::CentreWarning => one(WARNING_LINE, centre),
         Line::Solid => one(SOLID_LINE, colour),
+        Line::CentreSolid => one(SOLID_LINE, centre),
         Line::Bus => one(BUS_LINE, colour),
         Line::Edge => one(EDGE_LINE, paint.map_or(white, |p| drawn(p.edge_colour))),
         Line::Double(left, right) => double(left, right, colour),
@@ -219,7 +239,7 @@ pub fn strokes(line: Line, profile: Option<&Profile>) -> Vec<Stroke> {
 /// road or in a layby, and a bus bay
 pub fn before_kerb(strip: &Strip) -> bool {
     match strip.kind {
-        StripKind::Sidewalk | StripKind::SidewalkUnknown | StripKind::CycleTrack => false,
+        StripKind::Verge | StripKind::Sidewalk | StripKind::SidewalkUnknown | StripKind::CycleTrack => false,
         StripKind::Parking => strip.parking.as_ref().is_none_or(|p| p.position != "on_kerb"),
         _ => true,
     }

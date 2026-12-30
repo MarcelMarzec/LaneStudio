@@ -48,6 +48,7 @@ pub mod network;
 pub mod paint;
 pub mod reference;
 pub mod regions;
+pub mod reservation;
 pub mod roads;
 pub mod roadside;
 pub mod route;

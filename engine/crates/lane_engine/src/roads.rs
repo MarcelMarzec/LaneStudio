@@ -19,6 +19,7 @@ use crate::network::{Changes, Network, Road, RoadId, is_lane_road};
 use crate::paint::{self, Stroke};
 use crate::reference::{Point, ReferenceLine, reference_line};
 use crate::regions::Regions;
+use crate::reservation::{Halves, Reservation};
 use crate::store::{Id, Store, Tags};
 use crate::tags::lanes::{Direction, DriveSide, built_highway, parse_lanes};
 use crate::tags::profile::Profile;
@@ -103,6 +104,10 @@ pub struct RoadShape {
     pub labels: Vec<Vec<Option<labels::Label>>>,
     /// where the road's numbers can be shown along it
     pub numbers: Vec<RoadNumber>,
+    /// the gaps between it and the other carriageway of its street ([`crate::reservation`])
+    pub reservations: Vec<Reservation>,
+    /// the sections with another carriageway beside most of them
+    pub between: Vec<usize>,
 }
 
 /// A place a road's numbers can be shown: on its line, from a zoom, and how much it matters when labels collide
@@ -180,6 +185,8 @@ pub struct Roads {
     /// by way id, multipolygon relations by relation id
     areas: HashMap<Id, Area>,
     multipolygons: HashMap<Id, Area>,
+    /// the one-way roads that could be half of a dual carriageway
+    halves: Halves,
 }
 
 /// A carriageway area's bounds (west, south, east, north) and ring
@@ -266,6 +273,7 @@ impl Roads {
             shapes: HashMap::new(),
             areas: HashMap::new(),
             multipolygons: HashMap::new(),
+            halves: Halves::default(),
         }
     }
 
@@ -425,6 +433,21 @@ impl Roads {
                     self.shapes.insert(id, shape);
                 } else {
                     self.shapes.remove(&id);
+                }
+            }
+        }
+        // the gaps between carriageways: those of the roads changed, and of the roads beside them
+        let edited = changes.removed.iter().chain(&changes.added).chain(&changes.reshaped);
+        for id in self.halves.update(store, &self.shapes, edited.copied()) {
+            let Some(shape) = self.shapes.get_mut(&id) else {
+                continue;
+            };
+            let (found, between) = self.halves.beside(id, shape);
+            if shape.reservations != found || shape.between != between {
+                shape.reservations = found;
+                shape.between = between;
+                if !changes.added.contains(&id) && !changes.reshaped.contains(&id) {
+                    changes.reshaped.push(id);
                 }
             }
         }
@@ -931,6 +954,9 @@ fn shape(
             (0..=lanes)
                 .map(|k| match works && (k == 0 || k == lanes) {
                     true => vec![crate::works::works_kerb()],
+                    false if let Some((_, median)) = section.median().filter(|(at, _)| *at == k) => {
+                        paint::median_strokes(median, profile)
+                    }
                     false => paint::strokes(paint::line_at(section, &way.tags, k, edge), profile),
                 })
                 .collect()
@@ -1110,6 +1136,8 @@ fn shape(
         .max()
         .unwrap_or_default();
     Some(RoadShape {
+        reservations: vec![],
+        between: vec![],
         origin,
         points,
         widths: segment_widths,

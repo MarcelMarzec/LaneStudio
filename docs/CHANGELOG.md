@@ -8,6 +8,20 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r19
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* The lines between lanes are drawn on short roads between two junctions and across a dual carriageway, where they were missing
+* A median (`median=stripes`, `surface` or `yes`) is drawn down the middle of its road, as wide as `median:width`, and widens the road
+* The centre line is what `divider=solid_line`, `double_solid_line`, `dashed_line` or `no` says
+
+#### Roads and signs
+* A road's name is written once where it was repeated on each of its pieces, and again further along. Road numbers are as they were
+* Verges are drawn: `verge=left`, `right` or `both`, with `verge:<side>:width` and `verge:<side>:surface`, also round corners
+* The gap between the two carriageways of a street is shaded a faint green where nothing is mapped. Islands, grass and kerbs are drawn over it
+* The Map key shows verges, medians and that gap
+
 # 26.12.30r18
 ##### 2026-Dec-30
 

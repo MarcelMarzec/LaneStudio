@@ -107,7 +107,8 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | --- | --- |
 | `network.rs`, `reference.rs`, `roads.rs` | Roads chained from junction to junction, their reference line, shape and widths |
 | `layout.rs`, `fit.rs` | Each way's lanes and placement, and the joins between lane sections |
-| `roadside.rs`, `symbols.rs`, `arrows.rs`, `paint.rs` | Pavements and kerb paint, symbols and words in lanes, turn arrows, lane lines |
+| `roadside.rs`, `symbols.rs`, `arrows.rs`, `paint.rs` | Pavements, verges and kerb paint, symbols and words in lanes, turn arrows, lane lines |
+| `reservation.rs` | The faint verge between the two carriageways of a street |
 | `surfaces.rs` | How every surface looks: roads, paths, areas, the ground and buildings |
 | `markings.rs`, `crossings.rs`, `heads.rs` | Mapped markings; crossings, calming and stop lines; turning heads, passing places and bays |
 | `barriers.rs` | Each kind of barrier across a road, and level crossings' booms |
