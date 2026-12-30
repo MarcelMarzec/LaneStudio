@@ -6,7 +6,7 @@ import { actionConnectPlan } from '../actions/connect_on_model';
 import { laneEndOf } from '../core/lane_connectivity';
 import { laneEngineConnectPlan, laneEngineCrossingAt, laneEngineDisconnectPlan, laneEngineRestrictPlan } from '../engine/bridge';
 import { laneEngineCanvasStats } from '../engine/canvas';
-import type { ConnectPlan, JunctionHandles } from '../engine/protocol';
+import type { ConnectPlan, JunctionHandles, TurnRule } from '../engine/protocol';
 import { laneStudio } from '../studio/studio';
 
 type Vec = [number, number];
@@ -43,9 +43,13 @@ export function setConnectSubTool(tool: ConnectSubTool) {
 export interface JunctionTurn {
     from: number;
     to: number;
+    /** what the turn restrictions say of it: `only` is the one turn an `only_*` restriction allows from its road */
+    state: 'allowed' | 'banned' | 'only';
     /** a turn restriction bans it */
     banned: boolean;
-    /** the `no_*` restriction from this road into that one, if there is one */
+    /** what bans it is another turn's `only_*` restriction */
+    implied: boolean;
+    /** the restriction from this road into that one, if there is one */
     relation?: number;
     value?: string;
     /** a U-turn, which the engine never draws, banned or not */
@@ -63,15 +67,53 @@ export function junctionTurns(junction: JunctionHandles): JunctionTurn[] {
         for (const e of [...exits].sort((x, y) => x - y)) {
             const reason = junction.refused.find(r => r[0] === a && r[1] === e)?.[2];
             if (reason === 'unreachable' || reason === 'no_lane') continue;
-            const restriction = junction.restrictions.find(r => r[0] === a && r[1] === e && r[3].startsWith('no_'));
+            const said = (start: string) => junction.restrictions.find(r => r[0] === a && r[1] === e && r[3].startsWith(start));
+            const only = said('only_');
+            const restriction = said('no_') ?? only;
+            const banned = reason === 'banned' || (!!restriction && restriction !== only);
             out.push({
-                from: a, to: e, banned: reason === 'banned' || !!restriction,
+                from: a, to: e, state: banned ? 'banned' : only ? 'only' : 'allowed', banned, implied: banned && (!restriction || restriction === only),
                 relation: restriction?.[2], value: restriction?.[3],
                 uTurn: reason === 'u_turn', via: junction.arms[a].node !== junction.arms[e].node
             });
         }
     }
     return out;
+}
+
+/** What pressing a turn makes it: allowed, then banned, then the only turn from its road, then allowed again */
+export function nextRule(turn: JunctionTurn): Exclude<TurnRule, 'toggle'> {
+    if (turn.implied || turn.state === 'only') return 'allow';
+    if (turn.state === 'allowed') return 'ban';
+    // (only a U-turn being allowed is nothing anyone signs)
+    return turn.uTurn ? 'allow' : 'only';
+}
+
+/**
+ * Allows a turn, bans it or makes it the only one from its road (`no_*`, `only_*` turn restrictions), as one undo step;
+ * says why where it can't be. Whether anything changed
+ */
+export async function changeTurn(context: iD.Context, junction: JunctionHandles, turn: JunctionTurn, rule: Exclude<TurnRule, 'toggle'>): Promise<boolean> {
+    const road = (arm: number) => ({ way: junction.arms[arm].way, node: junction.arms[arm].node, next: junction.arms[arm].next });
+    const ask = () => laneEngineRestrictPlan(road(turn.from), road(turn.to), rule);
+    const plan = await ask();
+    const action = plan && actionConnectPlan(plan);
+    if (!action) {
+        if (plan?.kind !== 'already') (context.ui() as any).flash.iconName('#iD-icon-no').label(describePlan(context.graph(), plan))();
+        return false;
+    }
+    const annotation = t(`_lanes.connect_map.annotation_${rule}`);
+    context.perform(action, annotation);
+    // another turn was the only one: its restriction is gone, and now this turn's own is written
+    if (rule === 'only' && plan.kind === 'restriction' && !plan.value) {
+        await new Promise<void>(resolve => {
+            setTimeout(resolve, 0);
+        });
+        const second = await ask();
+        const own = second && actionConnectPlan(second);
+        if (own) context.replace((graph: iD.Graph) => own(graph), annotation);
+    }
+    return true;
 }
 
 /** Connect on the map: the lane connector's nodes and rings at the selected junction, while the new engine draws lanes */
@@ -87,6 +129,26 @@ function segmentsCross(a: Vec, b: Vec, c: Vec, d: Vec): Vec | null {
     const t = (w[0] * q[1] - w[1] * q[0]) / den;
     const u = (w[0] * r[1] - w[1] * r[0]) / den;
     return t > 0 && t < 1 && u > 0 && u < 1 ? [a[0] + r[0] * t, a[1] + r[1] * t] : null;
+}
+
+const mean = (list: { at: Vec }[]): Vec => [list.reduce((s, e) => s + e.at[0], 0) / list.length, list.reduce((s, e) => s + e.at[1], 0) / list.length];
+
+/** the middle of a road's lanes in (or, `leaving`, out) at a junction's edge */
+function mouth(ends: (End & { at: Vec })[], arm: number, leaving: boolean): Vec | null {
+    const list = ends.filter(e => e.arm === arm && e.leaving === leaving);
+    return list.length ? mean(list) : null;
+}
+
+/** a U-turn's line: in along its road, round and out again */
+function uTurnLoop(a: Vec, b: Vec, out: Vec): string {
+    const h = Math.max(30, Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.2);
+    return `M${a[0]},${a[1]}C${a[0] - out[0] * h},${a[1] - out[1] * h} ${b[0] - out[0] * h},${b[1] - out[1] * h} ${b[0]},${b[1]}`;
+}
+
+/** half way along a line drawn (between its ends where it can't be measured) */
+function middleOf(line: SVGPathElement, a: Vec, b: Vec): Vec {
+    const p = line.getPointAtLength?.(line.getTotalLength() / 2);
+    return p ? [p.x, p.y] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 }
 
 /** a line without the first and last `trim` of its length (where connections from one lane or into one lane meet) */
@@ -179,8 +241,9 @@ export function describePlan(graph: iD.Graph, plan: ConnectPlan | null): string 
  * new engine draws its lanes. A filled node sits at each approach lane's stop line and a ring at each exit lane's start,
  * on the junction region's edge; drag a node to a ring (or Tab to a node, Enter, the arrow keys and Enter again) and
  * the tooltip says what the drop will write before it is written through `actionConnectPlan`, as one undo. Rings it
- * can't reach are dimmed with why. Click a connection and press Delete to take it away; click a node to see only its
- * connections. Touch: a long press on a node starts the drag.
+ * can't reach are dimmed with why. Pressing a connection bans the turn it makes, then makes it the only one from its
+ * road, then allows it again; Shift and a press picks it, to take away (Delete) or lead elsewhere (its end's handle).
+ * Click a node to see only its connections. Touch: a long press on a node starts the drag.
  */
 export function uiConnectOnMap(context: iD.Context) {
     let svg: SVGSVGElement | null = null;
@@ -193,6 +256,8 @@ export function uiConnectOnMap(context: iD.Context) {
     let picked: number | null = null;
     /** the node or connection to focus after the next draw (a keyboard edit redraws everything) */
     let focusKey: string | null = null;
+    /** the lines each turn's connections took while it was allowed, so a ban is drawn along them, under the pointer that banned it */
+    const allowedLines = new Map<string, { ends: string; lines: Vec[][] }>();
     let dragging = false;
     /** Turn restrictions: the road whose turns are shown */
     let turnFrom: number | null = null;
@@ -217,6 +282,7 @@ export function uiConnectOnMap(context: iD.Context) {
             only = null;
             picked = null;
             turnFrom = null;
+            allowedLines.clear();
         }
         junctionNode = node;
         if (!node) {
@@ -287,19 +353,58 @@ export function uiConnectOnMap(context: iD.Context) {
         context.perform(action, t('_lanes.connect_map.annotation_remove'));
     }
 
-    async function toggleTurn(turn: JunctionTurn) {
-        const j = junction;
-        if (!j) return;
-        const road = (arm: number) => ({ way: j.arms[arm].way, node: j.arms[arm].node, next: j.arms[arm].next });
-        const plan = await laneEngineRestrictPlan(road(turn.from), road(turn.to));
-        const action = plan && actionConnectPlan(plan);
-        if (!action) {
-            flash(describePlan(context.graph(), plan));
-            return;
-        }
+    /** a press on a turn: to the next of allowed, banned and the only one */
+    function pressTurn(turn: JunctionTurn) {
+        if (!junction) return;
+        picked = null;
+        hideTip();
         focusKey = `t${turn.from}-${turn.to}`;
-        context.perform(action, t(plan.kind === 'restriction' && !plan.value
-            ? '_lanes.connect_map.annotation_allow' : '_lanes.connect_map.annotation_ban'));
+        changeTurn(context, junction, turn, nextRule(turn));
+    }
+
+    /** a turn's state and what a press does, for its tip and the screen reader */
+    function turnWords(j: JunctionHandles, turn: JunctionTurn): string {
+        const name = (arm: number) => `${roadName(j.arms[arm].way)} (${t(`_lanes.junction_panel.side.${compassPoint(j.arms[arm].out)}`)})`;
+        const state = turn.implied ? 'implied' : turn.state === 'allowed' && turn.uTurn ? 'u_turn' : turn.state;
+        return `${t(`_lanes.connect_map.turn_${state}`, { from: name(turn.from), to: name(turn.to), tag: turn.value ? `restriction=${turn.value}` : '' })}. ${
+            t(`_lanes.connect_map.press_${nextRule(turn)}`)}`;
+    }
+
+    /** makes a line press its turn on: `pick`, where it is a connection, is what Shift and a press does */
+    function pressable(hit: SVGPathElement, j: JunctionHandles, turn: JunctionTurn, words: string, pick?: () => void, tipWords = words) {
+        hit.setAttribute('tabindex', '0');
+        hit.setAttribute('role', 'button');
+        hit.setAttribute('aria-label', words);
+        const light = (on: boolean) => svg?.querySelectorAll(`[data-turn="${turn.from}-${turn.to}"]`).forEach(e => e.classList.toggle('hover', on));
+        const press = (event: MouseEvent | KeyboardEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (pick && event.shiftKey) pick();
+            else pressTurn(turn);
+        };
+        hit.addEventListener('click', press);
+        hit.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') press(event);
+        });
+        hit.addEventListener('pointerenter', () => light(true));
+        hit.addEventListener('pointermove', event => {
+            const box = svg?.getBoundingClientRect();
+            if (box && !dragging) showTip([event.clientX - box.left, event.clientY - box.top], tipWords);
+        });
+        hit.addEventListener('pointerleave', () => {
+            light(false);
+            if (!dragging) hideTip();
+        });
+    }
+
+    /** the sign on a turn's line that isn't simply allowed: a red ring with a bar where it is banned, a blue disc with an arrow where it is the only one */
+    function badge(parent: Element, state: 'banned' | 'only', [x, y]: Vec, towards: Vec,
+        el: <K extends keyof SVGElementTagNameMap>(name: K, cls: string, parent?: Element) => SVGElementTagNameMap[K]) {
+        const group = el('g', `lanes-connect-sign ${state}`, parent);
+        const angle = Math.atan2(towards[1], towards[0]) * 180 / Math.PI;
+        group.setAttribute('transform', `translate(${x},${y})${state === 'only' ? ` rotate(${angle})` : ''}`);
+        el('circle', 'lanes-connect-sign-disc', group).setAttribute('r', '9');
+        el('path', 'lanes-connect-sign-mark', group).setAttribute('d', state === 'banned' ? 'M-5.5,-5.5L5.5,5.5' : 'M-5,0H4M0.5,-4L4.5,0L0.5,4');
     }
 
     /** moves a connection's far end: connects the lane to the new exit lane, then takes the old one away, in one edit */
@@ -457,6 +562,8 @@ export function uiConnectOnMap(context: iD.Context) {
             svg.setAttribute('class', 'lanes-connect-overlay');
             map.appendChild(svg);
         }
+        // (a redraw keeps the focus where it was)
+        if (!focusKey && svg.contains(document.activeElement)) focusKey = (document.activeElement as SVGElement).dataset.key ?? null;
         svg.replaceChildren();
         const overlay = svg;
         const project = (p: Vec) => context.projection(p) as Vec;
@@ -490,7 +597,7 @@ export function uiConnectOnMap(context: iD.Context) {
         };
 
         if (subTool !== 'lanes') {
-            drawTurns(j, ends, el);
+            drawTurns(j, ends, outOf, el);
             if (focusKey) {
                 const next = overlay.querySelector<SVGElement>(`[data-key="${focusKey}"]`);
                 focusKey = null;
@@ -499,54 +606,87 @@ export function uiConnectOnMap(context: iD.Context) {
             return;
         }
 
-        // the connections: each a ribbon, dashed where guessed, red where it folds and is drawn straight
+        // the connections: each a solid orange line, paler where it is worked out rather than tagged. A press goes for the
+        // turn it makes, with every other lane's connection on it
         const connections = el('g', 'lanes-connect-links');
+        const turns = junctionTurns(j);
+        const signed = new Set<string>();
+        /** where a turn's roads meet the junction: its lines are kept while these stay as they are */
+        const endsOf = (turn: { from: number; to: number }) => j.laneEnds.filter(e => e.arm === (e.leaving ? turn.to : turn.from))
+            .map(e => e.point.map(v => v.toFixed(6)).join()).join(' ');
+        const waysOf = (turn: { from: number; to: number }) => [turn.from, turn.to].map(arm => `${j.arms[arm].way}/${Math.round(j.arms[arm].out)}`).join('-');
+        for (const turn of turns) {
+            const lines = j.connectors.filter(c => c.from[0] === turn.from && c.to[0] === turn.to).map(c => c.line);
+            if (lines.length) allowedLines.set(waysOf(turn), { ends: endsOf(turn), lines });
+        }
+        const pathOf = (line: Vec[]) => line.map((p, k) => `${k ? 'L' : 'M'}${p.join(',')}`).join('');
         j.connectors.forEach((c, i) => {
             const from = `a${c.from[0]}-${c.from[1]}`;
-            const group = el('g', `lanes-connect-link${c.guessed ? ' guessed' : ''}${c.flagged ? ' flagged' : ''}`
+            const turn = turns.find(x => x.from === c.from[0] && x.to === c.to[0])
+                ?? { from: c.from[0], to: c.to[0], state: 'allowed' as const, banned: false, implied: false, uTurn: false, via: false };
+            const id = `${turn.from}-${turn.to}`;
+            const group = el('g', `lanes-connect-link${c.guessed ? ' guessed' : ''}`
                 + `${only && only !== from ? ' faded' : ''}${picked === i ? ' picked' : ''}`, connections);
-            const d = c.line.map((p, k) => `${k ? 'L' : 'M'}${project(p).join(',')}`).join('');
+            group.dataset.turn = id;
+            const line = c.line.map(project);
+            const d = pathOf(line);
             el('path', 'lanes-connect-link-line', group).setAttribute('d', d);
             const hit = el('path', 'lanes-connect-link-hit', group);
             hit.setAttribute('d', d);
-            hit.setAttribute('tabindex', '0');
-            hit.setAttribute('role', 'button');
             const label = t('_lanes.connect_map.link_label', {
                 from: c.from[1] + 1, fromRoad: roadName(j.arms[c.from[0]].way),
                 to: c.to[1] + 1, toRoad: roadName(j.arms[c.to[0]].way)
             });
-            hit.setAttribute('aria-label', label);
-            el('title', '', hit).textContent = `${label}. ${t('_lanes.connect_map.link_hint')}`;
-            hit.addEventListener('click', event => {
-                event.stopPropagation();
+            const first = !signed.has(id);
+            const key = first ? `t${id}` : `l${i}`;
+            pressable(hit, j, turn, `${label}. ${turnWords(j, turn)} ${t('_lanes.connect_map.link_hint')}`, () => {
                 picked = picked === i ? null : i;
-                focusKey = `l${i}`;
+                hideTip();
+                focusKey = key;
                 draw();
-            });
+            }, `${turnWords(j, turn)} ${t('_lanes.connect_map.link_tip')}`);
             hit.addEventListener('keydown', event => {
-                if (event.key === 'Delete' || event.key === 'Backspace') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    disconnect(c);
-                } else if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    picked = picked === i ? null : i;
-                    focusKey = `l${i}`;
-                    draw();
-                }
+                if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+                event.preventDefault();
+                event.stopPropagation();
+                disconnect(c);
             });
-            hit.dataset.key = `l${i}`;
+            hit.dataset.key = key;
+            signed.add(id);
+            if (first && turn.state === 'only') {
+                const k = Math.max(1, Math.floor(line.length / 2));
+                badge(group, 'only', line[k], [line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]], el);
+            }
         });
+        // the turns banned here, which the engine leads no lane into: red, along the lines they took (or, not seen allowed,
+        // from road to road), so the next press on the same spot goes on
+        for (const turn of turns.filter(x => x.banned && !(x.uTurn && x.implied))) {
+            const [a, b] = [mouth(ends, turn.from, false), mouth(ends, turn.to, true)];
+            if (!a || !b) continue;
+            const id = `${turn.from}-${turn.to}`;
+            const group = el('g', `lanes-connect-link banned${turn.implied ? ' implied' : ''}${only && !only.startsWith(`a${turn.from}-`) ? ' faded' : ''}`, connections);
+            group.dataset.turn = id;
+            const kept = allowedLines.get(waysOf(turn));
+            const paths = kept?.ends === endsOf(turn) ? kept.lines.map(line => pathOf(line.map(project)))
+                : [turn.uTurn ? uTurnLoop(a, b, outOf(turn.from)) : curve(a, b, turn.from, turn.to)];
+            const drawn = paths.map((d, i) => {
+                const line = el('path', 'lanes-connect-link-line', group);
+                const hit = el('path', 'lanes-connect-link-hit', group);
+                line.setAttribute('d', d);
+                hit.setAttribute('d', d);
+                hit.dataset.key = i ? `t${id}/${i}` : `t${id}`;
+                pressable(hit, j, turn, turnWords(j, turn));
+                return line;
+            });
+            const line = drawn[drawn.length >> 1];
+            if (!turn.implied) badge(group, 'banned', middleOf(line, a, b), [1, 0], el);
+        }
 
-        // connections from one road's lanes that cross: red, with a mark where they do (lanes from one approach
-        // never cross; the yardstick's check 5)
+        // connections from one road's lanes that cross: a mark where they do (lanes from one approach never cross; the
+        // yardstick's check 5)
         const lines = j.connectors.map(c => c.line.map(project));
         const crossMarks = el('g', 'lanes-connect-crossings');
-        const crossing = new Set<number>();
         for (const [a, b, at] of crossingConnectors(j.connectors, lines)) {
-            crossing.add(a);
-            crossing.add(b);
             const mark = el('circle', 'lanes-connect-cross', crossMarks);
             mark.setAttribute('cx', String(at[0]));
             mark.setAttribute('cy', String(at[1]));
@@ -555,7 +695,6 @@ export function uiConnectOnMap(context: iD.Context) {
                 a: j.connectors[a].from[1] + 1, b: j.connectors[b].from[1] + 1, road: roadName(j.arms[j.connectors[a].from[0]].way)
             });
         }
-        connections.querySelectorAll<SVGGElement>(':scope > g').forEach((group, i) => group.classList.toggle('crossing', crossing.has(i)));
 
         // the rings first (beneath), then the nodes
         const rings = el('g', 'lanes-connect-rings');
@@ -744,18 +883,13 @@ export function uiConnectOnMap(context: iD.Context) {
     }
 
     /**
-     * Turn restrictions and Via ways: a node at each road's mouth; the picked road's turns as arrows, green where
-     * allowed, red and crossed where a restriction bans them, grey for a U-turn; click or Enter bans or allows one
+     * Turn restrictions and Via ways: a node at each road's mouth; the picked road's turns as lines, orange where
+     * allowed, red with a sign where banned, grey for a U-turn nothing says anything of; a press goes from allowed to
+     * banned to the only one
      */
-    function drawTurns(j: JunctionHandles, ends: (End & { at: Vec })[],
+    function drawTurns(j: JunctionHandles, ends: (End & { at: Vec })[], outOf: (arm: number) => Vec,
         el: <K extends keyof SVGElementTagNameMap>(name: K, cls: string, parent?: Element) => SVGElementTagNameMap[K]) {
         const turns = junctionTurns(j).filter(x => subTool !== 'via' || x.via);
-        const mean = (list: { at: Vec }[]): Vec => [list.reduce((s, e) => s + e.at[0], 0) / list.length,
-            list.reduce((s, e) => s + e.at[1], 0) / list.length];
-        const mouth = (arm: number, leaving: boolean): Vec | null => {
-            const list = ends.filter(e => e.arm === arm && e.leaving === leaving);
-            return list.length ? mean(list) : null;
-        };
         const centre = ends.length ? mean(ends) : [0, 0] as Vec;
         const froms = [...new Set(turns.map(x => x.from))];
         if (turnFrom === null || !froms.includes(turnFrom)) turnFrom = froms[0] ?? null;
@@ -763,44 +897,20 @@ export function uiConnectOnMap(context: iD.Context) {
         const layer = el('g', 'lanes-connect-turns');
         const name = (arm: number) => `${roadName(j.arms[arm].way)} (${t(`_lanes.junction_panel.side.${compassPoint(j.arms[arm].out)}`)})`;
         for (const turn of shownTurns) {
-            const a = mouth(turn.from, false);
-            const b = mouth(turn.to, true);
+            const a = mouth(ends, turn.from, false);
+            const b = mouth(ends, turn.to, true);
             if (!a || !b) continue;
-            const c: Vec = turn.from === turn.to
-                ? [a[0] + (centre[0] - a[0]) * 1.2, a[1] + (centre[1] - a[1]) * 1.2]
-                : [a[0] + (centre[0] - a[0]) * 0.8, a[1] + (centre[1] - a[1]) * 0.8];
-            const d = `M${a[0]},${a[1]}Q${c[0]},${c[1]} ${b[0]},${b[1]}`;
-            const state = turn.banned ? 'banned' : turn.uTurn ? 'u-turn' : 'allowed';
-            const group = el('g', `lanes-connect-turn ${state}`, layer);
-            el('path', 'lanes-connect-turn-line', group).setAttribute('d', d);
-            if (turn.banned) {
-                // a cross half way along
-                const m: Vec = [(a[0] + 2 * c[0] + b[0]) / 4, (a[1] + 2 * c[1] + b[1]) / 4];
-                el('path', 'lanes-connect-turn-ban', group)
-                    .setAttribute('d', `M${m[0] - 6},${m[1] - 6}L${m[0] + 6},${m[1] + 6}M${m[0] + 6},${m[1] - 6}L${m[0] - 6},${m[1] + 6}`);
-            }
+            const c: Vec = [a[0] + (centre[0] - a[0]) * 0.8, a[1] + (centre[1] - a[1]) * 0.8];
+            const d = turn.from === turn.to ? uTurnLoop(a, b, outOf(turn.from)) : `M${a[0]},${a[1]}Q${c[0]},${c[1]} ${b[0]},${b[1]}`;
+            const group = el('g', `lanes-connect-turn ${turn.state === 'allowed' && turn.uTurn ? 'u-turn' : turn.state}${turn.implied ? ' implied' : ''}`, layer);
+            group.dataset.turn = `${turn.from}-${turn.to}`;
+            const line = el('path', 'lanes-connect-turn-line', group);
+            line.setAttribute('d', d);
             const hit = el('path', 'lanes-connect-link-hit', group);
             hit.setAttribute('d', d);
-            hit.setAttribute('tabindex', '0');
-            hit.setAttribute('role', 'button');
             hit.dataset.key = `t${turn.from}-${turn.to}`;
-            const label = t(`_lanes.connect_map.turn_${state.replace('-', '_')}`, {
-                from: name(turn.from), to: name(turn.to), tag: turn.value ? `restriction=${turn.value}` : ''
-            });
-            const hint = t(turn.banned ? '_lanes.connect_map.turn_allow_hint' : '_lanes.connect_map.turn_ban_hint');
-            hit.setAttribute('aria-label', `${label}. ${hint}`);
-            el('title', '', hit).textContent = `${label}. ${hint}`;
-            hit.addEventListener('click', event => {
-                event.stopPropagation();
-                toggleTurn(turn);
-            });
-            hit.addEventListener('keydown', event => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    toggleTurn(turn);
-                }
-            });
+            pressable(hit, j, turn, turnWords(j, turn));
+            if (turn.state !== 'allowed' && !turn.implied) badge(group, turn.state, middleOf(line, a, b), [b[0] - a[0], b[1] - a[1]], el);
         }
         // the roads in: pick one to see its turns
         const pickRoad = (arm: number, event: Event) => {
@@ -812,7 +922,7 @@ export function uiConnectOnMap(context: iD.Context) {
         };
         const nodes = el('g', 'lanes-connect-nodes');
         for (const arm of froms) {
-            const at = mouth(arm, false);
+            const at = mouth(ends, arm, false);
             if (!at) continue;
             const group = el('g', `lanes-connect-node${arm === turnFrom ? ' only' : ''}`, nodes);
             group.dataset.key = `r${arm}`;

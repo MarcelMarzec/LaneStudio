@@ -86,6 +86,12 @@ export interface PickContext {
 
 const CELL = 64;
 
+/** what a datum stands for: the entity a target, a drawn lane or a midpoint is of, or null for a note or nothing */
+function entityOf(datum: any): any {
+    const entity = datum?.properties?.entity ?? datum;
+    return entity && ['node', 'way', 'relation', 'midpoint'].includes(entity.type) && entity.id ? entity : null;
+}
+
 function distanceToSegment(p: Point, a: Point, b: Point): number {
     const dx = b[0] - a[0], dy = b[1] - a[1];
     const length2 = dx * dx + dy * dy;
@@ -333,8 +339,8 @@ export class PickIndex {
         return grid;
     }
 
-    /** what is under a point of the map, topmost first as iD's SVG stacks it; null for nothing */
-    pick(p: Point, context: PickContext): PickResult | null {
+    /** what is under a point of the map, topmost first as iD's SVG stacks it; null for nothing. `takes` leaves out the rest */
+    pick(p: Point, context: PickContext, takes: ((entity: any) => boolean) | null = null): PickResult | null {
         const pointer = context.pointer();
         const wayWidth = pointer === 'touch' ? 32 : pointer === 'pen' ? 18 : 12;
         const touchVertex = pointer === 'touch' ? 5 : 0;
@@ -378,7 +384,7 @@ export class PickIndex {
                     }
                 }
             }
-            if (hit) best = item;
+            if (hit && (!takes || takes(entityOf(item.entry.datum)))) best = item;
         }
         return best ? {
             datum: best.entry.datum, classes: best.entry.classes, rank: best.group === 'fills' ? 'fill' : 'touch', group: best.group
@@ -405,6 +411,9 @@ export function svgFillRings(entity: any, graph: coreGraph): Loc[][] {
 }
 
 let _context: PickContext | null = null;
+let _only: (() => ((entity: any) => boolean) | null) | null = null;
+/** the answer where what is there can't be pressed: as the map's own empty background */
+const NOTHING: PickResult = { datum: 0, classes: '', rank: 'drawn', group: 'drawn' };
 let _enabled = false;
 let _active = false;
 let _drawless = false;
@@ -496,6 +505,24 @@ export const svgPick = {
     onShown(listener: ((ids: string[]) => void) | null) {
         _onShown = listener;
     },
+    /**
+     * Lane Studio: which features the tool in use takes, asked at every pick (null: all of them). The others can't be
+     * hovered, selected or dragged, and what lies under them is found (studio/pressable.ts)
+     */
+    only(rule: (() => ((entity: any) => boolean) | null) | null) {
+        _only = rule;
+    },
+    /** whether there is a feature under the pointer, but none the tool in use takes */
+    blocked(event: Event): boolean {
+        const takes = _only?.();
+        if (!takes) return false;
+        if (!svgPick.active || !_context) {
+            const entity = entityOf((event.target as any)?.__data__);
+            return !!entity && !takes(entity);
+        }
+        const p = _context.mouse(event);
+        return !!p && !svgPick.at(p) && !!svgPick.at(p, undefined, null);
+    },
     /** files a draw's targets, while enabled (`PickIndex.join`) */
     join<T>(selector: string, group: PickGroup, data: T[], key: (d: T) => string,
         shape: (d: T, old: PickShape | undefined) => PickShape | null, filter: (d: T) => boolean,
@@ -504,17 +531,18 @@ export const svgPick = {
     },
     /**
      * what is at a point of the map: a touch target, else what Lane Studio's lane layer draws there, else an area's fill
-     * (null: nothing). `over` says whether something of its own drawn over the lanes and fills is there, in the DOM
+     * (null: nothing). `over` says whether something of its own drawn over the lanes and fills is there, in the DOM;
+     * `takes` which features count (those the tool in use takes, `only`)
      */
-    at(p: Point, over: () => boolean = () => false): PickResult | null {
+    at(p: Point, over: () => boolean = () => false, takes: ((entity: any) => boolean) | null = _only?.() ?? null): PickResult | null {
         if (!_context) return null;
-        const hit = svgPick.index.pick(p, _context);
+        const hit = svgPick.index.pick(p, _context, takes);
         const picture = hit?.rank === 'touch' && hit.group !== 'lines' && hit.group !== 'areas' ? null : _context.pictured?.(p);
-        if (picture && !over()) return picture;
+        if (picture && (!takes || takes(entityOf(picture.datum))) && !over()) return picture;
         if (hit?.rank === 'touch') return hit;
         if (over()) return null;
         const datum = _context.drawn?.(p);
-        return datum ? { datum, classes: '', rank: 'drawn', group: 'drawn' } : hit;
+        return datum && (!takes || takes(entityOf(datum))) ? { datum, classes: '', rank: 'drawn', group: 'drawn' } : hit;
     },
     /** forgets a selector's targets, or all of them */
     clear(selector?: string) {
@@ -533,8 +561,9 @@ export function svgPickSegment(d: { geometry: { coordinates: Loc[] } }): PickSha
  * area's fill, both under other data layers), or undefined to read the DOM as before
  */
 export function svgPickEvent(event: Event | null | undefined): PickResult | undefined {
-    if (!svgPick.active || !_context || !event) return undefined;
+    if (!event) return undefined;
     const target = event.target as Element | null;
+    if (!svgPick.active || !_context) return svgPick.blocked(event) ? NOTHING : undefined;
     const closest = (selector: string) => !!(target && typeof target.closest === 'function' && target.closest(selector));
     if (closest('.layer-touch.markers, .layer-touch.turns')) return undefined;
     const p = _context.mouse(event);
@@ -543,7 +572,8 @@ export function svgPickEvent(event: Event | null | undefined): PickResult | unde
     // do the lines between the selected road's lanes, which it draws as targets of their own
     const over = () => (closest('.data-layer:not(.osm)') && !closest('.layer-touch, .data-layer.osm .layer-osm')) ||
         closest('.brand-logo, .divider-target');
-    return svgPick.at(p, over) ?? undefined;
+    // (while a tool takes some features alone, the DOM must not answer with another)
+    return svgPick.at(p, over) ?? (_only?.() && !over() ? NOTHING : undefined);
 }
 
 /** the datum the pick step finds under the pointer, or the DOM element's */

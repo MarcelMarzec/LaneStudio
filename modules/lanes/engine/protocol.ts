@@ -42,8 +42,8 @@ export type EngineRequest =
     | { kind: 'connect'; id: number; from: LaneEnd; to: LaneEnd; want: ConnectWant }
     /** what taking away the connection from one lane into another would write */
     | { kind: 'disconnect'; id: number; from: LaneEnd; to: LaneEnd }
-    /** what banning the turn from one road into another would write, or allowing it again (Turn restrictions) */
-    | { kind: 'restrict'; id: number; from: RoadEnd; to: RoadEnd }
+    /** what allowing the turn from one road into another, banning it or making it the only one would write (Turn restrictions) */
+    | { kind: 'restrict'; id: number; from: RoadEnd; to: RoadEnd; rule: TurnRule }
     /** the ways of the roads, junction to junction, that a way is on */
     | { kind: 'road'; id: number; way: number }
     | { kind: 'edges'; id: number; way: number }
@@ -106,8 +106,8 @@ export type ConnectPlan =
         ends: [[node: number, next: number], [node: number, next: number]];
     }
     /**
-     * a `type=restriction` relation banning the turn (`value` its `restriction=*`), or the one there is (`relation`),
-     * deleted (`value` empty)
+     * a `type=restriction` relation banning the turn or making it the only one (`value` its `restriction=*`), or the one
+     * there is (`relation`), its value changed or deleted (`value` empty)
      */
     | {
         kind: 'restriction'; relation?: number; from: number; viaNode?: number; viaWays: number[]; to: number; value: string;
@@ -120,6 +120,9 @@ export type ConnectPlan =
  * lane doesn't lead there, it is the lane's only turn, or the only lane into that road
  */
 export type ConnectRefusal = 'u_turn' | 'banned' | 'unreachable' | 'no_lane' | 'not_connected' | 'only_turn' | 'last_lane';
+
+/** what a turn is to be by a turn restriction; `toggle`: allowed if it is banned, else banned */
+export type TurnRule = 'toggle' | 'allow' | 'ban' | 'only';
 
 /** A junction, or a join of two ways, as the lane connector draws it (engine `junctionAt`): points as `[lon, lat]` */
 export interface JunctionHandles {

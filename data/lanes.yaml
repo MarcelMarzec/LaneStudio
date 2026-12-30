@@ -36,7 +36,7 @@ en:
       tools: "The mode's tools are over the map, and 1 to 9 pick them. Pick a limit, then click roads or shift-click lanes to set it; each click is one undo step."
       panel: "This side has the mode's settings and what its colours mean. Roads with no limit tagged are red."
       route: "Route shows every way a vehicle can go from the lane under the pointer, following turn arrows, lane connections and restrictions."
-      connect: "Connect draws which lane leads into which at a junction. Click a lane, then the lanes it leads into."
+      connect: "Connect draws which lane leads into which at a junction. Click a junction lit up in orange, then drag a lane's dot to where it leads, or click a line to ban its turn."
       back: "Esc lets go of a tool, then leaves the mode. **Click Select, or press Esc.**"
     roadside:
       title: Roadside
@@ -98,9 +98,9 @@ en:
         - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red.
         - **Limits** (`⇧H`): roads coloured by whether a lorry, van, bus or caravan fits.
         - **Access** (`⇧A`): roads coloured by who may use them.
-        - **Connect** (`⇧C`): which lane leads into which, and turn restrictions. Blue is worked out, orange tagged, dashed needs a lane change.
+        - **Connect** (`⇧C`): click a junction lit up in orange to see which lane leads into which. Click a line to ban its turn, make it the only one, or allow it. Pale lines are worked out, full orange ones tagged.
         - **Route** (`⇧R`): every route from the lane under the pointer, for the vehicle you pick.
-        - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view. **Show lines** draws the routes side by side, as a transit map does; click a line's number to open it. A relation's **Members** can be dragged, sorted, checked for gaps and added on the map.
+        - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view. **Show lines** draws the routes side by side, as a transit map does (on when Transit starts); click a line or a stop to open it. A relation's **Members** can be dragged, sorted, checked for gaps and added on the map.
         - Transit's **New route** makes a bus, tram or train route: click its stops in order, and the ways between are added.
 
         **Click to apply**: in Lanes, Roadside, Speed, Limits and Access, pick a value, then click one road or lane after another. Each click is one undo step. More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/guide/modes/).
@@ -1420,7 +1420,8 @@ en:
     ring_label: "Lane {n} out of the junction onto {road}"
     node_hint: "Drag it to a lane out of the junction, or press Enter, the arrow keys and Enter. Click to see only its connections."
     link_label: "Lane {from} of {fromRoad} into lane {to} of {toRoad}"
-    link_hint: "Click it and press Delete to take it away."
+    link_tip: Shift-click to move or delete it.
+    link_hint: "Shift-click to pick the connection alone: drag its end elsewhere, or press Delete."
     drag_hint: Drop on a ring to connect the lane.
     nowhere: This lane can't be connected to any road here.
     no_engine: The new engine isn't running.
@@ -1433,12 +1434,16 @@ en:
     deletes_restriction: Deletes the turn restriction, so the turn is allowed again.
     annotation_ban: Banned a turn.
     annotation_allow: Allowed a turn again.
+    annotation_only: Made a turn the only one allowed.
     road_label: "Turns from {road}: press Enter to show them"
     turn_allowed: "From {from} into {to}: allowed"
     turn_banned: "From {from} into {to}: banned {tag}"
+    turn_only: "From {from} into {to}: the only turn allowed {tag}"
+    turn_implied: "From {from} into {to}: banned, as another turn is the only one allowed"
     turn_u_turn: "U-turn on {from}: not drawn, no restriction bans it"
-    turn_ban_hint: Click or press Enter to ban it with a turn restriction.
-    turn_allow_hint: Click or press Enter to allow it again.
+    press_ban: Click to ban it.
+    press_only: Click to make it the only turn allowed.
+    press_allow: Click to allow it.
     refused:
       u_turn: A U-turn here is not allowed.
       banned: A turn restriction bans this turn.
@@ -2182,6 +2187,18 @@ en:
     more_tip: The mode's other tools
     no_tools: Nothing here
     applying: Click a road to apply
+    press:
+      road: Only roads can be clicked here. Press Esc to select anything.
+      road_or_sign: Only roads and signs can be clicked here. Press Esc to select anything.
+      road_or_barrier: Only roads and barriers can be clicked here. Press Esc to select anything.
+      junction: Click a junction lit up in orange. Press Esc to select anything.
+      stop_or_line: Only stops and lines can be clicked in Transit. Press Esc to select anything.
+      stop: "Click a stop, or an empty place for a new one."
+      way: Click a road or track the vehicle can use.
+      member: That can't be this member. Click one that is lit up as you point at it.
+      junction_label: "Junction of {roads}: show its lane connections"
+      junction_plain: "Junction: show its lane connections"
+      stop_label: Stop
     peek: Imagery only, nothing drawn over it
     no_earlier_view: The map has not jumped anywhere yet
     modes:
@@ -2581,7 +2598,7 @@ en:
     times: At times
     times_always: Always
     times_note: "Days and hours as opening_hours has them, such as Mo-Fr 07:00-10:00. Empty: always."
-    connect_hint: "Select a junction on the map to see which lane leads into which. Drag a lane's dot onto a ring to connect them; Turn restrictions bans and allows turns."
+    connect_hint: "Click a junction lit up in orange to see which lane leads into which. Drag a lane's dot onto a ring to connect them. Click a line to ban its turn, again to make it the only turn allowed, and again to allow it."
     junctions_in_view: Junctions in view
     access_hint: "Pick a restriction, then click roads to put it on them. Roads are coloured by who may use them."
     access_own: Another restriction
@@ -2590,7 +2607,7 @@ en:
     access_apply: "Apply {tag}"
     access_for: Colours for
     access_in_view: Access tags in view
-    transit_hint: Click a line or stop to open it in the sidebar; pointing at one lights it up.
+    transit_hint: Click a line or a stop to open it in the sidebar. Roads and their points can't be clicked here.
     transit:
       open_route: Open a public transport route first, or make one
       select_stop: Select a stop or platform first

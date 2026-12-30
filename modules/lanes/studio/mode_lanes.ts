@@ -15,6 +15,7 @@ import { applying, applyWithClicks, type Applied, type ApplyTarget } from './app
 import { selectedRoad } from './mode_draw';
 import { paintFields } from './paint_panel';
 import { modePanel } from './panel';
+import { roadsPressable } from './pressable';
 import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, studioTool } from './tools';
@@ -79,6 +80,7 @@ export function lanesMode(context: iD.Context): StudioMode {
     const roadPicked = () => (selectedRoad(context) ? null : t('_lanes.studio.select_road'));
     return {
         id: 'lanes',
+        pressable: roadsPressable,
         get panel() {
             return applying(context)?.id === 'paint' ? panel : tools.tool() === 'width' ? width : idle;
         },
