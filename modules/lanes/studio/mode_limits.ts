@@ -11,6 +11,7 @@ import { applying, applyWithClicks } from './apply';
 import { colourKey, modePanel, panelSection, roadLabel, roadsInView } from './panel';
 import { mapCountry, onRegionSigns, regionSigns } from './region_signs';
 import { applyRule, scopeFields, scopeTools, type RuleScope } from './rule_panel';
+import { roadsAnd } from './pressable';
 import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, studioTool } from './tools';
@@ -175,6 +176,7 @@ export function limitsMode(context: iD.Context): StudioMode {
     return {
         id: 'limits',
         panel,
+        pressable: roadsAnd('road_or_sign', tags => !!tags.traffic_sign || tags.barrier === 'height_restrictor'),
         enter: () => look.setBy('limits'),
         exit: () => {
             applyWithClicks(context, null);

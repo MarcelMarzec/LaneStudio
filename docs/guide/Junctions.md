@@ -66,7 +66,7 @@ two-way road also needs `direction`.
 
 - **Its surface**: what its biggest roads are made of, with the kerb and pavement in one curve round each corner.
 - **Lane dividers** carry on where a road runs straight through with nothing to stop for, and round a roundabout's ring. Turning
-  lanes have faint dotted lines.
+  lanes have no line.
 - **Lines from lane to lane** show only in [Connect mode](Connectivity.md) and when a junction is selected.
 
 ### Stop and give way lines

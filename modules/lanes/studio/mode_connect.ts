@@ -1,7 +1,7 @@
 import { t } from '../../core/localizer';
 import { modeBrowse } from '../../modes/browse';
 import { modeSelect } from '../../modes/select';
-import type { NodeId } from '../../osm';
+import type { NodeId, OsmEntity } from '../../osm';
 import type { osmNode } from '../../osm/node';
 import { utilHighlightEntities } from '../../util';
 import { highwayRank } from '../core/roads';
@@ -148,6 +148,10 @@ export function connectMode(context: iD.Context): StudioMode {
 
     return {
         id: 'connect',
+        // (the junctions themselves are pressed on what `ui/pressable_on_map.ts` draws over them)
+        get pressable() {
+            return onEngine() ? { takes: () => false, hint: 'junction', keeps: (entity: OsmEntity) => entity.type === 'node' && isRoadJunction(context.graph(), entity.id as NodeId) } : undefined;
+        },
         get panel() {
             return linking() ? panel : hint;
         },

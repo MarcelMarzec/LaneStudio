@@ -418,6 +418,9 @@
 .ideditor.lane-studio .has-picked .route-casing:not(.picked) { opacity: 0.35; }
 .ideditor.lane-studio .route-stop-edge { stroke: #202124; }
 .ideditor.lane-studio .route-stop-bar { stroke: #fff; }
+/* in Transit the lines are pressed; while stops and ways are being added, what is under them is */
+.ideditor.lane-studio.lanes-studio-transit:not(.lanes-adding-members) .route-line { cursor: pointer; pointer-events: stroke; }
+.ideditor.lane-studio.lanes-studio-transit:not(.lanes-adding-members) .route-line:hover { stroke-opacity: 1; filter: drop-shadow(0 0 3px #fff); }
 .ideditor.lane-studio .route-badge { cursor: pointer; pointer-events: all; }
 .ideditor.lane-studio .route-badge.more { cursor: default; }
 .ideditor.lane-studio .route-badge rect {

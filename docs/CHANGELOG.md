@@ -8,17 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
-# 26.12.30r23
+# 26.12.30r24
 ##### 2026-Dec-30
 
-#### Roads and signs
-* Direction signs are drawn on the map as they stand: a road's beside its start (`destination`), its lanes' side by side before the junction with an arrow down to each lane (`destination:lanes`), and one only a single approach sees at its `sign` node or beside that road (`type=destination_sign`)
-* They are in the country's colours or the tagged ones, with their road numbers, symbols, arrows and distances. The words along each lane have the same colours
-* The direction sign and the destination are one: click a sign to change it, and the road's or lane's destination changes with it, as it does the other way round
-* The Direction sign field has the road's sign and each lane's. The selected lanes in the Lanes section have it too, in place of seven separate Destination rows
-* A road number can have the way along the road that is signed: N, NE, E, SE, S, SW, W, NW, CW or ACW, as in `A46(S)` and `M25(CW)`, or the word in the United States and Canada (`I 95 South`)
+#### Behind the scenes
+* The rework up to 26.12.30r19 (Connect and Transit showing what you can click) merged in, before this goes into it
 
-# 26.12.30r19
+# 26.12.30r23
 ##### 2026-Dec-30
 
 #### Lanes and junctions
@@ -27,10 +23,29 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * The centre line is what `divider=solid_line`, `double_solid_line`, `dashed_line` or `no` says
 
 #### Roads and signs
+* Direction signs are drawn on the map as they stand: a road's beside its start (`destination`), its lanes' side by side before the junction with an arrow down to each lane (`destination:lanes`), and one only a single approach sees at its `sign` node or beside that road (`type=destination_sign`)
+* They are in the country's colours or the tagged ones, with their road numbers, symbols, arrows and distances. The words along each lane have the same colours
+* The direction sign and the destination are one: click a sign to change it, and the road's or lane's destination changes with it, as it does the other way round
+* The Direction sign field has the road's sign and each lane's. The selected lanes in the Lanes section have it too, in place of seven separate Destination rows
+* A road number can have the way along the road that is signed: N, NE, E, SE, S, SW, W, NW, CW or ACW, as in `A46(S)` and `M25(CW)`, or the word in the United States and Canada (`I 95 South`)
 * A road's name is written once where it was repeated on each of its pieces, and again further along. Road numbers are as they were
 * Verges are drawn: `verge=left`, `right` or `both`, with `verge:<side>:width` and `verge:<side>:surface`, also round corners
 * The gap between the two carriageways of a street is shaded a faint green where nothing is mapped. Islands, grass and kerbs are drawn over it
 * The Map key shows verges, medians and that gap
+
+# 26.12.30r19
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* Connect lights up the junctions you can click, and nothing else can be clicked there. The one open has only its lanes and lines over it
+* Lane connections are solid orange lines, paler where they are worked out rather than tagged. The thin dotted lines along turns are gone; lane dividers still run straight across junctions (Carholme Road, Lincoln)
+* Click a connection line to ban its turn (`no_*`), again to make it the only turn allowed (`only_*`), and again to allow it. Banned turns are red with a sign, the only one has a blue sign. Turn restrictions and Via ways work the same way
+* Shift-click a connection to pick it alone, then drag its end or press Delete
+
+#### Editing
+* Transit draws the lines as soon as you turn it on, and puts the map back when you leave. Click a line or a ringed stop to open it; roads and their points can't be clicked or moved there
+* Speed, Limits, Access and Lanes take only roads and their signs, and the tools that pick stops, ways or members take only those. The pointer shows what can be clicked, and clicking anything else says what to click instead
+* A mode's list of what is in view fills in as the map loads
 
 # 26.12.30r18
 ##### 2026-Dec-30
