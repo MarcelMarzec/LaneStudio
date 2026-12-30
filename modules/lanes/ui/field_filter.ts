@@ -31,7 +31,7 @@ const featureKeys = {
     road_marking: new Set<string>(),
     sign: new Set(['traffic_sign', 'direction']),
     message: new Set(['traffic_sign', 'direction']),
-    camera: new Set(['direction', 'maxspeed'])
+    camera: new Set(['direction', 'maxspeed', 'camera:direction', 'man_made', 'surveillance', 'surveillance:type', 'surveillance:zone'])
 };
 
 /** The keys Lane Studio's sections edit for the selected feature, or none */

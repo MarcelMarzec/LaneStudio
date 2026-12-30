@@ -8,7 +8,7 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
-# 26.12.30r29
+# 26.12.30r36
 ##### 2026-Dec-30
 
 #### Lanes and junctions
@@ -26,6 +26,45 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * Multipolygon road areas (`type=multipolygon` with `area:highway`) work the same way, and a road through a hole in one passes an island there
 * An area with two roads side by side in it no longer stretches either of them across the whole of it
 
+#### Behind the scenes
+* Merged the left menus that follow the toolbar, Paint from pictures and widths at each end of a road (26.12.30r31). The lines above were 26.12.30r29 while they were being made, a number another change took
+* The speed check times the whole of the canvas's drawing after every pan. A drawing that found its labels already placed took a tenth of the time, and which version got those was chance
+
+# 26.12.30r31
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* The menu of **Width** stays as you select roads, and the trail over it goes to the road's own fields and back
+
+#### Behind the scenes
+* Merged the left menus that follow the toolbar with Paint from pictures and widths at each end of a road (26.12.30r28)
+
+# 26.12.30r29
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* Turn restrictions and Via ways list each turn in the left menu with Allow, Ban and Only, as a click on its line does
+
+#### Behind the scenes
+* Merged the left menus that follow the toolbar with Connect and Transit showing what you can click (26.12.30r19), and with the tools as icons beside the map (26.12.30r22)
+
+# 26.12.30r28
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* **Paint** has a new menu: pick a lane type, turn arrows (several at once) or a line from pictures, then click lanes. A note at the top says what a click will do
+* Paint draws the lines between lanes too: dashed, solid, or solid for the traffic on the side you click (`change:lanes`, and `overtaking` on the centre line). The line a click changes lights up under the pointer
+* **Width** can be different at each end of a road: drag the handles at **S** and **E** on the map, or type the widths in its menu (`width:start`, `width:end`, `width:lanes:start`, `width:lanes:end`). A lane dragged shut opens from nothing (`||0`)
+* Width has a menu of its own, with the road's width and each lane's. What is not tagged shows how wide it is drawn
+* Roads with `width:start` and `width:end` are drawn widening or narrowing along their length, and `placement` counts the lanes as wide as they are at each end
+* The new field **Width at each end** is in a road's Lanes group
+* Dragging a kerb keeps the road's own `width` in step
+* Place shows its marks on the lanes they are for: they were mirrored across the road where the way is not down the middle
+* Paint and Lane section let go of Width or Place, so two tools are never on together
+
+#### Behind the scenes
+* Merged the tools as icons beside the map (26.12.30r22). The lines above were 26.12.30r19 and r21 while they were being made, numbers other changes took
+
 # 26.12.30r22
 ##### 2026-Dec-30
 
@@ -34,6 +73,24 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Behind the scenes
 * Merged Connect and Transit showing what you can click (v26.12.30r19)
+
+# 26.12.30r21
+##### 2026-Dec-30
+
+#### Roads and signs
+* The Limits, Signs and Access menus work as Speed's does: pick a sign from its picture, then its number, then click roads. A line says what each click writes
+* Every version of a sign is shown together: the weight limits in tonnes and long tons, keep left and keep right. The rest are in groups, or found by name or number
+* A sign put up adds its restriction to the road from the sign on (`maxweightrating=7.5` for a `GB:626.2A`), and No right turn a turn restriction at the junction ahead. Or pick Whole road, or Sign only
+* Changing a sign, or its number, changes the road that says what it did
+* Speed signs, speed cameras, red light cameras and message signs have one menu: which it is, its number, the road, the way it faces. A speed camera can take the road's limit
+* Clear limits takes every limit off a road
+* Speed's menu has the advisory and variable limits too
+
+#### Editing
+* The left menu follows the toolbar in every mode, and names the tool that is on. In Connect it lists the lane connections, the turns or the turns by way of other roads as you switch
+* Map › mode › feature above the left menu goes back and forth between a mode and the feature selected
+* A junction's own fields come first when its point is selected; its connections are one button away, in Connect
+* Every drop-down can be typed in, and suggests what matches
 
 # 26.12.30r20
 ##### 2026-Dec-30

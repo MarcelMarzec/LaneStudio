@@ -124,7 +124,8 @@ require __DIR__ . '/includes/head.php';
           <li>Lanes drawn at real width over the imagery</li>
           <li>Drawn where <code>placement</code> puts the way: drag it across the lanes, or join the roads either side</li>
           <li>Add, remove and reorder lanes</li>
-          <li>Set direction, turn arrows, widths and limits</li>
+          <li>Set direction, turn arrows and limits, and widths that change along the road</li>
+          <li>Paint lane types, arrows and lines onto lanes, picked from pictures</li>
           <li>Bus and cycle lanes</li>
         </ul>
       </article>
@@ -146,7 +147,8 @@ require __DIR__ . '/includes/head.php';
         <ul>
           <li>What you edit is on the left, every other panel on the right</li>
           <li>Road, roadside, parking and access fields in groups that fold</li>
-          <li>Choices shown with their road sign</li>
+          <li>Signs, limits and restrictions picked from their road signs, every version shown</li>
+          <li>Drop-downs you can type in, with suggestions</li>
           <li><strong>i</strong> button: short overview and wiki link</li>
           <li>Rarely needed fields wait under “Add field”</li>
           <li>Access for every transport mode, direction and time</li>
@@ -200,6 +202,7 @@ require __DIR__ . '/includes/head.php';
           <li>Pick a limit in mph or km/h, as the country's signs, or its limit types</li>
           <li>Click roads or lanes to set it</li>
           <li>Weight, height and width limits: which roads a lorry, bus or caravan fits</li>
+          <li>Put up a sign and its restriction goes on the road</li>
         </ul>
       </article>
 

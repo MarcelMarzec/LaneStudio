@@ -41,8 +41,9 @@ npm run speed -- --memory            # a long session: 60 junctions and back, wi
   checkout.
 - The first run downloads about 50 MB into `test/speed/cache/`, so every later run draws the same data. Results go to
   `test/speed/results.json`.
-- Redraws are compared by their median, the canvas by the mean of its frame after each pan, less the slowest quarter. A
-  slower checkout is timed again and judged on both rounds.
+- Redraws are compared by their median, the canvas by the mean of its drawing after each pan, less the slowest quarter.
+  Each pan waits for the canvas to rest, so its labels are always placed afresh. A slower checkout is timed again and
+  judged on both rounds.
 - A measure that adds up to under 5 ms is too quick to judge: the harness says so, as it can't fail then.
 - The long session fails if an edit is lost, the tile cache passes its budget (`--budget`, in MB), or frames at its first five
   junctions are more than 10% slower when it returns to them at the end.

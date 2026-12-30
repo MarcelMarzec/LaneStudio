@@ -26,7 +26,7 @@ function numberRoundel(svg: Selection, n: number | string, minimum = false) {
     if (!minimum) svg.append('circle').attr('r', 10).attr('class', 'roundel-ring');
     svg.append('text').attr('class', minimum ? 'roundel-number roundel-min-number' : 'roundel-number')
         .attr('text-anchor', 'middle').attr('dy', '0.36em')
-        .attr('font-size', String(n).length >= 3 ? 8.5 : 10.5).text(n);
+        .style('font-size', String(n).length >= 3 ? '8.5px' : '10.5px').text(n);
 }
 
 /**
@@ -40,7 +40,7 @@ function drawTypeSign(svg: d3.Selection<SVGSVGElement>, type: UkSpeedType) {
     svg.append('rect').attr('x', -12.5).attr('y', -12.5).attr('width', 25).attr('height', 35).attr('rx', 3)
         .attr('class', motorway ? 'roundel-plate roundel-plate-motorway' : 'roundel-plate');
     const caption = (text: string) => svg.append('text').attr('class', 'roundel-caption' + (motorway ? ' roundel-caption-motorway' : ''))
-        .attr('text-anchor', 'middle').attr('y', 19.2).attr('font-size', text.length > 2 ? 5.2 : 8).text(text);
+        .attr('text-anchor', 'middle').attr('y', 19.2).style('font-size', text.length > 2 ? '5.2px' : '8px').text(text);
     if (motorway) {
         // the motorway symbol: a carriageway either side of the central reserve, under a bridge
         svg.append('path').attr('class', 'roundel-motorway-symbol')
@@ -85,7 +85,7 @@ function drawValue(svg: Selection, value: string) {
     }
     svg.append('circle').attr('r', 11.5).attr('class', 'roundel-disc');
     svg.append('circle').attr('r', 10).attr('class', 'roundel-ring');
-    svg.append('text').attr('class', 'roundel-number').attr('text-anchor', 'middle').attr('dy', '0.36em').attr('font-size', 6.5).text('walk');
+    svg.append('text').attr('class', 'roundel-number').attr('text-anchor', 'middle').attr('dy', '0.36em').style('font-size', '6.5px').text('walk');
 }
 
 /**

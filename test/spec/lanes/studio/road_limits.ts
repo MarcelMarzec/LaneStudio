@@ -5,7 +5,7 @@ import { withPastedTags } from '../../../../modules/lanes/actions/paste_tags';
 import { limitInMetric, limitTags, tightestLimit } from '../../../../modules/lanes/model/vehicle_limits';
 import { hasRoadRule, limitSigns, limitSignTags, withConditionalRule, withRoadRule } from '../../../../modules/lanes/model/road_limits';
 import { signRule, signTable } from '../../../../modules/lanes/model/sign_rules';
-import { limitNumber } from '../../../../modules/lanes/studio/mode_limits';
+import { limitNumber } from '../../../../modules/lanes/studio/limit_numbers';
 import { isTransit, relationKind } from '../../../../modules/lanes/model/relation_kinds';
 
 /** a region profile's `[sign]` section, as the engine sends it */

@@ -19,13 +19,17 @@ export type SignChoice = `${string}:${string}` | 'message';
 /** The key a sign's name is translated under: `GB:601.1` → `gb_601_1` */
 export const signNameKey = (choice: string) => choice.toLowerCase().replace(/[:.]/g, '_');
 
-/** The tags of a new sign node for a choice; `limit` is the road's speed limit for speed signs and cameras */
-export function signTags(choice: SignChoice, limit: string | undefined): Tags {
+/**
+ * The tags of a new sign node for a choice; `limit` is the speed limit on speed signs and cameras, and `value` the number
+ * on any other sign, in brackets after its code (`GB:626.2A[7.5]`)
+ */
+export function signTags(choice: SignChoice, limit: string | undefined, value = ''): Tags {
     if (choice === 'message') return { traffic_sign: 'variable_message' };
     if (choice === 'camera:speed') return { highway: 'speed_camera', ...(limit ? { maxspeed: limit } : {}) };
     // a red light camera is a traffic camera in an enforcement relation (enforcement=traffic_signals)
     if (choice === 'camera:red_light') return { man_made: 'surveillance', 'surveillance:type': 'camera', 'surveillance:zone': 'traffic' };
-    return { traffic_sign: choice, ...(choice === 'GB:670' && limit ? { maxspeed: limit } : {}) };
+    if (isSpeedLimit(choice)) return { traffic_sign: choice, ...(limit ? { maxspeed: limit } : {}) };
+    return { traffic_sign: value ? `${choice}[${value}]` : choice };
 }
 
 /** The first sign code in a `traffic_sign=*` value and its bracketed value: `GB:670[40]` → [`GB:670`, `40`] */
@@ -35,10 +39,10 @@ export function signCode(tags: Tags): { code: string; value: string } {
     return { code: m?.[1] ?? first, value: m?.[2] ?? '' };
 }
 
-/** Sets the sign's code (keeping any further signs on the post), and its value in brackets */
-export function withSignCode(tags: Tags, code: string, value = ''): Tags {
+/** Sets the sign's code (keeping any further signs on the post), and its value in brackets where it carries one (`numbered`) */
+export function withSignCode(tags: Tags, code: string, value = '', numbered = signsWithValue.has(code)): Tags {
     const rest = (tags.traffic_sign ?? '').split(/[;,]/).slice(1).map(s => s.trim()).filter(Boolean);
-    const first = signsWithValue.has(code) && value ? `${code}[${value}]` : code;
+    const first = numbered && value ? `${code}[${value}]` : code;
     return { ...tags, traffic_sign: [first, ...rest].join(';') };
 }
 

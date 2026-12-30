@@ -95,6 +95,10 @@ function operationTool(context: iD.Context, id: keyof typeof operations): Studio
 /** the tags last copied, for the page */
 let copied: Tags | null = null;
 export const tagsCopied = () => !!copied;
+/** Forgets them, as a page loaded anew has none (the specs share one page) */
+export const forgetCopiedTags = () => {
+    copied = null;
+};
 
 export function copyTags(context: iD.Context) {
     const [id] = context.selectedIDs();

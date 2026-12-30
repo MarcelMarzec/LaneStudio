@@ -3645,13 +3645,18 @@ div.full-screen > button:focus {
     border-radius: 3px 0 0 3px;
 }
 
-.layer-list select {
-    padding-left: 4px;
-    padding-bottom: 1px;
+.layer-list .layer-variant {
+    display: inline-block;
+    position: relative;
+    vertical-align: middle;
 }
-.ideditor[dir='rtl'] .layer-list select {
-    padding-left: 0px;
-    padding-right: 4px;
+.layer-list .layer-variant input[type='text'] {
+    width: 96px;
+    height: 22px;
+    padding: 0 22px 0 6px;
+}
+.ideditor[dir='rtl'] .layer-list .layer-variant input[type='text'] {
+    padding: 0 6px 0 22px;
 }
 
 .map-data-pane .vectortile-container .vectortile-header {

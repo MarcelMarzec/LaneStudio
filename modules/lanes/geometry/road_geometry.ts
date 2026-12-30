@@ -3668,9 +3668,9 @@ const kerbFitNarrowing = 0.2;
 // a kerb counts as the road's edge within this many metres of where the road's edge is drawn
 const kerbFitReach = 2.5;
 
-/** Whether a road's widths are tagged (`width`, `width:carriageway`, `est_width`, `width:lanes*`): those are kept */
+/** Whether a road's widths are tagged (`width`, `width:carriageway`, `est_width`, at an end too, or `width:lanes*`): those are kept */
 const widthTagged = (tags: Record<string, string>) =>
-    Object.keys(tags).some(key => key === 'width' || key === 'width:carriageway' || key === 'est_width' || key.startsWith('width:lanes'));
+    Object.keys(tags).some(key => /^(width|width:carriageway|est_width)(:(start|end))?$/.test(key) || key.startsWith('width:lanes'));
 
 const kerbFitCache = new WeakMap<osmWay, { deps: unknown[]; result: KerbFit | undefined }>();
 
