@@ -50,6 +50,28 @@ export function signRoad(node: osmNode, ways: osmWay[], graph: coreGraph): SignR
     return best;
 }
 
+/** How much of its way (metres) is ahead of a sign, for the traffic it faces */
+function wayAhead(road: SignRoad, forward: boolean, graph: coreGraph): number {
+    const frame = metricFrame(road.at);
+    const at = road.way.nodes.map(id => frame.toMetres((graph.entity(id) as osmNode).loc as Vec2));
+    const rest = forward ? [[0, 0] as Vec2, ...at.slice(road.segment + 1)] : [...at.slice(0, road.segment + 1), [0, 0] as Vec2];
+    return rest.slice(1).reduce((sum, b, i) => sum + Math.hypot(...sub(b, rest[i])), 0);
+}
+
+/**
+ * The road a sign speaks for: the nearest to it; where its way is split at the sign, the part its traffic drives on to
+ * rather than the part behind it
+ */
+export function signRoadAhead(node: osmNode, ways: osmWay[], graph: coreGraph): SignRoad | null {
+    const nearest = signRoad(node, ways, graph);
+    if (!nearest) return null;
+    const beside = ways.map(way => signRoad(node, [way], graph)).filter((road): road is SignRoad => {
+        const forward = road ? signTravel(node, road.along) : undefined;
+        return !!road && road.distance < nearest.distance + 0.5 && forward !== undefined && wayAhead(road, forward, graph) > 1;
+    });
+    return beside.find(road => road.way === nearest.way) ?? beside[0] ?? nearest;
+}
+
 /**
  * Whether the traffic a sign faces travels along its road's way: the sign faces `direction=*` (a bearing, or
  * forward/backward on a sign on the way), so its traffic travels the opposite bearing. Undefined when it isn't tagged.

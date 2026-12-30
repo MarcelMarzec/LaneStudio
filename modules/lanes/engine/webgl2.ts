@@ -560,8 +560,8 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         },
 
         pick(view, x, y) {
-            const node = textLayer.pictureAt(x, y);
-            if (node) return { kind: 'node', node, picture: true };
+            const picture = textLayer.pictureAt(x, y);
+            if (picture) return picture;
             const near = placeTiles(tiles.values(), view, 0).filter(p => p.entry.pick);
             return pickDrawn(near.map(p => p.entry.pick!), view, x, y);
         },

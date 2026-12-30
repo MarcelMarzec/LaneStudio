@@ -2,12 +2,12 @@ import { t } from '../../core/localizer';
 import { svgIcon } from '../../svg/icon';
 import type { osmWay } from '../../osm/way';
 import { isLaneRoad } from '../core/roads';
-import { laneStudio, type StudioMode, type StudioModeId } from './studio';
+import { laneStudio, type StudioMode, type StudioModeId, type StudioTool } from './studio';
 
 type Selection = d3.Selection<any>;
 
 /** What the modes' sidebar panels share: iD's header with a button that leaves the mode, and a body drawn again as things change */
-export function modePanel(context: iD.Context, id: StudioModeId, render: (body: Selection) => void, title = () => t(`_lanes.studio.modes.${id}`)):
+export function modePanel(context: iD.Context, id: StudioModeId, render: (body: Selection) => void):
     NonNullable<StudioMode['panel']> & { update: () => void } {
     let body: Selection | null = null;
     let frame = 0;
@@ -30,7 +30,7 @@ export function modePanel(context: iD.Context, id: StudioModeId, render: (body: 
     const name = `panel-${id}`;
     return {
         render(selection) {
-            panelHeader(context, selection, title());
+            panelHeader(context, selection, t(`_lanes.studio.modes.${id}`));
             body = selection.append('div').attr('class', 'body')
                 .append('div').attr('class', 'lanes-routing-sidebar lanes-mode-panel');
             render(body);
@@ -48,7 +48,7 @@ export function modePanel(context: iD.Context, id: StudioModeId, render: (body: 
     };
 }
 
-/** A mode panel's header, as iD's sidebar panels have: its title and a button that goes back to Select */
+/** A mode panel's header, as iD's sidebar panels have: its title with the tool that is on, and a button that goes back to Select */
 export function panelHeader(context: iD.Context, selection: Selection, title: string) {
     const header = selection.append('div').attr('class', 'header fillL');
     header.append('button')
@@ -56,7 +56,25 @@ export function panelHeader(context: iD.Context, selection: Selection, title: st
         .attr('title', t('_lanes.routing.close'))
         .on('click', () => laneStudio(context).setMode('select'))
         .call(svgIcon('#iD-icon-close', ''));
-    header.append('h2').text(title);
+    const heading = header.append('h2');
+    heading.append('span').text(title);
+    const named = heading.append('span').attr('class', 'lanes-panel-tool');
+    const studio = laneStudio(context);
+    const name = () => {
+        const tool = activeTool(studio.tools());
+        named.text(tool && tool.label !== title ? tool.label : '');
+    };
+    name();
+    // (one panel is there at a time)
+    studio.on('change.panel-header', name);
+}
+
+/** The tool that is on, of a mode's (in its drop-downs too) */
+export function activeTool(tools: StudioTool[]): StudioTool | undefined {
+    for (const tool of tools) {
+        const found = tool.items ? tool.active?.() ? activeTool(tool.items()) : undefined : tool.active?.() ? tool : undefined;
+        if (found) return found;
+    }
 }
 
 /** A titled part of a panel */

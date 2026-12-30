@@ -63,6 +63,12 @@ const PAN_PX = 400;
  * not as the machine's speed has it, and the median jumps between the two
  */
 const PAUSE = 800;
+/**
+ * How long the canvas has drawn nothing before a pan. Labels move with the map for 150 ms after they are placed
+ * (`PLACE_MS` in engine/text.ts), which takes a tenth of the time of placing them: a frame drawn just before a pan, or
+ * not, as the machine's speed has it, made the same build's frame 1 ms or 6
+ */
+const REST = 250;
 /** the pans at each junction of the long session */
 const VISIT_PANS = 8;
 /**
@@ -94,8 +100,7 @@ export function quickMean(values, share) {
 }
 
 /**
- * The canvas's frames at a view: all but the slowest quarter count. The map keeps what it can from one frame to the next,
- * so some take a tenth of others: the quickest alone would leave the work of the rest untimed.
+ * The canvas's frames at a view: all but the slowest quarter count. Each places its labels afresh (`REST`).
  */
 export const canvasTime = values => quickMean(values, 0.75);
 
@@ -191,11 +196,11 @@ export async function skipSoftwareDrawing(page) {
 
 /**
  * times some redraws in the page, panning back and forth, with the lanes layer on or off, and the canvas's own frame for
- * each: drawn again where the map stands it would show the labels it has, not place them. A canvas drawn more than once in
- * the frame counts as often: only the last is timed, and it finds everything the first has just worked out
+ * each: drawn again where the map stands it would show the labels it has, not place them. A canvas drawn again before
+ * the frame ends finds what its first drawing worked out, so the two are added up
  */
 function timePans(page, lanes, pans = PANS) {
-  return page.evaluate(async ({ pans, px, pause, lanes }) => {
+  return page.evaluate(async ({ pans, px, pause, rest, lanes }) => {
     const map = window.context.map();
     const layer = window.context.layers().layer('lanes');
     const engine = window.LaneStudio?.engine;
@@ -206,32 +211,44 @@ function timePans(page, lanes, pans = PANS) {
       setTimeout(resolve, time);
     });
     const canvas = () => engine?.stats?.()?.canvas;
+    // waits until the canvas has drawn nothing for `rest` (2 s at most: something may keep it drawing)
+    const rested = async () => {
+      const drawn = () => canvas()?.frames;
+      const start = performance.now();
+      for (let [frames, since] = [drawn(), start]; performance.now() - since < rest && performance.now() - start < 2000;) {
+        await nextFrame();
+        if (drawn() !== frames) [frames, since] = [drawn(), performance.now()];
+      }
+    };
     const rows = [];
     // turning the layer off or on redraws the map, so the first pan waits its turn as the others do
     layer?.enabled(lanes);
     await wait(pause);
     for (let i = 0; i < pans; i++) {
       // frames already asked for (the lanes layer's after data loaded, say) run first, so the next one is the pan's
+      await rested();
       await nextFrame();
       await nextFrame();
       // the first callback of the next frame, before the lanes layer's, and one after it
-      let framesBefore = 0;
-      const frameStart = nextFrame().then(at => {
-        framesBefore = canvas()?.frames ?? 0;
-        return at;
-      });
+      const frameStart = nextFrame();
+      const before = canvas();
       const start = performance.now();
       map.pan([i % 2 ? -px : px, 0]);
       const panMs = performance.now() - start;
       const frameEnd = nextFrame();
+      // (the canvas draws once the pan's code has finished; tiles that come before the frame ends draw it again)
+      await null;
+      const first = canvas();
       const [a, b] = await Promise.all([frameStart, frameEnd]);
-      const drawn = canvas();
-      rows.push({ redrawMs: panMs + b - a, canvasMs: drawn?.on ? drawn.lastFrameMs * Math.max(1, drawn.frames - framesBefore) : null });
+      const last = canvas();
+      const again = last?.on ? last.frames - first.frames : 0;
+      const canvasMs = first?.frames > before?.frames ? first.lastFrameMs + again * last.lastFrameMs : last?.lastFrameMs;
+      rows.push({ redrawMs: panMs + b - a, canvasMs: last?.on ? canvasMs : null, draws: last?.on ? last.frames - before.frames : 0 });
       await wait(pause);
     }
     layer?.enabled(true);
     return rows;
-  }, { pans, px: PAN_PX, pause: PAUSE, lanes });
+  }, { pans, px: PAN_PX, pause: PAUSE, rest: REST, lanes });
 }
 
 /**

@@ -54,6 +54,17 @@ describe('the lane layer\'s labels', () => {
         expect(ATLAS_SIZE).toBe(2048);
     });
 
+    it('moves a direction sign to where there is room, out from its road or along it', () => {
+        const sign = { x: 300, y: 300, angle: Math.PI / 2, kind: 17, priority: 7.5, text: 'way|GB|trunk|forward|2\u001edestination=Hull\u001fw7' };
+        const alone = placeLabels([tile([sign])], view, 18, width)[0];
+        expect(alone.node).toBe('w7');
+        const [, moved] = placeLabels([tile([{ x: alone.x, y: alone.y, text: 'A1', priority: 8 }, sign])], view, 18, width);
+        // (out from the road, which is to its west)
+        expect(moved.node).toBe('w7');
+        expect(Math.hypot(moved.x - alone.x, moved.y - alone.y)).toBeGreaterThan(10);
+        expect(moved.x).toBeGreaterThanOrEqual(alone.x - 1e-6);
+    });
+
     it('keeps the more important of two labels that would overlap, and both when apart', () => {
         const placed = placeLabels([tile([
             { x: 100, y: 100, text: 'Leeds', priority: 1 },

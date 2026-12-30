@@ -154,7 +154,7 @@ impl TileMesh {
     fn push_sign(&mut self, at: [f64; 2], sign: &crate::signs::Sign, zoom: u32, priority: f32) {
         use crate::signs::{Face, NO_FACING, NODE_MARK};
         let picture = matches!(sign.face, Face::Picture | Face::Post | Face::Ground);
-        let angle = if picture || matches!(sign.face, Face::Signal | Face::Wigwag) {
+        let angle = if picture || matches!(sign.face, Face::Signal | Face::Wigwag | Face::Direction) {
             sign.facing.unwrap_or(NO_FACING)
         } else {
             0.0
@@ -258,6 +258,10 @@ impl LaneTiles {
         let (ox, oy) = tile_origin(key);
         let mut mesh = TileMesh::default();
         let filed = markings.in_tile(key);
+        // the gaps between carriageways, under whatever is mapped there
+        for shape in self.roads(key).iter().filter_map(|id| roads.shape(*id)) {
+            mesh_reservations(shape, (ox, oy), &mut mesh);
+        }
         // mapped areas under the roads, the largest first, so a car park's spaces and a plaza's islands lie on it; then
         // the paths, each one's rounded ends before any path, so where two meet neither covers the other
         let mut under: Vec<(f64, &Marking)> = filed.iter().filter(|m| m.under).map(|m| (m.size(), *m)).collect();
@@ -554,6 +558,8 @@ impl JunctionTiles {
 
 /// a roundabout's ring between two roads, shorter than this, keeps only the lane line by its island
 const RING_STUB_M: f64 = 10.0;
+/// a road the junctions cover shows the lines between its lanes where at least this much of it is left between them
+const SHORTEST_OWN_LINE_M: f64 = 3.0;
 
 /// The colour of a junction's surface, as four bytes
 const JUNCTION_COLOUR: [u8; 4] = [74, 80, 94, 139];
@@ -618,11 +624,11 @@ fn mesh_junction(
         edge.extend(edge.first().copied());
         push_stroke(mesh, &edge, &to_tile, &crate::crossings::mini_edge(), per_radian);
     }
-    // the pavements round its corners, as the roads' pavements are filled
+    // the verges and pavements round its corners, as the roads' are filled
     for corner in &drawn.pavements {
         let line = |line: &[(f64, f64)]| -> Vec<[f64; 2]> { line.iter().map(|p| to_tile(&to_m(p))).collect() };
         let pavement = strip_look(&corner.strip, surface);
-        mesh.push_band(&line(&corner.kerb), &line(&corner.outer), pavement);
+        mesh.push_band(&line(&corner.inner), &line(&corner.outer), pavement);
     }
     let line = |line: &[(f64, f64)]| -> Vec<Point> { simplify(&line.iter().map(to_m).collect::<Vec<_>>(), tolerance) };
     for kerb in &drawn.kerbs {
@@ -1140,6 +1146,22 @@ fn mesh_dead_end(
     push_stroke(mesh, &arc, to_tile, &KERB_STROKE, per_radian);
 }
 
+/// Adds the gaps a road shades between it and the other carriageway of its street
+fn mesh_reservations(shape: &RoadShape, tile: (f64, f64), mesh: &mut TileMesh) {
+    let north = EARTH_RADIUS_M.to_radians();
+    let east = north * shape.origin.1.to_radians().cos();
+    let to_tile = |p: &Point| -> [f64; 2] {
+        let (x, y) = mercator(shape.origin.0 + p[0] / east, shape.origin.1 + p[1] / north);
+        [x - tile.0, y - tile.1]
+    };
+    for gap in &shape.reservations {
+        let [near, far] = [&gap.near, &gap.far].map(|l| l.iter().map(to_tile).collect::<Vec<_>>());
+        for triangle in strip_triangles(&near, &far) {
+            push_look(&mut mesh.fills, triangle, surfaces::RESERVATION, true);
+        }
+    }
+}
+
 /// Adds a road's lanes to a tile's mesh
 /// (`ends`: the junction or join at each of its ends)
 fn mesh_road(
@@ -1195,7 +1217,8 @@ fn mesh_road(
             .iter()
             .map(|edge| simplify(edge, tolerance).iter().map(to_tile).collect())
             .collect();
-        // each edge's paint, by the region's rules (none on a road the junctions cover: `paint_cut`)
+        // each edge's paint, by the region's rules (on a road the junctions cover, `paint_cut`, only the lines between
+        // its lanes, where none of the lines across the junction carries them on)
         let own = lines.paint_cut.is_some();
         // (but a roundabout's lanes run on past the roads that join it)
         let ring = shape.rings.get(s) == Some(&true);
@@ -1209,7 +1232,11 @@ fn mesh_road(
         };
         for (k, edge) in lines.edges.iter().enumerate() {
             let outer = k == 0 || k + 1 == lines.edges.len();
-            if !own && (outer || !ring) || short && !outer && k != by_island {
+            let carried = || {
+                let mut drawn = ends.iter().flatten();
+                run(edge) < SHORTEST_OWN_LINE_M || drawn.any(|d| dressing::carried(d, edge, shape.origin))
+            };
+            if !own && (outer || !ring && carried()) || short && !outer && k != by_island {
                 continue;
             }
             for stroke in shape.paint.get(s).and_then(|p| p.get(k)).into_iter().flatten() {
@@ -1224,6 +1251,8 @@ fn mesh_road(
                     let areas: &[&Area] = match (outer, ring) {
                         (true, _) => &any,
                         (false, true) => &[],
+                        // (it starts and ends at the junctions' mouths already)
+                        _ if !own => &[],
                         (false, false) => &surfaces,
                     };
                     for line in dressing::outside(&part, areas) {
@@ -1291,6 +1320,22 @@ fn mesh_road(
                 mesh,
             );
         }
+        // a median down its middle, over the lanes it is between
+        if own && let Some((at, median)) = section.median() {
+            for part in dressing::outside(&lines.edges[at], &surfaces) {
+                let sides = [-0.5, 0.5].map(|side| offset_line(&simplify(&part, tolerance), side * median.width));
+                if let Some(material) = &median.surface {
+                    let look = surfaces::tagged(Some(material)).unwrap_or(surfaces::plain(MEDIAN_COLOUR));
+                    let [left, right] = sides.each_ref().map(|l| l.iter().map(to_tile).collect::<Vec<_>>());
+                    mesh.push_band(&left, &right, look);
+                } else if median.stripes && zoom >= MARKING_DETAIL_ZOOM {
+                    let ring: Vec<Point> = sides[0].iter().chain(sides[1].iter().rev()).copied().collect();
+                    for segment in hatch(&ring, &[], Fill::Stripes, MEDIAN_STRIPES_M, 45.0) {
+                        push_stroke(mesh, &segment, &to_tile, &MEDIAN_STRIPE, per_radian);
+                    }
+                }
+            }
+        }
         // arrows on top of the lanes they are painted in
         if zoom >= ARROW_ZOOM && own {
             let last = shape.sections.len() - 1;
@@ -1346,6 +1391,9 @@ fn mesh_road(
             let note = sign.face == crate::signs::Face::Note;
             let (from, priority) = if note {
                 (LANE_LABEL_ZOOM, 2.0)
+            } else if sign.face == crate::signs::Face::Direction {
+                // (the page finds room for one among the signals and signs there, which are placed first)
+                (MARKING_DETAIL_ZOOM, SIGN_PRIORITY - 0.5)
             } else {
                 (MARKING_DETAIL_ZOOM, SIGN_PRIORITY)
             };
@@ -1365,6 +1413,19 @@ fn mesh_road(
     }
 }
 
+/// A median of a surface not known, and the stripes painted on one: how far apart, and each
+const MEDIAN_COLOUR: [u8; 4] = [170, 170, 165, 115];
+const MEDIAN_STRIPES_M: f64 = 2.0;
+const MEDIAN_STRIPE: Stroke = Stroke {
+    offset: 0.0,
+    dash: Dash {
+        width: 0.2,
+        mark: 0.0,
+        gap: 0.0,
+    },
+    colour: [255, 255, 255, 170],
+};
+
 /// The kerb between a road and what lies beyond it
 const KERB_STROKE: Stroke = Stroke {
     offset: 0.0,
@@ -1381,6 +1442,7 @@ fn strip_look(strip: &Strip, road: Look) -> Look {
     }
     surfaces::plain(match strip.kind {
         StripKind::SidewalkUnknown => return surfaces::UNKNOWN_PAVEMENT,
+        StripKind::Verge => return surfaces::tagged(strip.surface.as_deref()).unwrap_or(surfaces::GRASS),
         StripKind::CycleBuffer | StripKind::BusBay => return road,
         StripKind::Sidewalk | StripKind::SidewalkLane => {
             if let Some(look) = surfaces::tagged(strip.surface.as_deref()) {
@@ -1497,7 +1559,12 @@ fn mesh_roadside(
     for side in 0..2 {
         let lane_edge = if side == 0 { first } else { last };
         let line_of = |i: usize| -> &[Point] { if i == 0 { lane_edge } else { &lines.sides[side][i - 1] } };
+        // (no pavement is expected between two carriageways)
+        let between = crate::reservation::inner_side(shape, s) == Some(side) && shape.between.contains(&s);
         for (i, strip) in strips[side].iter().enumerate() {
+            if between && strip.kind == StripKind::SidewalkUnknown {
+                continue;
+            }
             let (inner, outer) = (line_of(i), line_of(i + 1));
             let (a, b): (Vec<[f64; 2]>, Vec<[f64; 2]>) = (
                 simplify(inner, tolerance).iter().map(to_tile).collect(),
@@ -2257,7 +2324,7 @@ fn ear_clip(ring: &[Point]) -> Vec<[Point; 3]> {
 const ARROW_ZOOM: u32 = 18;
 
 /// A point `d` metres back along a line from its end (`from_end`) or from its start, and the way forward there
-fn back_along(line: &[Point], from_end: bool, d: f64) -> Option<Point> {
+pub(crate) fn back_along(line: &[Point], from_end: bool, d: f64) -> Option<Point> {
     let points: Vec<Point> = if from_end {
         line.iter().rev().copied().collect()
     } else {
@@ -3016,8 +3083,11 @@ mod tests {
         let (low, high) = (mesh(16), mesh(18));
         let number = "A1|box|#00703c|#ffd200|#ffffff";
         assert_eq!(low.label_text, vec![number]);
-        assert_eq!(high.label_text, vec!["Leeds", "York", number]);
-        assert_eq!(high.labels.len(), 3 * LABEL_WORDS);
+        // (with the sign over the lanes that says the same)
+        let (signs, words): (Vec<_>, Vec<_>) = high.label_text.iter().partition(|text| text.starts_with("lanes|"));
+        assert_eq!(words, ["Leeds", "York", number]);
+        assert_eq!(signs.len(), 1);
+        assert_eq!(high.labels.len(), 4 * LABEL_WORDS);
         // the lanes' labels point the way they go: north
         let angle = high.labels[2];
         assert!((f64::from(angle) - PI / 2.0).abs() < 0.01, "{angle}");

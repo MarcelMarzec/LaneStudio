@@ -34,6 +34,7 @@ export function uiCombobox(context, klass) {
     var _caseSensitive = false;
     var _cancelFetch = false;
     var _minItems = 1;
+    var _replaces = false;
     var _tDown = 0;
     var _mouseEnterHandler, _mouseLeaveHandler;
 
@@ -127,6 +128,7 @@ export function uiCombobox(context, klass) {
                     fetchComboData('', function() {
                         show();
                         render();
+                        if (_replaces) input.node().select();
                     });
                 }, 250);
 
@@ -138,6 +140,7 @@ export function uiCombobox(context, klass) {
 
         function focus() {
             fetchComboData('');   // prefetch values (may warm taginfo cache)
+            if (_replaces) input.node().select();
         }
 
 
@@ -515,6 +518,14 @@ export function uiCombobox(context, klass) {
         _fetcher = val;
         return combobox;
     };
+
+    // whether typing replaces the value there, as it does where only a listed value can be picked
+    combobox.replaces = function(val) {
+        if (!arguments.length) return _replaces;
+        _replaces = val;
+        return combobox;
+    };
+
 
     combobox.minItems = function(val) {
         if (!arguments.length) return _minItems;

@@ -26,6 +26,8 @@ export interface Layer {
     turn?: number;
     /** mirrored left to right */
     flip?: boolean;
+    /** a panel with rounded corners this far across and down from its middle, `scale` the corners' size */
+    across?: [number, number];
 }
 
 /** A drawing: its layers, the lowest first, and the box round what matters of it, from its anchor (y down) */
@@ -51,6 +53,8 @@ const polygon = (points: [number, number][]) => `M${points.map(p => p.map(n).joi
 const box = (x0: number, y0: number, x1: number, y1: number, r = 0) => r
     ? `M${n(x0 + r)} ${n(y0)}H${n(x1 - r)}Q${n(x1)} ${n(y0)} ${n(x1)} ${n(y0 + r)}V${n(y1 - r)}Q${n(x1)} ${n(y1)} ${n(x1 - r)} ${n(y1)}H${n(x0 + r)}Q${n(x0)} ${n(y1)} ${n(x0)} ${n(y1 - r)}V${n(y0 + r)}Q${n(x0)} ${n(y0)} ${n(x0 + r)} ${n(y0)}Z`
     : `M${n(x0)} ${n(y0)}H${n(x1)}V${n(y1)}H${n(x0)}Z`;
+/** a panel's outline, whose corners a panel of any size has (`Layer.across`) */
+export const PANEL = box(-10, -10, 10, 10, 4);
 /** a triangle with rounded corners, point up, `inset` in from the sign's edge */
 const triangle = (inset: number) => {
     const k = 1 - inset / 5.4;
@@ -121,7 +125,7 @@ const PICTOGRAMS: Record<string, [path: string, line?: number][]> = {
     whistle: [['']]
 };
 
-const pictogram = (name: string, paint: string, at: Partial<Layer> = {}): Layer[] =>
+export const pictogram = (name: string, paint: string, at: Partial<Layer> = {}): Layer[] =>
     PICTOGRAMS[name]?.filter(([path, line]) => path && line !== 0).map(([path, line]) => ({ paint, path, line, ...at })) ?? [];
 
 /** Whether Lane Studio has a drawing of its own by a name (`lanes-siren`, or a sign's `@right`) */
@@ -421,10 +425,23 @@ export function signFace(code: string, value: string, measure: Measure = roughly
     let found = signLine(code);
     if (code === 'hazard' && value) found = { line: humanSigns[`hazard=${value}`] ?? humanSigns.hazard, value: '' };
     if (!found) return plate([code.replace(/^GB:/, ''), value].filter(Boolean).join(' '), measure);
-    const space = found.line.indexOf(' ');
-    const [frame, what] = space < 0 ? [found.line, ''] : [found.line.slice(0, space), found.line.slice(space + 1)];
-    const made = FRAMES[frame](what, value || found.value, measure);
-    return Array.isArray(made) ? { layers: RED_EDGED.test(frame) && YELLOW_FACED.test(code) ? yellowFaced(made) : made, box: FACE_BOX } : made;
+    const made = lineFace(found.line, value || found.value, measure);
+    return RED_EDGED.test(found.line.split(' ')[0]) && YELLOW_FACED.test(code) ? { ...made, layers: yellowFaced(made.layers) } : made;
+}
+
+/** The drawing of a line of the sign table: a frame and what is in it (`ban pinhead-car`) */
+export function lineFace(line: string, value = '', measure: Measure = roughly): Drawing {
+    const space = line.indexOf(' ');
+    const [frame, what] = space < 0 ? [line, ''] : [line.slice(0, space), line.slice(space + 1)];
+    const made = FRAMES[frame](what, value, measure);
+    return Array.isArray(made) ? { layers: made, box: FACE_BOX } : made;
+}
+
+/** A line's drawing with a plate of words below it, as the signs for access only are */
+export function platedFace(line: string, words: string, measure: Measure = roughly): Drawing {
+    const face = lineFace(line, '', measure);
+    const under = plate(words, measure, WHITE, BLACK, 5.4);
+    return { layers: [...scaled(face.layers, 0.72, 0, -3.4), ...scaled(under.layers, 0.9, 0, 7.4)], box: FACE_BOX };
 }
 
 /* ---------- what else stands on a post ---------- */
@@ -668,8 +685,9 @@ export function drawingMarkup({ layers }: Drawing): string {
         const alpha = l.paint.length > 7 ? parseInt(l.paint.slice(7), 16) / 255 : 1;
         const paint = `fill="${l.path && l.line ? 'none' : l.paint.slice(0, 7)}"${l.path && l.line ? ` stroke="${l.paint.slice(0, 7)}" stroke-width="${l.line}"` : ''}${alpha < 1 ? ` opacity="${n(alpha)}"` : ''}`;
         const move = `translate(${n(l.x ?? 0)},${n(l.y ?? 0)})`;
+        if (l.across) return `<path transform="${move}" d="${box(-l.across[0], -l.across[1], l.across[0], l.across[1], 4 * (l.scale ?? 1))}" ${paint}/>`;
         if (l.words !== undefined) {
-            return `<text class="sign-text" transform="${move}" font-size="${n(l.scale ?? 1)}" font-weight="700" text-anchor="middle" dy="0.36em" ${paint}>${escaped(l.words)}</text>`;
+            return `<text class="sign-text" transform="${move}" style="font-size: ${n(l.scale ?? 1)}px; font-weight: 700" text-anchor="middle" dy="0.36em" ${paint}>${escaped(l.words)}</text>`;
         }
         const turn = `${move}${l.turn ? ` rotate(${n(l.turn)})` : ''} scale(${n((l.scale ?? 1) * (l.flip ? -1 : 1))},${n(l.scale ?? 1)})`;
         return l.icon

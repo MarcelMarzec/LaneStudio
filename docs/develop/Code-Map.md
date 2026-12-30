@@ -24,18 +24,18 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 
 | Feature | Files |
 | --- | --- |
-| The screen's layout | `ui/frame.ts`, `studio/tools_panel.ts` (panel of a mode without settings), `css-lanes/50_frame.css`, `css-lanes/52_inspector.css` |
+| The screen's layout | `ui/frame.ts`, `studio/tools_panel.ts` (panel of a mode without settings), `studio/pick_panel.ts` (pictures and numbers to pick), `css-lanes/50_frame.css`, `css-lanes/52_inspector.css` |
 | Lanes in the sidebar | `ui/road_fields.ts` (road fields among iD's), `ui/field_groups.ts` (their groups), `ui/lane_fields.ts` (shared parts), `ui/field_info.ts` (i buttons), `ui/field_filter.ts` (iD's fields left out), `ui/placement.ts` |
 | Lanes on the map | `svg/lane_overlay.ts` (selection, hover, clicks), `ui/place_on_map.ts`, `ui/width_on_map.ts`, `studio/width_panel.ts`, `model/widths.ts`, `studio/paint_panel.ts`, `actions/paint_lane.ts`, `actions/paint_line.ts`, `core/lane_hash.ts` (lanes in the address) |
 | Roadside and parking | `ui/roadside_menu.ts`, `ui/parking_fields.ts`, `ui/cycleway_fields.ts`, `model/parking.ts` |
 | Speed mode | `studio/mode_speed.ts`, `core/lane_speed.ts`, `ui/speed_panel.ts`, `ui/speed_roundels.ts`, `model/speed_limits.ts` |
-| Limits and Access modes | `studio/mode_limits.ts`, `studio/mode_access.ts`, `studio/rule_panel.ts`, `studio/region_signs.ts`, `model/vehicle_limits.ts`, `model/road_limits.ts`, `model/access.ts`, `model/access_picks.ts`, `ui/access_field.ts`, `svg/limit_signs.ts` |
-| Signs mode | `model/sign_rules.ts` (a region's signs as rules), `actions/apply_sign.ts` |
+| Limits and Access modes | `studio/mode_limits.ts`, `studio/mode_access.ts`, `studio/rule_panel.ts`, `studio/limit_numbers.ts`, `studio/region_signs.ts`, `model/vehicle_limits.ts`, `model/road_limits.ts`, `model/access.ts`, `model/access_picks.ts`, `ui/access_field.ts` |
+| Signs mode | `studio/mode_signs.ts`, `ui/section_sign.ts` (a sign's editor), `ui/sign_picker.ts` and `ui/sign_catalogue.ts` (every sign, in both), `ui/sign_face.ts`, `model/sign_rules.ts` (a region's signs as rules), `actions/add_sign.ts`, `actions/apply_sign.ts`, `actions/change_sign.ts` |
 | Direction signs | `ui/sign_builder.ts`, `ui/sign_editor.ts`, `ui/sign_preview.ts`, `model/destination_sign.ts`, `model/destinations.ts`, `actions/destination_sign.ts`, `css-lanes/16_times.css` |
 | Opening hours and conditions | `ui/hours_editor.ts`, `ui/conditional_editor.ts`, `ui/hours_field.ts`, `model/opening_hours.ts`, `model/conditional.ts`, `core/holidays.ts` |
 | Connect mode | `studio/mode_connect.ts`, `core/lane_connectivity.ts`, `actions/connect_on_model.ts`, `osm/connectivity.ts`, `ui/connectivity_panel.ts`, `ui/connect_on_map.ts`, `svg/connectivity.ts` |
+| Junctions | `ui/section_junction.ts`, `ui/junction_panel.ts` (in Connect), `ui/section_lane_control.ts` (Line per lane), `actions/section_roundabout.ts`, `ui/section_corridor.ts` (Along the road) |
 | What a mode or tool lets you click | `studio/pressable.ts` (over `svgPick.only`), `ui/pressable_on_map.ts` (what is lit up) |
-| Junctions | `ui/section_junction.ts`, `ui/section_lane_control.ts` (Line per lane), `actions/section_roundabout.ts`, `ui/section_corridor.ts` (Along the road) |
 | Route mode | `studio/mode_route.ts`, `core/lane_routing.ts`, `core/route_rules.ts`, `core/route_access.ts`, `geometry/walking.ts`, `ui/routing_panel.ts`, `ui/route_ab.ts`, `svg/routing.ts` |
 | Transit mode | `studio/mode_transit.ts`, `studio/transit_tools.ts`, `osm/route_path.ts`, `osm/route_extend.ts`, `model/transit_checks.ts` |
 | Route lines on the map | `geometry/route_lines.ts`, `svg/route_lines.ts`, and the engine's `route_lines.rs` |
@@ -72,7 +72,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | `canvas.ts`, `webgpu.ts`, `webgl2.ts`, `gpu.ts` | The GPU canvas, its two renderers, and what they share: zoom tiers, tile cache, picking |
 | `pieces.ts` | Each way's lanes, kept for what the page draws over them |
 | `text.ts`, `words.ts`, `id_labels.ts` | Labels, their language, and iD's labels |
-| `pictures.ts`, `sign_table.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |
+| `pictures.ts`, `sign_table.ts`, `direction_sign.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |
 | `patterns.ts`, `sprites.ts` | iD's fill patterns, icons and pins |
 
 ## Outside `modules/lanes/`
@@ -111,12 +111,13 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | --- | --- |
 | `network.rs`, `reference.rs`, `roads.rs` | Roads chained from junction to junction, their reference line, shape and widths |
 | `layout.rs`, `fit.rs` | Each way's lanes and placement, and the joins between lane sections |
-| `roadside.rs`, `symbols.rs`, `arrows.rs`, `paint.rs` | Pavements and kerb paint, symbols and words in lanes, turn arrows, lane lines |
+| `roadside.rs`, `symbols.rs`, `arrows.rs`, `paint.rs` | Pavements, verges and kerb paint, symbols and words in lanes, turn arrows, lane lines |
+| `reservation.rs` | The faint verge between the two carriageways of a street |
 | `surfaces.rs` | How every surface looks: roads, paths, areas, the ground and buildings |
 | `markings.rs`, `crossings.rs`, `heads.rs` | Mapped markings; crossings, calming and stop lines; turning heads, passing places and bays |
 | `barriers.rs` | Each kind of barrier across a road, and level crossings' booms |
 | `structures.rs`, `works.rs`, `features.rs`, `fixtures.rs` | Bridges, tunnels and fords; building work and managed motorways; track, water and platforms; what stands on or in them |
-| `signs.rs`, `labels.rs`, `facts.rs` | Sign faces, lane labels and road number plates, and the road's board |
+| `signs.rs`, `direction_signs.rs`, `labels.rs`, `facts.rs` | Sign faces, direction signs, lane labels and road number plates, and the road's board |
 | `limits.rs`, `access.rs` | Vehicle limits, and who may use a road at a time |
 | `mesh.rs` | All of it as meshes, by tile and zoom tier |
 | `lane_colours.rs`, `why.rs` | A mode's colours, and why each lane is drawn as it is |

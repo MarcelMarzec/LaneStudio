@@ -213,7 +213,7 @@ export function menuFor(context: iD.Context, click: MenuClick): MenuTarget | nul
         return [
             studioTool('copy_tags', { key: uiCmd('⌘⇧C'), run: () => copyTags(context) }),
             studioTool('paste_tags', {
-                key: uiCmd('⌘⇧V'), disabled: () => (tagsCopied(context) ? null : t('_lanes.studio.no_tags_copied')), run: () => pasteTags(context)
+                key: uiCmd('⌘⇧V'), disabled: () => (tagsCopied() ? null : t('_lanes.studio.no_tags_copied')), run: () => pasteTags(context)
             }),
             studioTool('todo_add', { run: () => todo.add(ids) })
         ];

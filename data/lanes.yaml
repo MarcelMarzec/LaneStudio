@@ -95,7 +95,7 @@ en:
         - **Lanes** (`⇧L`): paint types, arrows and lines onto lanes, set widths (at each end too), add, remove and split.
         - **Roadside** (`⇧K`): pavements, cycle lanes and tracks, parking, no waiting, bus bays, hard shoulders, verges.
         - **Markings** (`⇧M`): crossings, stop and give way lines, signals, traffic calming, arrows and words.
-        - **Signs** (`⇧G`): traffic signs, direction signs, cameras, street lamps.
+        - **Signs** (`⇧G`): traffic signs, direction signs, cameras, street lamps. What a sign restricts goes on the road from the sign on.
         - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red.
         - **Limits** (`⇧H`): roads coloured by whether a lorry, van, bus or caravan fits.
         - **Access** (`⇧A`): roads coloured by who may use them.
@@ -109,13 +109,13 @@ en:
       title: Lanes and road fields
       text: |
         - **Select lanes**: click one on the map or in *Lanes along the road*; shift-click adds more. `[` and `]` step left and right; Delete removes them.
-        - **Edit them** in the Lanes section: direction, arrows, lane change, speed limit, type, destination, access, width.
+        - **Edit them** in the Lanes section: direction, arrows, lane change, speed limit, type, direction sign, access, width.
         - **Lines between lanes**: click one to cycle it (dashed, solid, crossable one way). Click a side of the centre line to ban or allow overtaking.
         - **Position of the way** (`placement`): drag the orange line's handle under *Lanes along the road*.
         - **Speed limit**: type a number, or nsl, zone or motorway.
         - **Allowed Access**: a row per kind of traffic; **+ Add access type** adds any other, one direction of it, or times and conditions.
         - **Opening hours** are a week to drag. What changes **at times or in conditions** (`:conditional`) is a list of rules; the later one wins.
-        - **Direction sign**: what the sign says, top to bottom.
+        - **Direction sign**: where the road or a lane goes, as its sign says, top to bottom. The sign is drawn on the map; click it to change it.
         - `width` is kerb to kerb: parking and cycle lanes on the road are part of it. The Width tool can give each end its own.
 
         More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/guide/lanes/).
@@ -372,19 +372,12 @@ en:
   field:
     maxspeed: Speed limit
     minspeed: Minimum speed
-    destination: Destination
-    destination_ref: Destination road number
     access: Access
     width: Width (m)
     maxwidth: Width limit (m, or feet and inches)
     maxheight: Height limit (m, or feet and inches)
     maxweight: Weight limit (t)
     surface: Surface
-    destination_street: Destination street
-    destination_int_ref: Destination European road number
-    destination_arrow: Destination sign arrow
-    destination_country: Destination country
-    destination_symbol: Destination symbol
     width_start: Width at the start (m)
     width_end: Width at the end (m)
     toll: Toll
@@ -694,10 +687,7 @@ en:
     title: Traffic sign
     camera_title: Enforcement camera
     type: Which sign
-    other: "Tagged as {code}, which Lane Studio draws as a plate. Picking a sign replaces the first sign on the post."
-    placing: "Click a lane to place a {type} beside the road, facing that lane's traffic."
-    value: Value on the sign
-    limit: Speed limit (mph)
+    another: Another sign or camera
     camera_limit: "Enforced speed ({unit})"
     facing: "Faces: {direction}"
     unknown: not set
@@ -706,23 +696,22 @@ en:
     code: Sign code
     facing_label: Faces
     facing_placeholder: "A compass bearing: 270, W…"
-    more: "More {country} signs"
     road:
       label: On the road
       none: No road within 30 m of the sign.
       number: Type the number on the sign first.
       facing: Set the way the sign faces first, so the traffic it is for is known.
       junction: No junction at the end of the road for this turn ban.
-      way: "Writes on the road: {tags}."
+      way: "{road} doesn't say this yet. Write {tags}:"
       relation: "Adds a turn restriction: {tags}."
       node: "Adds a point beside the sign: {tags}."
       reverse: The road is reversed first, so it runs the way its traffic may go.
-      this: the road
-      already: The road already says this.
-      write: "Write on {road}"
-      whole: "This writes on the whole way."
-      from: "Write from the sign on"
-      split: "Write from the sign on splits the road where the sign stands and writes on the part its traffic drives on to; the other button writes on the whole way."
+      already: "{road} has {tags}, and follows this sign as you change it."
+      changed: "{road} now has {tags}"
+      watches: "Watches {road}, where the limit is {limit}."
+      watches_any: "Watches {road}, which has no limit tagged."
+      watches_signals: "Watches the traffic signals on {road}, in an enforcement relation."
+      take: "Use the road's limit, {limit}"
     names:
       gb_670: Speed limit
       gb_671: National speed limit
@@ -731,7 +720,7 @@ en:
       gb_601_1: Stop
       gb_602: Give way
       gb_616: No entry
-      gb_617: All vehicles prohibited
+      gb_617: No vehicles
       gb_619: No motor vehicles
       gb_612: No right turn
       gb_613: No left turn
@@ -740,7 +729,11 @@ en:
       gb_606: Ahead only
       gb_610: Keep left
       gb_652: One way
+      gb_622_1a: Lorry weight limit
+      gb_626: Weight limit in long tons (1965 to 1981)
+      gb_626_1: Weight limit (1981 to 1994)
       gb_626_2: Weight limit
+      gb_626_2a: Weak bridge weight limit
       gb_629: Width limit
       gb_629_2: Height limit
       gb_955: Cycles only
@@ -749,6 +742,139 @@ en:
       message: Variable message sign
       camera_speed: Speed camera
       camera_red_light: Red light camera
+    # a sign with no name of its own is named by its frame and its picture: "Warning: roundabout"
+    frames:
+      warn: "Warning: {what}"
+      warn_yellow: "Warning: {what}"
+      diamond: "Warning: {what}"
+      diamond_red: "Warning: {what}"
+      order: "{what} only"
+      end_order: "End of {what} only"
+      bar: "No {what}"
+      ban: "No {what}"
+      end: "End of no {what}"
+      info: "{what}"
+      end_info: "End of {what}"
+      field: "{what}"
+      white: "{what}"
+      plate: "Plate: {what}"
+      zone: "Zone: {what}"
+      end_zone: "End of zone: {what}"
+      zone_parking: Parking zone
+      town: Town or village
+      end_town: End of town or village
+      one_way: "One way: {what}"
+      one_way_black: "One way: {what}"
+    plain:
+      yield: Give way
+      stop: Stop
+      priority: Priority road
+      end_priority: End of priority road
+      priority_over: Priority over oncoming traffic
+      no_entry: No entry
+      ban: No vehicles
+      end: End of all bans
+      no_parking: No parking
+      no_stopping: No stopping
+      zone_parking: Restricted parking zone
+      national: National speed limit
+      limit_us: Speed limit
+      zone: Speed limit zone
+      end_zone: End of speed limit zone
+      one_way: One way
+      one_way_black: One way
+      chevron: Sharp bend chevrons
+      saltire: Level crossing
+      crossbuck: Level crossing
+      rail_ahead: Level crossing ahead
+      beacon: Marker post
+      destination: Direction sign
+      street: Street name
+      town: Town or village
+      end_town: End of town or village
+      bus_stop: Bus stop
+    pictures:
+      limit_number: number shown
+      limit_width: width over the one shown
+      limit_height: height over the one shown
+      limit_length: length over the one shown
+      limit_axle: axle weight over the one shown
+      ahead: ahead
+      ahead_left: ahead or left
+      ahead_right: ahead or right
+      left: left turn
+      right: right turn
+      left_right: left or right
+      keep_left: keep left
+      keep_right: keep right
+      one_way: one way
+      one_way_left: one way
+      roundabout: roundabout
+      two_way: two-way traffic
+      u_turn: U-turn
+      overtaking: overtaking
+      oncoming: priority to oncoming traffic
+      bend_left: bend to the left
+      bend_right: bend to the right
+      double_bend: double bend
+      crossroads: crossroads
+      side_road: side road
+      narrows: road narrows
+      hump: road hump
+      uneven: uneven road
+      steep: steep hill down
+      steep_up: steep hill up
+      slippery: slippery road
+      signals: traffic signals
+      zebra: pedestrian crossing
+      exclamation: other danger
+      gate: level crossing with barriers
+      queue: queues likely
+      stop_ahead: stop ahead
+      motorway: motorway
+      no_through: no through road
+      sos_phone: emergency telephone
+      cycle_walk: cycles and pedestrians
+      cycle_beside_walk: cycles beside pedestrians
+      P: parking
+      yellow: town or village
+      airport: low-flying aircraft
+      bicycle: cycles
+      parking: parking
+      taxi: taxis
+      wheelchair: disabled people
+      box_truck: lorries
+      bull: farm animals
+      camera: cameras
+      camper_trailer: caravans or trailers
+      car: motor vehicles
+      deer_with_antlers: wild animals
+      duck: wildfowl
+      gas_flame: dangerous goods
+      horse: horse-drawn vehicles
+      motor_scooter: mopeds
+      motorcycle: motorcycles
+      people_running: children
+      person_riding_horse: horse riders
+      person_shoveling_dirt: road works
+      bus: buses
+      cattle_grid: cattle grid
+      cliff_falling_rocks: falling rocks
+      pedestrian: pedestrians
+      snow: ice or snow
+      train: trains
+      tram: trams
+      tunnel: tunnel
+    groups:
+      speed: Speed limits
+      cameras: Cameras and message signs
+      limits: Weight and size
+      who: Who may use it
+      turns: No entry, one way and turns
+      priority: Give way, stop and priority
+      parking: Parking and stopping
+      warnings: Warnings
+      information: Information
   connectivity:
     title: Connectivity
     hint: Point at a lane to see where it leads. Click a lane to pick it.
@@ -1038,6 +1164,9 @@ en:
       parking: Parking on the road
       parking_kerb: Parking on the pavement
       bus_bay: Bus bay
+      verge: Verge
+      median: Painted median
+      reservation: Between two carriageways, nothing mapped
       footway: Footway or path
       cycleway: Cycleway
       zebra: Zebra crossing
@@ -1366,8 +1495,18 @@ en:
     trace: Trace road area
     trace_tip: "Adds the road's carriageway as drawn (area:highway) round its outer lanes, between the junctions. Check it against the imagery before saving."
   junction_panel:
-    title: Lane connections
-    summary: "{roads} roads meet here, with {links} lane connections, as the new engine works them out."
+    title: Junction
+    summary: "{roads} roads meet here, with {links} lane connections and {banned} banned turns."
+    connect: Edit its connections and turns
+    # what the Connect mode's panel says to do: with no junction selected, and at one
+    pick:
+      lanes: "Click a junction on the map, or pick one below, to see which lane leads into which."
+      turns: "Click a junction on the map, or pick one below, to ban and allow its turns."
+      via: "Click a junction of several nodes, such as a dual carriageway's, to ban and allow the turns across it."
+    edit:
+      lanes: "Drag a lane's dot on the map onto a ring to connect them. Guessed ones are worked out from the roads and their arrows, not tagged. Click a line to ban its turn."
+      turns: "Click a turn on the map to ban it, again to make it the only one, and again to allow it. Or choose below."
+      via: "Turns that go through the ways inside the junction. Click one on the map to ban it, again to make it the only one, and again to allow it."
     from: "From {road} ({side})"
     link: "Lane {from} → lane {to} of {road} ({side})"
     side:
@@ -1383,23 +1522,16 @@ en:
     remove: Take this connection away
     reset: "Reset to the tags ({n} connectivity relations)"
     reset_tip: Deletes the connectivity relations through this junction, so its lanes follow their arrows and the roads again.
-    hint: Drag a lane's node on the map to the lane it should lead into to add a connection.
     turns_summary: "{turns} turns here, {banned} of them banned by turn restrictions."
     turn_into: "Into {road} ({side})"
-    turn_allowed: allowed
-    turn_u_turn: "U-turn, not drawn"
-    turn_banned: "banned ({tag})"
-    turn_only: "an only_* restriction"
-    ban: Ban
+    turn_u_turn: U-turn
+    turn_only: another turn is the only one
     allow: Allow
-    turns_hint: "Pick a road's node on the map to see its turns: click a turn to ban it with a turn restriction, or a banned one to allow it again."
-    tool:
-      lanes: Lane connections
-      lanes_tip: Drag a lane's node on the map to the lane it should lead into.
-      turns: Turn restrictions
-      turns_tip: Ban or allow each turn from a road (type=restriction).
-      via: Via ways
-      via_tip: Ban or allow the turns across this junction from one of its nodes to another, through the ways inside it.
+    allow_tip: No turn restriction here
+    ban: Ban
+    ban_tip: "Writes a turn restriction that bans it (no_*)"
+    only: Only
+    only_tip: "Writes a turn restriction that allows no other turn from this road (only_*)"
     no_u_turns: "No U-turns ({n})"
     no_u_turns_tip: Bans the U-turns no restriction bans yet with restriction=no_u_turn, and takes the reverse arrows off the lanes into the junction. Only where the signs say so.
     remove_all: Remove all
@@ -1884,6 +2016,21 @@ en:
     whole: for the whole sign
     other_language: Another language
     language_code: "The language's code, such as cy or ga"
+    way_along: "Which way along {road}"
+    no_way: No direction
+    way: "{short} · {name}"
+    ways:
+      n: North
+      ne: Northeast
+      e: East
+      se: Southeast
+      s: South
+      sw: Southwest
+      w: West
+      nw: Northwest
+      cw: Clockwise
+      acw: Anticlockwise
+    several: "These lanes' signs differ. What you change here is written on each of them."
     columns:
       place: Place
       symbol: Symbol
@@ -2352,6 +2499,7 @@ en:
       access_delivery: Delivery
       access_permissive: Permissive
       access_clear: Clear access
+      limits_clear: Clear limits
       lane_connections: Lane connections
       turn_restrictions: Turn restrictions
       via_ways: Via ways
@@ -2472,6 +2620,7 @@ en:
       per_lane: For the lane clicked alone (:lanes)
       per_direction: For the clicked lane's direction alone (:forward or :backward)
       access_clear: "Click a road to take away every access tag on it"
+      limits_clear: "Click a road to take away every weight, size and load limit on it"
       lane_connections: Drag a lane at the selected junction onto the lane it leads into
       turn_restrictions: Ban or allow each turn from a road (type=restriction)
       via_ways: Turns across a junction of several nodes, through the ways inside it
@@ -2549,7 +2698,6 @@ en:
     no_crossing: Click a crossing
     whole_road_only: Only for the whole road
     click_lane: Click one of the road's lanes
-    click_roads: Click a road to put it on, and again to take it off. Esc lets go.
     one_node: This junction is a single node
     no_u_turns_left: No U-turns to ban here
     nothing_tagged: Nothing is tagged here
@@ -2559,12 +2707,40 @@ en:
     speed_types: Type of limit
     speed_other: Also
     advisory: Advisory speed
+    speed_more: Advisory and variable limits
+    click_writes: "{what}: click a road to put it on, and again to take it off. Esc lets go."
     shown: Show
     take_away: Take away
-    sign_hint: Pick a sign, then click the lane it faces.
+    sign_hint: "Pick a sign or camera, then click the lane it faces. What it restricts is written on the road too."
+    sign_pick: Sign to put up
+    sign_pick_other: Another sign
+    sign_none: "No sign fits {typed}"
+    sign_versions: Versions of this sign
+    sign_number: Number on the sign
+    sign_needs_number: Pick the number on the sign first
+    sign_number_hint: Pick its number first.
+    sign_limit_hint: "With no number picked, it says the road's own limit."
+    sign_place_hint: Click the lane the sign faces. Esc lets go.
+    sign_road: On the road
+    sign_to:
+      from: From the sign on
+      from_tip: Splits the road where the sign stands and writes the restriction on the part its traffic drives on to
+      whole: Whole road
+      whole_tip: Writes the restriction on the whole way
+      turn: Ban the turn
+      turn_tip: Adds a turn restriction at the junction ahead
+      none: Sign only
+      none_tip: Places the sign and leaves the road as it is
+    sign_added: "{sign} added on {road}."
+    sign_wrote: "{sign} added, and {tags} on {road}"
+    sign_no_junction: "{sign} added, but there is no such turn at a junction ahead to ban"
+    sign_edit: Edit it
+    sign_others: What stands with them
     sign_filter: Search signs
     more_signs: More of the country's signs
-    limits_hint: "Pick a sign, then click roads to put its limit on them. Roads are coloured by their tightest limit for the vehicle below."
+    limits_pick: Limit to put on roads
+    limits_hint: "Pick a limit, then click roads to put it on them. Roads are coloured by their tightest limit for the vehicle below."
+    limits_hint_picked: "Click roads to put this limit on them, and again to take it off. Esc lets go. {limit}."
     limit_number: "Number on the sign ({unit})"
     limits_for: Colours for
     limits_in_view: Limits in view
@@ -2600,7 +2776,9 @@ en:
       van: Van
       bus: Bus
       caravan: Caravan
-    scope: Where and when
+    scope: Only some lanes, directions or times
+    scope_title: Where and when
+    tools_title: Tools
     micromapping: Car parks and docks
     scopes:
       road: Whole road
@@ -2609,13 +2787,13 @@ en:
     times: At times
     times_always: Always
     times_note: "Days and hours as opening_hours has them, such as Mo-Fr 07:00-10:00. Empty: always."
-    connect_hint: "Click a junction lit up in orange to see which lane leads into which. Drag a lane's dot onto a ring to connect them. Click a line to ban its turn, again to make it the only turn allowed, and again to allow it."
     junctions_in_view: Junctions in view
+    access_pick: Restriction to put on roads
     access_hint: "Pick a restriction, then click roads to put it on them. Roads are coloured by who may use them."
-    access_own: Another restriction
+    access_hint_picked: Click roads to put this on them, and again to take it off. Esc lets go.
+    access_own: Another kind of traffic
     access_who: Who
     access_value: May they use it
-    access_apply: "Apply {tag}"
     access_for: Colours for
     access_in_view: Access tags in view
     transit_hint: Click a line or a stop to open it in the sidebar. Roads and their points can't be clicked here.
@@ -3322,20 +3500,14 @@ en:
     centre_line: "The line between traffic going opposite ways. Dashed where either way may overtake; a double white line is solid on the side of the traffic that may not cross it (overtaking=*, overtaking:forward, overtaking:backward). Lorries overtaking sets overtaking:hgv where lorries may not overtake but others may."
     change: "Whether traffic may change into the lane beside it (change:lanes: yes, no, not_left, not_right). Beside the centre line this is overtaking (overtaking=*); beside the kerb there is nothing to change into."
     cycleway: "Cycle lanes and tracks along the road, per side (cycleway:left, cycleway:right): a lane is painted on the road, inside the kerb, a track is kept apart from it. Their width is cycleway:<side>:width. A contraflow lane is cycleway:<side>=lane with cycleway:<side>:oneway=-1 and oneway:bicycle=no, not the old opposite_lane. Each side's details (the line beside it, direction, width, buffer, separation, colour) fold away under the field."
-    destination: "Where a lane goes, as the signs say (destination:lanes); several places are separated by semicolons. Lanes with none take the road's destination:forward or destination:backward (destination on a one-way road)."
-    destination_ref: "The road numbers on the signs for a lane (destination:ref:lanes), such as M6 or A38."
+    destination: "Where a lane goes, as the sign over it says (destination:lanes): places, road numbers, symbols and the like. It is the same sign as in the road's Direction sign field and on the map. Lanes with none take the road's own (destination)."
     maxspeed_hgv: "The speed limit for lorries (maxspeed:hgv), where signs set one lower than the road's."
     maxspeed_conditional: "Speed limits at times or in conditions (maxspeed:conditional), as value @ (condition): 30 @ (Mo-Fr 07:00-17:00), 50 mph @ (wet). Where several rules match, the later one wins."
     priority: "On a stretch too narrow for traffic both ways, which way has priority (priority=forward or backward), as the signs at each end say: the other way gives way."
     placement: "Where the way is drawn on the road, where it is not down the middle: along a lane (middle_of:<n>) or one of its edges (left_of:<n>, right_of:<n>), lanes counted from 1 on the left looking along the way; on a two-way road placement:forward or placement:backward, counting that direction's lanes looking the way it goes. transition: the way moves across the road between the roads either side, and the road is drawn joining their edges in straight lines. placement:start and placement:end give each end. Also set by dragging the blue way line across Lanes along the road."
     junction_shape: "What part of a junction the road is (junction=*): a roundabout's ring, a circular road with no priority to the ring, or a jughandle. Values put forward by proposals come after, marked Proposed: junction=intersection for a road inside an intersection (the new engine makes its ends one junction), and slip roads, ramps and loops from Proposal:Junction. A roundabout can also take roundabout:shape (proposed)."
     motorroad: "A road for motor vehicles only (motorroad=yes), with no cycles, walkers or slow vehicles, such as a road signed with the car symbol. Cycle routes keep off it."
-    destination_sign: "What the direction signs for this road say, top to bottom as on the sign: places (destination), road numbers (destination:ref), symbols and the like. It is tagged on the road after the junction: on a two-way road with :forward or :backward. Tag a colour only where it isn't the usual one. A sign seen from one approach alone is a type=destination_sign relation."
-    destination_street: "The street a lane leads to, as the signs name it (destination:street:lanes)."
-    destination_int_ref: "The European road numbers on the signs for a lane (destination:int_ref:lanes), such as E15."
-    destination_arrow: "Which way the arrow on the sign for a lane points (destination:arrow:lanes): left, right, through and the like."
-    destination_country: "The country a lane leads to, as the sign's country code shows (destination:country:lanes), such as F or NL."
-    destination_symbol: "Symbols on the sign for a lane (destination:symbol:lanes): airport, hospital, motorway, centre and the like."
+    destination_sign: "What the direction signs for this road say, top to bottom as on the sign: places (destination), road numbers (destination:ref, with the way along the road, as in A46(S)), symbols and the like. The sign on the map changes with it. It is tagged on the road after the junction: on a two-way road with :forward or :backward. Tag a colour only where it isn't the usual one. A sign seen from one approach alone is a type=destination_sign relation."
     width_start_end: "A lane that widens or narrows along the road: its width where the way starts (width:lanes:start) and where it ends (width:lanes:end), 0 where it opens from nothing. The lane is drawn changing evenly between them."
     width_ends: "A road that is not as wide at one end as at the other: its width, kerb to kerb, where the way starts (width:start) and where it ends (width:end). It is drawn changing evenly between them. Lanes have theirs in width:lanes:start and width:lanes:end."
     road_width: "The road's width in metres from kerb to kerb (width), cycle lanes and parking on the road included, pavements left out. Lanes with no width of their own share it."

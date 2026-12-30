@@ -21,7 +21,7 @@ import {
 } from '../model/destination_sign';
 import { laneStudio } from '../studio/studio';
 import { accessModeName } from './access_field';
-import { choiceButtons, fieldNote, fieldReference, laneSuggestions } from './lane_fields';
+import { choiceButtons, fieldNote, fieldReference, inlineChoice, laneSuggestions } from './lane_fields';
 import { drawSign, signWords, type SignLooks } from './sign_preview';
 import { roleRows } from './role_rows';
 import { signEditor } from './sign_editor';
@@ -45,7 +45,8 @@ export const signLooks = (way: osmWay, graph: iD.Graph): SignLooks => {
     return { country, usual: usualLook(country, way.tags.highway ?? '') };
 };
 
-const suggest = (context: iD.Context, way: osmWay | undefined) => (column: string) => {
+/** Suggestions for a sign's lists: the places and road numbers signed or named nearby */
+export const signSuggestions = (context: iD.Context, way: osmWay | undefined) => (column: string) => {
     if (!way) return [];
     const base = column.replace(/:to$/, '');
     return laneSuggestions(context, way, base ? `destination:${base}` : 'destination');
@@ -65,6 +66,20 @@ export function lookAtSign(wayID: string, look: Partial<Looking>) {
     looking.set(wayID, { mode: '', ...before, ...look });
 }
 
+/** the builders in the sidebar now, by their road, and the road whose sign was clicked on the map, to scroll to once drawn */
+let drawn: { wayID: string; node: HTMLElement; redraw: () => void }[] = [];
+let reveal: string | null = null;
+
+/** Opens a road's sign, clicked on the map, in its Direction sign field: what is changed there changes the sign */
+export function editDrawnSign(context: iD.Context, wayID: WayId, sign: { direction: 'forward' | 'backward'; lanes: boolean }) {
+    lookAtSign(wayID, { direction: sign.direction, lane: sign.lanes ? 0 : undefined });
+    reveal = wayID;
+    const ids = context.selectedIDs();
+    if (ids.length !== 1 || ids[0] !== wayID) context.enter(modeSelect(context, [wayID]) as any);
+    drawn = drawn.filter(builder => builder.node.isConnected);
+    for (const builder of drawn) if (builder.wayID === wayID) builder.redraw();
+}
+
 /** Draws the builder for a road */
 export function signBuilder(context: iD.Context, parent: Selection, wayID: WayId, options: SignBuilderOptions = {}) {
     const box = parent.append('div').attr('class', 'lanes-sign-builder');
@@ -72,7 +87,17 @@ export function signBuilder(context: iD.Context, parent: Selection, wayID: WayId
         box.selectAll('*').remove();
         draw();
     };
+    const node = box.node() as HTMLElement;
+    drawn = [...drawn.filter(builder => builder.node.isConnected), { wayID, node, redraw }];
     function draw() {
+        if (reveal === wayID) {
+            // (once the sidebar has finished drawing: a later drawing of it may have taken this one's place)
+            setTimeout(() => {
+                if (reveal !== wayID || !node.isConnected) return;
+                reveal = null;
+                (node.closest('.form-field') ?? node).scrollIntoView({ block: 'nearest' });
+            }, 50);
+        }
         const graph = context.graph();
         const way = graph.hasEntity(wayID) as osmWay | undefined;
         if (!way) return;
@@ -103,11 +128,11 @@ export function signBuilder(context: iD.Context, parent: Selection, wayID: WayId
                 ...Array.from({ length: count }, (_v, i) => ({ value: String(i), label: t('_lanes.sign_builder.lane', { n: i + 1 }), tip: t('_lanes.sign_builder.lane_tip', { n: i + 1 }) }))
             ], lane === undefined ? 'road' : String(lane), value => set({ lane: value === 'road' ? undefined : Number(value) }));
         }
-        whoFor(box, look.mode, [...new Set(tagged.map(s => s.mode).filter(Boolean))], mode => set({ mode }));
+        whoFor(context, box, wayID, look.mode, [...new Set(tagged.map(s => s.mode).filter(Boolean))], mode => set({ mode }));
 
         const at: SignAt = { mode: look.mode, direction, ...(lane === undefined ? {} : { lane, lanes: count }) };
         const looks = signLooks(way, graph);
-        const suggestions = suggest(context, way);
+        const suggestions = signSuggestions(context, way);
         signEditor(context, box, {
             id: `${way.id}-${look.mode}-${travel}-${lane ?? 'road'}`, columns: readSign(way.tags, at), ...looks, suggest: suggestions,
             // the lanes' signs beside each other, as on their gantry
@@ -185,14 +210,13 @@ export function signBuilder(context: iD.Context, parent: Selection, wayID: WayId
 }
 
 /** Who a sign is for: everyone, or one kind of traffic (`destination:hgv`; on a relation `hgv=yes`) */
-function whoFor(box: Selection, current: string, tagged: string[], onPick: (mode: string) => void) {
-    const line = box.append('label').attr('class', 'lanes-sign-who');
+function whoFor(context: iD.Context, box: Selection, id: string, current: string, tagged: string[], onPick: (mode: string) => void) {
+    const line = box.append('div').attr('class', 'lanes-sign-who');
     line.append('span').text(t('_lanes.sign_builder.who'));
-    const select = line.append('select').on('change', function(this: HTMLSelectElement) { onPick(this.value); });
-    for (const mode of ['', ...new Set([...tagged, current, ...signModes].filter(Boolean))]) {
+    inlineChoice(context, line, `sign-who-${id}`, t('_lanes.sign_builder.who'), ['', ...new Set([...tagged, current, ...signModes].filter(Boolean))].map(mode => {
         const name = mode ? accessModeName(mode) : t('_lanes.sign_builder.everyone');
-        select.append('option').attr('value', mode).property('selected', mode === current).text(tagged.includes(mode) ? `${name} •` : name);
-    }
+        return { value: mode, label: tagged.includes(mode) ? `${name} •` : name };
+    }), current, onPick);
 }
 
 /** Opens the builder for a road in the Signs mode, where its lanes' signs are too */
@@ -229,14 +253,14 @@ function drawRelation(context: iD.Context, wrap: Selection, relation: osmRelatio
     const looks: SignLooks = road ? { ...signLooks(road, graph), relation: true } : { usual: usualLook('', ''), country: '', relation: true };
     const retag = (tags: Tags) => context.perform(actionChangeTags(relation.id, tags), t('_lanes.annotation.destination_sign'));
     const forModes = signModes.filter(mode => relation.tags[mode] === 'yes');
-    whoFor(wrap, forModes[0] ?? '', [...forModes], mode => {
+    whoFor(context, wrap, relation.id, forModes[0] ?? '', [...forModes], mode => {
         const tags = { ...relation.tags };
         for (const other of forModes) delete tags[other];
         if (mode) tags[mode] = 'yes';
         retag(tags);
     });
     signEditor(context, wrap, {
-        id: relation.id, columns: readRelationSign(relation.tags), ...looks, suggest: suggest(context, road),
+        id: relation.id, columns: readRelationSign(relation.tags), ...looks, suggest: signSuggestions(context, road),
         onChange: (changed: SignColumns) => retag(Object.entries(changed).reduce((next, [column, value]) => writeRelationSign(next, column, value), relation.tags))
     });
 

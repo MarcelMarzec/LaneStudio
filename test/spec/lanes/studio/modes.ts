@@ -12,7 +12,7 @@ import { pressableNow, uiPressable } from '../../../../modules/lanes/studio/pres
 import { laneSettings } from '../../../../modules/lanes/core/lane_settings';
 import { svgPick } from '../../../../modules/svg/pick';
 import { uiToolStudioModes, modesThatFit } from '../../../../modules/lanes/studio/row_modes';
-import { sharedTools } from '../../../../modules/lanes/studio/shared';
+import { forgetCopiedTags, sharedTools } from '../../../../modules/lanes/studio/shared';
 import { laneStudio, studioModeIds, type StudioTool } from '../../../../modules/lanes/studio/studio';
 import { toolIcons } from '../../../../modules/lanes/studio/tool_icons';
 
@@ -46,6 +46,7 @@ describe('Lane Studio\'s modes', () => {
     });
 
     afterEach(() => {
+        forgetCopiedTags();
         laneStudio(context).setMode('select');
         // (the page's keys go too: they would take Shift and a letter from the specs after this one)
         d3_select(document).on('keydown.capture.lanes-studio', null).on('keydown.bubble.lanes-studio', null);

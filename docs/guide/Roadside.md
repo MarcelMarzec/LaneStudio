@@ -2,11 +2,12 @@
 title: Roadside
 mode: Roadside (⇧K)
 zoom: '17'
-keys: [sidewalk, cycleway, shoulder, bus_bay]
+keys: [sidewalk, cycleway, shoulder, bus_bay, verge, median]
 wiki: [Sidewalks, Key:cycleway, Key:shoulder, Key:kerb]
 ---
 
-What runs along each side of a road: pavements, cycle lanes and tracks, hard shoulders, bus bays and kerbs.
+What runs beside and down the middle of a road: pavements, verges, cycle lanes and tracks, hard shoulders, bus bays,
+kerbs and medians.
 
 ![A road with pavements, cycle lanes and their symbols along both kerbs](../img/guide/roadside.webp)
 
@@ -46,7 +47,7 @@ cycleway:left:width=2
 
 ## What's drawn
 
-From the kerb outwards: hard shoulder, cycle lane, parking, bus bay, cycle track, pavement.
+From the kerb outwards: hard shoulder, cycle lane, parking, bus bay, verge, cycle track, pavement.
 
 ### Pavements
 
@@ -85,6 +86,20 @@ Beside a pavement mapped on its own, the field offers **Set to mapped separately
 - `bus_bay=left|right|both`: a layby, with BUS STOP painted in the UK.
 - `busway:<side>=lane` (old) is drawn, and **Upgrade** makes it a lane of its own.
 
+### Verges and medians
+
+| Tag | Drawn |
+| --- | --- |
+| `verge=left\|right\|both`, `verge:<side>=yes` | Grass beyond the kerb, 2 m or `verge:<side>:width` |
+| `verge:<side>:surface` | Its surface |
+| `verge=separate` | Nothing: its own area is drawn |
+| `median=stripes` | Stripes between two lines down the middle, 2 m or `median:width` |
+| `median=surface`, `median:surface` | A strip of its surface |
+| `median=yes` | The two lines |
+
+Between the two carriageways of a street (one-way roads of one name or number, up to 15 m apart) the ground is shaded a
+faint green. It is a guess: islands, grass and kerbs mapped there are drawn over it.
+
 ### Mapped kerbs and islands
 
 `barrier=kerb` is a pale line, dashed in a colour of its own for each of `kerb=lowered|rolled|flush|no`. With one on each side, **Set width** writes the width
@@ -99,7 +114,7 @@ between them.
 | `cycleway:left:separation`, `cycleway:left:buffer`, `cycleway:left:oneway` | Documented | What keeps it apart, and its direction |
 | `shoulder` | Documented | A hard shoulder |
 | `bus_bay` | Documented | A layby for buses |
-| `verge` | Documented | On the road's facts, not drawn yet |
+| `verge` | Documented | A verge |
 | `median` | Proposed | What runs down the middle |
 | `busway`, `cycleway=opposite_lane` | Deprecated | Read, never written |
 

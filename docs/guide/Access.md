@@ -12,7 +12,7 @@ Who may use a road, path, gate or car park.
 ## How to use
 
 1. Press `⇧A` and pick a vehicle. Roads take the colour of its access.
-2. Pick what the sign says (`1` to `9`), then click each road it is on.
+2. Pick a restriction from its sign (`1` to `9`), then click each road it is on, and again to take it off.
 3. For one road in detail, use its **Allowed Access** field.
 
 ### The mode's tools
@@ -26,7 +26,7 @@ Who may use a road, path, gate or car park.
 | Destination, Delivery | `motor_vehicle=destination`, `motor_vehicle=delivery` |
 | Clear access (More) | Removes every access tag |
 
-For other vehicles and values, use **Who** and **May they use it**. For one direction, one lane or some times, see
+For other vehicles and values, open **Another kind of traffic**. For one direction, one lane or some times, see
 [Speed and limits](Speed-And-Limits.md#for-part-of-a-road-or-part-of-the-day).
 
 ### Allowed Access field

@@ -159,6 +159,10 @@ way**:
   down the right edge (chosen by the user, 29 December 2026). A new panel is an iD pane (`uiInitAddPane`) with an icon,
   a tooltip and a name in `_lanes.frame.panels`, and a new road field gets a group
   ([modules/lanes/ui/field_groups.ts](modules/lanes/ui/field_groups.ts)); never a floating menu or box of its own.
+- **The left menu follows the toolbar** (asked for by the user, 30 December 2026): it names the tool that is on and shows what that tool
+  does. Things put on roads are picked from pictures, then their number, then a line says what a click writes
+  ([modules/lanes/studio/pick_panel.ts](modules/lanes/studio/pick_panel.ts)), the same where one is put up and where it is edited. Every
+  drop-down can be typed in and suggests matches: iD's combobox (`laneInput`, `inlineChoice`), never a native `<select>`.
 - **Build inputs as iD's fields.** An input for a tag on the road is an iD field among iD's own in the Fields
   section ([modules/lanes/ui/road_fields.ts](modules/lanes/ui/road_fields.ts): a `uiFields.lanes_*` type, a
   `lanes/*` field and its place in `arrangeFields`). Anything else is built with `fieldShell`, `laneField`,
