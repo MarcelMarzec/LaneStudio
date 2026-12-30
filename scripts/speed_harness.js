@@ -22,7 +22,8 @@
 // A redraw is timed from the pan (iD redraws at once, its layers with it) to the end of the animation frame after it,
 // where the lanes layer finishes; once with the lanes layer and once without it, as the plan measured. With the
 // engine's canvas showing the lane layer (`#engine=lanes`), its frame time too. The median of the pans is kept: eight,
-// or sixteen at zoom 17, whose redraws are most of the total and vary the most. Timing starts once iD has read all of the
+// or sixteen at zoom 17, whose redraws are most of the total and vary the most. The canvas's frames are kept as the mean
+// of all but the slowest quarter. Timing starts once iD has read all of the
 // view's data. Both checkouts of a view are open together and timed in short turns, so that a spell when the machine is
 // busy with something else weighs on both. A checkout that comes out slower is timed again at every view, in new pages,
 // and judged on both rounds' timings together: the same build has come out 18% slower than itself in one round.
@@ -62,11 +63,6 @@ const PAN_PX = 400;
  * not as the machine's speed has it, and the median jumps between the two
  */
 const PAUSE = 800;
-/**
- * Frames of the canvas alone drawn in each pause: a frame takes a few milliseconds, and any one may take three times
- * that when the machine is busy, so one a pan is too few to tell two checkouts apart
- */
-const CANVAS_FRAMES = 3;
 /** the pans at each junction of the long session */
 const VISIT_PANS = 8;
 /**
@@ -88,20 +84,23 @@ export function median(values) {
 }
 
 /**
- * The time a quarter of the timings are within, or null for none: for frames of a few milliseconds, where the machine's
- * own work only ever adds to some of them. Slower drawing slows the quick frames as well.
+ * The mean of the quickest `share` of the timings, or null for none: finer than the browser's clock (tenths of a
+ * millisecond), and clear of the frames a busy machine held up
  */
-export function quickQuarter(values) {
+export function quickMean(values, share) {
   const sorted = values.filter(value => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b);
-  return sorted.length ? sorted[Math.ceil(sorted.length / 4) - 1] : null;
-}
-
-/** The mean of the quicker half of the timings, or null for none: finer than the browser's clock, and clear of busy moments */
-export function quickHalf(values) {
-  const sorted = values.filter(value => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b);
-  const quick = sorted.slice(0, Math.ceil(sorted.length / 2));
+  const quick = sorted.slice(0, Math.ceil(sorted.length * share));
   return quick.length ? quick.reduce((sum, value) => sum + value, 0) / quick.length : null;
 }
+
+/**
+ * The canvas's frames at a view: all but the slowest quarter count. The map keeps what it can from one frame to the next,
+ * so some take a tenth of others: the quickest alone would leave the work of the rest untimed.
+ */
+export const canvasTime = values => quickMean(values, 0.75);
+
+/** The mean of the quicker half of the timings, or null for none */
+export const quickHalf = values => quickMean(values, 0.5);
 
 /**
  * How the long session's first junctions compare at its end: `start` and `end` hold each one's frame times, in the same
@@ -116,7 +115,7 @@ export function heldUp(start, end, threshold = 0.1) {
 /**
  * Compares two runs (results keyed by place and zoom): each measure's total over the places both measured, and
  * whether `after` is slower than `before` by more than `threshold`. Totals under `floorMs` are too small to time
- * reliably, so they are reported but never fail.
+ * reliably, so they never fail but are reported as `unjudged`.
  */
 export function compare(before, after, threshold = 0.1, floorMs = 5) {
   return measures.map(measure => {
@@ -129,7 +128,8 @@ export function compare(before, after, threshold = 0.1, floorMs = 5) {
       count++;
     }
     const ratio = count && total0 > 0 ? total1 / total0 : null;
-    return { measure, before: total0, after: total1, count, ratio, slower: ratio !== null && total0 >= floorMs && ratio > 1 + threshold };
+    const unjudged = ratio !== null && total0 < floorMs;
+    return { measure, before: total0, after: total1, count, ratio, unjudged, slower: ratio !== null && !unjudged && ratio > 1 + threshold };
   });
 }
 
@@ -190,11 +190,11 @@ export async function skipSoftwareDrawing(page) {
 }
 
 /**
- * times some redraws in the page, panning back and forth, with the lanes layer on or off; with it on, the canvas is
- * drawn on its own a few more times where each pan ends (`canvasMs` lists them all)
+ * times some redraws in the page, panning back and forth, with the lanes layer on or off, and the canvas's own frame for
+ * each: drawn again where the map stands it would show the labels it has, not place them
  */
 function timePans(page, lanes, pans = PANS) {
-  return page.evaluate(async ({ pans, px, pause, lanes, frames }) => {
+  return page.evaluate(async ({ pans, px, pause, lanes }) => {
     const map = window.context.map();
     const layer = window.context.layers().layer('lanes');
     const engine = window.LaneStudio?.engine;
@@ -208,9 +208,6 @@ function timePans(page, lanes, pans = PANS) {
       const canvas = engine?.stats?.()?.canvas;
       return canvas?.on ? canvas.lastFrameMs : null;
     };
-    // what draws the canvas when the map moves (modules/lanes/engine/canvas.ts), without iD's own redraw
-    const drawCanvas = map.on('move.lane-engine-canvas');
-    const extra = lanes && drawCanvas ? frames : 0;
     const rows = [];
     // turning the layer off or on redraws the map, so the first pan waits its turn as the others do
     layer?.enabled(lanes);
@@ -226,18 +223,12 @@ function timePans(page, lanes, pans = PANS) {
       const panMs = performance.now() - start;
       const frameEnd = nextFrame();
       const [a, b] = await Promise.all([frameStart, frameEnd]);
-      const canvasMs = [lastFrame()];
+      rows.push({ redrawMs: panMs + b - a, canvasMs: lastFrame() });
       await wait(pause);
-      for (let j = 0; j < extra; j++) {
-        drawCanvas();
-        await nextFrame();
-        canvasMs.push(lastFrame());
-      }
-      rows.push({ redrawMs: panMs + b - a, canvasMs });
     }
     layer?.enabled(true);
     return rows;
-  }, { pans, px: PAN_PX, pause: PAUSE, lanes, frames: CANVAS_FRAMES });
+  }, { pans, px: PAN_PX, pause: PAUSE, lanes });
 }
 
 /**
@@ -286,7 +277,7 @@ export function summary({ rows, noLanes }) {
   return {
     redrawMs: median(rows.map(row => row.redrawMs)),
     noLanesMs: median(noLanes.map(row => row.redrawMs)),
-    canvasMs: quickQuarter(rows.flatMap(row => row.canvasMs))
+    canvasMs: canvasTime(rows.map(row => row.canvasMs))
   };
 }
 
@@ -407,14 +398,14 @@ async function memoryRun(browser, baseUrl, { budget, data, visits, cpu }) {
         heap: performance.memory?.usedJSHeapSize ?? null
       }));
       const row = {
-        place: place.id, canvasMs: quickQuarter(pans.flatMap(r => r.canvasMs)), redrawMs: median(pans.map(r => r.redrawMs)),
+        place: place.id, canvasMs: quickHalf(pans.map(r => r.canvasMs)), redrawMs: median(pans.map(r => r.redrawMs)),
         tiles: stats.canvas.tiles, mb: stats.canvas.bytes / 1024 / 1024, refetched: stats.canvas.refetched,
         heapMb: stats.heap === null ? null : stats.heap / 1024 / 1024,
         dataTiles: stats.memory.tiles, features: stats.memory.entities, letGo: stats.memory.forgottenTiles
       };
       rows.push(row);
       console.log(`${String(rows.length).padStart(3)} ${place.id.padEnd(48)} canvas ${ms(row.canvasMs)} ms, redraw ${ms(row.redrawMs)} ms, ${row.tiles} tiles, ${row.mb.toFixed(1)} MB, ${row.refetched} asked for again, heap ${ms(row.heapMb)} MB, iD ${row.dataTiles} data tiles, ${row.features} features, ${row.letGo} let go`);
-      return pans.flatMap(r => r.canvasMs);
+      return pans.map(r => r.canvasMs);
     };
     const returns = route.slice(0, RETURNS);
     const start = [];
@@ -499,14 +490,17 @@ async function main() {
     const found = compare(results[1], results[0]);
     for (const v of found) {
       const change = v.ratio === null ? 'not measured in both' : `${((v.ratio - 1) * 100).toFixed(1)}%`;
-      console.log(`${v.measure.padEnd(9)} other ${ms(v.before)} ms → this ${ms(v.after)} ms over ${v.count} views: ${change}${v.slower ? '  SLOWER' : ''}`);
+      console.log(`${v.measure.padEnd(9)} other ${ms(v.before)} ms → this ${ms(v.after)} ms over ${v.count} views: ${change}${v.slower ? '  SLOWER' : ''}${v.unjudged ? '  TOO QUICK TO JUDGE' : ''}`);
+      // (a note on the run's page on GitHub, so that a measure that has stopped judging anything doesn't go unseen)
+      // eslint-disable-next-line no-process-env
+      if (v.unjudged && process.env.GITHUB_ACTIONS) console.log(`::warning title=Speed check::${v.measure} adds up to ${ms(v.before)} ms, too little to judge: it can't fail a slower commit`);
     }
     return found.some(v => v.slower);
   };
 
   let slower;
   try {
-    console.log(`Timing a redraw after a ${PAN_PX} px pan, median of ${zooms.map(zoom => `${PANS * turnsAt(zoom)} at zoom ${zoom}`).join(', ')} (the canvas: the quick quarter of its frames), CPU slowdown ${cpu}×`);
+    console.log(`Timing a redraw after a ${PAN_PX} px pan, median of ${zooms.map(zoom => `${PANS * turnsAt(zoom)} at zoom ${zoom}`).join(', ')} (the canvas: the mean of its frames, less the slowest quarter), CPU slowdown ${cpu}×`);
     await round();
     slower = !!args.compare && verdicts();
     if (slower) {

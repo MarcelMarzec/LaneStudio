@@ -8,6 +8,18 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r11
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* The lines, dots and zigzags of a crossing, and the line traffic waits at before it, are as wide as the original drew them
+
+#### Website
+* The guide's pictures of the map show the new drawing
+
+#### Behind the scenes
+* Merged 26.12.30r2 (the shorter wiki) and 26.12.30r6 (the speed check judges the map canvas again) into the new drawing. The lines above were this work's own 26.12.30r2 and 26.12.30r6, numbers other work took
+
 # 26.12.30r10
 ##### 2026-Dec-30
 
@@ -30,14 +42,8 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 # 26.12.30r6
 ##### 2026-Dec-30
 
-#### Lanes and junctions
-* The lines, dots and zigzags of a crossing, and the line traffic waits at before it, are as wide as the original drew them
-
-#### Website
-* The guide's pictures of the map show the new drawing
-
 #### Behind the scenes
-* Merged 26.12.30r2 (the shorter wiki) into the new drawing, and wrote what the new drawing changed into the shorter pages. The crossing line above was this work's own 26.12.30r2
+* The speed check catches a slower map canvas again: it times the frame after each pan, as the frames it timed became nearly free when labels began to be kept while the map stands still, and it warns when a measure is too quick to judge
 
 # 26.12.30r5
 ##### 2026-Dec-30
