@@ -44,7 +44,13 @@ export function signTable(section: Record<string, string | number> | undefined):
 export const needsNumber = (rule: SignRule) => rule.tags.some(([, v]) => /^N\b/.test(v));
 
 /** Whether what a sign writes depends on the way the traffic it faces travels */
-export const needsTravel = (rule: SignRule) => rule.tags.some(([k]) => k === 'oneway' || k.startsWith('relation:'));
+export const needsTravel = (rule: SignRule) => rule.tags.some(([k]) => k === 'oneway' || k === 'priority' || k.startsWith('relation:'));
+
+/**
+ * Whether a sign restricts the traffic on its road, so placing it writes that there: a limit, a ban, a one-way road, a
+ * turn. Those that say what a road is (a home zone) or what is beside it (a lay-by) are only placed.
+ */
+export const restricts = (rule: SignRule) => rule.tags.length > 0 && rule.tags.every(([k]) => !k.startsWith('node:') && !['highway', 'noexit', 'designation'].includes(k));
 
 /**
  * The rule for a sign by its code, on a road with these tags: the variant for a motorway (`highway=motorway`), a dual
@@ -83,6 +89,9 @@ export function signWrites(rule: SignRule, value: string, forward: boolean | und
             const along = (v === 'yes') === (forward !== false);
             writes.reverse = !along;
             writes.way.oneway = 'yes';
+        } else if (key === 'priority' && forward === false) {
+            // (as the traffic the sign faces has it, which runs against the way)
+            writes.way.priority = v === 'forward' ? 'backward' : 'forward';
         } else writes.way[key] = v;
     }
     return writes;

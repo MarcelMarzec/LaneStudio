@@ -7,6 +7,7 @@ import {
     splitDirection, withCell, withDirection, withMovedRow, withoutRow, withPlace,
     type SignColumns
 } from '../model/destination_sign';
+import { inlineChoice } from './lane_fields';
 import { drawSign, symbolName, type SignLooks } from './sign_preview';
 
 type Selection = d3.Selection<any>;
@@ -109,18 +110,14 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
             const { number, direction } = splitDirection(signed);
             // (a road only led to, in brackets, has none of its own)
             if (!number || /^\(.*\)$/.test(number)) return;
-            const pick = line.append('label');
-            const name = t('_lanes.sign_builder.way_along', { road: number });
+            const pick = line.append('div').attr('class', 'lanes-sign-way');
             pick.append('span').text(number);
-            const select = pick.append('select').attr('data-way', `${column}|${i}`).attr('aria-label', name).attr('title', name)
-                .on('change', function(this: HTMLSelectElement) {
-                    const chosen = this.value || undefined;
-                    write(numbers.map((v, n) => (n === i ? withDirection(v, chosen, options.country) : v)).join(';'));
-                });
-            for (const way of ['', ...Object.keys(signDirections)]) {
-                select.append('option').attr('value', way).property('selected', way === (direction ?? ''))
-                    .text(way ? t('_lanes.sign_builder.way', { short: way, name: t(`_lanes.sign_builder.ways.${way.toLowerCase()}`) }) : t('_lanes.sign_builder.no_way'));
-            }
+            const ways = ['', ...Object.keys(signDirections)].map(way => {
+                const named = way && t(`_lanes.sign_builder.ways.${way.toLowerCase()}`);
+                return { value: way, label: way ? t('_lanes.sign_builder.way', { short: way, name: named }) : t('_lanes.sign_builder.no_way'), terms: named ? [named] : [] };
+            });
+            inlineChoice(context, pick, `sign-way-${options.id}-${column.replace(/\W/g, '-')}-${i}`, t('_lanes.sign_builder.way_along', { road: number }), ways, direction ?? '',
+                chosen => write(numbers.map((v, n) => (n === i ? withDirection(v, chosen || undefined, options.country) : v)).join(';')));
         });
     };
     const isRoadNumbers = (column: string) => column === 'ref' || column === 'ref:to';

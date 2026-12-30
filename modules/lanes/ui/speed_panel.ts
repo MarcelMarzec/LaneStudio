@@ -21,11 +21,10 @@ type Div = d3.Selection<HTMLDivElement>;
 const roadName = (way: osmWay) => way.tags.name ?? way.tags.ref ?? (way.tags.highway ?? '').replace(/_/g, ' ');
 
 /**
- * The Speed Limit tool's panel, in the sidebar in place of the feature search while the tool is on: speed limits or
- * minimum speeds, the limit to apply, the colours on the map with how many roads in view have each, and the roads
- * in view with no speed limit
+ * The Speed mode's panel: the limits as signs to pick, and what each colour on the map is. `other` draws the picks that aren't a
+ * limit (advisory speeds, variable limits) below them, and gives what a click does while one of those is on.
  */
-export function speedPanel(context: iD.Context) {
+export function speedPanel(context: iD.Context, other?: (body: Div) => string | null) {
     const speed = laneSpeed(context);
     let _body: Div | null = null;
     let _frame = 0;
@@ -67,8 +66,9 @@ export function speedPanel(context: iD.Context) {
             // clicking the picked limit again lets go of it
             onPick: next => speed.setPicked(samePick(speed.picked() ?? undefined, next) ? null : next)
         });
-        pick.append('p').attr('class', 'routing-hint')
-            .text(t(`_lanes.speed_tool.${minimum ? 'min_' : ''}${speed.picked() ? 'hint_picked' : 'hint'}`));
+        const hint = pick.append('p').attr('class', 'routing-hint');
+        const does = minimum ? null : other?.(body);
+        hint.text(does ?? t(`_lanes.speed_tool.${minimum ? 'min_' : ''}${speed.picked() ? 'hint_picked' : 'hint'}`));
 
         // the roads in view, by the limit they are coloured with
         const graph = context.graph();
@@ -141,6 +141,7 @@ export function speedPanel(context: iD.Context) {
 
     return {
         panel,
+        update: later,
         /** the panel in the sidebar, following the picks, the edits and the map */
         render(selection: Div) {
             panel(selection);

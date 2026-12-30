@@ -92,21 +92,24 @@ function operationTool(context: iD.Context, id: keyof typeof operations): Studio
     };
 }
 
-/** the tags last copied, on each map */
-const copied = new WeakMap<iD.Context, Tags>();
-export const tagsCopied = (context: iD.Context) => copied.has(context);
+/** the tags last copied, for the page */
+let copied: Tags | null = null;
+export const tagsCopied = () => !!copied;
+/** Forgets them, as a page loaded anew has none (the specs share one page) */
+export const forgetCopiedTags = () => {
+    copied = null;
+};
 
 export function copyTags(context: iD.Context) {
     const [id] = context.selectedIDs();
     if (!id) return;
     const tags = context.entity(id as EntityId).tags;
-    if (Object.keys(tags).length) copied.set(context, { ...tags });
+    if (Object.keys(tags).length) copied = { ...tags };
 }
 
 export function pasteTags(context: iD.Context) {
     const ids = context.selectedIDs() as EntityId[];
-    const tags = copied.get(context);
-    if (tags && ids.length) context.perform(actionPasteTags(ids, tags), t('_lanes.annotation.paste_tags', { n: ids.length }));
+    if (copied && ids.length) context.perform(actionPasteTags(ids, copied), t('_lanes.annotation.paste_tags', { n: ids.length }));
 }
 
 const nothing = (context: iD.Context) => (context.selectedIDs().length ? null : t('_lanes.studio.select_feature'));
@@ -148,7 +151,7 @@ export function selectionTools(context: iD.Context): ToolGroup[] {
             studioTool('copy_tags', { key: uiCmd('⌘⇧C'), disabled: () => nothing(context), run: () => copyTags(context) }),
             studioTool('paste_tags', {
                 key: uiCmd('⌘⇧V'), run: () => pasteTags(context),
-                disabled: () => nothing(context) ?? (tagsCopied(context) ? null : t('_lanes.studio.no_tags_copied'))
+                disabled: () => nothing(context) ?? (copied ? null : t('_lanes.studio.no_tags_copied'))
             }),
             ...todoTools(context)
         ])

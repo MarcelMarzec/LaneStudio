@@ -52,9 +52,9 @@ export function addLane(context: iD.Context) {
 /** Lanes (⇧L): paint lane types and arrows, drag widths, place the way line, add and remove lanes, start a lane section */
 export function lanesMode(context: iD.Context): StudioMode {
     const tools = laneTools(context);
-    const panel = modePanel(context, 'lanes', body => paintFields(context, body), () => t('_lanes.studio.tools.paint'));
+    const panel = modePanel(context, 'lanes', body => paintFields(context, body));
     const idle = toolsPanel(context, 'lanes');
-    const width = { ...modePanel(context, 'lanes', body => widthFields(context, body, () => width.update()), () => t('_lanes.studio.tools.width')), follows: true };
+    const width = modePanel(context, 'lanes', body => widthFields(context, body, () => width.update()));
     const letGo = () => {
         tools.setTool('select');
         applyWithClicks(context, null);
@@ -83,6 +83,10 @@ export function lanesMode(context: iD.Context): StudioMode {
         pressable: roadsPressable,
         get panel() {
             return applying(context)?.id === 'paint' ? panel : tools.tool() === 'width' ? width : idle;
+        },
+        // (the widths are of the road selected)
+        get follows() {
+            return tools.tool() === 'width';
         },
         exit: letGo,
         escape() {

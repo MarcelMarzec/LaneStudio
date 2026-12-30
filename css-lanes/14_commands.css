@@ -248,11 +248,11 @@
     align-items: center;
     min-width: 0;
 }
-.ideditor.lane-studio .lanes-crumbs li:first-child {
+.ideditor.lane-studio .lanes-crumbs li:not(:last-child) {
     flex-shrink: 0;
 }
 .ideditor.lane-studio .lanes-crumbs li:last-child {
-    flex-shrink: 0.5;
+    flex-shrink: 1;
 }
 .ideditor.lane-studio .lanes-crumbs li:not(:first-child)::before {
     content: '›';

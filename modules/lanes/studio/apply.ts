@@ -35,8 +35,8 @@ export interface ApplyTarget {
 
 /** What a pick does to the road clicked: an edit, or why there is none (said to the user) */
 export type Applied =
-    /** `select`: the feature to select once it is done (a new sign), which lets go of the pick */
-    | { action: Action; annotation: string; select?: (graph: coreGraph) => string | undefined }
+    /** `select`: the feature to select once it is done, which lets go of the pick; `say`: what it did, said to the user; `done`: called after it */
+    | { action: Action; annotation: string; select?: (graph: coreGraph) => string | undefined; say?: string; done?: (graph: coreGraph) => void }
     | { refused: string } | null;
 
 export interface ApplyTool {
@@ -97,9 +97,9 @@ export function applyWithClicks(context: iD.Context, tool: ApplyTool | null) {
     }
 }
 
-/** Says something in iD's footer for a moment: why an edit wasn't made */
-export function flash(context: iD.Context, text: string) {
-    (context.ui() as any).flash.iconName('#iD-icon-no').label(text)();
+/** Says something in iD's footer for a moment: why an edit wasn't made, or what it did */
+export function flash(context: iD.Context, text: string, icon = '#iD-icon-no') {
+    (context.ui() as any).flash.iconName(icon).label(text)();
 }
 
 /** Applies a pick to a target, as one undo step; returns whether anything changed */
@@ -111,6 +111,8 @@ export function applyTo(context: iD.Context, tool: ApplyTool, target: ApplyTarge
         return false;
     }
     context.perform(done.action, done.annotation);
+    if (done.say) flash(context, done.say, '#iD-icon-apply');
+    done.done?.(context.graph());
     const select = done.select?.(context.graph());
     if (select) context.enter(modeSelect(context, [select as osmWay['id']]));
     return true;

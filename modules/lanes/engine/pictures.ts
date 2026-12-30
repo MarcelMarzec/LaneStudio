@@ -425,10 +425,23 @@ export function signFace(code: string, value: string, measure: Measure = roughly
     let found = signLine(code);
     if (code === 'hazard' && value) found = { line: humanSigns[`hazard=${value}`] ?? humanSigns.hazard, value: '' };
     if (!found) return plate([code.replace(/^GB:/, ''), value].filter(Boolean).join(' '), measure);
-    const space = found.line.indexOf(' ');
-    const [frame, what] = space < 0 ? [found.line, ''] : [found.line.slice(0, space), found.line.slice(space + 1)];
-    const made = FRAMES[frame](what, value || found.value, measure);
-    return Array.isArray(made) ? { layers: RED_EDGED.test(frame) && YELLOW_FACED.test(code) ? yellowFaced(made) : made, box: FACE_BOX } : made;
+    const made = lineFace(found.line, value || found.value, measure);
+    return RED_EDGED.test(found.line.split(' ')[0]) && YELLOW_FACED.test(code) ? { ...made, layers: yellowFaced(made.layers) } : made;
+}
+
+/** The drawing of a line of the sign table: a frame and what is in it (`ban pinhead-car`) */
+export function lineFace(line: string, value = '', measure: Measure = roughly): Drawing {
+    const space = line.indexOf(' ');
+    const [frame, what] = space < 0 ? [line, ''] : [line.slice(0, space), line.slice(space + 1)];
+    const made = FRAMES[frame](what, value, measure);
+    return Array.isArray(made) ? { layers: made, box: FACE_BOX } : made;
+}
+
+/** A line's drawing with a plate of words below it, as the signs for access only are */
+export function platedFace(line: string, words: string, measure: Measure = roughly): Drawing {
+    const face = lineFace(line, '', measure);
+    const under = plate(words, measure, WHITE, BLACK, 5.4);
+    return { layers: [...scaled(face.layers, 0.72, 0, -3.4), ...scaled(under.layers, 0.9, 0, 7.4)], box: FACE_BOX };
 }
 
 /* ---------- what else stands on a post ---------- */
@@ -674,7 +687,7 @@ export function drawingMarkup({ layers }: Drawing): string {
         const move = `translate(${n(l.x ?? 0)},${n(l.y ?? 0)})`;
         if (l.across) return `<path transform="${move}" d="${box(-l.across[0], -l.across[1], l.across[0], l.across[1], 4 * (l.scale ?? 1))}" ${paint}/>`;
         if (l.words !== undefined) {
-            return `<text class="sign-text" transform="${move}" font-size="${n(l.scale ?? 1)}" font-weight="700" text-anchor="middle" dy="0.36em" ${paint}>${escaped(l.words)}</text>`;
+            return `<text class="sign-text" transform="${move}" style="font-size: ${n(l.scale ?? 1)}px; font-weight: 700" text-anchor="middle" dy="0.36em" ${paint}>${escaped(l.words)}</text>`;
         }
         const turn = `${move}${l.turn ? ` rotate(${n(l.turn)})` : ''} scale(${n((l.scale ?? 1) * (l.flip ? -1 : 1))},${n(l.scale ?? 1)})`;
         return l.icon
