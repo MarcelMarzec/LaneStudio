@@ -982,6 +982,12 @@ fn shape(
     let mapped = |i: usize| rings.iter().any(|rings| crate::fit::inside_area(points[i], rings));
     let heads = heads::heads(store, &road.nodes, &points, &sections, &lanes, &mapped);
     crossings::limit_signs(store, &points, &sections, &lanes, &mut signs);
+    signs.extend(crate::direction_signs::beside_road(
+        store,
+        &road.nodes,
+        &sections,
+        &lanes,
+    ));
     // a bridge's name and kind, and what the road's tags say that its lanes don't, on a board at the middle of its
     // section (step 5i)
     for section in &sections {
@@ -1096,6 +1102,7 @@ fn shape(
                     labels::lane_label(
                         &section.layout.model.lanes[r.direction.index()][r.index],
                         &tags,
+                        store.profile(section.way).map_or("", |p| p.country.as_str()),
                         one_way,
                         middle,
                     )

@@ -68,7 +68,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | `canvas.ts`, `webgpu.ts`, `webgl2.ts`, `gpu.ts` | The GPU canvas, its two renderers, and what they share: zoom tiers, tile cache, picking |
 | `pieces.ts` | Each way's lanes, kept for what the page draws over them |
 | `text.ts`, `words.ts`, `id_labels.ts` | Labels, their language, and iD's labels |
-| `pictures.ts`, `sign_table.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |
+| `pictures.ts`, `sign_table.ts`, `direction_sign.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |
 | `patterns.ts`, `sprites.ts` | iD's fill patterns, icons and pins |
 
 ## Outside `modules/lanes/`
@@ -113,7 +113,7 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | `markings.rs`, `crossings.rs`, `heads.rs` | Mapped markings; crossings, calming and stop lines; turning heads, passing places and bays |
 | `barriers.rs` | Each kind of barrier across a road, and level crossings' booms |
 | `structures.rs`, `works.rs`, `features.rs`, `fixtures.rs` | Bridges, tunnels and fords; building work and managed motorways; track, water and platforms; what stands on or in them |
-| `signs.rs`, `labels.rs`, `facts.rs` | Sign faces, lane labels and road number plates, and the road's board |
+| `signs.rs`, `direction_signs.rs`, `labels.rs`, `facts.rs` | Sign faces, direction signs, lane labels and road number plates, and the road's board |
 | `limits.rs`, `access.rs` | Vehicle limits, and who may use a road at a time |
 | `mesh.rs` | All of it as meshes, by tile and zoom tier |
 | `lane_colours.rs`, `why.rs` | A mode's colours, and why each lane is drawn as it is |

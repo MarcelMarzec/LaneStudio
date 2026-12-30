@@ -146,6 +146,20 @@ describe('the hours, conditions and sign editors', () => {
             expect(tags()).toEqual({ highway: 'primary', 'destination:ref:forward': 'A16', 'destination:backward': 'Lincoln', 'destination:hgv:backward': 'Docks' });
         });
 
+        it('signs a road number one way along its road', () => {
+            build({ oneway: 'yes', destination: 'Leicester', 'destination:ref': 'A46;(A17)' });
+            const ways = () => all('.lanes-sign-ways select') as HTMLSelectElement[];
+            // (not the road it only leads to, in brackets)
+            expect(ways()).toHaveLength(1);
+            ways()[0].value = 'S';
+            ways()[0].dispatchEvent(new Event('change'));
+            expect(tags()['destination:ref']).toBe('A46(S);(A17)');
+            expect(ways()[0].value).toBe('S');
+            ways()[0].value = '';
+            ways()[0].dispatchEvent(new Event('change'));
+            expect(tags()['destination:ref']).toBe('A46;(A17)');
+        });
+
         it('writes the sign over a lane in its place among the lanes', () => {
             build({ oneway: 'yes', lanes: '3' }, { lanes: true });
             press('.lane-choice-1');

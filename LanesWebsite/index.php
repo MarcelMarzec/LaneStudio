@@ -151,7 +151,7 @@ require __DIR__ . '/includes/head.php';
           <li>Rarely needed fields wait under “Add field”</li>
           <li>Access for every transport mode, direction and time</li>
           <li>Opening hours as a week to drag; rules for times, vehicles and weather</li>
-          <li>Direction signs drawn as they read while you type</li>
+          <li>Direction signs drawn on the map as they read, from each road's and lane's destinations</li>
         </ul>
       </article>
 

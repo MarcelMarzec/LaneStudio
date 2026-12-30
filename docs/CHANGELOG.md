@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r23
+##### 2026-Dec-30
+
+#### Roads and signs
+* Direction signs are drawn on the map as they stand: a road's beside its start (`destination`), its lanes' side by side before the junction with an arrow down to each lane (`destination:lanes`), and one only a single approach sees at its `sign` node or beside that road (`type=destination_sign`)
+* They are in the country's colours or the tagged ones, with their road numbers, symbols, arrows and distances. The words along each lane have the same colours
+* The direction sign and the destination are one: click a sign to change it, and the road's or lane's destination changes with it, as it does the other way round
+* The Direction sign field has the road's sign and each lane's. The selected lanes in the Lanes section have it too, in place of seven separate Destination rows
+* A road number can have the way along the road that is signed: N, NE, E, SE, S, SW, W, NW, CW or ACW, as in `A46(S)` and `M25(CW)`, or the word in the United States and Canada (`I 95 South`)
+
 # 26.12.30r19
 ##### 2026-Dec-30
 

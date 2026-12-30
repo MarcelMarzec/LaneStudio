@@ -728,6 +728,39 @@
     flex: 0 0 110px;
     color: var(--passive-text-color);
 }
+/* the way along each road number, a small choice for each */
+.ideditor.lane-studio .lanes-sign-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    flex-basis: 100%;
+}
+.ideditor.lane-studio .lanes-sign-lists .lanes-sign-ways {
+    padding-inline-start: 118px;
+}
+.ideditor.lane-studio .lanes-sign-editor .lanes-sign-ways > label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+}
+.ideditor.lane-studio .lanes-sign-editor .lanes-sign-ways > label > span:first-child {
+    flex: 0 0 auto;
+    color: var(--text-color);
+}
+.ideditor.lane-studio .lanes-sign-ways select {
+    width: auto;
+    height: 24px;
+    max-width: 130px;
+    padding: 0 4px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius-small);
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-size: 12px;
+}
 .ideditor.lane-studio .lanes-sign-add {
     margin-top: 0;
 }

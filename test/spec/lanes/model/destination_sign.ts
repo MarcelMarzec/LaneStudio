@@ -1,6 +1,6 @@
 import {
-    cell, destinationKey, readDestinationKey, readRelationSign, readSign, refLook, rowCount, signsOn, symbolsOf, usualLook, withCell, withMovedRow,
-    withoutRow, withPlace, writeRelationSign, writeSign, type SignAt, type SignColumns
+    cell, destinationKey, readDestinationKey, readRelationSign, readSign, refLook, rowCount, signsOn, splitDirection, symbolsOf, usualLook, withCell, withDirection,
+    withMovedRow, withoutRow, withPlace, writeRelationSign, writeSign, type SignAt, type SignColumns
 } from '../../../../modules/lanes/model/destination_sign';
 
 /*
@@ -37,6 +37,21 @@ const lanes: [string, number, Tags][] = [
 const edit = (tags: Tags, at: SignAt, changed: SignColumns) => Object.entries(changed).reduce((next, [column, value]) => writeSign(next, at, column, value), tags);
 
 describe('a direction sign\'s tags', () => {
+    it('reads and writes the way along a road its number is signed with', () => {
+        const read: [string, string, string?][] = [
+            ['A46(S)', 'A46', 'S'], ['M25 (acw)', 'M25', 'ACW'], ['A1(M)(N)', 'A1(M)', 'N'], ['I 95 South', 'I 95', 'S'], ['A46 (south)', 'A46', 'S'],
+            ['A1(M)', 'A1(M)'], ['(A346)', '(A346)'], ['US 1 S', 'US 1 S'], ['A46', 'A46'], ['', '']
+        ];
+        for (const [ref, number, direction] of read) expect(splitDirection(ref), ref).toEqual(direction ? { number, direction } : { number });
+        expect(withDirection('A46', 'S', 'GB')).toBe('A46(S)');
+        expect(withDirection('A46(S)', 'NE', 'GB')).toBe('A46(NE)');
+        expect(withDirection('M25(CW)', undefined, 'GB')).toBe('M25');
+        expect(withDirection('I 95', 'N', 'US')).toBe('I 95 North');
+        // (a motorway's number keeps its blue)
+        const green = usualLook('GB', 'trunk');
+        expect(refLook('A1(M)(N)', green, 'GB')).toEqual(refLook('A1(M)', green, 'GB'));
+    });
+
     it('reads and writes the parts of a key in the wiki\'s order', () => {
         expect(readDestinationKey('destination')).toEqual({ mode: '', column: '', lanes: false, direction: undefined, conditional: false });
         expect(readDestinationKey('destination:hgv:ref:to:lanes:backward')).toEqual({ mode: 'hgv', column: 'ref:to', lanes: true, direction: 'backward', conditional: false });

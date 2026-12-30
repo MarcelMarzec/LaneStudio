@@ -18,6 +18,7 @@ mod barriers;
 pub mod batch;
 pub mod connect;
 pub mod crossings;
+pub mod direction_signs;
 pub mod dressing;
 pub mod facts;
 pub mod features;

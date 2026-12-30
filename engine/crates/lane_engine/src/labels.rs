@@ -67,6 +67,41 @@ fn items(value: &str) -> Vec<&str> {
     value.split(';').map(str::trim).filter(|v| !v.is_empty()).collect()
 }
 
+/// The directions a road number can end with, as signs write them, and in words as the United States and Canada do
+const DIRECTIONS: [(&str, &str); 10] = [
+    ("N", "north"),
+    ("NE", "northeast"),
+    ("E", "east"),
+    ("SE", "southeast"),
+    ("S", "south"),
+    ("SW", "southwest"),
+    ("W", "west"),
+    ("NW", "northwest"),
+    ("CW", "clockwise"),
+    ("ACW", "anticlockwise"),
+];
+
+/// A signed road number and the direction it ends with, as its letters: `A46(S)`, `M25 (CW)` or `I 95 South`; the
+/// number whole where it ends with none (`A1(M)`, or `(A46)`, a road the way only leads to)
+pub fn split_direction(number: &str) -> (&str, Option<&'static str>) {
+    let number = number.trim();
+    let split = match number.strip_suffix(')') {
+        Some(inside) => inside.rsplit_once('('),
+        None => number.rsplit_once(' '),
+    };
+    let Some((before, end)) = split.map(|(a, b)| (a.trim_end(), b.trim())) else {
+        return (number, None);
+    };
+    let bracketed = number.ends_with(')');
+    let found = DIRECTIONS
+        .iter()
+        .find(|(short, word)| bracketed && end.eq_ignore_ascii_case(short) || end.eq_ignore_ascii_case(word));
+    match found {
+        Some((short, _)) if !before.is_empty() => (before, Some(short)),
+        _ => (number, None),
+    }
+}
+
 /// The words of a destination label: road numbers first, then places
 fn destination_text(refs: Option<&str>, places: Option<&str>) -> Option<String> {
     let mut parts = vec![];
@@ -184,7 +219,7 @@ fn road_notes(tags: &Tags, direction: &str) -> Vec<String> {
 /// one-way road whose lanes have none, the road's), its sign's arrow and symbol, country and street, then its speed
 /// limit (`maxspeed:lanes`), restrictions and payment, joined by " · ". `middle` is the direction (`forward`,
 /// `backward`) when this is the middle lane of its direction, which also carries the road's other limits.
-pub fn lane_label(lane: &Lane, tags: &Tags, one_way: bool, middle: Option<&str>) -> Option<Label> {
+pub fn lane_label(lane: &Lane, tags: &Tags, country: &str, one_way: bool, middle: Option<&str>) -> Option<Label> {
     let v = |key: &str| lane.value(key).filter(|v| !v.trim().is_empty());
     let refs = [v("destination:ref:lanes"), v("destination:int_ref:lanes")]
         .into_iter()
@@ -194,12 +229,19 @@ pub fn lane_label(lane: &Lane, tags: &Tags, one_way: bool, middle: Option<&str>)
     let places = v("destination:lanes").or_else(|| v("destination:street:lanes"));
     let (mut destination, colour) = match destination_text(Some(refs.as_str()), places) {
         Some(text) => (Some(text), v("destination:colour:lanes")),
-        None if one_way && middle.is_some() => (
-            destination_text(tag(tags, "destination:ref"), tag(tags, "destination")),
-            tag(tags, "destination:colour"),
-        ),
-        None => (None, None),
+        // (a two-way road's say which way they are for)
+        None => middle.map_or((None, None), |direction| {
+            let of = |key: &str| {
+                let plain = tag(tags, key).filter(|_| one_way);
+                tag(tags, &format!("{key}:{direction}")).or(plain)
+            };
+            (
+                destination_text(of("destination:ref"), of("destination")),
+                of("destination:colour"),
+            )
+        }),
     };
+    let signed = destination.is_some();
     if let Some(d) = destination.as_mut() {
         let marks = sign_marks(lane);
         if !marks.is_empty() {
@@ -221,12 +263,30 @@ pub fn lane_label(lane: &Lane, tags: &Tags, one_way: bool, middle: Option<&str>)
     let background = colour
         .and_then(|c| items(c).first().copied())
         .and_then(sign_colour)
-        .unwrap_or(DARK);
+        .unwrap_or_else(|| if signed { sign_back(country, tags) } else { DARK });
     Some(Label {
         text: parts.join(" · "),
         background,
         colour: text_on(background),
     })
+}
+
+/// The colour a country's direction signs have on a road of this class where none is tagged, as the page's `usualLook`
+/// has it (`modules/lanes/model/destination_sign.ts`)
+fn sign_back(country: &str, tags: &Tags) -> [u8; 4] {
+    let class = tag(tags, "highway").unwrap_or("");
+    let motorway = class.starts_with("motorway");
+    let main = class.starts_with("trunk") || class.starts_with("primary");
+    let name = match country {
+        "US" | "CA" => "green",
+        "IT" | "CH" if motorway => "green",
+        _ if motorway => "blue",
+        "NL" => "blue",
+        "DE" if main => "yellow",
+        "GB" | "IE" | "FR" if main => "green",
+        _ => "white",
+    };
+    sign_colour(name).unwrap_or(DARK)
 }
 
 /// What separates the plates of a road with several numbers, as signs on one post are
@@ -300,6 +360,7 @@ mod tests {
                 ("destination:colour:lanes", "green"),
             ]),
             &road,
+            "GB",
             false,
             None,
         )
@@ -308,14 +369,26 @@ mod tests {
         assert_eq!(label.background, [0, 112, 60, 255]);
         assert_eq!(label.colour, WHITE);
         // nothing tagged: no label, unless a one-way road gives its own
-        assert!(lane_label(&lane(&[]), &road, false, None).is_none());
+        assert!(lane_label(&lane(&[]), &road, "GB", false, None).is_none());
         let one_way = tags(&[("highway", "primary"), ("destination", "Hull")]);
         // (the road's own destination once, on the middle lane)
         assert_eq!(
-            lane_label(&lane(&[]), &one_way, true, Some("forward")).unwrap().text,
+            lane_label(&lane(&[]), &one_way, "GB", true, Some("forward"))
+                .unwrap()
+                .text,
             "Hull"
         );
-        assert!(lane_label(&lane(&[]), &one_way, true, None).is_none());
+        assert!(lane_label(&lane(&[]), &one_way, "GB", true, None).is_none());
+        // in the country's own colour where none is tagged, and on a two-way road each way's own
+        let two_way = tags(&[
+            ("highway", "primary"),
+            ("destination:forward", "Hull"),
+            ("destination:ref:backward", "A46(S)"),
+        ]);
+        let on = |country: &str, way: &str| lane_label(&lane(&[]), &two_way, country, false, Some(way)).unwrap();
+        assert_eq!(on("GB", "forward").background, [0, 112, 60, 255]);
+        assert_eq!(on("NL", "forward").background, [29, 92, 168, 255]);
+        assert_eq!(on("GB", "backward").text, "A46(S)");
     }
 
     #[test]
@@ -334,16 +407,16 @@ mod tests {
             ("maxheight:lanes", "4.5"),
             ("toll:lanes", "yes"),
         ]);
-        let middle = lane_label(&l, &road, true, Some("forward")).unwrap().text;
+        let middle = lane_label(&l, &road, "GB", true, Some("forward")).unwrap().text;
         assert_eq!(
             middle,
             "← ✈ Leeds · 50 mph · {_lanes.labels.no_hgv} · ↕ 4.5 · {_lanes.labels.toll} · {_lanes.labels.hgv_limit|56 mph} · {_lanes.labels.no_hgv_overtaking}"
         );
-        let side = lane_label(&l, &road, true, None).unwrap().text;
+        let side = lane_label(&l, &road, "GB", true, None).unwrap().text;
         assert!(!side.contains("hgv_limit"));
         // a limit alone is a label
         assert_eq!(
-            lane_label(&lane(&[("maxweight:lanes", "7.5")]), &road, false, None)
+            lane_label(&lane(&[("maxweight:lanes", "7.5")]), &road, "GB", false, None)
                 .unwrap()
                 .text,
             "7.5 t"
@@ -373,5 +446,22 @@ mod tests {
             Profile::for_country("US"),
         );
         assert!(us.unwrap().text.starts_with("80|interstate|"));
+    }
+
+    #[test]
+    fn a_signed_number_ends_with_its_direction() {
+        for (number, split) in [
+            ("A46(S)", ("A46", Some("S"))),
+            ("M25 (acw)", ("M25", Some("ACW"))),
+            ("A1(M)(N)", ("A1(M)", Some("N"))),
+            ("I 95 South", ("I 95", Some("S"))),
+            ("A46 (south)", ("A46", Some("S"))),
+            ("A1(M)", ("A1(M)", None)),
+            ("(A346)", ("(A346)", None)),
+            ("US 1 S", ("US 1 S", None)),
+            ("A46", ("A46", None)),
+        ] {
+            assert_eq!(split_direction(number), split, "{number}");
+        }
     }
 }

@@ -154,7 +154,7 @@ impl TileMesh {
     fn push_sign(&mut self, at: [f64; 2], sign: &crate::signs::Sign, zoom: u32, priority: f32) {
         use crate::signs::{Face, NO_FACING, NODE_MARK};
         let picture = matches!(sign.face, Face::Picture | Face::Post | Face::Ground);
-        let angle = if picture || matches!(sign.face, Face::Signal | Face::Wigwag) {
+        let angle = if picture || matches!(sign.face, Face::Signal | Face::Wigwag | Face::Direction) {
             sign.facing.unwrap_or(NO_FACING)
         } else {
             0.0
@@ -2321,7 +2321,7 @@ fn ear_clip(ring: &[Point]) -> Vec<[Point; 3]> {
 const ARROW_ZOOM: u32 = 18;
 
 /// A point `d` metres back along a line from its end (`from_end`) or from its start, and the way forward there
-fn back_along(line: &[Point], from_end: bool, d: f64) -> Option<Point> {
+pub(crate) fn back_along(line: &[Point], from_end: bool, d: f64) -> Option<Point> {
     let points: Vec<Point> = if from_end {
         line.iter().rev().copied().collect()
     } else {
@@ -3080,8 +3080,11 @@ mod tests {
         let (low, high) = (mesh(16), mesh(18));
         let number = "A1|box|#00703c|#ffd200|#ffffff";
         assert_eq!(low.label_text, vec![number]);
-        assert_eq!(high.label_text, vec!["Leeds", "York", number]);
-        assert_eq!(high.labels.len(), 3 * LABEL_WORDS);
+        // (with the sign over the lanes that says the same)
+        let (signs, words): (Vec<_>, Vec<_>) = high.label_text.iter().partition(|text| text.starts_with("lanes|"));
+        assert_eq!(words, ["Leeds", "York", number]);
+        assert_eq!(signs.len(), 1);
+        assert_eq!(high.labels.len(), 4 * LABEL_WORDS);
         // the lanes' labels point the way they go: north
         let angle = high.labels[2];
         assert!((f64::from(angle) - PI / 2.0).abs() < 0.01, "{angle}");

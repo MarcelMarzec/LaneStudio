@@ -3,7 +3,8 @@ import { svgIcon } from '../../svg/icon';
 import { uiCombobox } from '../../ui/combobox';
 import { utilGetSetValue, utilNoAuto } from '../../util';
 import {
-    cell, destinationSymbols, isRowColumn, isWholeSign, relationColumns, rowCount, signArrows, signColours, withCell, withMovedRow, withoutRow, withPlace,
+    cell, destinationSymbols, isRowColumn, isWholeSign, relationColumns, rowCount, signArrows, signColours, signDirections, split,
+    splitDirection, withCell, withDirection, withMovedRow, withoutRow, withPlace,
     type SignColumns
 } from '../model/destination_sign';
 import { drawSign, symbolName, type SignLooks } from './sign_preview';
@@ -99,6 +100,31 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
         return element;
     };
 
+    /** Under road numbers: the way along each road that is signed, as in A46(S) or M25(CW) */
+    const directions = (to: Selection, column: string, value: string, write: (value: string) => void) => {
+        const numbers = split(value);
+        if (!numbers.some(v => v.trim())) return;
+        const line = to.append('div').attr('class', 'lanes-sign-ways');
+        numbers.forEach((signed, i) => {
+            const { number, direction } = splitDirection(signed);
+            // (a road only led to, in brackets, has none of its own)
+            if (!number || /^\(.*\)$/.test(number)) return;
+            const pick = line.append('label');
+            const name = t('_lanes.sign_builder.way_along', { road: number });
+            pick.append('span').text(number);
+            const select = pick.append('select').attr('data-way', `${column}|${i}`).attr('aria-label', name).attr('title', name)
+                .on('change', function(this: HTMLSelectElement) {
+                    const chosen = this.value || undefined;
+                    write(numbers.map((v, n) => (n === i ? withDirection(v, chosen, options.country) : v)).join(';'));
+                });
+            for (const way of ['', ...Object.keys(signDirections)]) {
+                select.append('option').attr('value', way).property('selected', way === (direction ?? ''))
+                    .text(way ? t('_lanes.sign_builder.way', { short: way, name: t(`_lanes.sign_builder.ways.${way.toLowerCase()}`) }) : t('_lanes.sign_builder.no_way'));
+            }
+        });
+    };
+    const isRoadNumbers = (column: string) => column === 'ref' || column === 'ref:to';
+
     // the rows: a place and its symbol, with what else is beside the places under them, and an empty one to add with
     const rows = rowCount(columns);
     const shown = [...new Set([...Object.keys(columns), ...extra])]
@@ -140,6 +166,7 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
                 cell: `${row}|${column}`, label: `${columnName(column)}, ${t('_lanes.sign_builder.place_n', { n: row + 1 })}${whole ? ` (${t('_lanes.sign_builder.whole')})` : ''}`,
                 value: cell(columns, column, row), placeholder: columnName(column), suggestions: suggestionsFor(column)
             }, write(column));
+            if (isRoadNumbers(column)) directions(more, `${row}|${column}`, cell(columns, column, row), write(column));
         }
     }
 
@@ -153,6 +180,7 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
             cell: `list|${column}`, label: columnName(column), value: columns[column] ?? '',
             placeholder: t(`_lanes.sign_builder.examples.${column.replace(/:/g, '_')}`, { default: '' }), suggestions: suggestionsFor(column)
         }, value => commit({ [column]: value }));
+        if (isRoadNumbers(column)) directions(table, `list|${column}`, columns[column] ?? '', value => commit({ [column]: value }));
     }
 
     function suggestionsFor(column: string): Suggestion[] {

@@ -69,10 +69,10 @@ interface RoadFieldDef {
     wrapClass: string;
 }
 
-/** the road's own signs: the lanes' are the Lanes section's, and those at times have a field of their own */
+/** the road's own signs and its lanes' (which the Lanes section has too); those at times have a field of their own */
 const ownsRoadSign = (key: string) => {
     const read = readDestinationKey(key);
-    return !!read && !read.lanes && !read.conditional;
+    return !!read && !read.conditional;
 };
 
 const prefixed = (...bases: string[]) => (key: string) => bases.some(base => key === base || key.startsWith(`${base}:`));
@@ -704,7 +704,7 @@ export const roadFieldDefs: RoadFieldDef[] = [
     { id: 'lanes/managed', keys: ['active_traffic_management', 'maxspeed:variable'], owns: key => key === 'active_traffic_management' || key.startsWith('maxspeed:variable'),
         info: 'managed', label: '_lanes.managed.title', draw: drawManaged, wrapClass: 'lane-field-body' },
     { id: 'lanes/destination_sign', keys: ['destination'], owns: ownsRoadSign, info: 'destination_sign', label: '_lanes.sign_builder.title',
-        draw: (context, wrap, road) => signBuilder(context, wrap, road.id), wrapClass: 'lane-field-body' }
+        draw: (context, wrap, road) => signBuilder(context, wrap, road.id, { lanes: true }), wrapClass: 'lane-field-body' }
 ];
 
 
