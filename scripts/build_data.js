@@ -9,6 +9,7 @@ import dotenv from 'dotenv';
 import cldrTerritoryInfo from 'cldr-core/supplemental/territoryInfo.json' with { type: 'json' };
 import packageJson from '../package.json' with { type: 'json' };
 import * as languageNames from './language_names.ts';
+import { fetchJson } from './fetch_json.js';
 
 // fontawesome icons
 import * as fontawesome from '@fortawesome/fontawesome-svg-core';
@@ -101,7 +102,6 @@ async function buildData() {
       fetchOrRequire(`${presetsUrl}/dist/preset_categories.min.json`),
       fetchOrRequire(`${presetsUrl}/dist/fields.min.json`)
     ])
-    .then(responses => Promise.all(responses.map(response => response.json())))
     .then((results) => {
       // compile the icons used by all the presets
       results.forEach(function(data) {
@@ -120,8 +120,8 @@ async function buildData() {
       });
     }).then(() =>
       // also fetch the bleeding edge data too to make sure we're always hosting the latest icons
-      fetch('https://raw.githubusercontent.com/openstreetmap/id-tagging-schema/interim/icons.json')
-    ).then(response => response.json()).then(cuttingEdgeIcons => {
+      fetchJson('https://raw.githubusercontent.com/openstreetmap/id-tagging-schema/interim/icons.json')
+    ).then(cuttingEdgeIcons => {
       cuttingEdgeIcons
         .filter(icon => /^fa[srb]-/.test(icon))
         .forEach(icon => faIcons.add(icon));
@@ -286,8 +286,8 @@ function minifyJSON(inPath, outPath) {
 function fetchOrRequire(url) {
   if (url.startsWith('.')) {
     return import(url, { with: { type: 'json' } })
-      .then(module => ({ json: () => module.default }));
+      .then(module => module.default);
   } else {
-    return fetch(url);
+    return fetchJson(url);
   }
 }
