@@ -108,7 +108,7 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
         };
     };
     // the shared tools first: they are in every mode, so a mode's own of the same name is the same tool
-    const shared = flattened(sharedTools(context).flatMap(menu => menu.items!())).map((tool): Command => ({
+    const shared = flattened(sharedTools(context)).map((tool): Command => ({
         ...tool, heading: undefined, detail: say('kinds.tool'), words: wordsFor(tool), key: tool.key || undefined
     }));
     const sharedIDs = new Set(shared.map(tool => tool.id));

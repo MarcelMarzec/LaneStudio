@@ -1,7 +1,7 @@
 import { t } from '../../core/localizer';
 import { uiCmd } from '../../ui/cmd';
 import { numbered } from './keys';
-import { sharedTools } from './shared';
+import { stripTools } from './shared';
 import { laneStudio, type StudioTool } from './studio';
 import { closeToolMenu, openToolMenu, openToolMenuID } from './tool_menu';
 
@@ -12,8 +12,8 @@ const signature = (tool: StudioTool) => [tool.id, tool.label, !!tool.active?.(),
 
 /**
  * The second row, under the top bar while a mode is on: the mode's own tools with their numbers, those there is no room
- * for in More ▾, then the drop-downs every mode shares and what Esc does. It lies over the map, so the map stays where
- * it is as modes come and go.
+ * for in More ▾, then what Esc does. It lies over the map, so the map stays where it is as modes come and go. The tools
+ * every mode has are beside the map (`toolbox.ts`).
  */
 export function uiStudioToolRow(context: iD.Context) {
     const studio = laneStudio(context);
@@ -21,10 +21,9 @@ export function uiStudioToolRow(context: iD.Context) {
     if (wrap.empty()) return;
     const row = wrap.append('div').attr('class', 'lanes-tool-row').attr('role', 'toolbar').attr('aria-label', t('_lanes.studio.tool_row'));
     const own = row.append('div').attr('class', 'lanes-tool-row-own');
-    const shared = row.append('div').attr('class', 'lanes-tool-row-shared');
     row.append('span').attr('class', 'lanes-tool-row-hint').text(t('_lanes.studio.esc_hint'));
 
-    /** a tool's button by its id, for the keys that open its drop-down */
+    /** a tool's button by its id, for what opens its drop-down */
     const buttonOf = (id: string) => [...(row.node() as HTMLElement).querySelectorAll<HTMLElement>('button')]
         .find(node => node.dataset.tool === id && node.style.display !== 'none');
     const open = (tool: StudioTool) => {
@@ -55,6 +54,8 @@ export function uiStudioToolRow(context: iD.Context) {
         return node;
     }
 
+    const onStrip = new Set(stripTools(context).flatMap(group => group.tools.map(tool => tool.id)));
+
     let drawn = '';
     let folded: StudioTool[] = [];
     function draw(force = false) {
@@ -64,11 +65,11 @@ export function uiStudioToolRow(context: iD.Context) {
         if (mode === 'select') {
             closeToolMenu();
             own.selectAll('*').remove();
-            shared.selectAll('*').remove();
             drawn = '';
             return;
         }
-        const tools = studio.tools();
+        // (one on the strip beside the map isn't here too, but in Draw, whose own tools they are)
+        const tools = studio.tools().filter(tool => mode === 'draw' || !onStrip.has(tool.id));
         const now = [mode, ...tools.map(signature)].join('\u0002');
         if (now === drawn && !force) return;
         drawn = now;
@@ -76,25 +77,27 @@ export function uiStudioToolRow(context: iD.Context) {
 
         own.selectAll('*').remove();
         const numbers = numbered(tools);
-        const onRow = tools.filter(tool => !tool.more);
-        const nodes = onRow.map(tool => button(own, tool, numbers.indexOf(tool) + 1 || undefined));
+        // those of More come out on the row while there is room, up to the first under a heading, which only a list has
         const rest = tools.filter(tool => tool.more);
-        const more = button(own, { id: 'more', label: t('_lanes.studio.more'), tip: t('_lanes.studio.more_tip'), items: () => folded, active: () => rest.some(tool => tool.active?.()) });
-        if (shared.selectAll('button').empty()) for (const tool of sharedTools(context)) button(shared, tool);
+        const headed = rest.findIndex(tool => tool.heading);
+        const onRow = [...tools.filter(tool => !tool.more), ...rest.slice(0, headed < 0 ? undefined : headed)];
+        const nodes = onRow.map(tool => button(own, tool, numbers.indexOf(tool) + 1 || undefined));
+        folded = tools.filter(tool => !onRow.includes(tool));
+        const more = button(own, { id: 'more', label: t('_lanes.studio.more'), tip: t('_lanes.studio.more_tip'), items: () => folded, active: () => folded.some(tool => tool.active?.()) });
 
         // those past the room there is fold into More
-        folded = rest;
         const room = (own.node() as HTMLElement).clientWidth;
         const width = (node: Selection) => (node.node() as HTMLElement).offsetWidth + 4;
         const widths = nodes.map(width);
         const total = widths.reduce((sum, w) => sum + w, 0);
-        if (room && total + (rest.length ? width(more) : 0) > room) {
+        if (room && total + (folded.length ? width(more) : 0) > room) {
             let used = width(more);
             let fits = 0;
             while (fits < nodes.length && used + widths[fits] <= room) used += widths[fits++];
             nodes.slice(fits).forEach(node => node.style('display', 'none'));
-            folded = [...onRow.slice(fits), ...rest];
+            folded = [...onRow.slice(fits), ...folded];
         }
+        more.classed('active', folded.some(tool => tool.active?.()));
         if (!folded.length) more.style('display', 'none');
         if (focused) buttonOf(focused)?.focus();
     }
