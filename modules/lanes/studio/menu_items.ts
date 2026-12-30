@@ -36,7 +36,7 @@ import {
 } from '../model';
 import { accessPicks, withoutAccess } from '../model/access_picks';
 import { isCarPark } from '../model/car_park';
-import { isRoadJunction } from '../osm/next_junction';
+import { isRoadJunction, junctionRoads } from '../osm/next_junction';
 import { pieceEnd, routePieces } from '../osm/route_gaps';
 import {
     pickValue, speedPickLabel, speedText, speedTypesFor, withRoadSpeed, type SpeedPick
@@ -114,6 +114,13 @@ function operationItem(context: iD.Context, operation: IDOperation): Command {
     };
 }
 
+/** an area that is part of a road (`area:highway`, an island), which its lanes are drawn over */
+function onRoadArea(context: iD.Context, id?: EntityId): boolean {
+    const entity = id && context.hasEntity(id);
+    return !!entity && entity.type !== 'node' && entity.geometry(context.graph()) === 'area' &&
+        (!!entity.tags['area:highway'] || !!entity.tags.highway || entity.tags.traffic_calming === 'island');
+}
+
 /** What was clicked, and what can be done with it; a lane that was clicked is selected first, with its road */
 export function menuFor(context: iD.Context, click: MenuClick): MenuTarget | null {
     let { operations } = click;
@@ -123,9 +130,10 @@ export function menuFor(context: iD.Context, click: MenuClick): MenuTarget | nul
     if (!['browse', 'select'].includes(modeID)) return null;
 
     const state = laneState(context);
-    const lane = ids.length > 1 ? null : laneAt(context, click.point, ids[0]);
+    // (an area of the road itself, such as a traffic island, gives way to the lane the pointer is on)
+    const lane = ids.length > 1 ? null : laneAt(context, click.point, onRoadArea(context, ids[0]) ? undefined : ids[0]);
     if (lane) {
-        if (!ids.length) {
+        if (ids[0] !== lane.way.id) {
             context.enter(modeSelect(context, [lane.way.id]));
             ids = [lane.way.id];
             operations = (context.mode() as unknown as { operations(): IDOperation[] }).operations();
@@ -162,7 +170,7 @@ export function menuFor(context: iD.Context, click: MenuClick): MenuTarget | nul
         title = say('several', { n: ids.length });
         groups.push(several(context, ids, tool));
     } else {
-        title = junction ? say('junction', { roads: [...new Set(nodeRoads.map(way => way.tags.name ?? way.tags.ref).filter(name => !!name))].join(' / ') })
+        title = junction ? say('junction', { roads: junctionRoads(context.graph(), junction).join(' / ') })
             : utilDisplayLabel(entity, context.graph()) as string;
         if (road && lane) {
             const refs = state.selected()?.refs ?? [lane.ref];
@@ -389,7 +397,7 @@ function roadItems(context: iD.Context, way: osmWay, click: MenuClick, onLane: b
 }
 
 /** Section roundabout, on a roundabout's ring: what each way of splitting it would make is beside it */
-function sectionItems(context: iD.Context, way: osmWay | undefined): Command[] {
+export function sectionItems(context: iD.Context, way: osmWay | undefined): Command[] {
     if (!way || !roundaboutRing(context.graph(), way.id)) return [];
     return [{
         id: 'section_roundabout', label: say('section_roundabout'),

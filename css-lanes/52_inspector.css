@@ -1,0 +1,345 @@
+/*
+ * What fills the panels (ui/frame.ts), the same in the editor, the modes' panels and the panes: sections with one kind
+ * of heading, ruled off from each other, and fields as rows: the name at the start, its value beside it. A field with
+ * more than one value to show keeps its name above it.
+ */
+.ideditor.lanes-framed .entity-editor,
+.ideditor.lanes-framed .map-pane .pane-content {
+    padding: 0;
+}
+/* (clear of iD's buttons, down the panel's edge) */
+.ideditor.lanes-framed .map-pane .pane-content {
+    padding-inline-end: 40px;
+}
+.ideditor.lanes-framed .entity-editor > .section:not(.hide),
+.ideditor.lanes-framed .map-pane .pane-content > .section {
+    margin: 0;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--ls-card-border);
+}
+.ideditor.lanes-framed .disclosure-wrap > summary.hide-toggle {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+}
+.ideditor.lanes-framed .disclosure-content {
+    padding: 0 0 12px;
+}
+.ideditor.lanes-framed .section .grouped-items-area {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.ideditor.lanes-framed .form-field {
+    margin-bottom: 6px;
+}
+.ideditor.lanes-framed .field-label {
+    align-items: center;
+    height: 26px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--passive-text-color);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+.ideditor.lanes-framed .field-label .label-text {
+    padding: 0;
+}
+.ideditor.lanes-framed .field-label button {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: var(--ls-radius-small);
+}
+.ideditor.lanes-framed .field-label button .icon {
+    width: 14px;
+    height: 14px;
+}
+.ideditor.lanes-framed .form-field-input-wrap {
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius);
+    overflow: clip;
+}
+.ideditor.lanes-framed .form-field-input-wrap > * {
+    border-width: 0;
+}
+/* one value: a row */
+.ideditor.lanes-framed .form-field:has(> .form-field-input-combo, > .form-field-input-text, > .form-field-input-number, > .form-field-input-check, > .form-field-input-localized, > .form-field-input-url, > .form-field-input-tel, > .form-field-input-email, > .form-field-input-roadspeed, > .form-field-input-typeCombo) {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 8px;
+}
+.ideditor.lanes-framed .form-field:has(> .form-field-input-combo, > .form-field-input-text, > .form-field-input-number, > .form-field-input-check, > .form-field-input-localized, > .form-field-input-url, > .form-field-input-tel, > .form-field-input-email, > .form-field-input-roadspeed, > .form-field-input-typeCombo) > .field-label {
+    height: 32px;
+}
+/* Lane Studio's own inputs: no box round the box; one choice is a row like the rest */
+.ideditor.lanes-framed .form-field-input-wrap.lane-field-body {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+}
+.ideditor.lanes-framed .lane-field-body > .rows-table {
+    margin-top: 6px;
+}
+.ideditor.lanes-framed .form-field:has(> .lane-field-body > .lane-compact-choice):not(:has(.rows)) {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 8px;
+}
+.ideditor.lanes-framed .form-field:has(> .lane-field-body > .lane-compact-choice):not(:has(.rows)) > .field-label {
+    height: 32px;
+}
+.ideditor.lanes-framed .form-field > .localized-multilingual,
+.ideditor.lanes-framed .form-field > .tag-reference-body {
+    grid-column: 1 / -1;
+}
+
+/* ---- what the feature is: first, under its name, with no heading of its own ---- */
+.ideditor.lanes-framed .entity-editor > .section-feature-type:not(.hide) {
+    padding-top: 10px;
+}
+.ideditor.lanes-framed .section-feature-type .disclosure-wrap > summary.hide-toggle {
+    display: none;
+}
+.ideditor.lanes-framed .section-feature-type .preset-list-button-wrap,
+.ideditor.lanes-framed .section-feature-type .preset-list-button {
+    min-height: 44px;
+    height: 44px;
+}
+.ideditor.lanes-framed .section-feature-type .preset-icon-container {
+    width: 44px;
+    height: 44px;
+}
+.ideditor.lanes-framed .section-feature-type .preset-list-button .label {
+    font-size: 13px;
+}
+
+/* ---- a road's fields in groups: each a section of its own, so iD's one heading over them all goes ---- */
+.ideditor.lanes-framed .section-preset-fields:has(details[open] .field-group-title) .disclosure-wrap > summary.hide-toggle {
+    display: none;
+}
+.ideditor.lanes-framed .entity-editor > .section-lanes:has(~ .section-preset-fields details[open] .field-group-title) {
+    border-bottom: 0;
+}
+.ideditor.lanes-framed .field-group-title {
+    position: relative;
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    height: 40px;
+    margin-top: 12px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-color);
+    font-size: 13px;
+    font-weight: 700;
+}
+.ideditor.lanes-framed .field-group-title::before {
+    content: '';
+    position: absolute;
+    inset: 0 -16px auto;
+    border-top: 1px solid var(--ls-card-border);
+}
+.ideditor.lanes-framed .field-group-title:hover {
+    background: transparent;
+    color: var(--link-color);
+}
+.ideditor.lanes-framed .field-group-title .icon {
+    margin: 0;
+}
+.ideditor.lanes-framed .field-group-title[aria-expanded='false'] .icon {
+    transform: rotate(90deg);
+}
+.ideditor.lanes-framed[dir='rtl'] .field-group-title[aria-expanded='false'] .icon {
+    transform: rotate(-90deg);
+}
+.ideditor.lanes-framed .field-group-folded > .form-field {
+    display: none;
+}
+.ideditor.lanes-framed .wrap-form-field.field-group-folded + .field-group-folded .field-group-title,
+.ideditor.lanes-framed .wrap-form-field:first-child .field-group-title {
+    margin-top: 0;
+}
+
+/* ---- lists of settings: one line each, with no box round every row ---- */
+.ideditor.lanes-framed .layer-list {
+    border: 0;
+    border-radius: 0;
+}
+.ideditor.lanes-framed .layer-list > li {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    border: 0;
+    border-radius: var(--ls-radius-small);
+    background: transparent;
+}
+.ideditor.lanes-framed .layer-list > li:hover {
+    background: var(--bg-color-3);
+}
+.ideditor.lanes-framed .layer-list > li.active,
+.ideditor.lanes-framed .layer-list > li.active:has(input[type='checkbox']) {
+    background: transparent;
+}
+.ideditor.lanes-framed .layer-list > li.active:has(input[type='radio']) {
+    background: var(--ls-accent-soft);
+}
+.ideditor.lanes-framed .layer-list > li > label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: auto;
+    padding: 5px 6px;
+    font-size: 13px;
+    line-height: 20px;
+}
+.ideditor.lanes-framed .layer-list > li > label > input {
+    flex: 0 0 auto;
+    margin: 0;
+}
+.ideditor.lanes-framed .layer-list > li > label > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ideditor.lanes-framed .layer-list > li > button {
+    border: 0;
+    background: transparent;
+}
+
+/* one of a few: side by side, the one picked filled */
+.ideditor.lanes-framed .layer-list[role='radiogroup'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ideditor.lanes-framed .layer-list[role='radiogroup'] > li {
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius);
+}
+.ideditor.lanes-framed .layer-list[role='radiogroup'] > li.active {
+    border-color: var(--ls-accent-line);
+    color: var(--link-color);
+    font-weight: 600;
+}
+.ideditor.lanes-framed .layer-list[role='radiogroup'] > li:focus-within:has(:focus-visible) {
+    outline: 2px solid var(--ls-accent);
+    outline-offset: 1px;
+}
+.ideditor.lanes-framed .layer-list[role='radiogroup'] > li > label {
+    padding: 4px 10px;
+}
+.ideditor.lanes-framed .layer-list[role='radiogroup'] input {
+    position: absolute;
+    width: 1px;
+    opacity: 0;
+}
+.ideditor.lanes-framed .layer-list[role='radiogroup'] > li > label > span {
+    white-space: nowrap;
+    margin: 0;
+    overflow: visible;
+}
+/* (a server has a line about it under its name: one a line) */
+.ideditor.lanes-framed .lanes-server .layer-list[role='radiogroup'] > li {
+    flex: 1 1 100%;
+}
+.ideditor.lanes-framed .map-pane .pane-content h4 {
+    margin: 10px 0 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--passive-text-color);
+}
+.ideditor.lanes-framed .map-pane .controls-list {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.ideditor.lanes-framed .raw-tag-options {
+    margin-top: -33px;
+    margin-bottom: 10px;
+    margin-inline-end: 26px;
+}
+/* (the search's lists, a mode's, and the panes' are the same: rows, ruled off) */
+.ideditor.lanes-framed .lanes-in-view ul {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+/* ---- the rest of what the panels hold ---- */
+.ideditor.lanes-framed .disclosure-content > .layer-list,
+.ideditor.lanes-framed .disclosure-content > .controls-list {
+    margin-bottom: 0;
+}
+.ideditor.lanes-framed .display-control {
+    margin-inline: 0;
+}
+.ideditor.lanes-framed .lanes-editor .lanes-issues {
+    padding-inline-start: 0;
+    list-style: none;
+}
+.ideditor.lanes-framed .issues-options-container {
+    padding: 8px 0;
+}
+.ideditor.lanes-framed .map-pane .pane-content > .section.section-issues-status {
+    padding-bottom: 12px;
+}
+.ideditor.lanes-framed .lanes-routing-sidebar {
+    padding-inline: 16px;
+}
+.ideditor.lanes-framed input[type='datetime-local'] {
+    height: 30px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius);
+    background: var(--bg-color);
+    color: var(--text-color);
+}
+/* (Help's contents above the page picked, not squeezed in beside it) */
+.ideditor.lanes-framed .help-pane .pane-content {
+    padding: 0 16px 16px;
+}
+.ideditor.lanes-framed .help-pane .toc {
+    float: none;
+    max-width: none;
+    max-height: 196px;
+    margin: 12px 0 16px;
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid var(--ls-card-border);
+    border-radius: var(--ls-radius);
+}
+.ideditor.lanes-framed .help-pane .toc li a {
+    border: 0;
+    border-radius: 0;
+}
+.ideditor.lanes-framed .lanes-relations-list .speed-missing-road,
+.ideditor.lanes-framed .lanes-limits-list .speed-missing-road {
+    border-inline-start: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.ideditor.lanes-framed .lanes-relations-list .speed-missing-road:hover,
+.ideditor.lanes-framed .lanes-limits-list .speed-missing-road:hover {
+    background: var(--bg-color-3);
+}
+.ideditor.lanes-framed .lanes-mode-in-view {
+    margin-top: 16px;
+}

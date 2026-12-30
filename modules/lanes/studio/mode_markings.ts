@@ -9,6 +9,7 @@ import { calmingValues, markingType, type MarkingType } from '../model/markings'
 import type { ApplyTarget, Applied } from './apply';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, drawTool } from './tools';
+import { toolsPanel } from './tools_panel';
 
 /** how close to a crossing a click of Tactile paving counts, in metres */
 const NEAR_CROSSING_M = 6;
@@ -45,6 +46,7 @@ export function markingsMode(context: iD.Context): StudioMode {
         { label: t(`_lanes.studio.calming.${value}`), tip: `traffic_calming=${value}` }));
     return {
         id: 'markings',
+        panel: toolsPanel(context, 'markings'),
         tools: () => [
             place('crossing', 'crossing'),
             place('stop', 'stop'),

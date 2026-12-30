@@ -926,7 +926,7 @@ export function rendererMap(context) {
     };
 
     function paneWidth() {
-        const openPane = context.container().select('.map-panes .map-pane.shown');
+        const openPane = context.container().select('.over-map .map-panes .map-pane.shown');
         if (!openPane.empty()) {
             return openPane.node().offsetWidth;
         }
@@ -934,13 +934,13 @@ export function rendererMap(context) {
     };
 
     function toolbarHeight() {
-        const toolbar = context.container().select('.top-toolbar');
-        return toolbar.node().offsetHeight;
+        const toolbar = context.container().select('.main-content .top-toolbar');
+        return toolbar.node()?.offsetHeight ?? 0;
     };
 
     function footerHeight() {
-        const footer = context.container().select('.map-footer-bar');
-        return footer.node().offsetHeight;
+        const footer = context.container().select('.main-content .map-footer-bar');
+        return footer.node()?.offsetHeight ?? 0;
     }
 
     /** @type {GetSet<typeof map, number>} */

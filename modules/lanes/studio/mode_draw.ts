@@ -10,6 +10,7 @@ import { laneEngineRunning, laneEngineWayOutline } from '../engine/bridge';
 import { micromappingTools, shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { drawTool, studioTool } from './tools';
+import { toolsPanel } from './tools_panel';
 
 /** the one road selected, or null */
 export function selectedRoad(context: iD.Context): osmWay | null {
@@ -49,6 +50,7 @@ const noteProblem = (context: iD.Context): string | null => (context.layers().la
 export function drawMode(context: iD.Context): StudioMode {
     return {
         id: 'draw',
+        panel: toolsPanel(context, 'draw'),
         tools: () => [
             drawTool(context, 'point', 'point', 'point', { key: '1' }),
             drawTool(context, 'line', 'line', 'line', { key: '2' }),

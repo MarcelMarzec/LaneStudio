@@ -6,22 +6,22 @@ wiki: [ID, Tagging for the renderer]
 
 Lane Studio is iD, with the road drawn lane by lane.
 
-![The editor: modes and tools along the top, the sidebar on the left, the map with its lanes, and the Layers pane on the right](../img/guide/getting-started-light.webp)
+![The editor: modes along the top, the sidebar on the left, the map with its lanes, and the Layers pane on the right with the icon buttons over its edge](../img/guide/getting-started-light.webp)
 
 ## How to use
 
 1. Press `H` and **Start the walkthrough**. It takes a few minutes.
 2. Zoom to 18 or closer on a road you know, and click a lane.
-3. Pick a [mode](Modes.md) in the top bar, or press `⌘K` (Ctrl+K) and type what you want to do.
+3. Pick a [mode](Modes.md) along the top, or press `⌘K` (Ctrl+K) and type what you want to do.
 4. **Save** as in iD. Tag what is on the ground, not what makes the drawing look right.
 
 ### The screen
 
 | Part | Holds |
 | --- | --- |
-| Top bar | The [modes](Modes.md), and under them the mode's tools |
-| Sidebar | Search and the roads in view; for a road, its [lanes](Lanes.md), [fields](Road-Fields.md) and tags |
-| Panes, on the right | **Layers** (`B`), **Preferences** (`P`), **Map key** (`K`), **Why**, **Region** and **Route** ([Tools](Tools.md#region-pane)), then iD's |
+| Along the top | The [modes](Modes.md), search, undo and **Save**. The mode's tools are over the map |
+| Sidebar, on the left | The mode's panel and the roads in view; for a road, its [lanes](Lanes.md), [fields](Road-Fields.md) and tags |
+| Panes, on the right | One at a time, from the icon buttons or a key: **Layers** (`B`), **Preferences** (`P`), **Map key** (`K`), **Why**, **Region** and **Route** ([Tools](Tools.md#region-pane)), then iD's |
 | Right-click, `⌘K` | What can be done here, and [search](Menu-And-Search.md) |
 
 Each field has a bin, undo and an **i** button. Rare fields are in **Add field**.
@@ -33,7 +33,7 @@ Each field has a bin, undo and an **i** button. Rare fields are in **Add field**
 | Server | Picks the map you edit ([Servers](Servers.md)) |
 | Surface opacity | Fades roads, paths, water, the ground and buildings together: 35% by default. `W` hides lane surfaces altogether |
 | Lane width | Draws lanes 0.5× to 1.5× as wide. Tags don't change |
-| Map labels | In your language, in English, or as signed there |
+| Map labels | **Yours** (your language), **English**, or **Local**, as signed there |
 | Privacy | iD's third-party icons |
 | About | What's new, and links ([OpenStreetMap wiki](https://wiki.openstreetmap.org/wiki/Lane_Studio), [forum](https://community.openstreetmap.org/t/introducing-lane-studio-a-visual-lane-editor-for-openstreetmap-built-on-id/150572)) |
 

@@ -105,6 +105,7 @@ the [contact form](https://marcelmarzec.com/contact).
 
 ## Changelog
 
+* _2026-Dec-29_ - Which groups of a road's fields are folded away is stored with your settings.
 * _2026-Dec-29_ - The wiki is plain pages, with no accounts, talk pages or cookies: your browser keeps only the theme picked there and the state of the sidebar.
 * _2026-Dec-22_ - Lane Studio has a wiki: what it stores about readers, accounts and talk pages is listed under The wiki.
 * _2026-Dec-22_ - Whether transit lines, and walking and cycling routes, are drawn on the map (Layers pane) is stored with your settings.

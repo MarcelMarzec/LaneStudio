@@ -9,18 +9,23 @@ import { uiCmd } from '../../ui/cmd';
 import { idMatch } from '../../ui/feature_list';
 import { uiInfoExtraPanels } from '../../ui/panels';
 import { utilDisplayName } from '../../util';
+import type { osmWay } from '../../osm/way';
+import { roundaboutRing } from '../actions/section_roundabout';
 import { laneSettings } from '../core/lane_settings';
+import { laneTools } from '../core/lane_tools';
 import { laneStudioLinks } from '../core/links';
 import { labelLanguageSetting } from '../core/label_language';
 import { speedUnitSetting } from '../core/speed_unit';
 import { currentMapView, mapViews, setMapView } from '../core/map_views';
 import { loadTagTables, lookUpTags, tagTables, type TagAnswer } from '../core/tag_lookup';
-import { laneEngineCanvasStats, laneEngineLanes, laneEngineShade, laneEngineShading } from '../engine/canvas';
+import { laneEngineCanvasStats, laneEngineCompare, laneEngineComparing, laneEngineLanes, laneEngineShade, laneEngineShading } from '../engine/canvas';
 import { laneStudioRepository } from '../version';
 import { flash } from './apply';
 import { fits, narrowed, type Command } from './command_list';
 import { studioKey } from './keys';
-import { openPane, openSection } from './panes';
+import { sectionItems } from './menu_items';
+import { paintChoices } from './mode_lanes';
+import { openPane, openPaneAt, openSection } from './panes';
 import { peeking, setPeek } from './peek';
 import { operationProblem, plainWords, runOperation, sharedTools, type IDOperation } from './shared';
 import { laneStudio, studioModeIds, type StudioModeId, type StudioTool } from './studio';
@@ -33,10 +38,15 @@ import { canGoBack, viewBack } from './view_history';
  * selected, feature types to add, the panes, the settings, places, and any key or tag.
  */
 
+/** tools people look for under another name, each with its words in `_lanes.palette.words` */
+const otherNames = ['align', 'destination_sign', 'at_times'];
+
 /** at most this many are listed */
 const MOST = 40;
 
 const say = (key: string, replacements: Record<string, string | number> = {}) => t(`_lanes.palette.${key}`, replacements);
+
+const wordsFor = (tool: StudioTool) => [tool.tip, otherNames.includes(tool.id) ? say(`words.${tool.id}`) : ''].filter(Boolean).join(' ');
 
 /** the commands used last, by their ids, newest first: kept for the page */
 let recent: string[] = [];
@@ -86,7 +96,7 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
     const inMode = (id: StudioModeId, tool: StudioTool): Command => {
         const on = studio.mode() === id;
         return {
-            ...tool, id: `${id}-${tool.id}`, heading: undefined, detail: say('tool_in', { mode: t(`_lanes.studio.modes.${id}`) }), words: tool.tip,
+            ...tool, id: `${id}-${tool.id}`, heading: undefined, detail: say('tool_in', { mode: t(`_lanes.studio.modes.${id}`) }), words: wordsFor(tool),
             key: tool.key || undefined, active: on ? tool.active : undefined, disabled: on ? tool.disabled : undefined,
             run: () => {
                 studio.setMode(id);
@@ -99,11 +109,35 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
     };
     // the shared tools first: they are in every mode, so a mode's own of the same name is the same tool
     const shared = flattened(sharedTools(context).flatMap(menu => menu.items!())).map((tool): Command => ({
-        ...tool, heading: undefined, detail: say('kinds.tool'), words: tool.tip, key: tool.key || undefined
+        ...tool, heading: undefined, detail: say('kinds.tool'), words: wordsFor(tool), key: tool.key || undefined
     }));
     const sharedIDs = new Set(shared.map(tool => tool.id));
     const own = studioModeIds.flatMap(id => flattened(studio.modeOf(id)?.tools?.() ?? [])
         .filter(tool => !sharedIDs.has(tool.id) && !tool.id.startsWith('recent-')).map(tool => inMode(id, tool)));
+
+    // what Paint can put on a lane, each by its own name: `Paint: Bus lane`, `Paint: Slight left`
+    const paints = Object.entries(paintChoices).flatMap(([key, choices]) => choices.map(({ value, label }): Command => ({
+        id: `paint-${key}-${value}`, label: say('paint', { value: t(label) }), words: `${key} ${value}`,
+        detail: say('tool_in', { mode: t('_lanes.studio.modes.lanes') }),
+        run: () => {
+            studio.setMode('lanes');
+            laneTools(context).setPaint({ key, value });
+            const tool = studio.tools().find(({ id }) => id === 'paint');
+            if (tool && !tool.active?.()) studio.press(tool);
+        }
+    })));
+    // Section roundabout, on the roundabout selected
+    const selectedWay = context.selectedIDs().map(id => context.hasEntity(id as EntityId)).find(entity => entity?.type === 'way') as osmWay | undefined;
+    const sections = sectionItems(context, selectedWay);
+    if (!sections.length) {
+        sections.push({ id: 'section_roundabout', label: t('_lanes.menu.section_roundabout'), disabled: () => t('_lanes.studio.select_roundabout') });
+    }
+    sections.push({
+        id: 'join_sections', label: say('join_sections'),
+        disabled: () => ((selectedWay && roundaboutRing(context.graph(), selectedWay.id)?.length || 0) > 1 ? null : t('_lanes.studio.select_sections')),
+        run: () => openSection(context, 'lanes-roundabout', '.lanes-section-plan')
+    });
+    const onRoundabout = sections.map((command): Command => ({ ...command, detail: say('kinds.tool') }));
 
     // iD's operations that the drop-downs don't have (copy, delete, paste…)
     const operations = ((context.mode() as unknown as { operations?(): IDOperation[] })?.operations?.() ?? [])
@@ -152,11 +186,18 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
         { id: 'guide', label: t('_lanes.settings.guide'), detail: say('kinds.link'), href: laneStudioLinks.guide },
         { id: 'wiki', label: t('_lanes.settings.wiki'), detail: say('kinds.link'), href: laneStudioLinks.wiki }
     ];
+    // the imagery there is here, by name
+    const background = context.background() as any;
+    const imagery = (background.sources(map.extent(), map.zoom(), true) as { id: string; name(): string; overlay?: boolean }[])
+        .filter(source => !source.overlay && source.id !== 'custom')
+        .map(source => toggle(`imagery-${source.id}`, say('imagery', { name: source.name() }), () => background.baseLayerSource()?.id === source.id,
+            () => background.baseLayerSource(source)));
     const settingItems: Command[] = [
         ...mapViews.map(view => toggle(`view-${view.id}`, say('view', { view: t(`_lanes.layers.view.${view.id}`) }), () => currentMapView(context)?.id === view.id, () => setMapView(context, view))),
         toggle('peek', t('_lanes.studio.peek'), () => peeking(context), on => setPeek(context, on), { key: studioKey(context, 'peek') }),
         toggle('engine', t('_lanes.why.options.lanes'), () => laneEngineCanvasStats().layer === 'lanes', on => { laneEngineLanes(on); }),
         toggle('shade', t('_lanes.why.options.shade'), laneEngineShading, laneEngineShade),
+        toggle('compare', t('_lanes.why.options.compare'), laneEngineComparing, on => { laneEngineCompare(on); }),
         toggle('natural', t('_lanes.layers.natural'), () => !settings.hideNatural(), on => settings.setHideNatural(!on)),
         toggle('landuse', t('_lanes.layers.landuse'), () => !settings.hideLanduse(), on => settings.setHideLanduse(!on)),
         toggle('gone', t('_lanes.layers.gone'), settings.showGone, settings.setShowGone),
@@ -170,12 +211,31 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
         ...(['yours', 'english', 'local'] as const).map(language => toggle(`labels-${language}`, say('labels', { language: t(`_lanes.settings.label_languages.${language}`) }),
             () => labelLanguageSetting() === language, () => settings.setLabelLanguage(language))),
         toggle('highlight', t('visual_diff.highlight_edits.description'), () => context.surface().classed('highlight-edited'), () => map.toggleHighlightEdited(), { key: t('map_data.highlight_edits.key') }),
+        // (settings that are more than on or off open where they are set)
+        ...([
+            ['lane-studio', 'lanes-display', '_lanes.settings.opacity', '.display-control-lanes-opacity input'],
+            ['lane-studio', 'lanes-display', '_lanes.settings.lane_width', '.display-control-lanes-width input'],
+            ['lane-studio', 'lanes-server', '_lanes.server.title'],
+            ['lane-studio', 'lanes-report-settings', '_lanes.report.settings.title'],
+            ['lane-studio', 'preferences-third-party', 'preferences.privacy.title'],
+            ['lanes-report', 'lanes-report-truth', '_lanes.report.truth.title'],
+            ['lanes-layers', 'background-list', 'background.backgrounds'],
+            ['lanes-layers', 'overlay-list', 'background.overlays'],
+            ['lanes-layers', 'background-display-options', 'background.display_options'],
+            ['lanes-layers', 'background-offset', 'background.fix_misalignment'],
+            ['lanes-layers', 'map-features', 'map_data.map_features'],
+            ['lanes-layers', 'photo-overlays', 'photo_overlays.title']
+        ] as [string, string, string, string?][]).map(([pane, section, title, control]): Command => ({
+            id: `open-${section}${control ? `-${title.split('.').pop()}` : ''}`, label: t(title), detail: say('kinds.setting'),
+            run: () => openPaneAt(context, pane, section, control)
+        })),
+        ...imagery,
         ...['osm', 'notes', 'keepRight', 'osmose', 'streetside', 'mapillary', 'panoramax', 'kartaview'].filter(id => context.layers().layer(id)).map(id =>
             toggle(`layer-${id}`, say('layer', { layer: t(`map_data.layers.${id}.title`, { default: t(`${id.replace(/-/g, '_')}.title`, { default: id }) }) }), layer(id).on, layer(id).set))
     ];
     const all: { weight: number; commands: Command[] }[] = [
         { weight: 0, commands: modes }, { weight: 0.1, commands: shared }, { weight: 0.2, commands: operations }, { weight: 0.3, commands: doings },
-        { weight: 0.4, commands: paneItems }, { weight: 0.5, commands: panels }, { weight: 0.6, commands: own }, { weight: 0.7, commands: settingItems }
+        { weight: 0.4, commands: paneItems }, { weight: 0.5, commands: panels }, { weight: 0.25, commands: onRoundabout }, { weight: 0.6, commands: own }, { weight: 0.65, commands: paints }, { weight: 0.7, commands: settingItems }
     ];
     const everything = all.flatMap(({ commands }) => commands);
 
@@ -357,7 +417,9 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
             const list = likeTag(typed) ? [...exact, ...asTag, ...found, ...add, ...features, ...places(typed)]
                 // (a name that fits outright beats a word in a tool's description)
                 : [...found.filter(command => (fits({ label: command.label }, typed) ?? 3) < 2), ...add.slice(0, 4), ...features,
-                    ...exact, ...found.filter(command => (fits({ label: command.label }, typed) ?? 3) >= 2), ...add.slice(4), ...asTag, ...places(typed)];
+                    ...exact, ...found.filter(command => (fits({ label: command.label }, typed) ?? 3) >= 2), ...add.slice(4),
+                    // (a few tags that hold the word; all of them once it is typed as one)
+                    ...asTag.slice(0, 3), ...places(typed)];
             const go = list.filter(command => ['go-to', 'open-id'].includes(command.id));
             const seen = new Set<string>();
             const rest = list.filter(command => !go.includes(command) && !seen.has(command.id) && !!seen.add(command.id));

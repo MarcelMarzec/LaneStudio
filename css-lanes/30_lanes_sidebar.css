@@ -872,14 +872,6 @@
     align-content: center;
 }
 
-/* Map control buttons: the Layers pane leads iD's group, so it takes the rounded top corner; the Report pane sits
-   below in a group of its own, spaced as iD spaces its groups */
-.ideditor.lane-studio .lanes-layers-control > button { border-radius: 4px 0 0 0; }
-.ideditor.lane-studio[dir='rtl'] .lanes-layers-control > button { border-radius: 0 4px 0 0; }
-.ideditor.lane-studio .map-pane-control-top { margin-bottom: 10px; }
-.ideditor.lane-studio .map-pane-control-top > button { border-radius: 4px 0 0 4px; }
-.ideditor.lane-studio[dir='rtl'] .map-pane-control-top > button { border-radius: 0 4px 4px 0; }
-
 /* The Report pane */
 .ideditor.lane-studio .lanes-report-intro { color: var(--muted-text-color); margin: 0 0 12px; }
 .ideditor.lane-studio .lanes-report-form .form-field { margin-bottom: 12px; }

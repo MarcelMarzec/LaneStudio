@@ -65,6 +65,7 @@ export function uiToolPalette(context: iD.Context) {
                 .call((uiTooltip() as any).placement('bottom').title(() => t.append('_lanes.palette.tip'))
                     .keys(() => [studioKey(context, 'palette') || uiCmd('⌘K')])
                     .scrollContainer(context.container().select('.top-toolbar')));
+            button.append('span').attr('class', 'lanes-palette-prompt').text(t('_lanes.palette.prompt'));
             button.append('kbd').text(uiCmd('⌘K'));
         }
     };

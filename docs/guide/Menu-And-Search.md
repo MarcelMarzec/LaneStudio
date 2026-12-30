@@ -17,7 +17,7 @@ Find anything with `⌘K`, or right-click what you want to change.
 
 | On | First in the menu |
 | --- | --- |
-| A lane | Arrows, Width, Add lane, Remove lane, Make bus lane, Lane section here, Why it is drawn so |
+| A lane, also under a mapped traffic island | Arrows, Width, Add lane, Remove lane, Make bus lane, Lane section here, Why it is drawn so |
 | A road | Split here, Speed limit, Access, Improve way, Fillet corner, Select corridor, Reverse, Trace road area |
 | A junction | Open its panel, Connect lanes, Section roundabout, Remove U-turns, Reset to the tags, Trace junction area |
 | A building or area | Square, Terrace, Extrude, Scale, Docks along this side, Extract |
@@ -30,7 +30,8 @@ iD's operations follow. What can't be used is greyed, and says why.
 
 ### Command palette (`⌘K`, Ctrl+K)
 
-- Finds modes, tools, features to add, panes, settings, what is in view, ids (`w123`) and coordinates.
+- Finds modes, tools, features to add, panes, settings, imagery, what is in view, ids (`w123`) and coordinates.
+- Finds what to paint on a lane (`bus lane`, `paint left`), and opens a setting where it is (`opacity`).
 - **Look up a tag**: type a key or `key=value` to see how it is drawn, its status and what writes it.
 - **Search worldwide** looks for a place.
 
@@ -49,7 +50,7 @@ Click from place to place. Two points across a road offer to share the width amo
 | See the imagery alone | Hold `L`, or tap it to keep it so |
 | Go back to where you were | `⌥Z` (Alt+Z) |
 | Go to the next junction | `J`, or `⇧J` for the last one |
-| Step out of a lane or road | The breadcrumb over the sidebar |
+| Step out of a lane or road | The breadcrumb over the sidebar, or its × |
 | See every key | `?`, then the Lane Studio tab |
 
 The status bar shows the tool, the map's time, the country's rules, the area fill, roads with guessed lanes and slow imagery.

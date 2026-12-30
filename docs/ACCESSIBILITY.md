@@ -22,6 +22,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 |   | Feature | Notes |
 |---|---|---|
 | ✅ | Light and dark themes | Follow your system. Text has a contrast of at least 4.5:1, which a test checks; the focus is outlined in orange |
+| ✅ | Panels on the right | One at a time, from iD's icon buttons: each has a name, a tooltip, and says whether its panel is open |
 | 🟠 | Modes and tools | Labelled toolbars reached with Tab. Tooltips give the key, or why a button is greyed; the footer says what is on |
 | ✅ | Right-click menu and command palette | Opened with the menu key, `⇧F10` or `⌘K`; arrow keys, Enter and Esc |
 | ✅ | Breadcrumb, what's in view, footer | Named buttons. `J` and `⇧J` step between junctions, `⌥Z` goes back |
@@ -37,7 +38,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 
 |   | Feature | Notes |
 |---|---|---|
-| ✅ | Lane Studio's fields | Built as iD's, with its bin, undo and a named i button |
+| ✅ | Lane Studio's fields | Built as iD's, with its bin, undo and a named i button. A group's name is a button that folds it |
 | 🟩 | Compact choices (centre line, speeds, structure) | iD's combobox: type a name or number, Return sets it |
 | ✅ | Allowed Access | A named row per vehicle, with each value's meaning in words |
 | ✅ | Roadside + menu | Tab to the +, Enter opens it, Esc closes it. Also in the sidebar |

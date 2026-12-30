@@ -29,6 +29,7 @@ writes the OpenStreetMap tags (`lanes`, `turn:lanes`, `width:lanes` and the rest
 | **Transit and relations** | Make bus, tram and train routes by clicking stops; edit any relation with its roles and gaps |
 | **Railways, water, building work** | Drawn from their tags, with level crossings, signals, weirs and lock gates |
 | **Shape tools** | Draw buildings, arcs and curves; split, extrude and terrace; fill car parks with spaces |
+| **One layout** | Modes along the top, what you edit on the left, and every other panel on the right from iD's icon buttons |
 | **Search** | Find any tool, feature or tag with `⌘K`, or right-click the map |
 | **Checks** | Find mistakes in lanes, limits and relations, with fixes where the answer is certain |
 | **Other servers** | Edit [OpenGeofiction](https://opengeofiction.net) or your own server |

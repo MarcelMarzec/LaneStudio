@@ -1,0 +1,302 @@
+/*
+ * Lane Studio's layout (ui/frame.ts): a header, the editor, the map, the panel that is open, iD's buttons, and a status bar.
+ * Every panel is made of the same parts, a heading, sections and rows of fields, whichever part of iD or Lane Studio
+ * fills it.
+ */
+.ideditor.lane-studio.lanes-framed {
+    --ls-head: 52px;
+    --ls-heading: 44px;
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+}
+
+.ideditor.lanes-framed > .lanes-body {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    position: relative;
+    overflow: clip;
+}
+
+/* ---- the header ---- */
+.ideditor.lanes-framed > .lanes-head {
+    flex: 0 0 var(--ls-head);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    border-bottom: 1px solid var(--ls-card-border);
+    background: var(--ls-page);
+}
+.ideditor.lanes-framed .lanes-brand {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    height: 100%;
+    padding-inline: 18px 14px;
+    color: var(--text-color);
+    white-space: nowrap;
+    user-select: none;
+}
+.ideditor.lanes-framed .lanes-brand-mark svg {
+    display: block;
+    width: 28px;
+    height: 28px;
+}
+.ideditor.lanes-framed .lanes-brand-name {
+    font-size: 16px;
+}
+.ideditor.lanes-framed .lanes-brand-name strong {
+    margin-inline-end: 3px;
+    font-weight: 700;
+}
+.ideditor.lanes-framed .lanes-brand-name span {
+    opacity: 0.75;
+}
+.ideditor.lanes-framed .top-toolbar-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+}
+.ideditor.lanes-framed .top-toolbar {
+    height: 51px;
+    padding: 6px 0;
+    justify-content: flex-start;
+}
+.ideditor.lanes-framed .top-toolbar .toolbar-item.spacer {
+    display: none;
+}
+.ideditor.lanes-framed .top-toolbar .toolbar-item .item-content {
+    height: 38px;
+}
+.ideditor.lanes-framed .top-toolbar button.lanes-mode {
+    height: 38px;
+}
+.ideditor.lanes-framed .top-toolbar .toolbar-item.lanes-palette-tool {
+    flex: 1 1 60px;
+    align-items: flex-end;
+    min-width: 0;
+    margin-inline-start: 8px;
+}
+.ideditor.lanes-framed .lanes-palette-tool .item-content {
+    container-type: inline-size;
+    width: 100%;
+    max-width: 260px;
+    align-items: center;
+}
+@container (width < 150px) {
+    .ideditor.lanes-framed .top-toolbar button.lanes-palette-button kbd {
+        display: none;
+    }
+}
+.ideditor.lanes-framed .top-toolbar button.lanes-palette-button {
+    width: 100%;
+    height: 32px;
+    min-width: 0;
+    border: 1px solid var(--ls-card-border);
+    background: var(--ls-card);
+    color: var(--passive-text-color);
+    font-weight: 400;
+}
+.ideditor.lanes-framed .lanes-palette-button .lanes-palette-prompt {
+    flex: 1 1 auto;
+    overflow: hidden;
+    padding-inline: 8px;
+    text-align: start;
+    text-overflow: ellipsis;
+}
+.ideditor.lanes-framed .lanes-account {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 6px 16px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* ---- the buttons: iD's column of icons down the right edge, over the map or the panel that is open ---- */
+.ideditor.lanes-framed .map-controls-wrap {
+    z-index: 20;
+}
+.ideditor.lanes-framed .map-controls .map-control > button {
+    width: 40px;
+    height: 40px;
+}
+.ideditor.lanes-framed .lanes-layers-control > button { border-start-start-radius: 4px; }
+.ideditor.lanes-framed .map-pane-control-top { margin-bottom: 10px; }
+.ideditor.lanes-framed .map-pane-control-top > button { border-start-start-radius: 4px; border-end-start-radius: 4px; }
+
+/* ---- the editor and the panels ---- */
+.ideditor.lanes-framed .sidebar,
+.ideditor.lanes-framed .sidebar.sidebar-with-header {
+    flex: 0 0 auto;
+    float: none;
+    padding-top: 0;
+    border-color: var(--ls-card-border);
+}
+.ideditor.lanes-framed .sidebar.sidebar-with-header > .sidebar-component {
+    top: 0;
+}
+.ideditor.lanes-framed .sidebar.sidebar-with-header:has(> .lanes-crumbs:not(.hide)) {
+    padding-top: var(--ls-heading);
+}
+.ideditor.lanes-framed .sidebar.sidebar-with-header:has(> .lanes-crumbs:not(.hide)) > .sidebar-component {
+    top: var(--ls-heading);
+}
+.ideditor.lanes-framed .map-panes {
+    display: none;
+    position: relative;
+    flex: 0 0 380px;
+    z-index: 15;
+    width: 380px;
+    height: auto;
+    margin: 0;
+    border-inline-start: 1px solid var(--ls-card-border);
+    background: var(--ls-page);
+}
+.ideditor.lanes-framed.lanes-panel-open .map-panes {
+    display: block;
+}
+.ideditor.lanes-framed .map-pane,
+.ideditor.lanes-framed .map-pane.help-pane {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+}
+/* (on a narrow window the panel opens over the map, not beside it) */
+@media (width < 1160px) {
+    .ideditor.lanes-framed .map-panes {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        box-shadow: var(--ls-shadow);
+    }
+}
+
+/* every panel's heading: what it is at the start, its buttons at the end */
+.ideditor.lanes-framed .sidebar .header,
+.ideditor.lanes-framed .pane-heading,
+.ideditor.lanes-framed .sidebar .lanes-crumbs {
+    display: flex;
+    flex: 0 0 var(--ls-heading);
+    align-items: center;
+    gap: 2px;
+    height: var(--ls-heading);
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid var(--ls-card-border);
+    background: var(--ls-page);
+}
+.ideditor.lanes-framed .sidebar .lanes-crumbs {
+    position: absolute;
+    inset: 0 0 auto 0;
+    font-size: 14px;
+}
+.ideditor.lanes-framed .sidebar .lanes-crumbs.hide {
+    display: none;
+}
+.ideditor.lanes-framed .lanes-crumbs ol {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.ideditor.lanes-framed .lanes-crumbs li:last-child {
+    font-weight: 700;
+}
+.ideditor.lanes-framed .sidebar .header h2,
+.ideditor.lanes-framed .pane-heading h2 {
+    flex: 1 1 auto;
+    order: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ideditor.lanes-framed .sidebar .header button,
+.ideditor.lanes-framed .pane-heading button,
+.ideditor.lanes-framed .lanes-crumbs button.lanes-crumbs-close {
+    position: static;
+    flex: 0 0 auto;
+    order: 1;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--ls-radius);
+    background: transparent;
+    color: var(--passive-text-color);
+}
+.ideditor.lanes-framed .sidebar .header button:hover,
+.ideditor.lanes-framed .pane-heading button:hover,
+.ideditor.lanes-framed .lanes-crumbs button.lanes-crumbs-close:hover {
+    background: var(--bg-color-3);
+    color: var(--text-color);
+}
+/* (Upload's title is in a box of its own, with an empty one before it) */
+.ideditor.lanes-framed .sidebar .header > div:has(h2) {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.ideditor.lanes-framed .sidebar .header > div:empty {
+    display: none;
+}
+.ideditor.lanes-framed .sidebar .header button.preset-reset {
+    order: -1;
+    margin-inline-start: -10px;
+}
+/* (the breadcrumb is the feature's heading; the search box is the search's) */
+.ideditor.lanes-framed .sidebar:has(> .lanes-crumbs:not(.hide)) .entity-editor-pane > .header,
+.ideditor.lanes-framed .feature-list-pane > .header {
+    display: none;
+}
+.ideditor.lanes-framed .sidebar .search-header input {
+    height: var(--ls-heading);
+    font-size: 14px;
+}
+
+/* ---- the map ---- */
+.ideditor.lanes-framed .main-content {
+    isolation: isolate;
+    flex: 1 1 0;
+    height: auto;
+    min-width: 0;
+}
+.ideditor.lanes-framed .lanes-tool-row {
+    inset: 0 0 auto 0;
+    border-block: 0;
+    border-bottom: 1px solid var(--ls-card-border);
+}
+.ideditor.lanes-framed .info-panels {
+    padding-inline-end: 58px;
+}
+.ideditor.lanes-framed .attribution-wrap {
+    right: 62px;
+}
+.ideditor.lanes-framed .over-map > .spinner {
+    margin-inline-end: 62px;
+}
+
+/* ---- the status bar ---- */
+.ideditor.lanes-framed > .map-footer {
+    flex: 0 0 28px;
+    z-index: 25;
+}
+.ideditor.lanes-framed .map-footer-bar {
+    height: 28px;
+}
+.ideditor.lanes-framed .map-footer-list li {
+    padding: 0 8px;
+    border: 0;
+}
+.ideditor.lanes-framed .map-footer-list > li.lanes-studio-status {
+    order: -1;
+    flex: 0 0 auto;
+    max-width: 60%;
+}

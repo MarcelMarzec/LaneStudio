@@ -5,7 +5,7 @@ keys: [lanes, maxspeed, overtaking, bridge, tunnel]
 wiki: [Key:maxspeed, Key:maxspeed:type, Key:overtaking]
 ---
 
-What the whole road is, edited in iD's **Fields** section: lanes, centre line, speed limit, structure and more.
+What the whole road is, edited under its lanes: lanes, centre line, speed limit, structure and more.
 
 ![A selected road with its lanes in the sidebar, and its road fields under them](../img/guide/road-fields-light.webp)
 
@@ -13,7 +13,8 @@ What the whole road is, edited in iD's **Fields** section: lanes, centre line, s
 
 1. Select one road. (With several, iD's own fields come back, to set one value on all.)
 2. Pick from a drop-down, or type a number or short name (`35`, `50 km/h`, `nsl`, `zone`, `double`).
-3. Other fields are in **Add field**. The bin removes the tags, and **i** explains the field.
+3. Click a group's name (**Road**, **Roadside**, **Parking**, **Access**) to fold it.
+4. Other fields are in **Add field**. The bin removes the tags, and **i** explains the field.
 
 ### The fields
 

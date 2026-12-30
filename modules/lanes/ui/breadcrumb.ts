@@ -5,7 +5,9 @@ import type { EntityId } from '../../osm';
 import type { osmRelation } from '../../osm/relation';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import type { osmWay } from '../../osm/way';
+import { svgIcon } from '../../svg/icon';
 import { laneNumbers, laneState } from '../core/lane_state';
+import { isRoadJunction, junctionRoads } from '../osm/next_junction';
 
 export interface Crumb {
     id: string;
@@ -34,7 +36,9 @@ export function crumbs(context: iD.Context): Crumb[] {
     const state = laneState(context);
     const lanes = state.selected()?.wayID === entity.id ? state.selected()! : null;
     const shoulder = state.shoulder()?.wayID === entity.id ? state.shoulder()! : null;
-    const name = utilDisplayLabel(entity, context.graph());
+    // (a junction by its roads, not as the untagged point it is)
+    const name = entity.type === 'node' && isRoadJunction(context.graph(), entity.id)
+        ? t('_lanes.menu.junction', { roads: junctionRoads(context.graph(), entity.id).join(' / ') }) : utilDisplayLabel(entity, context.graph());
     trail.push({ id: 'feature', label: name, go: lanes || shoulder ? () => state.clear() : undefined });
     if (lanes) {
         trail.push({ id: 'lane', label: t('_lanes.crumbs.lanes', { lanes: laneNumbers(context, entity as osmWay, lanes.refs) }) });
@@ -46,6 +50,9 @@ export function crumbs(context: iD.Context): Crumb[] {
 export function uiBreadcrumb(context: iD.Context, sidebar: d3.Selection<HTMLDivElement>) {
     const nav = sidebar.append('nav').attr('class', 'lanes-crumbs hide').attr('aria-label', t('_lanes.crumbs.title'));
     const list = nav.append('ol');
+    nav.append('button').attr('type', 'button').attr('class', 'close lanes-crumbs-close').attr('title', t('icons.close'))
+        .on('click', () => context.enter(modeBrowse(context) as any))
+        .call(svgIcon('#iD-icon-close', '') as any);
     let selected: EntityId[] = [];
     const render = () => {
         const trail = crumbs(context);

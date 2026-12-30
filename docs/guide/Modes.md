@@ -2,13 +2,13 @@
 title: Modes
 ---
 
-The top bar has the **modes**, one for each job, and under them the **tools** of the mode you are in.
+Along the top are the **modes**, one for each job, and over the map the **tools** of the mode you are in.
 
-![The Roadside mode: its tools in the second row of the top bar, its settings in the sidebar](../img/guide/modes-light.webp)
+![The Roadside mode: its tools over the map, its panel on the left](../img/guide/modes-light.webp)
 
 ## How to use
 
-1. Click a mode, or press its key.
+1. Click a mode, or press its key. Its panel opens on the left.
 2. Pick a tool with `1` to `9`, then a value.
 3. Click roads, lanes or sides to give them the value. Each click is one undo step.
 4. `Esc` lets go of the tool. `Esc` again goes back to Select.

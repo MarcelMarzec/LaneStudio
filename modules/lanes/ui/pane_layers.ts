@@ -205,10 +205,10 @@ export function uiPaneLaneLayers(context: iD.Context) {
         .description(t.append('_lanes.layers.description'))
         .iconName('iD-icon-layers')
         .sections([
-            uiSectionBackgroundList(context),
-            uiSectionOverlayList(context),
             uiSectionLaneViews(context),
             uiSectionMapStyleOptions(context),
+            uiSectionBackgroundList(context),
+            uiSectionOverlayList(context),
             uiSectionMapFeatures(context),
             uiSectionLaneLayers(context),
             uiSectionDataLayers(context),

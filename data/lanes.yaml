@@ -8,7 +8,7 @@ en:
     steps:
       zoom: Zoom in to street level. Lanes appear from zoom 17 and can be edited from zoom 18.
       click: Click a lane to edit it in the Lanes section of the sidebar; shift-click to pick more lanes.
-      tools: "The top bar's modes each have their own tools and a key: Lanes (⇧L) to paint and widen lanes, Speed (⇧S) and Limits (⇧H) to click limits onto roads, Connect (⇧C) for how lanes lead through junctions."
+      tools: "The modes along the top each have their own tools and a key: Lanes (⇧L) to paint and widen lanes, Speed (⇧S) and Limits (⇧H) to click limits onto roads, Connect (⇧C) for how lanes lead through junctions."
       markings: Use Markings (⇧M) to place crossings, stop and give way signs, signals and traffic calming.
       save: Every change can be undone. Save uploads your changes with a changeset comment.
     rules: "Map what is on the ground: use your own survey, the aerial imagery offered here and street-level photos you are allowed to use. Never copy from Google or other maps. Change one road at a time and check it before saving. Don't tag for the renderer: tag what is there, not what makes Lane Studio draw it the way you would like. If a road looks wrong but its tags match what is there, report it rather than changing the tags."
@@ -25,16 +25,16 @@ en:
     lanes:
       title: Lanes
       select: "{street} runs down the middle of the map. **Click {street} to select it.**"
-      section: "The Lanes section, above iD's fields, holds the road's lanes and the selected lanes' fields."
+      section: "The Lanes section, above the road's fields, holds the road's lanes and the selected lanes' fields."
       strip: "Lanes along the road shows the lanes left to right: click one here or on the map to edit it. The orange line is where the way runs; drag its handle to move it."
-      fields: "Lane Studio's road fields sit among iD's, such as Number of lanes and Direction sign. Each field's i button gives an overview and a wiki link."
+      fields: "The road's fields are in groups: Road, Roadside, Parking and Access. Click a group's name to fold it. Each field's i button gives an overview and a wiki link."
       speed: "Speed limit lists limits in the unit of the country's signs (mph or km/h). Type a number, or nsl, zone or motorway; a lane can have its own limit in the Lanes section."
     modes:
       title: Modes
       bar: "Each mode is for one job, with its own tools and colours on the map. Its key is Shift and a letter, shown on hover."
       speed: "Speed colours lanes by their limit. **Click Speed, or press Shift+S.**"
-      tools: "The mode's tools are on the second row, and 1 to 9 pick them. Pick a limit, then click roads or shift-click lanes to set it; each click is one undo step."
-      panel: "The sidebar has the mode's settings and what its colours mean. Roads with no limit tagged are red."
+      tools: "The mode's tools are over the map, and 1 to 9 pick them. Pick a limit, then click roads or shift-click lanes to set it; each click is one undo step."
+      panel: "This side has the mode's settings and what its colours mean. Roads with no limit tagged are red."
       route: "Route shows every way a vehicle can go from the lane under the pointer, following turn arrows, lane connections and restrictions."
       connect: "Connect draws which lane leads into which at a junction. Click a lane, then the lanes it leads into."
       back: "Esc lets go of a tool, then leaves the mode. **Click Select, or press Esc.**"
@@ -50,7 +50,7 @@ en:
       menu: "Right-click anything for what can be done with it. The menu knows a lane from a road, a junction or a building."
       palette: "Can't find something? This button (Cmd+K, or Ctrl+K) finds any tool, setting, feature type or place by name, and looks up any tag."
     panes:
-      title: Panes
+      title: Panels
       layers: "Layers (B) holds imagery, what the map shows, and ready-made views such as Streets, Transit, and Past and future."
       key: "The Map key (K) explains every colour, line and symbol on the map."
       settings: "Preferences (P) has the server you edit, lane opacity and width, the labels' language, privacy, and what's new."
@@ -58,7 +58,7 @@ en:
       footer: "The footer names the map you are editing, the country whose rules are drawn and the time shown. Click one to change it."
     report:
       title: Reporting
-      button: "Something drawn or routed wrongly? The Report pane (Alt+K), the flag at the top, sends it to Lane Studio's developer."
+      button: "Something drawn or routed wrongly? The Report pane (Alt+K), the flag at the top right, sends it to Lane Studio's developer."
       kind: "Pick the kind of problem. If the tags are right, report the drawing rather than changing them."
       features: "Select the roads, points or lanes on the map, then add them here. They are outlined in red while this pane is open."
       description: "Say what is wrong and how it should look; photos and links help."
@@ -78,9 +78,9 @@ en:
         Lane Studio is a road and lane editor for OpenStreetMap, built on iD. Everything iD does works as usual, on the same keys. What it adds:
 
         - **Roads drawn lane by lane** at their real width, from zoom 17. Editing starts at zoom 18.
-        - **Modes** along the top, one a job, with their tools on the row below.
-        - **Sidebar**: the *Lanes* section of the selected road, and road fields among iD's. Each field's **i** button explains it.
-        - **Panes** on the right: *Layers* (`B`), *Preferences* (`P`), *Map key* (`K`), *Region* (the road rules where the map is), *Route*, *Why* (where each lane came from) and *Report* (`Alt+K`).
+        - **Modes** along the top, one a job, with their tools over the map.
+        - **On the left, what you edit**: the *Lanes* of the selected road, then its fields in groups (*Road*, *Roadside*, *Parking*, *Access*). Each field's **i** button explains it.
+        - **On the right, everything else**, one panel at a time: *Layers* (`B`), *Preferences* (`P`), *Map key* (`K`), *Region* (the road rules where the map is), *Route*, *Why* (where each lane came from) and *Report* (`Alt+K`).
         - **Footer**: the map you edit, the country whose rules are drawn, the time shown and how many lane counts are guessed. Click one to change it.
         - **Checks** of lane tags in the Issues pane.
 
@@ -1504,16 +1504,16 @@ en:
     title: Preferences
     speed_unit: Speed unit
     speed_units:
-      auto: As the country's road signs (mph or km/h)
-      mph: Always mph
-      kmh: Always km/h
+      auto: As the signs
+      mph: mph
+      kmh: km/h
     label_language: Map labels
     label_languages:
-      yours: In your language
+      yours: Yours
       yours_tip: Names in your language (name:<language>), then in English (name:en), then the local name (name)
-      english: In English
+      english: English
       english_tip: Names in English (name:en), then the local name (name)
-      local: Local names
+      local: Local
       local_tip: Each place's own name (name), as it is signed there
     description: Lane Studio settings
     key: P
@@ -1631,7 +1631,7 @@ en:
       on_map: Show reports on the map
     new_feature:
       title: "New: report drawing problems"
-      text: "Lane Studio has a Report pane (the flag at the top right, K): send a road, junction or anything drawn or routed wrongly straight to its developer, with the lanes it is about, and see what is already reported. The walkthrough's new chapter shows how in a minute."
+      text: "Lane Studio has a Report pane (the flag at the top right, Alt+K): send a road, junction or anything drawn or routed wrongly straight to its developer, with the lanes it is about, and see what is already reported. The walkthrough's new chapter shows how in a minute."
       show: Show me how
       later: Not now
   zoomed_out:
@@ -1981,6 +1981,7 @@ en:
     open_server: "Open here on {server}"
     no_junction: No junction further along this road
   palette:
+    prompt: Search or run a command
     title: Command palette
     button: Search
     tip: Find any mode, tool, feature type, setting, place or tag
@@ -1988,14 +1989,22 @@ en:
     none: "Nothing fits. Try another word, or a tag such as turn:lanes"
     foot: "↑↓ to choose, Enter to use, Esc to close. Type a key or key=value to look up a tag."
     recent: Used last
-    more: Panes and actions
+    more: Panels and actions
     walkthrough: Start the walkthrough
+    join_sections: Join sections
+    # what else people call a tool: found by, never shown
+    words:
+      align: distribute space evenly line up
+      destination_sign: sign builder signpost
+      at_times: conditions editor conditional hours
     tool_in: "{mode} tool"
     view: "Map view: {view}"
     fill: "Area fill: {fill}"
     layer: "Layer: {layer}"
     speed_unit: "Speed unit: {unit}"
     labels: "Map labels: {language}"
+    paint: "Paint: {value}"
+    imagery: "Imagery: {name}"
     add: "Add {preset}"
     go_to: "Go to {place}"
     search: "Search worldwide for “{query}”"
@@ -2105,7 +2114,7 @@ en:
     step_lanes: Previous and next lane
     next_junction: Next junction along the road
     previous_junction: Previous junction along the road
-    panes: Panes
+    panes: Panels
   route_pane:
     title: Route
     description: Routes and guidance, beside what you edit
@@ -2445,6 +2454,8 @@ en:
     todo_empty: The to-do list is empty
     select_lane: Select a lane first
     select_junction: Select a junction first
+    select_roundabout: Select a roundabout first
+    select_sections: Select a roundabout that is split into sections first
     does_not_fit: Not for what is selected
     last_lane: A road keeps at least one lane
     read_only: This road's lane tags don't match its number of lanes
@@ -2515,6 +2526,7 @@ en:
     times_always: Always
     times_note: "Days and hours as opening_hours has them, such as Mo-Fr 07:00-10:00. Empty: always."
     connect_hint: "Select a junction on the map to see which lane leads into which. Drag a lane's dot onto a ring to connect them; Turn restrictions bans and allows turns."
+    junctions_in_view: Junctions in view
     access_hint: "Pick a restriction, then click roads to put it on them. Roads are coloured by who may use them."
     access_own: Another restriction
     access_who: Who
@@ -2658,6 +2670,22 @@ en:
       scale: Move to resize the selection, then click. Shift goes in steps of 5%.
   brand:
     tooltip: Lane Studio, a lane editor for OpenStreetMap
+  field_groups:
+    road: Road
+    roadside: Roadside
+    parking: Parking
+    access: Access
+  frame:
+    panels:
+      layers: Layers
+      key: Map key
+      route: Route
+      why: Why
+      region: Region
+      issues: Issues
+      report: Report
+      lane_studio: Preferences
+      help: Help
   speed_tool:
     title: Speed Limit
     measure: What to show and set

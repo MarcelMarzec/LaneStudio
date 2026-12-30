@@ -17,7 +17,7 @@ const signature = (tool: StudioTool) => [tool.id, tool.label, !!tool.active?.(),
  */
 export function uiStudioToolRow(context: iD.Context) {
     const studio = laneStudio(context);
-    const wrap: Selection = context.container().select('.top-toolbar-wrap');
+    const wrap: Selection = context.container().select('.main-content');
     if (wrap.empty()) return;
     const row = wrap.append('div').attr('class', 'lanes-tool-row').attr('role', 'toolbar').attr('aria-label', t('_lanes.studio.tool_row'));
     const own = row.append('div').attr('class', 'lanes-tool-row-own');

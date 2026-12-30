@@ -24,7 +24,8 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 
 | Feature | Files |
 | --- | --- |
-| Lanes in the sidebar | `ui/road_fields.ts` (road fields among iD's), `ui/lane_fields.ts` (shared parts), `ui/field_info.ts` (i buttons), `ui/field_filter.ts` (iD's fields left out), `ui/placement.ts` |
+| The screen's layout | `ui/frame.ts`, `studio/tools_panel.ts` (panel of a mode without settings), `css-lanes/50_frame.css`, `css-lanes/52_inspector.css` |
+| Lanes in the sidebar | `ui/road_fields.ts` (road fields among iD's), `ui/field_groups.ts` (their groups), `ui/lane_fields.ts` (shared parts), `ui/field_info.ts` (i buttons), `ui/field_filter.ts` (iD's fields left out), `ui/placement.ts` |
 | Lanes on the map | `svg/lane_overlay.ts` (selection, hover, clicks), `ui/place_on_map.ts`, `ui/width_on_map.ts`, `actions/paint_lane.ts`, `core/lane_hash.ts` (lanes in the address) |
 | Roadside and parking | `ui/roadside_menu.ts`, `ui/parking_fields.ts`, `ui/cycleway_fields.ts`, `model/parking.ts` |
 | Speed mode | `studio/mode_speed.ts`, `core/lane_speed.ts`, `ui/speed_panel.ts`, `ui/speed_roundels.ts`, `model/speed_limits.ts` |
@@ -160,9 +161,11 @@ Small hooks that keep iD's behaviour by default, so plain iD (`index.html`) work
 | `localizer.setRewrite()`, iD's words changed as they are read (the server's name) | `modules/core/localizer.ts` | none |
 | `nominatim.setUrl()`, `osm.setClientId()`, `uiSuccessShowCommunity()`: another place search or client ID, and no community links after saving | `modules/services/nominatim.ts`, `modules/services/osm.js`, `modules/ui/success.ts` | iD's |
 | `localizer.addLocaleDir()`, `localizer.mergeStrings()` | `modules/core/localizer.ts` | none |
-| `uiEntityEditorAddSection()`, extra sidebar sections (`{ afterFields: true }` after the fields) | `modules/ui/entity_editor.js` | none |
+| `uiEntityEditorAddSection()`, extra sidebar sections (`{ first: true }` above the feature type, `{ afterFields: true }` after the fields) | `modules/ui/entity_editor.js` | none |
 | `uiSectionPresetFieldsSetFilter()`, leaving out preset fields | `modules/ui/sections/preset_fields.js` | none |
 | A field's `referenceComponent`, its own i button | `modules/ui/field.js` | iD's wiki reference |
+| `uiInitSetFrame()`, lays the screen out before the map is measured | `modules/ui/init.js`, `modules/renderer/map.js` | iD's layout |
+| `uiFormFieldsSetGroups()`, preset fields in groups that fold | `modules/ui/form_fields.js` | one list |
 | `uiInitAddPane()`, extra panes (`{ top: true }` in a group of their own above the zoom buttons) | `modules/ui/init.js` | none |
 | `uiInitHidePane()`, leaving out one of iD's panes (Preferences, Background, Map Data), which is then not built | `modules/ui/init.js` | all shown |
 | `uiSectionMapFeaturesShowCounts()`, each feature group's count in view; `uiSectionMapFeaturesSetExtra()`, an app's own groups below iD's | `modules/ui/sections/map_features.js` | no counts, none |

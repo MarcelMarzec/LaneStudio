@@ -20,6 +20,10 @@ export function isRoadJunction(graph: coreGraph, node: NodeId): boolean {
         : k + (i > 0 ? 1 : 0) + (i < way.nodes.length - 1 ? 1 : 0)), 0), 0) > 2;
 }
 
+/** The roads that meet at a junction, by name (or number), each once */
+export const junctionRoads = (graph: coreGraph, node: NodeId): string[] =>
+    [...new Set(roadsAt(graph, node).map(way => way.tags.name ?? way.tags.ref).filter((name): name is string => !!name))];
+
 /** The way that carries a road on past a node it ends at: the straightest of its own name, else the straightest within 60° */
 function onward(graph: coreGraph, from: osmWay, before: NodeId, node: NodeId): { way: osmWay; at: number; forward: boolean } | null {
     const loc = (id: NodeId) => (graph.entity(id) as osmNode).loc as Vec2;

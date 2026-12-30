@@ -32,15 +32,16 @@ export interface Command extends StudioTool {
 export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /**
- * How well a command fits what is typed, best first: 0 its name starts with it, 1 a word of its name does, 2 its name
- * holds it, 3 its other words hold it; null when a word typed is nowhere in it
+ * How well a command fits what is typed, best first: 0 its name starts with it, 1 a word of its name does (or for each
+ * word typed, one does), 2 its name holds it, 3 its other words hold it; null when a word typed is nowhere in it
  */
 export function fits(command: Pick<Command, 'label' | 'words' | 'detail'>, typed: string): number | null {
     const query = plain(typed.trim());
     if (!query) return 0;
     const label = plain(command.label);
     if (label.startsWith(query)) return 0;
-    if (label.split(/[\s(:/-]+/).some(word => word.startsWith(query))) return 1;
+    const words = label.split(/[\s(:/-]+/);
+    if (words.some(word => word.startsWith(query)) || query.split(/\s+/).every(part => words.some(word => word.startsWith(part)))) return 1;
     if (label.includes(query)) return 2;
     const all = `${label} ${plain(command.detail ?? '')} ${plain(command.words ?? '')}`;
     return query.split(/\s+/).every(word => all.includes(word)) ? 3 : null;

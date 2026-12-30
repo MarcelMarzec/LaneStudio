@@ -86,6 +86,16 @@ export function uiInitAddFooterItem(component) {
 }
 
 
+// how an app built on iD lays the interface out, once all of its parts are drawn (e.g. Lane Studio's one frame round the
+// map); none in iD itself, which leaves them where they are
+var _frame = null;
+
+/** Sets a function called with the container once the interface is drawn, before the map is sized; call before the UI is built */
+export function uiInitSetFrame(frame) {
+    _frame = frame;
+}
+
+
 // the edit menu (right-click, long press, menu key) an app built on iD shows in place of iD's own, with the same methods;
 // iD's own in iD itself
 var _editMenuFactory = uiEditMenu;
@@ -416,6 +426,9 @@ export function uiInit(context) {
                 .call(uiAccount(context));
         }
 
+
+        // (Lane Studio hook)
+        if (_frame) container.call(_frame);
 
         // Setup map dimensions and move map to initial center/zoom.
         // This should happen after .main-content and toolbars exist.

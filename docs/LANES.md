@@ -15,7 +15,7 @@ guess. If the tags are right and the drawing is wrong, [report it](guide/Reporti
 | Page | What it covers |
 | --- | --- |
 | [Getting started](guide/Getting-Started.md) | The screen, zoom levels, layers and settings |
-| [Modes](guide/Modes.md) | The top bar's thirteen modes, their keys and tools |
+| [Modes](guide/Modes.md) | The thirteen modes, their keys and tools |
 | [Menu and search](guide/Menu-And-Search.md) | The right-click menu, `⌘K`, looking up a tag, Measure, the to-do list |
 
 ## Roads

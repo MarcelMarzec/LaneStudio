@@ -18,16 +18,18 @@ import { uiSectionRawMembershipEditor } from './sections/raw_membership_editor';
 import { uiSectionRawTagEditor } from './sections/raw_tag_editor';
 import { uiSectionSelectionList } from './sections/selection_list';
 
-// Factories for extra sections that an app built on iD shows after the issues section, or after the fields
+// Factories for extra sections that an app built on iD shows first, after the issues section, or after the fields
+const _extraSectionFactoriesFirst = [];
 const _extraSectionFactories = [];
 const _extraSectionFactoriesAfterFields = [];
 
 /**
  * Registers an extra entity editor section; call before the editor first renders. It goes after the issues
- * section, or after the preset fields with `{ afterFields: true }`
+ * section, above the feature's type with `{ first: true }`, or after the preset fields with `{ afterFields: true }`
  */
 export function uiEntityEditorAddSection(factory, options) {
-    (options && options.afterFields ? _extraSectionFactoriesAfterFields : _extraSectionFactories).push(factory);
+    (options?.first ? _extraSectionFactoriesFirst
+        : options?.afterFields ? _extraSectionFactoriesAfterFields : _extraSectionFactories).push(factory);
 }
 
 // The section that lists a relation's members: iD's, unless an app built on iD has its own
@@ -111,6 +113,7 @@ export function uiEntityEditor(context) {
         if (!_sections) {
             _sections = [
                 uiSectionSelectionList(context),
+                ..._extraSectionFactoriesFirst.map(factory => factory(context)),
                 uiSectionFeatureType(context).on('choose', function(presets) {
                     dispatch.call('choose', this, presets);
                 }),

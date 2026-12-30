@@ -4,6 +4,18 @@ export function openPane(context: iD.Context, id: string) {
     if (!pane.empty() && !pane.classed('shown')) (context.ui() as any).togglePanes(pane);
 }
 
+/** Opens one of the panes at one of its sections (`lanes-display`), unfolded and scrolled to; at a control in it, if one is given */
+export function openPaneAt(context: iD.Context, id: string, sectionID: string, control = 'input, button') {
+    openPane(context, id);
+    const pane = context.container().select(`.map-panes .${id}-pane`);
+    const section = pane.select<HTMLElement>(`.section-${sectionID}`);
+    if (section.select<HTMLDetailsElement>('details').node()?.open === false) section.select<HTMLElement>('summary').node()?.click();
+    const [content, at] = [pane.select<HTMLElement>('.pane-content').node(), section.node()];
+    // (only the pane's content scrolls: scrollIntoView could move the whole page)
+    if (content && at) content.scrollTop += at.getBoundingClientRect().top - content.getBoundingClientRect().top;
+    section.select('.disclosure-content').select<HTMLElement>(control).node()?.focus({ preventScroll: true });
+}
+
 /** Opens the sidebar at one of its sections (`lanes-junction`), unfolded; at a part of it, if one is given */
 export function openSection(context: iD.Context, id: string, part?: string) {
     (context.ui() as any).sidebar?.expand?.();

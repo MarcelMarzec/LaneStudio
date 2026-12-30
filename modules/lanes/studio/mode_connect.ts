@@ -1,5 +1,11 @@
 import { t } from '../../core/localizer';
 import { modeBrowse } from '../../modes/browse';
+import { modeSelect } from '../../modes/select';
+import type { NodeId } from '../../osm';
+import type { osmNode } from '../../osm/node';
+import { utilHighlightEntities } from '../../util';
+import { highwayRank } from '../core/roads';
+import { isRoadJunction, junctionRoads } from '../osm/next_junction';
 import { laneConnectivity } from '../core/lane_connectivity';
 import { modeLaneConnectivity } from '../core/mode_connectivity';
 import { laneEngineCrossingAt, laneEngineRunning } from '../engine/bridge';
@@ -8,7 +14,8 @@ import type { JunctionHandles } from '../engine/protocol';
 import { connectSubTool, junctionTurns, setConnectSubTool, type ConnectSubTool } from '../ui/connect_on_map';
 import { connectivityPanel } from '../ui/connectivity_panel';
 import { actionRemoveAllAtJunction, actionResetJunction, junctionConnectivity, noUTurnsAction } from '../ui/section_junction';
-import { modePanel } from './panel';
+import { fieldNote } from '../ui/lane_fields';
+import { modePanel, panelSection, roadsInView } from './panel';
 import type { StudioMode, StudioTool } from './studio';
 import { studioTool } from './tools';
 
@@ -43,6 +50,44 @@ export function junctionTools(context: iD.Context, at: () => JunctionHandles | n
     ];
 }
 
+/** at most this many junctions are listed */
+const MOST_JUNCTIONS = 20;
+
+/** The junctions in view by the roads that meet there, the main roads' first, each to be selected with a click */
+function junctionList(context: iD.Context, body: d3.Selection<any>) {
+    const graph = context.graph();
+    const extent = context.map().extent();
+    const found = new Map<string, { id: NodeId; rank: number }>();
+    for (const road of roadsInView(context)) {
+        const rank = highwayRank[road.tags.highway ?? ''] ?? 0;
+        for (const id of new Set(road.nodes)) {
+            const node = graph.hasEntity(id);
+            if (!node || !extent.contains(node.extent(graph)) || !isRoadJunction(graph, id)) continue;
+            const roads = junctionRoads(graph, id);
+            // (a junction where a road only meets itself, or roads with no name, is picked on the map)
+            if (roads.length < 2) continue;
+            const label = [...roads].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(' / ');
+            if (rank > (found.get(label)?.rank ?? -1)) found.set(label, { id, rank });
+        }
+    }
+    if (!found.size) return;
+    const section = panelSection(body, t('_lanes.studio.junctions_in_view')).classed('lanes-in-view', true);
+    const list = section.append('ul');
+    const rows = [...found].sort(([a, x], [b, y]) => y.rank - x.rank || a.localeCompare(b, undefined, { numeric: true }));
+    for (const [label, { id }] of rows.slice(0, MOST_JUNCTIONS)) {
+        const light = (on: boolean) => utilHighlightEntities([id], on, context);
+        list.append('li').append('button').attr('type', 'button')
+            .on('mouseover focus', () => light(true)).on('mouseout blur', () => light(false))
+            .on('click', () => {
+                light(false);
+                context.enter(modeSelect(context, [id]));
+                (context.map() as any).centerZoomEase((context.entity(id) as osmNode).loc, Math.max(19, context.map().zoom()));
+            })
+            .append('span').attr('class', 'lanes-in-view-label').text(label);
+    }
+    if (rows.length > MOST_JUNCTIONS) fieldNote(section, t('_lanes.speed_tool.more', { n: rows.length - MOST_JUNCTIONS }));
+}
+
 const onEngine = () => laneEngineCanvasStats().layer === 'lanes';
 
 /**
@@ -55,6 +100,7 @@ export function connectMode(context: iD.Context): StudioMode {
     const panel = connectivityPanel(context);
     const hint = modePanel(context, 'connect', body => {
         body.append('p').attr('class', 'routing-hint').text(t('_lanes.studio.connect_hint'));
+        junctionList(context, body);
     });
     const linking = () => context.mode()?.id === 'lanes-connectivity';
     let listener: () => void = () => {};

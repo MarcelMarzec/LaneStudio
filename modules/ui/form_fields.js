@@ -1,8 +1,21 @@
 import { select as d3_select } from 'd3-selection';
 
+import { prefs } from '../core/preferences';
 import { t } from '../core/localizer';
 import { uiCombobox } from './combobox';
+import { svgIcon } from '../svg/icon';
 import { utilGetSetValue, utilNoAuto } from '../util';
+
+// The group each field is shown under, for an app built on iD that groups them
+let _groupOf = null;
+
+/**
+ * Groups the fields under titles that fold: `groupOf(field)` returns `{ id, title, order }`, the title empty for a
+ * group with none, or null for a feature whose fields aren't grouped. Call before a form is first drawn
+ */
+export function uiFormFieldsSetGroups(groupOf) {
+    _groupOf = groupOf;
+}
 
 
 export function uiFormFields(context) {
@@ -27,6 +40,15 @@ export function uiFormFields(context) {
             .attr('class', 'form-fields-container ' + (_klass || ''))
             .merge(container);
 
+        var groups = new Map(_groupOf ? shown.map(function(field) { return [field, _groupOf(field)]; }) : []);
+        shown.sort(function(a, b) { return (groups.get(a)?.order ?? 0) - (groups.get(b)?.order ?? 0); });
+        // (each title is kept in the first field of its group)
+        var firsts = new Set(shown.filter(function(field, i) {
+            return groups.get(field)?.title && groups.get(field).id !== groups.get(shown[i - 1])?.id;
+        }));
+        var folded = function(field) {
+            return !!groups.get(field)?.title && prefs('field-group.' + groups.get(field).id + '.expanded') === 'false';
+        };
 
         var fields = container.selectAll('.wrap-form-field')
             .data(shown, function(d) { return d.id + (d.entityIDs ? d.entityIDs.join() : ''); });
@@ -47,8 +69,32 @@ export function uiFormFields(context) {
             .order()
             .each(function(d) {
                 d3_select(this)
+                    .classed('field-group-folded', folded(d))
+                    .call(renderGroupTitle, firsts.has(d) ? groups.get(d) : null, folded(d))
                     .call(d.render);
             });
+
+        function renderGroupTitle(wrap, group, isFolded) {
+            var title = wrap.selectAll('.field-group-title')
+                .data(group ? [group] : [], function(d) { return d.id; });
+
+            title.exit()
+                .remove();
+
+            title.enter()
+                .insert('button', ':first-child')
+                .attr('type', 'button')
+                .attr('class', function(d) { return 'field-group-title field-group-title-' + d.id; })
+                .call(svgIcon('#iD-icon-down', 'pre-text'))
+                .each(function(d) { d3_select(this).append('span').text(d.title); })
+                .on('click', function(d3_event, d) {
+                    var open = prefs('field-group.' + d.id + '.expanded') === 'false';
+                    prefs('field-group.' + d.id + '.expanded', open ? null : 'false');
+                    selection.call(formFields);
+                })
+                .merge(title)
+                .attr('aria-expanded', !isFolded);
+        }
 
 
         var titles = [];

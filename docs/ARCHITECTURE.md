@@ -46,11 +46,19 @@ Files: [Code map](develop/Code-Map.md). Inside the engine: [The engine](develop/
 **The old drawing** (`svg/lanes.ts` and the files listed in `test/spec/lanes/old_drawing.ts`) stays for Compare and for browsers
 the engine can't start in, until the rework's last phase.
 
+## The frame
+
+- **One frame** (`ui/frame.ts`): `uiFrame` moves iD's own parts, copying none, into a header, the editor on the left, the map, the
+  open panel on the right and the status bar. iD's code still finds them, and its buttons lie over the right edge.
+- **One panel at a time**: its `ui.togglePanes` opens a panel beside the map and resizes the map.
+- **A mode without settings** gets its panel from `studio/tools_panel.ts`.
+
 ## Editing
 
 - **Selecting**: a click selects a lane in `laneState`. The Lanes section edits the road's model, and `actionChangeLanes`
   writes only the keys that changed.
-- **One menu with iD's**: road fields are iD field types (`uiFields.lanes_*`) placed in road presets by `arrangeFields`.
+- **One menu with iD's**: road fields are iD field types (`uiFields.lanes_*`) placed in road presets by `arrangeFields`,
+  in the groups of `ui/field_groups.ts`.
   `field_filter.ts` leaves out iD's field for a tag Lane Studio edits. `fieldShell` and `laneField` make iD's markup.
 - **Nothing is lost**: hours, conditions and signs keep each rule as written until it is itself changed.
 - **Proposed tags** end the tag editor's suggestions, marked Proposed (`core/proposed.ts`).
@@ -81,7 +89,8 @@ the engine can't start in, until the rework's last phase.
 ## The look
 
 `css-lanes/05_theme.css` sets iD's CSS variables, and Lane Studio's `--ls-*`, for both themes. `css-lanes/15_restyle.css`
-shapes iD's components by the classes they already have. No markup of iD's is copied, so its updates keep merging.
+shapes iD's components by the classes they already have,
+`50_frame.css` lays out the screen, and `52_inspector.css` what is in its panels. No markup of iD's is copied, so its updates keep merging.
 
 ## Tests
 
