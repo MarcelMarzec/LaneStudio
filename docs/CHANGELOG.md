@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r31
+##### 2026-Dec-30
+
+#### Behind the scenes
+* The rework up to 26.12.30r22 (tools as icons beside the map, and a bar for what is selected) merged in, and the guide's pictures of direction signs and the roadside taken again with it
+
 # 26.12.30r26
 ##### 2026-Dec-30
 
@@ -47,6 +53,23 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * Verges are drawn: `verge=left`, `right` or `both`, with `verge:<side>:width` and `verge:<side>:surface`, also round corners
 * The gap between the two carriageways of a street is shaded a faint green where nothing is mapped. Islands, grass and kerbs are drawn over it
 * The Map key shows verges, medians and that gap
+
+# 26.12.30r22
+##### 2026-Dec-30
+
+#### Editing
+* The bar of tools for what is selected stays away in Connect, where a click opens a junction's connections
+
+#### Behind the scenes
+* Merged Connect and Transit showing what you can click (v26.12.30r19)
+
+# 26.12.30r20
+##### 2026-Dec-30
+
+#### Editing
+* The tools of Draw, Shape, Split, Arrange and Tags are icons, no longer in menus: a strip beside the map has those that draw and reshape, in every mode, Select too. Point at one for its name, its key and what it needs
+* Select something, and a bar at the bottom of the map shows only the tools that work on it, such as split, reverse, rotate, terrace and copy tags. Trace road area is there for a road
+* With those menus gone, each mode's own tools have more room, so fewer of them wait under More
 
 # 26.12.30r19
 ##### 2026-Dec-30
