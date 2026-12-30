@@ -36,9 +36,12 @@ Files: [Code map](develop/Code-Map.md). Inside the engine: [The engine](develop/
   always.
 - **iD makes no SVG for map data** while the canvas draws it (`svgPick.drawless`), only highlights. Its drawing code still files
   what can be clicked, and hover, select, draw and drag ask that pick step (`modules/svg/pick.ts`).
-- **iD's look is not copied**: the page sends the engine iD's own CSS rules, patterns and icons.
+- **iD's look is not copied**: the page sends the engine iD's own CSS rules, patterns and icons. Buildings and the ground are
+  the exception, filled in [the lanes' surfaces](develop/Engine.md#meshes).
 - **Labels** are placed on screen by priority, and none overlap. Their glyphs are made from the system's font, so none is
   downloaded.
+- **Signs, badges and painted symbols** are placed as labels are, and drawn as pictures (`engine/pictures.ts`), sharp at every
+  size.
 
 **The old drawing** (`svg/lanes.ts` and the files listed in `test/spec/lanes/old_drawing.ts`) stays for Compare and for browsers
 the engine can't start in, until the rework's last phase.

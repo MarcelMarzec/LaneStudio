@@ -501,6 +501,13 @@ impl Engine {
         time.is_some() || at.trim().is_empty()
     }
 
+    /// Sets how many times its width every lane is drawn (the Lane width setting, 1 as tagged): every road is marked for
+    /// [`Engine::take_dirty`]
+    #[wasm_bindgen(js_name = setLaneWidth)]
+    pub fn set_lane_width(&mut self, scale: f64) {
+        self.store.set_width_scale(scale);
+    }
+
     /// Who may use a way (plan step 5e): `mode` (`bus`, `hgv`…), `direction` 1 along the way, -1 against it, 0 either
     /// way, `lane` the lane in that direction's `:lanes` key (-1 for the road), at the map's time; as JSON
     /// `{ value, key, condition, unsure }`, or `null` where nothing in the mode's chain is tagged
@@ -1000,9 +1007,21 @@ impl Engine {
             rebuilt = changes.added.len() + changes.reshaped.len();
             let tiles = self.lane_tiles.update(&self.roads, &changes);
             self.changed_lane_tiles.extend(tiles);
-            let changed = changed_nodes(&self.store, &ways, &nodes);
+            let mut changed = changed_nodes(&self.store, &ways, &nodes);
+            // (a junction is drawn to meet its roads, so roads laid again are too)
+            for id in changes.added.iter().chain(&changes.reshaped) {
+                changed.extend(
+                    self.roads
+                        .network
+                        .road(*id)
+                        .into_iter()
+                        .flat_map(|r| r.nodes.iter().copied()),
+                );
+            }
             let changed = (!std::mem::take(&mut self.weights_changed)).then_some(&changed);
-            let tiles = self.junction_tiles.update(&self.store, &self.weights, changed);
+            let tiles = self
+                .junction_tiles
+                .update(&self.store, &self.roads, &self.weights, changed);
             self.changed_lane_tiles.extend(tiles);
         }
         let tiles = self.marking_tiles.update(&self.store, &ways);
@@ -1019,6 +1038,8 @@ impl Engine {
         }
         nodes.sort_unstable();
         nodes.dedup();
+        let tiles = self.marking_tiles.fixtures.update(&self.store, &ways, &nodes);
+        self.changed_lane_tiles.extend(tiles);
         let tiles = self.sign_tiles.update(&self.store, &nodes);
         self.changed_lane_tiles.extend(tiles);
         let tiles = self.point_tiles.update(&self.store, &nodes);
@@ -1131,9 +1152,20 @@ impl Engine {
 
     /// A tile's areas of iD's map, as pieces (`AREA_WORDS` each: three points, kind, fill or band colour, outline
     /// colour, band and outline widths in CSS pixels, along, dash mark and gap in CSS pixels; see `areas.rs`)
+    /// Then how many pieces each run has: areas in iD's look, the ground, buildings
     #[wasm_bindgen(js_name = mapTile)]
     pub fn map_tile(&self, key: f64) -> Vec<f32> {
-        self.area_tiles.mesh(key as TileKey)
+        let (mut mesh, runs) = self.area_tiles.mesh(key as TileKey);
+        mesh.extend(runs.map(|n| n as f32));
+        mesh
+    }
+
+    /// Draws the ground and buildings in iD's look too (iD's map alone, as the golden screenshots compare it), or as
+    /// surfaces; the tiles to draw again are in [`Engine::take_lane_tiles`]
+    #[wasm_bindgen(js_name = setMapPlain)]
+    pub fn set_map_plain(&mut self, plain: bool) {
+        let tiles = self.area_tiles.set_plain(plain);
+        self.changed_lane_tiles.extend(tiles);
     }
 
     /// How many lines of iD's map the engine draws

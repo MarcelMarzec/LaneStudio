@@ -24,7 +24,7 @@ The panes that explain what you see: Map key, Why, Region and Route.
 
 ### Region pane
 
-The country's side of the road, lane widths, line sizes, shields, signs, guessed speeds and default access, each with its source. A
+The country's side of the road, lane widths, line sizes, road number plates, signs, guessed speeds and default access, each with its source. A
 country without rules yet gets plain lines.
 
 ### Route pane

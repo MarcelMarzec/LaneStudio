@@ -64,14 +64,19 @@ two-way road also needs `direction`.
 - **Where roads join**: each direction's lanes line up. A gained lane opens beside its neighbour, by the middle line unless its
   arrow turns to the kerb, and a lost one closes. A road with `placement` stays put.
 
+- **Its surface**: what its biggest roads are made of, with the kerb and pavement in one curve round each corner.
+- **Lane dividers** carry on where a road runs straight through with nothing to stop for, and round a roundabout's ring. Turning
+  lanes have faint dotted lines.
+- **Lines from lane to lane** show only in [Connect mode](Connectivity.md) and when a junction is selected.
+
 ### Stop and give way lines
 
 | Tagged, on the junction or up to 30 m back | Line in Great Britain |
 | --- | --- |
-| `highway=traffic_signals`, `highway=stop` | Solid, 200 mm |
-| `highway=give_way`, or entering a roundabout | Two broken lines |
+| `highway=traffic_signals`, `highway=stop` | Solid |
+| `highway=give_way`, or entering a roundabout | Two broken lines; at a `give_way` node, a triangle in each lane |
 | `highway=stop` with `stop=minor` | Solid, on the lesser roads |
-| Nothing | A thin guide, not paint |
+| Nothing | None |
 
 ### Mini-roundabouts and turning heads
 

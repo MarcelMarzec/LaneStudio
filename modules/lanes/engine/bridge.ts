@@ -662,6 +662,20 @@ export function laneEngine(context: coreContext) {
             gone: !settings.showGone(), level: pickedLevel()
         } satisfies EngineRequest);
     };
+    // the Lane width setting: every road is built again, so while its slider is dragged only where it rests is sent
+    let sentWidth = 1;
+    let widthTimer = 0;
+    const sendLaneWidth = () => {
+        const scale = laneSettings(context).laneWidth();
+        if (scale === sentWidth) return;
+        sentWidth = scale;
+        worker.postMessage({ kind: 'laneWidth', scale } satisfies EngineRequest);
+    };
+    laneSettings(context).on('change.lane-engine-width', () => {
+        window.clearTimeout(widthTimer);
+        widthTimer = window.setTimeout(sendLaneWidth, 150);
+    });
+    sendLaneWidth();
     laneSettings(context).on('change.lane-engine-hide', sendHide);
     onPickedLevel(sendHide, 'lane-engine-hide');
     sendHide();

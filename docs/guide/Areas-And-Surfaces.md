@@ -5,7 +5,7 @@ keys: [surface, area:highway, bridge, barrier, highway=construction]
 wiki: [Key:area:highway, Proposal:Street area, Key:surface]
 ---
 
-The ground round the lanes: surfaces, paths, mapped road areas, bridges, walls and building work.
+The ground round the lanes: surfaces, paths, mapped road areas, buildings, bridges, walls and building work.
 
 ![Pavements, footpaths and a paved island round a junction, each in its own surface](../img/guide/areas.webp)
 
@@ -19,12 +19,15 @@ The ground round the lanes: surfaces, paths, mapped road areas, bridges, walls a
 
 ### Surfaces
 
-`surface` and `surface:lanes` change how roads, lanes, paths and areas look. `surface:colour` and `surface:colour:lanes` colour
-them.
+- `surface` and `surface:lanes` change how roads, lanes, paths and areas look: paving, setts, gravel and planks are textures from
+  zoom 18.
+- `surface:colour` and `surface:colour:lanes` colour them.
+- Where surfaces overlap, only the one on top shows, by `layer`.
+- **Surface opacity** in Preferences (`P`) fades them all together.
 
 ### Paths
 
-Drawn from zoom 18 at their `width` or `est_width`.
+Drawn from zoom 16 in their `surface`, at their `width` or `est_width`.
 
 | Tag | Drawn |
 | --- | --- |
@@ -56,9 +59,21 @@ OpenStreetMap has no tag for which side is for cycles, so the foot part is drawn
   disagree.
 - `area=yes` with `highway=*` is a plaza: roads inside draw only lines and arrows.
 
+### Buildings and the ground
+
+Filled whole, in the roads' style. Click anywhere on a building to select it.
+
+| Tag | Drawn |
+| --- | --- |
+| `building`, `building:part`, `parking=multi-storey` | Brick red, or its `roof:colour` or `building:colour` |
+| `man_made=storage_tank`, `silo`, `tower`, `chimney`, `pier`, `bridge` | Grey; a pier in its `surface`, else wood |
+| `landuse=grass`, `leisure=park`, `leisure=garden`, `natural=wood`, `natural=scrub`, `natural=sand`, `golf` | Greens and sands |
+| `leisure=pitch`, `leisure=track`, `leisure=playground`, `aeroway=runway`, `aeroway=taxiway`, `aeroway=apron` | Their `surface`, else a usual colour |
+| `amenity=fuel`, `charging_station`, `taxi`, `bus_station`, `marketplace`, `bicycle_parking` | Paved |
+
 ### Everything else on iD's map
 
-Buildings, land use, water and shops keep iD's look, under or over the lanes by `layer`.
+Zones such as `landuse=residential`, schools, shops and power lines keep iD's look, under or over the lanes by `layer`.
 
 ### Structures
 
@@ -76,7 +91,7 @@ Buildings, land use, water and shops keep iD's look, under or over the lanes by 
 | `barrier=wall`, `retaining_wall`, `city_wall`, `fenced_wall` | A grey line; `wall=*` sets its colour and width |
 | `barrier=fence`, `guard_rail`, `cable_barrier`, `handrail`, `jersey_barrier` | A thin grey line, with `fence_type` or `railing` |
 | `barrier=hedge`, `natural=tree_row` | A green band |
-| `man_made=bridge`, `man_made=tunnel` | An outline |
+| `man_made=bridge`, `man_made=tunnel` | An outline; a bridge's is filled grey |
 | `railway=platform_edge`, `public_transport=platform_edge` | A yellow line |
 | `barrier=avalanche_protection`, `floating_boom`, `vehicle_arresting`, `man_made=snow_fence`, `man_made=embankment`, `highway=via_ferrata`, `highway=ladder`, `highway=proposed`, `highway=piste`, `cycling=pump_track` | Their own lines |
 
@@ -104,7 +119,8 @@ Buildings, land use, water and shops keep iD's look, under or over the lanes by 
 | `bridge`, `tunnel`, `cutting`, `embankment`, `ford` | Documented | Structures |
 | `barrier=wall`, `barrier=fence`, `barrier=hedge` | Documented | Lines beside the road |
 | `highway=construction`, `landuse=construction`, `building=construction` | Documented | Work under way |
-| `generator:source=solar` | Documented | Solar panels |
+| `generator:source=solar` | Documented | Solar panels; a point is sized by `generator:solar:modules` |
+| `building`, `roof:colour`, `building:colour` | Documented | Buildings |
 
 Issues fixes `amenity=construction` with `construction=parking`, and a `service` value used as the road type.
 

@@ -29,7 +29,9 @@ use crate::labels::Label;
 use crate::paint::Stroke;
 use crate::regions::tag;
 use crate::roadside;
+use crate::signs;
 use crate::store::{Id, MemberKind, Relation, Store, Tags};
+use crate::surfaces::{self, Look, Texture};
 use crate::tags::lists::split_list;
 use crate::tags::profile::{Dash, Profile};
 use crate::tags::units;
@@ -88,7 +90,41 @@ pub struct Marking {
     pub under: bool,
     /// an area's holes: a multipolygon relation's inner rings inside its outer one, each closed
     pub holes: Vec<Vec<(f64, f64)>>,
+    /// the way its stripes run or its chevrons point, a bearing in degrees: its `direction=*`, or for chevrons back at
+    /// the traffic on the road beside it; along its long side where `None`
+    pub faces: Option<f64>,
+    /// how its fill and band are drawn: a surface ([`crate::surfaces`]), or paint
+    pub texture: Texture,
+    /// parts of its band in a look of their own, from and to so many metres right of its way: the side of a segregated
+    /// path people walk on, a ramp up steps
+    pub parts: Vec<(f64, f64, Look)>,
+    /// its band's ends are rounded
+    pub round: bool,
 }
+
+impl Marking {
+    /// How large an area is, near enough to draw larger ones first; 0 for a line
+    pub fn size(&self) -> f64 {
+        if !self.area {
+            return 0.0;
+        }
+        let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+        for p in &self.points {
+            lo = [lo[0].min(p.0), lo[1].min(p.1)];
+            hi = [hi[0].max(p.0), hi[1].max(p.1)];
+        }
+        (hi[0] - lo[0]) * (hi[1] - lo[1])
+    }
+}
+
+/// Hatching's bars, crosshatching's lines and the bars of an X or a zigzag, as today's layer draws them wherever the
+/// area is: how wide, how far from one to the next, and their angle to the area's long side
+pub(crate) const HATCH: (f64, f64, f64) = (0.3, 1.5, -45.0);
+const CROSSHATCH: (f64, f64, f64) = (0.2, 1.8, 45.0);
+const CROSS: (f64, f64, f64) = (0.3, 1.0, 0.0);
+const ZIGZAG: (f64, f64, f64) = (0.2, 1.0, 0.0);
+/// chevrons are turned to a road this near the area's middle
+const CHEVRON_REACH_M: f64 = 25.0;
 
 /// A colour from `colour=*`: a few names and `#rrggbb`; white is the region's paint
 pub fn read_colour(value: Option<&str>, white: [u8; 4]) -> [u8; 4] {
@@ -143,9 +179,9 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
     let colour = read_colour(tag(tags, "colour"), white);
     let closed = points.len() > 3 && points.first() == points.last();
     let (base, area) = match kind {
-        "lane_divider" => (paint.map_or(Dash::PLAIN, |p| p.lane), false),
-        "edge_line" => (paint.map_or(Dash::PLAIN, |p| p.edge), false),
-        "stop_line" => (paint.map_or(Dash::PLAIN, |p| p.stop), false),
+        "lane_divider" => (crate::paint::LANE_LINE, false),
+        "edge_line" => (crate::paint::SOLID_LINE, false),
+        "stop_line" => (crate::paint::STOP_LINE, false),
         "crossing_edge" => (paint.map_or(Dash::PLAIN, |p| p.solid), false),
         "restriction" | "crossing" if closed => (paint.map_or(Dash::PLAIN, |p| p.solid), true),
         "arrow" if points.len() >= 2 => {
@@ -166,6 +202,10 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
                 band: 0.0,
                 under: false,
                 holes: vec![],
+                faces: None,
+                texture: Texture::Paint,
+                parts: vec![],
+                round: false,
             });
         }
         _ => return None,
@@ -190,19 +230,20 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
     if let [mark, gap, ..] = array[..] {
         (dash.mark, dash.gap) = (mark, gap);
     }
-    // continuous unless the tags (or, for a lane divider, the region's lane line) say otherwise
+    // continuous unless the tags say otherwise, or it is a lane divider
     let continuous = Dash { gap: 0.0, ..dash };
-    let dashed = if dash.gap > 0.0 {
+    let dashed = if dash.gap != 0.0 {
         dash
     } else {
         Dash {
-            mark: paint.map_or(1.0, |p| p.lane.mark),
-            gap: paint.map_or(5.0, |p| p.lane.gap),
+            mark: crate::paint::LANE_LINE.mark,
+            gap: crate::paint::LANE_LINE.gap,
             ..dash
         }
     };
     let spacing = paint.map_or(0.15, |p| p.double_spacing);
-    let apart = (dash.width + spacing) / 2.0;
+    // (a width in pixels takes no room of its own)
+    let apart = (dash.width.max(0.0) + spacing) / 2.0;
     let stroke = |d: Dash, offset: f64| Stroke {
         offset,
         dash: d,
@@ -244,7 +285,13 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         (true, None) if kind == "restriction" => Fill::Stripes,
         (true, _) => Fill::None,
     };
-    let hatch = paint.map_or((0.2, 3.0, 45.0), |p| (p.hatch.width, p.hatch_spacing, p.hatch_angle));
+    let hatch = match fill {
+        Fill::Crosshatch => CROSSHATCH,
+        Fill::X => CROSS,
+        Fill::Zigzag => ZIGZAG,
+        _ => HATCH,
+    };
+    let faces = tag(tags, "direction").and_then(crate::fixtures::bearing);
     Some(Marking {
         points,
         area,
@@ -259,30 +306,29 @@ pub fn marking(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) 
         band: 0.0,
         under: false,
         holes: vec![],
+        faces,
+        texture: Texture::Paint,
+        parts: vec![],
+        round: false,
     })
 }
 
 /// Paths drawn at their width, with their width in metres where none is tagged (today's `pathWidths`; the wiki gives
 /// none), and a path walked and cycled alike
-const PATH_WIDTHS: [(&str, f64); 7] = [
+const PATH_WIDTHS: [(&str, f64); 8] = [
     // a race track (`highway=raceway`), drawn as a grey band at its width
     ("raceway", 12.0),
     ("footway", 2.0),
     ("path", 1.5),
     ("cycleway", 2.0),
     ("steps", 2.0),
+    ("pedestrian", 4.0),
     ("bridleway", 2.5),
     ("corridor", 2.0),
 ];
 const SHARED_PATH_M: f64 = 2.5;
-/// A parking badge's blue, as today's
-pub const BADGE: [u8; 4] = [29, 91, 191, 240];
-/// Pavement and cycle colours, as today's layer and the roadside's
-const PAVEMENT: [u8; 4] = [236, 205, 150, 178];
-const CYCLE: [u8; 4] = [45, 170, 95, 178];
-const PATH: [u8; 4] = [200, 180, 150, 150];
-const RACEWAY: [u8; 4] = [92, 96, 104, 200];
-
+/// how big a picture painted on a parking space is, in metres
+const SPACE_PICTURE_M: f64 = 1.5;
 /// Whether a way is a street feature [`street_feature`] reads
 pub fn is_street_feature(tags: &Tags) -> bool {
     tag(tags, "road_marking").is_some()
@@ -454,49 +500,124 @@ pub fn area_kind(tags: &Tags) -> Option<AreaKind> {
 }
 
 /// A road area's drawing: filled under the roads, or painted over them
-fn road_area(kind: AreaKind, points: Vec<(f64, f64)>, profile: Option<&Profile>) -> Marking {
+fn road_area(kind: AreaKind, tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Profile>) -> Marking {
     let white = profile
         .and_then(|p| p.paint.as_ref())
         .map_or([235, 235, 235, 235], |p| p.colour);
-    let hatch = profile
-        .and_then(|p| p.paint.as_ref())
-        .map_or((0.2, 3.0, 45.0), |p| (p.hatch.width, p.hatch_spacing, p.hatch_angle));
-    let (fill, colour, hatch, under) = match kind {
-        AreaKind::Carriageway => (Fill::Solid, ROAD_AREA, (0.0, 0.0, 0.0), true),
-        AreaKind::Pavement => (Fill::Solid, PAVEMENT, (0.0, 0.0, 0.0), true),
-        AreaKind::Cycleway => (Fill::Solid, CYCLE, (0.0, 0.0, 0.0), true),
-        AreaKind::Island => (Fill::Solid, ISLAND, (0.0, 0.0, 0.0), true),
-        AreaKind::Verge => (Fill::Solid, VERGE, (0.0, 0.0, 0.0), true),
-        AreaKind::Hatched => (Fill::Stripes, white, hatch, false),
-        AreaKind::Bus => (Fill::Solid, BUS_AREA, (0.0, 0.0, 0.0), false),
-        AreaKind::Shoulder => (Fill::Solid, SHOULDER, (0.0, 0.0, 0.0), false),
-        // zebra bars, half a metre wide and apart, across the way people walk (the area's long side)
-        AreaKind::Crossing => (Fill::Stripes, white, (0.5, 1.0, 90.0), false),
-        AreaKind::CycleCrossing => (Fill::Solid, CYCLE, (0.0, 0.0, 0.0), false),
+    let hatch = HATCH;
+    // a surface by what it is made of where tagged, else in its kind's colour
+    let made = |usual: Look| surfaces::tagged(tag(tags, "surface")).unwrap_or(usual);
+    let none = (0.0, 0.0, 0.0);
+    let painted = |colour: [u8; 4]| Look {
+        colour,
+        texture: Texture::Paint,
     };
+    let (fill, look, hatch, under) = match kind {
+        AreaKind::Carriageway => {
+            let look = match surfaces::material(tag(tags, "surface")) {
+                None | Some(surfaces::Material::Asphalt) => surfaces::ROAD_AREA,
+                Some(m) => surfaces::of(m),
+            };
+            (Fill::Solid, look, none, true)
+        }
+        AreaKind::Pavement => (Fill::Solid, made(surfaces::PAVEMENT_AREA), none, true),
+        AreaKind::Cycleway => {
+            let coloured = roadside::surface_colour(tag(tags, "surface:colour")).map(surfaces::plain);
+            (
+                Fill::Solid,
+                coloured.unwrap_or_else(|| made(surfaces::CYCLE_AREA)),
+                none,
+                true,
+            )
+        }
+        AreaKind::Island => (Fill::Solid, surfaces::island(tags), none, true),
+        AreaKind::Verge => (Fill::Solid, made(surfaces::VERGE), none, true),
+        AreaKind::Hatched => (Fill::Stripes, painted(white), hatch, false),
+        AreaKind::Bus => (Fill::Solid, painted(BUS_AREA), none, false),
+        AreaKind::Shoulder => (Fill::Solid, painted(SHOULDER), none, false),
+        // zebra bars, half a metre wide and apart, across the way people walk (the area's long side)
+        AreaKind::Crossing => (Fill::Stripes, painted(white), (0.5, 1.0, 90.0), false),
+        AreaKind::CycleCrossing => (Fill::Solid, painted([45, 170, 95, 90]), none, false),
+    };
+    let colour = look.colour;
     let edge = Stroke {
         offset: 0.0,
         dash: Dash {
-            width: 0.1,
+            width: 0.0,
             mark: 0.0,
             gap: 0.0,
         },
-        colour: [colour[0], colour[1], colour[2], 255],
+        colour: if kind == AreaKind::Island {
+            surfaces::ISLAND_KERB
+        } else {
+            PATH_EDGE
+        },
     };
     Marking {
         points,
         area: true,
-        lines: if under { vec![(edge, Pattern::Line)] } else { vec![] },
+        // (a kerb round an island, a thin edge round what people walk on; a road's and a verge's edge is left to what
+        // lies beside them)
+        lines: if matches!(kind, AreaKind::Island | AreaKind::Pavement | AreaKind::Cycleway) {
+            vec![(edge, Pattern::Line)]
+        } else {
+            vec![]
+        },
         fill,
         hatch,
         colour,
         ground: None,
         arrows: vec![],
         words: vec![],
-        detail_only: kind != AreaKind::Carriageway,
+        detail_only: !under,
         band: 0.0,
         under,
         holes: vec![],
+        faces: None,
+        texture: look.texture,
+        parts: vec![],
+        round: false,
+    }
+}
+
+/// Turns chevrons with no direction of their own to point back at the traffic on the nearest road
+fn face_traffic(store: &Store, m: &mut Marking) {
+    if m.fill != Fill::Chevron || m.faces.is_some() {
+        return;
+    }
+    let ring = &m.points[..m.points.len() - 1];
+    let n = ring.len() as f64;
+    let middle = ring.iter().fold((0.0, 0.0), |a, p| (a.0 + p.0 / n, a.1 + p.1 / n));
+    let north = crate::geo::EARTH_RADIUS_M.to_radians();
+    let east = north * middle.1.to_radians().cos();
+    let mut best = CHEVRON_REACH_M;
+    for (_, way) in store.ways().filter(|(_, w)| crate::network::is_lane_road(w)) {
+        let place = |id: Id| {
+            store
+                .node(id)
+                .map(|n| [(n.lon - middle.0) * east, (n.lat - middle.1) * north])
+        };
+        for pair in way.nodes.windows(2) {
+            let (Some(a), Some(b)) = (place(pair[0]), place(pair[1])) else {
+                continue;
+            };
+            let e = [b[0] - a[0], b[1] - a[1]];
+            let l2 = e[0] * e[0] + e[1] * e[1];
+            if l2 < 1e-4 {
+                continue;
+            }
+            let t = (-(a[0] * e[0] + a[1] * e[1]) / l2).clamp(0.0, 1.0);
+            let d = (a[0] + e[0] * t).hypot(a[1] + e[1] * t);
+            if d < best {
+                best = d;
+                let sign = if tag(&way.tags, "oneway") == Some("-1") {
+                    1.0
+                } else {
+                    -1.0
+                };
+                m.faces = Some((sign * e[0]).atan2(sign * e[1]).to_degrees());
+            }
+        }
     }
 }
 
@@ -512,7 +633,11 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
     }
     let closed = points.len() > 3 && points.first() == points.last();
     if closed && let Some(kind) = area_kind(tags) {
-        return Some(road_area(kind, points, profile));
+        let mut area = road_area(kind, tags, points, profile);
+        if kind == AreaKind::Hatched {
+            area.faces = tag(tags, "direction").and_then(crate::fixtures::bearing);
+        }
+        return Some(area);
     }
     // a gantry over the road (step 5c): its beam, as wide as a gantry's walkway; its signs are nodes on it
     if tag(tags, "man_made") == Some("gantry") {
@@ -530,6 +655,10 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             band: GANTRY_M,
             under: false,
             holes: vec![],
+            faces: None,
+            texture: Texture::Paint,
+            parts: vec![],
+            round: false,
         });
     }
     let plain = |width: f64, gap: f64, colour: [u8; 4]| Stroke {
@@ -541,20 +670,24 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         },
         colour,
     };
-    let area = |fill: [u8; 4], lines: Vec<(Stroke, Pattern)>, words: Vec<Label>| Marking {
+    let area = |look: Look, lines: Vec<(Stroke, Pattern)>, words: Vec<Label>| Marking {
         points: points.clone(),
         area: true,
         lines,
         fill: Fill::Solid,
         hatch: (0.0, 0.0, 0.0),
-        colour: fill,
+        colour: look.colour,
         ground: None,
         arrows: vec![],
         words,
-        detail_only: true,
+        detail_only: false,
         band: 0.0,
-        under: false,
+        under: true,
         holes: vec![],
+        faces: None,
+        texture: look.texture,
+        parts: vec![],
+        round: false,
     };
     match tag(tags, "amenity") {
         Some("parking_space") if closed => {
@@ -574,16 +707,18 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
                 lines.push((plain(0.15, 0.5, [255, 255, 255, 230]), Pattern::Line));
                 text.push("?".to_owned());
             }
-            let words = if text.is_empty() {
-                vec![]
-            } else {
-                vec![Label {
+            let mut words = vec![];
+            if !space.pictures.is_empty() {
+                words.push(signs::as_word(signs::painted(&space.pictures, SPACE_PICTURE_M)));
+            }
+            if !text.is_empty() {
+                words.push(Label {
                     text: text.join(" "),
                     background,
                     colour,
-                }]
-            };
-            return Some(area(space.fill, lines, words));
+                });
+            }
+            return Some(area(surfaces::plain(space.fill), lines, words));
         }
         Some("parking")
             if closed
@@ -597,21 +732,30 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             let outline = (plain(0.1, gap, [235, 235, 235, 200]), Pattern::Line);
             let get = |k: &str| tag(tags, k);
             let words = roadside::badge(get, roadside::kept_for(get))
-                .map(|text| Label {
-                    text,
-                    background: BADGE,
-                    colour: [255, 255, 255, 255],
-                })
+                .map(|text| signs::as_word(signs::parking_badge(&text)))
                 .into_iter()
                 .collect();
-            return Some(area([90, 96, 106, 200], vec![outline], words));
+            return Some(area(surfaces::STREET_PARKING, vec![outline], words));
+        }
+        // a car park: what it is made of, the spaces and aisles mapped on it over it; a building's or one underground
+        // is left to the building over it
+        Some("parking")
+            if closed && surfaces::building(tags).is_none() && tag(tags, "parking") != Some("underground") =>
+        {
+            let look = surfaces::tagged(tag(tags, "surface"))
+                .filter(|_| surfaces::material(tag(tags, "surface")) != Some(surfaces::Material::Asphalt))
+                .unwrap_or(surfaces::CAR_PARK);
+            return Some(area(
+                look,
+                vec![(plain(0.0, 0.0, [150, 158, 170, 230]), Pattern::Line)],
+                vec![],
+            ));
         }
         _ => {}
     }
     // a kerb mapped as its own way (`barrier=kerb`, wiki: Key:kerb): a grey line, dashed where lowered or flush
     if tag(tags, "barrier") == Some("kerb") && points.len() >= 2 {
-        let low = matches!(tag(tags, "kerb"), Some("lowered" | "flush" | "no"));
-        let line = plain(0.15, if low { 0.5 } else { 0.0 }, [205, 205, 210, 230]);
+        let line = crate::paint::kerb_stroke(tag(tags, "kerb"));
         return Some(Marking {
             points,
             area: false,
@@ -626,6 +770,10 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             band: 0.0,
             under: false,
             holes: vec![],
+            faces: None,
+            texture: Texture::Paint,
+            parts: vec![],
+            round: false,
         });
     }
     // a wall, fence, hedge or other line feature from the table of values (step 5i)
@@ -660,40 +808,99 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             band: 0.0,
             under: false,
             holes: vec![],
+            faces: None,
+            texture: Texture::Paint,
+            parts: vec![],
+            round: false,
         });
     }
     if let Some(works) = crate::works::area(tags, points.clone()) {
         return Some(works);
     }
     // a path at its width: a crossing is left to its road's crossing markings (step 5b), an area to iD
+    path(tags, points)
+}
+
+/// A thin line down each side of what people walk on, and of what they cycle on
+const PATH_EDGE: [u8; 4] = [105, 80, 45, 217];
+const CYCLE_EDGE: [u8; 4] = [20, 90, 50, 217];
+
+/// A path at its width in its own colour, or what it is made of (`surface=*`): under the roads, unless on a bridge or
+/// above them
+///
+/// One walked and cycled together has bands of both colours; a segregated one its two sides, each its own width and
+/// surface (`footway:width`, `cycleway:width`, `footway:surface`, `cycleway:surface`; which side is which isn't
+/// tagged: people on the left, as today's layer has it). Steps have their treads, and their ramp along the right.
+fn path(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
     let highway = tag(tags, "highway")?;
     let default = PATH_WIDTHS.iter().find(|(k, _)| *k == highway)?.1;
-    if tag(tags, "footway") == Some("crossing")
-        || tag(tags, "cycleway") == Some("crossing")
-        || tag(tags, "area") == Some("yes")
-        || points.len() < 2
-    {
+    if tag(tags, "area") == Some("yes") || points.len() < 2 {
         return None;
     }
+    // (a crossing's path shows between the pavement and the road, which lies over it with the crossing's paint)
+    let crossing = tag(tags, "footway") == Some("crossing")
+        || tag(tags, "cycleway") == Some("crossing")
+        || tag(tags, "path") == Some("crossing");
     let designated = |k: &str| tag(tags, k) == Some("designated");
     let foot = designated("foot") || highway == "footway";
     let bike = designated("bicycle") || highway == "cycleway";
-    let width = tag(tags, "width")
-        .or_else(|| tag(tags, "est_width"))
-        .and_then(|v| units::parse_value("width", v))
-        .and_then(|v| v.number())
-        .filter(|w| *w > 0.2 && *w <= 30.0)
-        .unwrap_or(if foot && bike { SHARED_PATH_M } else { default });
-    let sidewalk = tag(tags, "footway") == Some("sidewalk") || tag(tags, "path") == Some("sidewalk");
-    let mut colour = if highway == "raceway" {
-        RACEWAY
-    } else if sidewalk || (foot && !bike) {
-        PAVEMENT
-    } else if bike {
-        CYCLE
-    } else {
-        PATH
+    let size = |key: &str| {
+        tag(tags, key)
+            .and_then(|v| units::parse_value("width", v))
+            .and_then(|v| v.number())
+            .filter(|w| *w > 0.2 && *w <= 30.0)
     };
+    let mapped = size("width").or_else(|| size("est_width"));
+    let segregated = foot && bike && tag(tags, "segregated") == Some("yes");
+    let mut foot_width = 0.0;
+    let width = if segregated {
+        let (cycle_part, foot_part) = (size("cycleway:width"), size("footway:width"));
+        let cycle = cycle_part.or_else(|| Some(mapped? - foot_part?)).unwrap_or(2.0);
+        foot_width = foot_part.unwrap_or_else(|| mapped.map_or(2.0, |w| w - cycle));
+        // (parts that don't fit the width tagged share it)
+        if let Some(w) = mapped.filter(|w| foot_width < 0.5 || w - foot_width < 0.5) {
+            foot_width = w / 2.0;
+        }
+        mapped.unwrap_or(foot_width + cycle)
+    } else {
+        mapped.unwrap_or(if foot && bike { SHARED_PATH_M } else { default })
+    };
+    let assumed =
+        mapped.is_none() && !(segregated && size("cycleway:width").is_some() && size("footway:width").is_some());
+    let sidewalk = tag(tags, "footway") == Some("sidewalk") || tag(tags, "path") == Some("sidewalk");
+    // (a pedestrian street or steps that cycles may use is still for walking)
+    let cycles = bike && !foot && !matches!(highway, "pedestrian" | "steps");
+    let a = |alpha: u8| if assumed { alpha.min(153) } else { alpha };
+    let coloured = roadside::surface_colour(
+        tag(tags, "cycleway:surface:colour").or_else(|| tag(tags, "surface:colour").filter(|_| highway == "cycleway")),
+    );
+    let surface = |key: &str| tag(tags, key).or_else(|| tag(tags, "surface"));
+    let own = surfaces::tagged(surface(if segregated { "cycleway:surface" } else { "surface" }));
+    let mut look = match (coloured, own) {
+        (Some(c), _) => surfaces::plain(c),
+        (None, Some(look)) if highway != "raceway" => look,
+        _ if segregated => surfaces::CYCLE_AREA,
+        _ if foot && bike => Look {
+            colour: [225, 215, 195, 153],
+            texture: Texture::Shared,
+        },
+        _ => surfaces::plain(match highway {
+            "raceway" => surfaces::ROAD_AREA.colour,
+            _ if sidewalk => [236, 205, 150, a(204)],
+            _ if cycles => [45, 170, 95, a(191)],
+            "pedestrian" => [240, 215, 170, a(191)],
+            "bridleway" => [175, 125, 70, a(178)],
+            "path" => [205, 180, 130, a(178)],
+            _ => [236, 205, 150, a(204)],
+        }),
+    };
+    let mut parts = vec![];
+    if segregated {
+        let mut side = surfaces::PAVEMENT;
+        side.colour[3] = 204;
+        let side = surfaces::tagged(surface("footway:surface")).unwrap_or(side);
+        parts.push((-width / 2.0, -width / 2.0 + foot_width, side));
+    }
     // a link between paths (`footway|path|cycleway=link`) is narrow; a desire line or a trail is a fainter band with dashed edges (wiki: Key:path,
     // Key:footway); an access aisle beside a disabled parking space has white dashed edges
     let kind = tag(tags, "footway")
@@ -712,7 +919,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
     };
     // a path across a traffic island (`footway=traffic_island`) in the island's colour
     if kind == Some("traffic_island") {
-        colour = ISLAND;
+        look = surfaces::ISLAND;
     }
     let mut lines = vec![];
     let edges = |stroke_width: f64, mark: f64, gap: f64, c: [u8; 4]| {
@@ -733,18 +940,54 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
     };
     match kind {
         Some("desire" | "trail") => {
-            colour[3] /= 2;
+            look.colour[3] /= 2;
             lines.extend(edges(0.1, 0.8, 0.8, [140, 110, 80, 200]));
         }
         Some("access_aisle") => lines.extend(edges(0.1, 0.5, 0.5, [245, 245, 245, 230])),
-        _ => {
-            // its surface's colour along its edges, for the materials the table lists
-            if let Some(c) = tag(tags, "surface")
-                .and_then(|v| values::lookup("surface", v))
-                .and_then(|e| e.colour)
-            {
-                lines.extend(edges(0.15, 0.0, 0.0, [c[0], c[1], c[2], 220]));
-            }
+        _ if crossing => {}
+        // (a hairline down each side)
+        _ => lines.extend(edges(0.0, 0.0, 0.0, if cycles { CYCLE_EDGE } else { PATH_EDGE })),
+    }
+    let along = |offset: f64, dash: Dash, colour: [u8; 4]| (Stroke { offset, dash, colour }, Pattern::Line);
+    if segregated {
+        let line = Dash {
+            width: 0.1,
+            mark: 0.0,
+            gap: 0.0,
+        };
+        lines.push(along(-width / 2.0 + foot_width, line, [255, 255, 255, 217]));
+    }
+    if highway == "steps" {
+        // its treads (as many as it has isn't read: a line every half metre)
+        let treads = Dash {
+            width,
+            mark: 0.12,
+            gap: 0.38,
+        };
+        lines.push(along(0.0, treads, [92, 72, 46, 170]));
+        // a ramp up them: a strip along the right, wider for wheelchairs
+        let has = |k: &str| tag(tags, k).is_some_and(|v| v != "no");
+        if [
+            "ramp",
+            "ramp:bicycle",
+            "ramp:stroller",
+            "ramp:wheelchair",
+            "ramp:luggage",
+        ]
+        .iter()
+        .any(|k| has(k))
+        {
+            let ramp = if tag(tags, "ramp:wheelchair") == Some("yes") {
+                (width * 0.4).min(1.0)
+            } else {
+                (width * 0.3).min(0.45)
+            };
+            let strip = Dash {
+                width: ramp,
+                mark: 0.0,
+                gap: 0.0,
+            };
+            lines.push(along(width / 2.0 - ramp / 2.0, strip, [196, 200, 206, 255]));
         }
     }
     // a tactile guide strip along it (wiki: Key:tactile_indicator, `tactile_paving=yes` on a path): a yellow line
@@ -764,6 +1007,10 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             Pattern::Line,
         ));
     }
+    // underground or under a building: fainter
+    if tag(tags, "tunnel").is_some_and(|v| v != "no") {
+        look.colour[3] /= 2;
+    }
     let words: Vec<Label> = path_words(tags, highway)
         .map(|text| Label {
             text,
@@ -778,22 +1025,22 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         lines,
         fill: Fill::None,
         hatch: (0.0, 0.0, 0.0),
-        colour,
+        colour: look.colour,
         ground: None,
         arrows: vec![],
         words,
-        detail_only: true,
+        detail_only: false,
         band: width,
-        under: false,
+        under: !crate::features::raised(tags),
         holes: vec![],
+        faces: None,
+        texture: look.texture,
+        parts,
+        round: !crossing,
     })
 }
 
 const GANTRY: [u8; 4] = [120, 124, 132, 230];
-/// a road area's carriageway, as a junction's surface
-const ROAD_AREA: [u8; 4] = [96, 97, 104, 224];
-pub(crate) const ISLAND: [u8; 4] = [168, 166, 158, 230];
-const VERGE: [u8; 4] = [96, 140, 76, 190];
 const BUS_AREA: [u8; 4] = [190, 50, 45, 110];
 const SHOULDER: [u8; 4] = [120, 122, 128, 170];
 const GANTRY_M: f64 = 1.2;
@@ -806,6 +1053,8 @@ pub struct MarkingTiles {
     by_tile: HashMap<TileKey, Vec<Id>>,
     /// multipolygon relations drawn as markings or street features: each outer ring's, with its tile
     areas: HashMap<Id, Vec<(TileKey, Marking)>>,
+    /// what stands on tracks, in water and on the ground ([`crate::fixtures`])
+    pub fixtures: crate::fixtures::FixtureTiles,
 }
 
 impl MarkingTiles {
@@ -841,7 +1090,8 @@ impl MarkingTiles {
             if points.is_empty() {
                 continue;
             }
-            if let Some(m) = street_feature(&way.tags, points, store.profile(*id)) {
+            if let Some(mut m) = street_feature(&way.tags, points, store.profile(*id)) {
+                face_traffic(store, &mut m);
                 let filed = pieces(m);
                 for (tile, _) in &filed {
                     tiles.push(*tile);
@@ -918,6 +1168,7 @@ impl MarkingTiles {
                     .collect();
                 if let Some(mut m) = street_feature(&relation.tags, outer, profile) {
                     m.holes = holes;
+                    face_traffic(store, &mut m);
                     let tile = tile_of(lon, lat);
                     tiles.push(tile);
                     drawn.push((tile, m));
@@ -936,12 +1187,14 @@ impl MarkingTiles {
         self.markings.clear();
         self.by_tile.clear();
         self.areas.clear();
+        self.fixtures.clear();
     }
 
     /// Every tile with a marking
     pub fn tiles(&self) -> Vec<TileKey> {
         let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
         tiles.extend(self.areas.values().flatten().map(|(t, _)| *t));
+        tiles.extend(self.fixtures.tiles());
         tiles.sort_unstable();
         tiles.dedup();
         tiles
@@ -1058,7 +1311,7 @@ pub(crate) fn rings(store: &Store, relation: &Relation) -> (Vec<Ring>, Vec<Ring>
 }
 
 /// Whether a point is inside a closed ring of longitudes and latitudes (even-odd)
-fn inside_lonlat(p: (f64, f64), ring: &[(f64, f64)]) -> bool {
+pub(crate) fn inside_lonlat(p: (f64, f64), ring: &[(f64, f64)]) -> bool {
     let mut odd = false;
     for w in ring.windows(2) {
         let (a, b) = (w[0], w[1]);
@@ -1084,10 +1337,10 @@ mod tests {
     fn a_marking_way_is_drawn_as_its_stroke_says() {
         let gb = Profile::for_country("GB");
         let m = |t: &[(&str, &str)]| marking(&tags(t), LINE.to_vec(), gb).unwrap();
-        // a lane divider with no stroke is the region's lane line
+        // a lane divider with no stroke is drawn as the roads' lane lines are
         let divider = m(&[("road_marking", "lane_divider")]);
         assert_eq!(divider.lines.len(), 1);
-        assert!(divider.lines[0].0.dash.gap > 0.0);
+        assert_eq!(divider.lines[0].0.dash, crate::paint::LANE_LINE);
         let solid = m(&[("road_marking", "lane_divider"), ("stroke", "solid")]);
         assert_eq!(solid.lines[0].0.dash.gap, 0.0);
         let double = m(&[("road_marking", "lane_divider"), ("stroke", "double_solid")]);
@@ -1100,7 +1353,7 @@ mod tests {
             ("stroke:right", "dashed"),
         ]);
         assert_eq!(sides.lines[0].0.dash.gap, 0.0);
-        assert!(sides.lines[1].0.dash.gap > 0.0);
+        assert!(sides.lines[1].0.dash.gap != 0.0);
         let teeth = m(&[("road_marking", "stop_line"), ("stroke", "sharks_teeth")]);
         assert_eq!(teeth.lines[0].1, Pattern::Teeth);
         // width and colour as tagged
@@ -1128,6 +1381,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(chevrons.fill, Fill::Chevron);
+        // the same in every country, as the lines are
+        let france = Profile::for_country("FR");
+        let there = marking(&tags(&[("road_marking", "restriction")]), SQUARE.to_vec(), france).unwrap();
+        assert_eq!(area.hatch, there.hatch);
         // an open way can't be an area
         assert!(marking(&tags(&[("road_marking", "restriction")]), LINE.to_vec(), gb).is_none());
         let arrow = marking(
@@ -1335,17 +1592,18 @@ mod tests {
             &LINE,
         )
         .unwrap();
-        assert_eq!((pavement.band, pavement.colour), (3.0, PAVEMENT));
-        assert!(pavement.detail_only);
+        assert_eq!((pavement.band, pavement.colour), (3.0, [236, 205, 150, 204]));
+        assert!(pavement.under && pavement.round && pavement.texture == Texture::Plain);
         let shared = f(
             &[("highway", "path"), ("foot", "designated"), ("bicycle", "designated")],
             &LINE,
         )
         .unwrap();
         assert_eq!(shared.band, SHARED_PATH_M);
-        assert_eq!(f(&[("highway", "cycleway")], &LINE).unwrap().colour, CYCLE);
-        // crossings are the road's (step 5b)
-        assert!(f(&[("highway", "footway"), ("footway", "crossing")], &LINE).is_none());
+        assert_eq!(f(&[("highway", "cycleway")], &LINE).unwrap().colour, [45, 170, 95, 153]);
+        // a crossing's paint is the road's (step 5b), its path lies under the road
+        let crossing = f(&[("highway", "footway"), ("footway", "crossing")], &LINE).unwrap();
+        assert!(crossing.under && crossing.lines.is_empty());
         // a disabled staff space: its fill, the symbol and the band's word in one label
         let space = f(
             &[("amenity", "parking_space"), ("parking_space", "staff;disabled")],
@@ -1353,12 +1611,22 @@ mod tests {
         )
         .unwrap();
         assert!(space.area && space.fill == Fill::Solid);
-        assert_eq!(space.words[0].text, "♿ STAFF");
+        let painted = signs::from_word(&space.words[0]).unwrap();
+        assert_eq!(
+            (painted.face, painted.label.text.as_str()),
+            (signs::Face::Ground, "maki-wheelchair|1.5|")
+        );
+        assert_eq!(space.words[1].text, "STAFF");
         // a value the table doesn't list: a ?, the space still drawn
         let odd = f(&[("amenity", "parking_space"), ("parking_space", "valet")], &SQUARE).unwrap();
         assert_eq!(odd.words[0].text, "?");
         assert!(f(&[("amenity", "parking"), ("parking", "street_side")], &SQUARE).is_some());
-        assert!(f(&[("amenity", "parking"), ("parking", "surface")], &SQUARE).is_none());
+        // a car park under its spaces, gravel where it is
+        let park = f(&[("amenity", "parking"), ("parking", "surface")], &SQUARE).unwrap();
+        assert_eq!((park.colour, park.under), (surfaces::CAR_PARK.colour, true));
+        let gravel = f(&[("amenity", "parking"), ("surface", "gravel")], &SQUARE).unwrap();
+        assert_eq!(gravel.texture, Texture::Gravel);
+        assert!(f(&[("amenity", "parking"), ("parking", "underground")], &SQUARE).is_none());
         let paid = f(
             &[
                 ("amenity", "parking"),
@@ -1369,8 +1637,53 @@ mod tests {
             &SQUARE,
         )
         .unwrap();
-        assert_eq!(paid.words[0].text, "P · Pay · 30m");
+        assert_eq!(
+            signs::from_word(&paid.words[0]).unwrap().label.text,
+            "maki-parking||Pay · 30m"
+        );
         let kerb = f(&[("barrier", "kerb"), ("kerb", "lowered")], &LINE).unwrap();
-        assert!(kerb.lines[0].0.dash.gap > 0.0);
+        assert_eq!(kerb.lines[0].0, crate::paint::kerb_stroke(Some("lowered")));
+    }
+
+    #[test]
+    fn paths_by_what_they_are_made_of_and_who_shares_them() {
+        let f = |t: &[(&str, &str)]| street_feature(&tags(t), LINE.to_vec(), None).unwrap();
+        let brick = f(&[("highway", "footway"), ("surface", "paving_stones")]);
+        assert_eq!(brick.texture, Texture::Paving);
+        // over the roads on a bridge, under them otherwise
+        assert!(brick.under && !f(&[("highway", "footway"), ("bridge", "yes")]).under);
+        let both = [("highway", "path"), ("foot", "designated"), ("bicycle", "designated")];
+        assert_eq!(f(&both).texture, Texture::Shared);
+        let square = f(&[("highway", "pedestrian"), ("bicycle", "designated")]);
+        assert_eq!(square.colour, f(&[("highway", "pedestrian")]).colour);
+        // side by side, people on the left on their own surface, with a line between
+        let mut apart = both.to_vec();
+        apart.extend([
+            ("segregated", "yes"),
+            ("footway:width", "1.5"),
+            ("cycleway:width", "2.5"),
+        ]);
+        apart.push(("footway:surface", "sett"));
+        let apart = f(&apart);
+        assert_eq!(apart.band, 4.0);
+        assert_eq!((apart.parts[0].0, apart.parts[0].1), (-2.0, -0.5));
+        assert_eq!(apart.parts[0].2.texture, Texture::Sett);
+        assert!(apart.lines.iter().any(|(s, _)| s.offset == -0.5));
+        // a cycleway in the colour it is painted; steps with their treads and a ramp
+        let red = f(&[
+            ("highway", "cycleway"),
+            ("surface:colour", "red"),
+            ("surface", "asphalt"),
+        ]);
+        assert_eq!(red.colour, [190, 50, 45, 230]);
+        let steps = f(&[("highway", "steps"), ("ramp", "yes")]);
+        assert!(
+            steps
+                .lines
+                .iter()
+                .any(|(s, _)| s.dash.width == steps.band && s.dash.gap > 0.0)
+        );
+        assert_eq!(steps.lines.len(), 4);
+        assert_eq!(f(&[("highway", "pedestrian")]).band, 4.0);
     }
 }

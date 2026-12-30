@@ -182,7 +182,10 @@ require __DIR__ . '/includes/head.php';
           <li>Lanes line up, taper, curve where roads fork and fit between islands, kerbs and parking bays</li>
           <li>Guide lines show where each lane leads</li>
           <li>Roundabouts, crossings, stop lines, signs and railways</li>
+          <li>Road signs of 16 countries, cameras, bus stops and street furniture drawn as pictures</li>
+          <li>Boom arms, gates, bollards, toll booths and speed humps drawn from above</li>
           <li>UK markings: zig-zags, BUS LANE, advanced stop lines</li>
+          <li>Paving, setts and gravel drawn as they look; buildings and parks in the same style</li>
           <li>Painted markings found in Add Feature, tagged per the wiki</li>
         </ul>
       </article>
@@ -363,7 +366,7 @@ require __DIR__ . '/includes/head.php';
           <img src="/assets/img/ls-junction.webp"
                alt="A junction approach with two lanes, each carrying its own turn arrow" loading="lazy">
         </div>
-        <figcaption>Lanes, pedestrian crossings, level crossings, traffic calming and parking - all rendered.</figcaption>
+        <figcaption>Lanes, pedestrian crossings, level crossings, traffic calming, barriers and parking - all rendered.</figcaption>
       </figure>
 
       <figure class="showcase-card">

@@ -1,7 +1,9 @@
 // The lines painted on the lane layer (engine/crates/lane_engine/src/mesh.rs, PAINT_WORDS a segment): the lines
 // between lanes by the region's rules, stop lines and connectors. Each segment is one instance, widened into a quad
 // as lines.wgsl does. Its width is in metres (as the tile's radians of Web Mercator), so zooming changes one number,
-// and never under a pixel: a line thinner than that is drawn a pixel wide and as faint as it is thin. Its dashes are
+// and never under a pixel: a line thinner than that is drawn a pixel wide and as faint as it is thin. A negative width,
+// mark or gap is in CSS pixels instead, as the lines between lanes are: as wide at every zoom, with marks and gaps that
+// are so long at each whole zoom and stay put on the road between. Dashes are
 // measured along the line, so they stay put on the road while you zoom; where they would be too fine to see, the
 // line is drawn whole, as faint as its share of paint.
 
@@ -37,8 +39,11 @@ struct Varyings {
     @location(4) @interpolate(flat) color: vec4<f32>,
 }
 
+// CSS pixels per radian at zoom 0: 256 over a turn
+const ZOOM_0_SCALE: f32 = 40.743665;
+
 // dashes shorter than this many CSS pixels are drawn as a whole, faint line
-const FINEST_DASH_PX: f32 = 4.0;
+const FINEST_DASH_PX: f32 = 2.5;
 
 @vertex
 fn vs(
@@ -54,9 +59,11 @@ fn vs(
     let along = select(vec2(1.0, 0.0), (end - start) / span, span > 0.0);
     let normal = vec2(-along.y, along.x);
 
-    // a width of 0 is a hairline; any other is its metres in pixels, at least one
-    let true_width = style.x * draw.scale;
-    let hairline = style.x <= 0.0;
+    // a width of 0 is a hairline; any other is its metres in pixels, at least one, or its pixels
+    let true_width = select(style.x * draw.scale, -style.x, style.x < 0.0);
+    let hairline = style.x == 0.0;
+    // the radians a pixel of a dash is, at the nearest whole zoom
+    let dash_pixel = 1.0 / (ZOOM_0_SCALE * exp2(round(log2(draw.scale / ZOOM_0_SCALE))));
     let width = select(max(true_width, 1.0), 1.0, hairline);
     let fade = select(clamp(true_width, 0.6, 1.0), 1.0, hairline || true_width >= 1.0);
 
@@ -65,7 +72,9 @@ fn vs(
     let side = select(-1.0, 1.0, corner == 2u || corner == 3u || corner == 5u);
     // half the width, and one device pixel more to smooth the edge over
     let reach = width * 0.5 + 1.0 / draw.pixel_ratio;
-    let out_along = select(-reach, reach, at_end);
+    // (just far enough to fill the corner between two segments; a wide stroke, as sleepers are, ends where its line does)
+    let past = min(width * 0.5, 2.0);
+    let out_along = select(-past, past, at_end);
     let point = select(start, end, at_end) + along * out_along + normal * side * reach;
 
     var out: Varyings;
@@ -73,7 +82,7 @@ fn vs(
     out.across = side * reach;
     out.along = style.w + (select(0.0, span, at_end) + out_along) / draw.scale;
     out.half = width * 0.5;
-    out.dash = style.yz;
+    out.dash = select(style.yz, -style.yz * dash_pixel, style.yz < vec2(0.0));
     out.color = vec4(color.rgb * color.a, color.a) * draw.color * fade;
     return out;
 }

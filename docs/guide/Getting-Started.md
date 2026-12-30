@@ -31,7 +31,7 @@ Each field has a bin, undo and an **i** button. Rare fields are in **Add field**
 | Setting | Does |
 | --- | --- |
 | Server | Picks the map you edit ([Servers](Servers.md)) |
-| Lane surface opacity | 35% by default. `W` hides surfaces altogether |
+| Surface opacity | Fades roads, paths, water, the ground and buildings together: 35% by default. `W` hides lane surfaces altogether |
 | Lane width | Draws lanes 0.5× to 1.5× as wide. Tags don't change |
 | Map labels | In your language, in English, or as signed there |
 | Privacy | iD's third-party icons |
@@ -64,8 +64,9 @@ the top left show one level at a time, from `level`, `repeat_on` and `level:ref`
 | --- | --- |
 | Below 16 | OpenStreetMap's standard map |
 | 17 | Lanes, pavements, railways, mapped areas |
-| 18 | Lines, arrows, crossings and parking bays; editing starts |
-| 19 | Labels, painted words, parking badges |
+| 18 | Lines, arrows, painted words, crossings, signs, badges and parking bays; editing starts |
+| 19 | Labels, give way triangles, parking badges |
+| 20 | What else a sign's or badge's tags say, written under it |
 
 ### Vertices
 

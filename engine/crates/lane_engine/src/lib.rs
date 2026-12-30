@@ -13,12 +13,16 @@
 
 pub mod access;
 pub mod areas;
+pub mod arrows;
+mod barriers;
 pub mod batch;
 pub mod connect;
 pub mod crossings;
+pub mod dressing;
 pub mod facts;
 pub mod features;
 pub mod fit;
+pub mod fixtures;
 pub mod geo;
 pub mod graph;
 pub mod guidance;
@@ -51,6 +55,7 @@ pub mod route_lines;
 pub mod signs;
 pub mod store;
 pub mod structures;
+pub mod surfaces;
 pub mod symbols;
 pub mod tags;
 pub mod tiles;

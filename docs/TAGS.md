@@ -2,7 +2,7 @@
 title: Tag coverage
 ---
 
-Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10063 in all, 3741 rendered, 0 could be, 6322 cannot be. One page per wiki group.
+Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10063 in all, 3743 rendered, 0 could be, 6320 cannot be. One page per wiki group.
 
 Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 
@@ -27,7 +27,7 @@ Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 | [Bicycles](tags/Tags-Bicycles.md) | 54 | 25 | 0 | 29 |
 | [Boundaries](tags/Tags-Boundaries.md) | 83 | 37 | 0 | 46 |
 | [Bridges](tags/Tags-Bridges.md) | 43 | 42 | 0 | 1 |
-| [Buildings](tags/Tags-Buildings.md) | 307 | 200 | 0 | 107 |
+| [Buildings](tags/Tags-Buildings.md) | 307 | 202 | 0 | 105 |
 | [Buses](tags/Tags-Buses.md) | 1 | 1 | 0 | 0 |
 | [Changeset](tags/Tags-Changeset.md) | 7 | 0 | 0 | 7 |
 | [Children](tags/Tags-Children.md) | 80 | 68 | 0 | 12 |

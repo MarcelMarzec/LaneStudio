@@ -50,8 +50,10 @@ hatch = "0.25"
 hatch_spacing = 0.75
 hatch_angle = 45
 
-# road number shields: Landesstraßen B, the former Bundesstraßen (highway=primary), white on blue; Autobahn numbers are
-# not shown on Austria's signs, so motorways are left to the world default. The colours are close to the signs'.
+# Road numbers: Landesstraßen B, the former Bundesstraßen (highway=primary), white on blue, and motorways as the
+# default's; the other trunk roads plain. The colours are close to the signs'.
 [shield]
+trunk = "#ffffff"
+trunk_text = "#000000"
 primary = "#1d5ca8"
 primary_text = "#ffffff"

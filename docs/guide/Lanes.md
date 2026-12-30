@@ -60,7 +60,7 @@ placement:forward=right_of:2
 | --- | --- |
 | Bus lane (red) | `bus:lanes=designated`, `highway=busway`, `bus_guideway` |
 | Taxi, PSV lane (amber) | `taxi:lanes`, `psv:lanes` |
-| HOV lane (diamonds) | `hov:lanes` |
+| HOV lane (small diamonds) | `hov:lanes` |
 | Cycle lane (green) | `bicycle:lanes=designated`, `cycleway:lanes=lane` |
 | Pedestrian lane (sand) | `foot:lanes` |
 | Variable lane (amber stripes) | `access:lanes=variable` |
@@ -81,6 +81,7 @@ that is `narrow=yes` or under 4.5 m.
 - `merge_to_left` and `merge_to_right` mark a lane that ends.
 - **More turn arrows** has `slide_left|right` (the lane shifts over) and `next_left|right` (turn at the junction after).
 - One-way roads have small direction arrows.
+- Arrows stand behind the stop line and repeat along the approach. `left;through` is one arrow with two heads.
 
 ### Lines between lanes
 
@@ -94,27 +95,14 @@ that is `narrow=yes` or under 4.5 m.
 
 Click a side of the centre line to ban or allow overtaking there.
 
-Lines have their real size, by the country's rules. Marks and gaps of a lane line, in metres:
-
-| Country | In towns | Fast roads |
-| --- | --- | --- |
-| Great Britain | 1 and 5 | 2 and 7, over 40 mph |
-| Ireland | 3 and 9 | 3 and 9 |
-| Germany | 3 and 6 | 6 and 12 |
-| France | 3 and 10 | 3 and 10 |
-| Austria | 3 and 3 | 6 and 12 |
-| Spain | 2 and 5.5 | 5 and 12 |
-| Italy | 3 and 3 | 4.5 and 7.5 |
-| Belgium | 2.5 and 10 | 2.5 and 10 |
-| United States (yellow between directions) | 3 and 9 | 3 and 9 |
-
-Elsewhere, lines are plain and lanes 3 m wide.
+Lines are the same size on screen in every country and at every zoom. The country decides the rest: yellow between directions in
+the United States, yellow edge lines in Ireland, and one or two give way lines. The **Region** pane lists its rules' real sizes.
 
 ### Labels (zoom 19)
 
 - **Each lane**: its destination and sign, speed limit, lorry rules, size and weight limits, and tolls.
 - **The middle lane**: the road's lorry limit, advised speed and lorry overtaking ban.
-- **The road's `ref`**: a shield from zoom 16, in the country's colours.
+- **The road's `ref`**: [plates in its country's style](Signs.md#road-numbers), from zoom 16.
 
 ### Contraflow lanes
 

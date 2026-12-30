@@ -32,6 +32,8 @@ export type EngineRequest =
     | { kind: 'colours'; colours: Float64Array | null }
     /** the names of iD's fill patterns, a line each, in the order the renderer holds their pictures */
     | { kind: 'patterns'; names: string }
+    /** iD's map alone, its ground and buildings in iD's look too (`LaneStudio.engine.mapOnly`), or as surfaces */
+    | { kind: 'plain'; plain: boolean }
     /** why a lane is drawn as it is (`ref` as `forward:0`) */
     | { kind: 'why'; id: number; way: number; ref: string }
     /** what the lane graph's checks find (engine/crates/lane_engine/src/graph.rs) */
@@ -71,7 +73,9 @@ export type EngineRequest =
     /** the quickest times between every pair of points, for the Route tool's Best order */
     | { kind: 'routeTimes'; id: number; points: [number, number][]; mode: string; departure: string; avoid: string }
     /** the time the map shows, for conditional values (`YYYY-MM-DDTHH:MM`, local; empty for none; plan step 5e) */
-    | { kind: 'time'; at: string };
+    | { kind: 'time'; at: string }
+    /** how many times its width every lane is drawn (the Preferences pane's Lane width) */
+    | { kind: 'laneWidth'; scale: number };
 
 /**
  * a road at a junction: its way, the junction node the way reaches and the way's next node out (which tells apart the
@@ -224,6 +228,8 @@ export interface EngineTile {
     tiers?: LaneTier[];
     /** the lane layer: iD's areas, when the tile has any, as pieces (`AREA_WORDS` each), each area's in turn */
     map?: Float32Array;
+    /** how many of those pieces each run has: areas in iD's look, the ground, buildings (`AREA_RUNS`) */
+    mapRuns?: number[];
     /** the lane layer: iD's lines, when the tile has any, as segments (`LINE_WORDS` each) in iD's drawing order */
     mapLines?: Float32Array;
     /** how many of `mapLines`' segments are in each of their `LINE_GROUPS` groups (iD's layers -10 to 10, casings,
@@ -258,6 +264,9 @@ export interface MapLabels {
  */
 export const MAP_LABEL_WORDS = 12;
 
+/** the runs a tile's areas are in (areas.rs, LAYERS): areas in iD's look, the ground, buildings */
+export const AREA_RUNS = 3;
+
 /**
  * What one piece of iD's areas holds, in 32-bit words (engine/crates/lane_engine/src/areas.rs, AREA_WORDS): three
  * points x0, y0, x1, y1, x2, y2 (the tile's radians; an edge runs from the first to the second), its kind (0 a fill
@@ -283,7 +292,7 @@ export const LINE_COVERED_GROUPS = 30;
  * What one record of iD's points and vertices holds, in 32-bit words (engine/crates/lane_engine/src/map_points.rs,
  * POINT_WORDS): where its node is x, y (the tile's radians), its kind (0 a vertex, 1 a pin, 2 a direction cone), its
  * sprite (its icon; a cone's picture), a cone's angle in degrees, its node's flags, the feature filter rules that hide
- * it, and one spare
+ * it, and its pin's colour (red × 65536 + green × 256 + blue)
  */
 export const POINT_WORDS = 8;
 /** a tile's vertices, then its points */

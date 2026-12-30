@@ -393,13 +393,15 @@ pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
         };
     }
     let mut assumed = model.count_source != CountSource::Tagged;
+    // the Lane width setting draws every lane wider or narrower, tagged or not
+    let scale = store.width_scale();
     let widths: Vec<f64> = tagged
         .iter()
         .map(|t| {
             if t.is_none() && kerb_to_kerb.is_none() {
                 assumed = true;
             }
-            t.unwrap_or(per_lane)
+            t.unwrap_or(per_lane) * scale
         })
         .collect();
 
@@ -407,7 +409,7 @@ pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
     let along = |id: &str| -> Vec<f64> {
         refs.iter()
             .zip(&widths)
-            .map(|(r, w)| parse_width(value(r, id).as_deref()).unwrap_or(*w))
+            .map(|(r, w)| parse_width(value(r, id).as_deref()).map_or(*w, |t| t * scale))
             .collect()
     };
     let start_widths = along("width:lanes:start");

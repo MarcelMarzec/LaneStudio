@@ -18,6 +18,12 @@
 //!
 //! So one draw paints every area's band or fill clipped to that area alone, in iD's order, larger areas under smaller
 //! ones.
+//!
+//! What is there rather than what a place is for is drawn as the lane layer's own surfaces are ([`crate::surfaces`]):
+//! the ground (parks, grass, woods, pitches) and buildings, filled whole in one colour with a line round them, under the
+//! surface opacity setting. A tile's pieces are in [`LAYERS`] runs, so the renderer can draw the buildings over the
+//! plazas and car parks they stand on: iD's zones, the ground, then buildings. With iD's map alone
+//! ([`AreaTiles::set_plain`]) every area is in iD's look.
 
 use std::collections::{HashMap, HashSet};
 
@@ -28,6 +34,7 @@ use crate::id_style::{
 use crate::markings;
 use crate::reference::Point;
 use crate::store::{Id, MemberKind, Relation, Store, Tags};
+use crate::surfaces::{self, AreaLook};
 use crate::tags::tag;
 use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
 
@@ -50,6 +57,9 @@ pub const EDGE: f32 = 1.0;
 pub const CLEAR: f32 = 2.0;
 /// A piece that is the band's join at a corner: the corner, then the points before and after it
 pub const JOIN: f32 = 3.0;
+
+/// How many runs a tile's pieces are in ([`AreaTiles::mesh`]): areas in iD's look, the ground, buildings
+pub const LAYERS: usize = 3;
 
 /// A ring of longitudes and latitudes
 pub type Ring = Vec<(f64, f64)>;
@@ -89,6 +99,18 @@ pub struct MapArea {
     pub features: u32,
     /// the pattern iD fills it with ([`tag_pattern`])
     pub pattern: Option<&'static str>,
+    /// the ground or a building, drawn as a surface: its place in [`LAYERS`] and its look
+    pub look: Option<(usize, AreaLook)>,
+}
+
+/// How an area is drawn as a surface, if it is one: a building over the ground
+fn surface(tags: &Tags) -> Option<(usize, AreaLook)> {
+    match surfaces::building(tags) {
+        // (one going up too, under its scaffolding)
+        Some(look) => Some((2, look)),
+        None if lanes_fill(tags) => None,
+        None => surfaces::ground(tags).map(|look| (1, look)),
+    }
 }
 
 /// Every area iD draws, by tile, with iD's area keys and styles
@@ -104,6 +126,8 @@ pub struct AreaTiles {
     icons: HashMap<AreaOf, u32>,
     /// what the Layers pane hides beyond iD's filters
     hide: MapHide,
+    /// every area in iD's look, as iD draws it
+    plain: bool,
 }
 
 impl AreaTiles {
@@ -148,6 +172,16 @@ impl AreaTiles {
         let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
         tiles.sort_unstable();
         tiles
+    }
+
+    /// Draws every area in iD's look (iD's map alone, which the golden screenshots compare with iD), or the ground and
+    /// buildings as surfaces. Returns the tiles to draw again.
+    pub fn set_plain(&mut self, plain: bool) -> Vec<TileKey> {
+        if plain == self.plain {
+            return vec![];
+        }
+        self.plain = plain;
+        self.tiles()
     }
 
     /// Whether iD's styles have arrived
@@ -285,10 +319,12 @@ impl AreaTiles {
         here
     }
 
-    /// A tile's areas as pieces, [`AREA_WORDS`] each
-    pub fn mesh(&self, key: TileKey) -> Vec<f32> {
-        let mut mesh = vec![];
-        let Some(style) = &self.style else { return mesh };
+    /// A tile's areas as pieces, [`AREA_WORDS`] each, and how many pieces each of the [`LAYERS`] has
+    pub fn mesh(&self, key: TileKey) -> (Vec<f32>, [usize; LAYERS]) {
+        let mut layers: [Vec<f32>; LAYERS] = Default::default();
+        let Some(style) = &self.style else {
+            return (vec![], [0; LAYERS]);
+        };
         let (ox, oy) = tile_origin(key);
         for area in self.in_tile(key) {
             if self.hide.hides(&area.hide) || (self.hide.originals && area.street) {
@@ -297,9 +333,14 @@ impl AreaTiles {
             let pattern = area
                 .pattern
                 .and_then(|name| self.patterns.iter().position(|p| p == name));
-            mesh_area(area, style, pattern, (ox, oy), &mut mesh);
+            let (layer, look) = area
+                .look
+                .filter(|_| !self.plain)
+                .map_or((0, None), |(layer, look)| (layer, Some(look)));
+            mesh_area(area, style, look, pattern, (ox, oy), &mut layers[layer]);
         }
-        mesh
+        let counts = [0, 1, 2].map(|k: usize| layers[k].len() / AREA_WORDS);
+        (layers.concat(), counts)
     }
 }
 
@@ -341,6 +382,7 @@ fn way_area(store: &Store, keys: &AreaKeys, id: Id, nodes: &[Id], tags: &Tags) -
         street: lanes_fill(tags),
         features: if id < 0 { 0 } else { feature_rules(tags) },
         pattern: tag_pattern(tags),
+        look: surface(tags),
     })
 }
 
@@ -432,13 +474,21 @@ fn relation_area(store: &Store, id: Id, relation: &Relation) -> Option<MapArea> 
         area_m2,
         features: if id < 0 { 0 } else { feature_rules(&relation.tags) },
         pattern: tag_pattern(&relation.tags),
+        look: surface(&relation.tags),
     })
 }
 
 /// Whether the lane layer fills an area as a surface of its own, so Lane Studio hides iD's fill of it (as
-/// `lanes-filled-area` does): car parks and parking spaces, mapped road areas, water
+/// `lanes-filled-area` does): car parks and parking spaces, areas being built, mapped road areas, water
 fn lanes_fill(tags: &Tags) -> bool {
-    matches!(tag(tags, "amenity"), Some("parking" | "parking_space"))
+    // (a car park that is a building is drawn as one)
+    let parking = match tag(tags, "amenity") {
+        Some("parking_space") => true,
+        Some("parking") => surfaces::building(tags).is_none(),
+        _ => false,
+    };
+    parking
+        || crate::works::is_area(tags)
         || markings::area_kind(tags).is_some()
         || crate::features::is_water_area(tags)
 }
@@ -501,7 +551,15 @@ fn styles(area: &MapArea, style: &MapStyle) -> (PathStyle, PathStyle, PathStyle)
     )
 }
 
-fn mesh_area(area: &MapArea, style: &MapStyle, pattern: Option<usize>, (ox, oy): (f64, f64), mesh: &mut Vec<f32>) {
+fn mesh_area(
+    area: &MapArea,
+    style: &MapStyle,
+    look: Option<AreaLook>,
+    pattern: Option<usize>,
+    (ox, oy): (f64, f64),
+    mesh: &mut Vec<f32>,
+) {
+    let pattern = pattern.filter(|_| look.is_none());
     let (full, partial, outline) = styles(area, style);
     // iD sets a patterned area's fill and stroke to the pattern (over its style sheet's colours), so only their
     // opacities are left of them
@@ -531,6 +589,11 @@ fn mesh_area(area: &MapArea, style: &MapStyle, pattern: Option<usize>, (ox, oy):
     };
     let line_px = if line.is_some() { outline.stroke_width } else { 0.0 };
     let dash = outline.dash.unwrap_or((0.0, 0.0));
+    // (a surface is filled whole, with no band, in its own colours; where iD shows none of it, neither is it)
+    let (fill, band, band_px, line, line_px, dash) = match look {
+        Some(look) if !full.hidden => (Some(look.fill), None, 0.0, Some(look.line), look.line_px, (0.0, 0.0)),
+        _ => (fill, band, band_px, line, line_px, dash),
+    };
 
     let rings: Vec<(Vec<Point>, Vec<Vec<Point>>)> = area
         .polygons
@@ -577,7 +640,7 @@ fn mesh_area(area: &MapArea, style: &MapStyle, pattern: Option<usize>, (ox, oy):
             p[1][1] as f32,
             p[2][0] as f32,
             p[2][1] as f32,
-            kind + if area.street { 4.0 } else { 0.0 }
+            kind + if area.street && look.is_none() { 4.0 } else { 0.0 }
                 + 8.0 * area.features as f32
                 + if pattern.is_some() { PATTERNED } else { 0.0 },
             colour_bits(colour),
@@ -684,6 +747,8 @@ mod tests {
             AreaKeys::parse("building\nlanduse\nnatural\tcoastline\n"),
             MapStyle::parse(&id_css()),
         );
+        // (in iD's look)
+        tiles.set_plain(true);
         tiles
     }
 
@@ -720,7 +785,7 @@ mod tests {
         let key = tile_of(-0.1, 51.5);
         let order: Vec<AreaOf> = tiles.in_tile(key).iter().map(|a| a.of).collect();
         assert_eq!(order, [AreaOf::Way(10), AreaOf::Way(11)]);
-        let mesh = tiles.mesh(key);
+        let mesh = tiles.mesh(key).0;
         let pieces: Vec<&[f32]> = mesh.chunks(AREA_WORDS).collect();
         let kinds: Vec<f32> = pieces.iter().map(|p| p[6] % 4.0).collect();
         // each square: a fan of two triangles, four edges, the band's four corners, the fan again to clear (and
@@ -774,7 +839,7 @@ mod tests {
         );
         let tiles = styled(&store);
         let key = tile_of(0.0, 0.0);
-        let mesh = tiles.mesh(key);
+        let mesh = tiles.mesh(key).0;
         let count = |kind: f32| mesh.chunks(AREA_WORDS).filter(|p| p[6] % 4.0 == kind).count();
         // a square with a square hole: a fan of two triangles over each ring, filled and cleared
         assert_eq!((count(FILL), count(CLEAR)), (4, 4));
@@ -802,8 +867,8 @@ mod tests {
         tiles.set_style(&store, AreaKeys::parse("amenity\n"), MapStyle::parse(&id_css()));
         let mesh = tiles.mesh(tile_of(0.0, 0.0));
         // every piece marked as the lane layer's (4): the shader draws its fill and band only with iD's map alone
-        assert_eq!(mesh.len(), 12 * AREA_WORDS);
-        assert!(mesh.chunks(AREA_WORDS).all(|p| p[6] as u32 & 4 == 4));
+        assert_eq!(mesh.0.len(), 12 * AREA_WORDS);
+        assert!(mesh.0.chunks(AREA_WORDS).all(|p| p[6] as u32 & 4 == 4));
     }
 
     #[test]
@@ -819,14 +884,15 @@ mod tests {
         );
         let mut tiles = AreaTiles::new();
         tiles.set_style(&store, AreaKeys::parse("landuse\n"), MapStyle::parse(&id_css()));
+        tiles.set_plain(true);
         let key = tile_of(0.0, 0.0);
         // no pattern of that name on the page: iD's colours
-        assert!(tiles.mesh(key).chunks(AREA_WORDS).all(|p| p[6] < PATTERNED));
+        assert!(tiles.mesh(key).0.chunks(AREA_WORDS).all(|p| p[6] < PATTERNED));
         assert_eq!(
             tiles.set_patterns(vec!["grass".into(), "forest_needleleaved".into()]),
             vec![key]
         );
-        let mesh = tiles.mesh(key);
+        let mesh = tiles.mesh(key).0;
         assert!(mesh.chunks(AREA_WORDS).all(|p| p[6] >= PATTERNED));
         // the full fill (on the clear triangles) is pattern 1 at its fill opacity; the band pattern 1 at full strength
         let colour = |p: &[f32], word: usize| p[word].to_bits().to_le_bytes();
@@ -857,5 +923,36 @@ mod tests {
             Some("beach")
         );
         assert_eq!(tag_pattern(&tags(&[("landuse", "grass"), ("building", "yes")])), None);
+    }
+
+    #[test]
+    fn the_ground_and_buildings_as_surfaces() {
+        let mut store = Store::new();
+        for (id, first, side, t) in [
+            (10, 1, 0.002, ("landuse", "forest")),
+            (11, 5, 0.0001, ("building", "house")),
+            (12, 20, 0.003, ("landuse", "residential")),
+        ] {
+            let nodes = square(&mut store, first, -0.1, 51.5, side);
+            store.set_way(
+                id,
+                Way {
+                    nodes,
+                    tags: tags(&[t]),
+                },
+            );
+        }
+        let mut tiles = styled(&store);
+        let key = tile_of(-0.1, 51.5);
+        assert_eq!(tiles.set_plain(false), [key]);
+        let (mesh, runs) = tiles.mesh(key);
+        // the zone as iD draws it, bands and all; then the wood and the house, each filled twice over (to mark it, then
+        // to paint it) with four edges and no band
+        assert_eq!(runs, [12, 8, 8]);
+        let house: Vec<&[f32]> = mesh.chunks(AREA_WORDS).skip(20).collect();
+        assert!(house.iter().all(|p| p[6] % 4.0 != JOIN && p[9] == 0.0));
+        let brick = surfaces::building(&tags(&[("building", "house")])).unwrap();
+        assert_eq!(house[7][7].to_bits().to_le_bytes(), brick.fill);
+        assert!(tiles.set_plain(false).is_empty());
     }
 }

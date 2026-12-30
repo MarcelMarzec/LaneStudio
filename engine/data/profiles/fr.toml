@@ -9,6 +9,7 @@ extends = "europe"
 countries = "FR"
 
 [source]
+shield = "talk-fr on the IISR's 5th part, annex 24 (lists.openstreetmap.org, August 2018): A and N white on red, D black on yellow, C on white"
 lane_width = "None sourced yet: the world default's 3 m"
 paint = "Instruction interministérielle sur la signalisation routière (IISR), 7e partie: Marques sur chaussées (2025), art. 113 to 117"
 
@@ -53,3 +54,19 @@ B13a = "Axle load limit | maxaxleload=N | t"
 B11 = "Width limit | maxwidth=N | m"
 B12 = "Height limit | maxheight=N | m"
 B10a = "Length limit | maxlength=N | m"
+
+# Road numbers: A (autoroutes) and N (nationales) white on red, D (départementales) black on yellow, C (communales)
+# black on white. The colours are close to the signs', not their exact paint.
+[shield]
+motorway = "#c8102e"
+motorway_text = "#ffffff"
+A = "#c8102e"
+A_text = "#ffffff"
+N = "#c8102e"
+N_text = "#ffffff"
+D = "#ffd200"
+C = "#ffffff"
+trunk = "#c8102e"
+trunk_text = "#ffffff"
+primary = "#ffd200"
+primary_text = "#000000"

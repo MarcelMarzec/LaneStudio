@@ -15,11 +15,12 @@
 import type { coreContext } from '../../core/context';
 import { t } from '../../core/localizer';
 import type { OsmEntity } from '../../osm';
-import { svgPick, type PickContext } from '../../svg/pick';
+import { svgPick, type PickContext, type PickResult } from '../../svg/pick';
+import { defaultSurfaceOpacity, laneSettings } from '../core/lane_settings';
 import { isDrawnSurface } from '../model/street_features';
 import { utilStringQs } from '../../util';
 import { laneEngineConnection, laneEngineOnFailed, type EngineTilesReply } from './bridge';
-import { DEFAULT_BUDGET_BYTES, hiddenRules, type AreaFill, type GpuBackend, type LabelPointer, type LineRenderer, type LineStyle, type LineView, type Picked, type PickedLane } from './gpu';
+import { DEFAULT_BUDGET_BYTES, hiddenRules, surfaceFade, type AreaFill, type GpuBackend, type LabelPointer, type LineRenderer, type LineStyle, type LineView, type Picked, type PickedLane } from './gpu';
 import { onLabelPicture } from './id_labels';
 import type { EngineLayer } from './protocol';
 import { mapPatternNames, mapPatterns, patternAtlas } from './patterns';
@@ -229,7 +230,7 @@ function frame() {
     const view = viewOf(context);
     sendView(view);
     const drawn = renderer.draw(view, {
-        ...STYLE, shade, fill, mapOnly, labels, hiddenRules: hiddenRules(context.features().hidden()), lowZoom: isLowZoom(context),
+        ...STYLE, shade, fill, mapOnly, labels, fade: surfaceFade(laneSettings(context).surfaceOpacity(), defaultSurfaceOpacity), hiddenRules: hiddenRules(context.features().hidden()), lowZoom: isLowZoom(context),
         labelPointer: labelPointer(context)
     });
     const ms = performance.now() - start;
@@ -277,6 +278,7 @@ function stop() {
     contextRef?.map().on(`move.${NAMESPACE}`, null).on(`drawn.${NAMESPACE}`, null);
     contextRef?.container().on(`pointermove.${NAMESPACE}`, null);
     contextRef?.on(`enter.${NAMESPACE}`, null);
+    if (contextRef) laneSettings(contextRef).on(`change.${NAMESPACE}`, null);
     contextRef?.container().classed(MAP_CLASS, false);
     if (contextRef) pickFor(contextRef, false);
     if (compareAt !== null && contextRef) {
@@ -350,6 +352,7 @@ export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBac
         pointerTimer = window.setTimeout(() => { pointerTimer = 0; schedule(); }, 100);
     });
     context.on(`enter.${NAMESPACE}`, schedule);
+    laneSettings(context).on(`change.${NAMESPACE}`, schedule);
     schedule();
     return laneEngineCanvasStats();
 }
@@ -377,6 +380,7 @@ export const laneEngineShading = () => shade;
 /** Draws iD's map alone on the canvas, leaving the lane layer's own drawing out, or both again */
 export function laneEngineMapOnly(on: boolean) {
     mapOnly = on;
+    laneEngineConnection()?.send({ kind: 'plain', plain: on });
     schedule();
 }
 
@@ -509,7 +513,8 @@ function pickContext(context: coreContext): PickContext {
         // (where lanes are drawn, the areas the lane layer fills are selected anywhere on them)
         fillAllowed: (entity, classes) => !classes.split(' ').includes('tag-place') &&
             (context.surface().classed('lanes-visible') && isDrawnSurface(entity.tags) ? 'whole' : true),
-        drawn: ([x, y]) => laneEngineDatum(context, x, y)
+        drawn: ([x, y]) => laneEngineDatum(context, x, y),
+        pictured: ([x, y]) => laneEnginePicture(context, x, y)
     };
 }
 
@@ -579,6 +584,22 @@ function laneEngineDatum(context: coreContext, x: number, y: number): DrawnDatum
     const entity = context.hasEntity((drawn.kind === 'node' ? drawn.node : drawn.way) as OsmEntity['id']);
     return entity ? { properties: { entity }, drawn } : null;
 }
+
+/** The node whose picture is under a point of the map: one of its own acts as iD's pin, one on a road as what is drawn there */
+function laneEnginePicture(context: coreContext, x: number, y: number): PickResult | null {
+    if (!PICTURE_MODES.has(context.mode()?.id) || context.container().classed('lanes-applying')) return null;
+    const drawn = laneEnginePickDrawn(x, y);
+    if (drawn?.kind !== 'node' || !drawn.picture) return null;
+    const entity = context.hasEntity(drawn.node as OsmEntity['id']);
+    if (!entity) return null;
+    const datum: DrawnDatum = { properties: { entity }, drawn };
+    return entity.geometry(context.graph()) === 'point'
+        ? { datum: entity, classes: `node point target ${entity.id}`, rank: 'touch', group: 'points' }
+        : { datum, classes: '', rank: 'drawn', group: 'drawn' };
+}
+
+/** the modes a click on a picture selects in: while drawing or dragging, what lies under it is meant */
+const PICTURE_MODES = new Set(['browse', 'select', 'select-data']);
 
 /** The layer the address asks for: the lane layer unless it names the other or `engine=off` */
 export function layerFromAddress(hash: string): EngineLayer | null {

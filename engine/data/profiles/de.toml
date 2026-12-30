@@ -53,11 +53,16 @@ stop = "0.5"
 give_way = "0.5 0.5 0.25"
 give_way_lines = 1
 
-# road number shields: the Autobahn white on blue, Bundesstraßen (highway=trunk and primary) black on yellow;
-# Landesstraßen are left to the world default. The colours are close to the signs', not their exact paint.
+# Road numbers: the Autobahn white on a blue hexagon (Zeichen 405), Bundesstraßen (highway=trunk and primary) black on
+# yellow (Zeichen 401), the rest black on white. The colours are close to the signs', not their exact paint.
 [shield]
 motorway = "#1d5ca8"
 motorway_text = "#ffffff"
+motorway_shape = "hexagon"
+A = "#1d5ca8"
+A_text = "#ffffff"
+A_shape = "hexagon"
+B = "#ffd200"
 trunk = "#ffd200"
 trunk_text = "#000000"
 primary = "#ffd200"

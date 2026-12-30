@@ -1,7 +1,7 @@
 ---
 title: Crossings and markings
 mode: Markings (⇧M)
-zoom: 18 (painted words from 19)
+zoom: 18
 keys: [crossing:markings, crossing:signals, traffic_calming, road_marking]
 wiki: [Key:crossing, Key:traffic_calming, Key:road_marking]
 ---
@@ -25,7 +25,7 @@ Crossings, stop lines, signals, traffic calming, and arrows, words and hatching 
 | Hatched area (ghost island) | `road_marking=restriction`, `pattern=stripes`, `stroke=solid` or `dashed` |
 | Chevrons | `road_marking=restriction`, `pattern=chevron`, `stroke=solid` |
 
-Stripes run at 45°. Chevrons point at oncoming traffic, or by `direction`.
+Stripes run at 45° and chevrons point at oncoming traffic, unless `direction` says otherwise.
 
 ## What's drawn
 
@@ -54,7 +54,7 @@ Stripes run at 45°. Chevrons point at oncoming traffic, or by `direction`.
 | --- | --- |
 | `highway=stop` | Stop line and STOP |
 | `highway=give_way` | Give way line and triangles |
-| `highway=traffic_signals` | Stop line and signal head |
+| `highway=traffic_signals` | Stop line, and a signal head turned to its traffic |
 | `traffic_signals=blinker`, `lane_control`, `emergency` | Their own heads |
 | `traffic_signals=ramp_meter`, `tram_priority`, `continuous_green` | As other signals |
 | `cycleway=asl` | Advanced stop line, green box and cycle symbol |
@@ -73,9 +73,24 @@ painted and choked kinds), `markings` and delineators. `yes` is a hatched band. 
 | Turning circle, turning loop | `highway=turning_circle`, `highway=turning_loop`, shaped by `turning_circle=*` and `diameter` |
 | Passing place | `highway=passing_place`, on the side `direction` gives |
 | Emergency bay, phone | `highway=emergency_bay`, `emergency=phone` |
-| Barriers | `barrier=*`, across the road, as posts, or as lines |
+| Barriers | `barrier=*`: on a road as below, or as lines |
 | Kerbs | `barrier=kerb`, by `kerb=raised\|lowered\|flush\|rolled\|no` or a height |
 | Ford | `ford` on a way or node |
+
+### Barriers on roads
+
+Each is drawn from above, kerb to kerb; on a path it is a badge.
+
+| `barrier=` | Drawn |
+| --- | --- |
+| `lift_gate` | A red and white boom arm on its machine; two on a wide road or with `lift_gate:type=double` |
+| `gate`, `swing_gate`, `sliding_gate`, `wicket_gate`, `lych_gate`, `kissing_gate`, `stile`, `turnstile` | The gate, and the way it swings or slides |
+| `sliding_beam`, `height_restrictor`, `barrier_board`, `barricade`, `bar` | Striped beams and boards, or a bar |
+| `bollard`, `block`, `planter`, `delineators`, `armadillo`, `tyres`, `tank_trap`, `jersey_barrier` | A row across the road |
+| `cycle_barrier`, `motorcycle_barrier` | Hoops, as `cycle_barrier=*` says |
+| `toll_booth`, `border_control` | Booths, their roof and booms |
+| `cattle_grid`, `bus_trap`, `sump_buster`, `spikes`, `wedge`, `chain`, `rope`, `log`, `debris` | As they look |
+| Any other | A plain bar |
 
 ### Road markings (`road_marking=*`)
 
@@ -90,7 +105,7 @@ Each has a preset, and is edited in the Painted marking section.
 | Symbol | `symbol` | `symbol=*`, `length`, `colour` |
 | Traffic sign | `traffic_sign` | `traffic_sign=*` or `maxspeed`, in a red ring |
 
-- `width`, `dasharray` and `colour` are followed; otherwise the country's sizes.
+- `width`, `dasharray` and `colour` are followed. Untagged, hatching is 0.3 m bars every 1.5 m, and chevrons 0.6 m every 5 m.
 - `reason=*` says why (`junction`, `bus_stop`).
 - **Read, never written**: `solid_stop_line`, `dash`, `solid_lane_divider`, `solid_road_edge`, `solid_crossing_edge`,
   `gore_chevron`, `hatched`, `box_junction`, `left`, `right`, `through`, and `area:highway=prohibited`.
@@ -111,8 +126,8 @@ Each has a preset, and is edited in the Painted marking section.
 
 - Double, shark's teeth and zigzag outlines of an area: one line.
 - `bicycle_bypass`.
-- On roads: `barrier=avalanche_protection`, `horse_jump`, `steeplechase_jump`, `floating_boom`, `furrow`,
-  `kent_carriage_gap`, `yes`.
+- On roads: `barrier=avalanche_protection`, `horse_jump`, `steeplechase_jump`, `floating_boom`, `furrow` and
+  `kent_carriage_gap` have no shape of their own: a plain bar.
 
 ## See also
 

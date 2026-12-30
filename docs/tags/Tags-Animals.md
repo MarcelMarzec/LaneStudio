@@ -25,7 +25,7 @@ The wiki's keys and tags in its group "animals", and whether Lane Studio draws t
 | [`animal_shelter:sanctuary=yes`](https://wiki.openstreetmap.org/wiki/Tag:animal_shelter:sanctuary=yes) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`dog_washing=*`](https://wiki.openstreetmap.org/wiki/Key:dog_washing) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`feeding:type=*`](https://wiki.openstreetmap.org/wiki/Key:feeding:type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`leisure=dog_park`](https://wiki.openstreetmap.org/wiki/Tag:leisure=dog_park) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`leisure=dog_park`](https://wiki.openstreetmap.org/wiki/Tag:leisure=dog_park) | approved | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`livestock=*`](https://wiki.openstreetmap.org/wiki/Key:livestock) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`man_made=bird_feeder`](https://wiki.openstreetmap.org/wiki/Tag:man_made=bird_feeder) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=bird_perch`](https://wiki.openstreetmap.org/wiki/Tag:man_made=bird_perch) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |

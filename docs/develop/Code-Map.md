@@ -67,6 +67,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | `canvas.ts`, `webgpu.ts`, `webgl2.ts`, `gpu.ts` | The GPU canvas, its two renderers, and what they share: zoom tiers, tile cache, picking |
 | `pieces.ts` | Each way's lanes, kept for what the page draws over them |
 | `text.ts`, `words.ts`, `id_labels.ts` | Labels, their language, and iD's labels |
+| `pictures.ts`, `sign_table.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |
 | `patterns.ts`, `sprites.ts` | iD's fill patterns, icons and pins |
 
 ## Outside `modules/lanes/`
@@ -95,7 +96,7 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | `geo.rs`, `tiles.rs` | Distances; ways filed by tile |
 | `tags/keys.rs`, `tags/lists.rs`, `tags/lanes.rs` | The key grammar, lists, and the lane model (as `model/parse.ts`) |
 | `tags/units.rs`, `tags/numbers.rs`, `tags/conditional.rs`, `tags/hours.rs` | Units, numbers, conditions, opening hours |
-| `tags/profile.rs` | Region profiles, from `data/profiles/*.toml`: each country's side of the road, widths, paint, shields and signs, over the one it `extends` |
+| `tags/profile.rs` | Region profiles, from `data/profiles/*.toml`: each country's side of the road, widths, paint, road number plates and signs, over the one it `extends` |
 | `values.rs` | What a list's values draw, from `data/values.yaml` |
 | `json.rs` | JSON for the page |
 
@@ -105,10 +106,12 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | --- | --- |
 | `network.rs`, `reference.rs`, `roads.rs` | Roads chained from junction to junction, their reference line, shape and widths |
 | `layout.rs`, `fit.rs` | Each way's lanes and placement, and the joins between lane sections |
-| `roadside.rs`, `symbols.rs`, `paint.rs` | Pavements and kerb paint, symbols and words in lanes, lane lines |
+| `roadside.rs`, `symbols.rs`, `arrows.rs`, `paint.rs` | Pavements and kerb paint, symbols and words in lanes, turn arrows, lane lines |
+| `surfaces.rs` | How every surface looks: roads, paths, areas, the ground and buildings |
 | `markings.rs`, `crossings.rs`, `heads.rs` | Mapped markings; crossings, calming and stop lines; turning heads, passing places and bays |
-| `structures.rs`, `works.rs`, `features.rs` | Bridges, tunnels and fords; building work and managed motorways; track, water and platforms |
-| `signs.rs`, `labels.rs`, `facts.rs` | Sign faces, lane labels and shields, and the road's board |
+| `barriers.rs` | Each kind of barrier across a road, and level crossings' booms |
+| `structures.rs`, `works.rs`, `features.rs`, `fixtures.rs` | Bridges, tunnels and fords; building work and managed motorways; track, water and platforms; what stands on or in them |
+| `signs.rs`, `labels.rs`, `facts.rs` | Sign faces, lane labels and road number plates, and the road's board |
 | `limits.rs`, `access.rs` | Vehicle limits, and who may use a road at a time |
 | `mesh.rs` | All of it as meshes, by tile and zoom tier |
 | `lane_colours.rs`, `why.rs` | A mode's colours, and why each lane is drawn as it is |
@@ -118,7 +121,7 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | File | Does |
 | --- | --- |
 | `regions.rs`, `movements.rs` | Which nodes make one junction, and where each lane goes |
-| `junctions.rs` | Mouths, surfaces, stop lines and connectors |
+| `junctions.rs`, `dressing.rs` | Mouths and connectors; how a junction is drawn |
 | `connect.rs`, `leads.rs`, `handles.rs` | What dropping a lane on another writes, lanes led across a join, and the connections the page draws |
 | `graph.rs` | The lane graph and its checks |
 | `route.rs`, `lane_route.rs`, `lane_routes.rs` | Routes by road, lane by lane, and every way on from a lane |

@@ -129,7 +129,7 @@ pub struct Mini {
 
 /// A mini-roundabout node's radius in metres: from `diameter=*`, else from the widest road there; `None` for any other
 /// node
-fn mini_radius(store: &Store, node: Id) -> Option<f64> {
+pub(crate) fn mini_radius(store: &Store, node: Id) -> Option<f64> {
     let tags = &store.node(node)?.tags;
     if crate::regions::tag(tags, "highway") != Some("mini_roundabout") {
         return None;
@@ -248,7 +248,14 @@ pub fn mouths(store: &Store, regions: &Regions) -> HashMap<(Id, Id, Id), Stop> {
                 .into_iter()
                 .zip(piece(&refs, mini_radius(store, node).unwrap_or(0.0)).0)
             {
-                out.insert(key, Stop { mouth, mitre: None });
+                out.insert(
+                    key,
+                    Stop {
+                        mouth,
+                        mitre: None,
+                        region: nodes.first().copied(),
+                    },
+                );
             }
         }
     }
@@ -266,6 +273,8 @@ pub struct Stop {
     /// where it runs straight on into another road: its end's right-hand normal looking out from the node, turned and
     /// lengthened to the bisector of the two, so their edges meet where the road bends there
     pub mitre: Option<P>,
+    /// the junction it stops at, by its first node
+    pub region: Option<Id>,
 }
 
 /// Where a road meets others at a node that is no junction of the car roads: a driveway or a parking aisle off a road,
@@ -319,19 +328,28 @@ pub fn joins(store: &Store, regions: &Regions) -> Vec<Join> {
                     let bisector = unit(sub(own, right(spokes[other].out)));
                     let longer = 1.0 / dot(bisector, own);
                     let mitre = Some([bisector[0] * longer, bisector[1] * longer]);
-                    return Stop { mouth: 0.0, mitre };
+                    return Stop {
+                        mitre,
+                        ..Stop::default()
+                    };
                 }
                 // to the road's kerb, by the nearer of its own two sides
                 let cos = dot(spokes[k].out, spokes[a].out).abs();
                 let sin = (1.0 - cos * cos).max(0.0).sqrt().max(0.3);
                 let mouth = ((half - spokes[k].half * cos) / sin).clamp(0.0, (spokes[k].length() / 2.0).max(1.0));
-                Stop { mouth, mitre: None }
+                Stop {
+                    mouth,
+                    ..Stop::default()
+                }
             };
             ((0..keys.len()).map(stop).collect::<Vec<Stop>>(), vec![])
         } else {
             let refs: Vec<&Shape> = spokes.iter().collect();
             let (reach, surface, _) = piece(&refs, mini.unwrap_or(0.0));
-            let stops = reach.into_iter().map(|(mouth, _)| Stop { mouth, mitre: None });
+            let stops = reach.into_iter().map(|(mouth, _)| Stop {
+                mouth,
+                ..Stop::default()
+            });
             (stops.collect(), surface)
         };
         let mut ways: Vec<Id> = keys.iter().map(|key| key.1).collect();
@@ -966,6 +984,11 @@ pub(crate) fn highway_rank(highway: &str) -> usize {
 /// or the junction node (`stop=minor` there leaves out the arms of its biggest road); a mini-roundabout; or entering a
 /// roundabout's ring, whose traffic has priority
 pub fn control(store: &Store, junction: &Junction, a: usize) -> Control {
+    control_at(store, junction, a).0
+}
+
+/// [`control`], and how far back along the arm the node that says so is, in metres (0 where none does)
+pub(crate) fn control_at(store: &Store, junction: &Junction, a: usize) -> (Control, f64) {
     let arm = &junction.arms[a];
     let travel = if arm.forward { "backward" } else { "forward" };
     let way_tag = |way: Id, k: &str| -> Option<String> {
@@ -974,11 +997,12 @@ pub fn control(store: &Store, junction: &Junction, a: usize) -> Control {
     };
     let ring = |way: Id| matches!(way_tag(way, "junction").as_deref(), Some("roundabout" | "circular"));
     if ring(arm.way) {
-        return Control::Unknown;
+        return (Control::Unknown, 0.0);
     }
     let rank = |way: Id| highway_rank(way_tag(way, "highway").as_deref().unwrap_or(""));
     let mut walked = 0.0;
     let mut last: Option<(f64, f64)> = None;
+    let mut mini = false;
     for (i, id) in arm.path.iter().enumerate() {
         let Some(node) = store.node(*id) else {
             break;
@@ -1014,17 +1038,27 @@ pub fn control(store: &Store, junction: &Junction, a: usize) -> Control {
             {
                 Control::GiveWay
             }
-            Some("mini_roundabout") if i == 0 => Control::GiveWay,
+            // (at the line mapped before it, where there is one)
+            Some("mini_roundabout") if i == 0 => {
+                mini = true;
+                continue;
+            }
             _ => continue,
         };
+        if mini && control != Control::GiveWay {
+            break;
+        }
         // a stop or give way on the junction node itself is for every arm, or with `stop=minor` the lesser roads'
         if i == 0 && control != Control::Signals && tag("stop") == Some("minor") {
             let best = junction.arms.iter().map(|arm| rank(arm.way)).max().unwrap_or(0);
             if rank(arm.way) >= best {
-                return Control::Unknown;
+                return (Control::Unknown, 0.0);
             }
         }
-        return control;
+        return (control, walked);
+    }
+    if mini {
+        return (Control::GiveWay, 0.0);
     }
     let rings = junction
         .links
@@ -1032,9 +1066,9 @@ pub fn control(store: &Store, junction: &Junction, a: usize) -> Control {
         .map(|l| l.way)
         .chain(junction.arms.iter().map(|arm| arm.way));
     if rings.into_iter().any(ring) {
-        return Control::GiveWay;
+        return (Control::GiveWay, 0.0);
     }
-    Control::Unknown
+    (Control::Unknown, 0.0)
 }
 
 /// Which of an approach's lanes (left to right, driving in) stop at its line, from per-lane tags on its stop, give way

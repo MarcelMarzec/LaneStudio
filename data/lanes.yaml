@@ -182,7 +182,7 @@ en:
       text: |
         Everything comes from the tags. Where they are missing it is a guess: fainter lines, hatched pavements.
 
-        - **Roads**: lanes by type, lane lines, turn arrows and painted words, in the country's own paint; surfaces, bridges, tunnels and roads being built.
+        - **Roads**: lanes by type, lane lines, turn arrows and painted words, in the country's own paint; surfaces, bridges, tunnels and roads being built. Paths, buildings and the ground are filled in the same style, and **Surface opacity** in Preferences (`P`) fades them all.
         - **Junctions**: lanes lined up with guide lines, stop and give way lines, signals, crossings, mini-roundabouts, box junctions.
         - **Roadside**: pavements, cycle lanes and tracks, hard shoulders, parking bays, yellow lines, verges.
         - **Signs**: traffic and direction signs, cameras, gantries, road numbers.
@@ -883,7 +883,7 @@ en:
       lane: The lane under the pointer
       region: Region rules
     region:
-      description: "The rules in force here: widths, paint, signs and speeds, each with its source"
+      description: "The rules in force here: widths, paint, signs and speeds, each with its source. Lines are drawn the same size everywhere, in this country's colours; the sizes listed are its own."
       loading: Turn on the new engine's lanes to see the rules in force here.
       title: "{name} ({country})"
       world: "No profile for this country yet ({country}): roads are drawn with the world default's plain lines."
@@ -1518,8 +1518,8 @@ en:
     description: Lane Studio settings
     key: P
     display: Display
-    opacity: Lane surface opacity
-    reset_opacity: Reset lane surface opacity
+    opacity: Surface opacity
+    reset_opacity: Reset surface opacity
     lane_width: Lane width
     reset_lane_width: Reset lane width
     lane_width_note: "Draws every lane narrower or wider, from 0.5× to 1.5× its width, to see the markings on the imagery. Only the drawing changes: no tags."

@@ -1,4 +1,4 @@
-import { isTrafficIsland, islandSurface, markingKind, overtakingBanned, roadMarkingStyle, isStreetParking, surfaceGroup } from '../../../../modules/lanes/model/street_features';
+import { isDrawnSurface, isTrafficIsland, islandSurface, markingKind, overtakingBanned, roadMarkingStyle, isStreetParking, surfaceGroup } from '../../../../modules/lanes/model/street_features';
 import { carriagewayAreaEdges, streetGeometry } from '../../../../modules/lanes/geometry/street';
 import { parkingGeometry } from '../../../../modules/lanes/geometry/parking';
 import { roadMarkingGeometry, roadMarkingIDs } from '../../../../modules/lanes/geometry/road_marking';
@@ -13,6 +13,13 @@ const at = (dx: number, dy: number): [number, number] => [origin[0] + dx * mx, o
 describe('carriageway area edges', () => {
     // a road area 40 m long and 10 m wide, its road running through the middle of its two short sides
     const area = [at(0, 0), at(40, 0), at(40, 10), at(0, 10), at(0, 0)];
+
+    it('selects surfaces filled whole anywhere on them, buildings too', () => {
+        const drawn: Record<string, string>[] = [{ building: 'yes' }, { 'building:part': 'roof' }, { amenity: 'parking' }, { highway: 'pedestrian', area: 'yes' }];
+        expect(drawn.map(tags => isDrawnSurface(tags))).toEqual([true, true, true, true]);
+        const others: Record<string, string>[] = [{ building: 'no' }, { landuse: 'forest' }, { highway: 'pedestrian' }];
+        expect(others.map(tags => isDrawnSurface(tags))).toEqual([false, false, false]);
+    });
 
     it('is the whole outline with no road meeting it', () => {
         expect(carriagewayAreaEdges(area, [], [], [])).toEqual([area]);

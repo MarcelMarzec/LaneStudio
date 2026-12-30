@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r15
+##### 2026-Dec-30
+
+#### Behind the scenes
+* Merged 26.12.30r11, the whole new drawing: surfaces and buildings, signs and barriers as pictures, roads and junctions (PR 29, with PRs 25, 27 and 28)
+
 # 26.12.30r14
 ##### 2026-Dec-30
 
@@ -25,6 +31,37 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Behind the scenes
 * The build tries a dropped download again, up to four times, instead of failing: taginfo closing a connection failed the checks of 26.12.30r6
+
+# 26.12.30r11
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* The lines, dots and zigzags of a crossing, and the line traffic waits at before it, are as wide as the original drew them
+
+#### Website
+* The guide's pictures of the map show the new drawing
+
+#### Behind the scenes
+* Merged 26.12.30r2 (the shorter wiki) and 26.12.30r6 (the speed check judges the map canvas again) into the new drawing. The lines above were this work's own 26.12.30r2 and 26.12.30r6, numbers other work took
+
+# 26.12.30r10
+##### 2026-Dec-30
+
+#### Railways
+* The lamps on a level crossing's booms are small, so that the red and white bands show between them
+
+# 26.12.30r9
+##### 2026-Dec-30
+
+#### Roads and signs
+* Every barrier across a road is drawn from above as what it is, not as a bar or a row of dots: a red and white boom arm on its machine (`barrier=lift_gate`), gates with the way they swing, sliding gates, bollards, planters, cycle barriers, toll booths with their roof, cattle grids, bus traps, spikes and thirty more
+* Booms, gates and bars stay at least three pixels wide zoomed out
+
+#### Railways
+* A level crossing's booms narrow to their tips with lamps along them, from their machines at the kerbs, and its light board is as in Britain: two reds over an amber, a chequered border, and the plate "STOP when lights show"
+
+#### Lanes and junctions
+* Traffic calming that doesn't say its kind (`traffic_calming=yes`) is a band hatched in yellow, and a dip's outline is easier to see
 
 # 26.12.30r8
 ##### 2026-Dec-30
@@ -44,11 +81,139 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 #### Behind the scenes
 * The speed check catches a slower map canvas again: it times the frame after each pan, as the frames it timed became nearly free when labels began to be kept while the map stands still, and it warns when a measure is too quick to judge
 
+# 26.12.30r5
+##### 2026-Dec-30
+
+#### Roads and signs
+* Gates, bollards and other barriers across a road, buffer stops and points on a track, and weirs and lock gates show as the thing itself, without a picture on top
+
+#### Behind the scenes
+* Merged 26.12.30r3 (signs, street furniture and road numbers as pictures) and 26.12.30r4 (roads and junctions) into this work
+
+# 26.12.30r4
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* A junction, a turning head and a road's rounded end are in the road's own surface: cobbles run on through a cobbled street's corners, and a gravel drive ends in gravel (Newland Mews, Lincoln)
+* A bridge is drawn over the road it crosses, and a street over the drives that join it, whichever was mapped first (Brayford Way over Campus Way, Lincoln)
+* No stray dashes where a roundabout widens for a few metres (Liquorpond Street Roundabout, Boston)
+
+# 26.12.30r3
+##### 2026-Dec-30
+
+#### Roads and signs
+* Road numbers are on plates like the road's own signs: in Great Britain motorways (`M1`, `A1(M)`) white on blue, A roads yellow on green and B roads black on white, with a plate for each number (`A46;A1`)
+* Other countries have their own: Germany's hexagon and yellow plates, France's and the Netherlands' red and yellow ones, Italy's octagon, the United States' shields. A country without its own takes Great Britain's by road class
+* A long road shows its number again along it, and slip roads and very short pieces no longer show one
+
 # 26.12.30r2
 ##### 2026-Dec-30
 
 #### Behind the scenes
 * Merged the rework up to 26.12.29r11 into the shorter wiki
+
+# 26.12.30
+##### 2026-Dec-30
+
+#### Roads and signs
+* Painted hatching and chevrons are as close together as the original drew them (Brayford Way, Lincoln)
+
+#### Behind the scenes
+* Merged 26.12.29r15 and 26.12.29r16 into this work: surfaces with their textures, and the opacity slider
+
+# 26.12.29r20
+##### 2026-Dec-29
+
+#### Roads and signs
+* Stop and give way lines, `road_marking=stop_line` nodes and signals away from a junction are drawn on the new engine as before the rework: the line, STOP or a triangle in each lane before it, and the signal's head at the kerb
+* Mini-roundabouts have their see-through disc with a white edge again, also where only one road meets it, with its give way lines
+* Emergency bays are orange, and a ford mapped as a point is a band of water across the road
+* Barriers across a road look as they did: lift gates red and white, bollards and delineators yellow, chains and ropes dashed
+* Cones stand along roadworks (`construction=minor`), and cuttings and embankments have their wedges pointing downhill
+* The Lane width setting works again
+
+#### Lanes and junctions
+* Hatching, box junctions, chevrons, crosses and zigzags have the bars and spacing they had before the rework, and turn to `direction=*`; chevrons point back at the traffic beside them
+* A long painted arrow keeps its width, and painted words (`road_marking=text`) and speed limits are drawn as paint, on a road and off it
+
+#### Railways
+* Sleepers show from zoom 19 again, and tracks, tram rails, disused and planned lines have their colours back
+* Buffer stops, points, derailers, stop boards, turntables, overhead masts and the edges of platforms beside a track are drawn as what they are
+
+#### Water
+* Weirs, waterfalls, rapids, dams, lock gates and screens mapped as points are drawn across the water to its banks
+
+#### Editing
+* Solar panels mapped as a point are drawn as a panel turned the way it faces
+* iD's lines are no longer paler along their last stretch
+
+# 26.12.29r19
+##### 2026-Dec-29
+
+#### Roads and signs
+* More than 700 road signs of 16 countries are drawn as their picture, on a post beside the road, where most were a box with the sign's number: `GB:606`, `GB:612`, `GB:674`, `DE:274-30`, `US:R1-1`. Several on one post stand one above the other
+* Speed cameras, message signs, bus stops with their shelters and motorway junction numbers stand on posts again
+* CCTV cameras show the way they look, and traffic signals are smaller and turned to the traffic they stop
+* Road numbers are no longer dark blue boxes in Safari
+* Benches, bins, post boxes, gates, bollards, hydrants, chargers, guideposts, information boards and some 200 other points have their picture on a small badge in place of a word in a box, with what else they are tagged written under it from zoom 20
+* Trees and street lamps are drawn from above, trees at their crown's size (`diameter_crown`), with conifers and palms of their own (`leaf_type`)
+* Milestones (`highway=milestone`) have their picture and distance
+* Where they crowd, a badge without room is a dot, so nothing mapped goes missing
+* Clicking a picture selects what it is of
+
+#### Lanes and junctions
+* BUS LANE, BUS STOP and words written on the road are painted in proper letters; cycle symbols and speed limits are the real pictures
+* Lane notes (a limit, a destination) are outlined words, without a dark box behind them
+* Parking spaces show their wheelchair, charging, lorry or motorcycle symbol from zoom 18, and disabled, parent and motorcycle spaces have their colours
+
+#### Editing
+* The pins of shops, cafés, sights and other places are coloured by the sort of place
+
+# 26.12.29r17
+##### 2026-Dec-29
+
+#### Lanes and junctions
+* Roads and junctions look as they did in the original Lane Studio, and smoother: the kerb and the pavement run round each corner in one curve, and lane dividers carry on across a junction (Carholme Road and Brayford Way, Lincoln)
+* The lines joining each lane to the next road are no longer always on the map: they show in Connect and when a junction is selected
+* Lane lines are even dashes again, the same size in every country and at every zoom, with a centre line on every two-way street. Each country keeps its colours, and its solid, double and bus lane lines
+* Turn arrows have the original's shapes, stand behind the stop line and repeat along the approach; one-way roads have their small arrows, and a lane used from both sides an arrow each way
+* Lane dividers follow a roundabout's ring all the way round (Liquorpond Street Roundabout, Boston)
+* A road that ends with nothing joining it has a round end
+* A give way line has its triangle in each lane where one is mapped (`highway=give_way`), and each signal in a junction its own stop line
+* A crossing where several roads meet is drawn once (Brandenburg Gate, Berlin)
+* Bus, taxi, cycle, pedestrian and HOV lanes have the original's colours and patterns
+
+#### Roads and signs
+* Diagonal parking bays lean the way cars drive in and stay inside their strip, with a dashed line along the road's side
+* What keeps a cycle lane apart (`cycleway:left:separation`) is easier to see: white posts, green planters, grey kerbs and rails
+* Lowered, rolled and flush kerbs each have their own colour and dashes
+
+#### Editing
+* With "iD's lines and points under lanes" off, iD's dashed paths, fences, walls and dots are gone too wherever Lane Studio draws them
+
+# 26.12.29r16
+##### 2026-Dec-29
+
+#### Roads and signs
+* A pedestrian street cycles may use (`highway=pedestrian` + `bicycle=designated`) keeps its pavement's colour, not a cycleway's green (Brayford Wharf North, Lincoln)
+
+#### Behind the scenes
+* Merged 26.12.29r11 into this work
+
+# 26.12.29r15
+##### 2026-Dec-29
+
+#### Roads and signs
+* Surfaces are drawn again with their textures, as the original draws them: paving stones, setts, gravel, planks and the rest (`surface`), on roads, pavements, paths, plazas, islands and car parks, at every zoom the lanes are drawn at. A pavement nobody has mapped is hatched
+* Buildings, parks, gardens, woods, pitches, runways, car parks and petrol stations are filled whole, as the roads are, in place of iD's band round their edge. A building takes its `roof:colour` or `building:colour`
+* The opacity slider works: it fades roads, paths, pavements, water, the ground and buildings together, from nothing at 0% to solid at 100%
+* Where surfaces overlap only the one on top shows, so junctions and crossing paths no longer get darker
+* Shared paths are striped, segregated ones split in two, steps have treads and their ramp, pedestrian streets are 4 m wide, path ends are rounded, and a coloured cycleway (`surface:colour=red`) has its colour
+* Plazas with a garden or a building cut out of them are filled whole (Brayford Wharf North, Lincoln)
+* The last stretch of iD's dashed lines is no longer fainter than the rest
+
+#### Editing
+* A building is selected by a click anywhere on it, as car parks and plazas are
 
 # 26.12.29r14
 ##### 2026-Dec-29

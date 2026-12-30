@@ -5,7 +5,7 @@
  */
 import { areas, fills, lines, map_lines as mapLinesShader, map_points as mapPointsShader, paint, text } from '../../../engine/pkg/shaders.js';
 import {
-    areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, FILL_PASSES, FILL_WORDS, fillRange, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
+    areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, areaRun, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, fadeColour, FILL_DEPTH, FILL_PASSES, FILL_WORDS, fillDraws, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
     lineGroupRanges, lineShade, pickDrawn, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
     type LineStyle, type PickData, type AreaFill, type TileArea
 } from './gpu';
@@ -35,6 +35,7 @@ interface GpuTile {
     tiers: { fills: GpuBuffer | null; under: number; over: number; underLines: GpuBuffer | null; lines: GpuBuffer | null; labels: Float32Array; text: string[] }[];
     /** iD's areas, a piece per instance */
     map: GpuBuffer | null;
+    mapRuns: number[] | undefined;
     /** iD's lines, a segment per instance, in groups (layers, casings then strokes) */
     mapLines: GpuBuffer | null;
     lineGroups: number[] | undefined;
@@ -116,7 +117,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         depthStencil: NO_DEPTH,
         multisample: { count: SAMPLES }
     });
-    const fillPipeline = device.createRenderPipeline({
+    // the surfaces' depth alone, then each surface where nothing nearer covers it (fills.wgsl)
+    const fillPipelineFor = (depth: boolean) => device.createRenderPipeline({
         layout: pipelineLayout,
         vertex: {
             module: fillModule,
@@ -131,11 +133,12 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 ]
             }]
         },
-        fragment: { module: fillModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
+        fragment: { module: fillModule, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend }, writeMask: depth ? 0 : 0xf }] },
         primitive: { topology: 'triangle-list' },
-        depthStencil: NO_DEPTH,
+        depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: depth, depthCompare: 'less-equal' },
         multisample: { count: SAMPLES }
     });
+    const fillDepthPipeline = fillPipelineFor(true), fillPipeline = fillPipelineFor(false);
 
     // iD's areas: in partial and full fill, each area's fill triangles (front-facing) flip the stencil, marking it by
     // the even-odd rule; its bands (back-facing) are painted where it is marked and unmark each pixel, and its clear
@@ -456,6 +459,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
                 tile: tileArea(tile),
                 lines: upload(tile.segments, 4),
                 map: tile.map ? upload(tile.map, AREA_WORDS) : null,
+                mapRuns: tile.mapRuns,
                 mapLines: tile.mapLines ? upload(tile.mapLines, LINE_WORDS) : null,
                 lineGroups: tile.lineGroups,
                 mapPoints: tile.mapPoints ? upload(tile.mapPoints, POINT_WORDS) : null,
@@ -484,6 +488,7 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             // iD's areas under everything, as iD draws them (the lane layer's zooms only, where iD has its data): their
             // fills or partial fill's bands, cut to each area by the stencil; then their outlines
             const maps = tier === null ? [] : placed.filter(p => p.entry.map);
+            const { fade } = style;
             const plain: LineStyle = { width: areaFlags(style), color: OPAQUE };
             // iD's lines in groups from..to (iD's layers, casings then strokes), each group across every tile
             const lineDraws = (from: number, to: number) => {
@@ -499,27 +504,48 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             };
             // iD's lines under its areas (layers below 0, iD's `covered`)
             lineDraws(0, LINE_COVERED_GROUPS);
-            const areaDraws = (pipeline: GPURenderPipeline, shade: number) => {
-                for (const place of maps) draws.push({ pipeline, buffer: place.entry.map!, origin: place.origin, style: plain, instances: true, shade, textures: 'patterns' });
-            };
-            if (areaFill === 'partial') areaDraws(areaPartialPipeline, AREAS_PARTIAL);
-            else if (areaFill === 'full') areaDraws(areaFullPipeline, AREAS_FULL);
-            areaDraws(areaPlainPipeline, areaFill === 'wireframe' ? AREAS_WIREFRAME : AREAS_OUTLINE);
-            // what is under the roads (its fills, then its lines: a track's sleepers and rails), the lanes, then what is
-            // filled over the roads after every tile's lanes (no surfaces in iD's wireframe, as W hides them)
-            const passDraws = (pass: typeof FILL_PASSES[number], tier: number) => {
-                for (const { entry, origin } of areaFill === 'wireframe' ? [] : placed) {
-                    const t = entry.tiers[tier];
-                    if (!t?.fills) continue;
-                    const [first, count] = fillRange(pass, t, t.fills.count);
-                    if (count > 0) draws.push({ pipeline: fillPipeline, buffer: t.fills, origin, style: { width: 0, color: OPAQUE, shade: style.shade }, instances: false, first, count });
+            const wireframe = areaFill === 'wireframe';
+            // a run of each tile's areas (iD's look, the ground, buildings): its fills, then its outlines
+            const areaDraws = (run: number, fill: 'partial' | 'full') => {
+                const runs = maps.flatMap(place => {
+                    const [first, count] = areaRun(place.entry.mapRuns, run, place.entry.map!.count);
+                    return count ? [{ buffer: place.entry.map!, origin: place.origin, first, count }] : [];
+                });
+                const style = { ...plain, color: fadeColour(run ? fade : undefined) };
+                const shades: [GPURenderPipeline, number][] = [[areaPlainPipeline, wireframe ? AREAS_WIREFRAME : AREAS_OUTLINE]];
+                if (!wireframe) shades.unshift(fill === 'full' ? [areaFullPipeline, AREAS_FULL] : [areaPartialPipeline, AREAS_PARTIAL]);
+                for (const [pipeline, shade] of shades) {
+                    for (const run of runs) draws.push({ ...run, pipeline, style, instances: true, shade, textures: 'patterns' });
                 }
-                for (const { entry, origin } of pass === 0 && zoom >= LANE_LINES_ZOOM ? placed : []) {
-                    const lower = entry.tiers[tier]?.underLines;
+            };
+            areaDraws(0, areaFill === 'full' ? 'full' : 'partial');
+            // the ground, filled whole whatever iD's area fill
+            areaDraws(1, 'full');
+            // the lane layer's fills (no surfaces in iD's wireframe, as W hides them): every surface's depth, so each pixel
+            // shows only the one on top (fills.wgsl); what is under the roads (its fills, then its lines: a track's
+            // sleepers and rails), the buildings over that; the lanes; then what is filled over every tile's roads
+            const filled = style.mapOnly || wireframe || tier === null ? [] : fillDraws(placed, place => {
+                const t = place.entry.tiers[tier];
+                return t?.fills ? { under: t.under, over: t.over, total: t.fills.count } : null;
+            });
+            const fills = (list: typeof filled, depth: boolean) => {
+                for (const { place, first, count, order } of list) {
+                    draws.push({
+                        pipeline: depth ? fillDepthPipeline : fillPipeline, buffer: place.entry.tiers[tier!].fills!, origin: place.origin,
+                        style: { width: order, color: fadeColour(fade) }, instances: false, first, count, shade: (style.shade ? 1 : 0) + (depth ? FILL_DEPTH : 0)
+                    });
+                }
+            };
+            fills(filled, true);
+            for (const pass of FILL_PASSES) {
+                fills(filled.filter(d => d.pass === pass), false);
+                if (pass) continue;
+                for (const { entry, origin } of tier !== null && !style.mapOnly && !wireframe && zoom >= LANE_LINES_ZOOM ? placed : []) {
+                    const lower = entry.tiers[tier!]?.underLines;
                     if (lower) draws.push({ pipeline: paintPipeline, buffer: lower, origin, style: { width: 0, color: OPAQUE }, instances: true });
                 }
-            };
-            if (tier !== null && !style.mapOnly) FILL_PASSES.forEach(pass => passDraws(pass, tier));
+                areaDraws(2, 'full');
+            }
             for (const place of style.mapOnly ? [] : placed) {
                 const { lines: wayLines, tiers } = place.entry;
                 if (wayLines) draws.push({ pipeline: linePipeline, buffer: wayLines, origin: place.origin, style, instances: true });
@@ -634,6 +660,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         },
 
         pick(view, x, y) {
+            const node = textLayer.pictureAt(x, y);
+            if (node) return { kind: 'node', node, picture: true };
             const near = placeTiles(tiles.values(), view, 0).filter(p => p.entry.pick);
             return pickDrawn(near.map(p => p.entry.pick!), view, x, y);
         },

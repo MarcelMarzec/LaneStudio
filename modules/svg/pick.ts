@@ -80,6 +80,8 @@ export interface PickContext {
      * under the touch targets, its datum with the feature a click selects as `properties.entity`
      */
     drawn?: (p: Point) => any;
+    /** the picture of a node Lane Studio draws there (a sign, a bench), over the lines iD draws: a point's own acts as its pin */
+    pictured?: (p: Point) => PickResult | null;
 }
 
 const CELL = 64;
@@ -507,6 +509,8 @@ export const svgPick = {
     at(p: Point, over: () => boolean = () => false): PickResult | null {
         if (!_context) return null;
         const hit = svgPick.index.pick(p, _context);
+        const picture = hit?.rank === 'touch' && hit.group !== 'lines' && hit.group !== 'areas' ? null : _context.pictured?.(p);
+        if (picture && !over()) return picture;
         if (hit?.rank === 'touch') return hit;
         if (over()) return null;
         const datum = _context.drawn?.(p);

@@ -54,7 +54,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 
 |   | Feature | Told apart by |
 |---|---|---|
-| 🟠 | Lane types | Colour, with a label on each lane from zoom 19. Lane opacity can be changed in Preferences |
+| 🟠 | Lane types | Colour, with a label on each lane from zoom 19. Surface opacity can be changed in Preferences |
 | 🟠 | Speed mode | Colour, a pattern for limits set by type, and the sidebar's list |
 | 🟠 | Limits, Access and Route modes | Colour, with a key naming each colour and its count; conditional access has dashed edges |
 | 🟠 | Connections | Blue or orange, dashed for a lane change, a dot where lanes cross, and a list in words |
@@ -64,6 +64,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 | 🟠 | Painted markings | Shape, and the fields' words |
 | 🟠 | Water | Blue alone; dashed banks for culverts and seasonal water |
 | 🟠 | Building work | Pattern as well as colour |
+| 🟠 | Signs, badges, coloured pins | Picture and shape as well as colour; the sidebar names what is selected |
 | 🟠 | Railways, signals, brand logos | Symbols; the sidebar names what is selected |
 
 ## The website

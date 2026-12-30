@@ -61,7 +61,8 @@ parking:right:restriction=no_parking
 | `no` | Nobody parks |
 
 Grey is parking, yellow loading, green charging, blue disabled and purple permit. Bays have lines from zoom 18 unless
-`markings=no`. From 19 a badge gives cost, time limit and zone.
+`markings=no`. From 19 there is a blue P, with who it is for, cost, time limit
+and zone under it from 20.
 
 ### No-waiting lines
 
@@ -77,13 +78,13 @@ Where a country paints none, the line is faint and dotted.
 
 - **Street parking areas** (`amenity=parking` with `parking=street_side`, `lane`, `layby`, `on_kerb`, `half_on_kerb` or
   `shoulder`) take the same fields without the prefix.
-- **Car parks** are asphalt.
+- **Car parks** are asphalt or their `surface`.
 - **Spaces** (`amenity=parking_space`) show what `parking_space` lists:
 
 | Shows | Values |
 | --- | --- |
-| Fill: its use | normal, delivery, charging, pickup, emergency, vacuum_cleaner |
-| Word: who it is for | disabled (♿), parent, hgv, bus, motorcycle, caravan, motorhome, trailer, taxi, car_sharing, compact |
+| Fill: its use | normal, delivery, charging, pickup, emergency, vacuum_cleaner, disabled (blue), parent (purple), motorcycle (brown) |
+| Painted picture: who it is for | disabled, parent, charging, hgv, bus, motorcycle, caravan, motorhome, trailer, taxi, car_sharing, compact |
 | Orange band: kept for | staff, police, veteran, women, men |
 | Dashed, with ? | A value the wiki doesn't list |
 

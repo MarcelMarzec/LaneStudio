@@ -1,6 +1,7 @@
 import type { LineView } from '../../../../modules/lanes/engine/gpu';
 import {
-    ATLAS_SIZE, FADE_MS, GlyphAtlas, LABEL_WORDS, PLACE_MS, TEXT_WORDS, TextLayer, labelVertices, placeLabels, railSignal, signedDistance, type Raster,
+    ATLAS_SIZE, FADE_MS, GlyphAtlas, LABEL_WORDS, PLACE_MS, TEXT_WORDS, TextLayer, badgeSize, labelVertices, pictureAt, placeLabels, railSignal, signedDistance,
+    type PlacedLabel, type Raster,
     type TileLabels, VertexList
 } from '../../../../modules/lanes/engine/text';
 
@@ -50,7 +51,7 @@ describe('the lane layer\'s labels', () => {
         expect(atlas.dirty).toBe(true);
         // a glyph the browser can't draw is remembered as missing
         expect(new GlyphAtlas(() => null).glyph('x')).toBeNull();
-        expect(ATLAS_SIZE).toBe(1024);
+        expect(ATLAS_SIZE).toBe(2048);
     });
 
     it('keeps the more important of two labels that would overlap, and both when apart', () => {
@@ -71,19 +72,28 @@ describe('the lane layer\'s labels', () => {
         expect(placeLabels([shields], view, 19, width).map(p => Math.round(p.x))).toEqual([100, 600]);
     });
 
+    it('gives a road number a plate for each number, as wide as they are', () => {
+        const [one, two] = ['A46', 'A46|box|#00703c|#ffd200|#ffffff\u001eM69|box|#1d5ca8|#ffffff|#ffffff'].map(text => placeLabels([tile([{ x: 300, y: 300, text, kind: 1 }])], view, 19, width)[0]);
+        expect(one.height).toBe(20);
+        expect(two.height).toBe(20);
+        expect(two.width).toBeGreaterThan(2 * one.width);
+        // upright, and no node of its own to click
+        expect([two.angle, two.node]).toEqual([0, '']);
+    });
+
     it('keeps street furniture apart: the same words again only well away, and a margin round each', () => {
         const benches = tile([
             { x: 100, y: 100, text: 'BENCH', priority: 4 },
-            { x: 100, y: 150, text: 'BENCH', priority: 4 },
+            { x: 100, y: 130, text: 'BENCH', priority: 4 },
             { x: 400, y: 100, text: 'BENCH', priority: 4 },
             // a sign is never held back by a bench's words
             { x: 100, y: 200, text: 'BENCH', priority: 8 }
         ]);
         expect(placeLabels([benches], view, 19, width).map(p => [Math.round(p.x), Math.round(p.y)])).toEqual([[100, 200], [100, 100], [400, 100]]);
-        // two boxes 4 px apart: plain labels both stay, points keep their margins and only the first stays
+        // two boxes 2 px apart: plain labels both stay, points keep their margins and only the first stays
         const close = (priority: number) => tile([
             { x: 100, y: 100, text: 'CCTV', priority },
-            { x: 100, y: 120, text: 'BIN', priority }
+            { x: 100, y: 117, text: 'BIN', priority }
         ]);
         expect(placeLabels([close(9)], view, 19, width)).toHaveLength(2);
         expect(placeLabels([close(4)], view, 19, width)).toHaveLength(1);
@@ -111,16 +121,33 @@ describe('the lane layer\'s labels', () => {
     });
 
     it('draws a railway signal as its head, with its words on a plate under it', () => {
-        expect(railSignal('GYR|C12 · main')).toEqual({ head: 'GYR', words: 'C12 · main', height: 27 });
-        const place = (text: string) => placeLabels([tile([{ x: 100, y: 100, text, kind: 11 }])], view, 19, width);
-        const [three] = place('GYR|C12'), [bare] = place('GYR|'), [arm] = place('S|S1');
-        expect(three.height).toBeGreaterThan(bare.height);
-        // no letter of the head is written: the lamps, the box, the plate and three glyphs
-        const atlas = new GlyphAtlas(square);
-        const count = (label: typeof three) => labelVertices([label], atlas).length / TEXT_WORDS;
-        expect(count(three) - count(bare)).toBe(6 + 3 * 6);
-        // a semaphore: its post, its arm and the arm's stripe
-        expect(count(arm)).toBe(3 * 6 + 6 + 2 * 6);
+        expect(railSignal('GYR|C12 · main')).toEqual({ head: 'GYR', words: 'C12 · main' });
+        const place = (text: string, zoom: number) => placeLabels([tile([{ x: 100, y: 100, text, kind: 11 }])], view, zoom, width)[0];
+        const atlas = new GlyphAtlas(square, square);
+        const count = (label: PlacedLabel) => labelVertices([label], atlas).length / TEXT_WORDS;
+        // no letter of the head is written; its words are, zoomed right in: three glyphs
+        expect(count(place('GYR|C12', 19))).toBe(count(place('GYR|', 19)));
+        expect(count(place('GYR|C12', 21)) - count(place('GYR|', 21))).toBe(3 * 6);
+        // three lamps are a taller head than two
+        expect(place('GYR|', 21).height).toBeGreaterThan(place('GR|', 21).height);
+    });
+
+    it('draws a badge as its picture, and as a dot where a sign leaves no room', () => {
+        const badge = `maki-bench||${'\u001f'}n5`;
+        const alone = placeLabels([tile([{ x: 100, y: 100, text: badge, kind: 13, angle: 1000, priority: 4 }])], view, 19, width);
+        expect(alone).toHaveLength(1);
+        expect(alone[0]).toMatchObject({ node: 'n5', width: badgeSize(19) });
+        const crowded = placeLabels([tile([
+            { x: 100, y: 100, text: badge, kind: 13, angle: 1000, priority: 4 },
+            { x: 100 + badgeSize(19) * 0.9, y: 100, text: 'maki-bin||', kind: 13, angle: 1000, priority: 5 }
+        ])], view, 19, width);
+        expect(crowded.map(label => !!label.dot)).toEqual([false, true]);
+    });
+
+    it('finds the node a picture is of under the pointer', () => {
+        const placed = placeLabels([tile([{ x: 100, y: 100, text: `maki-bench||${'\u001f'}n5`, kind: 13, angle: 1000 }])], view, 19, width);
+        expect(pictureAt(placed, [103, 98])).toBe('n5');
+        expect(pictureAt(placed, [140, 100])).toBeNull();
     });
 
     it('fades a label in when it is placed and out when another takes its place', () => {
@@ -169,10 +196,22 @@ describe('the lane layer\'s labels', () => {
         for (let i = 0; i < 3000; i++) list.add(i, i + 0.5, 0, 0, 1, 2, 3, 4);
         list.quad([[0, 0], [10, 0], [10, 5], [0, 5]], [0.1, 0.2, 0.3, 0.4], 1, 2, 3, 4);
         const floats = list.floats();
+        const bits = new Uint32Array(floats.buffer, floats.byteOffset, floats.length);
         expect(list.count).toBe(3006);
         expect(floats).toHaveLength(3006 * TEXT_WORDS);
-        for (const i of [0, 1023, 1024, 2999]) expect([...floats.subarray(i * TEXT_WORDS, (i + 1) * TEXT_WORDS)]).toEqual([i, i + 0.5, 0, 0, 1, 2, 3, 4]);
+        for (const i of [0, 1023, 1024, 2999]) {
+            const at = i * TEXT_WORDS;
+            expect([...floats.subarray(at, at + 4), ...bits.subarray(at + 4, at + 6), ...floats.subarray(at + 6, at + 8)]).toEqual([i, i + 0.5, 0, 0, 1, 2, 3, 4]);
+        }
         const corners = Array.from({ length: 6 }, (_, k) => [...floats.subarray((3000 + k) * TEXT_WORDS, (3000 + k) * TEXT_WORDS + 2)]);
         expect(corners).toEqual([[0, 0], [10, 0], [10, 5], [0, 0], [10, 5], [0, 5]]);
+    });
+
+    it('keeps a colour\'s bytes as they are: white is not a number as a float, and Safari would change it', () => {
+        const placed = placeLabels([tile([{ x: 100, y: 100, text: 'A57' }])], view, 19, width);
+        const vertices = labelVertices(placed, new GlyphAtlas(square));
+        const colours = new Uint32Array(vertices.buffer, vertices.byteOffset, vertices.length).filter((_, i) => i % TEXT_WORDS === 4);
+        // (the last glyph's own colour, 0xffffffff in the tile)
+        expect(colours[colours.length - 1]).toBe(0xffffffff);
     });
 });

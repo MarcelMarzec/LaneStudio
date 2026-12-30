@@ -35,6 +35,8 @@ export interface LineStyle {
     hiddenRules?: number;
     /** the lane layer: iD's map is at its low zoom (its surface's `low-zoom` class): iD's lines are drawn thinner */
     lowZoom?: boolean;
+    /** the lane layer: how its surfaces fade ([`surfaceFade`]); as they are when left out */
+    fade?: [number, number];
     /** the lane layer: iD's labels (on unless false) */
     labels?: boolean;
     /** the lane layer: the pointer, outside iD's browse mode, and the features whose labels go near it (`filterLabels`) */
@@ -71,6 +73,21 @@ export function hiddenRules(hidden: string[]): number {
 
 /** iD's area fill setting: outline (wireframe), partial or full */
 export type AreaFill = 'wireframe' | 'partial' | 'full';
+
+/**
+ * How every surface is drawn at a surface opacity from 0 to 1 (Lane Studio settings): how much of its own opacity is
+ * left, up to the default, and how far it is on from there to solid. `settings.surfaceOpacity()` at the default draws
+ * each as its look says
+ */
+export function surfaceFade(opacity: number, usual: number): [number, number] {
+    return [Math.min(1, opacity / usual), Math.max(0, (opacity - usual) / (1 - usual))];
+}
+
+/** what a draw's colour holds for areas.wgsl and fills.wgsl: the fade of surfaces, or none for iD's own areas */
+export const fadeColour = (fade: [number, number] = [1, 0]): [number, number, number, number] => [...fade, 0, 0];
+
+/** added to `shade` for fills.wgsl to write the surfaces' depth alone */
+export const FILL_DEPTH = 2;
 
 /** what `shade` tells areas.wgsl to draw: the outlines, partial fill, iD's wireframe outlines, or full fill */
 export const AREAS_OUTLINE = 0;
@@ -127,6 +144,38 @@ export const FILL_PASSES = [0, 1, 2] as const;
 export function fillRange(pass: typeof FILL_PASSES[number], tier: { under: number; over: number }, total: number): [number, number] {
     const cuts = [0, Math.min(tier.under, total), Math.min(tier.over, total), total];
     return [cuts[pass], cuts[pass + 1] - cuts[pass]];
+}
+
+/** One draw of a tile's fills: its first vertex, how many, and what fills.wgsl adds to a triangle's number for its depth */
+export interface FillDraw<T> {
+    place: T;
+    pass: typeof FILL_PASSES[number];
+    first: number;
+    count: number;
+    order: number;
+}
+
+/** A frame's draws of fills in turn: pass by pass, each across every tile, its triangles numbered on from the last */
+export function fillDraws<T>(placed: T[], tierOf: (place: T) => { under: number; over: number; total: number } | null): FillDraw<T>[] {
+    const draws: FillDraw<T>[] = [];
+    let drawn = 0;
+    for (const pass of FILL_PASSES) {
+        for (const place of placed) {
+            const tier = tierOf(place);
+            if (!tier) continue;
+            const [first, count] = fillRange(pass, tier, tier.total);
+            if (count <= 0) continue;
+            draws.push({ place, pass, first, count, order: drawn - first / 3 });
+            drawn += count / 3;
+        }
+    }
+    return draws;
+}
+
+/** The first piece of one of a tile's runs of areas ([`AREA_RUNS`]), and how many */
+export function areaRun(runs: number[] | undefined, run: number, total: number): [number, number] {
+    if (!runs) return run ? [total, 0] : [0, total];
+    return [runs.slice(0, run).reduce((a, b) => a + b, 0), runs[run]];
 }
 
 /** What one painted segment holds, in 32-bit words (engine/crates/lane_engine/src/mesh.rs, PAINT_WORDS) */
@@ -259,7 +308,8 @@ export interface PickedLane {
 export type Picked =
     | ({ kind: 'lane' } & PickedLane)
     | { kind: 'shoulder'; way: string; side: 'left' | 'right' }
-    | { kind: 'node'; node: string };
+    /** a turning head's or mini-roundabout's node, or (`picture`) one drawn as a picture over the map */
+    | { kind: 'node'; node: string; picture?: true };
 
 /** what picking keeps of a tile: its corner, the finest tier's triangles and the pick records */
 export interface PickData {

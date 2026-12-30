@@ -88,7 +88,7 @@ Beside a pavement mapped on its own, the field offers **Set to mapped separately
 
 ### Mapped kerbs and islands
 
-`barrier=kerb` is a grey line, dashed where `kerb=lowered|flush|no`. With one on each side, **Set width** writes the width
+`barrier=kerb` is a pale line, dashed in a colour of its own for each of `kerb=lowered|rolled|flush|no`. With one on each side, **Set width** writes the width
 between them.
 
 ## Tags
