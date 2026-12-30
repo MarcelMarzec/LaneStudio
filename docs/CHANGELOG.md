@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r32
+##### 2026-Dec-30
+
+#### Performance
+* Road names are placed quicker as the map moves, most of all zoomed out over a city (Clerkenwell, Hyde Park Corner)
+
 # 26.12.30r31
 ##### 2026-Dec-30
 

@@ -138,22 +138,47 @@ function stacksOf(records: Float32Array): Map<number, number[]> {
 /** the same name along a street's ways again only this far from where it is already written, in pixels */
 export const NAME_REPEAT_PX = 600;
 
-/** how long each of a tile's lines is, in the tile's radians, worked out once for each tile */
-const tileLengths = new WeakMap<Float32Array, Float32Array>();
-function lengthsOf(records: Float32Array, coords: Float32Array): Float32Array {
-    let lengths = tileLengths.get(records);
-    if (!lengths) {
-        lengths = new Float32Array(records.length / MAP_LABEL_WORDS);
-        for (let i = 0; i < lengths.length; i++) {
-            const o = i * MAP_LABEL_WORDS;
+/** what there is to know of a tile's lines to pass one over without laying its words out: each one's length and box, in the tile's radians */
+const LINE_WORDS = 5;
+const tileLines = new WeakMap<Float32Array, Float32Array>();
+function linesOf(records: Float32Array, coords: Float32Array): Float32Array {
+    let lines = tileLines.get(records);
+    if (!lines) {
+        lines = new Float32Array(records.length / MAP_LABEL_WORDS * LINE_WORDS);
+        for (let o = 0, at = 0; o < records.length; o += MAP_LABEL_WORDS, at += LINE_WORDS) {
             if (records[o] !== LINE) continue;
-            for (let k = records[o + 8] + 1; k < records[o + 8] + records[o + 9]; k++) {
-                lengths[i] += Math.sqrt((coords[2 * k] - coords[2 * k - 2]) ** 2 + (coords[2 * k + 1] - coords[2 * k - 1]) ** 2);
+            let [length, x0, y0, x1, y1] = [0, Infinity, Infinity, -Infinity, -Infinity];
+            for (let k = records[o + 8]; k < records[o + 8] + records[o + 9]; k++) {
+                const x = coords[2 * k], y = coords[2 * k + 1];
+                if (k > records[o + 8]) length += Math.sqrt((x - coords[2 * k - 2]) ** 2 + (y - coords[2 * k - 1]) ** 2);
+                x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+                x1 = Math.max(x1, x); y1 = Math.max(y1, y);
             }
+            lines.set([length, x0, y0, x1, y1], at);
         }
-        tileLengths.set(records, lengths);
+        tileLines.set(records, lines);
     }
-    return lengths;
+    return lines;
+}
+
+/**
+ * The order the labels of these tiles are placed in, as pairs of a tile's place in the list and a label's in the tile:
+ * by stack, a stack's longest lines first, so that a street's name stays put as the map moves (what isn't a line has no
+ * length). Kept from frame to frame, as the same tiles are drawn over and over.
+ */
+let lastOrder: { records: Float32Array[]; order: Uint32Array } | null = null;
+function placingOrder(tiles: NonNullable<TileMapLabels['labels']>[]): Uint32Array {
+    if (lastOrder && lastOrder.records.length === tiles.length && tiles.every((tile, i) => tile.records === lastOrder!.records[i])) return lastOrder.order;
+    const all: { tile: number; i: number; stack: number; length: number }[] = [];
+    tiles.forEach(({ records, coords }, tile) => {
+        const lines = linesOf(records, coords);
+        for (const [stack, labels] of stacksOf(records)) for (const i of labels) all.push({ tile, i, stack, length: lines[i * LINE_WORDS] });
+    });
+    all.sort((a, b) => a.stack - b.stack || b.length - a.length);
+    const order = new Uint32Array(all.length * 2);
+    all.forEach(({ tile, i }, n) => order.set([tile, i], 2 * n));
+    lastOrder = { records: tiles.map(tile => tile.records), order };
+    return order;
 }
 
 // (these run for every line's name on every frame, and `Math.hypot` takes many times as long as a square root)
@@ -247,8 +272,7 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
     let id = '';
     const nearPointer = (boxes: Box[]) => !!near && boxes.some(b => b[0] <= near[2] && near[0] <= b[2] && b[1] <= near[3] && near[1] <= b[3]) &&
         pointer.hides(id);
-    const labelled = tiles.filter(tile => tile.labels).map(tile => ({ tile, labels: tile.labels!, stacks: stacksOf(tile.labels!.records) }));
-    const stacks = [...new Set(labelled.flatMap(t => [...t.stacks.keys()]))].sort((a, b) => a - b);
+    const labelled = tiles.filter(tile => tile.labels);
 
     const placed: PlacedMapLabel[] = [];
     const rtl = options.rtl ?? false;
@@ -292,18 +316,19 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
     // a line's words along it, in its middle or as near as they fit, unless the same name is near
     const lineLabel = (tile: TileMapLabels, r: Float32Array, c: Float32Array, o: number, text: string, size: number) => {
         if (!text) return;
-        const textWidthPx = width(text, size);
-        const first = r[o + 8], count = r[o + 9];
-        const points: [number, number][] = [];
-        let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-        for (let k = first; k < first + count; k++) {
-            const p = screen(tile, c[2 * k], c[2 * k + 1]);
-            x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]);
-            x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
-            points.push(p);
-        }
+        const lines = linesOf(r, c), at = o / MAP_LABEL_WORDS * LINE_WORDS;
+        const [x0, y1] = screen(tile, lines[at + 1], lines[at + 2]), [x1, y0] = screen(tile, lines[at + 3], lines[at + 4]);
         // (nowhere on the map: the words would fit nowhere)
         if (x1 < 0 || y1 < 0 || x0 > w || y0 > h) return;
+        const textWidthPx = width(text, size);
+        // (a pixel over, for what single floats lose: the same is asked of its true length below)
+        if (lines[at] * view.k < textWidthPx + 19) return;
+        // the same name is near all of it
+        const same = written.get(text);
+        if (same?.some(([x, y]) => Math.max(x - x0, x1 - x) ** 2 + Math.max(y - y0, y1 - y) ** 2 < NAME_REPEAT_PX ** 2)) return;
+        const first = r[o + 8], count = r[o + 9];
+        const points: [number, number][] = [];
+        for (let k = first; k < first + count; k++) points.push(screen(tile, c[2 * k], c[2 * k + 1]));
         const along = distancesAlong(points);
         const total = along[along.length - 1];
         if (total < textWidthPx + 20) return;
@@ -313,7 +338,7 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
             let sub = subpath(points, along, start, start + textWidthPx);
             if (sub.length < 2 || sub.every(p => p[0] < 0 || p[1] < 0 || p[0] > w || p[1] > h)) continue;
             const [middle] = subpath(points, along, start + textWidthPx / 2, start + textWidthPx / 2);
-            if (written.get(text)?.some(at => length(at, middle) < NAME_REPEAT_PX)) continue;
+            if (same?.some(near => length(near, middle) < NAME_REPEAT_PX)) continue;
             if (reversed(sub)) sub = sub.reverse();
             // small collision boxes along the words
             const boxes: Box[] = [];
@@ -327,8 +352,7 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
                 }
             }
             if (tryInsert(boxes)) {
-                const list = written.get(text);
-                if (list) list.push(middle);
+                if (same) same.push(middle);
                 else written.set(text, [middle]);
                 if (!nearPointer(boxes)) placed.push({ kind: 'path', text, size, path: sub });
                 return;
@@ -378,16 +402,8 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         else if (kind === LINE) lineLabel(tile, r, c, o, text, r[o + 2]);
         else if (kind === AREA) areaLabel(tile, r, o, text, r[o + 2]);
     };
-    for (const stack of stacks) {
-        // (a street's name goes on its longest ways, so it stays put as the map moves; what isn't a line has no length)
-        const here: { tile: TileMapLabels; i: number; length: number }[] = [];
-        for (const { tile, labels, stacks: own } of labelled) {
-            const lengths = lengthsOf(labels.records, labels.coords);
-            for (const i of own.get(stack) ?? []) here.push({ tile, i, length: lengths[i] });
-        }
-        here.sort((a, b) => b.length - a.length);
-        for (const { tile, i } of here) place(tile, i);
-    }
+    const order = placingOrder(labelled.map(tile => tile.labels!));
+    for (let n = 0; n < order.length; n += 2) place(labelled[order[n]], order[n + 1]);
     return placed;
 }
 
