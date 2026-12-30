@@ -11,7 +11,7 @@
 //   --browser path  the Chrome or Chromium at this path instead
 //   --out file      where to write the results as JSON (default test/speed/results.json)
 //   --memory        the long session instead: the yardstick's junctions visited in turn, then the first five again, with
-//                   the canvas's tile cache held to --budget MB (default 16: iD's map on the canvas needs up to 13 MB in view); fails if the cache passes its budget or
+//                   the canvas's tile cache held to --budget MB (default 24: the busiest junction needs 19 MB in view, which is never let go); fails if the cache passes its budget or
 //                   those five's frames are more than 10% slower than at the start, twice over. Needs no network: the yardstick's data
 //                   stands in for OpenStreetMap's API
 //   --visits 60     how many junctions the long session visits
@@ -444,7 +444,7 @@ async function main() {
       browser: { type: 'string' },
       out: { type: 'string', default: 'test/speed/results.json' },
       memory: { type: 'boolean' },
-      budget: { type: 'string', default: '16' },
+      budget: { type: 'string', default: '24' },
       visits: { type: 'string', default: '60' },
       data: { type: 'string', default: '40' }
     }

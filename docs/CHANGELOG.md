@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r18
+##### 2026-Dec-30
+
+#### Behind the scenes
+* The long session's check holds the map's tiles to 24 MB in place of 16: the new drawing has more detail, and the busiest junction alone needs 19 MB, where it needed 14 before. The editor's own limit is still 300 MB
+
 # 26.12.30r17
 ##### 2026-Dec-30
 
