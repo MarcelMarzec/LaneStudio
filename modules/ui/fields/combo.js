@@ -9,7 +9,6 @@ import { services } from '../../services';
 import { fuzzyMatch, uiCombobox } from '../combobox';
 import { svgIcon } from '../../svg/icon';
 
-import { utilKeybinding } from '../../util/keybinding';
 import { utilArrayUniq, utilDetect, utilGetSetValue, utilNoAuto, utilRebind, utilTotalExtent, utilUnicodeCharsCount } from '../../util';
 import { uiLengthIndicator } from '../length_indicator';
 import { deprecatedTagValuesByKey } from '../../osm/deprecated';
@@ -34,7 +33,8 @@ export function uiFieldCombo(field, context) {
     var _allowCustomValues = field.type !== 'manyCombo' && field.customValues !== false;
     var _snake_case = (field.snake_case || (field.snake_case === undefined));
     var _combobox = uiCombobox(context, 'combo-' + field.safeid)
-        .caseSensitive(field.caseSensitive);
+        .caseSensitive(field.caseSensitive)
+        .replaces(!_allowCustomValues);
     var _container = d3_select(null);
     var _inputWrap = d3_select(null);
     var _input = d3_select(null);
@@ -154,6 +154,18 @@ export function uiFieldCombo(field, context) {
         return restrictTagValueSpelling(dval) || undefined;
     }
 
+    // returns the tag value of the option that typed text names, starts or is part of, for a field
+    // that only takes its own options; undefined when it is none of them
+    function listedValue(typed) {
+        const text = clean(typed || '').toLowerCase();
+        if (!text) return undefined;
+        const words = o => [clean(o.value).toLowerCase(), o.key.toLowerCase()];
+        const options = getOptions().filter(o => o.key);
+        return (options.find(o => words(o).includes(text)) ??
+            options.find(o => words(o).some(word => word.startsWith(text))) ??
+            options.find(o => words(o).some(word => word.includes(text))))?.key;
+    }
+
     function restrictTagValueSpelling(dval) {
         if (_snake_case) {
             dval = snake(dval);
@@ -258,10 +270,6 @@ export function uiFieldCombo(field, context) {
 
 
     function initCombo(selection, attachTo) {
-        if (!_allowCustomValues) {
-            selection.attr('readonly', 'readonly');
-        }
-
         // clear previously existing old event handlers (e.g. when switching preset)
         selection.call(uiCombobox.off, context);
 
@@ -561,11 +569,13 @@ export function uiFieldCombo(field, context) {
         if (_isMulti || _isSemi) {
             var vals;
             if (_isMulti) {
-                vals = [tagValue(utilGetSetValue(_input))];
+                val = utilGetSetValue(_input);
+                vals = [_allowCustomValues ? tagValue(val) : listedValue(val)];
             } else if (_isSemi) {
                 val = tagValue(utilGetSetValue(_input)) || '';
                 val = val.replace(/,/g, ';');
                 vals = splitAtSemicolon(val);
+                if (!_allowCustomValues) vals = vals.map(listedValue);
             }
             vals = vals.filter(Boolean);
 
@@ -601,6 +611,17 @@ export function uiFieldCombo(field, context) {
 
             // don't override multiple values with blank string
             if (!rawValue && Array.isArray(_tags[field.key])) return;
+
+            if (!_allowCustomValues && rawValue && rawValue !== displayValue(_tags[field.key])) {
+                const listed = listedValue(rawValue);
+                if (listed === undefined) {
+                    // none of the field's options: what was there goes back
+                    utilGetSetValue(_input, Array.isArray(_tags[field.key]) ? '' : displayValue(_tags[field.key]));
+                    return;
+                }
+                rawValue = displayValue(listed);
+                utilGetSetValue(_input, rawValue);
+            }
 
             val = context.cleanTagValue(tagValue(rawValue));
             t[field.key] = val || undefined;
@@ -812,8 +833,6 @@ export function uiFieldCombo(field, context) {
                 && (osmIsoCountryKeys.has(field.key) && value in buildCountry());
         };
         var isKnownValue = value => showsValue(value) && !isRawValue(value);
-        var isReadOnly = !_allowCustomValues;
-
         if (_isMulti || _isSemi) {
             _multiData = [];
 
@@ -1008,24 +1027,9 @@ export function uiFieldCombo(field, context) {
                 .data([tags[field.key]])
                 .classed('raw-value', isRawValue)
                 .classed('known-value', isKnownValue)
-                .attr('readonly', isReadOnly ? 'readonly' : undefined)
                 .attr('title', isMixed ? mixedValues.join('\n') : (tags[field.key] ? formatTag(field.key, tags[field.key], _isMulti) : undefined))
                 .attr('placeholder', isMixed ? t('inspector.multiple_values') : _staticPlaceholder || '')
-                .classed('mixed', isMixed)
-                .on('keydown.deleteCapture', function(d3_event) {
-                    if (isReadOnly &&
-                        isKnownValue(tags[field.key]) &&
-                        (d3_event.keyCode === utilKeybinding.keyCodes['⌫'] ||
-                        d3_event.keyCode === utilKeybinding.keyCodes['⌦'])) {
-
-                        d3_event.preventDefault();
-                        d3_event.stopPropagation();
-
-                        var t = {};
-                        t[field.key] = undefined;
-                        dispatch.call('change', this, t);
-                    }
-                });
+                .classed('mixed', isMixed);
 
             if (!Array.isArray(tags[field.key])) {
                 updateIcon(tags[field.key]);

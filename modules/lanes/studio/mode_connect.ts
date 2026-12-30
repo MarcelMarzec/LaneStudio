@@ -13,6 +13,7 @@ import { laneEngineCanvasStats } from '../engine/canvas';
 import type { JunctionHandles } from '../engine/protocol';
 import { connectSubTool, junctionTurns, setConnectSubTool, type ConnectSubTool } from '../ui/connect_on_map';
 import { connectivityPanel } from '../ui/connectivity_panel';
+import { junctionPanel } from '../ui/junction_panel';
 import { actionRemoveAllAtJunction, actionResetJunction, junctionConnectivity, noUTurnsAction } from '../ui/section_junction';
 import { fieldNote } from '../ui/lane_fields';
 import { modePanel, panelSection, roadsInView } from './panel';
@@ -99,11 +100,23 @@ export function connectMode(context: iD.Context): StudioMode {
     const state = laneConnectivity(context);
     const panel = connectivityPanel(context);
     const hint = modePanel(context, 'connect', body => {
-        body.append('p').attr('class', 'routing-hint').text(t('_lanes.studio.connect_hint'));
-        junctionList(context, body);
+        const tool = connectSubTool();
+        body.append('p').attr('class', 'routing-hint').text(t(!onEngine() ? '_lanes.studio.needs_engine_map'
+            : `_lanes.junction_panel.${junction ? 'edit' : 'pick'}.${tool}`));
+        if (!junction) {
+            junctionList(context, body);
+            return;
+        }
+        const node = selectedNode() as NodeId | null;
+        const roads = node ? junctionRoads(context.graph(), node) : [];
+        junctionPanel(context, panelSection(body, roads.join(' / ') || t('_lanes.junction_panel.title')).classed('lanes-junction-panel', true), junction, tool);
     });
     const linking = () => context.mode()?.id === 'lanes-connectivity';
     let listener: () => void = () => {};
+    const changed = () => {
+        hint.update();
+        listener();
+    };
 
     /** the junction at the node selected, as the engine has it now */
     let junction: JunctionHandles | null = null;
@@ -117,7 +130,7 @@ export function connectMode(context: iD.Context): StudioMode {
         const ask = ++asked;
         if (!node) {
             junction = null;
-            listener();
+            changed();
             return;
         }
         // (after any batch the change queued has gone to the engine)
@@ -125,7 +138,9 @@ export function connectMode(context: iD.Context): StudioMode {
             laneEngineCrossingAt(node).then(answer => {
                 if (ask !== asked) return;
                 junction = answer;
-                listener();
+                // (Via ways are for a junction of several nodes)
+                if (connectSubTool() === 'via' && junction && junction.nodes.length < 2) setConnectSubTool('turns');
+                changed();
             }).catch(() => { /* the engine stopped: the tools stay greyed */ });
         }, 0);
     }
@@ -141,7 +156,7 @@ export function connectMode(context: iD.Context): StudioMode {
         run: () => {
             if (linking()) context.enter(modeBrowse(context) as any);
             setConnectSubTool(id);
-            listener();
+            changed();
         },
         ...rest
     });
@@ -150,6 +165,11 @@ export function connectMode(context: iD.Context): StudioMode {
         id: 'connect',
         get panel() {
             return linking() ? panel : hint;
+        },
+        /** a junction's connections stay in the left menu as it is picked on the map */
+        get follows() {
+            const node = onEngine() ? selectedNode() : null;
+            return !!node && isRoadJunction(context.graph(), node as NodeId);
         },
         enter() {
             context.on('enter.connect-mode', look);

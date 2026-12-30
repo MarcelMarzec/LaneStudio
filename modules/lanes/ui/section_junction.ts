@@ -6,20 +6,17 @@ import type { Action } from '../../core/history';
 import type { RelationId, WayId } from '../../osm';
 import type { osmRelation } from '../../osm/relation';
 import type { osmWay } from '../../osm/way';
-import { svgIcon } from '../../svg/icon';
-import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionConnectPlan } from '../actions/connect_on_model';
 import { actionChangeLanes } from '../actions/change_lanes';
-import { laneEndOf } from '../core/lane_connectivity';
-import { laneEngineDisconnectPlan, laneEngineJunctionAt, laneEngineRestrictPlan } from '../engine/bridge';
+import { laneEngineJunctionAt, laneEngineRestrictPlan } from '../engine/bridge';
 import { laneEngineCanvasStats } from '../engine/canvas';
 import type { ConnectPlan, JunctionHandles } from '../engine/protocol';
 import { type LaneDirection, laneOneway, laneValue, setLaneValue } from '../model';
 import { readSign } from '../model/destination_sign';
-import {
-    type ConnectSubTool, compassPoint, connectSubTool, describePlan, junctionTurns, setConnectSubTool
-} from './connect_on_map';
-import { choiceButtons, fieldNote } from './lane_fields';
+import { laneStudio } from '../studio/studio';
+import { compassPoint, junctionTurns } from './connect_on_map';
+import { armName, armSide } from './junction_panel';
+import { fieldNote } from './lane_fields';
 import { signBuilder, signLooks } from './sign_builder';
 import { drawSign } from './sign_preview';
 
@@ -115,9 +112,8 @@ export function actionRemoveAllAtJunction(graph: coreGraph, junction: JunctionHa
 }
 
 /**
- * The junction panel (plan step 3e), on a junction node while the new engine draws lanes: each road in and the lanes
- * its lanes lead into, as the engine has them (guessed ones marked), each with iD's bin to take it away; and Reset to
- * the tags, which removes the connectivity relations through the junction. Connect on the map adds connections.
+ * "Junction", at the end of a junction node's own fields while the new engine draws lanes: how many roads and connections
+ * there are, the way to the Connect mode, where they are edited, and what the direction signs say for each road out
  */
 export function uiSectionJunction(context: iD.Context) {
     let _entityIDs: string[] = [];
@@ -128,10 +124,6 @@ export function uiSectionJunction(context: iD.Context) {
 
     const nodeID = () => (_entityIDs.length === 1 && _entityIDs[0].startsWith('n') ? _entityIDs[0] : null);
     const running = () => laneEngineCanvasStats().layer === 'lanes';
-    const roadName = (way: number) => {
-        const entity = context.hasEntity(`w${way}` as WayId);
-        return entity ? utilDisplayLabel(entity, context.graph()) || t('_lanes.connect_map.unnamed') : `w${way}`;
-    };
 
     function fetch() {
         const node = running() ? nodeID() : null;
@@ -170,22 +162,15 @@ export function uiSectionJunction(context: iD.Context) {
         const j = junction;
         if (!j) return;
         const box = selection.append('div').attr('class', 'lanes-editor lanes-junction-panel');
-        // Connect's sub tools: what the map shows and edits at this junction
-        const tools: { value: ConnectSubTool; label: string; tip: string }[] = (['lanes', 'turns', 'via'] as const)
-            .filter(v => v !== 'via' || j.nodes.length > 1)
-            .map(v => ({ value: v, label: t(`_lanes.junction_panel.tool.${v}`), tip: t(`_lanes.junction_panel.tool.${v}_tip`) }));
-        const current = tools.some(x => x.value === connectSubTool()) ? connectSubTool() : 'lanes';
-        if (current !== connectSubTool()) setConnectSubTool(current);
-        choiceButtons(box, tools, current, value => {
-            setConnectSubTool(value);
-            section.reRender();
-        }).classed('lanes-connect-tools', true);
-        if (current !== 'lanes') {
-            renderTurns(box, j, current);
-        } else {
-            renderLinks(box, j);
-        }
-        renderButtons(box, j);
+        const banned = junctionTurns(j).filter(turn => turn.banned).length;
+        fieldNote(box, t('_lanes.junction_panel.summary', { roads: j.arms.length, links: j.connectors.length, banned }));
+        const studio = laneStudio(context);
+        box.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-junction-connect')
+            .text(t('_lanes.junction_panel.connect'))
+            .on('click', () => {
+                if (studio.mode() === 'connect') studio.show('mode');
+                else studio.setMode('connect');
+            });
         renderSigns(box, j);
     }
 
@@ -206,7 +191,7 @@ export function uiSectionJunction(context: iD.Context) {
             if (!way) continue;
             const direction = j.arms[arm].forward ? 'forward' : 'backward';
             const row = list.append('li');
-            row.append('span').text(t('_lanes.junction_panel.turn_into', { road: roadName(j.arms[arm].way), side: t(`_lanes.junction_panel.side.${compassPoint(j.arms[arm].out)}`) }));
+            row.append('span').text(t('_lanes.junction_panel.turn_into', { road: armName(context, j, arm), side: armSide(j, arm) }));
             const open = signOpen === `${id}-${direction}`;
             row.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-junction-toggle')
                 .attr('aria-expanded', open).text(t(open ? '_lanes.sign_builder.close' : '_lanes.sign_builder.edit'))
@@ -217,109 +202,6 @@ export function uiSectionJunction(context: iD.Context) {
                 if (Object.keys(sign).length) drawSign(list.append('li').attr('class', 'lanes-junction-sign'), sign, signLooks(way, context.graph()));
             }
         }
-    }
-
-    /** Turn restrictions and Via ways: each road's turns, allowed or banned, with a button to ban or allow each */
-    function renderTurns(box: Div, j: JunctionHandles, tool: ConnectSubTool) {
-        const side = (arm: number) => t(`_lanes.junction_panel.side.${compassPoint(j.arms[arm].out)}`);
-        const turns = junctionTurns(j).filter(x => tool !== 'via' || x.via);
-        fieldNote(box, t('_lanes.junction_panel.turns_summary', { turns: turns.length, banned: turns.filter(x => x.banned).length }));
-        for (const from of [...new Set(turns.map(x => x.from))]) {
-            const group = box.append('div').attr('class', 'lanes-junction-arm');
-            group.append('h4').text(t('_lanes.junction_panel.from', { road: roadName(j.arms[from].way), side: side(from) }));
-            const list = group.append('ul').attr('class', 'lanes-junction-links');
-            for (const turn of turns.filter(x => x.from === from)) {
-                const row = list.append('li').classed('banned', turn.banned);
-                const into = t('_lanes.junction_panel.turn_into', { road: roadName(j.arms[turn.to].way), side: side(turn.to) });
-                const state = turn.banned
-                    ? t('_lanes.junction_panel.turn_banned', { tag: turn.value ? `restriction=${turn.value}` : t('_lanes.junction_panel.turn_only') })
-                    : t(turn.uTurn ? '_lanes.junction_panel.turn_u_turn' : '_lanes.junction_panel.turn_allowed');
-                row.append('span').text(`${into}: ${state}`);
-                row.append('button')
-                    .attr('type', 'button')
-                    .attr('class', 'button-secondary lanes-junction-toggle')
-                    .text(t(turn.banned ? '_lanes.junction_panel.allow' : '_lanes.junction_panel.ban'))
-                    .on('click', async () => {
-                        const road = (arm: number) => ({ way: j.arms[arm].way, node: j.arms[arm].node, next: j.arms[arm].next });
-                        const plan = await laneEngineRestrictPlan(road(turn.from), road(turn.to));
-                        const action = plan && actionConnectPlan(plan);
-                        if (action) {
-                            context.perform(action, t(plan.kind === 'restriction' && !plan.value
-                                ? '_lanes.connect_map.annotation_allow' : '_lanes.connect_map.annotation_ban'));
-                        } else {
-                            (context.ui() as any).flash.iconName('#iD-icon-no').label(describePlan(context.graph(), plan))();
-                        }
-                    });
-            }
-        }
-    }
-
-    function renderLinks(box: Div, j: JunctionHandles) {
-        fieldNote(box, t('_lanes.junction_panel.summary', { roads: j.arms.length, links: j.connectors.length }));
-        const byArm = new Map<number, JunctionHandles['connectors']>();
-        for (const c of j.connectors) byArm.set(c.from[0], [...(byArm.get(c.from[0]) ?? []), c]);
-        for (const [arm, links] of [...byArm].sort((a, b) => a[0] - b[0])) {
-            const group = box.append('div').attr('class', 'lanes-junction-arm');
-            group.append('h4').text(t('_lanes.junction_panel.from', {
-                road: roadName(j.arms[arm].way), side: t(`_lanes.junction_panel.side.${compassPoint(j.arms[arm].out)}`)
-            }));
-            const list = group.append('ul').attr('class', 'lanes-junction-links');
-            for (const c of links.sort((a, b) => a.from[1] - b.from[1] || a.to[0] - b.to[0] || a.to[1] - b.to[1])) {
-                const row = list.append('li').classed('guessed', c.guessed).classed('flagged', c.flagged);
-                row.append('span').text(t('_lanes.junction_panel.link', {
-                    from: c.from[1] + 1, to: c.to[1] + 1, road: roadName(j.arms[c.to[0]].way),
-                    side: t(`_lanes.junction_panel.side.${compassPoint(j.arms[c.to[0]].out)}`)
-                }) + (c.guessed ? ` ${t('_lanes.junction_panel.guessed')}` : ''));
-                row.append('button')
-                    .attr('type', 'button')
-                    .attr('class', 'lanes-junction-remove')
-                    .attr('title', t('_lanes.junction_panel.remove'))
-                    .attr('aria-label', t('_lanes.junction_panel.remove'))
-                    .call(svgIcon('#iD-operation-delete'))
-                    .on('click', async () => {
-                        const plan = await laneEngineDisconnectPlan(
-                            laneEndOf(j, { arm: c.from[0], lane: c.from[1] }), laneEndOf(j, { arm: c.to[0], lane: c.to[1] }));
-                        const action = plan && actionConnectPlan(plan);
-                        if (action) context.perform(action, t('_lanes.connect_map.annotation_remove'));
-                        else (context.ui() as any).flash.iconName('#iD-icon-no').label(describePlan(context.graph(), plan))();
-                    });
-            }
-        }
-    }
-
-    /** No U-turns, Reset to the tags, Remove all */
-    function renderButtons(box: Div, j: JunctionHandles) {
-        const relations = junctionConnectivity(context.graph(), j.nodes.map(n => `n${n}`));
-        const row = box.append('div').attr('class', 'lane-buttons');
-        const reset = row.append('button')
-            .attr('type', 'button')
-            .attr('class', 'button-secondary')
-            .attr('disabled', relations.length ? null : true)
-            .attr('title', t('_lanes.junction_panel.reset_tip'))
-            .text(t('_lanes.junction_panel.reset', { n: relations.length }))
-            .on('click', () => context.perform(actionResetJunction(relations.map(r => r.id)), t('_lanes.annotation.reset_junction')));
-        reset.classed('lanes-junction-reset', true);
-        const buttons = row;
-        const uTurns = junctionTurns(j).filter(x => x.uTurn && !x.banned).length;
-        buttons.insert('button', ':first-child')
-            .attr('type', 'button')
-            .attr('class', 'button-secondary lanes-junction-no-u-turns')
-            .attr('disabled', uTurns ? null : true)
-            .attr('title', t('_lanes.junction_panel.no_u_turns_tip'))
-            .text(t('_lanes.junction_panel.no_u_turns', { n: uTurns }))
-            .on('click', async () => {
-                const action = await noUTurnsAction(j);
-                if (action) context.perform(action, t('_lanes.annotation.no_u_turns'));
-            });
-        const tagged = relations.length + new Set(j.restrictions.map(r => r[2])).size;
-        buttons.append('button')
-            .attr('type', 'button')
-            .attr('class', 'button-secondary lanes-junction-remove-all')
-            .attr('title', t('_lanes.junction_panel.remove_all_tip'))
-            .attr('disabled', tagged || j.connectors.some(c => !c.guessed) ? null : true)
-            .text(t('_lanes.junction_panel.remove_all'))
-            .on('click', () => context.perform(actionRemoveAllAtJunction(context.graph(), j), t('_lanes.annotation.remove_all_junction')));
-        fieldNote(box, t(connectSubTool() === 'lanes' ? '_lanes.junction_panel.hint' : '_lanes.junction_panel.turns_hint'));
     }
 
     section.entityIDs = function(val?: string[]) {

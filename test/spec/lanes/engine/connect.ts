@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { select as d3_select } from 'd3-selection';
 import { load as loadYaml } from 'js-yaml';
 import { actionConnectPlan } from '../../../../modules/lanes/actions/connect_on_model';
 import { applyBatch, encodeBatch } from '../../../../modules/lanes/engine/encode';
@@ -10,6 +11,7 @@ import {
     actionDropArrows, actionRemoveAllAtJunction, actionResetJunction, compassPoint, junctionConnectivity
 } from '../../../../modules/lanes/ui/section_junction';
 import { crossingConnectors, describePlan, junctionTurns, refusalsFrom } from '../../../../modules/lanes/ui/connect_on_map';
+import { junctionPanel } from '../../../../modules/lanes/ui/junction_panel';
 import { loadEngine } from '../../../yardstick/engine';
 
 const M = 1 / 111_195;
@@ -146,6 +148,24 @@ describe('connecting lanes on the engine\'s model', () => {
         return JSON.parse(engine.junctionAt(1)) as JunctionHandles;
     }
     const relationsOf = (graph: coreGraph) => Object.values(graph.entities).filter(e => e?.type === 'relation') as osmRelation[];
+
+    it('lists in the left menu what the tool that is on shows: the lanes\' connections, or the turns to ban', async () => {
+        const graph = crossroads('left|through;right');
+        const context = iD.coreContext().assetPath('../dist/').init();
+        context.perform(() => graph);
+        const junction = await junctionOf(graph);
+        const list = (tool: 'lanes' | 'turns') => {
+            const box = d3_select(document.createElement('div'));
+            junctionPanel(context, box as any, junction, tool);
+            return box;
+        };
+        expect(list('lanes').selectAll('.lanes-junction-toggle').size()).toBe(0);
+        expect(list('lanes').selectAll('.lanes-junction-links li').size()).toBeGreaterThan(2);
+        const turns = list('turns');
+        expect(turns.selectAll('.lanes-junction-toggle').size()).toBe(junctionTurns(junction).length);
+        expect(turns.text()).not.toBe(list('lanes').text());
+        expect(turns.text()).not.toMatch(/Missing/);
+    });
 
     it('bans a turn with a turn restriction named for it, and the same click allows it again', async () => {
         const graph = crossroads('left|through;right');

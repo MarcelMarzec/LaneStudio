@@ -4,17 +4,31 @@ import { laneRouting } from '../core/lane_routing';
 import { accessClasses, laneAccess } from '../core/route_access';
 import { routingProfiles, type RoutingProfile } from '../core/route_rules';
 import { accessModes, accessValuesFor, taggedAccessKeys, type AccessClass } from '../model/access';
-import { accessPicks, withoutAccess } from '../model/access_picks';
+import { lineFace, platedFace, type Drawing } from '../engine/pictures';
+import { accessPicks, withoutAccess, type AccessPick } from '../model/access_picks';
 import { accessModeName } from '../ui/access_field';
-import { fieldNote, laneField } from '../ui/lane_fields';
+import { laneField } from '../ui/lane_fields';
+import { faceMeasure } from '../ui/sign_face';
 import { applying, applyWithClicks } from './apply';
 import { colourKey, modePanel, panelSection, roadLabel, roadsInView } from './panel';
-import { applyRule, scopeFields, scopeTools, type RuleScope } from './rule_panel';
+import { foldedPart, pickHint, pickTiles, type PickTile } from './pick_panel';
+import { applyRule, colourChoice, openTimes, scopeFields, scopeTools, taggedInView, type RuleScope } from './rule_panel';
 import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, tagsChange } from './tools';
 
 type Selection = d3.Selection<any>;
+
+/** What each restriction's sign looks like; a gate for those that have none */
+const accessFace: Record<string, () => Drawing> = {
+    no_motor: () => lineFace('ban pinhead-motorcycle+pinhead-car'),
+    no_lorries: () => lineFace('ban pinhead-box_truck'),
+    buses_only: () => lineFace('order temaki-bus'),
+    private: () => platedFace('white @gate', 'Private', faceMeasure),
+    destination: () => platedFace('ban pinhead-motorcycle+pinhead-car', 'Access', faceMeasure),
+    delivery: () => platedFace('ban pinhead-motorcycle+pinhead-car', 'Loading', faceMeasure),
+    permissive: () => platedFace('info @gate', 'Allowed', faceMeasure)
+};
 
 /** Access (⇧A): roads coloured by who may use them, and a restriction put on each road clicked; clicked again, it is taken away */
 export function accessMode(context: iD.Context): StudioMode {
@@ -31,49 +45,49 @@ export function accessMode(context: iD.Context): StudioMode {
     const annotation = () => t('_lanes.annotation.access');
 
     const panel = modePanel(context, 'access', (body: Selection) => {
-        body.append('p').attr('class', 'routing-hint').text(t(applying(context) ? '_lanes.studio.click_roads' : '_lanes.studio.access_hint'));
+        const id = applying(context)?.id;
+        const picked = accessPicks.find(pick => id === `access_${pick.id}`);
+        const label = t('_lanes.studio.access_pick');
+        const pick = panelSection(body, label);
+        const clear = clearTool();
+        pickTiles(pick, label, [
+            ...accessPicks.map((other): PickTile => {
+                const tool = pickTool(other);
+                return { id: other.id, label: tool.label, tip: tool.tip, face: accessFace[other.id]?.(), active: other === picked, onPick: () => tool.run?.() };
+            }),
+            { id: 'clear', label: clear.label, tip: clear.tip, active: id === 'access_clear', onPick: () => clear.run?.() }
+        ]);
+        pickHint(body, picked || id === 'access-own' ? t('_lanes.studio.access_hint_picked') : t(`_lanes.studio.${id === 'access_clear' ? 'tips.access_clear' : 'access_hint'}`),
+            picked ? tagsOf(picked) : id === 'access-own' ? `${own.mode}=${own.value}` : undefined);
 
-        const other = panelSection(body, t('_lanes.studio.access_own'));
-        laneField(context, other, {
-            id: 'access-mode', label: t('_lanes.studio.access_who'), info: 'access', value: own.mode, present: false, strict: true,
-            suggestions: accessModes.map(({ key }) => ({ value: key, title: accessModeName(key) })),
-            onChange: value => {
-                own.mode = value;
-                changed();
-            }
-        });
-        laneField(context, other, {
-            id: 'access-value', label: t('_lanes.studio.access_value'), info: 'access', value: own.value, present: false, strict: true,
-            suggestions: accessValuesFor(own.mode).map(value => ({ value, title: value })),
-            onChange: value => {
-                own.value = value;
-                changed();
-            }
-        });
-        const tool = ownTool();
-        other.append('button').attr('type', 'button').attr('class', 'button-secondary lanes-access-own')
-            .classed('active', !!tool.active?.())
-            .attr('aria-pressed', !!tool.active?.())
-            .text(t('_lanes.studio.access_apply', { tag: `${own.mode}=${own.value}` }))
-            .on('click', () => {
-                tool.run?.();
-                changed();
+        // any other kind of traffic, put on roads as soon as it is picked
+        foldedPart(context, body, 'access-own', t('_lanes.studio.access_own'), id === 'access-own' ? `${own.mode}=${own.value}` : '', part => {
+            laneField(context, part, {
+                id: 'access-mode', label: t('_lanes.studio.access_who'), info: 'access', value: own.mode, present: false, strict: true,
+                suggestions: accessModes.map(({ key }) => ({ value: key, title: accessModeName(key) })),
+                onChange: value => {
+                    own.mode = value;
+                    if (own.value && !(accessValuesFor(value) as string[]).includes(own.value)) own.value = 'no';
+                    startOwn();
+                }
             });
-        scopeFields(context, body, scope, changed);
+            laneField(context, part, {
+                id: 'access-value', label: t('_lanes.studio.access_value'), info: 'access', value: own.value, present: false, strict: true,
+                suggestions: accessValuesFor(own.mode).map(value => ({ value, title: value })),
+                onChange: value => {
+                    own.value = value;
+                    startOwn();
+                }
+            });
+        }, true);
+        scopeFields(context, body, 'access', scope, changed);
 
         // who the colours are for
-        const who = panelSection(body, t('_lanes.studio.access_for'));
-        const row = who.append('div').attr('class', 'lane-buttons lanes-limit-vehicles').attr('role', 'radiogroup').attr('aria-label', t('_lanes.studio.access_for'));
-        for (const profile of Object.keys(routingProfiles) as RoutingProfile[]) {
-            row.append('button').attr('type', 'button').attr('role', 'radio')
-                .attr('aria-checked', routing.profile() === profile)
-                .classed('active', routing.profile() === profile)
-                .text(t(`_lanes.routing.profiles.${profile}`))
-                .on('click', () => {
-                    routing.setProfile(profile);
-                    changed();
-                });
-        }
+        colourChoice(body, t('_lanes.studio.access_for'), Object.keys(routingProfiles).map(profile => ({ id: profile, label: t(`_lanes.routing.profiles.${profile}`) })),
+            routing.profile(), profile => {
+                routing.setProfile(profile as RoutingProfile);
+                changed();
+            });
         const roads = roadsInView(context);
         const counts = new Map<AccessClass, number>();
         const listed = new Map<string, typeof roads>();
@@ -88,19 +102,26 @@ export function accessMode(context: iD.Context): StudioMode {
         colourKey(panelSection(body, t('_lanes.speed_tool.key')), accessClasses.map(cls => ({
             swatch: `access-swatch access-${cls}`, label: t(`_lanes.routing.access.classes.${cls}`), count: counts.get(cls) ?? 0
         })));
-        if (!listed.size) return;
-        const section = panelSection(body, t('_lanes.studio.access_in_view'));
-        const items = section.append('ul').attr('class', 'speed-missing-list lanes-limits-list');
-        for (const [line, ways] of [...listed].slice(0, 20)) {
-            items.append('li').append('button').attr('type', 'button').attr('class', 'speed-missing-road')
-                .on('click', () => (context.map() as any).zoomToEase(ways.map(way => context.entity(way.id))))
-                .append('span').text(line);
-        }
-        if (listed.size > 20) fieldNote(section, t('_lanes.speed_tool.more', { n: listed.size - 20 }));
+        taggedInView(context, body, t('_lanes.studio.access_in_view'), listed);
     });
 
-    const ownTool = (): StudioTool => applyTool(context, 'access-own', target => applyRule(target, [[own.mode, own.value]], scope, annotation()),
-        { label: '', tip: undefined });
+    const tagsOf = (pick: AccessPick) => pick.tags.map(tag => tag.join('=')).join(' + ');
+    const redrawn = (tool: StudioTool): StudioTool => ({
+        ...tool,
+        run: () => {
+            tool.run?.();
+            changed();
+        }
+    });
+    const pickTool = (pick: AccessPick) => redrawn(applyTool(context, `access_${pick.id}`, target => applyRule(target, pick.tags, scope, annotation()), { tip: tagsOf(pick) }));
+    const clearTool = () => redrawn(applyTool(context, 'access_clear', target => tagsChange(target, withoutAccess(target.way.tags), annotation()),
+        { more: true, heading: t('_lanes.studio.take_away') }));
+    /** the traffic and value picked, put on the roads clicked from now on */
+    const startOwn = () => {
+        const tool = applyTool(context, 'access-own', target => applyRule(target, [[own.mode, own.value]], scope, annotation()), { label: '', tip: undefined });
+        if (!tool.active?.()) tool.run?.();
+        changed();
+    };
 
     return {
         id: 'access',
@@ -120,23 +141,10 @@ export function accessMode(context: iD.Context): StudioMode {
             listener = l;
         },
         tools: () => [
-            ...accessPicks.map(pick => {
-                const tool = applyTool(context, `access_${pick.id}`, target => applyRule(target, pick.tags, scope, annotation()),
-                    { tip: pick.tags.map(tag => tag.join('=')).join(' + ') });
-                return {
-                    ...tool,
-                    run: () => {
-                        tool.run?.();
-                        panel.update();
-                    }
-                };
-            }),
+            ...accessPicks.map(pickTool),
             shape(context, 'split_here'),
-            ...scopeTools(scope, changed, () => {
-                context.container().select<HTMLInputElement>('.lanes-mode-panel #lane-field-rule-times').node()?.focus();
-            }),
-            applyTool(context, 'access_clear', target => tagsChange(target, withoutAccess(target.way.tags), annotation()),
-                { more: true, heading: t('_lanes.studio.take_away') })
+            ...scopeTools(scope, changed, () => openTimes(context, 'access')),
+            clearTool()
         ]
     };
 }

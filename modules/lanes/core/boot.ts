@@ -147,14 +147,14 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
 
     // one sidebar: the Lanes section (and the sign and street feature sections) after the issues and before iD's
     // Fields, where Lane Studio's road fields (number of lanes, centre line, speed limits, roadside, parking, active
-    // traffic management) sit among iD's in place of iD's for the same tags; the roundabout and look ahead after them
+    // traffic management) sit among iD's in place of iD's for the same tags; the roundabout, look ahead and junction after them
     uiEntityEditorAddSection(uiSectionLanes);
     uiEntityEditorAddSection(uiSectionSign);
     uiEntityEditorAddSection(uiSectionStreetFeature);
     uiEntityEditorAddSection(uiSectionRoundabout, { afterFields: true });
     uiEntityEditorAddSection(uiSectionCorridor, { afterFields: true });
     uiEntityEditorAddSection(uiSectionLookAhead, { afterFields: true });
-    uiEntityEditorAddSection(uiSectionJunction, { first: true });
+    uiEntityEditorAddSection(uiSectionJunction, { afterFields: true });
     uiEntityEditorAddSection(uiSectionLaneControl, { first: true });
     // a relation's members, with their order, gaps and roles, in place of iD's list of them
     uiEntityEditorSetMemberSection(uiSectionMembers);

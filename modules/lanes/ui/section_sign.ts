@@ -2,18 +2,25 @@ import { actionChangeTags } from '../../actions/change_tags';
 import { t } from '../../core/localizer';
 import type { NodeId } from '../../osm';
 import type { osmNode } from '../../osm/node';
-import { uiSection } from '../../ui/section';
-import { laneTools } from '../core/lane_tools';
-import { signCode, signNameKey, signsWithValue, speedNumber, turnedRound, ukSignCodes, withSignCode } from '../model/signs';
-import { drawFace } from '../svg/signs';
-import type { InfoTopic } from './field_info';
-import { fieldNote, fieldShell, laneField, tagChrome } from './lane_fields';
-import { speedUnitAt } from '../core/speed_unit';
-import { formatSpeed } from '../model/speed_limits';
-import { actionApplySign, signRoad, signSplit, signTravel } from '../actions/apply_sign';
-import { laneEngineRegionRules } from '../engine/bridge';
-import { listTags, needsNumber, needsTravel, signRule, signTable, type SignRule } from '../model/sign_rules';
 import type { osmWay } from '../../osm/way';
+import { uiSection } from '../../ui/section';
+import { actionApplySign, signRoadAhead, signSplit, signTravel } from '../actions/apply_sign';
+import { actionChangeSign, signValue, type SignState } from '../actions/change_sign';
+import { laneTools } from '../core/lane_tools';
+import { isLaneRoad } from '../core/roads';
+import { speedUnitAt } from '../core/speed_unit';
+import { listTags, needsNumber, needsTravel, signRule, type SignRule } from '../model/sign_rules';
+import { isSpeedLimit, signCode, signsWithValue, turnedRound } from '../model/signs';
+import { formatSpeed } from '../model/speed_limits';
+import { flash } from '../studio/apply';
+import { limitNumber } from '../studio/limit_numbers';
+import { roadLabel } from '../studio/panel';
+import { foldedPart, pickNumbers, pickTiles } from '../studio/pick_panel';
+import { mapCountry, onRegionSigns, regionSigns } from '../studio/region_signs';
+import { fieldNote, fieldShell, laneField, tagChrome } from './lane_fields';
+import { entryFace, isCamera, signCatalogue, signVersions, type SignEntry } from './sign_catalogue';
+import { faceSvg } from './sign_face';
+import { exampleNumber, signList, signNumbers, signTile } from './sign_picker';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -29,12 +36,13 @@ export function signKind(node: osmNode, graph: iD.Graph): 'sign' | 'message' | '
 }
 
 /**
- * "Traffic sign" in the sidebar for a sign, message sign or camera: which sign it is (picked from
- * drawings), the number on it, the speed a camera enforces, and turning it to face the other way.
+ * A sign, message sign or camera in the sidebar, all with the same fields in the same order: which one it is (picked from
+ * pictures, as the Signs mode puts them up), the number on it, what it means on the road, and the way it faces.
  */
 export function uiSectionSign(context: iD.Context) {
     const tools = laneTools(context);
     let _entityIDs: string[] = [];
+    const _filter = { text: '' };
 
     const node = (): osmNode | undefined => {
         if (_entityIDs.length !== 1) return undefined;
@@ -52,145 +60,140 @@ export function uiSectionSign(context: iD.Context) {
         .shouldDisplay(() => !!node())
         .disclosureContent(render);
 
-    // each country's sign table, from the engine's region profile (empty without the engine)
-    const tables = new Map<string, SignRule[] | null>();
-    const tableFor = (country: string): SignRule[] | null => {
-        if (!tables.has(country)) {
-            tables.set(country, null);
-            laneEngineRegionRules(country).then(rules => {
-                tables.set(country, signTable(rules?.sections.sign as Record<string, string> | undefined));
-                if (node()) section.reRender();
-            }).catch(() => tables.set(country, []));
-        }
-        return tables.get(country) ?? null;
+    const again = () => {
+        if (node()) section.reRender();
+    };
+    tools.on('change.sign', again);
+    // (a country's signs come from the engine's profile of it, a moment later)
+    onRegionSigns(again);
+
+    const change = (n: osmNode, tags: Tags) => context.perform(actionChangeTags(n.id, tags), t('_lanes.annotation.sign'));
+
+    /** the roads a sign may speak for: the carriageways by it, not the pavement it stands on, unless it is for paths too */
+    const roadsBy = (n: osmNode, { rule, code }: SignEntry) => {
+        const ways = context.history().intersects(n.extent(context.graph()).padByMeters(30))
+            .filter(e => e.type === 'way' && !!e.tags.highway && !(e as osmWay).isArea()) as osmWay[];
+        const roads = ways.filter(way => isLaneRoad(way));
+        const paths = rule?.tags.some(([key]) => /^(foot|bicycle|horse|highway|segregated)$/.test(key)) || /^GB:95[567]/.test(code);
+        return paths || !roads.length ? ways : roads;
     };
 
-    tools.on('change.sign', () => {
-        if (node()) section.reRender();
-    });
-
-    function change(n: osmNode, tags: Tags) {
-        context.perform(actionChangeTags(n.id, tags), t('_lanes.annotation.sign'));
+    /** the sign as it is tagged: in its country's list, or by its code alone where that isn't there */
+    function read(n: osmNode) {
+        const { tags } = n;
+        const kind = signKind(n, context.graph());
+        const { code: tagged, value: bracketed } = signCode(tags);
+        const code = kind === 'message' ? 'message' : kind === 'sign' ? tagged : tags.highway === 'speed_camera' ? 'camera:speed' : 'camera:red_light';
+        const country = kind === 'sign' && /^([A-Z]{2}):/.exec(code)?.[1] || mapCountry(context);
+        const rules = regionSigns(country);
+        const all = signCatalogue(country, rules);
+        // the first sign on the post with its plates (Germany's DE:253,1052-35), or its code alone
+        const post = (tags.traffic_sign ?? '').split(';')[0].trim().replace(/\[[^\]]*\]/g, '').slice(country.length + 1);
+        const number = rules.some(rule => rule.code === post) ? post : code.slice(country.length + 1);
+        const plain = kind === 'sign' ? signRule(rules, number, {}) : undefined;
+        const value = signValue(tags, code, bracketed, plain);
+        const entry: SignEntry = all.find(e => e.code === code) ?? {
+            code: code as SignEntry['code'], name: code, group: 'information', rule: plain, numbered: !!value || signsWithValue.has(code)
+        };
+        return { all, rules, number, value, entry };
     }
 
     function render(selection: Div) {
         selection.selectAll('*').remove();
         const n = node();
         if (!n) return;
-        const tags = n.tags;
-        const kind = signKind(n, context.graph());
+        const { tags } = n;
+        const { all, rules, number, value, entry } = read(n);
+        const camera = isCamera(entry.code);
+        const unit = speedUnitAt(n.loc as [number, number]);
+        const annotation = t('_lanes.annotation.sign');
         const wrap = selection.append('div').attr('class', 'lanes-editor sign-editor');
 
-        const annotation = t('_lanes.annotation.sign');
-        if (kind === 'sign' || kind === 'message') {
-            const { code, value } = signCode(tags);
-            const current = kind === 'message' ? 'message' : code;
-            const { wrap: body } = fieldShell(wrap, {
-                ...tagChrome(context, n.id, ['traffic_sign'], annotation, 'sign'),
-                id: 'sign-type', label: t('_lanes.signs.type'), wrapClass: 'lane-field-body'
-            });
-            const grid = body.append('div').attr('class', 'lane-buttons sign-grid');
-            for (const choice of [...ukSignCodes, 'message'] as string[]) {
-                const name = t(`_lanes.signs.names.${signNameKey(choice)}`);
-                const button = grid.append('button')
-                    .attr('type', 'button')
-                    .attr('class', choice === current ? 'active' : null)
-                    .attr('aria-pressed', choice === current)
-                    .attr('aria-label', name)
-                    .attr('title', choice === 'message' ? name : `${name} (${choice})`)
-                    .on('click', () => {
-                        if (choice === current) return;
-                        if (choice === 'message') change(n, { ...tags, traffic_sign: 'variable_message' });
-                        else change(n, withSignCode(kind === 'message' ? { ...tags, traffic_sign: '' } : tags, choice));
-                    });
-                const svg = button.append('svg').attr('width', 28).attr('height', 28).attr('viewBox', '-14 -14 28 28');
-                const g = svg.append('g') as unknown as d3.Selection<SVGGElement>;
-                if (choice === 'message') {
-                    g.append('rect').attr('x', -13).attr('y', -7).attr('width', 26).attr('height', 14).attr('rx', 1)
-                        .attr('fill', '#141414').attr('stroke', '#777');
-                    g.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('font-size', 6)
-                        .attr('fill', '#f2c400').text('VMS');
-                } else {
-                    drawFace(g, 11, { code: choice });
-                }
-            }
-            if (kind === 'sign' && !(ukSignCodes as readonly string[]).includes(code)) {
-                fieldNote(body, t('_lanes.signs.other', { code: tags.traffic_sign }));
-            }
+        // makes it another sign, or gives it another number; the road that said what it did says what it does now
+        const set = (to: SignEntry, next: string) => {
+            const state = (e: SignEntry, v: string): SignState => ({ code: e.code, value: v, rule: e.rule, numbered: e.numbered });
+            const limit = next && /^\d+(\.\d+)?$/.test(next) ? formatSpeed(Number(next), unit) : next || undefined;
+            const { action, road, writes } = actionChangeSign(n, state(entry, value), state(to, next), limit, roadsBy(n, entry), context.graph());
+            context.perform(action, annotation);
+            if (road) flash(context, t('_lanes.signs.road.changed', { tags: listTags(writes), road: roadLabel(road.way) }));
+        };
+        const pick = (to: SignEntry) => {
+            if (to.code === entry.code) return;
+            _filter.text = '';
+            // the number goes with it to a sign of the same kind (a speed limit's camera, the weight limit's other sign)
+            const alike = to.numbered && ((to.group === entry.group && to.rule?.unit === entry.rule?.unit) || (isSpeedLimit(entry.code) && to.code === 'camera:speed') || (camera && isSpeedLimit(to.code)));
+            set(to, alike ? value : '');
+        };
+        const tile = (e: SignEntry) => signTile(e, e.code === entry.code ? value || exampleNumber(e, unit) : exampleNumber(e, unit), e.code === entry.code, () => pick(e));
 
-            const country = /^([A-Z]{2}):/.exec(code)?.[1];
-            const table = country ? tableFor(country) : null;
-            if (kind === 'sign' && country && table) {
-                // the region's other signs, by diagram number on a plate
-                const shown = new Set<string>(ukSignCodes);
-                const more = [...new Set(table.map(rule => `${country}:${rule.code}`))].filter(c => !shown.has(c));
-                if (more.length) {
-                    const { wrap: moreBody } = fieldShell(wrap, {
-                        ...tagChrome(context, n.id, ['traffic_sign'], annotation, 'sign'),
-                        id: 'sign-more', label: t('_lanes.signs.more', { country }), wrapClass: 'lane-field-body'
-                    });
-                    const moreGrid = moreBody.append('div').attr('class', 'lane-buttons sign-grid');
-                    for (const choice of more) {
-                        const rule = table.find(r => `${country}:${r.code}` === choice);
-                        const name = rule?.name ?? choice;
-                        const button = moreGrid.append('button')
-                            .attr('type', 'button')
-                            .attr('class', choice === code ? 'active' : null)
-                            .attr('aria-pressed', choice === code)
-                            .attr('aria-label', name)
-                            .attr('title', `${name} (${choice})`)
-                            .on('click', () => {
-                                if (choice !== code) change(n, withSignCode(tags, choice));
-                            });
-                        // wider, for plates with long numbers (622.1A)
-                        const svg = button.append('svg').attr('width', 28).attr('height', 28).attr('viewBox', '-22 -22 44 44');
-                        drawFace(svg.append('g') as unknown as d3.Selection<SVGGElement>, 13, { code: choice });
-                    }
-                }
-                // the first sign on the post with its plates (Germany's DE:253,1052-35), or its code alone
-                const post = (tags.traffic_sign ?? '').split(';')[0].trim().replace(/\[[^\]]*\]/g, '').slice(country.length + 1);
-                const number = table.some(rule => rule.code === post) ? post : code.slice(country.length + 1);
-                roadField(wrap, n, table, number, code === 'GB:670' ? (speedNumber(tags.maxspeed) ?? value) : value);
-            }
-
-            // any sign code, as it is tagged (the pictures are UK signs)
-            laneField(context, wrap, {
+        const { wrap: which } = fieldShell(wrap, {
+            ...tagChrome(context, n.id, camera ? ['highway', 'man_made'] : ['traffic_sign'], annotation, camera ? 'camera' : 'sign'),
+            // (a camera without its tag is nothing at all: it is deleted instead)
+            ...(camera ? { present: false, onRemove: undefined } : {}),
+            id: 'sign-type', label: t('_lanes.signs.type'), wrapClass: 'lane-field-body'
+        });
+        const versions = signVersions(all, entry);
+        if (versions.length) pickTiles(which, t('_lanes.studio.sign_versions'), versions.map(tile));
+        else {
+            const one = which.append('div').attr('class', 'lanes-sign-one');
+            faceSvg(one, entryFace(entry.code, value || exampleNumber(entry, unit)), 52);
+            one.append('span').text(entry.name);
+        }
+        foldedPart(context, which, 'sign-other', t('_lanes.signs.another'), '', part => {
+            signList(context, part, { id: 'editor', all, tile, filter: _filter });
+            // any sign code, as it is tagged
+            if (camera) return;
+            laneField(context, part, {
                 ...tagChrome(context, n.id, ['traffic_sign'], annotation, 'sign'),
                 id: 'sign-code', label: t('_lanes.signs.code'), value: tags.traffic_sign ?? '',
-                suggestions: [...ukSignCodes, 'variable_message'].map(v => ({ value: v })),
+                suggestions: [...all.filter(e => e.group !== 'cameras').map(e => ({ value: e.code as string, title: e.name })), { value: 'variable_message' }],
                 onChange: v => change(n, { ...tags, traffic_sign: v || undefined } as Tags)
             });
+        });
 
-            // the number on the sign: a speed limit is the node's maxspeed, others go in brackets
-            if (code === 'GB:670') {
-                valueField(wrap, 'sign-limit', t('_lanes.signs.limit'), speedNumber(tags.maxspeed) ?? value, 'sign_value', v => {
-                    const next = withSignCode(tags, code);
-                    if (v) next.maxspeed = `${v} mph`;
-                    else delete next.maxspeed;
-                    change(n, next);
-                });
-            } else if (signsWithValue.has(code)) {
-                valueField(wrap, 'sign-value', t('_lanes.signs.value'), value, 'sign_value', v => change(n, withSignCode(tags, code, v)));
-            }
-        }
-
-        if (kind === 'camera') {
-            // in the unit used where the camera is: `40 mph`, or a bare number in km/h
-            const unit = speedUnitAt(n.loc as [number, number]);
-            valueField(wrap, 'camera-limit', t('_lanes.signs.camera_limit', { unit }), speedNumber(tags.maxspeed) ?? '', 'camera', v => {
-                const next = { ...tags };
-                if (v) next.maxspeed = /^\d+$/.test(v.trim()) ? formatSpeed(Number(v), unit) : v.trim();
-                else delete next.maxspeed;
-                change(n, next);
+        if (entry.numbered) {
+            pickNumbers(context, wrap, {
+                id: 'sign-number', label: camera ? t('_lanes.signs.camera_limit', { unit }) : t('_lanes.studio.sign_number'),
+                info: camera ? 'camera' : 'sign_value', numbers: signNumbers(entry, unit), current: value,
+                face: v => entryFace(camera ? 'maxspeed' : entry.code, v),
+                onPick: v => {
+                    const next = entry.rule ? limitNumber(entry.rule, v) : v;
+                    if (next !== value) set(entry, next);
+                },
+                onRemove: value ? () => set(entry, '') : undefined
             });
         }
 
-        // the way it faces: a compass bearing, or turned round
-        const facingKey = tags['traffic_sign:direction'] !== undefined && tags.direction === undefined ? 'traffic_sign:direction'
-            : tags['camera:direction'] !== undefined && tags.direction === undefined ? 'camera:direction' : 'direction';
+        if (camera) cameraRoad(wrap, n, entry, unit);
+        else if (entry.code !== 'message') roadField(wrap, n, entry, rules, number, value);
+
+        facingField(wrap, n);
+    }
+
+    /** "On the road" for a camera: the road it watches and its limit, which it can take */
+    function cameraRoad(wrap: Div, n: osmNode, entry: SignEntry, unit: string) {
+        const road = signRoadAhead(n, roadsBy(n, entry), context.graph());
+        const { wrap: body } = fieldShell(wrap, { info: 'camera', id: 'sign-road', label: t('_lanes.signs.road.label'), wrapClass: 'lane-field-body' });
+        const note = (text: string) => { fieldNote(body, text); };
+        if (!road || road.distance > 30) return note(t('_lanes.signs.road.none'));
+        const name = roadLabel(road.way);
+        if (entry.code !== 'camera:speed') return note(t('_lanes.signs.road.watches_signals', { road: name }));
+        const limit = road.way.tags.maxspeed;
+        note(limit ? t('_lanes.signs.road.watches', { road: name, limit: /^\d+$/.test(limit) ? `${limit} ${unit}` : limit }) : t('_lanes.signs.road.watches_any', { road: name }));
+        if (!limit || limit === n.tags.maxspeed || !/^\d/.test(limit)) return;
+        body.append('div').attr('class', 'lane-buttons lanes-scope').append('button').attr('type', 'button').attr('class', 'lanes-sign-apply')
+            .text(t('_lanes.signs.road.take', { limit }))
+            .on('click', () => change(n, { ...n.tags, maxspeed: limit }));
+    }
+
+    /** the way it faces: a compass bearing, or turned round */
+    function facingField(wrap: Div, n: osmNode) {
+        const { tags } = n;
+        const facingKey = ['direction', 'traffic_sign:direction', 'camera:direction'].find(key => tags[key] !== undefined) ??
+            (tags.man_made === 'surveillance' ? 'camera:direction' : 'direction');
         const facing = tags[facingKey];
         const { wrap: facingWrap } = fieldShell(wrap, {
-            ...tagChrome(context, n.id, [facingKey], annotation, 'sign_direction'),
+            ...tagChrome(context, n.id, [facingKey], t('_lanes.annotation.sign'), 'sign_direction'),
             id: 'sign-facing', label: t('_lanes.signs.facing_label'), labelFor: 'lane-field-sign-facing', wrapClass: 'form-field-input-text lane-sign-facing'
         });
         facingWrap.append('input').attr('type', 'text').attr('id', 'lane-field-sign-facing').attr('class', 'sign-value')
@@ -212,18 +215,10 @@ export function uiSectionSign(context: iD.Context) {
         fieldNote(wrap, t('_lanes.signs.facing_hint'));
     }
 
-    /** "On the road": what the sign means for the road it stands by, as the region's sign table says, and a button
-     * that writes it there */
-    function roadField(wrap: Div, n: osmNode, table: SignRule[], number: string, value: string) {
+    /** "On the road": what the sign means for the road it stands by, as the region's sign table says, and buttons that write it there */
+    function roadField(wrap: Div, n: osmNode, entry: SignEntry, table: SignRule[], number: string, value: string) {
         const graph = context.graph();
-        const ways = context.history().intersects(n.extent(graph).padByMeters(30))
-            .filter(e => e.type === 'way' && !!e.tags.highway && !(e as osmWay).isArea()) as osmWay[];
-        const road = signRoad(n, ways, graph);
-        // the number may be on the sign's node as the key it means (maxweightrating=3 on a GB:626.2A)
-        if (!value) {
-            const keys = table.filter(r => r.code === number).flatMap(r => r.tags.filter(([, v]) => /^N\b/.test(v)).map(([k]) => k));
-            value = keys.map(k => n.tags[k]).find(Boolean)?.replace(/\s*(mph|lt|t|m)$/, '') ?? '';
-        }
+        const road = signRoadAhead(n, roadsBy(n, entry), graph);
         const rule = signRule(table, number, road?.way.tags ?? {}, value);
         if (!rule) return;
         const { wrap: body } = fieldShell(wrap, {
@@ -231,46 +226,37 @@ export function uiSectionSign(context: iD.Context) {
         });
         const forward = road ? signTravel(n, road.along) : undefined;
         const applied = road && road.distance <= 30 ? actionApplySign(n, road.way, forward, rule, value, graph) : null;
-        const note = (text: string) => fieldNote(body, text);
+        const note = (text: string) => { fieldNote(body, text); };
         if (!road || road.distance > 30) return note(t('_lanes.signs.road.none'));
         if (needsNumber(rule) && !value) return note(t('_lanes.signs.road.number'));
         if (needsTravel(rule) && forward === undefined) return note(t('_lanes.signs.road.facing'));
         if (!applied) return note(t('_lanes.signs.road.junction'));
         const { writes } = applied;
+        const name = roadLabel(road.way);
+        const already = !writes.reverse && !Object.keys(writes.relation).length && !Object.keys(writes.node).length &&
+            Object.entries(writes.way).every(([k, v]) => road.way.tags[k] === v);
+        if (already) return note(t('_lanes.signs.road.already', { road: name, tags: listTags(writes.way) }));
         const parts = [
-            Object.keys(writes.way).length ? t('_lanes.signs.road.way', { tags: listTags(writes.way) }) : '',
+            Object.keys(writes.way).length ? t('_lanes.signs.road.way', { tags: listTags(writes.way), road: name }) : '',
             Object.keys(writes.relation).length ? t('_lanes.signs.road.relation', { tags: listTags(writes.relation) }) : '',
             Object.keys(writes.node).length ? t('_lanes.signs.road.node', { tags: listTags(writes.node) }) : '',
             writes.reverse ? t('_lanes.signs.road.reverse') : ''
         ].filter(Boolean);
-        note(`${rule.name}. ${parts.join(' ')}`);
-        const already = !writes.reverse && !Object.keys(writes.relation).length && !Object.keys(writes.node).length &&
-            Object.entries(writes.way).every(([k, v]) => road.way.tags[k] === v);
-        if (already) return note(t('_lanes.signs.road.already'));
-        const name = road.way.tags.name ?? road.way.tags.ref ?? t('_lanes.signs.road.this');
+        note(parts.join(' '));
         // from the sign on: split the road where the sign stands (not for a turn ban, nor a sign at the way's end)
         const from = Object.keys(writes.way).length && !Object.keys(writes.relation).length && forward !== undefined &&
             signSplit(road, graph) ? actionApplySign(n, road.way, forward, rule, value, graph, road) : null;
-        if (from) {
-            body.append('button').attr('type', 'button').attr('class', 'button action lanes-sign-apply lanes-sign-split')
-                .text(t('_lanes.signs.road.from'))
-                .on('click', () => context.perform(from.action, t('_lanes.annotation.sign_road_split')));
-        }
-        body.append('button').attr('type', 'button').attr('class', `button ${from ? '' : 'action '}lanes-sign-apply`)
-            .text(t('_lanes.signs.road.write', { road: name }))
-            .on('click', () => context.perform(applied.action, t('_lanes.annotation.sign_road')));
-        note(t(from ? '_lanes.signs.road.split' : '_lanes.signs.road.whole'));
-    }
-
-    function valueField(wrap: Div, id: string, label: string, value: string, info: InfoTopic, set: (v: string) => void) {
-        laneField(context, wrap, {
-            info, id, label, value, suggestions: [], present: !!value, onRemove: () => set(''),
-            onChange: v => set(v)
-        });
+        const row = body.append('div').attr('class', 'lane-buttons lanes-scope');
+        const button = (where: 'from' | 'whole' | 'turn', edit: typeof applied, annotation: string) => row.append('button').attr('type', 'button').attr('class', 'lanes-sign-apply')
+            .attr('title', t(`_lanes.studio.sign_to.${where}_tip`)).text(t(`_lanes.studio.sign_to.${where}`))
+            .on('click', () => context.perform(edit.action, annotation));
+        if (from) button('from', from, t('_lanes.annotation.sign_road_split'));
+        button(Object.keys(writes.relation).length ? 'turn' : 'whole', applied, t('_lanes.annotation.sign_road'));
     }
 
     section.entityIDs = function(val?: string[]) {
         if (!arguments.length) return _entityIDs;
+        if (val?.[0] !== _entityIDs[0]) _filter.text = '';
         _entityIDs = val ?? [];
         return section;
     };

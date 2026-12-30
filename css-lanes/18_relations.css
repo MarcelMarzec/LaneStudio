@@ -349,14 +349,14 @@
 }
 
 /* (iD draws a box round a label in a field) */
-.ideditor.lane-studio .form-field-input-wrap > label.lanes-sign-who {
+.ideditor.lane-studio .form-field-input-wrap > .lanes-sign-who {
     height: auto;
     margin-top: 8px;
     padding: 0;
     border: 0;
     background: none;
 }
-.ideditor.lane-studio .form-field-input-wrap > label.lanes-sign-who > span:first-child {
+.ideditor.lane-studio .form-field-input-wrap > .lanes-sign-who > span:first-child {
     flex-basis: 62px;
 }
 .ideditor.lane-studio .lane-choice-buttons + .lane-choice-buttons {

@@ -18,7 +18,8 @@ Which lane leads into which across a junction, drawn as lines you can drag.
 3. Click a line and press `Delete` to remove it, or drag its far end to another ring.
 4. `Esc` lets go, then leaves.
 
-**Lane connections** in the sidebar lists them all. **Reset to the tags** deletes the junction's connectivity relations.
+The left menu lists what the tool shows: the lane connections, or every turn with **Ban** and **Allow**. **Reset to the tags**
+deletes the junction's connectivity relations.
 
 ### The mode's tools
 

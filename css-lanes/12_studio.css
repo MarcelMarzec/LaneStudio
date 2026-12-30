@@ -197,18 +197,118 @@
 .ideditor.lane-studio .lanes-mode-panel .lanes-scope {
     margin-bottom: 12px;
 }
-.ideditor.lane-studio .lanes-limit-sign {
+/* the tool that is on, after the mode's name */
+.ideditor.lane-studio .lanes-panel-tool:not(:empty)::before {
+    content: '·';
+    margin-inline: 6px;
+}
+.ideditor.lane-studio .lanes-panel-tool {
+    color: var(--passive-text-color);
+    font-weight: 500;
+}
+/* pictures to pick from, with their names (studio/pick_panel.ts) */
+.ideditor.lane-studio .lanes-picks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+.ideditor.lane-studio button.lanes-pick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    height: auto;
+    min-height: 68px;
+    padding: 7px 3px 5px;
+    border: 1px solid transparent;
+    border-radius: var(--ls-radius);
+    background: none;
+    color: var(--text-color);
+}
+.ideditor.lane-studio button.lanes-pick:hover,
+.ideditor.lane-studio button.lanes-pick-number:hover {
+    background: var(--bg-color-2);
+}
+.ideditor.lane-studio button.lanes-pick.active,
+.ideditor.lane-studio button.lanes-pick.active:hover {
+    border-color: var(--link-color);
+    background: var(--bg-color-2);
+    box-shadow: 0 0 0 1px var(--link-color);
+    color: var(--text-color);
+}
+.ideditor.lane-studio button.lanes-pick.no-face { justify-content: center; }
+.ideditor.lane-studio .lanes-pick-label {
+    display: -webkit-box;
+    overflow: hidden;
+    max-width: 100%;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+.ideditor.lane-studio .lanes-pick-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+.ideditor.lane-studio button.lanes-pick-number {
+    width: auto;
+    height: auto;
+    padding: 2px;
+    border: 2px solid transparent;
+    border-radius: var(--ls-radius);
+    background: none;
+    line-height: 0;
+}
+.ideditor.lane-studio button.lanes-pick-number.active,
+.ideditor.lane-studio button.lanes-pick-number.active:hover {
+    border-color: var(--link-color);
+    background: var(--bg-color-2);
+}
+.ideditor.lane-studio .lanes-face {
+    flex: none;
+    font-family: Arial, Helvetica, sans-serif;
+}
+.ideditor.lane-studio .lanes-pick-writes {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-color);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+.ideditor.lane-studio .lanes-pick-summary {
+    margin-inline-start: 6px;
+    color: var(--passive-text-color);
+    font-weight: 500;
+}
+/* the parts folded away, close under each other */
+.ideditor.lane-studio .lanes-routing-sidebar .routing-section.lanes-pick-fold { margin-bottom: 0; }
+.ideditor.lane-studio .lanes-routing-sidebar .routing-section.lanes-pick-fold + .routing-section:not(.lanes-pick-fold) { margin-top: 14px; }
+.ideditor.lane-studio .lanes-mode-panel .lanes-pick-fold .disclosure-wrap { margin: 0; }
+.ideditor.lane-studio .lanes-sign-one { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ideditor.lane-studio .sign-editor .lanes-pick-fold { margin: 4px 0 8px; }
+.ideditor.lane-studio .lanes-sign-picked .lanes-picks { margin-bottom: 8px; }
+.ideditor.lane-studio .lanes-sign-list { margin-top: 8px; }
+.ideditor.lane-studio .lanes-sign-added {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
-    font-size: 12px;
+    justify-content: space-between;
+    gap: 8px;
 }
-.ideditor.lane-studio .lanes-access-own {
-    margin-top: 8px;
-    padding: 6px 10px;
-    height: auto;
-    width: 100%;
+.ideditor.lane-studio .lanes-sign-added button {
+    flex: none;
+    height: 26px;
+    padding: 0 10px;
+}
+.ideditor.lane-studio .lanes-panel-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
 }
 .ideditor.lane-studio .lanes-limits-list button,
 .ideditor.lane-studio .lanes-relations-list button {

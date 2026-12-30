@@ -26,8 +26,7 @@
     margin-bottom: 3px;
     font-weight: 600;
 }
-.ideditor.lane-studio .lanes-server-input input,
-.ideditor.lane-studio .lanes-server-input select {
+.ideditor.lane-studio .lanes-server-input input {
     width: 100%;
 }
 .ideditor.lane-studio .lanes-server-redirect {

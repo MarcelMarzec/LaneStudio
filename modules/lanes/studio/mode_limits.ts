@@ -1,51 +1,24 @@
+import { actionChangeTags } from '../../actions/change_tags';
 import { t } from '../../core/localizer';
 import { laneLook } from '../core/lane_look';
 import { mapTime } from '../core/map_time';
-import { formattedLimit } from '../model/limits';
 import { limitSigns, limitSignTags, type ExceptPlate } from '../model/road_limits';
 import { needsNumber, signRule, type SignRule } from '../model/sign_rules';
 import { limitClasses, limitTags, limitVehicles, tightestLimit, type LimitClass, type LimitVehicle } from '../model/vehicle_limits';
-import { fieldNote, laneField } from '../ui/lane_fields';
-import { limitFace } from '../svg/limit_signs';
 import { applying, applyWithClicks } from './apply';
+import { firstNumber, limitLabel, limitNumber, limitPicture, numberPicture, numbersFor, writesText } from './limit_numbers';
 import { colourKey, modePanel, panelSection, roadLabel, roadsInView } from './panel';
+import { foldedPart, pickHint, pickNumbers, pickTiles, type PickTile } from './pick_panel';
 import { mapCountry, onRegionSigns, regionSigns } from './region_signs';
-import { applyRule, scopeFields, scopeTools, type RuleScope } from './rule_panel';
+import { applyRule, colourChoice, openTimes, scopeFields, scopeTools, taggedInView, type RuleScope } from './rule_panel';
 import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, studioTool } from './tools';
 
 type Selection = d3.Selection<any>;
 
-/** Which limit a sign's tag is, for its name on the row (`maxweightrating:hgv` → `maxweightrating_hgv`) */
-export function limitLabel(rule: SignRule): string {
-    const [key, value] = rule.tags[0];
-    const id = value === 'discouraged' ? 'unsuitable' : key.replace(/:/g, '_');
-    return t(`_lanes.studio.limits.${id}`, { default: rule.name || `${key}=${value}` });
-}
-
-/** A number as the sign's unit is tagged: `14'6"` for feet and inches, a dot for the decimal point */
-export function limitNumber(rule: SignRule, value: string): string {
-    const key = rule.tags[0][0].split(':')[0];
-    const typed = value.trim();
-    if (rule.unit === 'ft') {
-        const m = /^(\d+)(?:\s*(?:ft|'|\s)\s*(\d+)?\s*(?:in|")?)?$/i.exec(typed);
-        if (m) return `${m[1]}'${m[2] ?? '0'}"`;
-    }
-    return formattedLimit(key, typed) ?? typed;
-}
-
-/** the numbers signed most, offered for each unit and kind of limit */
-const commonNumbers: Record<string, string[]> = {
-    'maxheight m': ['2.1', '2.5', '3.0', '3.5', '3.8', '4.0', '4.2', '4.4'], 'maxheight ft': ['6\'6"', '10\'0"', '12\'6"', '13\'6"', '14\'6"', '15\'6"'],
-    'maxwidth m': ['2', '2.1', '2.3', '2.5', '3'], 'maxwidth ft': ['6\'6"', '7\'0"', '7\'6"'], 'maxlength m': ['7', '9', '10', '12', '18'],
-    'maxaxleload t': ['2', '5', '8', '10', '11.5']
-};
-const weights: Record<string, string[]> = { st: ['3', '5', '8', '10', '15'], lt: ['3', '5', '10', '17'], lbs: ['6000', '10000', '20000'] };
-const numbersFor = (rule: SignRule) => commonNumbers[`${rule.tags[0][0].split(':')[0]} ${rule.unit}`] ?? weights[rule.unit] ?? ['3', '3.5', '7.5', '12', '16', '18', '26'];
-
-/** the number a sign starts with: one met often */
-const firstNumber: Record<string, string> = { t: '7.5', st: '10', lt: '10', lbs: '10000', 'maxheight m': '4.0', 'maxheight ft': '13\'6"', 'maxlength m': '12', 'maxaxleload t': '10' };
+/** the tool that takes a road's limits away */
+const CLEAR = 'limits_clear';
 
 /** Limits (⇧H): the region's weight, height, width, length and load signs put on each road clicked, and roads coloured by the tightest for a vehicle */
 export function limitsMode(context: iD.Context): StudioMode {
@@ -57,7 +30,7 @@ export function limitsMode(context: iD.Context): StudioMode {
 
     const keyOf = (rule: SignRule) => `${rule.code} ${rule.tags[0].join('=')}`;
     const toolID = (rule: SignRule) => `limit-${keyOf(rule)}`;
-    const number = (rule: SignRule) => numbers.get(keyOf(rule)) ?? firstNumber[`${rule.tags[0][0].split(':')[0]} ${rule.unit}`] ?? firstNumber[rule.unit] ?? numbersFor(rule)[0];
+    const number = (rule: SignRule) => numbers.get(keyOf(rule)) ?? firstNumber(rule);
     const changed = () => {
         panel.update();
         listener();
@@ -65,50 +38,51 @@ export function limitsMode(context: iD.Context): StudioMode {
 
     const panel = modePanel(context, 'limits', body => render(body));
     function render(body: Selection) {
-        const on = picked && applying(context)?.id === toolID(picked) ? picked : null;
-        if (on) {
-            const section = panelSection(body, limitLabel(on));
-            const country = mapCountry(context);
-            if (on.code) {
-                const head = section.append('div').attr('class', 'lanes-limit-sign');
-                const svg = head.append('svg').attr('width', 48).attr('height', 48).attr('viewBox', '-20 -20 40 40');
-                limitFace(svg.append('g') as unknown as d3.Selection<SVGGElement>, on, needsNumber(on) ? number(on) : '');
-                head.append('span').text(`${on.name} (${country}:${on.code})`);
-            }
-            if (needsNumber(on)) {
-                laneField(context, section, {
-                    id: 'limit-number',
-                    label: t('_lanes.studio.limit_number', { unit: t(`_lanes.studio.units.${on.unit || 't'}`) }),
-                    info: 'maxweight',
-                    value: number(on),
-                    present: false,
-                    suggestions: numbersFor(on).map(value => ({ value })),
-                    onChange: value => {
-                        if (value.trim()) numbers.set(keyOf(on), limitNumber(on, value));
-                        changed();
-                    }
-                });
-            }
-            const tags = limitSignTags(ruleFor(on, {}), number(on)) ?? [];
-            fieldNote(section, t('_lanes.studio.writes', { tags: tags.map(tag => tag.join('=')).join(', ') }));
-        } else {
-            body.append('p').attr('class', 'routing-hint').text(t('_lanes.studio.limits_hint'));
+        const country = mapCountry(context);
+        const id = applying(context)?.id;
+        const on = picked && id === toolID(picked) ? picked : null;
+        const { first, more } = limitSigns(regionSigns(country));
+        const tile = (rule: SignRule, name: string): PickTile => ({
+            id: keyOf(rule), label: name, active: rule === on || (!!on && keyOf(rule) === keyOf(on)),
+            face: limitPicture(country, rule, needsNumber(rule) ? number(rule) : ''),
+            tip: `${rule.code ? `${rule.name} (${country}:${rule.code})\n` : ''}${writesText(rule, number(rule))}`,
+            onPick: () => signTool(rule).run?.()
+        });
+
+        const pick = panelSection(body, t('_lanes.studio.limits_pick'));
+        const clear = clearTool();
+        pickTiles(pick, t('_lanes.studio.limits_pick'), [
+            ...first.map(rule => tile(rule, limitLabel(rule))),
+            { id: CLEAR, label: clear.label, tip: clear.tip, active: !!clear.active?.(), onPick: () => clear.run?.() }
+        ]);
+        if (on && needsNumber(on)) {
+            const label = t('_lanes.studio.limit_number', { unit: t(`_lanes.studio.units.${on.unit || 't'}`) });
+            pickNumbers(context, panelSection(body, limitLabel(on)), {
+                id: 'limit-number', label, numbers: numbersFor(on), current: number(on),
+                face: value => numberPicture(country, on, value),
+                onPick: value => {
+                    numbers.set(keyOf(on), limitNumber(on, value));
+                    changed();
+                }
+            });
         }
-        scopeFields(context, body, scope, changed);
+        pickHint(body, on ? t('_lanes.studio.limits_hint_picked', { limit: on.name || limitLabel(on) }) : t(`_lanes.studio.${id === CLEAR ? 'tips.limits_clear' : 'limits_hint'}`),
+            on ? writesText(ruleFor(on, {}), number(on)) : undefined);
+
+        // (the versions of a limit in older units or for other vehicles)
+        const others = more.filter(rule => !first.includes(rule));
+        if (others.length) {
+            foldedPart(context, body, 'limits-more', t('_lanes.studio.more_signs'), '', part => {
+                pickTiles(part, t('_lanes.studio.more_signs'), others.map(rule => tile(rule, rule.name || limitLabel(rule))));
+            }, !!on && others.includes(on));
+        }
+        scopeFields(context, body, 'limits', scope, changed, true);
 
         // the vehicle, and the colours for it
-        const vehicles = panelSection(body, t('_lanes.studio.limits_for'));
-        const row = vehicles.append('div').attr('class', 'lane-buttons lanes-limit-vehicles').attr('role', 'radiogroup').attr('aria-label', t('_lanes.studio.limits_for'));
-        for (const vehicle of limitVehicles) {
-            row.append('button').attr('type', 'button').attr('role', 'radio')
-                .attr('aria-checked', look.vehicle() === vehicle)
-                .classed('active', look.vehicle() === vehicle)
-                .text(t(`_lanes.studio.vehicles.${vehicle}`))
-                .on('click', () => {
-                    look.setVehicle(vehicle as LimitVehicle);
-                    changed();
-                });
-        }
+        colourChoice(body, t('_lanes.studio.limits_for'), limitVehicles.map(vehicle => ({ id: vehicle, label: t(`_lanes.studio.vehicles.${vehicle}`) })), look.vehicle(), vehicle => {
+            look.setVehicle(vehicle as LimitVehicle);
+            changed();
+        });
         const roads = roadsInView(context);
         const counts = new Map<LimitClass, number>();
         for (const road of roads) {
@@ -118,8 +92,6 @@ export function limitsMode(context: iD.Context): StudioMode {
         colourKey(panelSection(body, t('_lanes.speed_tool.key')), limitClasses.map(cls => ({
             swatch: `limit-swatch limit-${cls}`, label: t(`_lanes.studio.limit_classes.${cls}`), count: counts.get(cls) ?? 0
         })));
-
-        // the limits in view, a line for each road and tag: click one to go to it
         const listed = new Map<string, typeof roads>();
         for (const road of roads) {
             for (const [key, value] of limitTags(road.tags)) {
@@ -127,16 +99,28 @@ export function limitsMode(context: iD.Context): StudioMode {
                 listed.set(line, [...(listed.get(line) ?? []), road]);
             }
         }
-        if (!listed.size) return;
-        const section = panelSection(body, t('_lanes.studio.limits_in_view'));
-        const items = section.append('ul').attr('class', 'speed-missing-list lanes-limits-list');
-        for (const [line, ways] of [...listed].slice(0, 20)) {
-            items.append('li').append('button').attr('type', 'button').attr('class', 'speed-missing-road')
-                .on('click', () => (context.map() as any).zoomToEase(ways.map(way => context.entity(way.id))))
-                .append('span').text(line);
-        }
-        if (listed.size > 20) items.append('li').attr('class', 'routing-hint').text(t('_lanes.speed_tool.more', { n: listed.size - 20 }));
+        taggedInView(context, body, t('_lanes.studio.limits_in_view'), listed);
     }
+
+    /** takes every limit off the roads clicked */
+    const clearTool = () => {
+        const tool = applyTool(context, CLEAR, ({ way }) => {
+            const tags = { ...way.tags };
+            const taken = limitTags(tags);
+            for (const [key] of taken) {
+                delete tags[key];
+                delete tags[`${key}:conditional`];
+            }
+            return taken.length ? { action: actionChangeTags(way.id, tags), annotation: t('_lanes.annotation.limit') } : null;
+        }, { more: true, heading: t('_lanes.studio.take_away') });
+        return {
+            ...tool,
+            run: () => {
+                tool.run?.();
+                changed();
+            }
+        };
+    };
 
     /** the sign's rule for the road and the number on it (3.5 t or less on 622.1A is for vans) */
     const ruleFor = (rule: SignRule, road: Tags) => (rule.code ? signRule(regionSigns(mapCountry(context)), rule.code, road, number(rule)) ?? rule : rule);
@@ -155,7 +139,7 @@ export function limitsMode(context: iD.Context): StudioMode {
             run: () => {
                 picked = rule;
                 tool.run?.();
-                panel.update();
+                changed();
             }
         };
     };
@@ -199,9 +183,8 @@ export function limitsMode(context: iD.Context): StudioMode {
                 }),
                 shape(context, 'split_here'),
                 ...more.map((rule, i) => signTool(rule, { more: true, label: rule.name || limitLabel(rule), heading: i ? undefined : t('_lanes.studio.more_signs') })),
-                ...scopeTools(scope, changed, () => {
-                    context.container().select<HTMLInputElement>('.lanes-mode-panel #lane-field-rule-times').node()?.focus();
-                })
+                ...scopeTools(scope, changed, () => openTimes(context, 'limits')),
+                clearTool()
             ];
         }
     };

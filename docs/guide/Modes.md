@@ -8,10 +8,12 @@ Along the top are the **modes**, one for each job, and over the map the **tools*
 
 ## How to use
 
-1. Click a mode, or press its key. Its panel opens on the left.
+1. Click a mode, or press its key. Its menu opens on the left and follows the tool you pick.
 2. Pick a tool with `1` to `9`, then a value.
 3. Click roads, lanes or sides to give them the value. Each click is one undo step.
 4. `Esc` lets go of the tool. `Esc` again goes back to Select.
+
+Click a feature to edit it instead. **Map › mode › feature** above the menu goes back and forth.
 
 ### The modes
 
@@ -24,7 +26,7 @@ Along the top are the **modes**, one for each job, and over the map the **tools*
 | Markings | `⇧M` | [Crossings and markings](Crossings-And-Markings.md) | Crossing, Stop line, Give way, Signals, Calming, Tactile paving, Arrow, Text, Symbol, Hatching, Chevrons, Box junction |
 | Signs | `⇧G` | [Signs](Signs.md) | Sign, [Direction sign](Direction-Signs.md), cameras, Message sign, gantries, Street lamp, Milestone, Mirror |
 | Speed | `⇧S` | [Speed limits](Speed-And-Limits.md#speed) | The country's limits, limit types, variable, advisory, minimum |
-| Limits | `⇧H` | [Weight and size](Speed-And-Limits.md#limits) | The country's signs, Except |
+| Limits | `⇧H` | [Weight and size](Speed-And-Limits.md#limits) | The country's signs, Except, Clear limits |
 | Access | `⇧A` | [Who may use a road](Access.md#the-modes-tools) | No motor vehicles, No lorries, Buses only, Private, Destination, Delivery, Permissive |
 | Connect | `⇧C` | [Which lane leads where](Connectivity.md) | Lane connections, Turn restrictions, Via ways, Remove U-turns, Remove all, Reset |
 | Route | `⇧R` | [Testing routes](Routing.md) | From a lane, Start, Via, End, Vehicle, Avoid, Guidance |

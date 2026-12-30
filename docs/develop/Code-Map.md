@@ -24,17 +24,17 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 
 | Feature | Files |
 | --- | --- |
-| The screen's layout | `ui/frame.ts`, `studio/tools_panel.ts` (panel of a mode without settings), `css-lanes/50_frame.css`, `css-lanes/52_inspector.css` |
+| The screen's layout | `ui/frame.ts`, `studio/tools_panel.ts` (panel of a mode without settings), `studio/pick_panel.ts` (pictures and numbers to pick), `css-lanes/50_frame.css`, `css-lanes/52_inspector.css` |
 | Lanes in the sidebar | `ui/road_fields.ts` (road fields among iD's), `ui/field_groups.ts` (their groups), `ui/lane_fields.ts` (shared parts), `ui/field_info.ts` (i buttons), `ui/field_filter.ts` (iD's fields left out), `ui/placement.ts` |
 | Lanes on the map | `svg/lane_overlay.ts` (selection, hover, clicks), `ui/place_on_map.ts`, `ui/width_on_map.ts`, `actions/paint_lane.ts`, `core/lane_hash.ts` (lanes in the address) |
 | Roadside and parking | `ui/roadside_menu.ts`, `ui/parking_fields.ts`, `ui/cycleway_fields.ts`, `model/parking.ts` |
 | Speed mode | `studio/mode_speed.ts`, `core/lane_speed.ts`, `ui/speed_panel.ts`, `ui/speed_roundels.ts`, `model/speed_limits.ts` |
-| Limits and Access modes | `studio/mode_limits.ts`, `studio/mode_access.ts`, `studio/rule_panel.ts`, `studio/region_signs.ts`, `model/vehicle_limits.ts`, `model/road_limits.ts`, `model/access.ts`, `model/access_picks.ts`, `ui/access_field.ts`, `svg/limit_signs.ts` |
-| Signs mode | `model/sign_rules.ts` (a region's signs as rules), `actions/apply_sign.ts` |
+| Limits and Access modes | `studio/mode_limits.ts`, `studio/mode_access.ts`, `studio/rule_panel.ts`, `studio/limit_numbers.ts`, `studio/region_signs.ts`, `model/vehicle_limits.ts`, `model/road_limits.ts`, `model/access.ts`, `model/access_picks.ts`, `ui/access_field.ts` |
+| Signs mode | `studio/mode_signs.ts`, `ui/section_sign.ts` (a sign's editor), `ui/sign_picker.ts` and `ui/sign_catalogue.ts` (every sign, in both), `ui/sign_face.ts`, `model/sign_rules.ts` (a region's signs as rules), `actions/add_sign.ts`, `actions/apply_sign.ts`, `actions/change_sign.ts` |
 | Direction signs | `ui/sign_builder.ts`, `ui/sign_editor.ts`, `ui/sign_preview.ts`, `model/destination_sign.ts`, `model/destinations.ts`, `actions/destination_sign.ts`, `css-lanes/16_times.css` |
 | Opening hours and conditions | `ui/hours_editor.ts`, `ui/conditional_editor.ts`, `ui/hours_field.ts`, `model/opening_hours.ts`, `model/conditional.ts`, `core/holidays.ts` |
 | Connect mode | `studio/mode_connect.ts`, `core/lane_connectivity.ts`, `actions/connect_on_model.ts`, `osm/connectivity.ts`, `ui/connectivity_panel.ts`, `ui/connect_on_map.ts`, `svg/connectivity.ts` |
-| Junctions | `ui/section_junction.ts`, `ui/section_lane_control.ts` (Line per lane), `actions/section_roundabout.ts`, `ui/section_corridor.ts` (Along the road) |
+| Junctions | `ui/section_junction.ts`, `ui/junction_panel.ts` (in Connect), `ui/section_lane_control.ts` (Line per lane), `actions/section_roundabout.ts`, `ui/section_corridor.ts` (Along the road) |
 | Route mode | `studio/mode_route.ts`, `core/lane_routing.ts`, `core/route_rules.ts`, `core/route_access.ts`, `geometry/walking.ts`, `ui/routing_panel.ts`, `ui/route_ab.ts`, `svg/routing.ts` |
 | Transit mode | `studio/mode_transit.ts`, `studio/transit_tools.ts`, `osm/route_path.ts`, `osm/route_extend.ts`, `model/transit_checks.ts` |
 | Route lines on the map | `geometry/route_lines.ts`, `svg/route_lines.ts`, and the engine's `route_lines.rs` |

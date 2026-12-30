@@ -17,7 +17,7 @@ import { accessModeName } from './access_field';
 import { conditionalValues } from './conditional_values';
 import type { InfoTopic } from './field_info';
 import { atTimes } from './hours_field';
-import { choiceButtons, compactChoice, fieldNote, fieldReference, laneArrowIcon } from './lane_fields';
+import { choiceButtons, compactChoice, fieldNote, fieldReference, inlineChoice, laneArrowIcon } from './lane_fields';
 import { roleRows, type RoleRow } from './role_rows';
 
 type Selection = d3.Selection<any>;
@@ -84,12 +84,11 @@ function drawRestriction(context: iD.Context, wrap: Selection, relation: osmRela
     }
 
     const mode = /^restriction:(?!conditional$)(.+?)(:conditional)?$/.exec(key)?.[1] ?? '';
-    const line = wrap.append('label').attr('class', 'lanes-sign-who');
+    const line = wrap.append('div').attr('class', 'lanes-sign-who');
     line.append('span').text(say('for'));
-    const select = line.append('select').on('change', function(this: HTMLSelectElement) { if (now) retag(restrictionFor(tags, key, this.value)); });
-    for (const other of new Set(['', mode, ...restrictionModes])) {
-        select.append('option').attr('value', other).property('selected', other === mode).text(other ? trafficName(other) : say('everyone'));
-    }
+    inlineChoice(context, line, `restriction-for-${relation.id}`, say('for'),
+        [...new Set(['', mode, ...restrictionModes])].map(other => ({ value: other, label: other ? trafficName(other) : say('everyone') })), mode,
+        other => { if (now) retag(restrictionFor(tags, key, other)); });
     if (restrictionKeys(tags).length > 1) fieldNote(wrap, say('more_tags', { tags: restrictionKeys(tags).filter(other => other !== key).map(other => `${other}=${tags[other]}`).join(', ') }));
 
     const except = wrap.append('div').attr('class', 'lanes-except');
