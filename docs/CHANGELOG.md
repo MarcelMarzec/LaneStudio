@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r20
+##### 2026-Dec-30
+
+#### Editing
+* The tools of Draw, Shape, Split, Arrange and Tags are icons, no longer in menus: a strip beside the map has those that draw and reshape, in every mode, Select too. Point at one for its name, its key and what it needs
+* Select something, and a bar at the bottom of the map shows only the tools that work on it, such as split, reverse, rotate, terrace and copy tags. Trace road area is there for a road
+* With those menus gone, each mode's own tools have more room, so fewer of them wait under More
+
 # 26.12.30r18
 ##### 2026-Dec-30
 

@@ -11,6 +11,7 @@ import { freeKey, idKeyStrings, modeLetters, numbered, studioKeys } from '../../
 import { uiToolStudioModes, modesThatFit } from '../../../../modules/lanes/studio/row_modes';
 import { sharedTools } from '../../../../modules/lanes/studio/shared';
 import { laneStudio, studioModeIds, type StudioTool } from '../../../../modules/lanes/studio/studio';
+import { toolIcons } from '../../../../modules/lanes/studio/tool_icons';
 
 const strings = loadYaml(fs.readFileSync('data/lanes.yaml', 'utf8')) as any;
 const core = (loadYaml(fs.readFileSync('data/core.yaml', 'utf8')) as any).en;
@@ -133,6 +134,10 @@ describe('Lane Studio\'s modes', () => {
             expect(numbered(studio.tools()).length).toBeLessThanOrEqual(9);
         }
         sharedTools(context).forEach(tool => check('shared', tool));
+        // each has a picture of its own, and one name on the strip and the bar
+        expect(sharedTools(context).filter(tool => !toolIcons[tool.id]).map(tool => tool.id)).toEqual([]);
+        expect(new Set(sharedTools(context).map(tool => toolIcons[tool.id])).size).toBe(sharedTools(context).length);
+        expect(new Set(sharedTools(context).map(tool => tool.id)).size).toBe(sharedTools(context).length);
         expect(missing).toEqual([]);
     });
 
@@ -175,12 +180,53 @@ describe('Lane Studio\'s modes', () => {
             new iD.osmNode({ id: 'n1', loc: [0, 0] }), new iD.osmNode({ id: 'n2', loc: [0.001, 0] }), new iD.osmNode({ id: 'n3', loc: [0.002, 0] }),
             new iD.osmWay({ id: 'w1', nodes: ['n1', 'n2', 'n3'], tags: { highway: 'residential' } })
         ]);
-        const why = (menu: string, id: string) => sharedTools(context).find(tool => tool.id === menu)!.items!().find(tool => tool.id === id)!.disabled!();
-        expect(why('shared_shape', 'op-circularize')).toBe('Select a feature first');
-        expect(why('shared_tags', 'paste_tags')).toBe('Select a feature first');
+        const why = (id: string) => sharedTools(context).find(tool => tool.id === id)!.disabled!();
+        expect(why('op-circularize')).toBe('Select a feature first');
+        expect(why('paste_tags')).toBe('Select a feature first');
         context.enter(iD.modeSelect(context, ['w1']) as any);
-        expect(why('shared_split', 'op-merge')).toBe('Not for what is selected');
-        expect(why('shared_tags', 'copy_tags')).toBeNull();
+        expect(why('op-merge')).toBe('Not for what is selected');
+        expect(why('copy_tags')).toBeNull();
+    });
+
+    it('has the drawing tools beside the map in every mode, and a bar with only the tools that work on what is selected', async () => {
+        const studio = laneStudio(context);
+        const settled = async () => {
+            await nextFrame();
+            await nextFrame();
+            await new Promise(resolve => { setTimeout(resolve, 20); });
+        };
+        uiToolStudioModes(context).render(container.select('.bar') as any);
+        await settled();
+        const ids = (where: string) => container.selectAll<HTMLButtonElement, unknown>(`${where} button`).nodes().map(node => node.dataset.tool);
+        expect(ids('.lanes-tool-strip')).toHaveLength(18);
+        expect(ids('.lanes-tool-strip')).toEqual(expect.arrayContaining(['point', 'building', 'measure', 'improve_way', 'split_here']));
+        expect(container.select('.lanes-tool-strip [data-tool=point]').attr('aria-label')).toBe('Point');
+        expect(container.select('.lanes-selection-bar').classed('shown')).toBe(false);
+
+        context.history().merge([
+            new iD.osmNode({ id: 'n1', loc: [0, 0] }), new iD.osmNode({ id: 'n2', loc: [0.001, 0] }), new iD.osmNode({ id: 'n3', loc: [0.002, 0] }),
+            new iD.osmWay({ id: 'w1', nodes: ['n1', 'n2', 'n3'], tags: { highway: 'residential' } })
+        ]);
+        context.enter(iD.modeSelect(context, ['w1']) as any);
+        await settled();
+        expect(container.select('.lanes-selection-bar').classed('shown')).toBe(true);
+        expect(ids('.lanes-selection-bar')).toContain('copy_tags');
+        expect(ids('.lanes-selection-bar')).not.toContain('op-merge');
+        expect(ids('.lanes-selection-bar')).not.toContain('paste_tags');
+        container.select<HTMLButtonElement>('.lanes-selection-bar [data-tool=copy_tags]').node()!.click();
+        await settled();
+        expect(ids('.lanes-selection-bar')).toContain('paste_tags');
+
+        // the same strip with a mode on, whose row leaves out what the strip has
+        studio.setMode('lanes');
+        await settled();
+        expect(ids('.lanes-tool-strip')).toHaveLength(18);
+        expect(ids('.lanes-tool-row')).toContain('paint');
+        expect(ids('.lanes-tool-row')).not.toContain('improve_way');
+        studio.setMode('select');
+        context.enter(iD.modeBrowse(context) as any);
+        await settled();
+        expect(container.select('.lanes-selection-bar').classed('shown')).toBe(false);
     });
 
     it('draws the modes in the top bar, the second row with a mode on, and its drop-downs', async () => {

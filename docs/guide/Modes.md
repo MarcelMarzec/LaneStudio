@@ -17,7 +17,7 @@ Along the top are the **modes**, one for each job, and over the map the **tools*
 
 | Mode | Key | For | Tools |
 | --- | --- | --- | --- |
-| Select | `Esc` | Selecting and editing, as in iD | The [shared menus](#in-every-mode) |
+| Select | `Esc` | Selecting and editing, as in iD | The [tools of every mode](#in-every-mode) |
 | Draw | `⇧D` | Adding features | Point, Line, Area, [shapes](Shape-Tools.md#drawing), Note, [car parks and docks](Micromapping.md), Trace road area, Traffic island |
 | Lanes | `⇧L` | [Lanes](Lanes.md#lanes-mode) | Paint, Width, Place, Add lane, Remove lane, Lane section here |
 | Roadside | `⇧K` | [Beside the road](Roadside.md#roadside-mode) | Pavement, Cycle lane, Cycle track, Separation, Parking, No waiting, Bus bay, Hard shoulder, Verge, Kerb, Median |
@@ -31,20 +31,31 @@ Along the top are the **modes**, one for each job, and over the map the **tools*
 | Transit | `⇧T` | [Public transport](Transit.md) | Show lines, New route, Add stops, Add ways, Sort, Check, Route master, Stop area |
 | Relations | `⇧O` | [Relations](Relations.md) | New relation, Add selected, Add on map, Members, Check gaps |
 
-- Tools that don't fit wait under **More**. A greyed one says what it needs.
+- Tools that don't fit wait under **More**, and come out where there is room. A greyed one says what it needs.
 - Where a language's iD already uses one of these keys, add `⌥` (Alt).
 
 ### In every mode
 
-These menus are at the right of the tool row:
+Point at an icon for its name, its key and, if it is greyed, what it needs.
 
-| Menu | Has |
+**The strip** beside the map draws and reshapes:
+
+| Group | Has |
 | --- | --- |
 | Draw | Points, lines, areas, [shapes](Shape-Tools.md), note, [measure](Menu-And-Search.md#measure-u), [car parks and docks](Micromapping.md) |
-| Shape | Improve way, fillet corner, extrude, square, make a circle, straighten |
-| Split | Split here, terrace, create junction, split, join, disconnect, extract |
-| Arrange | Move, rotate, scale, [duplicate in a row, align](Micromapping.md#copies-and-lining-up), reflect, reverse |
+| Shape | Improve way, fillet corner, extrude |
+| Split | Split here |
+
+**The bar** at the bottom of the map comes up when something is selected, with only the tools that work on it:
+
+| Group | Has |
+| --- | --- |
+| Shape | Square, make a circle, straighten, trace road area |
+| Split | Terrace, create junction, split, disconnect, join, extract |
+| Arrange | Move, rotate, scale, [duplicate in a row, align](Micromapping.md#copies-and-lining-up), reflect, reverse, continue |
 | Tags | **Copy tags** (`⌘⇧C`), **Paste tags** (`⌘⇧V`), the [to-do list](Menu-And-Search.md#to-do-list) |
+
+For why a tool isn't there, right-click the selection.
 
 Pasted roads keep their own `oneway`, cycleway and parking tags.
 

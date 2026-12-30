@@ -42,6 +42,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Relations: types and checks | `model/relation_types.ts`, `model/relation_checks.ts`, `validations/relations.ts`, `studio/relation_templates.ts`. A new check needs strings, and an example in `test/spec/lanes/model/relation_checks.ts` |
 | Relations: at junctions | `ui/junction_relations.ts`, `ui/role_rows.ts`, `model/junction_checks.ts`, `osm/turn_between.ts` |
 | Relations: route fields | `core/route_fields.ts`, `model/route_tags.ts`, `model/osmc_symbol.ts`, `ui/osmc_field.ts`, `model/road_networks.ts` |
+| Tools of every mode | `studio/shared.ts` (which), `studio/toolbox.ts` (the strip and the bar), `studio/tool_icons.ts` |
 | Shape tools | `studio/shape_mode.ts`, `studio/shapes_draw.ts`, `studio/shapes_edit.ts`, `studio/shape_tools.ts` (keys), `geometry/shapes.ts` |
 | Micromapping | `studio/spaces.ts`, `studio/arrange_tools.ts`, `studio/guides.ts`, `studio/shape_fields.ts`, `geometry/bays.ts`, `geometry/arrange.ts`, `model/car_park.ts` |
 | Menu and command palette | `studio/command_list.ts` (what both are made of), `studio/edit_menu.ts`, `studio/menu_items.ts`, `studio/palette.ts`, `studio/palette_items.ts`, `css-lanes/14_commands.css` |

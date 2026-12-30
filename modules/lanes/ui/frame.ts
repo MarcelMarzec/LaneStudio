@@ -7,7 +7,7 @@ type Selection = d3.Selection<any>;
 
 /*
  * Lane Studio's layout: one frame round the map. A header across the top (name, modes, search, undo and save), the
- * editor on the left, the map, and on the right the panel that is open, with iD's column of icon buttons down the edge,
+ * editor on the left, the strip of drawing tools, the map, and on the right the panel that is open, with iD's column of icon buttons down the edge,
  * then a status bar along the bottom. iD draws its parts as it always has; the frame puts them in their places (`uiInitSetFrame`), so what
  * listens to them goes on working and iD's fixes keep arriving.
  */
@@ -39,7 +39,7 @@ export function uiFrame(context: iD.Context) {
         // the editor, the map, the panel that is open, and iD's buttons over the right edge of whichever is there: they
         // stay where they are when a panel opens
         const body = container.insert('div', '.sidebar').attr('class', 'lanes-body') as Selection;
-        for (const part of ['.sidebar', '.main-content', '.map-panes', '.map-controls-wrap']) move(body, part);
+        for (const part of ['.sidebar', '.lanes-tool-strip', '.main-content', '.map-panes', '.map-controls-wrap']) move(body, part);
         body.select('.sidebar').style('width', `${EDITOR}px`);
         move(container, '.map-footer');
 
