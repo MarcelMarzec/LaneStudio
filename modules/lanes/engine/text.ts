@@ -56,7 +56,10 @@ const KINDS: { size: number; padX: number; padY: number; shape: Shape }[] = [
     { size: 11, padX: 2, padY: 1, shape: 'note' },
     { size: 0, padX: 0, padY: 0, shape: 'direction' }
 ];
-const SHIELD = 1, PICTURE = 13, GROUND = 15;
+const SHIELD = 1, PICTURE = 13, GROUND = 15, DIRECTION = 17;
+/** how far a direction sign can be moved to find room, in pixels out from its road and along it: the nearest place first */
+const SIGN_MOVES = [0, 12, 24, 36, 48, 60, 72, 84, 96].flatMap(out => [0, -24, 24, -48, 48].map(along => [out, along]))
+    .sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 /** a picture's angle where it faces no known way (signs.rs, NO_FACING) */
 const NO_FACING = 1000;
 /** what separates the signs on one post, and a picture's words from the node it is of (signs.rs) */
@@ -575,7 +578,8 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
         if (label.x + halfW < 0 || label.y + halfH < 0 || label.x - halfW > view.width || label.y - halfH > view.height) continue;
         // points and boards (priority 6 or under) keep a margin round them, so they don't sit edge to edge
         const margin = label.priority <= BOARD_PRIORITY ? MARGIN_PX : 0;
-        let box = [label.x - halfW - margin, label.y - halfH - margin, label.x + halfW + margin, label.y + halfH + margin];
+        const boxAt = (x: number, y: number) => [x - halfW - margin, y - halfH - margin, x + halfW + margin, y + halfH + margin];
+        let box = boxAt(label.x, label.y);
         const cellsOf = (b: number[]) => {
             const cells: number[] = [];
             for (let cx = Math.floor(b[0] / CELL); cx <= Math.floor(b[2] / CELL); cx++) {
@@ -586,13 +590,19 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
         const taken = (b: number[], cells: number[]) => cells.some(cell => grid.get(cell)?.some(o => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3]));
         let cells = cellsOf(box);
         if (taken(box, cells)) {
+            // a direction sign without room stands a little further from its road, or along it
+            const { x, y, facing } = label;
+            const free = label.kind === DIRECTION && typeof facing === 'number' ? SIGN_MOVES
+                .map(([out, along]): [number, number] => [x + out * Math.sin(facing) + along * Math.cos(facing), y - out * Math.cos(facing) + along * Math.sin(facing)])
+                .find(([x, y]) => !taken(boxAt(x, y), cellsOf(boxAt(x, y)))) : undefined;
             // a badge without room is a dot in its colour, so what is mapped there still shows
-            if (label.kind !== PICTURE) continue;
+            if (!free && label.kind !== PICTURE) continue;
+            if (free) [label.x, label.y] = free;
             const half = DOT_PX / 2;
-            box = [label.x - half, label.y - half, label.x + half, label.y + half];
+            box = free ? boxAt(...free) : [label.x - half, label.y - half, label.x + half, label.y + half];
             cells = cellsOf(box);
             if (taken(box, cells)) continue;
-            Object.assign(label, { dot: true, width: DOT_PX, height: DOT_PX, size: DOT_PX, noted: false, facing: null });
+            if (!free) Object.assign(label, { dot: true, width: DOT_PX, height: DOT_PX, size: DOT_PX, noted: false, facing: null });
         }
         for (const cell of cells) {
             const list = grid.get(cell);

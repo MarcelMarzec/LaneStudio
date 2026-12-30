@@ -55,6 +55,7 @@ junction's **Lane connections** panel are the same editor.
 
 - Places, numbers, symbols, arrows and distances are in the country's colours, or the ones tagged.
 - Each lane also has its road numbers and places written along it.
+- A sign stands a little further out or along the road where another is in its place.
 - A road mapped in several pieces has its sign once. A long sign ends in "…".
 
 ## Tags

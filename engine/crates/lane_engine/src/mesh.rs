@@ -1391,6 +1391,9 @@ fn mesh_road(
             let note = sign.face == crate::signs::Face::Note;
             let (from, priority) = if note {
                 (LANE_LABEL_ZOOM, 2.0)
+            } else if sign.face == crate::signs::Face::Direction {
+                // (the page finds room for one among the signals and signs there, which are placed first)
+                (MARKING_DETAIL_ZOOM, SIGN_PRIORITY - 0.5)
             } else {
                 (MARKING_DETAIL_ZOOM, SIGN_PRIORITY)
             };
