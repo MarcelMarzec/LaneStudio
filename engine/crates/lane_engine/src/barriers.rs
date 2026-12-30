@@ -217,10 +217,10 @@ impl Pen<'_> {
             self.shape(&part(k as f64 * each, (k + 1) as f64 * each), RED, None);
         }
         if lamps {
-            // (as short strokes: lines are drawn over shapes)
+            // (as strokes, since lines are drawn over shapes, which run past their ends by half their width)
             for x in [0.35, 0.65, 0.95] {
-                for (half, colour) in [(0.17, EDGE), (0.12, LAMP)] {
-                    let ends = [x * length - half, x * length + half].map(|x| [along, across(x)]);
+                for (half, colour) in [(0.13, EDGE), (0.09, LAMP)] {
+                    let ends = [x * length - 0.01, x * length + 0.01].map(|x| [along, across(x)]);
                     self.stroke(&ends, half * 2.0, colour);
                 }
             }
