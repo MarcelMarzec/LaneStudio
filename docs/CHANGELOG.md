@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r9
+##### 2026-Dec-30
+
+#### Roads and signs
+* Every barrier across a road is drawn from above as what it is, not as a bar or a row of dots: a red and white boom arm on its machine (`barrier=lift_gate`), gates with the way they swing, sliding gates, bollards, planters, cycle barriers, toll booths with their roof, cattle grids, bus traps, spikes and thirty more
+* Booms, gates and bars stay at least three pixels wide zoomed out
+
+#### Railways
+* A level crossing's booms narrow to their tips with lamps along them, from their machines at the kerbs, and its light board is as in Britain: two reds over an amber, a chequered border, and the plate "STOP when lights show"
+
+#### Lanes and junctions
+* Traffic calming that doesn't say its kind (`traffic_calming=yes`) is a band hatched in yellow, and a dip's outline is easier to see
+
 # 26.12.30r6
 ##### 2026-Dec-30
 

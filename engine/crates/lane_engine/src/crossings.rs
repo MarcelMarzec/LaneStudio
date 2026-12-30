@@ -52,7 +52,6 @@ const TACTILE_BUFF: [u8; 4] = [222, 196, 140, 242];
 const AMBER: [u8; 4] = [255, 170, 0, 255];
 const GANTRY: [u8; 4] = [120, 124, 132, 230];
 const BARRIER_RED: [u8; 4] = [210, 30, 40, 245];
-const BARRIER_WHITE: [u8; 4] = [250, 250, 250, 245];
 /// a level crossing's barriers stand this far either side of its node, along the road
 const BARRIER_M: f64 = 4.0;
 /// tracks crossing the road this close together are one crossing: its barriers stand either side of them all
@@ -84,18 +83,18 @@ pub(crate) struct Cross {
 }
 
 impl Cross {
-    fn p(&self, along: f64, across: f64) -> Point {
+    pub(crate) fn p(&self, along: f64, across: f64) -> Point {
         add(
             self.at,
             add(scale(self.dir, along + across * self.shear), scale(self.normal, across)),
         )
     }
 
-    fn left(&self) -> f64 {
+    pub(crate) fn left(&self) -> f64 {
         self.edges[0]
     }
 
-    fn right(&self) -> f64 {
+    pub(crate) fn right(&self) -> f64 {
         self.edges[self.edges.len() - 1]
     }
 
@@ -105,13 +104,13 @@ impl Cross {
     }
 
     /// The lane edges of the lanes running one way along the road
-    fn range(&self, along: bool) -> Option<(f64, f64)> {
+    pub(crate) fn range(&self, along: bool) -> Option<(f64, f64)> {
         let lanes: Vec<usize> = (0..self.with.len()).filter(|&k| self.with[k] == Some(along)).collect();
         Some((self.edges[*lanes.first()?], self.edges[*lanes.last()? + 1]))
     }
 
     /// Between the two directions, or the middle
-    fn centre(&self) -> f64 {
+    pub(crate) fn centre(&self) -> f64 {
         match (self.range(true), self.range(false)) {
             (Some(f), Some(b)) => {
                 // keeping left, traffic along the road is on its left
@@ -478,31 +477,38 @@ fn level_crossing(
         let back = if along { -1.0 } else { 1.0 };
         let at = back * BARRIER_M;
         let coming = c.range(along);
-        // a boom in metre lengths of red and white
-        let mut boom = |l: f64, r: f64| {
-            let steps = ((r - l).abs().ceil() as usize).max(1);
-            let each = (r - l) / steps as f64;
-            for k in 0..steps {
-                let from = l + k as f64 * each;
-                let colour = if k % 2 == 0 { BARRIER_RED } else { BARRIER_WHITE };
-                out.push(fill(c.band(at - 0.15, at + 0.15, from, from + each), colour));
-            }
+        // (hung at the kerb on the side its traffic comes in, the other at the far kerb)
+        let middle = (kerbs[0] + kerbs[1]) / 2.0;
+        let [near, far] = if along == c.keep_left {
+            kerbs
+        } else {
+            [kerbs[1], kerbs[0]]
         };
+        let gap = 0.15 * (far - near).signum();
+        let mut boom = |hung: f64, end: f64| crate::barriers::crossing_boom(c, at, hung, end, out);
         match crossing.barrier {
             Barrier::None => {}
-            Barrier::Full => boom(kerbs[0], kerbs[1]),
+            Barrier::Full => {
+                boom(near, middle - gap);
+                boom(far, middle + gap);
+            }
             Barrier::Half => {
-                let (l, r) = coming.unwrap_or((c.left(), c.right()));
-                boom(l, r);
+                // (as far as the lanes coming in reach: all the way across a one-way road)
+                let end = match coming {
+                    Some((l, r)) => {
+                        if near < far {
+                            r
+                        } else {
+                            l
+                        }
+                    }
+                    None => middle,
+                };
+                boom(near, end);
             }
             Barrier::Gates if crossing.user => {
                 // one gate, hung at the near kerb, braced corner to corner, and the quarter circle it swings through
-                let near = along == c.keep_left;
-                let (hung, shut) = if near {
-                    (kerbs[0], kerbs[1])
-                } else {
-                    (kerbs[1], kerbs[0])
-                };
+                let (hung, shut) = (near, far);
                 out.push(outlined(
                     c.band(at - 0.15, at + 0.15, kerbs[0], kerbs[1]),
                     GATE,
@@ -521,7 +527,6 @@ fn level_crossing(
             }
             Barrier::Gates => {
                 // a pair meeting in the middle, each with its red target
-                let middle = (kerbs[0] + kerbs[1]) / 2.0;
                 for (l, r) in [(kerbs[0], middle - 0.1), (middle + 0.1, kerbs[1])] {
                     out.push(outlined(c.band(at - 0.13, at + 0.13, l, r), GATE, GATE_EDGE));
                     let m = c.p(at, (l + r) / 2.0);
@@ -556,7 +561,7 @@ fn level_crossing(
         if crossing.lights && crossing.user {
             signs.push((place, signs::miniature_lights().facing(facing)));
         } else if crossing.lights {
-            signs.push((place, signs::level_crossing_lights().facing(facing)));
+            signs.push((place, signs::level_crossing_lights(crossing.saltire).facing(facing)));
         } else if crossing.saltire {
             signs.push((place, signs::saltire().facing(facing)));
         }
@@ -1114,9 +1119,9 @@ fn calming(c: &Cross, tags: &Tags, out: &mut Vec<Mark>) {
                 teeth(out, -1.5, 1.5);
             }
             "dip" | "double_dip" => {
-                out.push(line(c.band(-2.0, 2.0, from, to), 0.12, 0.4, 0.3, WHITE, true));
+                out.push(line(c.band(-2.0, 2.0, from, to), 0.2, 0.6, 0.45, WHITE, true));
                 if value == "double_dip" {
-                    out.push(line(c.band(3.0, 7.0, from, to), 0.12, 0.4, 0.3, WHITE, true));
+                    out.push(line(c.band(3.0, 7.0, from, to), 0.2, 0.6, 0.45, WHITE, true));
                 }
             }
             "island" => island(out, (from + to) / 2.0, 4.0, 0.8, false),
@@ -1154,96 +1159,25 @@ fn calming(c: &Cross, tags: &Tags, out: &mut Vec<Mark>) {
                     .collect();
                 out.push(outlined(post, [255, 216, 77, 255], [34, 34, 34, 255]));
             }
-            _ => out.push(outlined(
-                c.band(-1.5, 1.5, from, to),
-                [255, 210, 60, 90],
-                [255, 210, 60, 204],
-            )),
+            _ => {
+                // (some kind of calming: a band hatched in yellow)
+                out.push(outlined(
+                    c.band(-1.5, 1.5, from, to),
+                    [255, 210, 60, 50],
+                    [255, 210, 60, 204],
+                ));
+                let mut across = from - 3.0;
+                while across < to {
+                    let [a, b] = [across.max(from), (across + 3.0).min(to)];
+                    let bar = vec![c.p(a - across - 1.5, a), c.p(b - across - 1.5, b)];
+                    out.push(line(bar, 0.15, 0.0, 0.0, [255, 210, 60, 204], false));
+                    across += 1.0;
+                }
+            }
         }
         if matches!(value, "choked_table" | "choked_island" | "choked_cushion") {
             build_out(out, 0.0, -1.0);
             build_out(out, 0.0, 1.0);
-        }
-    }
-}
-
-/// a barrier across a road, and the dark edge of its posts
-const BARRIER: [u8; 4] = [200, 90, 30, 255];
-const POST_EDGE: [u8; 4] = [51, 51, 51, 255];
-
-/// A row of posts across a road: how far apart, and how big each is, in metres (sizes the wiki's pages give or show)
-const POSTS: [(&str, f64, f64); 13] = [
-    ("bollard", 1.5, 0.35),
-    ("block", 2.0, 0.8),
-    ("planter", 2.2, 1.0),
-    ("jersey_barrier", 1.3, 0.6),
-    ("sump_buster", 2.5, 0.4),
-    ("bus_trap", 2.5, 0.5),
-    ("delineators", 1.0, 0.2),
-    ("armadillo", 1.2, 0.3),
-    ("parking_lock", 2.5, 0.4),
-    ("tyres", 1.2, 0.7),
-    ("dug-in_tyres", 1.2, 0.5),
-    ("tank_trap", 2.0, 1.0),
-    ("czech_hedgehog", 2.0, 1.0),
-];
-
-/// Barriers that don't cross the carriageway: a kerb, and the way through a wall or fence
-const NOT_ACROSS: [&str; 4] = ["no", "kerb", "entrance", "sally_port"];
-
-/// Whether a node's barrier is drawn across the road it is on
-pub(crate) fn is_barred(tags: &Tags) -> bool {
-    tag(tags, "barrier").is_some_and(|b| !NOT_ACROSS.contains(&b))
-}
-
-/// A barrier on a road's node: a cattle grid's bars, a row of posts, or a bar across it
-fn barrier(c: &Cross, tags: &Tags, out: &mut Vec<Mark>) {
-    let Some(kind) = tag(tags, "barrier").filter(|b| !NOT_ACROSS.contains(b)) else {
-        return;
-    };
-    let (left, right) = (c.left(), c.right());
-    if kind == "cattle_grid" {
-        out.push(outlined(
-            c.band(-1.25, 1.25, left, right),
-            [40, 42, 46, 230],
-            [200, 200, 200, 230],
-        ));
-        for k in 0..6 {
-            let a = -1.1 + f64::from(k) * 0.4;
-            out.push(fill(c.band(a, a + 0.18, left, right), [190, 192, 196, 240]));
-        }
-    } else if let Some((_, spacing, size)) = POSTS.iter().find(|(name, ..)| *name == kind) {
-        let count = (((right - left) / spacing).round() as usize).max(2);
-        let (body, edge) = match kind {
-            "bollard" | "delineators" | "armadillo" => ([255, 216, 77, 255], POST_EDGE),
-            "tyres" | "dug-in_tyres" => (POST_EDGE, [153, 153, 153, 255]),
-            _ => ([242, 242, 242, 255], POST_EDGE),
-        };
-        for k in 0..count {
-            let x = left + (right - left) * (k as f64 + 0.5) / count as f64;
-            let half = size / 2.0;
-            let ring = if matches!(kind, "bollard" | "delineators" | "tyres" | "dug-in_tyres") {
-                (0..12)
-                    .map(|k| {
-                        let (s, cos) = (f64::from(k) * 30.0).to_radians().sin_cos();
-                        c.p(half * cos, x + half * s)
-                    })
-                    .collect()
-            } else {
-                c.band(-half, half, x - half, x + half)
-            };
-            out.push(outlined(ring, body, edge));
-        }
-    } else {
-        let across = || vec![c.p(0.0, left), c.p(0.0, right)];
-        match kind {
-            // a boom, red and white
-            "lift_gate" | "height_restrictor" => {
-                out.push(line(across(), 0.35, 0.0, 0.0, WHITE, false));
-                out.push(line(across(), 0.35, 0.5, 0.5, [238, 51, 51, 255], false));
-            }
-            "chain" | "rope" => out.push(line(across(), 0.18, 0.2, 0.3, BARRIER, false)),
-            _ => out.push(line(across(), 0.35, 0.0, 0.0, BARRIER, false)),
         }
     }
 }
@@ -1511,7 +1445,7 @@ pub fn road_marks(
             crate::symbols::node_symbol(&c, &node.tags, &mut out);
         }
         if blocked {
-            barrier(&c, &node.tags, &mut out);
+            crate::barriers::barrier(&c, &node.tags, &mut out);
         }
         if ford {
             // water across the road
@@ -1678,21 +1612,6 @@ mod tests {
         let both = count(&[("traffic_calming", "hump")]);
         assert!(one < both, "{one} < {both}");
         assert!(count(&[("traffic_calming", "choker")]) >= 2);
-    }
-
-    #[test]
-    fn a_barrier_is_drawn_across_the_road() {
-        let c = two_way();
-        let count = |kind: &str| {
-            let mut out = Vec::new();
-            barrier(&c, &tags(&[("barrier", kind)]), &mut out);
-            out.len()
-        };
-        assert_eq!(count("bollard"), 4);
-        assert_eq!(count("gate"), 1);
-        assert_eq!(count("lift_gate"), 2);
-        assert_eq!(count("cattle_grid"), 7);
-        assert_eq!(count("kerb"), 0);
     }
 
     #[test]

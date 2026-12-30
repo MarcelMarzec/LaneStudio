@@ -475,7 +475,7 @@ function drawingOf(label: PlacedLabel, measure: (text: string, size: number) => 
         else if (shape === 'picture') drawing = badge(faces[0].name, hexOf(label.background), facing);
         else if (shape === 'number') drawing = roadNumbers(label.text, measure);
         else if (shape === 'head') drawing = railHead(railSignal(label.text).head);
-        else drawing = signalHead(shape === 'saltire' ? 'saltire' : shape === 'wigwag' ? 'wigwag' : label.text);
+        else drawing = signalHead(shape === 'saltire' ? 'saltire' : shape === 'wigwag' ? (label.text ? 'wigwag-saltire' : 'wigwag') : label.text);
         if (drawings.size >= MAX_DRAWINGS) drawings.clear();
         drawings.set(key, drawing);
     }
@@ -640,7 +640,7 @@ function placePicture(
         return onScreen(label);
     }
     // (a signal's head is turned to its traffic, its box the one round it as turned)
-    if (shape === 'signal' || shape === 'wigwag') label.angle = (facing ?? Math.PI) + Math.PI;
+    if (shape === 'signal') label.angle = (facing ?? Math.PI) + Math.PI;
     label.x += label.shift[0];
     label.y += label.shift[1];
     return onScreen(label);

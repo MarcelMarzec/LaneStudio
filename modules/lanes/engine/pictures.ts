@@ -587,6 +587,10 @@ export function painted(names: string, colour = WHITE, measure: Measure = roughl
 
 /* ---------- signals ---------- */
 
+/** the red squares round a level crossing's light board */
+const CHEQUERS = [...[-10, -5.6, -1.2, 3.2, 7.6].flatMap(x => [box(x, -14, x + 2.4, -12.8), box(x, -3.8, x + 2.4, -2.6)]),
+    ...[-10.6, -7.2].flatMap(y => [box(-10, y, -8.8, y + 1.8), box(8.8, y, 10, y + 1.8)])].join('');
+
 const LAMP_RED = '#ff3b30', LAMP_AMBER = '#ffb300', LAMP_GREEN = '#2ecc55', UNLIT = '#4a4e57';
 const housing = (x: number, y: number): Layer[] => [{ paint: WHITE, path: box(-x, -y, x, y, 3) }, { paint: '#222222', path: box(1 - x, 1 - y, x - 1, y - 1, 2.2) }];
 
@@ -595,10 +599,19 @@ export function signalHead(kind: string): Drawing {
     const lamp = (paint: string, x: number, y: number, r = 2.4): Layer => ({ paint, path: disc(r), x, y });
     switch (kind) {
     case 'saltire': return { layers: FRAMES.saltire('', '', roughly) as Layer[], box: [-10, -7, 10, 7] };
-    case 'wigwag': return {
-        layers: [...scaled(FRAMES.saltire('', '', roughly) as Layer[], 0.72, 0, -6), ...housing(9, 5).map(l => ({ ...l, y: 3.6 })), lamp(LAMP_RED, -4.2, 3.6, 2.9), lamp('#8c1d18', 4.2, 3.6, 2.9)],
-        box: [-9, -10.6, 9, 8.6]
-    };
+    // (as Britain's: two reds over an amber on a black board, its border chequered red and white, over its plate)
+    case 'wigwag': case 'wigwag-saltire': {
+        const board: Layer[] = [
+            { paint: WHITE, path: box(-10, -14, 10, -2.6, 2) }, { paint: '#222222', path: box(-8.8, -12.8, 8.8, -3.8, 1.2) },
+            { paint: RED, path: CHEQUERS },
+            { paint: `${LAMP_RED}55`, path: disc(3.4), x: -4.8, y: -9.6 }, { paint: `${LAMP_RED}55`, path: disc(3.4), x: 4.8, y: -9.6 },
+            lamp(LAMP_RED, -4.8, -9.6, 2.5), lamp(LAMP_RED, 4.8, -9.6, 2.5), lamp(LAMP_AMBER, 0, -5.9, 1.7),
+            { paint: DARK, path: box(-13, -2, 13, 6.4, 1) }, { paint: WHITE, path: box(-12.4, -1.4, 12.4, 5.8, 0.6) },
+            { paint: BLACK, words: 'STOP', scale: 3.6, y: 0.6 }, { paint: BLACK, words: 'when lights show', scale: 2.4, y: 3.9 }
+        ];
+        return kind === 'wigwag' ? { layers: board, box: [-13, -14, 13, 6.4] }
+            : { layers: [...scaled(FRAMES.saltire('', '', roughly) as Layer[], 0.8, 0, -19), ...board], box: [-13, -24, 13, 6.4] };
+    }
     case 'blinker': return { layers: [...housing(5, 10), lamp(LAMP_AMBER, 0, 0)], box: [-5, -10, 5, 10] };
     case 'emergency': return { layers: [...housing(5, 10), lamp(LAMP_RED, 0, -4), lamp(LAMP_RED, 0, 4)], box: [-5, -10, 5, 10] };
     case 'lane_control': return {

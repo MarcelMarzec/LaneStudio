@@ -50,8 +50,8 @@ Its facts are written at the middle from zoom 19: `railway:track_ref`, `usage`, 
 | Tag | Drawn |
 | --- | --- |
 | `crossing:surface` | The panels between the rails |
-| `crossing:barrier=full`, `double_half`, `half`, `gate` | Booms or gates |
-| `crossing:light` | Red lights at the kerb |
+| `crossing:barrier=full`, `double_half`, `half`, `gate` | Booms with their lamps, from both kerbs or one; or gates |
+| `crossing:light` | The light board at the kerb: two reds over an amber, and its STOP plate |
 | `crossing:saltire` | A saltire; also added where there are no barriers |
 | `crossing:activation=user` | Small red and green lights |
 | `crossing:whistle` | Whistle boards before a road's crossing |

@@ -588,6 +588,7 @@ fn drawn_by_lanes(tags: &Tags, parents: &[(Id, &Way)]) -> bool {
         )
     ) || tag(tags, "crossing").is_some_and(|c| c != "no")
         || tag(tags, "traffic_calming").is_some_and(|c| c != "no")
+        || crate::barriers::is_barred(tags)
         || tag(tags, "ford").is_some_and(|f| f != "no")
         || matches!(tag(tags, "railway"), Some("level_crossing" | "tram_level_crossing"))
 }

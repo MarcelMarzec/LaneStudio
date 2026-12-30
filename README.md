@@ -21,7 +21,7 @@ writes the OpenStreetMap tags (`lanes`, `turn:lanes`, `width:lanes` and the rest
 | **Lanes** | Click a lane to set its arrows, type, speed, access and width; paint values onto many; place lanes on the imagery |
 | **Roadside** | Add pavements, cycle lanes, hard shoulders, bus bays, parking and yellow lines at each kerb |
 | **Junctions** | See lanes line up across junctions and roundabouts, and drag which lane leads where |
-| **Markings and signs** | Place crossings, stop lines, signals, traffic calming, painted arrows, signs and cameras, drawn as their pictures |
+| **Markings and signs** | Place crossings, stop lines, signals, traffic calming, barriers, painted arrows, signs and cameras, drawn as their pictures |
 | **Surfaces** | Roads, paths, buildings and the ground in one style, with paving, setts and gravel as textures, and one slider to fade them |
 | **Limits** | Colour roads by speed, weight, height and width, and click to set them |
 | **Access and times** | Say who may use a road and when, and drag opening hours as a week |

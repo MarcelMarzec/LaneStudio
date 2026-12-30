@@ -109,6 +109,7 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | `roadside.rs`, `symbols.rs`, `arrows.rs`, `paint.rs` | Pavements and kerb paint, symbols and words in lanes, turn arrows, lane lines |
 | `surfaces.rs` | How every surface looks: roads, paths, areas, the ground and buildings |
 | `markings.rs`, `crossings.rs`, `heads.rs` | Mapped markings; crossings, calming and stop lines; turning heads, passing places and bays |
+| `barriers.rs` | Each kind of barrier across a road, and level crossings' booms |
 | `structures.rs`, `works.rs`, `features.rs`, `fixtures.rs` | Bridges, tunnels and fords; building work and managed motorways; track, water and platforms; what stands on or in them |
 | `signs.rs`, `labels.rs`, `facts.rs` | Sign faces, lane labels and road number plates, and the road's board |
 | `limits.rs`, `access.rs` | Vehicle limits, and who may use a road at a time |

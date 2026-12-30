@@ -66,9 +66,9 @@ pub fn whistle_board() -> Sign {
     post("lanes-whistle", "", "")
 }
 
-/// A level crossing's pair of red lights, at the kerb where traffic stops for them
-pub fn level_crossing_lights() -> Sign {
-    sign(Face::Wigwag, "", BLACK, WHITE)
+/// A level crossing's light board, at the kerb where traffic stops for it, under a saltire at an open crossing
+pub fn level_crossing_lights(saltire: bool) -> Sign {
+    sign(Face::Wigwag, if saltire { "saltire" } else { "" }, BLACK, WHITE)
 }
 
 /// A traffic signal's head, standing at the kerb where traffic stops for it
@@ -750,7 +750,7 @@ impl SignTiles {
             // it stays)
             let on: Vec<&Tags> = ways.iter().map(|w| &w.tags).collect();
             let drawn = crate::fixtures::draws_node(&node.tags, &on)
-                || (crate::crossings::is_barred(&node.tags) && ways.iter().any(|w| crate::network::is_lane_road(w)));
+                || (crate::barriers::is_barred(&node.tags) && ways.iter().any(|w| crate::network::is_lane_road(w)));
             let point = || {
                 point_face(&node.tags)
                     .filter(|f| !drawn || f.face == Face::Note)

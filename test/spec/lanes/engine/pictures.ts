@@ -68,7 +68,7 @@ describe('the lane layer\'s pictures', () => {
 
     it('draws a camera\'s way of looking, signal heads, limits and painted symbols', () => {
         expect(badge('temaki-security_camera', '#2c2f36', 1).layers.length).toBeGreaterThan(badge('temaki-security_camera', '#2c2f36', null).layers.length);
-        for (const kind of ['', 'blinker', 'emergency', 'lane_control', 'wigwag', 'saltire']) expect(signalHead(kind).layers.length, kind).toBeGreaterThan(1);
+        for (const kind of ['', 'blinker', 'emergency', 'lane_control', 'wigwag', 'wigwag-saltire', 'saltire']) expect(signalHead(kind).layers.length, kind).toBeGreaterThan(1);
         const height = (d: Drawing) => d.box[3] - d.box[1];
         expect(height(railHead('GYR'))).toBeGreaterThan(height(railHead('GR')));
         expect(faceOf('limit:maxheight', '4.0m').layers.some(l => l.words === '4.0m')).toBe(true);

@@ -14,6 +14,7 @@
 pub mod access;
 pub mod areas;
 pub mod arrows;
+mod barriers;
 pub mod batch;
 pub mod connect;
 pub mod crossings;

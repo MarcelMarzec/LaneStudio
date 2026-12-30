@@ -73,9 +73,24 @@ painted and choked kinds), `markings` and delineators. `yes` is a hatched band. 
 | Turning circle, turning loop | `highway=turning_circle`, `highway=turning_loop`, shaped by `turning_circle=*` and `diameter` |
 | Passing place | `highway=passing_place`, on the side `direction` gives |
 | Emergency bay, phone | `highway=emergency_bay`, `emergency=phone` |
-| Barriers | `barrier=*`, across the road, as posts, or as lines; `lift_gate` and `height_restrictor` as a red and white boom |
+| Barriers | `barrier=*`: on a road as below, or as lines |
 | Kerbs | `barrier=kerb`, by `kerb=raised\|lowered\|flush\|rolled\|no` or a height |
 | Ford | `ford` on a way or node |
+
+### Barriers on roads
+
+Each is drawn from above, kerb to kerb; on a path it is a badge.
+
+| `barrier=` | Drawn |
+| --- | --- |
+| `lift_gate` | A red and white boom arm on its machine; two on a wide road or with `lift_gate:type=double` |
+| `gate`, `swing_gate`, `sliding_gate`, `wicket_gate`, `lych_gate`, `kissing_gate`, `stile`, `turnstile` | The gate, and the way it swings or slides |
+| `sliding_beam`, `height_restrictor`, `barrier_board`, `barricade`, `bar` | Striped beams and boards, or a bar |
+| `bollard`, `block`, `planter`, `delineators`, `armadillo`, `tyres`, `tank_trap`, `jersey_barrier` | A row across the road |
+| `cycle_barrier`, `motorcycle_barrier` | Hoops, as `cycle_barrier=*` says |
+| `toll_booth`, `border_control` | Booths, their roof and booms |
+| `cattle_grid`, `bus_trap`, `sump_buster`, `spikes`, `wedge`, `chain`, `rope`, `log`, `debris` | As they look |
+| Any other | A plain bar |
 
 ### Road markings (`road_marking=*`)
 
@@ -111,8 +126,8 @@ Each has a preset, and is edited in the Painted marking section.
 
 - Double, shark's teeth and zigzag outlines of an area: one line.
 - `bicycle_bypass`.
-- On roads: `barrier=avalanche_protection`, `horse_jump`, `steeplechase_jump`, `floating_boom`, `furrow`,
-  `kent_carriage_gap`, `yes`.
+- On roads: `barrier=avalanche_protection`, `horse_jump`, `steeplechase_jump`, `floating_boom`, `furrow` and
+  `kent_carriage_gap` have no shape of their own: a plain bar.
 
 ## See also
 
