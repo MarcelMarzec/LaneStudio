@@ -13,6 +13,7 @@ import { applying, applyWithClicks } from './apply';
 import { colourKey, modePanel, panelSection, roadLabel, roadsInView } from './panel';
 import { foldedPart, pickHint, pickTiles, type PickTile } from './pick_panel';
 import { applyRule, colourChoice, openTimes, scopeFields, scopeTools, taggedInView, type RuleScope } from './rule_panel';
+import { roadsAnd } from './pressable';
 import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, tagsChange } from './tools';
@@ -126,6 +127,7 @@ export function accessMode(context: iD.Context): StudioMode {
     return {
         id: 'access',
         panel,
+        pressable: roadsAnd('road_or_barrier', tags => !!tags.barrier),
         enter: () => look.setBy('access'),
         exit: () => {
             applyWithClicks(context, null);

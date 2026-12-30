@@ -46,7 +46,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 | ✅ | Position of the way, width on the map | Sliders: Tab to a handle, then the arrow keys |
 | ✅ | Line per lane, section roundabout | Labelled buttons; relation changes are listed in words first |
 | 🟠 | Picking lanes | The first needs a pointer; then `[` and `]` step and Delete removes |
-| 🟩 | Connecting lanes | Tab to a lane's node, Enter starts, the arrow keys choose, Enter connects. Turn restrictions work the same way |
+| 🟩 | Connecting lanes | Tab to a lane's node, Enter starts, the arrow keys choose, Enter connects. Tab to a lit junction or a line and press Enter as you would click it |
 | 🟠 | Car parks, docks and rows | Fields and buttons work from the keyboard; saying where needs a pointer |
 | ✅ | Opening hours, conditions, direction signs | Every drag has a key or a box, and the tag itself can be typed |
 | ✅ | Route from A to B | Enter puts a point at the map's centre; stops and steps are listed in words |
@@ -58,7 +58,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 | 🟠 | Lane types | Colour, with a label on each lane from zoom 19. Surface opacity can be changed in Preferences |
 | 🟠 | Speed mode | Colour, a pattern for limits set by type, and the sidebar's list |
 | 🟠 | Limits, Access and Route modes | Colour, with a key naming each colour and its count; conditional access has dashed edges |
-| 🟠 | Connections | Blue or orange, dashed for a lane change, a dot where lanes cross, and a list in words |
+| 🟠 | Connections | Orange; a banned turn and the only one allowed have signs of different shapes, and each line says its state in words |
 | 🟠 | Route lines | Colour and the number on their badges |
 | 🟠 | Yellow and red kerb lines | Colour alone; the parking fields and badges say the same in words |
 | 🟠 | Cycle and bus lane surfaces, tactile paving | Colour alone, as on the ground; the tag is in the fields |

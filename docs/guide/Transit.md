@@ -22,7 +22,7 @@ Make one route for each direction of a line:
 
 | Tool | Does |
 | --- | --- |
-| Show lines | Draws the lines and dims the map |
+| Show lines | Draws the lines and dims the map. On when the mode starts, and put back when it ends |
 | Add stops | Click a stop, or an empty place for a new one. Click a stop in the route to remove it |
 | Add ways | Click a road further on: the route goes there. `Shift` adds only that one |
 | Sort | Stops first, then the ways end to end |
@@ -41,6 +41,7 @@ In **Add field**: `route_ref` (lines on the sign), `bus_stop:type`, `gtfs:stop_i
 
 ### Lines on the map
 
+- Click a line or a ringed stop to open it. Roads and their points can't be clicked in this mode.
 - Lines on one street run side by side, crossing as little as possible.
 - Both directions of a line are one, joined by `type=route_master`, or `ref` with `network` or `operator`.
 - Each has its `colour`, a badge with its `ref`, and a white bar at its stops. Click a badge to open it.

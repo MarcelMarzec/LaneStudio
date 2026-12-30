@@ -3,14 +3,15 @@ import { select as d3_select } from 'd3-selection';
 import { load as loadYaml } from 'js-yaml';
 import { actionConnectPlan } from '../../../../modules/lanes/actions/connect_on_model';
 import { applyBatch, encodeBatch } from '../../../../modules/lanes/engine/encode';
-import type { ConnectPlan, JunctionHandles } from '../../../../modules/lanes/engine/protocol';
+import type { ConnectPlan, JunctionHandles, TurnRule } from '../../../../modules/lanes/engine/protocol';
 import type { coreGraph } from '../../../../modules/core/graph';
 import type { NodeId, OsmEntity } from '../../../../modules/osm';
 import type { osmRelation } from '../../../../modules/osm/relation';
 import {
     actionDropArrows, actionRemoveAllAtJunction, actionResetJunction, compassPoint, junctionConnectivity
 } from '../../../../modules/lanes/ui/section_junction';
-import { crossingConnectors, describePlan, junctionTurns, refusalsFrom } from '../../../../modules/lanes/ui/connect_on_map';
+import { crossingConnectors, describePlan, junctionTurns, nextRule, refusalsFrom } from '../../../../modules/lanes/ui/connect_on_map';
+import { hasConnections, junctionOutline } from '../../../../modules/lanes/ui/pressable_on_map';
 import { junctionPanel } from '../../../../modules/lanes/ui/junction_panel';
 import { loadEngine } from '../../../yardstick/engine';
 
@@ -140,8 +141,8 @@ describe('connecting lanes on the engine\'s model', () => {
         const reset = actionResetJunction(relations.map(r => r.id))(after);
         expect(junctionConnectivity(reset, ['n1'])).toHaveLength(0);
     });
-    const restrict = async (graph: coreGraph, from: number, to: number) =>
-        JSON.parse((await engineOf(graph)).restrictPlan(from, 1, 0, to, 1, 0)) as ConnectPlan;
+    const restrict = async (graph: coreGraph, from: number, to: number, rule: TurnRule = 'toggle') =>
+        JSON.parse((await engineOf(graph)).restrictPlan(from, 1, 0, to, 1, 0, rule)) as ConnectPlan;
     async function junctionOf(graph: coreGraph) {
         const engine = await engineOf(graph);
         engine.updateRoads(engine.takeDirty());
@@ -162,7 +163,10 @@ describe('connecting lanes on the engine\'s model', () => {
         expect(list('lanes').selectAll('.lanes-junction-toggle').size()).toBe(0);
         expect(list('lanes').selectAll('.lanes-junction-links li').size()).toBeGreaterThan(2);
         const turns = list('turns');
-        expect(turns.selectAll('.lanes-junction-toggle').size()).toBe(junctionTurns(junction).length);
+        const all = junctionTurns(junction);
+        // each is allowed, banned or the only one; a U-turn is never the only one
+        expect(turns.selectAll('.lanes-junction-toggle.active').size()).toBe(all.length);
+        expect(turns.selectAll('.lanes-junction-toggle').size()).toBe(all.reduce((sum, turn) => sum + (turn.uTurn ? 2 : 3), 0));
         expect(turns.text()).not.toBe(list('lanes').text());
         expect(turns.text()).not.toMatch(/Missing/);
     });
@@ -183,6 +187,31 @@ describe('connecting lanes on the engine\'s model', () => {
         const again = await restrict(after, 10, 13);
         expect(again).toMatchObject({ kind: 'restriction', value: '' });
         expect(relationsOf(actionConnectPlan(again)!(after)).filter(r => after.hasEntity(r.id) && r.tags.type)).toHaveLength(0);
+    });
+
+    it('goes from allowed to banned to the only turn and back, as presses on its line do', async () => {
+        let graph = crossroads('left|through;right');
+        const turnOf = async () => {
+            const junction = await junctionOf(graph);
+            const [west, south, east] = [10, 13, 12].map(w => junction.arms.findIndex(a => a.way === w));
+            const turns = junctionTurns(junction);
+            return { turn: turns.find(x => x.from === west && x.to === south)!, other: turns.find(x => x.from === west && x.to === east)! };
+        };
+        const restrictionsOf = (g: coreGraph) => relationsOf(g).filter(r => g.hasEntity(r.id)).map(r => r.tags.restriction);
+        const seen: string[] = [];
+        for (let i = 0; i < 4; i++) {
+            const { turn, other } = await turnOf();
+            const kept = restrictionsOf(graph);
+            seen.push(`${turn.state} ${kept.join()} ${other.implied ? 'others banned' : 'others allowed'}`);
+            const press = await restrict(graph, 10, 13, nextRule(turn));
+            graph = actionConnectPlan(press)!(graph);
+        }
+        expect(seen).toEqual(['allowed  others allowed', 'banned no_right_turn others allowed', 'only only_right_turn others banned', 'allowed  others allowed']);
+    });
+
+    it('says a turn is already as asked', async () => {
+        const graph = crossroads('left|through;right');
+        expect((await restrict(graph, 10, 13, 'allow')).kind).toBe('already');
     });
 
     it('bans a U-turn from a road onto itself through the junction node', async () => {
@@ -227,5 +256,25 @@ describe('connections that cross', () => {
         expect(found[0][2]).toEqual([5, 5]);
         // lines meeting only within the trimmed ends don't count
         expect(crossingConnectors([{ from: [0, 0] }, { from: [0, 1] }], [[[0, 0], [10, 0]], [[1, 1], [0, -1]]])).toEqual([]);
+    });
+});
+
+describe('junctions lit up in Connect', () => {
+    const junction = (more: Partial<JunctionHandles>) => ({ arms: [], laneEnds: [], connectors: [], relations: [], surface: [], join: false, ...more }) as unknown as JunctionHandles;
+
+    it('has something to connect at a junction, and at a join only where the lanes change or a relation says how they lead', () => {
+        const arm = (inn: number, out: number) => ({ in: Array(inn).fill(0), leaving: Array(out).fill(0) });
+        const join = (from: number, to: number) => ({ join: true, arms: [arm(from, 0), arm(0, to)], connectors: [{ from: [0, 0], to: [1, 0] }] }) as any;
+        expect(hasConnections(junction({ arms: [arm(1, 1), arm(1, 1), arm(1, 1)] as any }))).toBe(true);
+        expect(hasConnections(junction(join(2, 2)))).toBe(false);
+        expect(hasConnections(junction(join(2, 3)))).toBe(true);
+        expect(hasConnections(junction({ ...join(2, 2), relations: [5] }))).toBe(true);
+    });
+
+    it('is lit up over its surface, or as a dot where its lanes meet', () => {
+        const ring: [number, number][] = [[0, 0], [1, 0], [1, 1]];
+        expect(junctionOutline(junction({ surface: [ring] as any }))).toEqual({ rings: [ring] });
+        expect(junctionOutline(junction({ laneEnds: [{ point: [0, 0] }, { point: [2, 4] }] as any }))).toEqual({ rings: [], at: [1, 2] });
+        expect(junctionOutline(junction({}))).toEqual({ rings: [] });
     });
 });

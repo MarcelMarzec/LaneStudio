@@ -33,13 +33,13 @@ export function modePanel(context: iD.Context, id: StudioModeId, render: (body: 
             body = selection.append('div').attr('class', 'body')
                 .append('div').attr('class', 'lanes-routing-sidebar lanes-mode-panel');
             render(body);
-            context.history().on(`change.${name}`, update);
+            context.history().on(`change.${name}`, update).on(`merge.${name}`, later);
             context.map().on(`move.${name}`, later);
         },
         remove() {
             cancelAnimationFrame(frame);
             clearTimeout(timer);
-            context.history().on(`change.${name}`, null);
+            context.history().on(`change.${name}`, null).on(`merge.${name}`, null);
             context.map().on(`move.${name}`, null);
             body = null;
         },

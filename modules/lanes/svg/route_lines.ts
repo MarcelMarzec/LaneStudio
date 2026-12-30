@@ -164,7 +164,15 @@ export function svgRouteLines(projection: Projection, context: iD.Context) {
     function drawPaths(layer: Group, name: 'casing' | 'line', data: RouteLinePath[]) {
         const items = part(layer, `route-${name}s`).selectAll<SVGPathElement, RouteLinePath>('path').data(data, d => d.key);
         items.exit().remove();
-        items.enter().append('path').merge(items).order()
+        const enter = items.enter().append('path');
+        // (in Transit a line is pressed to open it, as its number is: css-lanes/18_relations.css)
+        if (name === 'line') {
+            enter.on('click', (event: Event, d) => {
+                event.stopPropagation();
+                context.enter(modeSelect(context, [_looks[d.line]!.open]));
+            });
+        }
+        enter.merge(items).order()
             .each(attrChanged('class', d => `route-${name}${d.picked ? ' picked' : ''}${_looks[d.line]!.light ? ' light' : ''}`))
             .each(attrChanged('stroke', d => (name === 'line' ? _looks[d.line]!.colour : null)))
             .each(attrChanged('stroke-width', d => d.width + (name === 'casing' ? (d.width < 3 ? 1.2 : 2.5) : 0) + (d.picked && name === 'casing' ? 2 : 0)))

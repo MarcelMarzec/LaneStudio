@@ -2,6 +2,7 @@ import { dispatch as d3_dispatch } from 'd3-dispatch';
 
 import { modeBrowse } from '../../modes/browse';
 import { utilIsDrawing } from '../../util';
+import type { Pressable } from './pressable';
 
 type Selection = d3.Selection<any>;
 
@@ -54,6 +55,8 @@ export interface StudioMode {
     panel?: { render: (selection: Selection) => void; remove?: () => void };
     /** its panel is of what is selected (a junction's connections), so it stays as a feature is picked on the map */
     follows?: boolean;
+    /** what a click on the map takes while no tool of its own is in use, where that isn't everything (`pressable.ts`) */
+    pressable?: Pressable;
     /** calls the listener whenever the mode's tools or panel may have changed */
     onChange?: (listener: () => void) => void;
 }

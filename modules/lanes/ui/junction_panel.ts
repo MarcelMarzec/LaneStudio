@@ -4,9 +4,9 @@ import { svgIcon } from '../../svg/icon';
 import { utilDisplayLabel } from '../../util/utilDisplayLabel';
 import { actionConnectPlan } from '../actions/connect_on_model';
 import { laneEndOf } from '../core/lane_connectivity';
-import { laneEngineDisconnectPlan, laneEngineRestrictPlan } from '../engine/bridge';
+import { laneEngineDisconnectPlan } from '../engine/bridge';
 import type { JunctionHandles } from '../engine/protocol';
-import { compassPoint, describePlan, junctionTurns, type ConnectSubTool } from './connect_on_map';
+import { changeTurn, compassPoint, describePlan, junctionTurns, type ConnectSubTool } from './connect_on_map';
 import { fieldNote } from './lane_fields';
 import { actionRemoveAllAtJunction, actionResetJunction, junctionConnectivity, noUTurnsAction } from './section_junction';
 
@@ -31,7 +31,7 @@ export function junctionPanel(context: iD.Context, box: Div, j: JunctionHandles,
     renderButtons(context, box, j);
 }
 
-/** Turn restrictions and Via ways: each road's turns, with a button to ban or allow each */
+/** Turn restrictions and Via ways: each road's turns, each allowed, banned or the only one its road has */
 function renderTurns(context: iD.Context, box: Div, j: JunctionHandles, tool: ConnectSubTool) {
     const turns = junctionTurns(j).filter(x => tool !== 'via' || x.via);
     fieldNote(box, t('_lanes.junction_panel.turns_summary', { turns: turns.length, banned: turns.filter(x => x.banned).length }));
@@ -40,27 +40,25 @@ function renderTurns(context: iD.Context, box: Div, j: JunctionHandles, tool: Co
         group.append('h4').text(t('_lanes.junction_panel.from', { road: armName(context, j, from), side: armSide(j, from) }));
         const list = group.append('ul').attr('class', 'lanes-junction-links');
         for (const turn of turns.filter(x => x.from === from)) {
-            const row = list.append('li').classed('banned', turn.banned);
+            const row = list.append('li').classed('banned', turn.banned).classed('only', turn.state === 'only');
             const into = t('_lanes.junction_panel.turn_into', { road: armName(context, j, turn.to), side: armSide(j, turn.to) });
-            const state = turn.banned
-                ? t('_lanes.junction_panel.turn_banned', { tag: turn.value ? `restriction=${turn.value}` : t('_lanes.junction_panel.turn_only') })
-                : t(turn.uTurn ? '_lanes.junction_panel.turn_u_turn' : '_lanes.junction_panel.turn_allowed');
-            row.append('span').text(`${into}: ${state}`);
-            row.append('button')
-                .attr('type', 'button')
-                .attr('class', 'button-secondary lanes-junction-toggle')
-                .text(t(turn.banned ? '_lanes.junction_panel.allow' : '_lanes.junction_panel.ban'))
-                .on('click', async () => {
-                    const road = (arm: number) => ({ way: j.arms[arm].way, node: j.arms[arm].node, next: j.arms[arm].next });
-                    const plan = await laneEngineRestrictPlan(road(turn.from), road(turn.to));
-                    const action = plan && actionConnectPlan(plan);
-                    if (action) {
-                        context.perform(action, t(plan.kind === 'restriction' && !plan.value
-                            ? '_lanes.connect_map.annotation_allow' : '_lanes.connect_map.annotation_ban'));
-                    } else {
-                        (context.ui() as any).flash.iconName('#iD-icon-no').label(describePlan(context.graph(), plan))();
-                    }
-                });
+            const why = turn.value && !turn.implied ? `restriction=${turn.value}` : turn.implied ? t('_lanes.junction_panel.turn_only')
+                : turn.uTurn ? t('_lanes.junction_panel.turn_u_turn') : '';
+            const words = row.append('span').text(into);
+            if (why) words.append('span').attr('class', 'lanes-junction-why').text(why);
+            const choice = row.append('span').attr('class', 'lane-buttons lanes-junction-rules').attr('role', 'radiogroup').attr('aria-label', into);
+            // (only a U-turn being allowed is nothing anyone signs)
+            for (const rule of turn.uTurn ? ['allow', 'ban'] as const : ['allow', 'ban', 'only'] as const) {
+                const on = turn.state === ({ allow: 'allowed', ban: 'banned', only: 'only' } as const)[rule];
+                choice.append('button')
+                    .attr('type', 'button').attr('role', 'radio').attr('aria-checked', on)
+                    .attr('class', 'lanes-junction-toggle').classed('active', on)
+                    .attr('title', t(`_lanes.junction_panel.${rule}_tip`))
+                    .text(t(`_lanes.junction_panel.${rule}`))
+                    .on('click', () => {
+                        if (!on) changeTurn(context, j, turn, rule).catch(() => { /* the engine stopped */ });
+                    });
+            }
         }
     }
 }

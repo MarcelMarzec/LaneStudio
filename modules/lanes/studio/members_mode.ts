@@ -5,10 +5,11 @@ import { modeBrowse } from '../../modes/browse';
 import { modeSelect } from '../../modes/select';
 import type { EntityId, OsmEntity, RelationId } from '../../osm';
 import type { osmRelation } from '../../osm/relation';
-import { svgEventDatum } from '../../svg/pick';
+import { svgEventDatum, svgPick } from '../../svg/pick';
 import { actionAddMembers, actionRemoveMembers } from '../actions/relation_members';
 import { isDrag } from '../core/mode_routing';
 import { setOpenRelation } from './open_relation';
+import type { Pressable } from './pressable';
 
 /*
  * Adding members on the map: a mode of iD's own kind in which a click puts a feature in the relation, in its place in
@@ -46,6 +47,17 @@ export function addingTo(context: iD.Context): RelationId | null {
 /** Which tool started adding on the map (`add` for the member editor's own) */
 export const addingWith = (context: iD.Context) => (addingTo(context) ? optionsNow.get(context)?.tool ?? 'add' : null);
 
+/** What a click takes while features are added: those the tool takes, and members, which it takes out; null for everything */
+export function membersTaken(context: iD.Context): Pressable | null {
+    const { takes, tool } = optionsNow.get(context) ?? {};
+    const id = addingTo(context);
+    if (!takes || !id) return null;
+    return {
+        hint: tool === 'add_stops' ? 'stop' : tool === 'add_ways' ? 'way' : 'member',
+        takes: entity => takes(entity) || !!(context.hasEntity(id) as osmRelation | undefined)?.members.some(member => member.id === entity.id)
+    };
+}
+
 /** Starts adding members to a relation with clicks, or (null) goes back to it selected */
 export function addMembersOnMap(context: iD.Context, id: RelationId | null, options: AddOptions = {}) {
     const now = addingTo(context);
@@ -73,7 +85,8 @@ function modeMembers(context: iD.Context, id: RelationId) {
             const other = instead(loc);
             if (other) entity = context.entity(other as EntityId);
         }
-        if (now && empty && !entity) empty(now, loc);
+        // (a place with something on it that isn't taken is not an empty one)
+        if (now && empty && !entity && !svgPick.blocked(event)) empty(now, loc);
         if (!now || !entity?.id || !context.hasEntity(entity.id) || entity.id === id) return;
         const isMember = now.members.some(member => member.id === entity.id);
         // (Shift adds one that is a member again: a road used there and back)

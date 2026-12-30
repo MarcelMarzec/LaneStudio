@@ -759,12 +759,48 @@
 .ideditor.lane-studio .lanes-place-letter { fill: #000; font-size: 10px; font-weight: bold; text-anchor: middle; pointer-events: none; }
 
 /* Connect on the map (rework, plan step 3e): nodes at approach lanes' stop lines, rings at exit lanes' starts */
+/* what can be pressed, lit up over the map (ui/pressable_on_map.ts): junctions in Connect, stops in Transit */
+.ideditor.lane-studio .lanes-press-overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
+.ideditor.lane-studio .lanes-press-spot { cursor: pointer; pointer-events: all; }
+.ideditor.lane-studio .lanes-press-spot path { stroke-linejoin: round; stroke-linecap: round; }
+.ideditor.lane-studio .lanes-press-edge { fill: none; stroke: rgba(0, 0, 0, 0.55); stroke-width: 5; }
+.ideditor.lane-studio .lanes-press-fill { fill: rgba(245, 158, 31, 0.28); stroke: rgb(245, 158, 31); stroke-width: 2.5; }
+.ideditor.lane-studio .lanes-press-spot:hover .lanes-press-fill,
+.ideditor.lane-studio .lanes-press-spot:focus-visible .lanes-press-fill { fill: rgba(245, 158, 31, 0.55); stroke: #fff; }
+.ideditor.lane-studio .lanes-press-spot:focus { outline: none; }
+.ideditor.lane-studio .lanes-press-spot.dot .lanes-press-fill { fill: rgb(245, 158, 31); }
+.ideditor.lane-studio .lanes-press-spot.dot:hover .lanes-press-fill,
+.ideditor.lane-studio .lanes-press-spot.dot:focus-visible .lanes-press-fill { fill: #ffd8a8; }
+/* the one open: nothing over it, so its lanes and lines show */
+.ideditor.lane-studio .lanes-press-spot.on { pointer-events: none; }
+.ideditor.lane-studio .lanes-press-overlay:not(.stops) .lanes-press-spot.on path { display: none; }
+/* a stop keeps its own picture: a ring round it */
+.ideditor.lane-studio .stops .lanes-press-spot.dot .lanes-press-fill { fill: rgba(245, 158, 31, 0.12); }
+.ideditor.lane-studio .stops .lanes-press-spot.dot:hover .lanes-press-fill,
+.ideditor.lane-studio .stops .lanes-press-spot.dot:focus-visible .lanes-press-fill,
+.ideditor.lane-studio .stops .lanes-press-spot.dot.on .lanes-press-fill { fill: rgba(255, 255, 255, 0.2); stroke: #fff; stroke-width: 3; }
+.ideditor.lane-studio.lanes-adding-members .lanes-press-spot { pointer-events: none; }
+/* the pointer: a hand over what the mode or tool takes, an arrow over the rest */
+.ideditor.lane-studio.lanes-press-some .main-map .surface,
+.ideditor.lane-studio.lanes-press-some .main-map .surface * { cursor: default; }
+.ideditor.lane-studio.lanes-press-some.lanes-press-this .main-map .surface,
+.ideditor.lane-studio.lanes-press-some.lanes-press-this .main-map .surface * { cursor: pointer; }
 .ideditor.lane-studio .lanes-connect-overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
 .ideditor.lane-studio .lanes-connect-link-line { fill: none; stroke: rgb(245, 158, 31); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
-.ideditor.lane-studio .lanes-connect-link.guessed .lanes-connect-link-line { stroke-dasharray: 6 4; }
-.ideditor.lane-studio .lanes-connect-link.flagged .lanes-connect-link-line { stroke: rgb(224, 49, 49); }
+/* worked out rather than tagged: a paler orange */
+.ideditor.lane-studio .lanes-connect-link.guessed .lanes-connect-link-line { stroke: #ffc078; }
+.ideditor.lane-studio .lanes-connect-link.hover .lanes-connect-link-line,
+.ideditor.lane-studio .lanes-connect-turn.hover .lanes-connect-turn-line { stroke-width: 6; }
+/* a turn that is banned, and those another turn's only_* bans */
+.ideditor.lane-studio .lanes-connect-link.banned .lanes-connect-link-line { stroke: rgb(224, 49, 49); }
+.ideditor.lane-studio .implied .lanes-connect-link-line,
+.ideditor.lane-studio .implied .lanes-connect-turn-line { stroke-opacity: 0.45; }
+.ideditor.lane-studio .lanes-connect-sign { pointer-events: none; }
+.ideditor.lane-studio .lanes-connect-sign-disc { fill: #fff; stroke: rgb(224, 49, 49); stroke-width: 3; }
+.ideditor.lane-studio .lanes-connect-sign-mark { fill: none; stroke: rgb(224, 49, 49); stroke-width: 3; }
+.ideditor.lane-studio .lanes-connect-sign.only .lanes-connect-sign-disc { fill: #1864ab; stroke: #fff; stroke-width: 1.5; }
+.ideditor.lane-studio .lanes-connect-sign.only .lanes-connect-sign-mark { stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ideditor.lane-studio .lanes-connect-link.faded { opacity: 0.2; }
-.ideditor.lane-studio .lanes-connect-link.crossing .lanes-connect-link-line { stroke: rgb(224, 49, 49); }
 .ideditor.lane-studio .lanes-connect-cross { fill: rgb(224, 49, 49); stroke: #fff; stroke-width: 2; pointer-events: all; cursor: help; }
 .ideditor.lane-studio .lanes-connect-move { cursor: grab; touch-action: none; pointer-events: all; }
 .ideditor.lane-studio .lanes-connect-move .lanes-connect-mark { fill: #fff; stroke: rgb(245, 158, 31); stroke-width: 3; }
@@ -787,16 +823,17 @@
 .ideditor.lane-studio .lanes-connect-ring.refused .lanes-connect-hit { pointer-events: all; cursor: not-allowed; }
 .ideditor.lane-studio .lanes-connect-ring.snapped .lanes-connect-mark { fill: rgb(245, 158, 31); r: 8; }
 .ideditor.lane-studio .lanes-connect-drag { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 5 4; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
-.ideditor.lane-studio .lanes-connect-turn-line { fill: none; stroke: #2f9e44; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
-.ideditor.lane-studio .lanes-connect-turn.banned .lanes-connect-turn-line { stroke: rgb(224, 49, 49); stroke-dasharray: 6 4; }
-.ideditor.lane-studio .lanes-connect-turn.u-turn .lanes-connect-turn-line { stroke: #adb5bd; stroke-dasharray: 2 4; }
-.ideditor.lane-studio .lanes-connect-turn-ban { fill: none; stroke: rgb(224, 49, 49); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 1px #fff); }
-.ideditor.lane-studio .lanes-connect-tip { position: absolute; z-index: 6; max-width: 320px; padding: 4px 8px; border-radius: 4px; background: var(--bg-color, #fff); color: var(--text-color, #333); border: 1px solid var(--border-color, #ccc); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); font-size: 12px; pointer-events: none; overflow-wrap: anywhere; }
+.ideditor.lane-studio .lanes-connect-turn-line { fill: none; stroke: rgb(245, 158, 31); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.ideditor.lane-studio .lanes-connect-turn.banned .lanes-connect-turn-line { stroke: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-connect-turn.u-turn .lanes-connect-turn-line { stroke: #adb5bd; }
+.ideditor.lane-studio .lanes-connect-tip { position: absolute; z-index: 6; max-width: 280px; padding: 4px 8px; border-radius: 4px; background: var(--bg-color, #fff); color: var(--text-color, #333); border: 1px solid var(--border-color, #ccc); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); font-size: 12px; pointer-events: none; overflow-wrap: anywhere; }
 
 .ideditor.lane-studio .lanes-junction-panel h4 { margin: 10px 0 4px; }
 .ideditor.lane-studio .lanes-junction-links li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; }
 .ideditor.lane-studio .lanes-junction-links li.flagged span { color: rgb(224, 49, 49); }
-.ideditor.lane-studio .lanes-junction-links li.banned span { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-junction-links li.banned > span:first-child { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-junction-why { display: block; color: var(--passive-text-color); font-size: 11px; }
+.ideditor.lane-studio .lanes-junction-rules { flex: 0 0 auto; flex-wrap: nowrap; }
 .ideditor.lane-studio .lanes-junction-toggle { flex: 0 0 auto; height: 24px; padding: 0 8px; }
 .ideditor.lane-studio .lanes-connect-tools { margin-bottom: 6px; }
 .ideditor.lane-studio .lanes-junction-remove { flex: 0 0 auto; width: 28px; height: 24px; padding: 0; background: none; color: var(--text-color, #333); }

@@ -6,19 +6,20 @@ keys: [turn:lanes, connectivity]
 wiki: [Relation:connectivity, Relation:restriction, Key:turn]
 ---
 
-Which lane leads into which across a junction, drawn as lines you can drag.
+Which lane leads into which across a junction, drawn as lines you can drag and click.
 
 ![The Connect mode with a junction selected: a line from each lane arriving to the lanes it leads into](../img/guide/connectivity-light.webp)
 
 ## How to use
 
-1. Press `⇧C` and click a junction.
+1. Press `⇧C` and click a junction lit up in orange. Nothing else can be clicked in this mode.
 2. Drag from the dot at a lane's stop line to a ring on the lane it leads into. The tooltip says what will be written;
    dimmed rings can't be reached, and say why.
-3. Click a line and press `Delete` to remove it, or drag its far end to another ring.
-4. `Esc` lets go, then leaves.
+3. Click a line to ban its turn. Click again to make it the only turn allowed from that road, and again to allow it.
+4. `Shift`-click a line to pick that connection alone: drag its far end to another ring, or press `Delete`.
+5. `Esc` lets go, then leaves.
 
-The left menu lists what the tool shows: the lane connections, or every turn with **Ban** and **Allow**. **Reset to the tags**
+The left menu lists what the tool shows: the lane connections, or every turn with **Allow**, **Ban** and **Only**. **Reset to the tags**
 deletes the junction's connectivity relations.
 
 ### The mode's tools
@@ -26,7 +27,7 @@ deletes the junction's connectivity relations.
 | Tool | Does | Writes |
 | --- | --- | --- |
 | Lane connections | Drag, as above | `turn:lanes` or `type=connectivity` |
-| Turn restrictions | Click a road's dot, then a turn to ban or allow it. Only where a sign says so | `type=restriction` |
+| Turn restrictions | Click a road's dot, then a turn: ban, only, allow. Only where a sign says so | `type=restriction` |
 | Via ways | The same, across a junction of several nodes | A restriction with via ways |
 | No U-turns | Bans the U-turns not yet banned | `restriction=no_u_turn` |
 | Remove all | Goes back to the worked-out connections | Deletes the relations, restrictions and arrows |
@@ -43,12 +44,14 @@ relation** or go **Back to the default**.
 
 | Line | Means |
 | --- | --- |
-| Blue | Worked out from arrows and lane counts |
-| Orange | From a `type=connectivity` relation |
-| Dashed | Needs a lane change |
-| Red | Lanes from one road that cross, which is usually wrong |
+| Orange | A lane leads here, by its tags |
+| Pale orange | Worked out, as nothing is tagged |
+| Red, with a no-entry sign | A banned turn |
+| Faint red | Banned because another turn is the only one allowed |
+| Blue sign with an arrow | The only turn allowed |
+| A cross | Two lanes of one road cross, which is usually wrong |
 
-Point at a lane to see only its connections.
+In **Every connection in view**, a dashed line needs a lane change. Point at a lane to see only its connections.
 
 ```mermaid
 %% alt: A lane's exit is taken from a connectivity relation when there is one, else from its turn arrows, else guessed from the lane counts, and a turn restriction removes any turn it bans
@@ -68,7 +71,8 @@ flowchart LR
 | `turn:lanes` | Documented | Written when an arrow says enough |
 | `type=connectivity` | Documented | Written when it doesn't |
 | `connectivity` | Documented | The lanes, from and to: `1:1\|2:2,(3)` |
-| `type=restriction`, `restriction=no_u_turn` | Documented | Banned turns |
+| `type=restriction`, `restriction=no_*` | Documented | Banned turns |
+| `restriction=only_*` | Documented | The only turn allowed |
 
 ### What is written
 
