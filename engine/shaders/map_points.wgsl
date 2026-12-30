@@ -55,6 +55,7 @@ const WIKIDATA: u32 = 64u;
 const POINT: u32 = 128u;
 const DIRECTIONS: u32 = 256u;
 const RENDERED: u32 = 512u;
+const STREET: u32 = 4096u;
 // the pins' layers in the atlas
 const PIN_SPRITE: f32 = 1.0;
 const PIN_WIKIDATA_SPRITE: f32 = 2.0;
@@ -107,6 +108,10 @@ fn vs(
         return out;
     }
     if has(flags, RENDERED) && (settings & 0x20000u) == 0u {
+        return out;
+    }
+    // (a vertex of what the lane layer draws from its detail zoom, with iD's own drawing hidden)
+    if has(flags, STREET) && (settings & 0x20000u) == 0u && zoom > 17.999 {
         return out;
     }
     var shown = false;

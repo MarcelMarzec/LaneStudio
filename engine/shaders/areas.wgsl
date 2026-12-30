@@ -30,7 +30,8 @@ struct Draw {
     pixel_ratio: f32,
     // what is drawn, as above
     shade: f32,
-    // multiplies each piece's colour, premultiplied by its alpha
+    // the surface opacity setting, for the ground and buildings: how much of a colour's own opacity is left, then how
+    // far it is on to solid (fills.wgsl); 1 and 0 for iD's own areas
     color: vec4<f32>,
 }
 
@@ -71,6 +72,12 @@ const FAR: f32 = 0.75;
 
 fn clip(point: vec2<f32>, depth: f32) -> vec4<f32> {
     return vec4(point.x / draw.viewport.x * 2.0 - 1.0, 1.0 - point.y / draw.viewport.y * 2.0, depth, 1.0);
+}
+
+// a colour premultiplied by its opacity, as the setting has it
+fn faded(color: vec4<f32>) -> vec4<f32> {
+    let a = color.a * draw.color.x + select(0.0, (1.0 - color.a) * draw.color.y, color.a > 0.0);
+    return vec4(color.rgb * a, a);
 }
 
 fn on_canvas(p: vec2<f32>) -> vec2<f32> {
@@ -164,9 +171,9 @@ fn vs(
         out.screen = q;
         if (patterned) {
             out.pattern = round(fill_color.r * 255.0);
-            out.color = vec4(fill_color.a) * draw.color;
+            out.color = vec4(fill_color.a);
         } else {
-            out.color = vec4(fill_color.rgb * fill_color.a, fill_color.a) * draw.color;
+            out.color = faded(fill_color);
         }
         return out;
     }
@@ -189,9 +196,9 @@ fn vs(
             if (patterned) {
                 // (a pattern's number in the first byte, its opacity in the last)
                 out.pattern = round(fill_color.r * 255.0);
-                out.color = vec4(fill_color.a) * draw.color;
+                out.color = vec4(fill_color.a);
             } else {
-                out.color = vec4(fill_color.rgb * fill_color.a, fill_color.a) * draw.color;
+                out.color = faded(fill_color);
             }
         }
         return out;
@@ -230,10 +237,11 @@ fn vs(
     out.half = width * 0.5;
     let dashed = !band && !wire && gap > 0.0;
     out.dash = vec3(style.z * draw.scale, select(vec2(0.0, 0.0), vec2(style.w, gap), dashed));
-    out.color = vec4(color.rgb * color.a, color.a) * draw.color;
+    // (an outline fades with its fill, and never past its own opacity)
+    out.color = vec4(color.rgb, 1.0) * color.a * draw.color.x;
     if (band && patterned) {
         out.pattern = round(color.r * 255.0);
-        out.color = vec4(color.a) * draw.color;
+        out.color = vec4(color.a);
     }
     out.kind = select(2.0, 1.0, band);
     return out;

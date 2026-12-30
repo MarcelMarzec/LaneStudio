@@ -1,5 +1,5 @@
 import {
-    DRAW_FLOATS, TileCache, pickDrawn, placeTiles, tierAt, writeDraw, type LineView, type TileArea
+    DRAW_FLOATS, TileCache, areaRun, fillDraws, pickDrawn, placeTiles, surfaceFade, tierAt, writeDraw, type LineView, type TileArea
 } from '../../../../modules/lanes/engine/gpu';
 import { layerFromAddress } from '../../../../modules/lanes/engine/canvas';
 import type { EngineTile } from '../../../../modules/lanes/engine/protocol';
@@ -36,6 +36,33 @@ describe('the GPU renderer', () => {
 
     it('draws the lane layer from zoom 16, one tier from each tier\'s lowest zoom', () => {
         expect([15.9, 16, 17.9, 18, 19.5, 20, 22].map(tierAt)).toEqual([null, 0, 0, 1, 1, 2, 2]);
+    });
+
+    it('fades every surface alike: to nothing at 0, its own look at the default, solid at 1', () => {
+        expect(surfaceFade(0, 0.35)).toEqual([0, 0]);
+        expect(surfaceFade(0.35, 0.35)).toEqual([1, 0]);
+        expect(surfaceFade(1, 0.35)).toEqual([1, 1]);
+        const [low, high] = surfaceFade(0.675, 0.35);
+        expect(low).toBe(1);
+        expect(high).toBeCloseTo(0.5);
+    });
+
+    it('draws fills pass by pass across every tile, each triangle numbered after those under it', () => {
+        const tiers = { a: { under: 6, over: 12, total: 15 }, b: { under: 0, over: 9, total: 9 } };
+        const draws = fillDraws(['a', 'none', 'b'] as const, place => place === 'none' ? null : tiers[place]);
+        expect(draws.map(d => [d.place, d.pass, d.first, d.count])).toEqual([['a', 0, 0, 6], ['a', 1, 6, 6], ['b', 1, 0, 9], ['a', 2, 12, 3]]);
+        // the numbers run on from one draw to the next, though each starts part of the way through its tile
+        let next = 0;
+        for (const d of draws) {
+            expect(d.first / 3 + d.order).toBe(next);
+            next += d.count / 3;
+        }
+    });
+
+    it('finds each run of a tile\'s areas', () => {
+        expect([0, 1, 2].map(run => areaRun([4, 0, 3], run, 7))).toEqual([[0, 4], [4, 0], [4, 3]]);
+        // (a tile sent without runs is all in iD's look)
+        expect([0, 1].map(run => areaRun(undefined, run, 7))).toEqual([[0, 7], [7, 0]]);
     });
 
     it('keeps its tiles within a budget, letting the least recently drawn go and asking for them back in view', () => {

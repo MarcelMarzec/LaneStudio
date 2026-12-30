@@ -84,8 +84,13 @@ pub struct RoadShape {
     pub words: Vec<(Point, Point, crate::labels::Label)>,
     /// for each section, whether it is a road being built, drawn striped ([`crate::works`])
     pub building: Vec<bool>,
-    /// for each section, how long its lanes' turn arrows are, and their colour
-    pub arrows: Vec<(f64, [u8; 4])>,
+    /// for each section, the colour of its lanes' arrows, and whether its traffic keeps left
+    pub arrows: Vec<[u8; 4]>,
+    pub keep_left: Vec<bool>,
+    /// whether each section is a roundabout's ring
+    pub rings: Vec<bool>,
+    /// whether nothing joins it at its first and last node, and it is drawn rounded there
+    pub dead_ends: [bool; 2],
     /// for each section, each lane's arrows (as `looks`): its `turn:lanes` value, else a vehicle's own
     /// (`turn:bus:lanes`…), else the road's `turn` for its direction ([`lane_turn`])
     pub turns: Vec<Vec<Option<String>>>,
@@ -694,7 +699,7 @@ fn stops_of(
     let at = |node: Id, way: Id, next: Id| {
         mouths.get(&(node, way, next)).copied().unwrap_or_else(|| Stop {
             mouth: half_widest(store, node).max(head_trim(store, road, node, way, in_area)),
-            mitre: None,
+            ..Stop::default()
         })
     };
     [
@@ -738,7 +743,7 @@ fn carry_on(store: &Store, network: &Network, stops: &mut HashMap<RoadId, [Stop;
         {
             ends[at] = Stop {
                 mouth: over,
-                mitre: None,
+                ..Stop::default()
             };
             from.push((next, at));
         }
@@ -856,7 +861,7 @@ fn shape(
             (0..=lanes)
                 .map(|k| match works && (k == 0 || k == lanes) {
                     true => vec![crate::works::works_kerb()],
-                    false => paint::strokes(paint::line_at(section, &way.tags, k, edge), &way.tags, profile),
+                    false => paint::strokes(paint::line_at(section, &way.tags, k, edge), profile),
                 })
                 .collect()
         })
@@ -913,23 +918,18 @@ fn shape(
     let roadside = sections
         .iter()
         .map(|section| {
-            let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
             let profile = store.profile(section.way);
             let strips = section.road_strips();
             let kerbs = section.road_kerbs();
             [
-                paint::roadside_strokes(strips[0], kerbs[0], 1.0, &tags, profile),
-                paint::roadside_strokes(strips[1], kerbs[1], -1.0, &tags, profile),
+                paint::roadside_strokes(strips[0], kerbs[0], 1.0, profile),
+                paint::roadside_strokes(strips[1], kerbs[1], -1.0, profile),
             ]
         })
         .collect();
     let arrows = sections
         .iter()
-        .map(|section| {
-            let tags = store.way(section.way).map(|w| w.tags.clone()).unwrap_or_default();
-            let profile = store.profile(section.way);
-            (paint::arrow_length(&tags, profile), paint::arrow_colour(profile))
-        })
+        .map(|section| paint::arrow_colour(store.profile(section.way)))
         .collect();
     let turns = sections
         .iter()
@@ -1018,6 +1018,26 @@ fn shape(
                 labels::shield_priority(&w.tags),
             ))
         });
+    // (an end inside a mapped area is that area's, and a turning head has its own shape)
+    let dead_end = |i: usize| {
+        let id = road.nodes[i];
+        // (one that a path runs on from is cut square, for the path to meet it)
+        let highways = store.ways_of(id).iter().filter_map(|w| store.way(*w));
+        let highways = highways.filter(|w| tag(&w.tags, "highway").is_some()).count();
+        highways == 1
+            && heads::arms_at(store, id) == 1
+            && !mapped(i)
+            && !store.node(id).is_some_and(|n| heads::is_head(&n.tags))
+    };
+    let dead_ends = [dead_end(0), dead_end(road.nodes.len() - 1)];
+    let keep_left = sections
+        .iter()
+        .map(|s| store.drive_side(s.way) == crate::tags::lanes::DriveSide::Left)
+        .collect();
+    let rings = sections
+        .iter()
+        .map(|s| store.way(s.way).is_some_and(|w| crate::dressing::is_ring(&w.tags)))
+        .collect();
     Some(RoadShape {
         origin,
         points,
@@ -1036,6 +1056,9 @@ fn shape(
         words,
         building,
         arrows,
+        keep_left,
+        dead_ends,
+        rings,
         turns,
         looks,
         labels: lane_labels,

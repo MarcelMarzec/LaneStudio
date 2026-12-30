@@ -289,6 +289,7 @@ pub(crate) fn fill(points: Vec<Point>, colour: [u8; 4]) -> Mark {
     }
 }
 
+/// A line, its width, marks and gaps in metres, or where negative in pixels ([`Dash::px`])
 pub(crate) fn line(points: Vec<Point>, width: f64, mark: f64, gap: f64, colour: [u8; 4], closed: bool) -> Mark {
     Mark {
         points,
@@ -306,11 +307,7 @@ pub(crate) fn outlined(points: Vec<Point>, colour: [u8; 4], edge: [u8; 4]) -> Ma
     Mark {
         line: Some(Stroke {
             offset: 0.0,
-            dash: Dash {
-                width: 0.1,
-                mark: 0.0,
-                gap: 0.0,
-            },
+            dash: Dash::px(1.0, 0.0, 0.0),
             colour: edge,
         }),
         ..fill(points, colour)
@@ -608,6 +605,40 @@ fn path_shear(store: &Store, node: Id, c: &Cross) -> f64 {
     }
 }
 
+/// Whether a crossing where roads meet is drawn on this way: once, on the road its path runs across most squarely
+/// (where no path is mapped, on the first)
+fn crossed_here(store: &Store, node: Id, way: Id) -> bool {
+    let ways = || store.ways_of(node).iter().filter_map(|&w| Some((w, store.way(w)?)));
+    let path = ways()
+        .find(|(_, w)| {
+            ["footway", "cycleway", "path"]
+                .iter()
+                .any(|k| tag(&w.tags, k) == Some("crossing"))
+        })
+        .and_then(|(_, w)| heading(store, node, &w.nodes));
+    // (in hundredths, so that a road mapped as two ways has one answer)
+    let off = |nodes: &[Id]| match (path, heading(store, node, nodes)) {
+        (Some(p), Some(r)) => (dot(p, r).abs() * 100.0).round() as i64,
+        _ => 0,
+    };
+    ways()
+        .filter(|(_, w)| crate::network::is_lane_road(w))
+        .min_by_key(|(id, w)| (off(&w.nodes), *id))
+        .is_none_or(|(id, _)| id == way)
+}
+
+/// The way a way runs at one of its nodes, from the nodes either side (a unit vector, east and north)
+fn heading(store: &Store, node: Id, way: &[Id]) -> Option<Point> {
+    let i = way.iter().position(|n| *n == node)?;
+    let (a, b) = (
+        store.node(way[i.saturating_sub(1)])?,
+        store.node(way[(i + 1).min(way.len() - 1)])?,
+    );
+    let v = [(b.lon - a.lon) * a.lat.to_radians().cos(), b.lat - a.lat];
+    let l = len(v);
+    (l > 0.0).then(|| scale(v, 1.0 / l))
+}
+
 /// How far along the road a way through one of its nodes moves for each metre across it (0 square across)
 fn way_shear(store: &Store, node: Id, c: &Cross, way: &[Id]) -> Option<f64> {
     let at = store.node(node)?;
@@ -826,7 +857,7 @@ fn crossing(c: &Cross, tags: &Tags, paint: Option<&Paint>, out: &mut Vec<Mark>) 
     let (left, right) = (c.left(), c.right());
     let band = c.band(-half, half, left, right);
     if list.is_empty() {
-        out.push(line(band, 0.1, 0.3, 0.3, [255, 255, 255, 140], true));
+        out.push(line(band, -1.0, -3.0, -3.0, [255, 255, 255, 140], true));
     } else {
         out.push(fill(band, CROSSING_BAND));
     }
@@ -848,10 +879,10 @@ fn crossing(c: &Cross, tags: &Tags, paint: Option<&Paint>, out: &mut Vec<Mark>) 
                     colour.unwrap_or(WHITE)
                 },
             ),
-            Kind::Line => line(at, 0.15, 0.0, 0.0, colour.unwrap_or(WHITE), false),
-            Kind::Dashes => line(at, 0.15, 0.6, 0.4, colour.unwrap_or(WHITE), false),
-            Kind::Dots => line(at, 0.15, 0.15, 0.35, colour.unwrap_or(WHITE), false),
-            Kind::Squares => line(at, 0.4, 0.4, 0.4, colour.unwrap_or(WHITE), false),
+            Kind::Line => line(at, -2.0, 0.0, 0.0, colour.unwrap_or(WHITE), false),
+            Kind::Dashes => line(at, -2.0, -6.0, -4.0, colour.unwrap_or(WHITE), false),
+            Kind::Dots => line(at, -2.0, -2.0, -4.0, colour.unwrap_or(WHITE), false),
+            Kind::Squares => line(at, -4.0, -5.0, -5.0, colour.unwrap_or(WHITE), false),
             Kind::Surface => fill(at, colour.map_or([200, 70, 60, 153], |c| [c[0], c[1], c[2], 153])),
         });
     }
@@ -920,22 +951,16 @@ fn controlled_area(c: &Cross, tags: &Tags, zigzags: u32, room: [f64; 2], mapped:
                         )
                     })
                     .collect();
-                out.push(line(zig, 0.1, 0.0, 0.0, WHITE, false));
+                out.push(line(zig, -1.6, 0.0, 0.0, WHITE, false));
             }
         }
         let approach = c.range(sign < 0.0);
         if let Some((a, b)) = approach
             && !mapped[k]
         {
-            let (w, m, g) = if zebra { (0.2, 0.6, 0.3) } else { (0.2, 0.0, 0.0) };
-            out.push(line(
-                vec![c.p(sign * start, a), c.p(sign * start, b)],
-                w,
-                m,
-                g,
-                WHITE,
-                false,
-            ));
+            let (w, m, g) = if zebra { (-3.0, -6.0, -4.0) } else { (-3.0, 0.0, 0.0) };
+            let at = vec![c.p(sign * start, a), c.p(sign * start, b)];
+            out.push(line(at, w, m, g, WHITE, false));
         }
     }
     if zebra {
@@ -1353,7 +1378,7 @@ fn advanced_stop_line(c: &Cross, tags: &Tags, room: [f64; 2], out: &mut Vec<Mark
         let back = if along { -ASL_M } else { ASL_M };
         out.push(fill(c.band(back, 0.0, a, b), [45, 150, 90, 150]));
         for at in [0.0, back] {
-            out.push(line(vec![c.p(at, a), c.p(at, b)], 0.2, 0.0, 0.0, WHITE, false));
+            out.push(line(vec![c.p(at, a), c.p(at, b)], -4.0, 0.0, 0.0, WHITE, false));
         }
         let spot = Spot {
             at: c.p(back / 2.0, (a + b) / 2.0),
@@ -1417,7 +1442,10 @@ pub fn road_marks(
             continue;
         };
         let paint = profile.and_then(|p| p.paint.as_ref());
-        if let Some(tags) = &crossed {
+        if let Some(tags) = crossed
+            .as_ref()
+            .filter(|_| alone || crossed_here(store, id, section.way))
+        {
             crossing(
                 &Cross {
                     shear: path_shear(store, id, &c),

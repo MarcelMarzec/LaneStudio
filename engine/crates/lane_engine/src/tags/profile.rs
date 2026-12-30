@@ -52,7 +52,8 @@ pub struct Profile {
     pub access_defaults: Vec<(String, String)>,
 }
 
-/// A painted line's look, in metres: its width, and its marks and gaps (a gap of 0: continuous)
+/// A painted line's look: its width, and its marks and gaps (a gap of 0: continuous), in metres, or where they are
+/// negative in CSS pixels, the same size at every zoom ([`Dash::px`])
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Dash {
     pub width: f64,
@@ -67,6 +68,16 @@ impl Dash {
         mark: 0.0,
         gap: 0.0,
     };
+
+    /// a line sized in CSS pixels, as wide at every zoom; its marks and gaps keep their place on the road, and change
+    /// by doubling halfway between two zooms
+    pub const fn px(width: f64, mark: f64, gap: f64) -> Dash {
+        Dash {
+            width: -width,
+            mark: -mark,
+            gap: -gap,
+        }
+    }
 
     /// `"width mark gap"` in metres, or `"width"` for a continuous line
     fn read(text: &str) -> Result<Dash, String> {

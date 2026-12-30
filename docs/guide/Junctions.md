@@ -77,10 +77,12 @@ read from the node or the junction node up to 30 m back, with or without `:forwa
 - **One junction or several.** Nodes are taken as one junction where the roads' widths overlap, where a road crosses both
   halves of a dual carriageway, where signals stand close together, along a turn restriction's via way, and round a small
   roundabout.
-- **Its surface** joins the mouths of the roads meeting there with rounded corners, and the pavement turns each corner. No
-  lane line runs into it.
-- **A line for each lane** crosses it from the lane it arrives by to the lane it leaves by, curving once at each corner. The
-  lanes of one road don't cross each other.
+- **Its surface** joins the mouths of the roads meeting there. The kerb and the pavement run round each corner in one curve.
+- **Lane dividers** carry on across it where a road runs straight through with nothing to stop for. Turning lanes have a
+  faint dotted line on each side, from zoom 18.
+- **Round a roundabout** the dividers follow the ring, past the roads that join it.
+- **Which lane leads where** is drawn as lines only in the [Connect mode](Connectivity.md) and when a junction is
+  selected.
 - **Which exit a lane leads to** comes from a [`type=connectivity`](https://wiki.openstreetmap.org/wiki/Relation:connectivity)
   relation, else `turn:lanes`, else a guess that shares the exits out from left to right. A turn restriction, one-way road or
   closed road takes an exit away.
@@ -92,14 +94,14 @@ read from the node or the junction node up to 30 m back, with or without `:forwa
 
 ### Stop and give way lines
 
-The line across each approach is what its traffic stops for, painted by the country's rules:
+The line across each approach is what its traffic stops for. The country's rules say how many lines a give way has:
 
 | Tagged | Line (Great Britain) |
 | --- | --- |
-| [`highway=traffic_signals`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_signals) or [`highway=stop`](https://wiki.openstreetmap.org/wiki/Tag:highway=stop) up to 30 m back, facing the traffic (`traffic_signals:direction`, `stop:direction`, `give_way:direction`, else `direction`), or on the junction node | Stop line: continuous, 200 mm |
-| [`highway=give_way`](https://wiki.openstreetmap.org/wiki/Tag:highway=give_way) the same way, a mini-roundabout, or entering a roundabout's ring | Give way: two broken lines, 600 mm marks, 300 mm gaps |
+| [`highway=traffic_signals`](https://wiki.openstreetmap.org/wiki/Tag:highway=traffic_signals) or [`highway=stop`](https://wiki.openstreetmap.org/wiki/Tag:highway=stop) up to 30 m back, facing the traffic (`traffic_signals:direction`, `stop:direction`, `give_way:direction`, else `direction`), or on the junction node | Stop line: continuous |
+| [`highway=give_way`](https://wiki.openstreetmap.org/wiki/Tag:highway=give_way) the same way, a mini-roundabout, or entering a roundabout's ring | Give way: two broken lines, and at a `give_way` node a triangle in each lane |
 | `highway=stop` with [`stop=minor`](https://wiki.openstreetmap.org/wiki/Key:stop) on the junction node | Stop lines on the lesser roads only |
-| Nothing | A thin guide where the lanes end, not paint |
+| Nothing | No line |
 
 ### Mini-roundabouts and turning heads
 

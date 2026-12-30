@@ -1,7 +1,9 @@
 //! The lines painted between lanes, by the region's rules (plan step 4a, the plan's Paint and Lines between lanes).
 //!
-//! Which line a boundary gets comes from the tags, as the wiki documents them; how it looks (width, marks and gaps,
-//! colour) from the region profile's `[paint]`, which cites the country's regulations. Only what a tag says is
+//! Which line a boundary gets comes from the tags, as the wiki documents them, and its colour from the region profile's
+//! `[paint]`, which cites the country's regulations. Its width and dashes are Lane Studio's own, in pixels
+//! ([`LANE_LINE`] and the rest), so lines read alike at every zoom and in every country; the sizes the regulations give
+//! are listed in the Why pane's Region rules, not drawn. Only what a tag says is
 //! painted: `lane_markings=no` paints nothing, and an edge line only where the profile's rules say a road of that
 //! class has one.
 //!
@@ -21,9 +23,41 @@ use crate::junctions::Control;
 use crate::regions::tag;
 use crate::roadside::{CycleLine, KerbMark, Strip, StripKind};
 use crate::store::Tags;
-use crate::tags::lanes::{CountSource, Direction, Lane, built_highway, lane_oneway};
-use crate::tags::profile::{Dash, Paint, Profile};
-use crate::tags::units::parse_value;
+use crate::surfaces::{Material, material};
+use crate::tags::lanes::{Direction, Lane, built_highway, lane_oneway};
+use crate::tags::profile::{Dash, Profile};
+
+/// A line between lanes, and between the two directions
+pub const LANE_LINE: Dash = Dash::px(1.5, 8.0, 8.0);
+/// a line warning of a hazard, or beside an advisory cycle lane: longer marks than gaps
+const WARNING_LINE: Dash = Dash::px(1.5, 12.0, 6.0);
+/// a line that may not be crossed, and an edge line
+pub const SOLID_LINE: Dash = Dash::px(1.5, 0.0, 0.0);
+const EDGE_LINE: Dash = Dash::px(2.0, 0.0, 0.0);
+/// each line of a double line where it is broken (continuous with no gap), and how far each is from the middle, in metres
+const DOUBLE_LINE: Dash = Dash::px(1.25, 6.0, 6.0);
+const DOUBLE_APART_M: f64 = 0.12;
+const BUS_LINE: Dash = Dash::px(3.0, 0.0, 0.0);
+/// the kerb
+pub const KERB_LINE: Dash = Dash::px(1.5, 0.0, 0.0);
+pub const KERB_COLOUR: [u8; 4] = [230, 230, 230, 205];
+/// the lines across an approach at a stop sign, at signals and to give way (one line, or two thinner ones)
+pub const STOP_LINE: Dash = Dash::px(4.0, 0.0, 0.0);
+const SIGNAL_LINE: Dash = Dash::px(3.0, 0.0, 0.0);
+const GIVE_WAY_LINE: Dash = Dash::px(3.0, 6.0, 4.0);
+const GIVE_WAY_LINES: Dash = Dash::px(2.0, 6.0, 4.0);
+const PARKING_EDGE: Stroke = Stroke {
+    offset: 0.0,
+    dash: Dash::px(1.5, 6.0, 3.0),
+    colour: [242, 242, 242, 200],
+};
+/// how strong white paint is drawn, out of 255
+const PAINT_ALPHA: u8 = 230;
+
+/// A region's paint colour as its lines are drawn
+fn drawn([r, g, b, a]: [u8; 4]) -> [u8; 4] {
+    [r, g, b, a.min(PAINT_ALPHA)]
+}
 
 /// One line painted along a boundary: how far across from it (metres, right positive looking along the road), and
 /// its look
@@ -108,10 +142,6 @@ pub fn line_at(section: &Section, tags: &Tags, k: usize, edge_line: bool) -> Lin
     if k == 0 || k >= n {
         return if edge_line { Line::Edge } else { Line::None };
     }
-    // lanes the tags don't count (the region's default) have no lines said to be painted, unless lane_markings=yes
-    if section.layout.model.count_source == CountSource::Assumed && tag(tags, "lane_markings") != Some("yes") {
-        return Line::None;
-    }
     let (left, right) = (section.with_road(k - 1), section.with_road(k));
     if left != right {
         // the two directions: each side's traffic, as the way sees it
@@ -143,70 +173,45 @@ pub fn line_at(section: &Section, tags: &Tags, k: usize, edge_line: bool) -> Lin
     }
 }
 
-/// Whether a way's speed is over the profile's limit for its faster lines: `maxspeed`, else its `highway=*` class
-fn fast(tags: &Tags, paint: &Paint) -> bool {
-    match tag(tags, "maxspeed").and_then(|v| parse_value("maxspeed", v)?.number()) {
-        Some(kmh) => kmh > paint.fast_over_kmh + 0.5,
-        None => tag(tags, "highway").is_some_and(|h| paint.fast_roads.iter().any(|r| r == h)),
-    }
-}
-
-/// The strokes of a line, by the profile (plain thin lines with none)
-pub fn strokes(line: Line, tags: &Tags, profile: Option<&Profile>) -> Vec<Stroke> {
-    let Some(paint) = profile.and_then(|p| p.paint.as_ref()) else {
-        return match line {
-            Line::None => vec![],
-            _ => vec![Stroke {
-                offset: 0.0,
-                dash: Dash::PLAIN,
-                colour: [217, 217, 217, 217],
-            }],
-        };
-    };
-    let fast = fast(tags, paint);
-    let pick = |slow: Dash, quick: Dash| if fast { quick } else { slow };
-    let in_colour = |dash: Dash, colour: [u8; 4]| {
+/// The strokes of a line, in the region's colours (white with no profile)
+pub fn strokes(line: Line, profile: Option<&Profile>) -> Vec<Stroke> {
+    let paint = profile.and_then(|p| p.paint.as_ref());
+    let white = [255, 255, 255, PAINT_ALPHA];
+    let colour = paint.map_or(white, |p| drawn(p.colour));
+    let centre = paint.map_or(white, |p| drawn(p.centre_colour));
+    let one = |dash: Dash, colour: [u8; 4]| {
         vec![Stroke {
             offset: 0.0,
             dash,
             colour,
         }]
     };
-    let one = |dash: Dash| in_colour(dash, paint.colour);
     let double = |left: bool, right: bool, colour: [u8; 4]| {
-        let apart = (paint.double.width + paint.double_spacing) / 2.0;
         let side = |continuous: bool, offset: f64| Stroke {
             offset,
             dash: if continuous {
                 Dash {
                     gap: 0.0,
-                    ..paint.double
+                    ..DOUBLE_LINE
                 }
             } else {
-                paint.double
+                DOUBLE_LINE
             },
             colour,
         };
-        vec![side(left, -apart), side(right, apart)]
+        vec![side(left, -DOUBLE_APART_M), side(right, DOUBLE_APART_M)]
     };
     match line {
         Line::None => vec![],
-        Line::Lane => one(pick(paint.lane, paint.lane_fast)),
-        Line::Centre => in_colour(pick(paint.centre, paint.centre_fast), paint.centre_colour),
-        Line::Warning => one(pick(paint.warning, paint.warning_fast)),
-        Line::CentreWarning => in_colour(pick(paint.warning, paint.warning_fast), paint.centre_colour),
-        Line::Solid => one(paint.solid),
-        Line::Bus => one(paint.bus),
-        Line::Edge => {
-            let motorway = tag(tags, "highway").is_some_and(|h| h.starts_with("motorway"));
-            vec![Stroke {
-                offset: 0.0,
-                dash: if motorway { paint.edge_motorway } else { paint.edge },
-                colour: paint.edge_colour,
-            }]
-        }
-        Line::Double(left, right) => double(left, right, paint.colour),
-        Line::CentreDouble(left, right) => double(left, right, paint.centre_colour),
+        Line::Lane => one(LANE_LINE, colour),
+        Line::Centre => one(LANE_LINE, centre),
+        Line::Warning => one(WARNING_LINE, colour),
+        Line::CentreWarning => one(WARNING_LINE, centre),
+        Line::Solid => one(SOLID_LINE, colour),
+        Line::Bus => one(BUS_LINE, colour),
+        Line::Edge => one(EDGE_LINE, paint.map_or(white, |p| drawn(p.edge_colour))),
+        Line::Double(left, right) => double(left, right, colour),
+        Line::CentreDouble(left, right) => double(left, right, centre),
     }
 }
 
@@ -222,17 +227,15 @@ pub fn before_kerb(strip: &Strip) -> bool {
 
 /// A roadside's lines on one side of a section, by the region's rules: for the lanes' outer edge and then each strip's
 /// outer line (`strips.len() + 1` lists), kerb outwards. A cycle lane's line (solid where `exclusive`, the warning
-/// line where `advisory`), a buffer's two lines, an old-style bus lane's line, the kerb where something lies beyond
-/// it, and the kerb's paint for a parking restriction (`inward` is +1 on the road's left, -1 on its right).
+/// line where `advisory`), a buffer's two lines, an old-style bus lane's line, a shoulder's edge line, the kerb, and the kerb's paint for a parking restriction (`inward` is +1 on the road's left, -1 on its right).
 pub fn roadside_strokes(
     strips: &[Strip],
     kerb: Option<KerbMark>,
     inward: f64,
-    tags: &Tags,
     profile: Option<&Profile>,
 ) -> Vec<Vec<Stroke>> {
     let mut lines: Vec<Vec<Stroke>> = vec![Vec::new(); strips.len() + 1];
-    let painted = |line: Line| strokes(line, tags, profile);
+    let painted = |line: Line| strokes(line, profile);
     for (i, strip) in strips.iter().enumerate() {
         match strip.kind {
             StripKind::CycleLane | StripKind::SidewalkLane => {
@@ -252,6 +255,9 @@ pub fn roadside_strokes(
                 lines[i + 1] = painted(Line::Solid);
             }
             StripKind::BusLane => lines[i] = painted(Line::Bus),
+            // where parking on the road begins
+            StripKind::Parking if before_kerb(strip) => lines[i].push(PARKING_EDGE),
+            StripKind::Shoulder => lines[i] = painted(Line::Edge),
             _ => {}
         }
     }
@@ -265,20 +271,8 @@ pub fn roadside_strokes(
     }
     // the kerb: after the last strip on the road side of it
     let at = strips.iter().take_while(|s| before_kerb(s)).count();
-    if at < strips.len() {
-        // dashed where the pavement's kerb is lowered, flush or none (`sidewalk:<side>:kerb`, wiki: Key:kerb), as a
-        // kerb mapped as its own way is drawn
-        let low = matches!(strips[at].kerb.as_deref(), Some("lowered" | "flush" | "no"));
-        lines[at].push(Stroke {
-            offset: 0.0,
-            dash: Dash {
-                width: 0.15,
-                mark: if low { 0.5 } else { 0.0 },
-                gap: if low { 0.5 } else { 0.0 },
-            },
-            colour: [205, 205, 210, 230],
-        });
-    }
+    // (in the style of a kerb mapped as its own way, by `sidewalk:<side>:kerb`)
+    lines[at].push(kerb_stroke(strips.get(at).and_then(|s| s.kerb.as_deref())));
     // a pavement's surface (`sidewalk:<side>:surface`) along its outer edge, in the colour a path of that surface has
     for (i, strip) in strips.iter().enumerate() {
         let pavement = matches!(strip.kind, StripKind::Sidewalk | StripKind::SidewalkLane);
@@ -306,19 +300,34 @@ pub fn roadside_strokes(
     lines
 }
 
+/// A kerb's line by its height (wiki: Key:kerb): solid, or dashed in a colour of its own where a wheelchair can cross it
+pub fn kerb_stroke(kerb: Option<&str>) -> Stroke {
+    let (dash, colour) = match kerb {
+        Some("lowered") => (Dash::px(1.5, 6.0, 3.0), [143, 227, 208, 255]),
+        Some("flush" | "no") => (Dash::px(1.5, 2.0, 3.0), [127, 200, 255, 255]),
+        Some("rolled") => (Dash::px(1.5, 8.0, 3.0), [201, 201, 255, 255]),
+        _ => (KERB_LINE, KERB_COLOUR),
+    };
+    Stroke {
+        offset: 0.0,
+        dash,
+        colour,
+    }
+}
+
 /// What keeps a cycle lane apart from the lanes, drawn on its line as today's layer draws it: posts as dots, a kerb
 /// or bumps as a grey line, planters as green blocks, a fence or guard rail as a thin grey line
 fn separation_stroke(value: &str) -> Option<Stroke> {
     let (width, mark, gap, colour) = match value {
-        "bollard" | "flex_post" | "vertical_panel" => (0.25, 0.25, 2.0, [240, 240, 240, 235]),
-        "kerb" | "separation_kerb" | "bump" => (0.3, 0.0, 0.0, [200, 200, 196, 235]),
-        "planter" => (0.5, 1.0, 0.6, [90, 150, 70, 235]),
-        "fence" | "guard_rail" => (0.15, 0.0, 0.0, [185, 190, 198, 235]),
+        "bollard" | "flex_post" | "vertical_panel" => (4.5, 4.5, 5.5, [242, 242, 242, 255]),
+        "kerb" | "separation_kerb" | "bump" => (4.0, 0.0, 0.0, [200, 200, 196, 255]),
+        "planter" => (6.0, 10.0, 6.0, [90, 150, 70, 255]),
+        "fence" | "guard_rail" => (2.5, 0.0, 0.0, [185, 190, 198, 255]),
         _ => return None,
     };
     Some(Stroke {
         offset: 0.0,
-        dash: Dash { width, mark, gap },
+        dash: Dash::px(width, mark, gap),
         colour,
     })
 }
@@ -350,57 +359,30 @@ pub fn kerb_strokes(mark: KerbMark, inward: f64, profile: Option<&Profile>) -> V
     (0..count)
         .map(|n| Stroke {
             offset: inward * (kerb.inset + n as f64 * kerb.spacing),
-            dash: kerb.line,
+            dash: Dash::px(1.5, 0.0, 0.0),
             colour,
         })
         .collect()
 }
 
 /// The line painted across an approach for what its traffic stops for ([`crate::junctions::control`]): a stop line at
-/// signals or a stop sign, a give-way line's two broken lines either side of where the lanes end, or with nothing
-/// tagged a hairline that guides rather than paints (as with no profile, lines are plain)
+/// signals or a stop sign, a give-way line's broken lines either side of where the lanes end (one or two, by the
+/// region), and none where nothing is tagged
 pub fn control_strokes(control: Control, profile: Option<&Profile>) -> Vec<Stroke> {
-    const GUIDE: Stroke = Stroke {
-        offset: 0.0,
-        dash: Dash {
-            width: 0.0,
-            mark: 0.0,
-            gap: 0.0,
-        },
-        colour: [235, 235, 235, 170],
-    };
-    let Some(paint) = profile.and_then(|p| p.paint.as_ref()) else {
-        let plain = Stroke {
-            offset: 0.0,
-            dash: Dash::PLAIN,
-            colour: [235, 235, 235, 235],
-        };
-        return vec![if control == Control::Unknown { GUIDE } else { plain }];
-    };
+    let paint = profile.and_then(|p| p.paint.as_ref());
+    let colour = paint.map_or([255, 255, 255, PAINT_ALPHA], |p| drawn(p.colour));
+    let one = |offset: f64, dash: Dash| Stroke { offset, dash, colour };
     match control {
-        Control::Unknown => vec![GUIDE],
-        Control::Signals | Control::Stop => vec![Stroke {
-            offset: 0.0,
-            dash: paint.stop,
-            colour: paint.colour,
-        }],
-        Control::GiveWay => {
-            let apart = (paint.give_way.width + paint.give_way_spacing) / 2.0;
-            let offsets: &[f64] = if paint.give_way_lines == 1 {
-                &[0.0]
-            } else {
-                &[-apart, apart]
-            };
-            offsets
-                .iter()
-                .copied()
-                .map(|offset| Stroke {
-                    offset,
-                    dash: paint.give_way,
-                    colour: paint.colour,
-                })
-                .collect()
-        }
+        Control::Unknown => vec![],
+        Control::Stop => vec![one(0.0, STOP_LINE)],
+        Control::Signals => vec![one(0.0, SIGNAL_LINE)],
+        Control::GiveWay => match paint.filter(|p| p.give_way_lines > 1) {
+            Some(p) => {
+                let apart = (p.give_way.width + p.give_way_spacing) / 2.0;
+                vec![one(-apart, GIVE_WAY_LINES), one(apart, GIVE_WAY_LINES)]
+            }
+            None => vec![one(0.0, GIVE_WAY_LINE)],
+        },
     }
 }
 
@@ -474,6 +456,8 @@ pub fn lane_kind(lane: &Lane, tags: &Tags, direction: Direction) -> Kind {
 pub struct Look {
     pub kind: Kind,
     pub colour: Option<[u8; 4]>,
+    /// what it is made of (`surface:lanes`, or the road's `surface`)
+    pub surface: Option<Material>,
 }
 
 /// A lane's [`Look`]
@@ -539,15 +523,11 @@ pub fn lane_look(lane: &Lane, tags: &Tags, direction: Direction) -> Look {
     Look {
         kind: lane_kind(lane, tags, direction),
         colour,
-    }
-}
-
-/// How long a lane's turn arrows are on a way, by the profile (4 m with none, as a symbol)
-pub fn arrow_length(tags: &Tags, profile: Option<&Profile>) -> f64 {
-    match profile.and_then(|p| p.paint.as_ref()) {
-        Some(paint) if fast(tags, paint) => paint.arrow_fast,
-        Some(paint) => paint.arrow,
-        None => 4.0,
+        surface: material(
+            lane.value("surface:lanes")
+                .filter(|v| !v.is_empty())
+                .or_else(|| tag(tags, "surface")),
+        ),
     }
 }
 
@@ -635,12 +615,8 @@ mod tests {
             lines(&[("highway", "primary"), ("lanes", "2"), ("lane_markings", "no")]),
             vec![None, None, None]
         );
-        // no lane count tagged: nothing said to be painted, unless lane_markings=yes
-        assert_eq!(lines(&[("highway", "residential")]), vec![None, None, None]);
-        assert_eq!(
-            lines(&[("highway", "residential"), ("lane_markings", "yes")]),
-            vec![None, Centre, None]
-        );
+        // no lane count tagged: its centre line is still drawn, as on every road of two lanes
+        assert_eq!(lines(&[("highway", "residential")]), vec![None, Centre, None]);
     }
 
     #[test]
@@ -666,9 +642,7 @@ mod tests {
             lines(&[("highway", "primary"), ("lanes", "2"), ("overtaking", "caution")]),
             vec![None, CentreWarning, None]
         );
-        let gb = Profile::for_country("GB");
-        let warning = strokes(Warning, &tags(&[("highway", "primary")]), gb);
-        assert_eq!((warning[0].dash.mark, warning[0].dash.gap), (4.0, 2.0));
+        assert_eq!(strokes(Warning, Profile::for_country("GB"))[0].dash, WARNING_LINE);
     }
 
     #[test]
@@ -689,46 +663,36 @@ mod tests {
     }
 
     #[test]
-    fn the_uk_profile_paints_by_speed_and_class() {
+    fn lines_are_the_same_size_everywhere_in_pixels() {
         let gb = Profile::for_country("GB");
-        let paint = gb.unwrap().paint.clone().unwrap();
-        let slow = strokes(Line::Lane, &tags(&[("highway", "primary"), ("maxspeed", "30 mph")]), gb);
-        assert_eq!(slow[0].dash, paint.lane);
-        let quick = strokes(Line::Lane, &tags(&[("highway", "primary"), ("maxspeed", "50 mph")]), gb);
-        assert_eq!(quick[0].dash, paint.lane_fast);
-        // 40 mph is not over 40 mph
-        let forty = strokes(
-            Line::Centre,
-            &tags(&[("highway", "primary"), ("maxspeed", "40 mph")]),
-            gb,
-        );
-        assert_eq!(forty[0].dash, paint.centre);
-        let motorway = strokes(Line::Lane, &tags(&[("highway", "motorway")]), gb);
-        assert_eq!(motorway[0].dash, paint.lane_fast);
-        let double = strokes(Line::Double(true, false), &tags(&[("highway", "primary")]), gb);
+        for profile in [gb, Profile::for_country("US"), None] {
+            assert_eq!(strokes(Line::Lane, profile)[0].dash, LANE_LINE);
+            assert_eq!(strokes(Line::Centre, profile)[0].dash, LANE_LINE);
+            assert_eq!(strokes(Line::Solid, profile)[0].dash.gap, 0.0);
+        }
+        // (in pixels, which a dash says by being negative)
+        let line = strokes(Line::Lane, gb)[0].dash;
+        assert!(line.width < 0.0 && line.mark < 0.0 && line.gap < 0.0);
+        let double = strokes(Line::Double(true, false), gb);
         assert_eq!(double.len(), 2);
         assert_eq!(double[0].dash.gap, 0.0);
-        assert!(double[1].dash.gap > 0.0 && double[0].offset < 0.0 && double[1].offset > 0.0);
+        assert!(double[1].dash.gap < 0.0 && double[0].offset < 0.0 && double[1].offset > 0.0);
         assert!(has_edge_line(&tags(&[("highway", "motorway")]), gb));
         assert!(!has_edge_line(&tags(&[("highway", "residential")]), gb));
-        // no profile: a plain line, no rules guessed
-        assert_eq!(strokes(Line::Lane, &tags(&[]), None)[0].dash, Dash::PLAIN);
     }
 
     #[test]
-    fn stop_and_give_way_lines_are_painted_by_the_regions_rules() {
+    fn stop_and_give_way_lines_are_as_many_as_the_region_paints() {
         let gb = Profile::for_country("GB");
         let stop = control_strokes(Control::Signals, gb);
-        assert_eq!(stop.len(), 1);
-        assert!((stop[0].dash.width - 0.2).abs() < 1e-9 && stop[0].dash.gap == 0.0);
-        // diagram 1003: two broken lines, 600 mm marks and 300 mm gaps, 300 mm apart
+        assert_eq!((stop.len(), stop[0].dash), (1, SIGNAL_LINE));
+        // diagram 1003: two broken lines
         let give_way = control_strokes(Control::GiveWay, gb);
         assert_eq!(give_way.len(), 2);
-        assert!((give_way[1].offset - give_way[0].offset - 0.5).abs() < 1e-9);
-        assert!((give_way[0].dash.mark - 0.6).abs() < 1e-9 && (give_way[0].dash.gap - 0.3).abs() < 1e-9);
-        // nothing tagged: a guide, not paint
-        assert_eq!(control_strokes(Control::Unknown, gb)[0].dash.width, 0.0);
-        assert_eq!(control_strokes(Control::Stop, None)[0].dash, Dash::PLAIN);
+        assert!(give_way[0].offset < 0.0 && give_way[1].offset > 0.0 && give_way[0].dash.gap < 0.0);
+        // nothing tagged: nothing painted
+        assert!(control_strokes(Control::Unknown, gb).is_empty());
+        assert_eq!(control_strokes(Control::Stop, None)[0].dash, STOP_LINE);
     }
 
     #[test]
@@ -757,10 +721,10 @@ mod tests {
         let ie = Profile::for_country("IE");
         let give_way = control_strokes(Control::GiveWay, ie);
         assert_eq!(give_way.len(), 1);
-        assert_eq!((give_way[0].dash.mark, give_way[0].dash.gap), (1.0, 1.0));
+        assert_eq!(give_way[0].dash, GIVE_WAY_LINE);
         assert_eq!(control_strokes(Control::GiveWay, Profile::for_country("GB")).len(), 2);
-        let edge = strokes(Line::Edge, &tags(&[("highway", "trunk")]), ie);
-        assert_eq!(edge[0].colour, [0xff, 0xd2, 0x00, 255]);
+        let edge = strokes(Line::Edge, ie);
+        assert_eq!(edge[0].colour, drawn([0xff, 0xd2, 0x00, 255]));
     }
 
     #[test]
@@ -778,10 +742,10 @@ mod tests {
             crate::roadside::LaneKinds::default(),
         );
         let gb = Profile::for_country("GB");
-        let lines = roadside_strokes(&r.strips[0], None, 1.0, &road, gb);
+        let lines = roadside_strokes(&r.strips[0], None, 1.0, gb);
         // the cycle lane's line, its bollards as dots, and the kerb beyond the cycle lane
-        assert!(lines[0].iter().any(|s| s.dash.gap == 2.0));
-        assert!(lines[1].iter().any(|s| s.colour == [205, 205, 210, 230]));
+        assert!(lines[0].iter().any(|s| s.dash == Dash::px(4.5, 4.5, 5.5)));
+        assert!(lines[1].iter().any(|s| s.dash == KERB_LINE && s.colour == KERB_COLOUR));
     }
 
     #[test]
@@ -798,10 +762,10 @@ mod tests {
             None,
             crate::roadside::LaneKinds::default(),
         );
-        let lines = roadside_strokes(&r.strips[0], None, 1.0, &road, Profile::for_country("GB"));
-        // a lowered kerb is dashed
-        let kerb = lines[0].iter().find(|s| s.colour == [205, 205, 210, 230]).unwrap();
-        assert_eq!((kerb.dash.mark, kerb.dash.gap), (0.5, 0.5));
+        let lines = roadside_strokes(&r.strips[0], None, 1.0, Profile::for_country("GB"));
+        // a lowered kerb is dashed, in its own colour
+        assert!(lines[0].contains(&kerb_stroke(Some("lowered"))));
+        assert_ne!(kerb_stroke(Some("lowered")), kerb_stroke(None));
         // the paving stones' colour along the pavement's outer edge
         let stones = crate::values::lookup("surface", "paving_stones")
             .and_then(|e| e.colour)
@@ -813,20 +777,19 @@ mod tests {
     fn the_us_profile_paints_the_lines_between_directions_yellow() {
         let us = Profile::for_country("US");
         let paint = us.unwrap().paint.clone().unwrap();
-        let primary = tags(&[("highway", "primary")]);
-        assert_eq!(strokes(Line::Centre, &primary, us)[0].colour, paint.centre_colour);
+        assert_eq!(strokes(Line::Centre, us)[0].colour, drawn(paint.centre_colour));
         assert!(
-            strokes(Line::CentreDouble(true, true), &primary, us)
+            strokes(Line::CentreDouble(true, true), us)
                 .iter()
-                .all(|s| s.colour == paint.centre_colour)
+                .all(|s| s.colour == drawn(paint.centre_colour))
         );
-        assert_eq!(strokes(Line::Lane, &primary, us)[0].colour, [255, 255, 255, 255]);
+        assert_eq!(strokes(Line::Lane, us)[0].colour, drawn([255, 255, 255, 255]));
         assert_ne!(paint.centre_colour, paint.colour);
         // a double line between lanes of one direction stays white
         assert!(
-            strokes(Line::Double(true, false), &primary, us)
+            strokes(Line::Double(true, false), us)
                 .iter()
-                .all(|s| s.colour == paint.colour)
+                .all(|s| s.colour == drawn(paint.colour))
         );
     }
 }

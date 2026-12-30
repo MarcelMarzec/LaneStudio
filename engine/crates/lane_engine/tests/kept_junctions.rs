@@ -3,6 +3,7 @@
 use lane_engine::mesh::{JunctionTiles, changed_nodes};
 use lane_engine::movements::Weights;
 use lane_engine::regions::Regions;
+use lane_engine::roads::Roads;
 use lane_engine::store::{Id, Member, MemberKind, Node, Relation, Store, Tags, Way};
 
 const M: f64 = 1.0 / 111_195.0;
@@ -80,17 +81,27 @@ fn grid() -> Store {
 
 /// Tells the kept junctions what changed, and checks them against every junction worked out afresh; returns how many
 /// tiles are drawn again
-fn check(s: &mut Store, kept: &mut JunctionTiles, all: &mut JunctionTiles, edit: &str) -> usize {
+fn check(s: &mut Store, roads: &mut Roads, kept: &mut JunctionTiles, all: &mut JunctionTiles, edit: &str) -> usize {
     let (ways, nodes) = (s.take_dirty(), s.take_dirty_nodes());
-    let changed = changed_nodes(s, &ways, &nodes);
-    let tiles = kept.update(s, &Weights::default(), Some(&changed));
-    assert_eq!(tiles, all.update(s, &Weights::default(), None), "{edit}: tiles");
+    let laid = roads.update(s, &ways);
+    let mut changed = changed_nodes(s, &ways, &nodes);
+    for id in laid.added.iter().chain(&laid.reshaped) {
+        let road = roads.network.road(*id).unwrap();
+        changed.extend(road.nodes.iter().copied());
+    }
+    let tiles = kept.update(s, roads, &Weights::default(), Some(&changed));
+    assert_eq!(tiles, all.update(s, roads, &Weights::default(), None), "{edit}: tiles");
     assert_eq!(kept.tiles(), all.tiles(), "{edit}: all tiles");
     for junction in Regions::solve(s).all() {
         assert_eq!(
             kept.geometry(junction[0]),
             all.geometry(junction[0]),
             "{edit}: {junction:?}"
+        );
+        assert_eq!(
+            kept.dressing(junction[0]),
+            all.dressing(junction[0]),
+            "{edit}: {junction:?}, as drawn"
         );
     }
     tiles.len()
@@ -99,9 +110,10 @@ fn check(s: &mut Store, kept: &mut JunctionTiles, all: &mut JunctionTiles, edit:
 #[test]
 fn keeps_the_junctions_an_edit_leaves_alone() {
     let mut s = grid();
+    let mut roads = Roads::new();
     let (mut kept, mut all) = (JunctionTiles::new(), JunctionTiles::new());
-    assert!(check(&mut s, &mut kept, &mut all, "loaded") > 0);
-    assert_eq!(check(&mut s, &mut kept, &mut all, "nothing changed"), 0);
+    assert!(check(&mut s, &mut roads, &mut kept, &mut all, "loaded") > 0);
+    assert_eq!(check(&mut s, &mut roads, &mut kept, &mut all, "nothing changed"), 0);
 
     type Edit = (&'static str, fn(&mut Store));
     let edits: [Edit; 12] = [
@@ -166,6 +178,6 @@ fn keeps_the_junctions_an_edit_leaves_alone() {
     ];
     for (name, edit) in edits {
         edit(&mut s);
-        check(&mut s, &mut kept, &mut all, name);
+        check(&mut s, &mut roads, &mut kept, &mut all, name);
     }
 }

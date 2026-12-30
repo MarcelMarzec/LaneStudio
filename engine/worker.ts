@@ -10,7 +10,7 @@
 import init, { Engine, engineVersion, openingHoursState, regionRules, tileOrigin } from './pkg/lane_engine.js';
 import type { ConnectPlan, EngineLayer, JunctionHandles, EngineReply, EngineRequest, EngineRoute, EngineTile, HoursState, LaneGraphCheck, LaneRoutes, LaneTier, RouteLines } from '../modules/lanes/engine/protocol';
 import { applyBatch } from '../modules/lanes/engine/encode';
-import { AREA_WORDS, LINE_GROUPS, LINE_WORDS, MAP_LABEL_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from '../modules/lanes/engine/protocol';
+import { AREA_RUNS, AREA_WORDS, LINE_GROUPS, LINE_WORDS, MAP_LABEL_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from '../modules/lanes/engine/protocol';
 import { TileQueue } from '../modules/lanes/engine/tile_queue';
 
 const scope = globalThis as unknown as {
@@ -87,7 +87,9 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
                 grow(box, fills, 4);
             }
             // iD's areas and lines, the same at every zoom
-            const map = engine.mapTile(key);
+            const piecesAndRuns = engine.mapTile(key);
+            const map = piecesAndRuns.subarray(0, piecesAndRuns.length - AREA_RUNS).slice();
+            const mapRuns = Array.from(piecesAndRuns.subarray(piecesAndRuns.length - AREA_RUNS));
             growPieces(box, map);
             const linesAndGroups = engine.mapLines(key);
             const mapLines = linesAndGroups.subarray(0, linesAndGroups.length - LINE_GROUPS).slice();
@@ -102,7 +104,7 @@ function tiles(engine: Engine, keys: ArrayLike<number>): EngineTile[] {
             const noMap = !map.length && !mapLines.length && !mapPoints.length && !mapLabels;
             return {
                 key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers: noLanes && noMap ? [] : tiers,
-                ...(map.length ? { map } : {}),
+                ...(map.length ? { map, mapRuns } : {}),
                 ...(mapLines.length ? { mapLines, lineGroups } : {}),
                 ...(mapPoints.length ? { mapPoints, pointGroups } : {}),
                 ...(mapLabels ? { mapLabels } : {})
@@ -212,6 +214,12 @@ scope.onmessage = event => {
         }
         if (request.kind === 'patterns') {
             engine.setMapPatterns(request.names);
+            const changed = engine.takeLaneTiles();
+            if (layer === 'lanes') sendChanged(engine, changed);
+            return;
+        }
+        if (request.kind === 'plain') {
+            engine.setMapPlain(request.plain);
             const changed = engine.takeLaneTiles();
             if (layer === 'lanes') sendChanged(engine, changed);
             return;

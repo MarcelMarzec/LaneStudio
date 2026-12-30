@@ -16,6 +16,7 @@ use crate::labels::Label;
 use crate::markings::{Fill, Marking, Pattern};
 use crate::paint::{Kind, Stroke};
 use crate::store::{Id, MemberKind, Relation, Store, Tags};
+use crate::surfaces::Texture;
 use crate::tags::profile::Dash;
 use crate::tags::tag;
 
@@ -157,6 +158,9 @@ pub fn area(tags: &Tags, points: Vec<(f64, f64)>) -> Option<Marking> {
         under: kind == Area::Site,
         holes: vec![],
         faces: None,
+        texture: Texture::Paint,
+        parts: vec![],
+        round: false,
     })
 }
 
@@ -282,5 +286,8 @@ pub fn timed_line(points: Vec<(f64, f64)>) -> Marking {
         under: false,
         holes: vec![],
         faces: None,
+        texture: Texture::Paint,
+        parts: vec![],
+        round: false,
     }
 }

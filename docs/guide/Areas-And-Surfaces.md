@@ -5,7 +5,7 @@ keys: [surface, area:highway, bridge, barrier, highway=construction]
 wiki: [Key:area:highway, Proposal:Street area, Key:surface]
 ---
 
-The ground round the lanes: surfaces, paths, mapped road areas, bridges, walls, fences and hedges.
+The ground round the lanes: surfaces, paths, mapped road areas, buildings, bridges, walls, fences and hedges.
 
 ![Pavements, footpaths and a paved island round a junction, each in its own surface](../img/guide/areas.webp)
 
@@ -22,12 +22,14 @@ The ground round the lanes: surfaces, paths, mapped road areas, bridges, walls, 
 ### Surfaces
 
 [`surface=*`](https://wiki.openstreetmap.org/wiki/Key:surface) (and [`surface:lanes`](https://wiki.openstreetmap.org/wiki/Key:surface:lanes)) changes how carriageways, lanes, paths and areas look: asphalt, concrete, paving,
-setts and gravel (as textures), unpaved, grass, wood, metal. [`surface:colour`](https://wiki.openstreetmap.org/wiki/Key:surface:colour) (or `surface:colour:lanes`) colours a
-lane or road, such as a red bus lane.
+setts, gravel and wooden planks (as textures from zoom 18), unpaved, sand, grass, metal. [`surface:colour`](https://wiki.openstreetmap.org/wiki/Key:surface:colour) (or `surface:colour:lanes`) colours a
+lane, road or cycleway, such as a red bus lane. A pavement expected along a street but not mapped is hatched.
+
+Where surfaces overlap, only the one on top shows. **Surface opacity** in Preferences (`P`) fades them all together.
 
 ### Paths
 
-Footways, paths, cycleways, steps and pedestrian streets are drawn from zoom 18 at their width ([`width`](https://wiki.openstreetmap.org/wiki/Key:width), [`est_width`](https://wiki.openstreetmap.org/wiki/Key:est_width)), under the
+Footways, paths, cycleways, steps and pedestrian streets are drawn from zoom 16 at their width ([`width`](https://wiki.openstreetmap.org/wiki/Key:width), [`est_width`](https://wiki.openstreetmap.org/wiki/Key:est_width)), under the
 roads; crossings and paths on bridges ([`layer`](https://wiki.openstreetmap.org/wiki/Key:layer) > 0) over them. A free path end is rounded. Steps with a ramp ([`ramp`](https://wiki.openstreetmap.org/wiki/Key:ramp), `ramp:bicycle`, `ramp:stroller`,
 `ramp:wheelchair=yes`) have a smooth strip up one side.
 
@@ -44,7 +46,7 @@ the side its footways join it from. `footway:width` is not on the wiki; it is re
 
 | Tag | Drawn |
 | --- | --- |
-| [`surface=*`](https://wiki.openstreetmap.org/wiki/Key:surface) on a path | Its edges in the material's colour (asphalt, concrete, paving stones, sett, gravel, grass, wood, sandstone, acrylic, laterite, snow…) |
+| [`surface=*`](https://wiki.openstreetmap.org/wiki/Key:surface) on a path | The whole path in the material's colour and texture |
 | [`footway=link`](https://wiki.openstreetmap.org/wiki/Tag:footway=link), `path=link`, `cycleway=link` | Narrow, at most 1 m |
 | [`path=desire`](https://wiki.openstreetmap.org/wiki/Tag:path=desire), `path=trail` | Fainter, with dashed edges |
 | [`footway=access_aisle`](https://wiki.openstreetmap.org/wiki/Tag:footway=access_aisle) | White dashed edges |
@@ -95,9 +97,21 @@ A road mapped as a routable area ([`area=yes`](https://wiki.openstreetmap.org/wi
 their lines, arrows and special lanes. Roads are fitted into way and multipolygon areas alike (a multipolygon by its
 largest outer ring).
 
+### Buildings and the ground
+
+Filled whole, in the same style as the roads, with no band round the edge:
+
+| Tag | Drawn |
+| --- | --- |
+| [`building=*`](https://wiki.openstreetmap.org/wiki/Key:building), [`building:part=*`](https://wiki.openstreetmap.org/wiki/Key:building:part), `parking=multi-storey` | Brick red, or its [`roof:colour`](https://wiki.openstreetmap.org/wiki/Key:roof:colour), else [`building:colour`](https://wiki.openstreetmap.org/wiki/Key:building:colour); roofs and parts fainter. Selected by a click anywhere on it |
+| `man_made=storage_tank`, `silo`, `tower`, `chimney`, `pier`, `bridge` | Grey; a pier in its `surface`, else wood |
+| `landuse=grass`, `leisure=park`, `garden`, `natural=wood`, `scrub`, `sand`, `golf=*` and the like | Greens and sands |
+| `leisure=pitch`, `track`, `playground`, `aeroway=runway`, `taxiway`, `apron` | Their `surface`, else a usual colour |
+| `amenity=fuel`, `charging_station`, `taxi`, `bus_station`, `marketplace`, `bicycle_parking` | Paved |
+
 ### Everything else on iD's map
 
-The areas, lines and points iD draws (forest, grass, water, buildings, power lines, shops…) keep iD's colours, patterns and
+The other areas, lines and points iD draws (zones such as `landuse=residential`, schools, power lines, shops…) keep iD's colours, patterns and
 icons, under or over the lanes by [`layer`](https://wiki.openstreetmap.org/wiki/Key:layer). A node the lanes draw as what it is
 (a sign, signals, a crossing) shows no icon over it, and a named place mapped as an area
 ([`place=island`](https://wiki.openstreetmap.org/wiki/Tag:place=island), `suburb`…) keeps its outline without a fill.
@@ -124,7 +138,7 @@ Drawn from zoom 18 at their width:
 | [`highway=via_ferrata`](https://wiki.openstreetmap.org/wiki/Tag:highway=via_ferrata), `ladder`, `piste`, [`highway=proposed`](https://wiki.openstreetmap.org/wiki/Tag:highway=proposed), `cycling=pump_track` | Their own lines (a proposed road dashed grey) |
 
 Platform edges (`railway=platform_edge`, `public_transport=platform_edge`) are a yellow line; a bridge or tunnel
-mapped as its own outline (`man_made=bridge`, `man_made=tunnel`) a grey line, dashed for a tunnel.
+mapped as its own outline (`man_made=bridge`, `man_made=tunnel`) a grey surface and a grey line, dashed for a tunnel.
 
 ### Other road types
 

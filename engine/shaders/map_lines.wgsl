@@ -75,7 +75,7 @@ fn vs(
     @location(0) ab: vec4<f32>,
     // how far along its line it starts (radians), and its ends: the cap, plus 4 at the line's start, 8 at its end
     @location(1) place: vec2<f32>,
-    // 1 drawn only with iD's map alone, 2 only with the lane layer, plus 4 for a casing, plus 8 × feature rules
+    // 1 drawn only with iD's map alone, 2 only with the lane layer, 3 not where the lane layer draws it too, plus 4 for a casing, plus 8 × feature rules
     @location(2) code: f32,
     @location(3) line_color: vec4<f32>,
     // its width, then at iD's low zoom
@@ -106,7 +106,9 @@ fn vs(
     }
     let map_alone = (flags & 0x20000u) != 0u;
     let only = coded & 3u;
-    if ((only == 1u && !map_alone) || (only == 2u && map_alone)) {
+    // (3: the lane layer draws it as what it is from its detail zoom, and iD's own drawing is to be hidden there)
+    let detailed = draw.scale * 6.283185307 / 256.0 > 262000.0;
+    if ((only == 1u && !map_alone) || (only == 2u && map_alone) || (only == 3u && !map_alone && detailed)) {
         return out;
     }
     let shade = u32(draw.shade + 0.5);
@@ -287,6 +289,7 @@ fn fs(v: Varyings) -> @location(0) vec4<f32> {
     // how far inside the stroke, in CSS pixels: round past the ends (and at joins), cut square or flush
     var inside = v.half - length(vec2(beyond, v.across));
     if (cap < 0.5) {
+        // (measured from the end itself, so the line up to it keeps its full strength)
         inside = min(v.half - abs(v.across), select(v.span - v.along, v.along, v.along < 0.0));
     } else if (cap > 1.5) {
         inside = min(v.half - abs(v.across), v.half - abs(beyond));

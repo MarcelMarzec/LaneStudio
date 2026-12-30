@@ -19,7 +19,7 @@ Rivers, streams, drains and ditches at their width, water areas, and what stands
 
 ## What's drawn
 
-Water is under the roads, faded with the Lane surface opacity setting.
+Water is under the roads, faded with the Surface opacity setting.
 
 ### Watercourses
 

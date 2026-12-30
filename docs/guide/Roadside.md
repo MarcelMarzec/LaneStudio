@@ -108,8 +108,9 @@ the field. Motorways have one unless tagged otherwise.
 
 ### Mapped kerbs and islands
 
-- Kerbs mapped as their own ways ([`barrier=kerb`](https://wiki.openstreetmap.org/wiki/Tag:barrier=kerb)) are a grey line,
-  dashed where `kerb=lowered|flush|no`. With one on both sides, **Set width** in the Lanes section writes the width between
+- Kerbs mapped as their own ways ([`barrier=kerb`](https://wiki.openstreetmap.org/wiki/Tag:barrier=kerb)) are a pale line;
+  lowered, rolled, flush and missing ones (`kerb=lowered|rolled|flush|no`) are dashed, each in its own colour, as are a
+  pavement's (`sidewalk:<side>:kerb`). With one on both sides, **Set width** in the Lanes section writes the width between
   them, and traffic islands on the road are counted there.
 - A tagged `width` is shared by the lanes once the cycle lanes and parking on the road have theirs.
 

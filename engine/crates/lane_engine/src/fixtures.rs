@@ -574,7 +574,7 @@ fn pit(kind: &str, points: &[(f64, f64)]) -> Option<Fixture> {
         return None;
     }
     let frame = Frame::new(points[0]);
-    let ring: Vec<Point> = points[1..].iter().map(|p| frame.metres(*p)).collect();
+    let ring: Vec<Point> = points[..points.len() - 1].iter().map(|p| frame.metres(*p)).collect();
     let mut marks = vec![outlined(ring.clone(), PIT, PIT_EDGE)];
     if kind == "turntable" {
         let middle = scale(ring.iter().fold([0.0, 0.0], |m, p| add(m, *p)), 1.0 / ring.len() as f64);
