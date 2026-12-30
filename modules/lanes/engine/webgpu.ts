@@ -660,6 +660,8 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         },
 
         pick(view, x, y) {
+            const node = textLayer.pictureAt(x, y);
+            if (node) return { kind: 'node', node, picture: true };
             const near = placeTiles(tiles.values(), view, 0).filter(p => p.entry.pick);
             return pickDrawn(near.map(p => p.entry.pick!), view, x, y);
         },

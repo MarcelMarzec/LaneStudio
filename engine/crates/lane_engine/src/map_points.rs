@@ -20,7 +20,7 @@ use crate::id_style::{
     point_feature_rules,
 };
 use crate::network::is_lane_road;
-use crate::signs::{face, point_face};
+use crate::signs::{Face, face, point_face};
 use crate::store::{Id, MemberKind, Store, Tags, Way};
 use crate::tags::tag;
 use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
@@ -28,7 +28,7 @@ use crate::tiles::{TileKey, mercator, tile_of, tile_origin};
 /// What one record holds, in 32-bit floats: where its node is (x, y, the tile's radians); its kind ([`VERTEX`],
 /// [`PIN`] or [`VIEWFIELD`]); its sprite (the node's icon, 0 for none; a cone's sprite); a cone's angle, in degrees
 /// clockwise from north; its node's flags ([`TAGGED`] …); the iD feature filter rules that hide it (0: never
-/// hidden); and one spare
+/// hidden); and its pin's colour ([`pin_colour`], red × 65536 + green × 256 + blue)
 pub const POINT_WORDS: usize = 8;
 /// A tile's records are in two groups: its vertices, then its points
 pub const POINT_GROUPS: usize = 2;
@@ -273,7 +273,7 @@ impl PointTiles {
                     p.flags & !STREET
                 }) as f32,
                 p.rules as f32,
-                0.0,
+                pin_colour(&p.tags) as f32,
             ]);
         };
         let mut mesh = vec![];
@@ -291,6 +291,106 @@ impl PointTiles {
         let points = (mesh.len() / POINT_WORDS) as u32 - vertices;
         (mesh, [vertices, points])
     }
+}
+
+/// The colour of a pin, by what sort of place its tags make it: the first of these keys it has. iD's pins are all white
+/// (and still are where iD's map is drawn alone)
+const PIN_COLOURS: &[(&str, u32)] = &[
+    ("emergency", 0xc8102e),
+    ("healthcare", 0xc2325a),
+    ("shop", 0x7a3e9d),
+    ("craft", 0x7a3e9d),
+    ("office", 0x4d5b9e),
+    ("tourism", 0x8a5a2b),
+    ("historic", 0x8a5a2b),
+    ("leisure", 0x2e8b45),
+    ("natural", 0x2e8b45),
+    ("public_transport", 0x2f6fb5),
+    ("railway", 0x2f6fb5),
+    ("aeroway", 0x2f6fb5),
+    ("waterway", 0x2f6fb5),
+    ("power", 0x8a6d00),
+    ("barrier", 0xb85c00),
+    ("amenity", 0x5a6270),
+    ("highway", 0x5a6270),
+    ("man_made", 0x5a6270),
+    ("building", 0x5a6270),
+    ("entrance", 0x2f6fb5),
+];
+/// `amenity=*` covers most sorts of place, so its values have colours of their own
+const AMENITY_COLOURS: &[(&[&str], u32)] = &[
+    (
+        &[
+            "restaurant",
+            "fast_food",
+            "cafe",
+            "pub",
+            "bar",
+            "biergarten",
+            "food_court",
+            "ice_cream",
+        ],
+        0xb5561c,
+    ),
+    (
+        &[
+            "hospital",
+            "clinic",
+            "doctors",
+            "dentist",
+            "pharmacy",
+            "veterinary",
+            "nursing_home",
+            "social_facility",
+        ],
+        0xc2325a,
+    ),
+    (
+        &["bank", "atm", "bureau_de_change", "marketplace", "post_office"],
+        0x7a3e9d,
+    ),
+    (
+        &[
+            "fuel",
+            "parking",
+            "taxi",
+            "bus_station",
+            "car_rental",
+            "car_sharing",
+            "boat_rental",
+            "ferry_terminal",
+        ],
+        0x2f6fb5,
+    ),
+    (
+        &["charging_station", "bicycle_rental", "bicycle_parking", "recycling"],
+        0x1e8c4a,
+    ),
+    (
+        &[
+            "theatre",
+            "cinema",
+            "arts_centre",
+            "nightclub",
+            "community_centre",
+            "library",
+            "place_of_worship",
+        ],
+        0x8a5a2b,
+    ),
+];
+
+/// (0 for one with none of them: iD's white)
+fn pin_colour(tags: &Tags) -> u32 {
+    if let Some(amenity) = tag(tags, "amenity")
+        && let Some((_, colour)) = AMENITY_COLOURS.iter().find(|(values, _)| values.contains(&amenity))
+    {
+        return *colour;
+    }
+    PIN_COLOURS
+        .iter()
+        .find(|(key, _)| tag(tags, key).is_some_and(|v| v != "no"))
+        .map_or(0, |(_, colour)| *colour)
 }
 
 /// For each of these ways, its parent relations' tags
@@ -464,7 +564,7 @@ fn map_point(
 /// lanes it draws, a stop or give way line, signals, a crossing, traffic calming, a ford, a mini-roundabout, a bay, a toll gantry or a level crossing
 /// (`crossings`)
 fn drawn_by_lanes(tags: &Tags, parents: &[(Id, &Way)]) -> bool {
-    if face(tags).is_some() || point_face(tags).is_some() {
+    if face(tags).is_some() || point_face(tags).is_some_and(|f| f.face != Face::Note) {
         return true;
     }
     let ways: Vec<&Tags> = parents.iter().map(|(_, w)| &w.tags).collect();

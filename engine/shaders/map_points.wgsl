@@ -38,6 +38,8 @@ struct Varyings {
     @location(1) @interpolate(flat) kind: vec3<f32>,
     // a vertex's circle: its radius, its stroke's width, its dot's radius (0 for none), and its fill's grey level
     @location(2) @interpolate(flat) circle: vec4<f32>,
+    // its pin's colour, or less than 0 for iD's white
+    @location(3) @interpolate(flat) tint: vec3<f32>,
 }
 
 // a record's kinds (map_points.rs)
@@ -89,7 +91,8 @@ fn vs(
     @builtin(vertex_index) corner: u32,
     // where its node is (the tile's radians), its kind and its sprite (its icon; a cone's picture)
     @location(0) node: vec4<f32>,
-    // a cone's angle (degrees clockwise from north), the node's flags, the feature filter rules that hide it
+    // a cone's angle (degrees clockwise from north), the node's flags, the feature filter rules that hide it, and its
+    // pin's colour (red × 65536 + green × 256 + blue)
     @location(1) more: vec4<f32>,
 ) -> Varyings {
     var out: Varyings;
@@ -97,6 +100,7 @@ fn vs(
     out.local = vec2(0.0, 0.0);
     out.kind = vec3(0.0, 0.0, 0.0);
     out.circle = vec4(0.0, 0.0, 0.0, 0.0);
+    out.tint = vec3(-1.0, 0.0, 0.0);
 
     let kind = u32(node.z);
     let flags = u32(more.y);
@@ -107,12 +111,18 @@ fn vs(
     if rules != 0u && (rules & ~(settings & 0x1ffffu)) == 0u {
         return out;
     }
-    if has(flags, RENDERED) && (settings & 0x20000u) == 0u {
+    // (a point's drawing starts at zoom 18: iD's pin until then)
+    if has(flags, RENDERED) && (settings & 0x20000u) == 0u && (zoom >= 17.99 || !has(flags, POINT)) {
         return out;
     }
     // (a vertex of what the lane layer draws from its detail zoom, with iD's own drawing hidden)
     if has(flags, STREET) && (settings & 0x20000u) == 0u && zoom > 17.999 {
         return out;
+    }
+    // (iD's map drawn alone keeps its white)
+    if (settings & 0x20000u) == 0u && more.w > 0.0 {
+        let colour = u32(more.w);
+        out.tint = vec3(f32(colour >> 16u), f32((colour >> 8u) & 255u), f32(colour & 255u)) / 255.0;
     }
     var shown = false;
     var top_left = vec2(-16.0, -16.0);
@@ -177,23 +187,27 @@ fn fs(v: Varyings) -> @location(0) vec4<f32> {
     let icon_at = select(vec2(-16.0, -16.0), vec2(-15.5, -30.0), kind == PIN);
     let icon = sprite(v.kind.z, v.local, icon_at);
     var color = vec4(0.0, 0.0, 0.0, 0.0);
+    let tinted = v.tint.x >= 0.0 && (kind == PIN || v.kind.z > 0.0);
     if kind == VERTEX {
         let d = length(v.local);
         let radius = v.circle.x;
         let half = v.circle.y * 0.5;
-        let fill = vec4(vec3(v.circle.w), 1.0) * inside(d, radius);
-        let ring = vec4(vec3(0.4), 1.0) * (inside(d, radius + half) - inside(d, radius - half));
+        let fill = vec4(select(vec3(v.circle.w), v.tint, tinted), 1.0) * inside(d, radius);
+        let grey = select(0.4, 1.0, tinted);
+        let ring = vec4(vec3(grey), 1.0) * (inside(d, radius + half) - inside(d, radius - half));
         color = over(ring, fill);
         if v.circle.z > 0.0 {
             color = over(vec4(0.0, 0.0, 0.0, 1.0) * inside(d, v.circle.z), color);
         }
         if v.kind.z > 0.0 {
-            color = over(icon, color);
+            color = over(select(icon, vec4(vec3(icon.a), icon.a), tinted), color);
         }
     } else if kind == PIN {
-        color = picture;
+        // (a coloured pin's edge is white: iD's white body takes the colour, its dark edge the white)
+        let body = v.tint * picture.r + vec3(picture.a - picture.r);
+        color = select(picture, vec4(body, picture.a), tinted);
         if v.kind.z > 0.0 {
-            color = over(icon, color);
+            color = over(select(icon, vec4(vec3(icon.a), icon.a), tinted), color);
         }
     } else {
         color = picture;

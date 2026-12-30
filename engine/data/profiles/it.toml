@@ -44,11 +44,18 @@ give_way = "0.6 0.5 0.25"
 give_way_lines = 1
 give_way_shape = "teeth"
 
-# road number shields: autostrade white on green, strade statali, regionali and provinciali (highway=trunk, primary
-# and secondary) white on blue. The colours are close to the signs', not their exact paint.
+# Road numbers: autostrade white on a green octagon; strade statali, regionali and provinciali (SS, SR, SP, or
+# highway=trunk, primary and secondary) white on blue. The colours are close to the signs', not their exact paint.
 [shield]
 motorway = "#00843d"
 motorway_text = "#ffffff"
+motorway_shape = "octagon"
+SS = "#1d5ca8"
+SS_text = "#ffffff"
+SR = "#1d5ca8"
+SR_text = "#ffffff"
+SP = "#1d5ca8"
+SP_text = "#ffffff"
 trunk = "#1d5ca8"
 trunk_text = "#ffffff"
 primary = "#1d5ca8"

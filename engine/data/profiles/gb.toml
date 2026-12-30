@@ -108,18 +108,18 @@ crossing_zigzags = 8
 bus_lane_words = "BUS LANE"
 bus_stop_words = "BUS STOP"
 
-# road number shields as the road's signs show them (the OSM wiki's Roads in the United Kingdom: primary A roads,
-# highway=trunk, "yellow on green"; non-primary A roads "black on white"; B roads are signed black on white too;
-# motorways white on blue). The colours are close to the signs', not their exact paint.
+# Road numbers on plates, by their letter: M and A(M) motorways white on blue, A roads yellow on green, B roads black
+# on white. (On the road only primary routes, highway=trunk, are signed green, other A roads black on white; every A
+# road is green here so that A and B roads are told apart at a glance.) The colours are close to the signs'.
 [shield]
-motorway = "#1d5ca8"
-motorway_text = "#ffffff"
-trunk = "#00703c"
-trunk_text = "#ffd200"
-primary = "#ffffff"
-primary_text = "#000000"
-secondary = "#ffffff"
-secondary_text = "#000000"
+M = "#1d5ca8"
+M_text = "#ffffff"
+(M) = "#1d5ca8"
+(M)_text = "#ffffff"
+A = "#00703c"
+A_text = "#ffd200"
+B = "#ffffff"
+B_text = "#000000"
 
 # Restriction signs (plan: UK restriction signs, from the OSM wiki's Road signs in the United Kingdom): diagram number =
 # "name | tags | unit". Tags are joined by " + "; "relation:" marks a type=restriction relation's tags, N the number

@@ -136,13 +136,34 @@ impl TileMesh {
             at[0] as f32,
             at[1] as f32,
             angle as f32,
-            kind,
+            // (a lane's plain note is outlined, not boxed)
+            if kind == 0.0 && crate::labels::is_plain(label) {
+                f32::from(crate::signs::Face::Note as u8)
+            } else {
+                kind
+            },
             zoom as f32,
             priority,
             f32::from_bits(u32::from_le_bytes(label.colour)),
             f32::from_bits(u32::from_le_bytes(label.background)),
         ]);
         self.label_text.push(label.text.clone());
+    }
+
+    /// Adds a sign or a point in the street: its angle is the way it faces, and its words end with the node it is of
+    fn push_sign(&mut self, at: [f64; 2], sign: &crate::signs::Sign, zoom: u32, priority: f32) {
+        use crate::signs::{Face, NO_FACING, NODE_MARK};
+        let picture = matches!(sign.face, Face::Picture | Face::Post | Face::Ground);
+        let angle = if picture || matches!(sign.face, Face::Signal | Face::Wigwag) {
+            sign.facing.unwrap_or(NO_FACING)
+        } else {
+            0.0
+        };
+        self.push_label(at, angle, sign.face as u8 as f32, zoom, priority, &sign.label);
+        if let (true, Some(node), Some(text)) = (picture, sign.node, self.label_text.last_mut()) {
+            text.push(NODE_MARK);
+            text.push_str(&node.to_string());
+        }
     }
 }
 
@@ -250,11 +271,14 @@ impl LaneTiles {
         mesh.under = (mesh.fills.len() / FILL_WORDS, mesh.lines.len() / PAINT_WORDS);
         // (junction paint filled as shapes, as teeth, goes over the roads' ends)
         let mut over = vec![];
-        for (ways, g, dressing) in junctions.in_tile(key) {
-            let surface = colours.junction(ways).map_or(surfaces::plain(JUNCTION_COLOUR), laid);
+        for (ways, ground, g, dressing) in junctions.in_tile(key) {
+            let surface = colours.junction(ways).map_or(ground, laid);
             mesh_junction(g, dressing, surface, (ox, oy), zoom, &mut mesh, &mut over);
         }
-        for id in self.roads(key) {
+        // (the lowest first: what is drawn last is what shows)
+        let mut here = self.roads(key);
+        here.sort_by_key(|id| roads.shape(*id).map(|shape| shape.order));
+        for id in here {
             if let (Some(shape), Some(road)) = (roads.shape(id), roads.network.road(id)) {
                 let ends = [road.nodes.first(), road.nodes.last()].map(|n| n.and_then(|n| junctions.at(*n)));
                 mesh_road(id, shape, ends, colours, (ox, oy), zoom, &mut mesh);
@@ -277,13 +301,11 @@ impl LaneTiles {
         if zoom >= MARKING_DETAIL_ZOOM {
             for (at, sign, rank) in signs.in_tile(key) {
                 let (x, y) = mercator(at[0], at[1]);
-                mesh.push_label(
+                mesh.push_sign(
                     [x - ox, y - oy],
-                    0.0,
-                    sign.face as u8 as f32,
+                    sign,
                     rank.zoom.max(MARKING_DETAIL_ZOOM),
                     rank.priority,
-                    &sign.label,
                 );
             }
         }
@@ -300,9 +322,52 @@ pub struct JunctionTiles {
     of_node: HashMap<Id, Id>,
     /// each junction's roads, the most major first: a mode's colours paint it as that road ([`LaneColours::junction`])
     roads: HashMap<Id, Vec<Id>>,
+    /// what each junction's ground is made of ([`junction_ground`])
+    grounds: HashMap<Id, Look>,
     /// what each junction was worked out from: its nodes, then every node of the roads leaving it and inside it, as far
     /// as they were followed
     made_from: HashMap<Id, (Vec<Id>, Vec<Id>)>,
+}
+
+/// What a junction's ground is made of: what most of its most major roads are (`surface=*`), a road running through
+/// counting twice. Cobbles run on through a street's own corners, and tarmac across the end of a gravel drive.
+fn junction_ground(store: &Store, nodes: &[Id], ways: &[Id]) -> Look {
+    let of = |way: &Id| {
+        let way = store.way(*way)?;
+        let get = |key: &str| way.tags.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str());
+        let ends = [way.nodes.first(), way.nodes.last()];
+        let through = nodes.iter().any(|n| way.nodes.contains(n) && !ends.contains(&Some(n)));
+        let made_of = surfaces::material(get("surface")).unwrap_or(surfaces::Material::Asphalt);
+        Some((
+            junctions::highway_rank(get("highway").unwrap_or("")),
+            made_of,
+            1 + usize::from(through),
+        ))
+    };
+    let found: Vec<_> = ways.iter().filter_map(of).collect();
+    let top = found.iter().map(|(rank, ..)| *rank).max();
+    let mut counts: Vec<(surfaces::Material, usize)> = vec![];
+    for (_, made_of, n) in found.iter().filter(|(rank, ..)| Some(*rank) == top) {
+        match counts.iter_mut().find(|(m, _)| m == made_of) {
+            Some((_, count)) => *count += n,
+            None => counts.push((*made_of, *n)),
+        }
+    }
+    let most = counts.iter().map(|(_, n)| *n).max();
+    match counts.iter().find(|(_, n)| Some(*n) == most) {
+        Some((made_of, _)) if *made_of != surfaces::Material::Asphalt => surfaces::of(*made_of),
+        _ => surfaces::plain(JUNCTION_COLOUR),
+    }
+}
+
+/// What a road's own ground is made of, where its lanes are all alike: its end's round and its turning heads are laid
+/// as they are
+fn road_ground(shape: &RoadShape, s: usize) -> Look {
+    let mut looks = shape.looks.get(s).into_iter().flatten().map(|look| lane_surface(*look));
+    let first = looks.next();
+    first
+        .filter(|first| looks.all(|look| look == *first))
+        .unwrap_or(surfaces::plain(ROAD_COLOUR))
 }
 
 /// The nodes near which a batch changed something a junction may be worked out from: those of the ways it changed (as
@@ -335,6 +400,7 @@ impl JunctionTiles {
         let mut made_from = std::mem::take(&mut self.made_from);
         let mut ways_of = std::mem::take(&mut self.roads);
         let mut drawn_before = std::mem::take(&mut self.dressings);
+        let grounds_before = std::mem::take(&mut self.grounds);
         let mut next: HashMap<Id, (TileKey, Geometry)> = HashMap::new();
         // a junction of the same nodes, with nothing changed on its roads, is as it was
         let mut again: Vec<&Vec<Id>> = vec![];
@@ -350,6 +416,8 @@ impl JunctionTiles {
                 self.made_from.extend(made_from.remove_entry(&first));
                 self.roads.extend(ways_of.remove_entry(&first));
                 self.dressings.extend(drawn_before.remove_entry(&first));
+                self.grounds
+                    .extend(grounds_before.get(&first).map(|ground| (first, *ground)));
             } else {
                 again.push(nodes);
             }
@@ -371,6 +439,7 @@ impl JunctionTiles {
             };
             ways.sort_by_key(|way| (rank(way), *way));
             ways.dedup();
+            self.grounds.insert(first, junction_ground(store, &j.nodes, &ways));
             self.roads.insert(first, ways);
             let mut near = j.nodes.clone();
             near.extend(j.arms.iter().flat_map(|arm| arm.path.iter().copied()));
@@ -382,14 +451,19 @@ impl JunctionTiles {
             if let (Some(node), Some(g)) = (store.node(join.node), junctions::join_geometry(store, &join)) {
                 next.insert(join.node, (tile_of(node.lon, node.lat), g));
                 self.dressings.insert(join.node, dressing::join(store, roads, &join));
+                self.grounds
+                    .insert(join.node, junction_ground(store, &[join.node], &join.ways));
                 self.roads.insert(join.node, join.ways);
             }
         }
         let mut changed = HashSet::new();
         for (id, (tile, g)) in next.iter().filter(|(id, _)| !kept.contains(id)) {
             match before.get(id) {
-                Some((old, before)) if old == tile && before == g && drawn_before.get(id) == self.dressings.get(id) => {
-                }
+                Some((old, before))
+                    if old == tile
+                        && before == g
+                        && drawn_before.get(id) == self.dressings.get(id)
+                        && grounds_before.get(id) == self.grounds.get(id) => {}
                 Some((old, _)) => {
                     changed.insert(*old);
                     changed.insert(*tile);
@@ -446,8 +520,9 @@ impl JunctionTiles {
         self.dressings.get(&node)
     }
 
-    /// The junctions filed under a tile, in order of their first node: their roads, their geometry and how they are drawn
-    fn in_tile(&self, key: TileKey) -> Vec<(&[Id], &Geometry, &Dressing)> {
+    /// The junctions filed under a tile, in order of their first node: their roads, what their ground is made of, their
+    /// geometry and how they are drawn
+    fn in_tile(&self, key: TileKey) -> Vec<(&[Id], Look, &Geometry, &Dressing)> {
         let mut here: Vec<(&Id, &Geometry)> = self
             .junctions
             .iter()
@@ -458,7 +533,7 @@ impl JunctionTiles {
         here.into_iter()
             .filter_map(|(id, g)| {
                 let ways = self.roads.get(id).map_or(&[][..], Vec::as_slice);
-                Some((ways, g, self.dressings.get(id)?))
+                Some((ways, *self.grounds.get(id)?, g, self.dressings.get(id)?))
             })
             .collect()
     }
@@ -476,6 +551,9 @@ impl JunctionTiles {
             .collect()
     }
 }
+
+/// a roundabout's ring between two roads, shorter than this, keeps only the lane line by its island
+const RING_STUB_M: f64 = 10.0;
 
 /// The colour of a junction's surface, as four bytes
 const JUNCTION_COLOUR: [u8; 4] = [74, 80, 94, 139];
@@ -585,15 +663,11 @@ fn mesh_junction(
             let d = sub(end, other);
             let n = len(d).max(1e-9);
             let at = [end[0] + d[0] / n, end[1] + d[1] / n];
-            let head = crate::signs::signal_head();
-            mesh.push_label(
-                to_tile(&at),
-                0.0,
-                head.face as u8 as f32,
-                MARKING_DETAIL_ZOOM,
-                SIGN_PRIORITY,
-                &head.label,
-            );
+            // facing the traffic it stops: `d` points to that traffic's near side
+            let k = if g.keep_left { 1.0 } else { -1.0 };
+            let facing = (-d[1] * k).atan2(d[0] * k);
+            let head = crate::signs::signal_head().facing(Some(facing));
+            mesh.push_sign(to_tile(&at), &head, MARKING_DETAIL_ZOOM, SIGN_PRIORITY);
         }
         let paint = g.profile.and_then(|p| p.paint.as_ref());
         if let Some(paint) =
@@ -666,6 +740,10 @@ fn push_marks(
     mesh: &mut TileMesh,
 ) {
     for m in marks {
+        if let (Some(sign), Some(at)) = (&m.sign, m.points.first()) {
+            mesh.push_sign(to_tile(at), sign, MARKING_DETAIL_ZOOM, PAINTED_PRIORITY);
+            continue;
+        }
         if let Some(colour) = m.fill {
             for t in ear_clip(&m.points) {
                 mesh.push_fill(t.map(|p| to_tile(&p)), paint(colour));
@@ -994,8 +1072,11 @@ fn mesh_heads(
         }
         let ways: Vec<Id> = shape.sections.iter().map(|s| s.way).collect();
         // (an emergency bay is orange, as UK refuge areas are)
-        let plain = if head.emergency { EMERGENCY_BAY } else { ROAD_COLOUR };
-        let surface = colours.junction(&ways).map_or(surfaces::plain(plain), laid);
+        let plain = || match head.emergency {
+            true => surfaces::plain(EMERGENCY_BAY),
+            false => road_ground(shape, 0),
+        };
+        let surface = colours.junction(&ways).map_or_else(plain, laid);
         fill_picked(
             &head.ring,
             to_tile,
@@ -1052,7 +1133,7 @@ fn mesh_dead_end(
         .collect();
     let road = colours
         .junction(&[shape.sections[s].way])
-        .map_or(surfaces::plain(ROAD_COLOUR), laid);
+        .map_or_else(|| road_ground(shape, s), laid);
     for w in arc.windows(2) {
         mesh.push_fill([middle, w[0], w[1]].map(|p| to_tile(&p)), road);
     }
@@ -1118,9 +1199,17 @@ fn mesh_road(
         let own = lines.paint_cut.is_some();
         // (but a roundabout's lanes run on past the roads that join it)
         let ring = shape.rings.get(s) == Some(&true);
+        // (where it widens for a few metres between two of them, only the line that goes on round, by the island)
+        let run = |line: &[Point]| line.windows(2).map(|w| len(sub(w[1], w[0]))).sum::<f64>();
+        let short = ring && lines.edges.len() > 3 && lines.edges.iter().all(|e| run(e) < RING_STUB_M);
+        let by_island = if shape.keep_left.get(s) == Some(&true) {
+            lines.edges.len().saturating_sub(2)
+        } else {
+            1
+        };
         for (k, edge) in lines.edges.iter().enumerate() {
             let outer = k == 0 || k + 1 == lines.edges.len();
-            if !own && (outer || !ring) {
+            if !own && (outer || !ring) || short && !outer && k != by_island {
                 continue;
             }
             for stroke in shape.paint.get(s).and_then(|p| p.get(k)).into_iter().flatten() {
@@ -1155,7 +1244,11 @@ fn mesh_road(
             let laid = colours.lane(section.way, lane.direction, lane.index);
             let surface = match laid {
                 Some(packed) => self::laid(packed),
-                None if !own => surfaces::plain(JUNCTION_COLOUR),
+                // (one the junctions cover, as their ground is)
+                None if !own => match look.and_then(|look| look.surface) {
+                    None | Some(surfaces::Material::Asphalt) => surfaces::plain(JUNCTION_COLOUR),
+                    Some(material) => surfaces::of(material),
+                },
                 None => look.map_or(surfaces::plain(ROAD_COLOUR), lane_surface),
             };
             if let Some(pattern) = laid.and_then(lane_colours::pattern)
@@ -1249,30 +1342,26 @@ fn mesh_road(
     // its signs, beside it
     if zoom >= MARKING_DETAIL_ZOOM {
         for (p, sign) in &shape.signs {
-            mesh.push_label(
-                to_tile(p),
-                0.0,
-                sign.face as u8 as f32,
-                MARKING_DETAIL_ZOOM,
-                SIGN_PRIORITY,
-                &sign.label,
-            );
+            // (a note of what the road's tags say waits until there is room for it)
+            let note = sign.face == crate::signs::Face::Note;
+            let (from, priority) = if note {
+                (LANE_LABEL_ZOOM, 2.0)
+            } else {
+                (MARKING_DETAIL_ZOOM, SIGN_PRIORITY)
+            };
+            mesh.push_sign(to_tile(p), sign, from, priority);
         }
     }
     // words painted on it, read along it
     if zoom >= MARKING_DETAIL_ZOOM {
-        for (p, ahead, label) in &shape.words {
-            let (t, u) = (to_tile(p), to_tile(ahead));
-            let angle = (u[1] - t[1]).atan2(u[0] - t[0]);
-            mesh.push_label(t, angle, 0.0, MARKING_DETAIL_ZOOM, 9.0, label);
+        for (p, sign) in &shape.words {
+            mesh.push_sign(to_tile(p), sign, MARKING_DETAIL_ZOOM, 9.0);
         }
     }
-    // the road's number, once, at its middle
-    if let Some((label, priority)) = &shape.shield {
-        let length: f64 = shape.points.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
-        if let Some(p) = back_along(&shape.points, false, length / 2.0) {
-            mesh.push_label(to_tile(&p), 0.0, 1.0, TIER_ZOOMS[0], *priority, label);
-        }
+    // the road's numbers (each tier's mesh holds those shown before the next)
+    for number in shape.numbers.iter().filter(|n| n.zoom <= zoom + 1) {
+        let priority = number.priority;
+        mesh.push_label(to_tile(&number.at), 0.0, 1.0, number.zoom, priority, &number.label);
     }
 }
 
@@ -1459,7 +1548,7 @@ fn mesh_roadside(
                     mesh_cycle_arrows(cycle.travel, section.reversed, inner, outer, to_tile, mesh);
                 }
             }
-            if zoom >= LANE_LABEL_ZOOM
+            if zoom >= MARKING_DETAIL_ZOOM
                 && let Some(text) = strip.parking.as_ref().and_then(|p| p.badge.clone())
             {
                 let half = |line: &[Point]| {
@@ -1467,19 +1556,9 @@ fn mesh_roadside(
                     back_along(line, false, length / 2.0)
                 };
                 if let (Some(a), Some(b)) = (half(inner), half(outer)) {
-                    let badge = crate::labels::Label {
-                        text,
-                        background: crate::markings::BADGE,
-                        colour: [255, 255, 255, 255],
-                    };
-                    mesh.push_label(
-                        to_tile(&[(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]),
-                        0.0,
-                        0.0,
-                        LANE_LABEL_ZOOM,
-                        6.0,
-                        &badge,
-                    );
+                    let badge = crate::signs::parking_badge(&text);
+                    let at = to_tile(&[(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]);
+                    mesh.push_sign(at, &badge, LANE_LABEL_ZOOM, 6.0);
                 }
             }
         }
@@ -1510,6 +1589,8 @@ const TOOTH_M: (f64, f64) = (0.5, 0.6);
 const MARKING_DETAIL_ZOOM: u32 = 18;
 /// signs are placed after lane labels (10) and before parking words (6)
 const SIGN_PRIORITY: f32 = 8.0;
+/// and what is painted on the road before them
+const PAINTED_PRIORITY: f32 = 9.0;
 
 /// Adds a mapped marking ([`crate::markings`]) to a tile's mesh
 fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
@@ -1630,13 +1711,26 @@ fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
             Pattern::Teeth => push_stroke(mesh, &line, &to_tile, stroke, per_radian),
         }
     }
-    if zoom >= LANE_LABEL_ZOOM && !m.words.is_empty() {
+    if detail && !m.words.is_empty() {
         // at the middle of its ring
         let ring = &points[..points.len().saturating_sub(1).max(1)];
         let n = ring.len() as f64;
         let middle = ring.iter().fold([0.0, 0.0], |a, p| [a[0] + p[0] / n, a[1] + p[1] / n]);
+        // (words under a picture painted there)
+        let mut at = middle;
         for word in &m.words {
-            mesh.push_label(to_tile(&middle), 0.0, 0.0, LANE_LABEL_ZOOM, 6.0, word);
+            if let Some(sign) = crate::signs::from_word(word) {
+                // (what is painted there as soon as it is big enough to see, a badge with the lanes' words)
+                let from = if sign.face == crate::signs::Face::Ground {
+                    MARKING_DETAIL_ZOOM
+                } else {
+                    LANE_LABEL_ZOOM
+                };
+                mesh.push_sign(to_tile(&middle), &sign, from, 6.0);
+                at[1] -= 1.2;
+            } else {
+                mesh.push_label(to_tile(&at), 0.0, 0.0, LANE_LABEL_ZOOM + 1, 6.0, word);
+            }
         }
     }
     if detail && !m.arrows.is_empty() {
@@ -2484,7 +2578,7 @@ mod tests {
         // nothing changed: no tile to redraw
         assert!(junctions.update(&store, &roads, &Weights::default(), None).is_empty());
         let mut mesh = TileMesh::default();
-        let (_, g, drawn) = junctions.in_tile(tiles[0])[0];
+        let (_, _, g, drawn) = junctions.in_tile(tiles[0])[0];
         mesh_junction(
             g,
             drawn,
@@ -2506,6 +2600,42 @@ mod tests {
         let faint = |g: &crate::dressing::Guide| g.strokes.iter().all(|s| s.colour[3] < 150);
         assert!(drawn.guides.iter().filter(|g| !faint(g)).count() <= 2);
         assert_eq!(mesh.lines.len() % PAINT_WORDS, 0);
+    }
+
+    #[test]
+    fn a_junctions_ground_is_what_its_biggest_roads_are_made_of() {
+        use crate::store::Way;
+        let ground = |roads: &[(&str, &str, &[Id])]| {
+            let mut store = Store::new();
+            for (i, (highway, surface, nodes)) in roads.iter().enumerate() {
+                let tags = [("highway", *highway), ("surface", *surface)];
+                store.set_way(
+                    i as Id + 1,
+                    Way {
+                        nodes: nodes.to_vec(),
+                        tags: tags.map(|(k, v)| (k.to_owned(), v.to_owned())).to_vec(),
+                    },
+                );
+            }
+            let ways: Vec<Id> = (1..=roads.len() as Id).collect();
+            junction_ground(&store, &[1], &ways)
+        };
+        let tarmac = surfaces::plain(JUNCTION_COLOUR);
+        let sett = surfaces::of(surfaces::Material::Sett);
+        // a gravel drive off a tarmac street, and a tarmac drive off a cobbled one
+        assert_eq!(
+            ground(&[("residential", "asphalt", &[2, 1, 3]), ("service", "gravel", &[1, 4])]),
+            tarmac
+        );
+        assert_eq!(
+            ground(&[("service", "asphalt", &[1, 4]), ("residential", "sett", &[2, 1, 3])]),
+            sett
+        );
+        // alike, the one running through
+        assert_eq!(
+            ground(&[("service", "asphalt", &[1, 4]), ("service", "sett", &[2, 1, 3])]),
+            sett
+        );
     }
 
     #[test]
@@ -2558,7 +2688,7 @@ mod tests {
             roads.update(&store, &dirty);
             let mut junctions = JunctionTiles::new();
             let tiles = junctions.update(&store, &roads, &Weights::default(), None);
-            let (_, g, drawn) = junctions.in_tile(tiles[0])[0];
+            let (_, _, g, drawn) = junctions.in_tile(tiles[0])[0];
             assert!(g.controls.contains(&Control::GiveWay), "{:?}", g.controls);
             let mut mesh = TileMesh::default();
             let mut over = vec![];
@@ -2884,8 +3014,9 @@ mod tests {
             mesh
         };
         let (low, high) = (mesh(16), mesh(18));
-        assert_eq!(low.label_text, vec!["A1"]);
-        assert_eq!(high.label_text, vec!["Leeds", "York", "A1"]);
+        let number = "A1|box|#00703c|#ffd200|#ffffff";
+        assert_eq!(low.label_text, vec![number]);
+        assert_eq!(high.label_text, vec!["Leeds", "York", number]);
         assert_eq!(high.labels.len(), 3 * LABEL_WORDS);
         // the lanes' labels point the way they go: north
         let angle = high.labels[2];

@@ -29,6 +29,7 @@ use crate::labels::Label;
 use crate::paint::Stroke;
 use crate::regions::tag;
 use crate::roadside;
+use crate::signs;
 use crate::store::{Id, MemberKind, Relation, Store, Tags};
 use crate::surfaces::{self, Look, Texture};
 use crate::tags::lists::split_list;
@@ -326,8 +327,8 @@ const PATH_WIDTHS: [(&str, f64); 8] = [
     ("corridor", 2.0),
 ];
 const SHARED_PATH_M: f64 = 2.5;
-/// A parking badge's blue, as today's
-pub const BADGE: [u8; 4] = [29, 91, 191, 240];
+/// how big a picture painted on a parking space is, in metres
+const SPACE_PICTURE_M: f64 = 1.5;
 /// Whether a way is a street feature [`street_feature`] reads
 pub fn is_street_feature(tags: &Tags) -> bool {
     tag(tags, "road_marking").is_some()
@@ -706,15 +707,17 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
                 lines.push((plain(0.15, 0.5, [255, 255, 255, 230]), Pattern::Line));
                 text.push("?".to_owned());
             }
-            let words = if text.is_empty() {
-                vec![]
-            } else {
-                vec![Label {
+            let mut words = vec![];
+            if !space.pictures.is_empty() {
+                words.push(signs::as_word(signs::painted(&space.pictures, SPACE_PICTURE_M)));
+            }
+            if !text.is_empty() {
+                words.push(Label {
                     text: text.join(" "),
                     background,
                     colour,
-                }]
-            };
+                });
+            }
             return Some(area(surfaces::plain(space.fill), lines, words));
         }
         Some("parking")
@@ -729,11 +732,7 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             let outline = (plain(0.1, gap, [235, 235, 235, 200]), Pattern::Line);
             let get = |k: &str| tag(tags, k);
             let words = roadside::badge(get, roadside::kept_for(get))
-                .map(|text| Label {
-                    text,
-                    background: BADGE,
-                    colour: [255, 255, 255, 255],
-                })
+                .map(|text| signs::as_word(signs::parking_badge(&text)))
                 .into_iter()
                 .collect();
             return Some(area(surfaces::STREET_PARKING, vec![outline], words));
@@ -1612,7 +1611,12 @@ mod tests {
         )
         .unwrap();
         assert!(space.area && space.fill == Fill::Solid);
-        assert_eq!(space.words[0].text, "♿ STAFF");
+        let painted = signs::from_word(&space.words[0]).unwrap();
+        assert_eq!(
+            (painted.face, painted.label.text.as_str()),
+            (signs::Face::Ground, "maki-wheelchair|1.5|")
+        );
+        assert_eq!(space.words[1].text, "STAFF");
         // a value the table doesn't list: a ?, the space still drawn
         let odd = f(&[("amenity", "parking_space"), ("parking_space", "valet")], &SQUARE).unwrap();
         assert_eq!(odd.words[0].text, "?");
@@ -1633,7 +1637,10 @@ mod tests {
             &SQUARE,
         )
         .unwrap();
-        assert_eq!(paid.words[0].text, "P · Pay · 30m");
+        assert_eq!(
+            signs::from_word(&paid.words[0]).unwrap().label.text,
+            "maki-parking||Pay · 30m"
+        );
         let kerb = f(&[("barrier", "kerb"), ("kerb", "lowered")], &LINE).unwrap();
         assert_eq!(kerb.lines[0].0, crate::paint::kerb_stroke(Some("lowered")));
     }

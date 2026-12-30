@@ -841,11 +841,9 @@ mod tests {
         );
         let f = drawn(&store);
         assert_eq!(f.len(), 1);
-        // read looking east: S, first, to the north
-        assert!(f[0].marks[0].points.iter().all(|p| p[1] > 0.5));
+        let word = f[0].marks[0].sign.as_ref().unwrap();
+        assert!(word.label.text.starts_with("write:Slow"), "{}", word.label.text);
+        assert!((word.facing.unwrap().to_degrees() - 90.0).abs() < 1e-6);
         assert!(draws_node(&text, &[]));
-        // letters it has none for are left to iD's icon
-        let other = tags(&[("road_marking", "text"), ("inscription", "\u{505c}")]);
-        assert!(!draws_node(&other, &[]));
     }
 }

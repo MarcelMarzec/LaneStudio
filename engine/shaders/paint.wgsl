@@ -72,8 +72,8 @@ fn vs(
     let side = select(-1.0, 1.0, corner == 2u || corner == 3u || corner == 5u);
     // half the width, and one device pixel more to smooth the edge over
     let reach = width * 0.5 + 1.0 / draw.pixel_ratio;
-    // (a wide stroke, as sleepers are, ends where its line does)
-    let past = min(reach, 2.0);
+    // (just far enough to fill the corner between two segments; a wide stroke, as sleepers are, ends where its line does)
+    let past = min(width * 0.5, 2.0);
     let out_along = select(-past, past, at_end);
     let point = select(start, end, at_end) + along * out_along + normal * side * reach;
 

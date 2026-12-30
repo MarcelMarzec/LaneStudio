@@ -377,13 +377,10 @@ function edgeAt(px: number, texelsPerPixel: number): number {
     return 1 - CUTOFF - px * texelsPerPixel / RADIUS;
 }
 
-/** a colour as text.wgsl reads it: its four bytes (red first) as one float */
-const bits = new Float32Array(1);
-const words = new Uint32Array(bits.buffer);
-function asFloat(argb: number): number {
+/** a colour as text.wgsl reads it: its four bytes, red first, as one number (`VertexList.add`) */
+function bytesOf(argb: number): number {
     const a = Math.floor(argb / 2 ** 24) & 0xff, r = (argb >> 16) & 0xff, g = (argb >> 8) & 0xff, b = argb & 0xff;
-    words[0] = (r | (g << 8) | (b << 16) | (a << 24)) >>> 0;
-    return bits[0];
+    return (r | (g << 8) | (b << 16) | (a << 24)) >>> 0;
 }
 
 /** an address point's shield (iD's marker path in `svgPoints`), `width` pixels wide and 16 high */
@@ -481,7 +478,7 @@ export function mapLabelVertices(placed: PlacedMapLabel[], atlas: GlyphAtlas, pi
     const none = 0;
     const quad = (out: VertexList, corners: [number, number][], g: Glyph, fill: number, halo: number, fillEdge: number, haloEdge: number) =>
         out.quad(corners, [g.x / ATLAS_SIZE, g.y / ATLAS_SIZE, (g.x + g.width) / ATLAS_SIZE, (g.y + g.height) / ATLAS_SIZE], fill, halo, fillEdge, haloEdge);
-    const textFill = asFloat(TEXT_FILL), textHalo = asFloat(TEXT_HALO);
+    const textFill = bytesOf(TEXT_FILL), textHalo = bytesOf(TEXT_HALO);
     // a glyph's words, its halo and its fill, at `at` (its pen, on the baseline) turned by `angle`
     const glyph = (g: Glyph, size: number, x: number, y: number, angle: number) => {
         if (!g.width || !g.height) return;
@@ -536,8 +533,8 @@ export function mapLabelVertices(placed: PlacedMapLabel[], atlas: GlyphAtlas, pi
             const [x0, y0] = [label.x - PICTURE_PAD * s, label.y - PICTURE_PAD * s];
             const [x1, y1] = [x0 + g.width * s, y0 + g.height * s];
             const corners: [number, number][] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-            quad(halos, corners, g, none, asFloat(ICON_HALO), 1, edgeAt(1, PICTURE_SCALE));
-            quad(fills, corners, g, asFloat(ICON_FILL), none, edgeAt(0, PICTURE_SCALE), 0);
+            quad(halos, corners, g, none, bytesOf(ICON_HALO), 1, edgeAt(1, PICTURE_SCALE));
+            quad(fills, corners, g, bytesOf(ICON_FILL), none, edgeAt(0, PICTURE_SCALE), 0);
         } else {
             const g = pictures.shield(label.width);
             if (!g) continue;
@@ -546,7 +543,7 @@ export function mapLabelVertices(placed: PlacedMapLabel[], atlas: GlyphAtlas, pi
             const [x0, y0] = [label.x - label.width / 2 - PICTURE_PAD * s - 0.5, label.y - 8 - PICTURE_PAD * s - 0.5];
             const [x1, y1] = [x0 + g.width * s, y0 + g.height * s];
             const corners: [number, number][] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-            quad(fills, corners, g, asFloat(SHIELD_FILL), asFloat(SHIELD_EDGE), edgeAt(-0.5, PICTURE_SCALE), edgeAt(0.5, PICTURE_SCALE));
+            quad(fills, corners, g, bytesOf(SHIELD_FILL), bytesOf(SHIELD_EDGE), edgeAt(-0.5, PICTURE_SCALE), edgeAt(0.5, PICTURE_SCALE));
         }
     }
     return { vertices: halos.followedBy(fills), halos: halos.count };

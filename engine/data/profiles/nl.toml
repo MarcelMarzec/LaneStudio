@@ -1,0 +1,22 @@
+# Region profile: the Netherlands (NL), read over continental Europe's: so far only how its road numbers are signed.
+
+[profile]
+country = "NL"
+name = "Netherlands"
+extends = "europe"
+countries = "NL"
+
+[source]
+shield = "Wikipedia, National Road network (Netherlands), and SWOV's Nationale routenummering: A numbers white on red, N numbers black on yellow; read 30 December 2026"
+
+# Road numbers: motorways (A) white on red, other numbered roads (N) black on yellow. The colours are close to the signs'.
+[shield]
+motorway = "#c8102e"
+motorway_text = "#ffffff"
+A = "#c8102e"
+A_text = "#ffffff"
+N = "#ffd200"
+trunk = "#ffd200"
+trunk_text = "#000000"
+primary = "#ffd200"
+primary_text = "#000000"

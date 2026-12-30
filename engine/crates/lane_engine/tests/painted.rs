@@ -63,20 +63,28 @@ fn coloured(shape: &RoadShape, rgb: [u8; 3]) -> usize {
         .count()
 }
 
+/// the pictures, words and limits painted on a road
+fn painted(shape: &RoadShape) -> Vec<String> {
+    let signs = shape.marks.iter().filter_map(|m| m.sign.as_ref());
+    signs
+        .map(|s| s.label.text.split('|').next().unwrap().to_owned())
+        .collect()
+}
+
 #[test]
 fn cycle_symbols_and_words_are_painted_where_the_tags_have_them() {
     let plain = straight(&[("highway", "secondary"), ("lanes", "2")]);
     assert!(plain.marks.is_empty(), "{:?}", plain.marks);
-    // a symbol of seven lines at 14 m, 54 m (the third would be past the end)
+    // a symbol at 14 m, 54 m (the third would be past the end)
     let lane = straight(&[("highway", "secondary"), ("lanes", "2"), ("cycleway:left", "lane")]);
-    assert_eq!(lane.marks.len(), 2 * 7);
-    // sharrows (two chevrons more), on the side they are tagged
+    assert_eq!(painted(&lane), ["maki-bicycle", "maki-bicycle"]);
+    // sharrows, on the side they are tagged
     let shared = straight(&[
         ("highway", "secondary"),
         ("lanes", "2"),
         ("cycleway:left", "shared_lane"),
     ]);
-    assert!(shared.marks.len() >= 2 * 9);
+    assert!(painted(&shared).len() >= 2 && painted(&shared).iter().all(|p| p == "lanes-sharrow"));
     // north of a road going east is its left
     assert!(shared.marks.iter().all(|m| m.points.iter().all(|p| p[1] > 0.0)));
     let bus = straight(&[
@@ -86,9 +94,10 @@ fn cycle_symbols_and_words_are_painted_where_the_tags_have_them() {
         ("lanes:backward", "1"),
         ("bus:lanes:forward", "designated"),
     ]);
-    assert!(coloured(&bus, [255, 255, 255]) > 8, "BUS LANE in the bus lane");
+    assert_eq!(painted(&bus)[0], "write:BUS LANE");
     let bay = straight(&[("highway", "secondary"), ("lanes", "2"), ("bus_bay", "left")]);
-    assert!(coloured(&bay, [255, 204, 0]) > 8, "BUS STOP and its box");
+    assert_eq!(painted(&bay), ["write:BUS STOP"]);
+    assert_eq!(coloured(&bay, [255, 204, 0]), 1, "its box");
 }
 
 #[test]
@@ -103,12 +112,13 @@ fn a_symbol_mapped_on_the_road_is_drawn_the_way_it_faces() {
     };
     let walk = [("road_marking", "symbol"), ("symbol", "pedestrian")];
     let marks = at(&walk);
-    assert_eq!(marks.len(), 4);
-    // its head is ahead, along the way
-    assert!(marks[0].points.iter().all(|p| p[0] > 50.0));
+    assert_eq!(marks.len(), 1);
+    // read along the way: east, a quarter turn from north
+    let turned = |marks: &[lane_engine::crossings::Mark]| marks[0].sign.as_ref().unwrap().facing.unwrap().to_degrees();
+    assert!((turned(&marks) - 90.0).abs() < 0.1);
     let back = at(&[walk[0], walk[1], ("direction", "backward")]);
-    assert!(back[0].points.iter().all(|p| p[0] < 50.0));
-    assert!(!at(&[walk[0], ("symbol", "bus")]).is_empty(), "painted as its word");
+    assert!((turned(&back) + 90.0).abs() < 0.1);
+    assert!(at(&[walk[0], ("symbol", "bus")]).is_empty(), "a word, not a picture");
 }
 
 #[test]
@@ -123,19 +133,21 @@ fn a_limit_is_painted_where_it_changes() {
         map.way(11, &[2, 3], &[&base, b].concat());
         map.road()
     };
-    const RED: [u8; 3] = [214, 52, 44];
     let same = two(&[("maxspeed", "30 mph")], &[("maxspeed", "30 mph")]);
-    assert_eq!(coloured(&same, RED), 0);
+    assert!(painted(&same).is_empty());
     // one each way, each 10 m into the stretch it is for
     let changes = two(&[("maxspeed", "30 mph")], &[("maxspeed", "40 mph")]);
-    assert_eq!(coloured(&changes, RED), 2);
+    let mut limits = painted(&changes);
+    limits.sort();
+    assert_eq!(limits, ["roundel:30", "roundel:40"]);
     // into the national limit: its sign one way, the number the other
     let national = [("maxspeed", "60 mph"), ("maxspeed:type", "GB:nsl_single")];
     let out = two(&[("maxspeed", "30 mph")], &national);
-    assert_eq!(coloured(&out, RED), 1);
-    assert!(coloured(&out, [20, 20, 20]) >= 2);
+    let mut limits = painted(&out);
+    limits.sort();
+    assert_eq!(limits, ["roundel:30", "roundel:national"]);
     // a limit untagged before says nothing of a change
-    assert_eq!(coloured(&two(&[], &[("maxspeed", "40 mph")]), RED), 0);
+    assert!(painted(&two(&[], &[("maxspeed", "40 mph")])).is_empty());
 }
 
 #[test]
@@ -212,7 +224,7 @@ fn a_level_crossing_has_its_panels_barriers_and_boards() {
     let boards = open
         .signs
         .iter()
-        .filter(|(_, s)| s.label.text == "W")
+        .filter(|(_, s)| s.label.text.starts_with("lanes-whistle|"))
         .collect::<Vec<_>>();
     assert_eq!(boards.len(), 2);
     assert!(

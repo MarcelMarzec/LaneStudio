@@ -25,7 +25,7 @@ The ground round the lanes: surfaces, paths, mapped road areas, buildings, bridg
 setts, gravel and wooden planks (as textures from zoom 18), unpaved, sand, grass, metal. [`surface:colour`](https://wiki.openstreetmap.org/wiki/Key:surface:colour) (or `surface:colour:lanes`) colours a
 lane, road or cycleway, such as a red bus lane. A pavement expected along a street but not mapped is hatched.
 
-Where surfaces overlap, only the one on top shows. **Surface opacity** in Preferences (`P`) fades them all together.
+Where surfaces overlap, only the one on top shows. A bridge is on top of the road below it (`layer=*`), and a street on top of its drives. **Surface opacity** in Preferences (`P`) fades them all together.
 
 ### Paths
 
@@ -59,7 +59,7 @@ the side its footways join it from. `footway:width` is not on the wiki; it is re
 | [`tactile_indicator`](https://wiki.openstreetmap.org/wiki/Key:tactile_indicator), `tactile_paving=yes` on a path | A yellow guide strip down the middle; `tactile_indicator:pattern:design` and `:misplaced` written |
 | [`highway=platform`](https://wiki.openstreetmap.org/wiki/Tag:highway=platform) | A platform with yellow edges, at `width` or [`platform:width`](https://wiki.openstreetmap.org/wiki/Key:platform:width) |
 
-Gates, stiles, barrier arms, cycle barriers and tank traps are plates where they stand, with `gate:type`,
+Gates, stiles, barrier arms, cycle barriers and tank traps are badges with their picture where they stand, with `gate:type`,
 `lift_gate:type`, `swing_gate:type`, `stile`, `cycle_barrier:installation` and `tank_trap` (see
 [Signs](Signs.md#street-furniture)).
 

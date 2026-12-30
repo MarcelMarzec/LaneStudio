@@ -79,9 +79,9 @@ pub struct RoadShape {
     pub structures: Vec<Vec<crate::structures::Structure>>,
     /// the signs on its nodes, beside the road ([`crate::signs`])
     pub signs: Vec<(Point, crate::signs::Sign)>,
-    /// words painted on it at its nodes (`road_marking=text`, a symbol's name, a painted speed limit): where, a point
-    /// a metre further the way they are read, and the words in the paint's colour
-    pub words: Vec<(Point, Point, crate::labels::Label)>,
+    /// words painted on it at its nodes (`road_marking=text`, a symbol's name, a painted speed limit): where, and the
+    /// words, facing the way they are read
+    pub words: Vec<(Point, crate::signs::Sign)>,
     /// for each section, whether it is a road being built, drawn striped ([`crate::works`])
     pub building: Vec<bool>,
     /// for each section, the colour of its lanes' arrows, and whether its traffic keeps left
@@ -91,14 +91,84 @@ pub struct RoadShape {
     pub rings: Vec<bool>,
     /// whether nothing joins it at its first and last node, and it is drawn rounded there
     pub dead_ends: [bool; 2],
+    /// what it is drawn over: roads of a lower layer (`layer=*`, else a bridge over the ground and a tunnel under it),
+    /// then of a lesser class, so that a drive ends at the edge of its street
+    pub order: (i32, usize),
     /// for each section, each lane's arrows (as `looks`): its `turn:lanes` value, else a vehicle's own
     /// (`turn:bus:lanes`…), else the road's `turn` for its direction ([`lane_turn`])
     pub turns: Vec<Vec<Option<String>>>,
     /// for each section, each lane's look, left to right along the road (as `section.refs()`)
     pub looks: Vec<Vec<paint::Look>>,
-    /// for each section, each lane's label (as `looks`), and the road's number shield with its priority
+    /// for each section, each lane's label (as `looks`)
     pub labels: Vec<Vec<Option<labels::Label>>>,
-    pub shield: Option<(labels::Label, f32)>,
+    /// where the road's numbers can be shown along it
+    pub numbers: Vec<RoadNumber>,
+}
+
+/// A place a road's numbers can be shown: on its line, from a zoom, and how much it matters when labels collide
+#[derive(Clone, Debug, PartialEq)]
+pub struct RoadNumber {
+    pub at: Point,
+    pub zoom: u32,
+    pub priority: f32,
+    pub label: labels::Label,
+}
+
+/// Places for a road's numbers are about this far apart: some are on screen however far in the map is, and the page
+/// leaves out those too near another
+const NUMBERS_EVERY_M: f64 = 150.0;
+/// the least of a road that shows its number, in pixels
+const NUMBERED_ROAD_PX: f64 = 80.0;
+
+/// Where a road's numbers can be shown: evenly along it, the one nearest its middle first and from the furthest out
+fn road_numbers(store: &Store, points: &[Point], sections: &[Section], latitude: f64) -> Vec<RoadNumber> {
+    let steps: Vec<f64> = points
+        .windows(2)
+        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
+        .collect();
+    let length: f64 = steps.iter().sum();
+    if length <= 0.0 {
+        return Vec::new();
+    }
+    // the zoom at which the whole road is long enough
+    let metres_per_pixel = 2.0 * std::f64::consts::PI * 6_378_137.0 * latitude.to_radians().cos() / 256.0;
+    let long_enough = (NUMBERED_ROAD_PX * metres_per_pixel / length)
+        .log2()
+        .ceil()
+        .clamp(16.0, 24.0) as u32;
+    let count = (length / NUMBERS_EVERY_M).round().max(1.0) as usize;
+    let mut out = Vec::new();
+    for k in 0..count {
+        let mut left = length * (k as f64 + 0.5) / count as f64;
+        let Some(i) = steps.iter().position(|step| {
+            let here = left <= *step && *step > 0.0;
+            if !here {
+                left -= step;
+            }
+            here
+        }) else {
+            continue;
+        };
+        let Some((id, way)) = sections
+            .iter()
+            .find(|s| (s.from..s.to).contains(&i))
+            .and_then(|s| Some((s.way, store.way(s.way)?)))
+        else {
+            continue;
+        };
+        let Some(label) = labels::shield(&way.tags, store.profile(id)) else {
+            continue;
+        };
+        let (a, b, t) = (points[i], points[i + 1], left / steps[i]);
+        let middle = k == count / 2;
+        out.push(RoadNumber {
+            at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+            zoom: if middle { long_enough } else { long_enough.max(17) },
+            priority: labels::shield_priority(&way.tags) + if middle { 0.5 } else { 0.0 },
+            label,
+        });
+    }
+    out
 }
 
 /// Every road with its shape, kept up to date batch by batch
@@ -904,17 +974,17 @@ fn shape(
         let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
         signs.push((
             at,
-            crate::signs::Sign {
-                face: crate::signs::Face::Plate,
-                label: crate::labels::Label {
+            crate::signs::Sign::new(
+                crate::signs::Face::Note,
+                crate::labels::Label {
                     text: words,
-                    background: [70, 74, 82, 235],
+                    background: [40, 44, 52, 215],
                     colour: [255, 255, 255, 255],
                 },
-            },
+            ),
         ));
     }
-    let (words, lettering) = painted_words(store, &road.nodes, &points, &sections);
+    let words = painted_words(store, &road.nodes, &points, &sections);
     let roadside = sections
         .iter()
         .map(|section| {
@@ -978,11 +1048,9 @@ fn shape(
             let at = middle(&points[section.from..=section.to.min(points.len() - 1)]);
             // (past the board of what its tags say, where it has one)
             let at = [at[0], at[1] + 6.0];
-            let face = crate::signs::Face::Plate;
-            signs.push((at, crate::signs::Sign { face, label }));
+            signs.push((at, crate::signs::Sign::new(crate::signs::Face::Note, label)));
         }
     }
-    painted.extend(lettering);
     painted.append(&mut marks);
     let marks = painted;
     let lane_labels = sections
@@ -1009,15 +1077,7 @@ fn shape(
                 .collect()
         })
         .collect();
-    let shield = sections
-        .get(sections.len() / 2)
-        .and_then(|s| Some((s.way, store.way(s.way)?)))
-        .and_then(|(id, w)| {
-            Some((
-                labels::shield(&w.tags, store.profile(id))?,
-                labels::shield_priority(&w.tags),
-            ))
-        });
+    let numbers = road_numbers(store, &points, &sections, origin.1);
     // (an end inside a mapped area is that area's, and a turning head has its own shape)
     let dead_end = |i: usize| {
         let id = road.nodes[i];
@@ -1038,6 +1098,17 @@ fn shape(
         .iter()
         .map(|s| store.way(s.way).is_some_and(|w| crate::dressing::is_ring(&w.tags)))
         .collect();
+    let order = sections
+        .iter()
+        .filter_map(|s| store.way(s.way))
+        .map(|w| {
+            (
+                layer(&w.tags),
+                crate::junctions::highway_rank(tag(&w.tags, "highway").unwrap_or("")),
+            )
+        })
+        .max()
+        .unwrap_or_default();
     Some(RoadShape {
         origin,
         points,
@@ -1058,11 +1129,25 @@ fn shape(
         arrows,
         keep_left,
         dead_ends,
+        order,
         rings,
         turns,
         looks,
         labels: lane_labels,
-        shield,
+        numbers,
+    })
+}
+
+/// A way's layer (wiki: Key:layer): its `layer=*`, else 1 for a bridge and -1 for a tunnel
+fn layer(tags: &crate::store::Tags) -> i32 {
+    let built = |key: &str| tag(tags, key).is_some_and(|v| v != "no");
+    let tagged = tag(tags, "layer").and_then(|v| v.trim().parse().ok());
+    tagged.unwrap_or(if built("bridge") {
+        1
+    } else if built("tunnel") {
+        -1
+    } else {
+        0
     })
 }
 
@@ -1109,17 +1194,15 @@ pub fn node_words(tags: &crate::store::Tags) -> Option<String> {
     }
 }
 
-/// What is painted on a road's nodes ([`node_words`]), read the way its way runs (against it with
-/// `direction=backward`): words as strokes on the road, a speed limit in its ring; words in a script with no strokes
-/// here ([`crate::symbols`]) are left to the label layer
+/// Words painted on a road's nodes ([`node_words`]), each read the way its way runs (against it with
+/// `direction=backward`)
 fn painted_words(
     store: &Store,
     nodes: &[Id],
     points: &[Point],
     sections: &[Section],
-) -> (Vec<(Point, Point, crate::labels::Label)>, Vec<crate::crossings::Mark>) {
+) -> Vec<(Point, crate::signs::Sign)> {
     let mut out = vec![];
-    let mut strokes = vec![];
     for (i, &id) in nodes.iter().enumerate() {
         let Some(node) = store.node(id) else { continue };
         let Some(text) = node_words(&node.tags) else { continue };
@@ -1134,28 +1217,27 @@ fn painted_words(
         }
         let backward = crate::regions::tag(&node.tags, "direction") == Some("backward");
         let sign = if section.reversed != backward { -1.0 } else { 1.0 };
-        let p = points[i];
-        let before = strokes.len();
-        let ahead = [sign * d[0] / l, sign * d[1] / l];
-        crate::fixtures::paint(&node.tags, crate::symbols::Spot { at: p, ahead }, &mut strokes);
-        if strokes.len() > before {
-            continue;
-        }
         let white = store
             .profile(section.way)
             .and_then(|p| p.paint.as_ref())
             .map_or([255; 4], |p| p.colour);
+        // a painted sign with a number is its roundel
+        let limit = crate::regions::tag(&node.tags, "road_marking") == Some("traffic_sign")
+            && text.bytes().all(|b| b.is_ascii_digit());
+        let name = format!("{}:{text}", if limit { "roundel" } else { "write" });
+        let colour = crate::markings::read_colour(crate::regions::tag(&node.tags, "colour"), white);
+        let bearing = (sign * d[0]).atan2(sign * d[1]);
+        let size = if limit {
+            crate::symbols::LIMIT_M
+        } else {
+            crate::symbols::words_width(&text)
+        };
         out.push((
-            p,
-            [p[0] + ahead[0], p[1] + ahead[1]],
-            crate::labels::Label {
-                text,
-                background: [0, 0, 0, 0],
-                colour: crate::markings::read_colour(crate::regions::tag(&node.tags, "colour"), white),
-            },
+            points[i],
+            crate::signs::on_road(&name, size, colour).facing(Some(bearing)),
         ));
     }
-    (out, strokes)
+    out
 }
 
 /// The line half way between two lines that run side by side (each taken at the same share of its length)
@@ -1199,6 +1281,20 @@ mod tests {
 
     fn tags(pairs: &[(&str, &str)]) -> Tags {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn a_bridge_is_over_the_road_it_crosses_and_a_tunnel_under_it() {
+        let of = |pairs: &[(&str, &str)]| {
+            let tags: Vec<_> = pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
+            layer(&tags)
+        };
+        assert_eq!(of(&[("highway", "primary")]), 0);
+        assert_eq!(of(&[("bridge", "yes")]), 1);
+        assert_eq!(of(&[("tunnel", "yes")]), -1);
+        assert_eq!(of(&[("bridge", "no")]), 0);
+        // what is tagged comes first
+        assert_eq!(of(&[("bridge", "yes"), ("layer", "3")]), 3);
     }
 
     #[test]
@@ -1670,7 +1766,7 @@ mod tests {
         let shape = roads.shape(changes.added[0]).unwrap();
         let texts: Vec<&str> = shape.signs.iter().map(|s| s.1.label.text.as_str()).collect();
         // one for each direction of traffic entering the stretch: at its start, and at the road's end coming back
-        assert_eq!(texts, ["4.0m", "4.0m"]);
+        assert_eq!(texts, ["limit:maxheight|4.0m|", "limit:maxheight|4.0m|"]);
         let x0 = shape.lanes[0].centre[0][0];
         let mut along: Vec<f64> = shape.signs.iter().map(|s| (s.0[0] - x0).abs()).collect();
         along.sort_by(f64::total_cmp);
@@ -1713,8 +1809,20 @@ mod tests {
         assert_eq!(shape.signs.len(), 2);
         let centre = shape.lanes[0].centre[0][1];
         // running east, keeping left: the forward traffic's sign on the north side, the backward one's on the south
-        let by = |face| shape.signs.iter().find(|s| s.1.face == face).unwrap();
-        let (south, north) = (by(crate::signs::Face::Bar), by(crate::signs::Face::Ring));
+        let by = |code: &str| shape.signs.iter().find(|s| s.1.label.text.starts_with(code)).unwrap();
+        let (south, north) = (by("GB:616|"), by("GB:670|30"));
+        // each facing the traffic it is for, coming from the west (forward) or the east
+        assert!(
+            (north.1.facing.unwrap().sin() + 1.0).abs() < 0.01,
+            "{:?}",
+            north.1.facing
+        );
+        assert!(
+            (south.1.facing.unwrap().sin() - 1.0).abs() < 0.01,
+            "{:?}",
+            south.1.facing
+        );
+        assert_eq!((south.1.node, north.1.node), (Some(2), Some(3)));
         // each level with its node, 70 m and 140 m along
         let along = |s: &(Point, crate::signs::Sign)| (s.0[0] - shape.lanes[0].centre[0][0]).abs();
         let (a, b) = (along(south), along(north));
