@@ -97,7 +97,7 @@ Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 
 ## Proposed tags
 
-[Proposed tags](tags/Tags-Proposed.md): 3037 from 550 open proposals and proposed pages; 639 rendered, 61 could be, 2337 cannot be.
+[Proposed tags](tags/Tags-Proposed.md): 3037 from 550 open proposals and proposed pages; 641 rendered, 59 could be, 2337 cannot be.
 
 ## How it is made
 
