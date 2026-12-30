@@ -34,6 +34,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Direction signs | `ui/sign_builder.ts`, `ui/sign_editor.ts`, `ui/sign_preview.ts`, `model/destination_sign.ts`, `model/destinations.ts`, `actions/destination_sign.ts`, `css-lanes/16_times.css` |
 | Opening hours and conditions | `ui/hours_editor.ts`, `ui/conditional_editor.ts`, `ui/hours_field.ts`, `model/opening_hours.ts`, `model/conditional.ts`, `core/holidays.ts` |
 | Connect mode | `studio/mode_connect.ts`, `core/lane_connectivity.ts`, `actions/connect_on_model.ts`, `osm/connectivity.ts`, `ui/connectivity_panel.ts`, `ui/connect_on_map.ts`, `svg/connectivity.ts` |
+| What a mode or tool lets you click | `studio/pressable.ts` (over `svgPick.only`), `ui/pressable_on_map.ts` (what is lit up) |
 | Junctions | `ui/section_junction.ts`, `ui/section_lane_control.ts` (Line per lane), `actions/section_roundabout.ts`, `ui/section_corridor.ts` (Along the road) |
 | Route mode | `studio/mode_route.ts`, `core/lane_routing.ts`, `core/route_rules.ts`, `core/route_access.ts`, `geometry/walking.ts`, `ui/routing_panel.ts`, `ui/route_ab.ts`, `svg/routing.ts` |
 | Transit mode | `studio/mode_transit.ts`, `studio/transit_tools.ts`, `osm/route_path.ts`, `osm/route_extend.ts`, `model/transit_checks.ts` |

@@ -10,6 +10,7 @@ import { fieldNote, laneField } from '../ui/lane_fields';
 import { applying, applyWithClicks } from './apply';
 import { colourKey, modePanel, panelSection, roadLabel, roadsInView } from './panel';
 import { applyRule, scopeFields, scopeTools, type RuleScope } from './rule_panel';
+import { roadsAnd } from './pressable';
 import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, tagsChange } from './tools';
@@ -105,6 +106,7 @@ export function accessMode(context: iD.Context): StudioMode {
     return {
         id: 'access',
         panel,
+        pressable: roadsAnd('road_or_barrier', tags => !!tags.barrier),
         enter: () => look.setBy('access'),
         exit: () => {
             applyWithClicks(context, null);

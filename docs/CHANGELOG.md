@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r22
+##### 2026-Dec-30
+
+#### Editing
+* The bar of tools for what is selected stays away in Connect, where a click opens a junction's connections
+
+#### Behind the scenes
+* Merged Connect and Transit showing what you can click (v26.12.30r19)
+
 # 26.12.30r20
 ##### 2026-Dec-30
 
@@ -15,6 +24,20 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * The tools of Draw, Shape, Split, Arrange and Tags are icons, no longer in menus: a strip beside the map has those that draw and reshape, in every mode, Select too. Point at one for its name, its key and what it needs
 * Select something, and a bar at the bottom of the map shows only the tools that work on it, such as split, reverse, rotate, terrace and copy tags. Trace road area is there for a road
 * With those menus gone, each mode's own tools have more room, so fewer of them wait under More
+
+# 26.12.30r19
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* Connect lights up the junctions you can click, and nothing else can be clicked there. The one open has only its lanes and lines over it
+* Lane connections are solid orange lines, paler where they are worked out rather than tagged. The thin dotted lines along turns are gone; lane dividers still run straight across junctions (Carholme Road, Lincoln)
+* Click a connection line to ban its turn (`no_*`), again to make it the only turn allowed (`only_*`), and again to allow it. Banned turns are red with a sign, the only one has a blue sign. Turn restrictions and Via ways work the same way
+* Shift-click a connection to pick it alone, then drag its end or press Delete
+
+#### Editing
+* Transit draws the lines as soon as you turn it on, and puts the map back when you leave. Click a line or a ringed stop to open it; roads and their points can't be clicked or moved there
+* Speed, Limits, Access and Lanes take only roads and their signs, and the tools that pick stops, ways or members take only those. The pointer shows what can be clicked, and clicking anything else says what to click instead
+* A mode's list of what is in view fills in as the map loads
 
 # 26.12.30r18
 ##### 2026-Dec-30

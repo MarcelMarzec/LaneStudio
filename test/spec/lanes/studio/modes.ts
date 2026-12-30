@@ -8,6 +8,9 @@ import { buildingGesture } from '../../../../modules/lanes/studio/shapes_draw';
 import { splitGesture } from '../../../../modules/lanes/studio/shapes_edit';
 import { laneStudioModes } from '../../../../modules/lanes/studio';
 import { freeKey, idKeyStrings, modeLetters, numbered, studioKeys } from '../../../../modules/lanes/studio/keys';
+import { pressableNow, uiPressable } from '../../../../modules/lanes/studio/pressable';
+import { laneSettings } from '../../../../modules/lanes/core/lane_settings';
+import { svgPick } from '../../../../modules/svg/pick';
 import { uiToolStudioModes, modesThatFit } from '../../../../modules/lanes/studio/row_modes';
 import { sharedTools } from '../../../../modules/lanes/studio/shared';
 import { laneStudio, studioModeIds, type StudioTool } from '../../../../modules/lanes/studio/studio';
@@ -114,6 +117,44 @@ describe('Lane Studio\'s modes', () => {
         expect(studio.tools().some(tool => tool.active?.())).toBe(false);
         expect(studio.mode()).toBe('access');
         expect(context.mode()!.id).toBe('browse');
+    });
+
+    it('lets a mode take only what it works on, and lets go of the rest as it starts', () => {
+        const studio = laneStudio(context);
+        const road = new iD.osmWay({ id: 'w1', nodes: ['n1', 'n2'], tags: { highway: 'residential' } });
+        const ends = [new iD.osmNode({ id: 'n1', loc: [0, 0] }), new iD.osmNode({ id: 'n2', loc: [0.001, 0], tags: { highway: 'bus_stop' } })];
+        context.perform((graph: any) => [...ends, road].reduce((g, entity) => g.replace(entity), graph), 'a road');
+        const takes = (id: string) => {
+            studio.setMode(id as any);
+            const now = pressableNow(context);
+            return now ? [road, ...ends].filter(entity => now.takes(entity as any)).map(entity => entity.id) : null;
+        };
+        expect(takes('select')).toBeNull();
+        expect(takes('speed')).toEqual(['w1']);
+        expect(takes('lanes')).toEqual(['w1']);
+        expect(takes('transit')).toEqual(['n2']);
+        // (its junctions are lit up only over the engine's lanes, which aren't drawn here)
+        expect(takes('connect')).toBeNull();
+
+        uiPressable(context);
+        studio.setMode('select');
+        context.enter(iD.modeSelect(context, ['w1']) as any);
+        studio.setMode('access');
+        expect(context.selectedIDs()).toEqual(['w1']);
+        studio.setMode('transit');
+        expect(context.selectedIDs()).toEqual([]);
+        svgPick.only(null);
+    });
+
+    it('draws the lines as Transit starts, and puts the map back as it ends', () => {
+        const studio = laneStudio(context);
+        const lines = () => laneSettings(context).showTransitLines();
+        expect(lines()).toBe(false);
+        studio.setMode('transit');
+        expect(lines()).toBe(true);
+        expect(studio.tools().find(tool => tool.id === 'show_lines')!.active!()).toBe(true);
+        studio.setMode('select');
+        expect(lines()).toBe(false);
     });
 
     it('names and explains every tool of every mode', () => {
@@ -223,6 +264,10 @@ describe('Lane Studio\'s modes', () => {
         expect(ids('.lanes-tool-strip')).toHaveLength(18);
         expect(ids('.lanes-tool-row')).toContain('paint');
         expect(ids('.lanes-tool-row')).not.toContain('improve_way');
+        expect(container.select('.lanes-selection-bar').classed('shown')).toBe(true);
+        studio.setMode('connect');
+        await settled();
+        expect(container.select('.lanes-selection-bar').classed('shown')).toBe(false);
         studio.setMode('select');
         context.enter(iD.modeBrowse(context) as any);
         await settled();

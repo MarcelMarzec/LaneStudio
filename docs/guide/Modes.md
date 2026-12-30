@@ -31,6 +31,8 @@ Along the top are the **modes**, one for each job, and over the map the **tools*
 | Transit | `⇧T` | [Public transport](Transit.md) | Show lines, New route, Add stops, Add ways, Sort, Check, Route master, Stop area |
 | Relations | `⇧O` | [Relations](Relations.md) | New relation, Add selected, Add on map, Members, Check gaps |
 
+- **What you can click**: Connect lights up junctions, Transit rings stops, and Speed, Limits, Access and Lanes take only roads
+  and their signs. Clicking anything else says so.
 - Tools that don't fit wait under **More**, and come out where there is room. A greyed one says what it needs.
 - Where a language's iD already uses one of these keys, add `⌥` (Alt).
 
@@ -46,7 +48,7 @@ Point at an icon for its name, its key and, if it is greyed, what it needs.
 | Shape | Improve way, fillet corner, extrude |
 | Split | Split here |
 
-**The bar** at the bottom of the map comes up when something is selected, with only the tools that work on it:
+**The bar** at the bottom of the map comes up when something is selected (but in Connect), with only the tools that work on it:
 
 | Group | Has |
 | --- | --- |

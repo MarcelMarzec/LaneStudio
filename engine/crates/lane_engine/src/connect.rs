@@ -477,6 +477,35 @@ pub fn ban_for(angle: f64) -> &'static str {
     }
 }
 
+/// The `restriction=*` value allowing only a turn of `angle` degrees from its road (`only_left_turn`), beside
+/// [`ban_for`]'s
+pub fn only_for(angle: f64) -> String {
+    ban_for(angle).replacen("no_", "only_", 1)
+}
+
+/// What a turn from one road into another is to be, by a turn restriction
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TurnRule {
+    /// allowed if it is banned, else banned
+    Toggle,
+    Allow,
+    Ban,
+    /// the only turn allowed from its road
+    Only,
+}
+
+impl TurnRule {
+    pub fn named(name: &str) -> Option<TurnRule> {
+        match name {
+            "toggle" => Some(TurnRule::Toggle),
+            "allow" => Some(TurnRule::Allow),
+            "ban" => Some(TurnRule::Ban),
+            "only" => Some(TurnRule::Only),
+            _ => None,
+        }
+    }
+}
+
 /// The turn restrictions from arm `a`'s way to arm `e`'s way through the junction (a via node of it, via ways inside
 /// it), with their `restriction=*` value
 pub fn restrictions_between(store: &Store, junction: &Junction, a: usize, e: usize) -> Vec<(Id, String)> {
@@ -504,9 +533,18 @@ pub fn restrictions_between(store: &Store, junction: &Junction, a: usize, e: usi
 /// is deleted (every turn it banned is allowed again); else a new `type=restriction` from the approach's way, through
 /// the junction's node or the ways inside it (via ways, in the order driven), to the exit's way, with the `no_*` value
 /// for the turn. Each road is given by its way and the junction node it reaches; a road into itself is a U-turn.
-/// Refused (`no_lane`) when the first road leads nowhere in or the second nowhere out, or `unreachable` when no road
-/// inside the junction leads from one to the other.
-pub fn restrict(store: &Store, regions: &Regions, weights: &Weights, from: (Id, Id, Id), to: (Id, Id, Id)) -> Plan {
+/// That is [`TurnRule::Toggle`]; asked to be banned, or the only turn allowed, a restriction there is on the turn itself
+/// has its value changed, and another turn's `only_*` is deleted first (asked again, the new one is then written).
+/// [`Plan::Already`] where the turn is as asked. Refused (`no_lane`) when the first road leads nowhere in or the second
+/// nowhere out, or `unreachable` when no road inside the junction leads from one to the other.
+pub fn restrict(
+    store: &Store,
+    regions: &Regions,
+    weights: &Weights,
+    from: (Id, Id, Id),
+    to: (Id, Id, Id),
+    rule: TurnRule,
+) -> Plan {
     let Some(nodes) = regions.of(from.1) else {
         return Plan::Refused("no_lane");
     };
@@ -533,20 +571,31 @@ pub fn restrict(store: &Store, regions: &Regions, weights: &Weights, from: (Id, 
         value,
         ends: [end(a), end(e)],
     };
-    if let Some((id, _)) = restrictions_between(store, &junction, a, e)
-        .into_iter()
-        .find(|(_, v)| v.starts_with("no_"))
-    {
-        return shape(Some(id), String::new(), None, vec![]);
-    }
-    for x in 0..junction.arms.len() {
-        if let Some((id, _)) = restrictions_between(store, &junction, a, x)
-            .into_iter()
-            .find(|(_, v)| v.starts_with("only_"))
-        {
-            return shape(Some(id), String::new(), None, vec![]);
+    let turn = if a == e { 180.0 } else { junction.turn(a, e) };
+    let here = restrictions_between(store, &junction, a, e);
+    let on_turn = |start: &str| here.iter().find(|(_, v)| v.starts_with(start)).map(|r| r.0);
+    let (banned, only) = (on_turn("no_"), on_turn("only_"));
+    // (another turn's `only_*` bans this one)
+    let others = (0..junction.arms.len()).filter(|&x| x != e).find_map(|x| {
+        let there = restrictions_between(store, &junction, a, x);
+        there.into_iter().find(|(_, v)| v.starts_with("only_")).map(|r| r.0)
+    });
+    let delete = |id: Id| shape(Some(id), String::new(), None, vec![]);
+    let value = match (rule, banned, only, others) {
+        (TurnRule::Toggle | TurnRule::Allow, Some(id), _, _) | (TurnRule::Toggle | TurnRule::Allow, _, Some(id), _) => {
+            return delete(id);
         }
-    }
+        // (one that is banned by another's `only_*` is as asked)
+        (TurnRule::Ban, Some(_), _, _) | (TurnRule::Ban, _, _, Some(_)) | (TurnRule::Only, _, Some(_), _) => {
+            return Plan::Already;
+        }
+        (_, _, _, Some(id)) => return delete(id),
+        (TurnRule::Allow, ..) => return Plan::Already,
+        (TurnRule::Ban, _, Some(id), _) => return shape(Some(id), ban_for(turn).to_owned(), None, vec![]),
+        (TurnRule::Only, Some(id), ..) => return shape(Some(id), only_for(turn), None, vec![]),
+        (TurnRule::Only, ..) => only_for(turn),
+        (TurnRule::Toggle | TurnRule::Ban, ..) => ban_for(turn).to_owned(),
+    };
     let (via_node, via) = if junction.arms[a].node == junction.arms[e].node {
         (Some(junction.arms[a].node), vec![])
     } else {
@@ -555,8 +604,7 @@ pub fn restrict(store: &Store, regions: &Regions, weights: &Weights, from: (Id, 
             _ => return Plan::Refused("unreachable"),
         }
     };
-    let turn = if a == e { 180.0 } else { junction.turn(a, e) };
-    shape(None, ban_for(turn).to_owned(), via_node, via)
+    shape(None, value, via_node, via)
 }
 
 /// The connectivity relation from an approach through the junction into an exit, if there is one
@@ -899,7 +947,69 @@ mod tests {
     }
     fn ban(store: &Store, from: Id, to: Id) -> Plan {
         let regions = Regions::solve(store);
-        restrict(store, &regions, &Weights::default(), (from, 1, 0), (to, 1, 0))
+        restrict(
+            store,
+            &regions,
+            &Weights::default(),
+            (from, 1, 0),
+            (to, 1, 0),
+            TurnRule::Toggle,
+        )
+    }
+    fn turn_to(store: &Store, from: Id, to: Id, rule: TurnRule) -> Plan {
+        let regions = Regions::solve(store);
+        restrict(store, &regions, &Weights::default(), (from, 1, 0), (to, 1, 0), rule)
+    }
+
+    #[test]
+    fn a_turn_goes_from_allowed_to_banned_to_the_only_one_and_back() {
+        assert_eq!(only_for(90.0), "only_left_turn");
+        assert_eq!(only_for(5.0), "only_straight_on");
+        let mut store = crossroads(TAGGED);
+        assert_eq!(turn_to(&store, 10, 13, TurnRule::Allow), Plan::Already);
+        let set = |store: &mut Store, value: &str| {
+            let member = |kind, id, role: &str| Member {
+                kind,
+                id,
+                role: role.to_owned(),
+            };
+            store.set_relation(
+                7,
+                Relation {
+                    members: vec![
+                        member(MemberKind::Way, 10, "from"),
+                        member(MemberKind::Node, 1, "via"),
+                        member(MemberKind::Way, 13, "to"),
+                    ],
+                    tags: tags(&[("type", "restriction"), ("restriction", value)]),
+                },
+            );
+        };
+        // banned: the same relation says it is the only turn
+        set(&mut store, "no_right_turn");
+        assert_eq!(turn_to(&store, 10, 13, TurnRule::Ban), Plan::Already);
+        assert!(
+            matches!(turn_to(&store, 10, 13, TurnRule::Only), Plan::Restriction { relation: Some(7), ref value, .. } if value == "only_right_turn")
+        );
+        // the only one: allowed with the rest again, or banned; another turn it bans is allowed by deleting it
+        set(&mut store, "only_right_turn");
+        assert_eq!(turn_to(&store, 10, 13, TurnRule::Only), Plan::Already);
+        assert!(
+            matches!(turn_to(&store, 10, 13, TurnRule::Allow), Plan::Restriction { relation: Some(7), ref value, .. } if value.is_empty())
+        );
+        assert!(
+            matches!(turn_to(&store, 10, 13, TurnRule::Ban), Plan::Restriction { relation: Some(7), ref value, .. } if value == "no_right_turn")
+        );
+        let j = movements::solve(&store, &Regions::solve(&store), &Weights::default()).remove(0);
+        let a = j.arms.iter().position(|x| x.way == 10).unwrap();
+        let other = j.approaches.iter().find(|x| x.arm == a).unwrap().banned[0].0;
+        let other = j.arms[other].way;
+        assert_eq!(turn_to(&store, 10, other, TurnRule::Ban), Plan::Already);
+        for rule in [TurnRule::Allow, TurnRule::Only] {
+            assert!(
+                matches!(turn_to(&store, 10, other, rule), Plan::Restriction { relation: Some(7), ref value, .. } if value.is_empty())
+            );
+        }
     }
 
     #[test]
@@ -964,12 +1074,26 @@ mod tests {
             store.delete_way(gone);
         }
         let regions = Regions::solve(&store);
-        let plan = restrict(&store, &regions, &Weights::default(), (20, 1, 2), (20, 1, 4));
+        let plan = restrict(
+            &store,
+            &regions,
+            &Weights::default(),
+            (20, 1, 2),
+            (20, 1, 4),
+            TurnRule::Toggle,
+        );
         assert!(
             matches!(&plan, Plan::Restriction { value, ends, .. } if value == "no_straight_on" && ends[0].1 == 2 && ends[1].1 == 4),
             "{plan:?}"
         );
-        let back = restrict(&store, &regions, &Weights::default(), (20, 1, 4), (20, 1, 4));
+        let back = restrict(
+            &store,
+            &regions,
+            &Weights::default(),
+            (20, 1, 4),
+            (20, 1, 4),
+            TurnRule::Toggle,
+        );
         assert!(
             matches!(&back, Plan::Restriction { value, .. } if value == "no_u_turn"),
             "{back:?}"

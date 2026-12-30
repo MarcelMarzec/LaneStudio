@@ -270,8 +270,8 @@ scope.onmessage = event => {
             return;
         }
         if (request.kind === 'restrict') {
-            const { from, to } = request;
-            const plan = JSON.parse(engine.restrictPlan(from.way, from.node, from.next, to.way, to.node, to.next)) as ConnectPlan;
+            const { from, to, rule } = request;
+            const plan = JSON.parse(engine.restrictPlan(from.way, from.node, from.next, to.way, to.node, to.next, rule)) as ConnectPlan;
             scope.postMessage({ kind: 'connect', id: request.id, plan });
             return;
         }

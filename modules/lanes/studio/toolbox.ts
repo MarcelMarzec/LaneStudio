@@ -123,10 +123,12 @@ export function uiToolbox(context: iD.Context) {
         if (mode === 'drag-node' || (mode === 'lanes-shape' && context.selectedIDs().length)) return;
         // working out what can be done tries some of iD's operations, so it is done again only when the answer may differ
         // (some can't be used on what is mostly out of view)
-        const now = [context.mode(), context.graph(), context.selectedIDs().join(), tagsCopied(), todoList(context).ids().length, context.map().extent().toParam()];
+        const now = [studio.mode(), context.mode(), context.graph(), context.selectedIDs().join(), tagsCopied(), todoList(context).ids().length, context.map().extent().toParam()];
         if (now.every((value, i) => value === was[i])) return;
         was = now;
-        const tools = utilIsDrawing(mode) || ['move', 'rotate', 'save'].includes(mode) ? [] : usable();
+        // (Connect opens a junction for its connections, not to move or change it)
+        const away = studio.mode() === 'connect' || utilIsDrawing(mode) || ['move', 'rotate', 'save'].includes(mode);
+        const tools = away ? [] : usable();
         const ids = tools.flatMap(group => group.tools.map(tool => tool.id)).join();
         bar.classed('shown', !!ids);
         if (ids !== shown) {
