@@ -75,6 +75,7 @@ export const fieldInfoPages = {
     priority: 'Key:priority',
     road_access: 'Key:access',
     road_marking: 'Key:road_marking',
+    road_width: 'Key:width#Width_of_streets',
     roundabout: 'Tag:junction=roundabout',
     route_network: 'Relation:route#Road_routes',
     route_state: 'Relation:route#Tags',
@@ -101,7 +102,8 @@ export const fieldInfoPages = {
     turn_restriction: 'Relation:restriction',
     variable_speed: 'Key:maxspeed:variable',
     width: 'Key:width',
-    width_start_end: 'Key:width:lanes'
+    width_ends: 'Proposal:Suffix start and end',
+    width_start_end: 'Proposal:Suffix start and end'
 } as const;
 
 export type InfoTopic = keyof typeof fieldInfoPages;

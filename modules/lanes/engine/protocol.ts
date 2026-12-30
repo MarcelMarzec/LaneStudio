@@ -452,12 +452,14 @@ export interface RegionRules {
 }
 
 /**
- * A way's lane edges half way along it as the lane layer draws them (Width on the model, plan step 3f): metres from the
- * way line, right positive looking along the way, left to right; the lanes in that order (`forward:0`), and the fit's
- * move across the road
+ * A way's lane edges as the lane layer draws them, half way along it and at its first and last node (Width on the model,
+ * plan step 3f): metres from the way line, right positive looking along the way, left to right; the lanes in that order
+ * (`forward:0`), and the fit's move across the road
  */
 export interface WayEdges {
     edges: number[];
+    start: number[];
+    end: number[];
     refs: string[];
     fitted: number;
 }

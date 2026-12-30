@@ -24,7 +24,7 @@ import { flash } from './apply';
 import { fits, narrowed, type Command } from './command_list';
 import { studioKey } from './keys';
 import { sectionItems } from './menu_items';
-import { paintChoices } from './mode_lanes';
+import { paintChoices } from './paint_panel';
 import { openPane, openPaneAt, openSection } from './panes';
 import { peeking, setPeek } from './peek';
 import { operationProblem, plainWords, runOperation, sharedTools, type IDOperation } from './shared';

@@ -2,70 +2,36 @@ import { t } from '../../core/localizer';
 import type { osmWay } from '../../osm/way';
 import { actionChangeLanes } from '../actions/change_lanes';
 import { actionPaintLane } from '../actions/paint_lane';
+import { actionPaintLine, type LinePaint } from '../actions/paint_line';
 import { actionSplitAt } from '../actions/split_at';
 import { laneDriveSide } from '../core/drive_side';
 import { removeSelectedLanes } from '../core/lane_keys';
 import { laneState } from '../core/lane_state';
 import { laneTools, type LaneTool } from '../core/lane_tools';
 import { laneEngineCanvasStats } from '../engine/canvas';
-import { insertLane, laneCount, laneKindKeys, parseLanes, turnValues, type LaneDirection } from '../model';
-import { fieldNote, laneField, laneSuggestions } from '../ui/lane_fields';
-import { applying, applyWithClicks } from './apply';
+import { insertLane, laneCount, parseLanes, type LaneDirection } from '../model';
+import { nearestDivider } from '../svg/lane_overlay';
+import { applying, applyWithClicks, type Applied, type ApplyTarget } from './apply';
 import { selectedRoad } from './mode_draw';
+import { paintFields } from './paint_panel';
 import { modePanel } from './panel';
 import { shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { applyTool, studioTool } from './tools';
 import { toolsPanel } from './tools_panel';
+import { widthFields } from './width_panel';
 
-type Selection = d3.Selection<any>;
-
-/** What the Paint tool can write */
-const paintKeys = [
-    { key: 'kind', label: 'inspector.kind' },
-    { key: 'turn:lanes', label: 'inspector.turn' },
-    { key: 'change:lanes', label: 'inspector.change' },
-    { key: 'maxspeed:lanes', label: 'field.maxspeed' },
-    { key: 'access:lanes', label: 'field.access' },
-    { key: 'surface:lanes', label: 'field.surface' },
-    { key: 'width:lanes', label: 'field.width' }
-];
-
-export const paintChoices: Record<string, { value: string; label: string }[]> = {
-    'kind': Object.keys(laneKindKeys).map(kind => ({ value: kind, label: `_lanes.kind.${kind}` })),
-    'turn:lanes': turnValues.map(value => ({ value, label: `_lanes.turn.${value}` })),
-    'change:lanes': ['yes', 'no', 'not_left', 'not_right'].map(value => ({ value, label: `_lanes.change.${value}` }))
-};
-
-/** What Paint writes, picked in the sidebar: a lane type, arrows or any other lane value */
-function paintFields(context: iD.Context, body: Selection) {
-    const tools = laneTools(context);
-    const paint = tools.paint();
-    laneField(context, body, {
-        id: 'paint-key',
-        label: t('_lanes.tools.paint_key'),
-        info: 'paint',
-        value: paint.key,
-        present: false,
-        strict: true,
-        suggestions: paintKeys.map(key => ({ value: key.key, title: t(`_lanes.${key.label}`) })),
-        onChange: key => tools.setPaint({ key, value: key === 'kind' ? 'bus' : key === 'turn:lanes' ? 'left' : key === 'change:lanes' ? 'no' : '' })
-    });
-    // a fixed choice of values, or any value, with suggestions from the roads in view
-    const choices = paintChoices[paint.key];
-    const near = context.history().intersects(context.map().extent()).find(e => e.type === 'way' && e.tags.highway) as osmWay | undefined;
-    laneField(context, body, {
-        id: 'paint-value',
-        label: t('_lanes.tools.paint_value'),
-        info: 'paint',
-        value: paint.value,
-        present: false,
-        strict: !!choices,
-        suggestions: choices ? choices.map(choice => ({ value: choice.value, title: t(choice.label) }))
-            : near ? laneSuggestions(context, near, paint.key) : [],
-        onChange: value => tools.setPaint({ key: paint.key, value })
-    });
-    fieldNote(body, t('_lanes.tools.paint_hint'));
+/** What a click does with Paint on: the lane clicked, or the line between lanes nearest the click */
+function paintClick(context: iD.Context, { way, lane, loc, graph }: ApplyTarget): Applied {
+    const paint = laneTools(context).paint();
+    if (!lane) return null;
+    if (paint.key !== 'line') return actionPaintLane(graph, way.id, lane, paint) ?? { refused: t('_lanes.studio.read_only') };
+    if (laneEngineCanvasStats().layer !== 'lanes') return { refused: t('_lanes.studio.needs_engine_map') };
+    if (way.tags.lane_markings === 'no') return { refused: t('_lanes.paint_tool.no_markings') };
+    const line = nearestDivider(way, context.projection, context.projection(loc) as [number, number]);
+    if (!line) return { refused: t('_lanes.paint_tool.no_line') };
+    if (parseLanes(way.tags).keys['change:lanes']?.readonly) return { refused: t('_lanes.studio.read_only') };
+    return actionPaintLine(graph, way.id, line.divider.left, line.divider.right, line.side, paint.value as LinePaint);
 }
 
 /** A lane added beside the last lane selected, going its way, or beside the kerb on the forward side of the road */
@@ -85,8 +51,9 @@ export function addLane(context: iD.Context) {
 /** Lanes (⇧L): paint lane types and arrows, drag widths, place the way line, add and remove lanes, start a lane section */
 export function lanesMode(context: iD.Context): StudioMode {
     const tools = laneTools(context);
-    const panel = modePanel(context, 'lanes', body => paintFields(context, body));
+    const panel = modePanel(context, 'lanes', body => paintFields(context, body), () => t('_lanes.studio.tools.paint'));
     const idle = toolsPanel(context, 'lanes');
+    const width = { ...modePanel(context, 'lanes', body => widthFields(context, body, () => width.update()), () => t('_lanes.studio.tools.width')), follows: true };
     const letGo = () => {
         tools.setTool('select');
         applyWithClicks(context, null);
@@ -100,11 +67,20 @@ export function lanesMode(context: iD.Context): StudioMode {
         },
         ...rest
     });
+    // (a pick applied with clicks lets go of Width or Place first, as they let go of it)
+    const onClicks = (tool: StudioTool): StudioTool => ({
+        ...tool,
+        run: () => {
+            const on = tool.active?.();
+            letGo();
+            if (!on) tool.run?.();
+        }
+    });
     const roadPicked = () => (selectedRoad(context) ? null : t('_lanes.studio.select_road'));
     return {
         id: 'lanes',
         get panel() {
-            return applying(context)?.id === 'paint' ? panel : idle;
+            return applying(context)?.id === 'paint' ? panel : tools.tool() === 'width' ? width : idle;
         },
         exit: letGo,
         escape() {
@@ -113,6 +89,10 @@ export function lanesMode(context: iD.Context): StudioMode {
             return on;
         },
         onChange(listener) {
+            // (another road selected is another road's widths)
+            context.on('enter.lanes-width-panel', () => {
+                if (tools.tool() === 'width') width.update();
+            });
             tools.on('change.lanes-mode', () => {
                 panel.update();
                 listener();
@@ -121,8 +101,7 @@ export function lanesMode(context: iD.Context): StudioMode {
         },
         tools: () => [
             studioTool('select_lanes', { active: () => tools.tool() === 'select' && !applying(context), run: letGo }),
-            applyTool(context, 'paint', ({ way, lane, graph }) => (lane ? actionPaintLane(graph, way.id, lane, tools.paint())
-                ?? { refused: t('_lanes.studio.read_only') } : null)),
+            onClicks(applyTool(context, 'paint', target => paintClick(context, target))),
             onMap('width'),
             onMap('place', { disabled: () => (laneEngineCanvasStats().layer === 'lanes' ? null : t('_lanes.studio.needs_engine_map')) }),
             studioTool('add_lane', { disabled: roadPicked, run: () => addLane(context) }),
@@ -135,14 +114,14 @@ export function lanesMode(context: iD.Context): StudioMode {
                 },
                 run: () => { removeSelectedLanes(context); }
             }),
-            applyTool(context, 'lane_section', ({ way, loc, graph }) => {
+            onClicks(applyTool(context, 'lane_section', ({ way, loc, graph }) => {
                 const split = actionSplitAt(graph, way.id, loc);
                 // (the part from the click on is selected, to give it its lanes)
                 return split ? {
                     action: split.action, annotation: t('_lanes.annotation.lane_section'),
                     select: g => g.parentWays(g.entity(split.nodeID)).find(w => w.first() === split.nodeID)?.id
                 } : { refused: t('_lanes.studio.at_the_end') };
-            }),
+            })),
             shape(context, 'improve_way'),
             shape(context, 'fillet'),
             shape(context, 'split_here', { more: true })

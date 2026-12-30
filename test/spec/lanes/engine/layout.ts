@@ -155,6 +155,15 @@ const placementRoads = (): Graph[] => [
         { tags: primary({ lanes: '2', width: '9', 'width:lanes': '3|' }) },
         { tags: primary({ lanes: '3', 'width:lanes:start': '3|3|0', 'width:lanes:end': '3|3|3' }) },
         { tags: motorway({ lanes: '2', width: '3' }) }
+    ]),
+    // widths given at the ends (wiki: Proposal:Suffix start and end), with a cycle lane, a lane of its own, and placement
+    road([
+        { tags: primary({ lanes: '2', 'width:start': '6', 'width:end': '9' }) },
+        { tags: primary({ lanes: '2', width: '8', 'width:end': '6.5', 'cycleway:left': 'lane' }) },
+        { tags: primary({ lanes: '3', 'lanes:forward': '2', 'width:start': '7', 'width:lanes:forward:start': '|0' }) },
+        { tags: motorway({ lanes: '2', 'width:lanes:start': '|0', placement: 'right_of:1' }) },
+        { tags: motorway({ lanes: '2', 'width:lanes': '3|3', 'width:carriageway:start': '1', 'width:lanes:start': '3|' }) },
+        { tags: motorway({ lanes: '2', 'width:start': 'narrow', 'est_width:end': '10', placement: 'middle_of:2' }), reversed: true }
     ])
 ];
 

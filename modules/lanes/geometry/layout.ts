@@ -279,6 +279,13 @@ export function placementJoinsNeighbours(tags: Tags): boolean {
     return !plain && ended('start') !== ended('end');
 }
 
+/** The edges of lanes this wide side by side, from the middle of them all */
+export function edgesOf(widths: number[]): number[] {
+    const edges = [-widths.reduce((sum, w) => sum + w, 0) / 2];
+    for (const w of widths) edges.push(edges[edges.length - 1] + w);
+    return edges;
+}
+
 /** The way line's offset from the carriageway's middle at one end, from the tags alone; undefined where none says */
 function taggedShift(tags: Tags, end: 'start' | 'end', lanes: LaneInfo[], edges: number[]): number | undefined {
     for (const [key, scope] of placementKeys(end)) {
@@ -528,11 +535,16 @@ export function laneLayout(way: osmWay, graph: coreGraph, depth = 0): LaneLayout
 
     // `width` is the carriageway from kerb to kerb, cycle lanes and parking on the road included (wiki: Key:width), so
     // what is left for the lanes is the width less those; lanes with no `width:lanes` share what the others leave
-    const kerbToKerb = parseWidth(tags.width) ?? parseWidth(tags['width:carriageway']) ?? parseWidth(tags.est_width);
+    // (a road whose two ends are given, `width:start` and `width:end`, is as wide as both on average between them)
+    const endKerbs = (end: 'start' | 'end') =>
+        parseWidth(tags[`width:${end}`]) ?? parseWidth(tags[`width:carriageway:${end}`]) ?? parseWidth(tags[`est_width:${end}`]);
+    const kerbsAlong = { start: endKerbs('start'), end: endKerbs('end') };
+    const kerbToKerb = parseWidth(tags.width) ?? parseWidth(tags['width:carriageway']) ?? parseWidth(tags.est_width)
+        ?? (kerbsAlong.start !== undefined && kerbsAlong.end !== undefined ? (kerbsAlong.start + kerbsAlong.end) / 2 : undefined);
+    const onRoad = [...roadside.left, ...roadside.right].reduce((sum, strip) => sum + (stripOnCarriageway(strip) ? strip.width : 0), 0);
     const taggedWidths = refs.map(ref => parseWidth(model.lanes[ref.direction][ref.index].values['width:lanes']));
     let perLane = defaultLaneWidth(way);
     if (kerbToKerb !== undefined) {
-        const onRoad = [...roadside.left, ...roadside.right].reduce((sum, strip) => sum + (stripOnCarriageway(strip) ? strip.width : 0), 0);
         const untagged = taggedWidths.filter(w => w === undefined).length;
         const left = kerbToKerb - onRoad - taggedWidths.reduce<number>((sum, w) => sum + (w ?? 0), 0);
         // (a width too narrow for its lanes and strips is shared out as tagged, as it was before strips were counted)
@@ -558,20 +570,28 @@ export function laneLayout(way: osmWay, graph: coreGraph, depth = 0): LaneLayout
         };
     });
 
-    // lanes changing width along the way, from `width:lanes:start` to `width:lanes:end` (else their width)
-    const along = (value: string | undefined) => { const w = parseWidth(value); return w === undefined ? undefined : w * scale; };
-    const startWidths = lanes.map(lane => along(lane.values['width:lanes:start']) ?? lane.width);
-    const endWidths = lanes.map(lane => along(lane.values['width:lanes:end']) ?? lane.width);
+    // lanes changing width along the way: at each end a lane's own `width:lanes:start` (or `:end`), and the other lanes
+    // sharing what those leave of the road's `width:start` as they share the rest of the way, else as wide as there
+    const along = (end: 'start' | 'end') => {
+        const own = lanes.map(lane => parseWidth(lane.values[`width:lanes:${end}`]));
+        const shared = lanes.reduce((sum, lane, i) => sum + (own[i] === undefined ? lane.width : 0), 0);
+        const kerbs = kerbsAlong[end];
+        const left = kerbs === undefined ? -1 : kerbs - onRoad - own.reduce<number>((sum, w) => sum + (w ?? 0), 0);
+        const share = left >= 0 && shared > 0 ? left * scale / shared : 1;
+        return lanes.map((lane, i) => { const w = own[i]; return w === undefined ? lane.width * share : w * scale; });
+    };
+    const startWidths = along('start');
+    const endWidths = along('end');
     const changing = lanes.some((lane, i) => Math.abs(startWidths[i] - lane.width) > 0.01 || Math.abs(endWidths[i] - lane.width) > 0.01);
 
     const total = lanes.reduce((sum, l) => sum + l.width, 0);
-    const edges = [-total / 2];
-    for (const lane of lanes) edges.push(edges[edges.length - 1] + lane.width);
+    const edges = edgesOf(lanes.map(lane => lane.width));
 
     // placement: where the way line sits on the carriageway at each end (wiki: Proposal:Placement); between, it
     // changes evenly
-    let shiftStart = taggedShift(tags, 'start', lanes, edges);
-    let shiftEnd = taggedShift(tags, 'end', lanes, edges);
+    // (counting the lanes as wide as they are at that end)
+    let shiftStart = taggedShift(tags, 'start', lanes, edgesOf(startWidths));
+    let shiftEnd = taggedShift(tags, 'end', lanes, edgesOf(endWidths));
     let widthsAlong = changing ? { start: startWidths, end: endWidths } : undefined;
     const joined = { start: false, end: false };
     if (depth === 0 && placementJoinsNeighbours(tags)) {

@@ -8,6 +8,20 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r19
+##### 2026-Dec-30
+
+#### Lanes and junctions
+* **Paint** has a new menu: pick a lane type, turn arrows (several at once) or a line from pictures, then click lanes. A note at the top says what a click will do
+* Paint draws the lines between lanes too: dashed, solid, or solid for the traffic on the side you click (`change:lanes`, and `overtaking` on the centre line). The line a click changes lights up under the pointer
+* **Width** can be different at each end of a road: drag the handles at **S** and **E** on the map, or type the widths in its menu (`width:start`, `width:end`, `width:lanes:start`, `width:lanes:end`). A lane dragged shut opens from nothing (`||0`)
+* Width has a menu of its own, with the road's width and each lane's. What is not tagged shows how wide it is drawn
+* Roads with `width:start` and `width:end` are drawn widening or narrowing along their length, and `placement` counts the lanes as wide as they are at each end
+* The new field **Width at each end** is in a road's Lanes group
+* Dragging a kerb keeps the road's own `width` in step
+* Place shows its marks on the lanes they are for: they were mirrored across the road where the way is not down the middle
+* Paint and Lane section let go of Width or Place, so two tools are never on together
+
 # 26.12.30r18
 ##### 2026-Dec-30
 

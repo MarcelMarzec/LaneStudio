@@ -7,7 +7,8 @@ import { laneStudio, type StudioMode, type StudioModeId } from './studio';
 type Selection = d3.Selection<any>;
 
 /** What the modes' sidebar panels share: iD's header with a button that leaves the mode, and a body drawn again as things change */
-export function modePanel(context: iD.Context, id: StudioModeId, render: (body: Selection) => void): NonNullable<StudioMode['panel']> & { update: () => void } {
+export function modePanel(context: iD.Context, id: StudioModeId, render: (body: Selection) => void, title = () => t(`_lanes.studio.modes.${id}`)):
+    NonNullable<StudioMode['panel']> & { update: () => void } {
     let body: Selection | null = null;
     let frame = 0;
     let timer = 0;
@@ -29,7 +30,7 @@ export function modePanel(context: iD.Context, id: StudioModeId, render: (body: 
     const name = `panel-${id}`;
     return {
         render(selection) {
-            panelHeader(context, selection, t(`_lanes.studio.modes.${id}`));
+            panelHeader(context, selection, title());
             body = selection.append('div').attr('class', 'body')
                 .append('div').attr('class', 'lanes-routing-sidebar lanes-mode-panel');
             render(body);

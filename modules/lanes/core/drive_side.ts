@@ -12,6 +12,9 @@ export function laneDriveSide(way: osmWay, graph: coreGraph): DriveSide {
     return countryCoder.driveSide(node.loc) === 'left' ? 'left' : 'right';
 }
 
+/** The side traffic keeps to at a place */
+export const driveSideAt = (loc: [number, number]): DriveSide => (countryCoder.driveSide(loc) === 'left' ? 'left' : 'right');
+
 /** Where a way is, as the engine's batches carry it: the side traffic keeps to and the country (plan step 4c) */
 export interface WayPlace {
     left: boolean;
