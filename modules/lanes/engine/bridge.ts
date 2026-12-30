@@ -30,7 +30,7 @@ import { osmAreaKeys } from '../../osm/tags';
 import { presetManager } from '../../presets';
 import type {
     ConnectPlan, ConnectWant, EngineReply, EngineRequest, EngineRoute, HoursState, JunctionHandles, LaneEnd, LaneGraphCheck, LaneReason, LaneRoutes, RegionRules,
-    RoadEnd, RouteLines, WayEdges, WayPiece
+    RoadEnd, RouteLines, TurnRule, WayEdges, WayPiece
 } from './protocol';
 
 /**
@@ -119,11 +119,11 @@ export function laneEngineDisconnectPlan(from: LaneEnd, to: LaneEnd): Promise<Co
     });
 }
 
-/** What banning the turn from road `from` into road `to` would write, or allowing it again (Turn restrictions) */
-export function laneEngineRestrictPlan(from: RoadEnd, to: RoadEnd): Promise<ConnectPlan | null> {
+/** What making the turn from road `from` into road `to` allowed, banned or the only one would write (Turn restrictions) */
+export function laneEngineRestrictPlan(from: RoadEnd, to: RoadEnd, rule: TurnRule = 'toggle'): Promise<ConnectPlan | null> {
     if (!connection) return Promise.resolve(null);
     const id = ++askedId;
-    connection.send({ kind: 'restrict', id, from, to });
+    connection.send({ kind: 'restrict', id, from, to, rule });
     return new Promise(resolve => {
         askedConnect.set(id, resolve);
     });

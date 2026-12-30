@@ -9,10 +9,10 @@
 //!   rounded by [`CORNER_M`], and an easy curve where their kerbs run straight on.
 //! - **Kerbs** follow the corners, and end wherever another piece of the junction's road runs over them, as the roads'
 //!   own kerbs do ([`outside`]): what is left is the outline of the whole junction.
-//! - **Guide lines** carry each lane's two edges from its approach to its exit, as the original Lane Studio drew them:
-//!   short faint dashes, fainter where the lane's way is a guess. Where a road runs straight on and nothing stops its
-//!   traffic, its own lines carry on instead. Nodes joined by roads too short to show lanes of their own
-//!   ([`crate::fit::SectionLines::paint_cut`]) are crossed in one go.
+//! - **Lane dividers** carry on across it between lanes running straight on, in the lane line's own dashes: as strong as
+//!   on the road where nothing stops its traffic, fainter where something does or the lane's way is a guess. A turning
+//!   lane has no line of its own: which lane leads where is the Connect tool's to show. Nodes joined by roads too short
+//!   to show lanes of their own ([`crate::fit::SectionLines::paint_cut`]) are crossed in one go.
 //! - **Stop lines** run across each approach's lanes at the node tagged with what stops them, or at the junction.
 
 use std::collections::{HashMap, HashSet};
@@ -21,14 +21,13 @@ use crate::geo::EARTH_RADIUS_M;
 use crate::junctions::{Control, Join, control_at, lane_controls};
 use crate::movements::{self, Junction, Weights};
 use crate::network::RoadId;
-use crate::paint::{Stroke, before_kerb};
+use crate::paint::{LANE_LINE, Stroke, before_kerb};
 use crate::reference::{Point, add, dot, len, scale, sub, unit};
 use crate::regions::{Arm, walk};
 use crate::roads::{RoadShape, Roads};
 use crate::roadside::{Strip, StripKind};
 use crate::store::{Id, Store};
 use crate::tags::lanes::Direction;
-use crate::tags::profile::Dash;
 
 type Loc = (f64, f64);
 
@@ -42,13 +41,11 @@ const SHORTEST_GUIDE_M: f64 = 2.0;
 const TRIANGLE_BACK_M: f64 = 4.0;
 /// how much of a road beside a junction is kept to end other lines at, in metres from its mouth
 const GROUND_M: f64 = 40.0;
-/// a movement turning less than this runs straight on, and past the second it doubles back
+/// a movement turning less than this runs straight on
 const STRAIGHT_DEG: f64 = 25.0;
-const BACK_DEG: f64 = 150.0;
-/// a guide line: how it looks, and how strong it is, by the tags or as a guess
-const GUIDE: Dash = Dash::px(1.2, 3.0, 5.0);
-const GUIDE_ALPHA: u8 = 140;
-const GUESS_ALPHA: u8 = 102;
+/// how strong a lane divider is across a junction that stops its traffic, by the tags or as a guess
+const GUIDE_ALPHA: u8 = 150;
+const GUESS_ALPHA: u8 = 110;
 
 /// A piece of the road at a junction, for other roads' lines to end at: a road, or (with no road) a node's surface
 #[derive(Clone, Debug, PartialEq)]
@@ -685,11 +682,6 @@ fn cross_junction(store: &Store, j: &Junction, ends: &[End], frame: &Frame, out:
         .iter()
         .map(|g| Area::new(g.ring.iter().map(|p| frame.metres(*p)).collect()))
         .collect();
-    let kerbs: Vec<Vec<Point>> = out
-        .kerbs
-        .iter()
-        .map(|k| k.iter().map(|p| frame.metres(*p)).collect())
-        .collect();
     let ring = |way: Id| store.way(way).is_some_and(|w| is_ring(&w.tags));
     // (a roundabout's own lines run round it: [`ring_lines`])
     let round = ends.iter().any(|e| j.nodes.contains(&e.node) && ring(e.way));
@@ -712,20 +704,19 @@ fn cross_junction(store: &Store, j: &Junction, ends: &[End], frame: &Frame, out:
             let (Some(&from), Some(&to)) = (arriving.get(p.lane), leaving.get(p.to)) else {
                 continue;
             };
-            let turn = j.turn(approach.arm, p.exit).abs();
-            if turn > BACK_DEG {
+            // (a line along a turn would read as a connection from lane to lane)
+            if j.turn(approach.arm, p.exit).abs() >= STRAIGHT_DEG {
                 continue;
             }
-            let straight = turn < STRAIGHT_DEG;
-            let open = straight && control == Control::Unknown && controls[p.exit].0 == Control::Unknown;
+            let open = control == Control::Unknown && controls[p.exit].0 == Control::Unknown;
             for (ka, ke) in [(from + 1, to), (from, to + 1)] {
                 let (pa, pe) = (a.edges[ka], e.edges[ke]);
                 if len(sub(pe, pa)) < SHORTEST_GUIDE_M {
                     continue;
                 }
                 let kerb = [ka == 0 || ka + 1 == a.edges.len(), ke == 0 || ke + 1 == e.edges.len()];
-                // (a kerb turning into a kerb is the corner's own; and lines nobody painted don't carry on)
-                if kerb == [true, true] && !straight {
+                // (kerb to kerb is a side road's mouth, not a divider; and lines nobody painted don't carry on)
+                if kerb == [true, true] {
                     continue;
                 }
                 let painted = [!a.paint[ka].is_empty(), !e.paint[ke].is_empty()];
@@ -746,16 +737,6 @@ fn cross_junction(store: &Store, j: &Junction, ends: &[End], frame: &Frame, out:
                 if off > line.len() / 8 + 1 {
                     continue;
                 }
-                // (nor along a kerb)
-                if kerb == [true, true] {
-                    let middle = line[line.len() / 2];
-                    if kerbs
-                        .iter()
-                        .any(|k| k.windows(2).any(|w| to_segment(middle, w[0], w[1]) < 1.0))
-                    {
-                        continue;
-                    }
-                }
                 drawn.push([pa, pe]);
                 // (seen going in, the approach's paint is turned about)
                 let own: Vec<Stroke> = a.paint[ka]
@@ -773,10 +754,14 @@ fn cross_junction(store: &Store, j: &Junction, ends: &[End], frame: &Frame, out:
                 let strokes = if open && same && !own.is_empty() {
                     own
                 } else {
+                    // (the middle of a double line where its two differ, or it ends at a kerb)
+                    let of = own.first().or(e.paint[ke].first());
+                    let colour = of.map_or([255; 3], |s| [s.colour[0], s.colour[1], s.colour[2]]);
+                    let alpha = if p.guessed { GUESS_ALPHA } else { GUIDE_ALPHA };
                     vec![Stroke {
                         offset: 0.0,
-                        dash: GUIDE,
-                        colour: [255, 255, 255, if p.guessed { GUESS_ALPHA } else { GUIDE_ALPHA }],
+                        dash: LANE_LINE,
+                        colour: [colour[0], colour[1], colour[2], alpha],
                     }]
                 };
                 out.guides.push(Guide {
@@ -786,17 +771,6 @@ fn cross_junction(store: &Store, j: &Junction, ends: &[End], frame: &Frame, out:
             }
         }
     }
-}
-
-fn to_segment(p: Point, a: Point, b: Point) -> f64 {
-    let d = sub(b, a);
-    let l = dot(d, d);
-    let t = if l > 0.0 {
-        (dot(sub(p, a), d) / l).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    len(sub(p, add(a, scale(d, t))))
 }
 
 /// The point `d` metres out along a road's edge from one of its ends, over every section with as many lanes
@@ -1112,14 +1086,18 @@ mod tests {
         assert_eq!(d.kerbs.len(), 3);
         let bends = |k: &&Vec<Loc>| (k[0].1 - k[k.len() - 1].1).abs() > 1.0 * M;
         assert_eq!(d.kerbs.iter().filter(bends).count(), 2, "{:?}", d.kerbs);
-        // the centre line carries on as it is, and nothing else is as strong as it
-        let strong = |g: &&Guide| g.strokes.iter().any(|s| s.dash == LANE_LINE);
-        assert_eq!(d.guides.iter().filter(strong).count(), 1);
+        // the centre line carries on as it is, and no line follows a turn into the side road
+        assert_eq!(d.guides.len(), 1);
         assert!(
-            d.guides
+            d.guides[0]
+                .strokes
                 .iter()
-                .flat_map(|g| &g.strokes)
-                .all(|s| s.dash == LANE_LINE || s.colour[3] <= GUIDE_ALPHA)
+                .all(|s| s.dash == LANE_LINE && s.colour[3] > GUIDE_ALPHA)
+        );
+        assert!(
+            d.guides[0].line.iter().all(|p| p.1.abs() < 0.5 * M),
+            "{:?}",
+            d.guides[0].line
         );
     }
 
@@ -1161,6 +1139,10 @@ mod tests {
             .filter(|g| g.strokes.iter().any(|s| s.dash == LANE_LINE));
         assert!(past.count() >= 1, "{:?}", d.guides);
         // and no line leads off it: its lanes are its own
-        assert!(d.guides.iter().all(|g| g.strokes.iter().all(|s| s.dash != GUIDE)));
+        assert!(
+            d.guides
+                .iter()
+                .all(|g| g.strokes.iter().all(|s| s.colour[3] > GUIDE_ALPHA))
+        );
     }
 }

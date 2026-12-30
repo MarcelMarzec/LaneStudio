@@ -30,7 +30,8 @@ import { studioTool } from './tools';
  */
 
 const isLine = (tags: Tags) => tags.type === 'route' && transitRoutes.includes(tags.route);
-const isStop = (entity: OsmEntity) => !!stopRole(entity.type, entity.tags) || isStation(entity.tags);
+/** A stop, a platform or a station */
+export const isStop = (entity: OsmEntity) => !!stopRole(entity.type, entity.tags) || isStation(entity.tags);
 const say = (id: string, options?: Record<string, string | number>) => t(`_lanes.studio.transit.${id}`, options);
 
 /** The public transport route that is open, or null */

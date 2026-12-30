@@ -124,6 +124,33 @@ describe('svgPick', () => {
         svgPick.enable(null);
     });
 
+    it('finds only what the tool in use takes, looking under the rest, and says when something else was pressed', () => {
+        let mouse: [number, number] = [200, 100];
+        svgPick.enable(context({ mouse: () => mouse }));
+        svgPick.activate(true);
+        const feature = (datum: Datum, type: string) => ({ ...datum, type });
+        join(svgPick.index, 'points', 'points', [feature(circle('n1', 200, 100), 'node')]);
+        join(svgPick.index, 'lines', 'lines', [line('w1', [[100, 100], [300, 100]]), line('w2', [[100, 300], [300, 300]])].map(l => feature(l, 'way')));
+        const press = new MouseEvent('click');
+        expect(svgPick.at(mouse)?.datum.id).toBe('n1');
+        expect(svgPick.blocked(press)).toBe(false);
+        svgPick.only(() => entity => entity?.id === 'w1');
+        expect(svgPick.at(mouse)?.datum.id).toBe('w1');
+        expect(svgPick.blocked(press)).toBe(false);
+        mouse = [200, 300];
+        expect(svgPick.at(mouse)).toBeNull();
+        expect(svgPick.blocked(press)).toBe(true);
+        mouse = [200, 200];
+        expect(svgPick.blocked(press)).toBe(false);
+        // no tool in use: everything again
+        svgPick.only(() => null);
+        mouse = [200, 300];
+        expect(svgPick.at(mouse)?.datum.id).toBe('w2');
+        svgPick.only(null);
+        svgPick.activate(false);
+        svgPick.enable(null);
+    });
+
     it('matches a drag behaviour\'s selector with the target\'s classes and its group\'s', () => {
         const result = { datum: {}, classes: 'node vertex target target-allowed', rank: 'touch' as const, group: 'points' as const };
         expect(svgPickMatches(result, '.layer-touch.points .target')).toBe(true);
