@@ -12,7 +12,7 @@ import { accessModeName } from './access_field';
 import type { ConditionalValue } from './conditional_values';
 import { hoursEditor } from './hours_editor';
 import { hoursWords, listWords } from './hours_words';
-import { fieldNote } from './lane_fields';
+import { fieldNote, inlineChoice } from './lane_fields';
 
 type Selection = d3.Selection<any>;
 
@@ -267,9 +267,9 @@ export function conditionalEditor(context: iD.Context, parent: Selection, option
             setPart(k, i, next);
         };
         const choice = (label: string, choices: { value: string; title: string }[], current: string, onPick: (value: string) => void) => {
-            const select = panel.append('select').attr('aria-label', label).on('change', function(this: HTMLSelectElement) { onPick(this.value); });
             const known = choices.some(c => c.value === current) ? choices : [{ value: current, title: current }, ...choices];
-            for (const c of known) select.append('option').attr('value', c.value).property('selected', c.value === current).text(c.title);
+            inlineChoice(context, panel, `${options.id}-${panel.selectAll('.lane-inline-choice').size()}`, label,
+                known.map(c => ({ value: c.value, label: c.title })), current, onPick);
         };
         const named = (group: string, list: readonly string[]) => list.map(v => ({ value: v, title: t(`_lanes.conditional.${group}.${v}`) }));
         switch (part.kind) {

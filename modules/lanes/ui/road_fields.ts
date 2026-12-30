@@ -22,6 +22,7 @@ import {
     type ManagedScheme
 } from '../model/managed';
 import { hasOldParkingTags, isParkingKey, parkingPositions, parkingValue, upgradeOldParking, withParkingValue, type ParkingSide } from '../model/parking';
+import { roadWidthKey, widthEnds, withRoadWidth } from '../model/widths';
 import { centreLine, centreLines, withCentreLine, type CentreLine } from '../model/street_features';
 import {
     insertLane, laneCount, laneDirections, laneKindOf, laneOneway, laneRefsInWayOrder, parseLanes, removeLane, setLaneKind,
@@ -69,10 +70,10 @@ interface RoadFieldDef {
     wrapClass: string;
 }
 
-/** the road's own signs: the lanes' are the Lanes section's, and those at times have a field of their own */
+/** the road's own signs and its lanes' (which the Lanes section has too); those at times have a field of their own */
 const ownsRoadSign = (key: string) => {
     const read = readDestinationKey(key);
-    return !!read && !read.lanes && !read.conditional;
+    return !!read && !read.conditional;
 };
 
 const prefixed = (...bases: string[]) => (key: string) => bases.some(base => key === base || key.startsWith(`${base}:`));
@@ -338,6 +339,15 @@ function drawPlacement(context: iD.Context, wrap: Div, road: osmWay) {
     // what is tagged, as the wiki writes it, and the ends where they differ
     const tagged = Object.entries(tags).filter(([key]) => placementKey.test(key)).map(([key, value]) => `${key}=${value}`);
     fieldNote(wrap, tagged.length ? t('_lanes.placement.tagged', { tags: tagged.join(', ') }) : t('_lanes.placement.note'));
+}
+
+/** How wide the road is where the way starts and where it ends (`width:start`, `width:end`), kerb to kerb */
+function drawWidthEnds(context: iD.Context, wrap: Div, road: osmWay) {
+    sidedRows(context, wrap, widthEnds.map(end => ({
+        id: `width-${end}`, label: t(`_lanes.width_tool.${end}`), value: road.tags[roadWidthKey(road.tags, end)] ?? '',
+        placeholder: road.tags[roadWidthKey(road.tags)] ?? '', suggestions: [],
+        onChange: value => context.perform(actionChangeTags(road.id, withRoadWidth(road.tags, value, end)), t(`_lanes.annotation.width_${end}`))
+    })));
 }
 
 // words that pick a centre line when typed
@@ -701,10 +711,12 @@ export const roadFieldDefs: RoadFieldDef[] = [
         info: 'parking', label: '_lanes.roadside.parking', draw: drawSided('parking'), wrapClass: 'lane-field-rows' },
     { id: 'lanes/placement', keys: ['placement', 'placement:forward', 'placement:backward', 'placement:start', 'placement:end'],
         owns: key => placementKey.test(key), info: 'placement', label: '_lanes.placement.title', draw: drawPlacement, wrapClass: 'lane-field-body' },
+    { id: 'lanes/width_ends', keys: ['width:start', 'width:end'], owns: key => /^(width|width:carriageway|est_width):(start|end)$/.test(key),
+        info: 'width_ends', label: '_lanes.width_tool.at_ends', draw: drawWidthEnds, wrapClass: 'lane-field-rows' },
     { id: 'lanes/managed', keys: ['active_traffic_management', 'maxspeed:variable'], owns: key => key === 'active_traffic_management' || key.startsWith('maxspeed:variable'),
         info: 'managed', label: '_lanes.managed.title', draw: drawManaged, wrapClass: 'lane-field-body' },
     { id: 'lanes/destination_sign', keys: ['destination'], owns: ownsRoadSign, info: 'destination_sign', label: '_lanes.sign_builder.title',
-        draw: (context, wrap, road) => signBuilder(context, wrap, road.id), wrapClass: 'lane-field-body' }
+        draw: (context, wrap, road) => signBuilder(context, wrap, road.id, { lanes: true }), wrapClass: 'lane-field-body' }
 ];
 
 
@@ -773,6 +785,7 @@ function placeFor(id: string, highway: string): 'fields' | 'more' | null {
         case 'lanes/maxspeed_conditional':
         case 'lanes/priority':
         case 'lanes/junction':
+        case 'lanes/width_ends':
         case 'lanes/placement': return 'more';
         // (iD has its destination fields on every link road from the start)
         case 'lanes/destination_sign': return highway.endsWith('_link') ? 'fields' : 'more';

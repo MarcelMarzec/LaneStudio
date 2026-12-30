@@ -8,7 +8,8 @@
 //
 // A surface is drawn once at each pixel, the one on top: every surface's depth is written first (`shade` 2 or 3), nearer
 // the later it is drawn, then each is painted where nothing nearer covers it. So a road's lanes over its junction, or two
-// paths meeting, don't darken where they overlap. A pavement only guessed at lies under every other surface.
+// paths meeting, don't darken where they overlap. Ground only guessed at (a pavement, the gap
+// between two carriageways) lies under every other surface.
 
 struct Draw {
     // the tile's corner on the canvas, in CSS pixels
@@ -37,11 +38,12 @@ const GRAVEL: u32 = 5u;
 const HATCH: u32 = 6u;
 const SHARED: u32 = 7u;
 const PLANKS: u32 = 8u;
+const BENEATH: u32 = 9u;
 
 // the depth a triangle is nearer than the one before it by: two steps of a 24 bit depth buffer in WebGL2, whose clip
 // depth covers half as much of it
 const STEP: f32 = 2.384185791015625e-7;
-// depths kept for guessed pavements, under every other surface, and for every triangle: areas.wgsl's stencil pass draws
+// depths kept for guessed ground, under every other surface, and for every triangle: areas.wgsl's stencil pass draws
 // at depth 0.25, which must stay nearer than all of them
 const UNDER: f32 = 262144.0;
 const MOST: f32 = 1048575.0;
@@ -65,7 +67,7 @@ fn vs(@builtin(vertex_index) index: u32, @location(0) at: vec2<f32>, @location(1
     let shade = u32(draw.shade + 0.5);
     let point = draw.origin + vec2(at.x, -at.y) * draw.scale;
     let order = draw.width + f32(index / 3u);
-    let place = select(UNDER + order, min(order, UNDER - 1.0), texture == HATCH);
+    let place = select(UNDER + order, min(order, UNDER - 1.0), texture == HATCH || texture == BENEATH);
     let depth = 0.5 - min(place, MOST) * STEP;
     out.position = vec4(point.x / draw.viewport.x * 2.0 - 1.0, 1.0 - point.y / draw.viewport.y * 2.0, depth, 1.0);
     // paint has no depth of its own to write: folded to nothing

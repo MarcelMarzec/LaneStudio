@@ -139,11 +139,25 @@ describe('the hours, conditions and sign editors', () => {
             type(cells('[data-cell="list|ref"]')[0], 'A16');
             press('.lane-choice-backward');
             type(cells('[data-cell="0|"]')[0], 'Lincoln');
-            const who = all('.lanes-sign-who select')[0] as HTMLSelectElement;
-            who.value = 'hgv';
-            who.dispatchEvent(new Event('change'));
+            // (typed as its value or its name)
+            type(all('.lanes-sign-who input')[0], 'hgv');
             type(cells('[data-cell="0|"]')[0], 'Docks');
             expect(tags()).toEqual({ highway: 'primary', 'destination:ref:forward': 'A16', 'destination:backward': 'Lincoln', 'destination:hgv:backward': 'Docks' });
+        });
+
+        it('signs a road number one way along its road', () => {
+            build({ oneway: 'yes', destination: 'Leicester', 'destination:ref': 'A46;(A17)' });
+            const ways = () => all('.lanes-sign-ways input') as HTMLInputElement[];
+            // (not the road it only leads to, in brackets)
+            expect(ways()).toHaveLength(1);
+            // (typed as it is written on the sign, or as its name)
+            type(ways()[0], 's');
+            expect(tags()['destination:ref']).toBe('A46(S);(A17)');
+            expect(ways()[0].value).toBe('S · South');
+            type(ways()[0], 'anticlockwise');
+            expect(tags()['destination:ref']).toBe('A46(ACW);(A17)');
+            type(ways()[0], 'No direction');
+            expect(tags()['destination:ref']).toBe('A46;(A17)');
         });
 
         it('writes the sign over a lane in its place among the lanes', () => {

@@ -31,7 +31,10 @@ import {
     laneKindKeys, laneKindOf, setLaneKind,
     type LaneModel, type LaneRef
 } from '../model';
+import { readDestinationKey, readSign, signWay, writeSign, type SignAt, type SignColumns } from '../model/destination_sign';
 import { impliedLaneKind } from '../model/kinds';
+import { signLooks, signSuggestions } from './sign_builder';
+import { signEditor } from './sign_editor';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -40,19 +43,12 @@ export const tooltip = (text: string) => (uiTooltip() as any).title(() => text).
 
 /** Per-lane values edited as text in the inspector, and whether each shows before it is tagged or picked */
 const textFields: { id: string; key: string; info: InfoTopic; shown: (road: osmWay) => boolean }[] = [
-    { id: 'destination', key: 'destination:lanes', info: 'destination', shown: road => ['motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link'].includes(builtHighway(road.tags) ?? '') },
-    { id: 'destination_ref', key: 'destination:ref:lanes', info: 'destination_ref', shown: () => false },
     { id: 'access', key: 'access:lanes', info: 'access', shown: () => true },
     { id: 'width', key: 'width:lanes', info: 'width', shown: () => true },
     { id: 'maxwidth', key: 'maxwidth:lanes', info: 'maxwidth', shown: () => false },
     { id: 'maxheight', key: 'maxheight:lanes', info: 'maxheight', shown: () => false },
     { id: 'maxweight', key: 'maxweight:lanes', info: 'maxweight', shown: () => false },
     { id: 'surface', key: 'surface:lanes', info: 'surface', shown: () => false },
-    { id: 'destination_street', key: 'destination:street:lanes', info: 'destination_street', shown: () => false },
-    { id: 'destination_int_ref', key: 'destination:int_ref:lanes', info: 'destination_int_ref', shown: () => false },
-    { id: 'destination_arrow', key: 'destination:arrow:lanes', info: 'destination_arrow', shown: () => false },
-    { id: 'destination_country', key: 'destination:country:lanes', info: 'destination_country', shown: () => false },
-    { id: 'destination_symbol', key: 'destination:symbol:lanes', info: 'destination_symbol', shown: () => false },
     { id: 'width_start', key: 'width:lanes:start', info: 'width_start_end', shown: () => false },
     { id: 'width_end', key: 'width:lanes:end', info: 'width_start_end', shown: () => false },
     { id: 'toll', key: 'toll:lanes', info: 'toll', shown: road => road.tags.toll === 'yes' },
@@ -60,11 +56,20 @@ const textFields: { id: string; key: string; info: InfoTopic; shown: (road: osmW
     { id: 'payment_cards', key: 'payment:cards:lanes', info: 'payment', shown: () => false }
 ];
 
+/** The keys of the lanes' direction signs, for everyone (those for one kind of traffic are in the road's Direction sign field) */
+const isLaneSign = (key: string) => {
+    const read = readDestinationKey(key);
+    return !!read?.lanes && !read.mode && !read.conditional;
+};
+
 /** `:conditional` lane values, set lane by lane in conditional syntax (`no @ (Mo-Fr 07:00-10:00)`) */
 const conditionalFields: { id: string; base: string; info: InfoTopic }[] = [
     { id: 'access_conditional', base: 'access', info: 'conditional' },
     { id: 'maxspeed_conditional', base: 'maxspeed', info: 'conditional' }
 ];
+
+/** The roads whose lanes usually have a direction sign over them: its field shows from the start */
+const signedLanes = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link']);
 
 const handledKeys = new Set([
     'turn:lanes', 'change:lanes', 'maxspeed:lanes', 'minspeed:lanes', 'maxspeed:type:lanes', ...textFields.map(f => f.key),
@@ -364,6 +369,9 @@ export function uiSectionLanes(context: iD.Context) {
             }
         });
 
+        /* the sign over the lanes: what the road's Direction sign field edits, for these */
+        renderSign(inspector, model, road, refs, more);
+
         /* per-lane values, laid out like iD's fields with suggestions */
         const fieldFor = (id: string, key: string, label: string, info: InfoTopic) => laneField(context, inspector, {
             ...lanesChrome(key, info),
@@ -421,7 +429,7 @@ export function uiSectionLanes(context: iD.Context) {
         }
 
         /* other lane keys on the road, so nothing is hidden */
-        const others = Object.values(model.keys).filter(key => !handledKeys.has(key.id));
+        const others = Object.values(model.keys).filter(key => !handledKeys.has(key.id) && !isLaneSign(key.id));
         if (others.length) {
             inspector.append('h5').text(t('_lanes.inspector.other_keys'));
             for (const key of others) fieldFor(key.id.replace(/[^\w-]/g, '_'), key.id, key.id, 'other_keys');
@@ -535,6 +543,49 @@ export function uiSectionLanes(context: iD.Context) {
             laneChangeIcon(button as any, toLeft, kind === 'kerb' ? false : isAllowed || mixed, 24, kind);
         }
         fieldNote(body, t('_lanes.inspector.change_hint'));
+    }
+
+
+    /** One of the lanes' signs, and where it is written */
+    function laneSign(road: osmWay, model: LaneModel, ref: LaneRef) {
+        const at: SignAt = {
+            direction: model.oneway ? signWay(road.tags, ref.direction, true) : ref.direction, lane: ref.index, lanes: model.lanes[ref.direction].length
+        };
+        return { at, columns: readSign(road.tags, at) };
+    }
+
+    /** The direction sign over the selected lanes (`destination:lanes`…), edited as the road's own is */
+    function renderSign(parent: Div, model: LaneModel, road: osmWay, refs: LaneRef[], more: MoreField[]) {
+        const unread = Object.values(model.keys).find(key => key.readonly && isLaneSign(key.id));
+        if (unread) {
+            const { wrap } = fieldShell(parent, { id: 'destination', label: t('_lanes.sign_builder.title'), info: 'destination', wrapClass: 'lane-field-body', present: true });
+            fieldNote(wrap, t('_lanes.inspector.readonly', { key: unread.id }));
+            return;
+        }
+        const signs = refs.map(ref => laneSign(road, model, ref));
+        const present = signs.some(sign => Object.keys(sign.columns).length);
+        if (!present && !signedLanes.has(builtHighway(road.tags) ?? '') && !isShownOnDemand(road.id, 'lane-destination')) {
+            more.push({ id: 'lane-destination', title: t('_lanes.sign_builder.title'), show: () => showOnDemand(road.id, 'lane-destination') });
+            return;
+        }
+        const write = (changed: SignColumns) => {
+            const tags = signs.reduce((next, { at }) => Object.entries(changed).reduce((to, [column, value]) => writeSign(to, at, column, value), next), road.tags);
+            context.perform(actionChangeTags(road.id, tags), t('_lanes.annotation.destination'));
+        };
+        const { wrap } = fieldShell(parent, {
+            id: 'destination', label: t('_lanes.sign_builder.title'), info: 'destination', wrapClass: 'lane-field-body', present,
+            onRemove: () => write(Object.fromEntries(signs.flatMap(sign => Object.keys(sign.columns)).map(column => [column, ''])))
+        });
+        // (what they all say, where they differ)
+        const [first, ...others] = signs.map(sign => sign.columns);
+        const columns = Object.fromEntries(Object.entries(first).filter(([column, value]) => others.every(other => other[column] === value)));
+        if (others.some(other => JSON.stringify(Object.entries(other).sort()) !== JSON.stringify(Object.entries(first).sort()))) {
+            fieldNote(wrap, t('_lanes.sign_builder.several'));
+        }
+        signEditor(context, wrap, {
+            id: `${road.id}-lanes-${refs.map(ref => `${ref.direction}${ref.index}`).join('-')}`,
+            columns, ...signLooks(road, context.graph()), suggest: signSuggestions(context, road), onChange: write
+        });
     }
 
 

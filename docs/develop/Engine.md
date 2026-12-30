@@ -99,6 +99,6 @@ Drawing and routing use the same movements, so they agree.
 | Connect lanes (`connect.rs`) | Plans the change first: the turn's arrow where that is enough, otherwise a `type=connectivity` relation. A U-turn or banned turn is refused, with why |
 | Turn restrictions | The same, adding or deleting a `type=restriction` relation |
 | Section roundabout (`actions/section_roundabout.ts`) | Splits the ring at its arms and keeps every relation through it right |
-| Width (`ui/width_on_map.ts`) | Handles on the lane edges as drawn, writing `width:lanes`, and `placement` where the way line then sits elsewhere |
+| Width (`ui/width_on_map.ts`) | Handles on the lane edges as drawn, writing `width:lanes` (near an end, `width:lanes:start` or `:end`), and `placement` where the way line then sits elsewhere |
 
 The page writes each plan as one iD action, so one undo takes it back.

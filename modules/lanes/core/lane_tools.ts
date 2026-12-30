@@ -5,7 +5,7 @@ export type LaneTool = 'select' | 'width' | 'place';
 
 /** What the Paint tool writes: a lane key and value, or a lane type */
 export interface PaintValue {
-    /** a `*:lanes` key id, or `kind` for the lane type */
+    /** a `*:lanes` key id, `kind` for the lane type, or `line` for the line between two lanes (`LinePaint`) */
     key: string;
     value: string;
 }

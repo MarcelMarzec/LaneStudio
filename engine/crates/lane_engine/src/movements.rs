@@ -21,6 +21,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::geo::EARTH_RADIUS_M;
 use crate::junctions::highway_rank;
+use crate::labels::split_direction;
 use crate::regions::{Arm, Regions, Walk, junction_arms, tag, walk};
 use crate::route::{self, Graph, Mode, Side};
 use crate::store::{Id, MemberKind, Store, Tags};
@@ -1008,22 +1009,23 @@ impl Place {
         // (only after a road's number: `Ormesby South` and `Lincoln E` are places)
         let road = |name: &str| name.chars().any(|c| c.is_ascii_digit());
         if let Some((name, last)) = ending(&whole).filter(|(name, _)| road(name)) {
-            let goes = match last.trim_end_matches("bound") {
-                "n" | "north" => Some(90.0),
-                "ne" | "northeast" => Some(45.0),
-                "e" | "east" => Some(0.0),
-                "se" | "southeast" => Some(-45.0),
-                "s" | "south" => Some(-90.0),
-                "sw" | "southwest" => Some(-135.0),
-                "w" | "west" => Some(180.0),
-                "nw" | "northwest" => Some(135.0),
-                _ => None,
+            let last = match last.trim_end_matches("bound") {
+                "ccw" | "anti-clockwise" => "acw",
+                last => last,
             };
-            let round = matches!(
-                last.as_str(),
-                "cw" | "acw" | "ccw" | "clockwise" | "anticlockwise" | "anti-clockwise"
-            );
-            if goes.is_some() || round {
+            if let (_, Some(way)) = split_direction(&format!("{name}({last})")) {
+                let goes = match way {
+                    "N" => Some(90.0),
+                    "NE" => Some(45.0),
+                    "E" => Some(0.0),
+                    "SE" => Some(-45.0),
+                    "S" => Some(-90.0),
+                    "SW" => Some(-135.0),
+                    "W" => Some(180.0),
+                    "NW" => Some(135.0),
+                    // (round a ring road: CW, ACW)
+                    _ => None,
+                };
                 return Place { name, goes };
             }
         }

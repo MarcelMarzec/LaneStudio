@@ -7,6 +7,7 @@ import {
 } from '../core/servers';
 import { laneServerSwitcher, type SwitchAnswer } from '../core/server_switch';
 import { onWorldChange, rulesChoices, setRules, signInWith, territorySide, worldRules } from '../core/server_world';
+import { inlineChoice } from './lane_fields';
 import { openToolMenu } from '../studio/tool_menu';
 import { openPane } from '../studio/panes';
 
@@ -124,14 +125,11 @@ export function uiSectionServer(context: iD.Context) {
 
         // whose rules a fictional map is drawn by
         if (now.fictional) {
-            const rules = box.append('label').attr('class', 'lanes-server-input');
+            const rules = box.append('div').attr('class', 'lanes-server-input');
             rules.append('span').text(t('_lanes.server.rules'));
-            const select = rules.append('select').attr('class', 'lanes-server-rules')
-                .on('change', function(this: HTMLSelectElement) { setRules(this.value); });
-            const names = rulesChoices.map(code => [code, countryName(code)]).sort((a, b) => a[1].localeCompare(b[1]));
-            for (const [code, name] of [['', t('_lanes.server.rules_world')], ...names]) {
-                select.append('option').attr('value', code).property('selected', code === worldRules()).text(name);
-            }
+            const names = rulesChoices.map(code => ({ value: code as string, label: countryName(code) })).sort((a, b) => a.label.localeCompare(b.label));
+            inlineChoice(context, rules, 'server-rules', t('_lanes.server.rules'), [{ value: '', label: t('_lanes.server.rules_world') }, ...names], worldRules(), setRules)
+                .classed('lanes-server-rules', true);
             box.append('p').attr('class', 'lanes-settings-note lanes-server-side')
                 .text(`${t('_lanes.server.rules_note')} ${t(`_lanes.server.side_${territorySide() ?? 'rules'}`)}`);
         }

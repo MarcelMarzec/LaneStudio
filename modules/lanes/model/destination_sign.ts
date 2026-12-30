@@ -73,6 +73,13 @@ export function destinationKey(column: string, at: SignAt = {}): string {
 const sameSign = (key: DestinationKey, at: SignAt) =>
     !key.conditional && key.mode === (at.mode ?? '') && key.lanes === (at.lane !== undefined) && key.direction === at.direction;
 
+/** The direction in a road's sign's keys, for its traffic one way: none on a one-way road tagged without */
+export const signWay = (tags: Tags, travel: LaneDirection, lanes = false): LaneDirection | undefined =>
+    Object.keys(tags).some(key => {
+        const read = readDestinationKey(key);
+        return read && !read.mode && read.lanes === lanes && read.direction === travel;
+    }) ? travel : undefined;
+
 /** A way's sign, or one of its lanes' */
 export function readSign(tags: Tags, at: SignAt = {}): SignColumns {
     const columns: SignColumns = {};
@@ -259,8 +266,34 @@ export function usualLook(country: string, highway: string): SignLook {
     return looks.white;
 }
 
+/** The ways along a road its number can be signed with, as signs write them, with the word for each */
+export const signDirections: Record<string, string> = {
+    N: 'North', NE: 'Northeast', E: 'East', SE: 'Southeast', S: 'South', SW: 'Southwest', W: 'West', NW: 'Northwest',
+    CW: 'Clockwise', ACW: 'Anticlockwise'
+};
+
+/**
+ * A signed road number and the way along the road it ends with: `A46(S)`, `M25 (CW)`, `I 95 South`. A number in brackets
+ * alone (`(A46)`) is a road the way only leads to, and `A1(M)` a motorway: neither has one.
+ */
+export function splitDirection(ref: string): { number: string; direction?: string } {
+    const number = ref.trim();
+    const [, before, bracketed, word] = number.match(/^(.+?)\s*\(([^()]+)\)$/) ?? number.match(/^(.+?)\s+()([a-z]+)$/i) ?? [];
+    const direction = Object.keys(signDirections).find(short =>
+        short === bracketed?.trim().toUpperCase() || signDirections[short].toLowerCase() === (bracketed || word)?.trim().toLowerCase());
+    return direction ? { number: before.trim(), direction } : { number };
+}
+
+/** A road number signed one way along its road, as the country's signs have it: `A46(S)`, or `I 95 South` in North America */
+export function withDirection(ref: string, direction: string | undefined, country: string): string {
+    const { number } = splitDirection(ref);
+    if (!direction || !number) return number;
+    return ['US', 'CA'].includes(country) ? `${number} ${signDirections[direction]}` : `${number}(${direction})`;
+}
+
 /** A road number's own colour on a sign: yellow on Britain's green signs, a motorway's on its own blue, European routes green */
-export function refLook(ref: string, back: SignLook, country: string, international = false): SignLook | { text: string } {
+export function refLook(signed: string, back: SignLook, country: string, international = false): SignLook | { text: string } {
+    const ref = splitDirection(signed).number;
     if (international || /^E ?\d+$/.test(ref)) return looks.green;
     if (['GB', 'IE'].includes(country)) {
         if (/^M\d+|\(M\)$/.test(ref)) return looks.blue;

@@ -12,13 +12,21 @@ Traffic signs, cameras, gantries, road numbers and street furniture.
 
 ## How to use
 
-1. Press `⇧G`, pick **Sign**, and click the lane whose traffic it faces.
-2. Pick the sign from its picture and type its value. **Turn round** flips it. **More GB signs** has the rest, by
-   [diagram number](https://wiki.openstreetmap.org/wiki/Road_signs_in_the_United_Kingdom).
-3. Under **On the road**, put what it means on the road:
-   - **Write from the sign on** splits the road at the sign and tags the part after it.
-   - **Write on** tags the whole road.
-4. Cameras, message signs, gantries, lamps, milestones and mirrors are placed the same way.
+1. Press `⇧G` and pick a sign or camera from its picture. Search by name or
+   [diagram number](https://wiki.openstreetmap.org/wiki/Road_signs_in_the_United_Kingdom), or open a group.
+2. Pick between its **versions**, and the number on it.
+3. Click the lane whose traffic it faces. What it restricts goes on the road too.
+4. Click a sign on the map to change it: the same pictures and numbers, and **Turn round**.
+
+| On the road | Writes |
+| --- | --- |
+| From the sign on | Splits the road at the sign and tags the part after it |
+| Whole road | Tags the whole road |
+| Sign only | Nothing on the road |
+
+- Change a sign later, and the road it stands by changes with it, where it still says what the sign did.
+- Speed cameras, red light cameras and message signs have the same menu. A speed camera can take the road's limit.
+- Gantries, lamps, milestones and mirrors are under **What stands with them**.
 
 What a sign writes can be a tag (`GB:619` writes `motor_vehicle=no`), a turn restriction (`GB:612`, `613`, `614`), a one-way
 direction (`GB:616`) or a point (`GB:801` a lay-by, `GB:2713.1` an SOS phone).
@@ -34,7 +42,7 @@ direction (`GB:616`) or a point (`GB:801` a lay-by, `GB:2713.1` an SOS phone).
   `maxaxleload` and `maxweightrating`.
 - **Across the road**: `man_made=gantry` and `highway=toll_gantry`.
 - **Stops**: a red flag for buses, with a shelter (`shelter=yes`); green for trams, blue for stations.
-- **Destination signs**: at each `sign` member of the relation, in its `colour:back`.
+- **Direction signs**: beside the road or over its lanes, from their destinations ([Direction signs](Direction-Signs.md)).
 - **Countries**: Great Britain, Germany, France, Belgium, Ireland and the United States have their own weight and size signs.
 
 ### Speed limits on the road

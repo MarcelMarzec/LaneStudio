@@ -48,6 +48,51 @@ impl End {
     }
 }
 
+/// A strip down the middle of a two-way road that no lane uses, flush with it (`median=*`, Proposal:Flush highway
+/// median; a raised one is two ways with an island between)
+#[derive(Clone, Debug, PartialEq)]
+pub struct Median {
+    /// the lane edge it is over, in the way's order: between the lanes of its two directions
+    pub at: usize,
+    /// metres
+    pub width: f64,
+    /// what it is made of (`median:surface`, or a surface as its value), or `None` painted on the road
+    pub surface: Option<String>,
+    /// painted with stripes (`median=stripes`)
+    pub stripes: bool,
+    /// whether the road's `width` is tagged, kerb to kerb: the lanes beside it are the narrower for it
+    pub inside: bool,
+}
+
+/// How wide a median is where `median:width` doesn't say, in metres
+const MEDIAN_M: f64 = 2.0;
+
+/// A way's median, between the lanes of its two directions where nothing else is
+fn median(tags: &Tags, refs: &[LaneRef], inside: bool) -> Option<Median> {
+    let value = tag(tags, "median").filter(|v| !matches!(*v, "no" | "none"))?;
+    let mut changes = (1..refs.len()).filter(|&k| refs[k - 1].direction != refs[k].direction);
+    let (at, None) = (changes.next()?, changes.next()) else {
+        return None;
+    };
+    if refs.iter().any(|r| r.direction == Direction::BothWays) {
+        return None;
+    }
+    let surface = tag(tags, "median:surface").or(match value {
+        "yes" | "stripes" => None,
+        "surface" | "island" => Some("concrete"),
+        v => Some(v),
+    });
+    Some(Median {
+        at,
+        width: parse_width(tag(tags, "median:width"))
+            .filter(|w| *w > 0.0)
+            .unwrap_or(MEDIAN_M),
+        surface: surface.map(str::to_owned),
+        stripes: value == "stripes",
+        inside,
+    })
+}
+
 /// A way's lanes across the road
 #[derive(Clone, Debug, PartialEq)]
 pub struct WayLayout {
@@ -73,6 +118,7 @@ pub struct WayLayout {
     pub assumed: bool,
     /// what lies beside the lanes on each side, and the kerb paint for parking restrictions
     pub roadside: Roadside,
+    pub median: Option<Median>,
 }
 
 /// Reads a width like `3.5`, `3.5 m` or `12'6"` into metres, as `layout.ts`'s `parseWidth` does
@@ -280,6 +326,21 @@ fn joined_road(store: &Store, way_id: Id, node: Id) -> Option<Id> {
 }
 
 impl WayLayout {
+    /// How much its median takes beyond its lanes, metres
+    fn median_width(&self) -> f64 {
+        self.median.as_ref().filter(|m| !m.inside).map_or(0.0, |m| m.width)
+    }
+
+    /// Its lanes' widths as they are drawn, in the way's order: those either side of a median reach its middle
+    pub fn with_median(&self, mut widths: Vec<f64>) -> Vec<f64> {
+        if let Some(m) = &self.median {
+            for k in [m.at - 1, m.at] {
+                widths[k] += self.median_width() / 2.0;
+            }
+        }
+        widths
+    }
+
     /// Lane widths and kerbs at the way's first or last node, as offsets from the way line
     pub fn kerbs_at(&self, at_start: bool) -> (Vec<f64>, [f64; 2]) {
         let widths = match &self.widths_along {
@@ -292,7 +353,7 @@ impl WayLayout {
             }
             None => self.widths.clone(),
         };
-        let total: f64 = widths.iter().sum();
+        let total = widths.iter().sum::<f64>() + self.median_width();
         let shift = if at_start { self.shift_start } else { self.shift_end };
         (widths, [shift - total / 2.0, shift + total / 2.0])
     }
@@ -356,6 +417,15 @@ fn joined_kerbs(store: &Store, way_id: Id, at_start: bool) -> Option<(Vec<f64>, 
     })
 }
 
+/// The edges of lanes this wide side by side, from the middle of them all
+fn edges_of(widths: &[f64]) -> Vec<f64> {
+    let mut edges = vec![-widths.iter().sum::<f64>() / 2.0];
+    for w in widths {
+        edges.push(edges[edges.len() - 1] + w);
+    }
+    edges
+}
+
 /// A way's lanes across the road, as `laneLayout` gives them (`depth` 1 for a road joining another, whose own joins
 /// are not followed)
 pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
@@ -374,9 +444,17 @@ pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
 
     // `width` is the carriageway kerb to kerb, cycle lanes and parking on the road included (wiki: Key:width), so the
     // lanes have what those leave; lanes with no `width:lanes` share what the others leave
+    // (a road whose two ends are given, `width:start` and `width:end`, is as wide as both on average between them)
+    let end_kerbs = |end: &str| {
+        ["width", "width:carriageway", "est_width"]
+            .iter()
+            .find_map(|key| parse_width(tag(tags, &format!("{key}:{end}"))))
+    };
+    let kerbs_along = (end_kerbs("start"), end_kerbs("end"));
     let kerb_to_kerb = parse_width(tag(tags, "width"))
         .or_else(|| parse_width(tag(tags, "width:carriageway")))
-        .or_else(|| parse_width(tag(tags, "est_width")));
+        .or_else(|| parse_width(tag(tags, "est_width")))
+        .or_else(|| Some((kerbs_along.0? + kerbs_along.1?) / 2.0));
     let tagged: Vec<Option<f64>> = refs
         .iter()
         .map(|r| parse_width(value(r, "width:lanes").as_deref()))
@@ -405,28 +483,39 @@ pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
         })
         .collect();
 
-    // lanes changing width along the way, from `width:lanes:start` to `width:lanes:end`
-    let along = |id: &str| -> Vec<f64> {
-        refs.iter()
+    // lanes changing width along the way: at each end a lane's own `width:lanes:start` (or `:end`), and the other lanes
+    // sharing what those leave of the road's `width:start` as they share the rest of the way, else as wide as there
+    let along = |id: &str, kerbs: Option<f64>| -> Vec<f64> {
+        let own: Vec<Option<f64>> = refs.iter().map(|r| parse_width(value(r, id).as_deref())).collect();
+        let shared: f64 = own
+            .iter()
             .zip(&widths)
-            .map(|(r, w)| parse_width(value(r, id).as_deref()).map_or(*w, |t| t * scale))
+            .filter(|(o, _)| o.is_none())
+            .map(|(_, w)| w)
+            .sum();
+        let left = kerbs.map(|k| k - roadside.on_carriageway() - own.iter().flatten().sum::<f64>());
+        let share = match left {
+            Some(left) if left >= 0.0 && shared > 0.0 => left * scale / shared,
+            _ => 1.0,
+        };
+        own.iter()
+            .zip(&widths)
+            .map(|(o, w)| o.map_or(w * share, |t| t * scale))
             .collect()
     };
-    let start_widths = along("width:lanes:start");
-    let end_widths = along("width:lanes:end");
+    let start_widths = along("width:lanes:start", kerbs_along.0);
+    let end_widths = along("width:lanes:end", kerbs_along.1);
     let changing = widths
         .iter()
         .enumerate()
         .any(|(i, w)| (start_widths[i] - w).abs() > 0.01 || (end_widths[i] - w).abs() > 0.01);
 
     let total: f64 = widths.iter().sum();
-    let mut edges = vec![-total / 2.0];
-    for w in &widths {
-        edges.push(edges[edges.len() - 1] + w);
-    }
+    let edges = edges_of(&widths);
 
-    let mut shift_start = tagged_shift(tags, End::Start, &refs, &edges);
-    let mut shift_end = tagged_shift(tags, End::End, &refs, &edges);
+    // (placement counts the lanes as wide as they are at that end)
+    let mut shift_start = tagged_shift(tags, End::Start, &refs, &edges_of(&start_widths));
+    let mut shift_end = tagged_shift(tags, End::End, &refs, &edges_of(&end_widths));
     let mut placed = (shift_start.is_some(), shift_end.is_some());
     let mut widths_along = changing.then(|| (start_widths.clone(), end_widths.clone()));
     let mut joined = (false, false);
@@ -508,6 +597,7 @@ pub fn way_layout(store: &Store, way_id: Id, depth: u32) -> Option<WayLayout> {
     }
 
     Some(WayLayout {
+        median: median(tags, &refs, kerb_to_kerb.is_some()),
         model,
         refs,
         widths,

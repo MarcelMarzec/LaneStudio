@@ -220,8 +220,8 @@ export interface LaneFieldOptions extends FieldChrome {
      */
     key?: string;
     /**
-     * only the suggestions can be picked, from a list that can't be typed in (as iD's fields with a fixed set of
-     * values); the input shows each one's title, and an empty value is offered as `emptyTitle`
+     * only the suggestions can be picked: what is typed finds one by its title or value, and anything else puts back
+     * what was there; the input shows each one's title, and an empty value is offered as `emptyTitle`
      */
     strict?: boolean;
     emptyTitle?: string;
@@ -273,6 +273,22 @@ export function proposedChoices(key: string | undefined, suggestions: { value: s
         .map(p => ({ value: p.value, title: `${p.value} · ${label(p.proposed?.status ?? '')}` }));
 }
 
+/** A choice's words, to find it by what is typed */
+interface Listed { words: string[] }
+
+/**
+ * The choices what is typed finds, best first: those it names, those it starts (or starts a word of), then those with it anywhere;
+ * all of them while nothing is typed
+ */
+export function matchingChoices<C extends Listed>(choices: C[], typed: string): C[] {
+    const lower = typed.trim().toLowerCase();
+    if (!lower) return choices;
+    const rank = ({ words }: C) => words.includes(lower) ? 0
+        : words.some(word => word.startsWith(lower) || word.includes(` ${lower}`)) ? 1
+            : words.some(word => word.includes(lower)) ? 2 : 3;
+    return [0, 1, 2].flatMap(wanted => choices.filter(choice => rank(choice) === wanted));
+}
+
 /** The input of a lane field, with its combobox, in a wrap of iD's (a field's, or a row of a two-sided field's) */
 export function laneInput(context: iD.Context, wrap: Selection, options: Omit<LaneFieldOptions, 'label'>) {
     // in a strict field the input shows a choice's title, and the value written is the choice's
@@ -280,12 +296,20 @@ export function laneInput(context: iD.Context, wrap: Selection, options: Omit<La
     const choices = options.strict
         ? [{ value: '', title: options.emptyTitle ?? '' }, ...offered].filter(c => c.value || c.title)
         : offered;
+    // (a strict field's list is found by title or value, whichever is typed)
+    const listed = choices.map(choice => ({
+        value: options.strict ? choice.title ?? choice.value : choice.value,
+        title: choice.title ?? choice.value,
+        display: choice.title ? (label: Selection) => label.text(choice.title!) : undefined,
+        words: [choice.title ?? '', choice.value].map(word => word.toLowerCase()).filter(Boolean),
+        choice
+    }));
     const shown = (value: string | undefined) =>
         options.strict && value ? choices.find(c => c.value === value)?.title ?? value : value ?? '';
     const valueOf = (text: string) => {
         if (!options.strict) return text;
-        const choice = choices.find(c => (c.title ?? c.value) === text || c.value === text);
-        return choice ? choice.value : text;
+        if (!text) return choices.some(c => !c.value) ? '' : undefined;
+        return (choices.find(c => (c.title ?? c.value) === text || c.value === text) ?? matchingChoices(listed, text)[0]?.choice)?.value;
     };
 
     const input = wrap.append('input')
@@ -294,27 +318,29 @@ export function laneInput(context: iD.Context, wrap: Selection, options: Omit<La
         .attr('class', 'lane-field-input')
         .attr('placeholder', fieldPlaceholder(options.suggestions, options.value === undefined, options.placeholder) || null)
         .attr('title', options.disabled ? options.disabledReason ?? null : null)
-        .attr('readonly', options.strict ? 'readonly' : null)
         .property('disabled', !!options.disabled)
         .call(utilNoAuto as any);
     utilGetSetValue(input as any, shown(options.value));
 
     if (!options.disabled && choices.length) {
-        input.call((uiCombobox(context, `lane-${options.id}`) as any)
+        const combobox = (uiCombobox(context, `lane-${options.id}`) as any)
             // a title (a value with its unit) is what the list shows; the value is what is written
-            .data(choices.map(s => ({
-                value: options.strict ? s.title ?? s.value : s.value,
-                title: s.title ?? s.value,
-                display: s.title ? (label: Selection) => label.text(s.title!) : undefined
-            })))
-            .minItems(1), wrap);
+            .data(listed)
+            .minItems(1);
+        if (options.strict) {
+            combobox.replaces(true).fetcher((typed: string, done: (found: typeof listed) => void) => done(matchingChoices(listed, typed)));
+            // (the list takes Return, so the browser says nothing of a change)
+            combobox.on('accept', () => change.call(input.node()!));
+        }
+        input.call(combobox, wrap);
     }
 
     // a pick fires change, then blur as the sidebar redraws: write each new value once
     let written = options.value ?? '';
     const change = function(this: HTMLInputElement) {
         const value = valueOf(context.cleanTagValue((utilGetSetValue(input as any) as string).trim()));
-        if (value === written) return;
+        if (options.strict) utilGetSetValue(input as any, shown(value ?? written));
+        if (value === undefined || value === written) return;
         written = value;
         options.onChange(value);
     };
@@ -559,20 +585,26 @@ export function compactChoice<T extends string>(context: iD.Context, wrap: Selec
     choices: CompactChoice<T>[];
     /** chosen now; undefined when nothing is (or the selection differs) */
     current: T | undefined;
+    /** what it is of, for a screen reader, where no label is beside it */
+    label?: string;
     placeholder?: string;
     custom?: (text: string) => T | undefined;
     onPick: (value: T) => void;
 }) {
     const row = wrap.append('div').attr('class', `lane-compact-choice lane-compact-${options.id}`);
     const chosen = options.choices.find(c => c.value === options.current);
-    const iconBox = row.append('span').attr('class', 'lane-compact-icon').attr('aria-hidden', 'true');
-    if (chosen?.icon) chosen.icon(iconBox);
-    else iconBox.classed('empty', true);
+    const pictured = options.choices.some(c => c.icon);
+    if (pictured) {
+        const iconBox = row.append('span').attr('class', 'lane-compact-icon').attr('aria-hidden', 'true');
+        if (chosen?.icon) chosen.icon(iconBox);
+        else iconBox.classed('empty', true);
+    }
 
     const input = row.append('input')
         .attr('type', 'text')
         .attr('id', `lane-field-${options.id}`)
         .attr('class', 'lane-field-input lane-compact-input')
+        .attr('aria-label', options.label ?? null)
         .attr('placeholder', options.placeholder ?? fieldPlaceholder(options.choices.map(c => ({ value: c.value, title: c.label }))))
         .call(utilNoAuto as any);
     utilGetSetValue(input as any, chosen?.label ?? '');
@@ -582,21 +614,16 @@ export function compactChoice<T extends string>(context: iD.Context, wrap: Selec
         title: c.label,
         words: [c.label, c.value, ...(c.terms ?? [])].map(word => word.toLowerCase()),
         display: (label: Selection) => {
-            const box = label.append('span').attr('class', 'lane-compact-option-icon');
-            c.icon?.(box);
+            if (pictured) c.icon?.(label.append('span').attr('class', 'lane-compact-option-icon'));
             label.append('span').text(c.label);
         }
     }));
     // typed text finds a choice by its name, tag value or terms (`nsl`, `30`), whole words first
-    const matching = (typed: string) => {
-        const lower = typed.trim().toLowerCase();
-        if (!lower) return options_;
-        const exact = options_.filter(o => o.words.includes(lower));
-        return [...exact, ...options_.filter(o => !exact.includes(o) && o.words.some(word => word.includes(lower)))];
-    };
+    const matching = (typed: string) => matchingChoices(options_, typed);
     const combobox = (uiCombobox(context, `lane-compact-${options.id}`) as any)
         .fetcher((typed: string, done: (results: typeof options_) => void) => done(matching(typed)))
         .caseSensitive(false)
+        .replaces(true)
         .minItems(1);
     input.call(combobox, row);
 
@@ -627,3 +654,11 @@ export function compactChoice<T extends string>(context: iD.Context, wrap: Selec
     input.on('change', change).on('blur', change);
     return row;
 }
+
+/**
+ * A drop-down among other controls, with no label row of its own: what the browser's own list is for, but typed in, with
+ * suggestions, as every other list in the sidebar is
+ */
+export const inlineChoice = <T extends string>(context: iD.Context, parent: Selection, id: string, label: string,
+    choices: CompactChoice<T>[], current: T, onPick: (value: T) => void) =>
+    compactChoice(context, parent, { id, label, choices, current, onPick }).classed('lane-inline-choice', true);

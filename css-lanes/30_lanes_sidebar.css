@@ -101,7 +101,6 @@
     align-items: center;
 }
 .ideditor.lane-studio .lane-field > label:first-child { margin: 0; overflow-wrap: anywhere; }
-.ideditor.lane-studio .lane-kind select { width: 100%; }
 .ideditor.lane-studio .lane-remove {
     margin-top: 10px;
     width: 100%;
@@ -301,14 +300,6 @@
     border-radius: 0 0 4px 4px;
 }
 
-/* sign picker: one small drawing per sign */
-.ideditor.lane-studio .sign-grid button {
-    padding: 2px;
-    line-height: 0;
-}
-.ideditor.lane-studio .sign-grid button.active {
-    outline: 2px solid var(--link-color);
-}
 .ideditor.lane-studio .sign-editor .sign-turn {
     height: auto;
     padding: 3px 8px;
@@ -765,6 +756,8 @@
 .ideditor.lane-studio .lanes-width-knob:focus-visible { outline: none; stroke: #000; stroke-width: 3; }
 .ideditor.lane-studio .lanes-width-kerb { fill: #1f8f4e; stroke: #fff; stroke-width: 1; }
 .ideditor.lane-studio .lanes-width-label { fill: #fff; font-size: 12px; font-weight: bold; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, 0.8); stroke-width: 3px; pointer-events: none; }
+.ideditor.lane-studio .lanes-width-end circle { fill: #fff; stroke: rgb(245, 158, 31); stroke-width: 2; }
+.ideditor.lane-studio .lanes-width-end { pointer-events: all; }
 .ideditor.lane-studio .lanes-place-letter { fill: #000; font-size: 10px; font-weight: bold; text-anchor: middle; pointer-events: none; }
 
 /* Connect on the map (rework, plan step 3e): nodes at approach lanes' stop lines, rings at exit lanes' starts */
@@ -840,7 +833,9 @@
 .ideditor.lane-studio .lanes-junction-panel h4 { margin: 10px 0 4px; }
 .ideditor.lane-studio .lanes-junction-links li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; }
 .ideditor.lane-studio .lanes-junction-links li.flagged span { color: rgb(224, 49, 49); }
-.ideditor.lane-studio .lanes-junction-links li.banned span { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-junction-links li.banned > span:first-child { color: rgb(224, 49, 49); }
+.ideditor.lane-studio .lanes-junction-why { display: block; color: var(--passive-text-color); font-size: 11px; }
+.ideditor.lane-studio .lanes-junction-rules { flex: 0 0 auto; flex-wrap: nowrap; }
 .ideditor.lane-studio .lanes-junction-toggle { flex: 0 0 auto; height: 24px; padding: 0 8px; }
 .ideditor.lane-studio .lanes-connect-tools { margin-bottom: 6px; }
 .ideditor.lane-studio .lanes-junction-remove { flex: 0 0 auto; width: 28px; height: 24px; padding: 0; background: none; color: var(--text-color, #333); }
@@ -1096,3 +1091,27 @@
 .ideditor.lane-studio .lanes-level-picker button:hover,
 .ideditor.lane-studio .lanes-level-picker button:focus { background: rgba(0, 0, 0, .8); }
 .ideditor.lane-studio .lanes-level-picker button.active { background: var(--ls-accent); color: var(--ls-accent-ink); }
+
+/* a drop-down among other controls (inlineChoice), where the browser's own list would be */
+.ideditor.lane-studio .lane-inline-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 110px;
+    min-width: 96px;
+    height: 28px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius-small);
+    background: var(--bg-color);
+}
+.ideditor.lane-studio .lane-inline-choice:focus-within { border-color: var(--ls-accent, #7092ff); }
+.ideditor.lane-studio .lane-inline-choice input.lane-compact-input {
+    width: 100%;
+    height: 26px;
+    padding-block: 0;
+    padding-inline: 8px 24px;
+    border: 0;
+    background: none;
+    color: var(--text-color);
+    font-size: 12px;
+}

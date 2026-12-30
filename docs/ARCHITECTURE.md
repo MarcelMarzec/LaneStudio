@@ -52,6 +52,8 @@ the engine can't start in, until the rework's last phase.
   tools, the map, the open panel on the right and the status bar. iD's code still finds them, and its buttons lie over the right edge.
 - **One panel at a time**: its `ui.togglePanes` opens a panel beside the map and resizes the map.
 - **A mode without settings** gets its panel from `studio/tools_panel.ts`.
+- **The left menu follows the toolbar**: `studio/studio.ts` shows the mode's panel or the feature's editor, whichever was picked last. A mode
+  with `follows` keeps its panel with a feature selected.
 - **The tools every mode has** (`studio/shared.ts`) are icons in `studio/toolbox.ts`: a strip beside the map, and a bar over it with
   those that work on the selection, worked out after the frame is drawn.
 

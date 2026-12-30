@@ -34,6 +34,7 @@ What the whole road is, edited under its lanes: lanes, centre line, speed limit,
 | Junction | `junction`, `roundabout:shape` ([Junctions](Junctions.md#junction-field)) | Once tagged |
 | Structure | `bridge`, `tunnel`, `embankment`, `cutting`, `ford`, `covered`, `layer` | Once tagged |
 | Pavement, Cycleway, Hard shoulder, Parking | Per side ([Roadside](Roadside.md), [Street parking](Street-Parking.md)) | Where expected |
+| Width at each end | `width:start`, `width:end` ([Lanes](Lanes.md#widths)) | Once tagged |
 | Position of the way | `placement` and its subkeys ([Lanes](Lanes.md#where-the-way-is-on-the-road-placement)) | Once tagged |
 | Active traffic management | `active_traffic_management`, `maxspeed:variable` | Motorways |
 
@@ -119,10 +120,6 @@ Paths have them from zoom 19, with their use (`footway=residential`, `footway=se
 | `bridge`, `tunnel`, `layer`, `embankment`, `cutting`, `ford`, `covered` | Documented | Structure |
 | `active_traffic_management`, `maxspeed:variable` | Documented | The scheme |
 | `roundabout:shape` | Proposed | Offered on a roundabout |
-
-## Not drawn yet
-
-- What divides a road (`divider=solid_line`, `dashed_line`): only on its facts.
 
 ## See also
 

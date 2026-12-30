@@ -7,8 +7,9 @@
  *
  * Text is laid out a character at a time: no kerning, ligatures or right-to-left shaping yet.
  */
-import type { LineView } from './gpu';
-import { badge, badgeDot, onGround, onPost, painted, railHead, roadNumbers, signalHead, type Drawing, type Layer } from './pictures';
+import type { LineView, Picked } from './gpu';
+import { directionSign, signOf } from './direction_sign';
+import { badge, badgeDot, onGround, onPost, painted, PANEL, railHead, roadNumbers, signalHead, type Drawing, type Layer } from './pictures';
 
 /** What one label holds, in 32-bit words (mesh.rs, LABEL_WORDS) */
 export const LABEL_WORDS = 8;
@@ -32,20 +33,19 @@ const EDGE = 1 - CUTOFF;
 const HALO = 0.42;
 const FONT = `600 ${GLYPH_PX}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
 
-type Shape = 'box' | 'note' | 'signal' | 'wigwag' | 'head' | 'saltire' | 'picture' | 'post' | 'ground' | 'number';
+type Shape = 'box' | 'note' | 'signal' | 'wigwag' | 'head' | 'saltire' | 'picture' | 'post' | 'ground' | 'number' | 'direction';
 
 /**
  * each kind of label: its text size, the room round its words in CSS pixels, and its shape. 0 is a lane's label, 1 a
- * road's numbers on their plates, 8 a plate with a destination sign's words; the rest are signs.rs's `Face`: 9 a traffic signal's head, 10 a
+ * road's numbers on their plates, the rest are signs.rs's `Face`: 9 a traffic signal's head, 10 a
  * level crossing's lights, 11 a railway signal's head with its words on a plate under it, 12 a level crossing's
- * saltire, 13 a picture on a badge, 14 signs on a post, 15 a picture on the ground at its size and 16 words with no box
+ * saltire, 13 a picture on a badge, 14 signs on a post, 15 a picture on the ground at its size, 16 words with no box and 17 a direction sign
  */
 const BOX = { size: 11, padX: 3, padY: 2, shape: 'box' as Shape };
 const KINDS: { size: number; padX: number; padY: number; shape: Shape }[] = [
     BOX,
     { size: 0, padX: 0, padY: 0, shape: 'number' },
-    BOX, BOX, BOX, BOX, BOX, BOX,
-    { size: 10, padX: 3, padY: 2, shape: 'box' },
+    BOX, BOX, BOX, BOX, BOX, BOX, BOX,
     { size: 0, padX: 0, padY: 0, shape: 'signal' },
     { size: 0, padX: 0, padY: 0, shape: 'wigwag' },
     { size: 9, padX: 2, padY: 1, shape: 'head' },
@@ -53,9 +53,13 @@ const KINDS: { size: number; padX: number; padY: number; shape: Shape }[] = [
     { size: 9, padX: 2, padY: 1, shape: 'picture' },
     { size: 9, padX: 2, padY: 1, shape: 'post' },
     { size: 9, padX: 2, padY: 1, shape: 'ground' },
-    { size: 11, padX: 2, padY: 1, shape: 'note' }
+    { size: 11, padX: 2, padY: 1, shape: 'note' },
+    { size: 0, padX: 0, padY: 0, shape: 'direction' }
 ];
-const SHIELD = 1, PICTURE = 13, GROUND = 15;
+const SHIELD = 1, PICTURE = 13, GROUND = 15, DIRECTION = 17;
+/** how far a direction sign can be moved to find room, in pixels out from its road and along it: the nearest place first */
+const SIGN_MOVES = [0, 12, 24, 36, 48, 60, 72, 84, 96].flatMap(out => [0, -24, 24, -48, 48].map(along => [out, along]))
+    .sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 /** a picture's angle where it faces no known way (signs.rs, NO_FACING) */
 const NO_FACING = 1000;
 /** what separates the signs on one post, and a picture's words from the node it is of (signs.rs) */
@@ -71,6 +75,8 @@ export const badgeSize = (zoom: number) => Math.round(Math.max(14, Math.min(28, 
 const numberSize = (zoom: number) => Math.round(Math.max(15, Math.min(22, 15 + (zoom - 17) * 2.5)));
 /** how tall a signal's head is */
 const signalSize = (zoom: number) => Math.round(Math.max(12, Math.min(32, 13 + (zoom - 18) * 5)));
+/** half how tall a direction sign's letters are, times two: its units are a twentieth of this */
+const directionSize = (zoom: number) => Math.round(Math.max(15, Math.min(25, 17 + (zoom - 18) * 3)));
 const DOT_PX = 8;
 
 /** A railway signal's label (signs.rs `Face::RailSignal`): its head's letters, and its words */
@@ -455,7 +461,7 @@ export function pictureWords(text: string): { faces: { name: string; value: stri
 }
 
 /** what is written under a picture zoomed right in */
-const noteOf = (shape: Shape, text: string) => shape === 'number' ? '' : shape === 'head' ? railSignal(text).words : pictureWords(text).faces.map(face => face.note).filter(Boolean).join(' · ');
+const noteOf = (shape: Shape, text: string) => shape === 'number' || shape === 'direction' ? '' : shape === 'head' ? railSignal(text).words : pictureWords(text).faces.map(face => face.note).filter(Boolean).join(' · ');
 
 /** drawings kept, by what they show */
 const MAX_DRAWINGS = 2000;
@@ -474,6 +480,7 @@ function drawingOf(label: PlacedLabel, measure: (text: string, size: number) => 
         else if (shape === 'ground') drawing = onGround(faces[0].name) ?? painted(faces[0].name, hexOf(label.colour), measure);
         else if (shape === 'picture') drawing = badge(faces[0].name, hexOf(label.background), facing);
         else if (shape === 'number') drawing = roadNumbers(label.text, measure);
+        else if (shape === 'direction') drawing = directionSign(label.text, measure);
         else if (shape === 'head') drawing = railHead(railSignal(label.text).head);
         else drawing = signalHead(shape === 'saltire' ? 'saltire' : shape === 'wigwag' ? (label.text ? 'wigwag-saltire' : 'wigwag') : label.text);
         if (drawings.size >= MAX_DRAWINGS) drawings.clear();
@@ -571,7 +578,8 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
         if (label.x + halfW < 0 || label.y + halfH < 0 || label.x - halfW > view.width || label.y - halfH > view.height) continue;
         // points and boards (priority 6 or under) keep a margin round them, so they don't sit edge to edge
         const margin = label.priority <= BOARD_PRIORITY ? MARGIN_PX : 0;
-        let box = [label.x - halfW - margin, label.y - halfH - margin, label.x + halfW + margin, label.y + halfH + margin];
+        const boxAt = (x: number, y: number) => [x - halfW - margin, y - halfH - margin, x + halfW + margin, y + halfH + margin];
+        let box = boxAt(label.x, label.y);
         const cellsOf = (b: number[]) => {
             const cells: number[] = [];
             for (let cx = Math.floor(b[0] / CELL); cx <= Math.floor(b[2] / CELL); cx++) {
@@ -582,13 +590,19 @@ export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: n
         const taken = (b: number[], cells: number[]) => cells.some(cell => grid.get(cell)?.some(o => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3]));
         let cells = cellsOf(box);
         if (taken(box, cells)) {
+            // a direction sign without room stands a little further from its road, or along it
+            const { x, y, facing } = label;
+            const free = label.kind === DIRECTION && typeof facing === 'number' ? SIGN_MOVES
+                .map(([out, along]): [number, number] => [x + out * Math.sin(facing) + along * Math.cos(facing), y - out * Math.cos(facing) + along * Math.sin(facing)])
+                .find(([x, y]) => !taken(boxAt(x, y), cellsOf(boxAt(x, y)))) : undefined;
             // a badge without room is a dot in its colour, so what is mapped there still shows
-            if (label.kind !== PICTURE) continue;
+            if (!free && label.kind !== PICTURE) continue;
+            if (free) [label.x, label.y] = free;
             const half = DOT_PX / 2;
-            box = [label.x - half, label.y - half, label.x + half, label.y + half];
+            box = free ? boxAt(...free) : [label.x - half, label.y - half, label.x + half, label.y + half];
             cells = cellsOf(box);
             if (taken(box, cells)) continue;
-            Object.assign(label, { dot: true, width: DOT_PX, height: DOT_PX, size: DOT_PX, noted: false, facing: null });
+            if (!free) Object.assign(label, { dot: true, width: DOT_PX, height: DOT_PX, size: DOT_PX, noted: false, facing: null });
         }
         for (const cell of cells) {
             const list = grid.get(cell);
@@ -611,7 +625,7 @@ function placePicture(
     const facing = Math.abs(labels[o + 2] - NO_FACING) < 1 ? null : Math.round(labels[o + 2] * 36) / 36;
     const { faces, node } = pictureWords(words);
     const x = origin[0] + labels[o] * view.k, y = origin[1] - labels[o + 1] * view.k;
-    let size = shape === 'post' || shape === 'head' ? signSize(zoom) : shape === 'picture' ? badgeSize(zoom) : shape === 'number' ? numberSize(zoom) : signalSize(zoom);
+    let size = shape === 'post' || shape === 'head' ? signSize(zoom) : shape === 'picture' ? badgeSize(zoom) : shape === 'number' ? numberSize(zoom) : shape === 'direction' ? directionSize(zoom) : signalSize(zoom);
     if (shape === 'ground') {
         // (a metre is longer on a Web Mercator map the further from the equator)
         const north = (view.height / 2 - view.y) / view.k;
@@ -641,6 +655,14 @@ function placePicture(
     }
     // (a signal's head is turned to its traffic, its box the one round it as turned)
     if (shape === 'signal') label.angle = (facing ?? Math.PI) + Math.PI;
+    // (a direction sign stands clear of its road, its nearest edge beside it: it faces the way out)
+    if (shape === 'direction' && facing !== null) {
+        const [east, south] = [Math.sin(facing), -Math.cos(facing)];
+        const reach = Math.min(label.width / 2 / Math.max(1e-6, Math.abs(east)), label.height / 2 / Math.max(1e-6, Math.abs(south)));
+        label.x += east * reach;
+        label.y += south * reach;
+        return onScreen(label);
+    }
     label.x += label.shift[0];
     label.y += label.shift[1];
     return onScreen(label);
@@ -722,6 +744,26 @@ function pushWords(out: VertexList, atlas: GlyphAtlas, words: string, size: numb
     }
 }
 
+/** A panel, its rounded corners as they are and its middle stretched between them: one outline in the atlas does for every size */
+function pushPanel(out: VertexList, atlas: GlyphAtlas, layer: Layer, fill: number, at: (x: number, y: number) => [number, number]) {
+    const g = atlas.path({ paint: '', path: PANEL });
+    if (!g?.width || !layer.across) return;
+    const [halfW, halfH] = layer.across;
+    const [x, y, k] = [layer.x ?? 0, layer.y ?? 0, Math.min(layer.scale ?? 1, halfW / 10, halfH / 10)];
+    // from its middle to where the outline's corners start and to its edge with the room round it, in the atlas and in the drawing
+    const [u, v] = [g.x + g.width / 2, g.y + g.height / 2];
+    const room = (g.width / PATH_SCALE / 2 - 10) * k;
+    const uv = [-g.width / 2, -5 * PATH_SCALE, 5 * PATH_SCALE, g.width / 2];
+    const place = (half: number) => [-half - room, 5 * k - half, half - 5 * k, half + room];
+    const [xs, ys] = [place(halfW), place(halfH)];
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            out.quad([at(x + xs[i], y + ys[j]), at(x + xs[i + 1], y + ys[j]), at(x + xs[i + 1], y + ys[j + 1]), at(x + xs[i], y + ys[j + 1])],
+                [(u + uv[i]) / ATLAS_SIZE, (v + uv[j]) / ATLAS_SIZE, (u + uv[i + 1]) / ATLAS_SIZE, (v + uv[j + 1]) / ATLAS_SIZE], fill, 0, EDGE, HALO);
+        }
+    }
+}
+
 /** A drawing's triangles, its label's middle at 0,0: a quad for each layer, then the note under it */
 function pictureShape(label: PlacedLabel, atlas: GlyphAtlas): Float32Array {
     const out = new VertexList();
@@ -737,6 +779,10 @@ function pictureShape(label: PlacedLabel, atlas: GlyphAtlas): Float32Array {
     for (const layer of drawing.layers) {
         const fill = paintBytes(layer.paint);
         const [x, y, k] = [layer.x ?? 0, layer.y ?? 0, layer.scale ?? 1];
+        if (layer.across) {
+            pushPanel(out, atlas, layer, fill, at);
+            continue;
+        }
         if (layer.words !== undefined) {
             const tall = layer.tall ?? 1;
             pushWords(out, atlas, layer.words, k, x, 0, fill, 0, (px, py) => at(px, y + py * tall));
@@ -829,14 +875,16 @@ export class Still {
 }
 
 /** The picture under a point of the map (its node), of the labels last placed: the last drawn, each a little easier to hit than it looks */
-export function pictureAt(labels: PlacedLabel[], [x, y]: [number, number]): string | null {
-    let best: string | null = null;
+export const pictureAt = (labels: PlacedLabel[], at: [number, number]): string | null => pictureLabelAt(labels, at)?.node ?? null;
+
+function pictureLabelAt(labels: PlacedLabel[], [x, y]: [number, number]): PlacedLabel | null {
+    let best: PlacedLabel | null = null;
     for (const label of labels) {
         if (!label.node) continue;
         // (what lies on the ground only near its middle: a tree's crown covers much else)
         const slack = 2, ground = label.kind === GROUND ? 0.35 : 0.5;
         const reach = (side: number) => Math.min(label.kind === GROUND ? 12 : Infinity, side * ground) + slack;
-        if (Math.abs(x - label.x) <= reach(label.width) && Math.abs(y - label.y) <= reach(label.height)) best = label.node;
+        if (Math.abs(x - label.x) <= reach(label.width) && Math.abs(y - label.y) <= reach(label.height)) best = label;
     }
     return best;
 }
@@ -856,10 +904,12 @@ export class TextLayer {
         this.atlas = atlas;
     }
 
-    /** the node of the picture drawn at a point of the canvas in the last frame (`n123`), or null */
-    pictureAt(x: number, y: number): string | null {
-        const node = this.placed && pictureAt(this.placed.labels, [x - this.offset[0], y - this.offset[1]]);
-        return node ? `n${node}` : null;
+    /** the picture drawn at a point of the canvas in the last frame: its node (`n123`), or the road or relation a direction sign is of */
+    pictureAt(x: number, y: number): Picked | null {
+        const label = this.placed && pictureLabelAt(this.placed.labels, [x - this.offset[0], y - this.offset[1]]);
+        if (!label?.node) return null;
+        const node = /^\d|^-/.test(label.node) ? `n${label.node}` : label.node;
+        return { kind: 'node', node, picture: true, ...(KINDS[label.kind].shape === 'direction' ? { sign: signOf(label.text) } : {}) };
     }
 
     /**

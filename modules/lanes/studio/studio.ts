@@ -53,6 +53,8 @@ export interface StudioMode {
     escape?: () => boolean;
     /** what the sidebar shows while nothing is selected, in place of the feature search */
     panel?: { render: (selection: Selection) => void; remove?: () => void };
+    /** its panel is of what is selected (a junction's connections, a road's widths), so it stays as a feature is picked on the map */
+    follows?: boolean;
     /** what a click on the map takes while no tool of its own is in use, where that isn't everything (`pressable.ts`) */
     pressable?: Pressable;
     /** calls the listener whenever the mode's tools or panel may have changed */
@@ -76,6 +78,10 @@ export interface Studio {
     escape(): boolean;
     /** the tools may have changed: the rows and the panel are drawn again */
     changed(): void;
+    /** whether the left menu has the mode's panel or the selected feature's editor, while there are both; null when there is one */
+    showing(): 'mode' | 'feature' | null;
+    /** goes from one to the other */
+    show(what: 'mode' | 'feature'): void;
     register(mode: StudioMode): void;
     on(type: `change${string}` | `mode${string}`, listener: (() => void) | null): Studio;
 }
@@ -92,6 +98,10 @@ export function laneStudio(context: iD.Context): Studio {
     let _mode: StudioModeId = 'select';
     let _panel: StudioMode['panel'] | undefined;
     let _frame = 0;
+    /** the left menu is of what was picked last: a mode or its tool, or a feature on the map */
+    let _shows: 'mode' | 'feature' = 'mode';
+    /** the feature whose own editor was asked for in a mode that follows the selection */
+    let _aside = '';
     let _open: ((tool: StudioTool) => void) | null = null;
 
     const container = () => context.container();
@@ -102,19 +112,32 @@ export function laneStudio(context: iD.Context): Studio {
         return mode?.id === 'lanes-shape' ? mode : null;
     };
 
-    /** the mode's panel in the sidebar while nothing is selected or drawn; iD's own otherwise */
+    /** iD's modes in which the left menu is the mode's: nothing is selected, or a tool has the map's clicks */
+    const panelModes = ['browse', 'add-point', 'add-line', 'add-area', 'add-note', 'lanes-apply', 'lanes-routing', 'lanes-connectivity'];
+
+    /** the panel wanted now: the mode's until a feature is picked, and again once the mode or one of its tools is */
+    function panelWanted(): StudioMode['panel'] {
+        const iDs = context.mode()?.id ?? '';
+        const mode = current();
+        // (a shape tool with choices of its own has them there)
+        if (iDs === 'lanes-shape') return shapeMode()?.panel ?? mode.panel;
+        if (iDs === 'select') return (mode.follows && _aside !== context.selectedIDs().join()) || _shows === 'mode' ? mode.panel : undefined;
+        return panelModes.includes(iDs) ? mode.panel : undefined;
+    }
+
     function showPanel() {
         const iDs = context.mode()?.id ?? '';
-        // (a shape tool with choices of its own has them there)
-        const wanted = iDs === 'lanes-shape' ? shapeMode()?.panel ?? current().panel : ['browse', 'add-point', 'add-line', 'add-area', 'add-note', 'lanes-apply', 'lanes-routing', 'lanes-connectivity'].includes(iDs) ? current().panel : undefined;
+        const wanted = panelWanted();
         const sidebar = (context.ui() as any)?.sidebar;
         if (!sidebar) return;
+        const shown = () => !container().select('.sidebar-component').empty();
         if (_panel && _panel !== wanted) {
             _panel.remove?.();
             // (selecting a feature, or adding to a relation, has already put the inspector in its place)
-            if (!wanted && !['select', 'save', 'lanes-members'].includes(iDs)) sidebar.hide();
+            if (!wanted && iDs === 'select' && shown()) sidebar.select(context.selectedIDs());
+            else if (!wanted && !['select', 'save', 'lanes-members'].includes(iDs)) sidebar.hide();
         }
-        if (wanted && (wanted !== _panel || container().select('.sidebar-component').empty())) sidebar.show(wanted.render);
+        if (wanted && (wanted !== _panel || !shown())) sidebar.show(wanted.render);
         _panel = wanted;
     }
 
@@ -132,9 +155,10 @@ export function laneStudio(context: iD.Context): Studio {
             container().classed(`lanes-studio-${_mode}`, false);
             _mode = id;
             container().classed(`lanes-studio-${_mode}`, true);
+            _shows = 'mode';
             current().enter?.();
             showPanel();
-            if (current().panel && context.mode()?.id !== 'select') (context.ui() as any)?.sidebar?.expand?.();
+            if (current().panel) (context.ui() as any)?.sidebar?.expand?.();
             dispatch.call('mode', studio);
             dispatch.call('change', studio);
         },
@@ -143,6 +167,8 @@ export function laneStudio(context: iD.Context): Studio {
         press(tool) {
             if (tool.items) _open?.(tool);
             else tool.run?.();
+            // (one that stays on has the left menu; one that does its work at once leaves the feature it was done to there)
+            if (tool.active && !tool.items && !shapeMode() && studio.tools().some(own => own.id === tool.id || own.items?.().some(item => item.id === tool.id))) _shows = 'mode';
             studio.changed();
         },
         setOpener(open) {
@@ -172,6 +198,17 @@ export function laneStudio(context: iD.Context): Studio {
                 dispatch.call('change', studio);
             });
         },
+        showing() {
+            if (context.mode()?.id !== 'select' || !current().panel) return null;
+            return panelWanted() ? 'mode' : 'feature';
+        },
+        show(what) {
+            _shows = what;
+            if (what === 'feature' && current().follows) _aside = context.selectedIDs().join();
+            else _aside = '';
+            showPanel();
+            studio.changed();
+        },
         register(mode) {
             modes.set(mode.id, mode);
             mode.onChange?.(studio.changed);
@@ -182,8 +219,10 @@ export function laneStudio(context: iD.Context): Studio {
         }
     };
 
-    // the panel follows iD's own mode: away while a feature is selected, back once it is let go
+    // the panel follows iD's own mode: away once a feature is picked, back once it is let go
     context.on('enter.lane-studio', () => {
+        _shows = context.mode()?.id === 'select' ? 'feature' : 'mode';
+        if (_shows === 'mode') _aside = '';
         showPanel();
         studio.changed();
     });

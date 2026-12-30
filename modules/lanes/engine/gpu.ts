@@ -308,8 +308,11 @@ export interface PickedLane {
 export type Picked =
     | ({ kind: 'lane' } & PickedLane)
     | { kind: 'shoulder'; way: string; side: 'left' | 'right' }
-    /** a turning head's or mini-roundabout's node, or (`picture`) one drawn as a picture over the map */
-    | { kind: 'node'; node: string; picture?: true };
+    /**
+     * a turning head's or mini-roundabout's node, or (`picture`) one drawn as a picture over the map; a direction sign's
+     * (`sign`) is the road or relation it is of
+     */
+    | { kind: 'node'; node: string; picture?: true; sign?: { direction: 'forward' | 'backward'; lanes: boolean } };
 
 /** what picking keeps of a tile: its corner, the finest tier's triangles and the pick records */
 export interface PickData {

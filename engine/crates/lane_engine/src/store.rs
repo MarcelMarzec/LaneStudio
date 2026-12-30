@@ -61,6 +61,8 @@ pub struct Store {
     relations: HashMap<Id, Relation>,
     /// the connectivity relations (`type=connectivity`) through each node, by their via node
     connects: HashMap<Id, Vec<Id>>,
+    /// the direction signs (`type=destination_sign`) seen from each way, by their `from` ways
+    signed: HashMap<Id, Vec<Id>>,
     /// the ways each node is in, whether or not the node itself is loaded
     node_ways: HashMap<Id, Vec<Id>>,
     /// ways changed (added, reshaped, retagged or deleted) since the last [`Store::take_dirty`]
@@ -89,6 +91,22 @@ fn connects_at(relation: &Relation) -> Vec<Id> {
     vias.map(|m| m.id).collect()
 }
 
+/// The ways a direction sign is seen from; none for another relation
+fn seen_from(relation: &Relation) -> Vec<Id> {
+    if !relation
+        .tags
+        .iter()
+        .any(|(k, v)| k == "type" && v == "destination_sign")
+    {
+        return vec![];
+    }
+    let from = relation
+        .members
+        .iter()
+        .filter(|m| m.kind == MemberKind::Way && m.role == "from");
+    from.map(|m| m.id).collect()
+}
+
 impl Store {
     pub fn new() -> Self {
         Self::default()
@@ -104,6 +122,7 @@ impl Store {
         self.ways.clear();
         self.relations.clear();
         self.connects.clear();
+        self.signed.clear();
         self.node_ways.clear();
         self.left.clear();
         self.profiles.clear();
@@ -141,21 +160,36 @@ impl Store {
         if self.relations.get(&id) == Some(&relation) {
             return;
         }
-        self.forget_connects(id);
+        self.forget_places(id);
         for node in connects_at(&relation) {
             self.connects.entry(node).or_default().push(id);
+        }
+        for way in seen_from(&relation) {
+            self.signed.entry(way).or_default().push(id);
         }
         self.mark_members(id);
         self.relations.insert(id, relation);
         self.mark_members(id);
     }
 
-    fn forget_connects(&mut self, id: Id) {
+    fn forget_places(&mut self, id: Id) {
         for node in self.relations.get(&id).map(connects_at).unwrap_or_default() {
             if let Some(ids) = self.connects.get_mut(&node) {
                 ids.retain(|&r| r != id);
             }
         }
+        for way in self.relations.get(&id).map(seen_from).unwrap_or_default() {
+            if let Some(ids) = self.signed.get_mut(&way) {
+                ids.retain(|&r| r != id);
+            }
+        }
+    }
+
+    /// The direction signs seen from a way, in id order
+    pub fn signs_from(&self, way: Id) -> Vec<Id> {
+        let mut ids = self.signed.get(&way).cloned().unwrap_or_default();
+        ids.sort_unstable();
+        ids
     }
 
     /// The connectivity relations whose via node this is, in id order
@@ -168,7 +202,7 @@ impl Store {
     /// Removes a relation; the ways it had as members are marked
     pub fn delete_relation(&mut self, id: Id) {
         self.mark_members(id);
-        self.forget_connects(id);
+        self.forget_places(id);
         self.relations.remove(&id);
     }
 
