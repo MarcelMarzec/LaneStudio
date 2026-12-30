@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import { defineConfig, passthroughImageService } from 'astro/config';
@@ -11,9 +12,12 @@ import { finish } from './finish.js';
 import { wikiMarkdown } from './markdown.js';
 import { sidebar } from './sidebar.js';
 
-// Lane Studio's wiki: `docs/` as a Starlight site, plain files served at lanestudio.marcelmarzec.com/wiki/. Run from the
-// repository's root (`npm run wiki`): the documents, the editor's typeface and its colours are read from there. How it
-// fits together: docs/develop/Wiki.md.
+// Lane Studio's wiki: `docs/` as a Starlight site, plain files served at lanestudio.marcelmarzec.com/wiki/. How it fits
+// together: docs/develop/Wiki.md.
+
+// the documents, the editor's typeface and its colours are read from the repository's root. Astro starts a preview from
+// this folder instead when a coding agent such as Claude Code runs it, as that one stays on in the background
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 
 const tree = wikiTree();
 const diagrams = await drawDiagrams([...tree.keys()].flatMap(file => diagramsIn(readDoc(file).text).map(text => ({ text, file }))));

@@ -1,4 +1,4 @@
-import { compare, measures, median, places, pooled, quickQuarter, skipSoftwareDrawing, summary, turnsAt, turnsOf, zooms } from '../../../scripts/speed_harness.js';
+import { compare, heldUp, measures, median, places, pooled, quickHalf, quickQuarter, skipSoftwareDrawing, summary, turnsAt, turnsOf, zooms } from '../../../scripts/speed_harness.js';
 
 /** The speed harness (scripts/speed_harness.js): what it times, and when it fails a checkout */
 describe('the speed harness', () => {
@@ -67,6 +67,22 @@ describe('the speed harness', () => {
         // twice as slow, but 0.4 ms in all is below what can be timed
         const tiny = compare({ a: view(100, 40, 0.2) }, { a: view(100, 40, 0.4) });
         expect(tiny.find(v => v.measure === 'canvasMs')).toMatchObject({ ratio: 2, slower: false });
+    });
+
+    it('times a short frame by the mean of its quicker half, finer than the clock', () => {
+        expect(quickHalf([0.8, 0.7, 0.8, 0.7, 3, 0.9, 1.5, 1])).toBeCloseTo(0.75);
+        expect(quickHalf([null, 2, undefined])).toBe(2);
+        expect(quickHalf([])).toBeNull();
+    });
+
+    it('fails a long session whose first junctions, added up, are more than 10% slower at its end', () => {
+        const start = [[0.8, 0.8, 5], [1.2, 1.2, 1.4]];
+        expect(heldUp(start, start)).toMatchObject({ startMs: 2, endMs: 2, slower: false });
+        // one junction 0.1 ms slower is the clock's step
+        expect(heldUp(start, [[0.9, 0.9, 5], [1.2, 1.2, 1.4]]).slower).toBe(false);
+        expect(heldUp(start, [[0.9, 0.9, 5], [1.4, 1.4, 1.4]]).slower).toBe(true);
+        // a quick second round, timed with the first, outweighs a busy spell
+        expect(heldUp(start, [[2, 2, 2, 0.8, 0.8, 0.8], [3, 3, 3, 1.2, 1.2, 1.2]]).slower).toBe(false);
     });
 
     describe('without a graphics card', () => {

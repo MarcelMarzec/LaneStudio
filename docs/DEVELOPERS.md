@@ -17,7 +17,8 @@ tags into lanes in `engine/`.
 
 | Page | What it covers |
 | --- | --- |
-| [Architecture](ARCHITECTURE.md) | How the code fits together: how a frame is drawn, editing, tools, caching |
+| [Architecture](ARCHITECTURE.md) | How the code fits together: drawing, editing, tools |
+| [The engine](develop/Engine.md) | How tags become lanes, junctions and routes |
 | [Code map](develop/Code-Map.md) | Where each part lives, and where it hooks into iD |
 | [iD core](develop/iD-Core.md) | iD's graph, history, modes and actions |
 | [API](API.md) | Putting Lane Studio on a page: files, address parameters, build settings |

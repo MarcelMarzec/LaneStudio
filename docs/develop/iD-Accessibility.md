@@ -2,192 +2,52 @@
 title: iD accessibility
 ---
 
-iD's own accessibility and compatibility, which Lane Studio inherits (from iD's ACCESSIBILITY document). Lane Studio's
-features are in the Accessibility page.
+iD's own accessibility and compatibility, which Lane Studio inherits. Its
+[full table](https://github.com/openstreetmap/iD/blob/develop/ACCESSIBILITY.md) has every case.
 
 ✅ full support · 🟩 assumed, not well tested · 🟠 partial · ❌ none · 🤷 unknown
 
-## 🔗 Browser Compatibility
+## Browsers and displays
 
-As a web app, iD's browser support is fundamental. The user experience should be
-as equivalent as possible across the latest versions of all modern browsers on all
-major operating systems. When possible, functionality unsupported by older browsers
-should fallback gracefully without breaking other aspects of the app.
-
-This table covers high-level compatibility, with individual features to be detailed
-elsewhere in this document.
-
-|   | Browser | Notes |
+|   | What | Notes |
 |---|---|---|
-| ✅ | [Chrome](https://en.wikipedia.org/wiki/Google_Chrome) | |
-| ✅ | [Firefox](https://en.wikipedia.org/wiki/Firefox) | |
-| ✅ | [Safari](https://en.wikipedia.org/wiki/Safari_(web_browser)) | |
-| 🟩 | [Opera](https://en.wikipedia.org/wiki/Opera_(web_browser)) | |
-| 🟩 | [Edge](https://en.wikipedia.org/wiki/Microsoft_Edge) | |
-| 🟩 | [Tor Browser](https://en.wikipedia.org/wiki/Tor_(network)#Tor_Browser) | Note that OpenStreetMap account creation is not part of iD. |
-| ✅ | [iOS](https://en.wikipedia.org/wiki/IOS) browsers | All browsers on iOS (e.g. Safari, Chrome, Firefox, Edge) use the [WebKit](https://en.wikipedia.org/wiki/WebKit) engine and should thus have equivalent support |
-| 🟩 | [Android](https://en.wikipedia.org/wiki/Android_(operating_system)) browsers | Browsers on Android can use their own engines, so support may vary, but there are currently no known issues |
-| 🟩 | Others | iD should run on any browser implementing [modern web standards](https://www.w3.org/standards/). Hardware factors such as screen size may affect usability |
+| ✅ | Chrome, Firefox, Safari, and every browser on iOS | |
+| 🟩 | Edge, Opera, Tor, Android's browsers | |
+| 🟠 | Phone-sized screens | Some editing is possible |
+| 🟠 | Low-resolution displays | Some icons are hard to read |
+| 🟠 | Slow or metered connections | A lot of data is downloaded ([#7788](https://github.com/openstreetmap/iD/issues/7788)) |
+| ✅ | Losing the connection for a while | Editing goes on, and it reconnects |
+| ❌ | Offline | |
 
-<br/>
+## Ways to use it
 
-## 🕹 Interaction Support
+|   | With | Notes |
+|---|---|---|
+| ✅ | Mouse, trackpad or trackball, and keyboard | |
+| 🟠 | Keyboard only | Every screen and control, but not the map's features ([#8004](https://github.com/openstreetmap/iD/issues/8004)) |
+| 🟠 | Mouse only | No multiselection, and text needs a virtual keyboard |
+| 🟠 | Touch or stylus | Long-press opens the menu. Moving and rotating a selection isn't possible ([#7599](https://github.com/openstreetmap/iD/issues/7599)) |
+| ❌ | Horizontal scroll wheel | Does nothing on the map |
+| 🤷 | Voice, switch, gamepad, graphics tablet | |
 
-iD has traditionally assumed the mapper will be interacting via a mouse and keyboard,
-but realistically people want or need to use various other [input devices](https://en.wikipedia.org/wiki/Input_device).
+## Language
 
-iD relies on modern [pointer events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events) for some interactions, so
-some devices may see degraded functionality on older browsers.
+|   | What | Notes |
+|---|---|---|
+| ✅ | Your browser's language, with fallbacks | Or `locale` and `rtl` in the [address](../API.md#url-parameters) |
+| ✅ | Plurals and number formats | |
+| 🟩 | Right-to-left layouts | |
+| ❌ | Choosing a language in the interface | [#3120](https://github.com/openstreetmap/iD/issues/3120) |
+| ❌ | Tags and relation roles | English only in OpenStreetMap; some fields show them as they are |
 
-### Input Devices
-
-This table details iD's support for specific classes of input devices.
-
-"Full support" for a device means that iD reasonably handles its entire range of input on supported platforms. Though the given device is not necessarily expected to perform all of iD's functions.
-
-It's impractical to ensure every single input device works as expected, so the table only reflects the support status to the best of our knowledge.
-
-|   | Input Device | Notes | Issues |
-|---|---|---|---|
-| 🟩 | Single-button [mouse](https://en.wikipedia.org/wiki/Computer_mouse) | Primary click (e.g. left-click) can be used for all pointer interactions. Long-clicking on map features opens the edit menu |
-| 🟩 | Multi-button mouse | Secondary click (e.g. right-click) can be used on map features to open the edit menu. Middle click, etc., are not needed by iD but are passed through to the browser |
-| 🟩 | [Multi-touch mouse](https://en.wikipedia.org/wiki/Magic_Mouse) | 2D scrolling in the map is treated as panning, not zooming |
-| 🟠 | Vertical [scroll wheel](https://en.wikipedia.org/wiki/Scroll_wheel) | Should zoom the map in and out | [#5550](https://github.com/openstreetmap/iD/issues/5550) |
-| ❌ | Horizontal scroll wheel | Currently does nothing in the map | [#7134](https://github.com/openstreetmap/iD/issues/7134) |
-| 🤷 | [Scroll ball](https://en.wikipedia.org/wiki/Apple_Mighty_Mouse) | Works like combined vertical/horizontal scroll wheels |
-| 🟩 | [Trackball](https://en.wikipedia.org/wiki/Trackball) | |
-| 🟩 | [Trackpad](https://en.wikipedia.org/wiki/Touchpad) | |
-| 🟩 | [Multi-touch trackpad](https://en.wikipedia.org/wiki/Magic_Trackpad) | Pinch-to-zoom and scroll-to-pan are supported in the map |
-| 🟩 | [Pointing stick](https://en.wikipedia.org/wiki/Pointing_stick) | |
-| 🟩 | [Keyboard](https://en.wikipedia.org/wiki/Computer_keyboard) | Any keyboard can be used, but certain functionality may require certain keys |
-| 🤷 | [Touch bar](https://www.imore.com/touch-bar) | Generic, browser-provided controls should be shown |
-| 🟩 | Multi-touch screen | |
-| 🟩 | [Stylus](https://en.wikipedia.org/wiki/Stylus_(computing)) | Works like a single touch for tapping, dragging, scrolling, etc. |
-| 🤷 | [Graphics tablet](https://en.wikipedia.org/wiki/Graphics_tablet) | |
-| 🤷 | [Gamepad](https://en.wikipedia.org/wiki/Gamepad) | |
-
-### Input Setups
-
-This table lists iD's usability for different setups. A setup is where
-a mapper is using only the device(s) given in the row.
-
-A setup with "full support" offers functionality equivalent to that of the
-highest-functioning setup (generally mouse and keyboard).
-Certain functions may be accessed differently on different setups,
-such as opening the edit menu via long-pressing instead of right-clicking.
-
-|   | Icon | Input Setup | Notes | Issues |
-|---|---|---|---|---|
-| ✅ | 🖱⌨️ | [Mouse](https://en.wikipedia.org/wiki/Computer_mouse) + [keyboard](https://en.wikipedia.org/wiki/Computer_keyboard) | iD's original input paradigm. Any mouse-like device such as a [trackpad](https://en.wikipedia.org/wiki/Touchpad), [trackball](https://en.wikipedia.org/wiki/Trackball), or [pointing stick](https://en.wikipedia.org/wiki/Pointing_stick) is grouped into "mouse" for this table |
-| 🟠 | ⌨️   | Keyboard only | A keyboard can be used to access all of iD's screens and controls, but not for interacting with data in the map | [#8004](https://github.com/openstreetmap/iD/issues/8004) |
-| 🟠 | 🖱  | Mouse only | The primary [mouse button](https://en.wikipedia.org/wiki/Mouse_button) (e.g. left click) alone is sufficient. Multiselection and disabling of node-snapping aren't possible. Text input requires something like a [virtual keyboard](https://en.wikipedia.org/wiki/Virtual_keyboard) |
-| 🟠 | 🖐  | [Multi-touch](https://en.wikipedia.org/wiki/Multi-touch) on a [touchscreen](https://en.wikipedia.org/wiki/Touchscreen) | Moving and rotating selections isn't possible | [#7599](https://github.com/openstreetmap/iD/issues/7599) |
-| 🟠 | ✍️   | [Stylus](https://en.wikipedia.org/wiki/Stylus_(computing)) on a touchscreen | Moving and rotating selections isn't possible, nor is selecting multiple features |
-| 🤷 | ✍️🔲 | Stylus on a [graphics tablet](https://en.wikipedia.org/wiki/Graphics_tablet) | |
-| 🤷 | 🎮  | [Gamepad](https://en.wikipedia.org/wiki/Gamepad) | |
-| 🤷 | 🗣  | [Voice](https://en.wikipedia.org/wiki/Voice_user_interface) | Tools like [Voice Control on macOS](https://support.apple.com/en-us/HT210539) and [Windows Speech Recognition](https://en.wikipedia.org/wiki/Windows_Speech_Recognition) allow navigating webpages with voice commands to some degree |
-| 🤷 | 🔘  | [Switch](https://en.wikipedia.org/wiki/Switch_access) | Tools like [Switch Control on macOS](https://support.apple.com/en-us/HT202865) can theoretically replicate mouse and keyboard interactions in most apps |
-
-<br/>
-
-## 📟 System Compatibility
-
-iD is largely platform-independent, meaning it should work on any system that runs a modern web browser. However, certain hardware and software components can affect iD's usability and functionality.
-
-### Display Support
-
-|   | Display | Notes | Issues |
-|---|---|---|---|
-| ❌ | No display | Non-graphical devices and "[headless](https://en.wikipedia.org/wiki/Headless_software)" use cases aren't supported. See also the [vision accessibility](#-vision-accessibility) section |
-| 🟠 | Small display | iD is not optimized for smartphone-sized screens or smaller, but some editing is usually possible |
-| ✅ | Large display | The map expands to fill the entire browser window |
-| 🟠 | Low pixel density display | Some icons are not legible on low-res displays |
-| ✅ | High [pixel density](https://en.wikipedia.org/wiki/Pixel_density) display | iD's vector graphics scale well to high-resolution screens (e.g. [Retina](https://en.wikipedia.org/wiki/Retina_display)) |
-| ✅ | Multiple displays | iD responds accordingly when its browser window is moved between different types of external screens |
-
-### Network Support
-
-|   | Connection | Notes | Issues |
-|---|---|---|---|
-| ❌ | No connection | iD isn't built for offline use out-of-the-box |
-| 🟠 | Slow connection | iD downloads a lot of data all throughout use, so slow connections can significantly slow down mapping | [#7788](https://github.com/openstreetmap/iD/issues/7788) |
-| ✅ | Intermittent connection | Downloaded data can be edited during temporary connection losses. A banner message is displayed. Reconnection is attempted automatically and a "Retry" button is also provided |
-| 🟠 | [Mobile phone connection](https://en.wikipedia.org/wiki/Cellular_network) | A fast, reliable phone network can be used for mapping. However, iD downloads data indiscriminately and can thus gobble up limited data plans | [#7788](https://github.com/openstreetmap/iD/issues/7788) |
-
-<br/>
-
-## 📖 Language Support
-
-English is the language of tags and relation roles in the OpenStreetMap database.
-It's also the source language of iD's interface, meaning English is the only language
-guaranteed to have 100% coverage. Despite this privileged position, English proficiency
-should not be a barrier to mapping.
-
-Most of iD's interface can be translated to essentially any written language via the Transifex
-platform. Some languages have region-specific variants, such as Brazilian Portuguese (`pt_BR`).
-Translators are typically volunteers. See the [translation guide](https://github.com/openstreetmap/iD/blob/develop/CONTRIBUTING.md#translating)
-for more info.
-
-|   | Multilingual Feature | Notes | Issues |
-|---|---|---|---|
-| ✅ | Browser language preference | iD tries to use the language set in the browser |
-| ✅ | Base language fallback | E.g. if `pt_BR` is incomplete, `pt` should be tried before `en` | [#7996](https://github.com/openstreetmap/iD/issues/7996)
-| ✅ | Custom fallback languages | If the preferred language is incomplete, user-specified ones should be tried before `en` (e.g. `kk` → `ru`) | [#7996](https://github.com/openstreetmap/iD/issues/7996)
-| ✅ | [`lang` HTML attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/lang) | Helps with text-to-speech, text formatting, and auto-transliteration, particularly when iD mixes strings from different languages | [#7998](https://github.com/openstreetmap/iD/pull/7998)
-| ✅ | Locale URL parameters | `locale` and `rtl` can be used to manually set iD's locale preferences. See the [API](../API.md#url-parameters) |
-| ❌ | Language selection in UI | The mapper should be able to view and change iD's language in the interface at any time. Useful for public computers with fixed browser languages | [#3120](https://github.com/openstreetmap/iD/issues/3120) |
-| 🟩 | Right-to-left layouts | The [`dir` HTML attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/dir) is properly set for languages like Hebrew and Arabic |
-| ✅ | [Language-specific plurals](https://help.transifex.com/en/articles/6231958-working-with-plurals-and-genders#h_51e09ec18a) | English has two plural forms, but some languages need more to be grammatically correct | [#597](https://github.com/openstreetmap/iD/issues/597), [#7991](https://github.com/openstreetmap/iD/issues/7991) |
-| ✅ | [Localized number formats](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat) | Most in-text numbers are localized, including numeric fields | [#8769](https://github.com/openstreetmap/iD/pull/8769), [#7993](https://github.com/openstreetmap/iD/issues/7993) |
-| 🟠 | Label icons | Icons should accompany text labels to illustrate the meaning of untranslated terms |
-
-### Translatability
-
-This table details which interface elements can adapt to the mapper's
-language preferences. This doesn't account for whether they've actually been
-translated to one or more languages.
-
-|   | Interface Element | Notes | Issues |
-|---|---|---|---|
-| ✅ | Labels and descriptions | | |
-| ✅ | Help docs and walkthrough | | |
-| ✅ | Letter hotkeys | E.g. <kbd>S</kbd> for Straighten makes sense in English, but not every language | |
-| ✅ | Preset names and search terms | | |
-| 🟠 | Fields | Fields may show raw tag values. The Wikipedia field lists Wiki names in their native languages | [#1829 in tagging](https://github.com/openstreetmap/id-tagging-schema/issues/1829) |
-| ❌ | Tags | OpenStreetMap tags are English-only as a limitation of the database | |
-| ❌ | Relation member roles | OpenStreetMap roles are also limited to English | |
-| 🟠 | Imagery metadata | | [#7724](https://github.com/openstreetmap/iD/issues/7724) |
-| 🟠 | Locator overlay | This layer shows feature labels in their local languages | [#7737](https://github.com/openstreetmap/iD/issues/7737) |
-| ✅ | OSM community index | | |
-| ✅ | iD validation issues | | |
-| ✅ | Osmose issues | Translated strings are [provided by Osmose](https://app.transifex.com/openstreetmap-france/osmose/) itself, not iD | |
-
-### Language Coverage
-
-The completion percentages for iD translations constantly change, and so are not
-listed here. Visit the [Transifex project page](https://app.transifex.com/openstreetmap/id-editor/)
-to see the latest numbers. Typically a few languages (German, Spanish, Japanese…)
-are kept close to 100% coverage, while most languages have less than 50% coverage.
-
-<br/>
+Volunteers translate iD on [Transifex](https://app.transifex.com/openstreetmap/id-editor/).
 
 ## 👁 Vision Accessibility
 
-|   | Vision-Access Feature | Notes | Issues |
-|---|---|---|---|
-| 🤷 | [Screen reader support](https://en.wikipedia.org/wiki/Screen_reader) | | |
-| 🟠 | [Browser zoom](https://support.mozilla.org/en-US/kb/accessibility-features-firefox-make-firefox-and-we#w_page-zoom) | Scrolling-to-pan the map may react oddly on some browsers | |
-| 🟠 | [Text-only browser zoom](https://support.mozilla.org/en-US/kb/accessibility-features-firefox-make-firefox-and-we#w_text-zoom) | Interface elements scale to compensate larger text sizes. Map labels don't scale | [#7965](https://github.com/openstreetmap/iD/issues/7965) |
-| ✅ | Browser zoom keyboard shortcuts | The <kbd>Cmd</kbd><kbd>+</kbd> and <kbd>Cmd</kbd><kbd>–</kbd> shortcuts used by major browsers are supported | [#7976](https://github.com/openstreetmap/iD/issues/7976) |
-| 🟠 | [Don't rely on color alone](https://web.archive.org/web/20240125180238/https://www.wuhcag.com/use-of-colour/) | Some classes of map data are indistinguishable except for their colors | |
-| 🤷 | [High-contrast text colors](https://web.archive.org/web/20240125180238/https://www.wuhcag.com/contrast-enhanced/) | | |
-| ✅ | [Dark mode](https://en.wikipedia.org/wiki/Light-on-dark_color_scheme) | Many people find light-on-dark UIs easier to read under certain conditions | [#8214](https://github.com/openstreetmap/iD/issues/8214) |
-| ❌ | Audio feedback | This would need to be easy to disable or even disabled by default | [#5821](https://github.com/openstreetmap/iD/issues/5821) |
-
-<br/>
-
-## 👂 Hearing Accessibility
-
-iD itself currently has no audio, so hearing difficulties alone are not expected to impact usability.
-
-<br/>
+|   | What | Notes |
+|---|---|---|
+| ✅ | Dark mode, and browser zoom's shortcuts | |
+| 🟠 | Browser zoom | Panning by scrolling may act oddly; map labels don't grow with text zoom ([#7965](https://github.com/openstreetmap/iD/issues/7965)) |
+| 🟠 | Not relying on colour alone | Some map features differ only by colour |
+| 🤷 | Screen readers, high contrast | |
+| ❌ | Sound | [#5821](https://github.com/openstreetmap/iD/issues/5821) |
