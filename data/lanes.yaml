@@ -46,7 +46,8 @@ en:
     tools:
       title: Tools
       draw: "Draw mode adds features: points, lines, areas, buildings, curves, and whole car parks of parking spaces. What you draw snaps square and in line; hold Alt to draw freely."
-      shared: "These menus are here in every mode: draw, reshape, split, arrange, and copy tags. In Split, Split here gives a stretch of road its own limit in one drag."
+      strip: "These icons are here in every mode: they draw, measure, reshape and split. Point at one for its name and key."
+      selection: "Select something, and the tools that work on it are in this bar: split, reverse, move, copy tags and more."
       menu: "Right-click anything for what can be done with it. The menu knows a lane from a road, a junction or a building."
       palette: "Can't find something? This button (Cmd+K, or Ctrl+K) finds any tool, setting, feature type or place by name, and looks up any tag."
     panes:
@@ -131,11 +132,11 @@ en:
     tools:
       title: Tools in every mode
       text: |
-        The menus at the right of the tool row. The sidebar says what the next click does.
+        The **icons beside the map** draw and reshape. The **bar at the bottom** has the tools that work on what is selected. Point at an icon for its name and key.
 
         - **Draw**: building (`⇧B`), arc, circle, smooth curve, measure (`⇧U`); rows of parking spaces, whole car parks filled, docks along a wall.
-        - **Shape**: improve way (`⇧I`), fillet corner (`⇧F`), extrude; iD's square, circle and straighten.
-        - **Split**: split here (`⇧X`: drag along a road to put a limit on that stretch alone), terrace, create junction.
+        - **Shape**: improve way (`⇧I`), fillet corner (`⇧F`), extrude; iD's square, circle and straighten; trace road area.
+        - **Split**: split here (`⇧X`: drag along a road to put a limit on that stretch alone), terrace, create junction; iD's split, disconnect, combine and extract.
         - **Arrange**: scale, duplicate in a row, align and space; iD's move, rotate, reflect and reverse.
         - **Tags**: copy tags (`⌘⇧C`) and paste them (`⌘⇧V`), and the to-do list, for features to go through one at a time.
         - **Snapping guides**: what you draw settles square, parallel and in line. Hold `Alt` to draw freely.
@@ -2126,6 +2127,14 @@ en:
   studio:
     title: Modes
     tool_row: Tools
+    strip: Drawing tools
+    selection_bar: Tools for what is selected
+    groups:
+      draw: Draw
+      shape: Shape
+      split: Split
+      arrange: Arrange
+      tags: Tags
     esc_hint: "Esc: Select"
     more: More
     more_tip: The mode's other tools
@@ -2302,11 +2311,6 @@ en:
       add_on_map: Add on map
       members: Members
       check_gaps: Check gaps
-      shared_draw: Draw
-      shared_shape: Shape
-      shared_split: Split
-      shared_arrange: Arrange
-      shared_tags: Tags
       copy_tags: Copy tags
       paste_tags: Paste tags
       measure: Measure
@@ -2428,11 +2432,6 @@ en:
       add_on_map: Click features to put them in the open relation, or members to take them out
       members: Open the relation last worked on at its members, with their roles and order
       check_gaps: Say whether the open route is in one piece, and go to its first gap
-      shared_draw: Add a feature
-      shared_shape: Change the selection's shape
-      shared_split: Split, join and detach what is selected
-      shared_arrange: Move, turn and reverse what is selected
-      shared_tags: Copy tags from one feature to others
       copy_tags: Copy the selected feature's tags
       paste_tags: Put the copied tags on the selection; roads keep their own oneway, cycleway and parking tags
       measure: Click from place to place to measure; across a road, the width can be written to its lanes

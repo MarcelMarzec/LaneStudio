@@ -8,6 +8,7 @@ import { uiStudioToolRow } from './row_tools';
 import { studioKey } from './keys';
 import { laneStudio, studioModeIds, type StudioModeId, type StudioTool } from './studio';
 import { closeToolMenu, openToolMenu } from './tool_menu';
+import { uiToolbox } from './toolbox';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -93,6 +94,7 @@ export function uiToolStudioModes(context: iD.Context) {
             }
             requestAnimationFrame(fit);
             uiStudioToolRow(context);
+            uiToolbox(context);
         },
         uninstall() {
             studio.on('change.modes-row', null);

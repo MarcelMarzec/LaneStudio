@@ -30,8 +30,7 @@ What runs along each side of a road: pavements, cycle lanes and tracks, hard sho
 
 ### Roadside mode
 
-It also has **Separation** (`cycleway:<side>:separation`) and, under **More**, the pavement's kerb and a median (`median`,
-proposed).
+It also has **Separation** (`cycleway:<side>:separation`) the pavement's kerb and, under **More**, a median (`median`, proposed).
 
 ### An example
 

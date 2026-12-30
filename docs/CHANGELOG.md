@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 26.12.30r30
+##### 2026-Dec-30
+
+#### Behind the scenes
+* Merged the rework up to 26.12.30r22 into the routes that follow their lanes
+* The tests of the bar for what is selected forget the tags they copied, which failed another test when run before it
+
 # 26.12.30r27
 ##### 2026-Dec-30
 
@@ -22,6 +29,23 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * The last metres to a junction take the arrows and signs of the road before them where they have none
 * The signs over lanes say where they go: `destination:lanes`, `destination:ref:lanes`, `destination:arrow:lanes` and destination sign relations, with directions such as `A46(S)`
 * Lanes without arrows all go on past a side road, and `merge_to_left` lanes go on ahead (Drove Road, Swindon)
+
+# 26.12.30r22
+##### 2026-Dec-30
+
+#### Editing
+* The bar of tools for what is selected stays away in Connect, where a click opens a junction's connections
+
+#### Behind the scenes
+* Merged Connect and Transit showing what you can click (v26.12.30r19)
+
+# 26.12.30r20
+##### 2026-Dec-30
+
+#### Editing
+* The tools of Draw, Shape, Split, Arrange and Tags are icons, no longer in menus: a strip beside the map has those that draw and reshape, in every mode, Select too. Point at one for its name, its key and what it needs
+* Select something, and a bar at the bottom of the map shows only the tools that work on it, such as split, reverse, rotate, terrace and copy tags. Trace road area is there for a road
+* With those menus gone, each mode's own tools have more room, so fewer of them wait under More
 
 # 26.12.30r19
 ##### 2026-Dec-30
