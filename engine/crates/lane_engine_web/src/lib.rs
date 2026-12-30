@@ -1585,7 +1585,8 @@ impl Engine {
         kept.unwrap_or_else(|| {
             let regions = Regions::solve(&self.store);
             let junctions = movements::solve(&self.store, &regions, &self.weights);
-            let lane_graph = graph::build(&self.store, &self.roads, &regions, &junctions);
+            let mut lane_graph = graph::build(&self.store, &self.roads, &regions, &junctions);
+            lane_graph.lead_on(&self.store, &regions, &self.weights);
             let read = std::rc::Rc::new((regions, lane_graph));
             *self.routing.borrow_mut() = Some(read.clone());
             read

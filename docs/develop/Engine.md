@@ -75,7 +75,7 @@ flowchart LR
 | By road (`route.rs`) | A* over stretches of road, so every turn can be refused by a restriction. Access, limits, barriers and one-way tags apply to the vehicle, at the departure time |
 | By lane (`lane_route.rs`) | The cheapest lanes working back from the destination, never changing lane over a solid line |
 | Guidance (`guidance.rs`) | A step at each junction: the turn, the road, the lanes to use, and why other ways out are refused |
-| From a lane (`lane_routes.rs`) | Every way on, for the Route mode |
+| From a lane (`lane_routes.rs`) | Every way on, for the Route mode. `LaneGraph::lead_on` first links lanes past driveways and out of roads inside a junction |
 | Transit lines (`route_lines.rs`) | Lines sharing a street are ordered to cross as little as possible |
 
 Drawing and routing use the same movements, so they agree.

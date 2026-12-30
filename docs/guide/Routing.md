@@ -43,6 +43,8 @@ Where each lane can go, for each vehicle, and the way between two places lane by
 
 - Without access tags, the wiki's [defaults](https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions) apply.
 - `discouraged` only makes a road slower.
+- A lane's routes go on up to 450 m or four junctions. A roundabout counts as one, passing a driveway as none.
+- A lane that becomes a bus lane leads on in the lane beside it.
 - An arrow that leads into a banned turn is flagged in [Checks](Checks.md).
 
 ### Roundabouts
