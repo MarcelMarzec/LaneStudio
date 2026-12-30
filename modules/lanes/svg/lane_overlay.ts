@@ -17,6 +17,7 @@ import { dividerAt, laneRefOf, nextDivider, parseLanes, setDivider, type LaneRef
 import { overtakingBanned, withOvertaking } from '../model/street_features';
 import { applying } from '../studio/apply';
 import { openRoadsideMenu } from '../ui/roadside_menu';
+import { editDrawnSign } from '../ui/sign_builder';
 import { attrChanged, pathFor } from './paths';
 
 /*
@@ -210,7 +211,7 @@ const selecting = (context: iD.Context) => ['browse', 'select'].includes(context
 /**
  * Follows clicks on the lanes the engine draws. iD has already selected the road, when the button came up: a click on
  * a lane of the one road selected selects that lane, shift-click adds or removes it, and a click on a hard shoulder
- * opens it in the sidebar.
+ * opens it in the sidebar, as one on a road's direction sign does its field.
  */
 export function followLaneClicks(context: iD.Context) {
     const state = laneState(context);
@@ -225,7 +226,10 @@ export function followLaneClicks(context: iD.Context) {
         pressed = null;
         if (!press?.drawn || !selecting(context) || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;
         const { drawn } = press;
-        if (drawn.kind === 'node') return;
+        if (drawn.kind === 'node') {
+            if (drawn.sign && drawn.node.startsWith('w')) editDrawnSign(context, drawn.node as osmWay['id'], drawn.sign);
+            return;
+        }
         const wayID = drawn.way as osmWay['id'];
         const ids = context.selectedIDs();
         const alone = ids.length === 1 && ids[0] === wayID;

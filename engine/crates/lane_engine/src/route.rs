@@ -356,8 +356,52 @@ pub struct Arc {
 
 #[derive(Clone, Debug, PartialEq)]
 enum Via {
-    Node(Id),
+    Nodes(Vec<Id>),
     Ways(Vec<Id>),
+}
+
+/// Which way a restriction's value says its turn goes, for a road that carries on past the junction, where its members
+/// alone name two turns
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Side {
+    Left,
+    Right,
+    Ahead,
+    Back,
+    /// `no_entry`, `no_exit`: whichever
+    Any,
+}
+
+impl Side {
+    pub(crate) fn of(value: &str) -> Side {
+        if value.contains("left") {
+            Side::Left
+        } else if value.contains("right") {
+            Side::Right
+        } else if value.contains("straight") {
+            Side::Ahead
+        } else if value.contains("u_turn") {
+            Side::Back
+        } else {
+            Side::Any
+        }
+    }
+
+    /// how far a turn (degrees, left positive) is from this side's: the lower, the more it is the one meant
+    pub(crate) fn off(self, turn: f64) -> f64 {
+        match self {
+            Side::Left => (turn - 90.0).abs(),
+            Side::Right => (turn + 90.0).abs(),
+            Side::Ahead => turn.abs(),
+            Side::Back => 180.0 - turn.abs(),
+            Side::Any => 0.0,
+        }
+    }
+
+    /// whether a turn could be this side's at all
+    pub(crate) fn fits(self, turn: f64) -> bool {
+        self.off(turn) < 90.0
+    }
 }
 
 /// A turn restriction as it applies to a mode
@@ -368,6 +412,7 @@ pub struct Restriction {
     via: Via,
     to: Vec<Id>,
     only: bool,
+    side: Side,
 }
 
 impl Restriction {
@@ -390,7 +435,7 @@ pub enum Refusal {
 
 /// Restrictions part way followed along their via ways: up to two, each as its index + 1 shifted 8 bits and the via
 /// way reached, packed in 32 bits each (0: none). A third overlapping one is let go.
-type Active = u64;
+pub(crate) type Active = u64;
 
 fn entries(active: Active) -> impl Iterator<Item = (u32, u8)> {
     [active as u32, (active >> 32) as u32]
@@ -428,6 +473,8 @@ pub struct Search<'a> {
     pub goal_at: (f64, f64),
     pub within: Option<&'a HashSet<Id>>,
     pub restrictions: bool,
+    /// whether it may turn back on its road (never inside one junction: a banned turn is not made by a U-turn past it)
+    pub u_turns: bool,
 }
 
 /// What OSRM's car profile (profiles/car.lua and lib/obstacles.lua) charges, in seconds
@@ -439,10 +486,14 @@ const STOP_S: f64 = 2.0;
 const GIVE_WAY_S: f64 = 1.0;
 /// a tagged limit is driven at this share of itself (OSRM's speed_reduction)
 const SPEED_REDUCTION: f64 = 0.8;
-/// roads open only to some (private, destination…) cost this many times their time, so a route uses them only at its
-/// ends
 /// a route's ends may be on any road this many metres further than the nearest
 const NEAR_M: f64 = 15.0;
+/// how many arcs back the roads into a restriction's via way are looked along
+const BACK_ARCS: usize = 40;
+/// a way through a junction that turns this much more than its turn is a way round a block, not that turn
+pub(crate) const ROUND_DEG: f64 = 225.0;
+/// roads open only to some (private, destination…) cost this many times their time, so a route uses them only at its
+/// ends
 const LIMITED_ACCESS_FACTOR: f64 = 5.0;
 
 /// The roads a mode may use, as arcs, and the restrictions that apply to it
@@ -808,7 +859,6 @@ fn wrap(angle: f64) -> f64 {
     if a > 180.0 { a - 360.0 } else { a }
 }
 
-/// The turn restrictions in the store that apply to a mode
 /// A restriction's legacy `day_on`/`day_off`/`hour_on`/`hour_off` (wiki: Relation:restriction, "Deprecated tags since
 /// 2013": `day_on=Monday`, `day_off=Friday`, `hour_on=07:30`, `hour_off=09:30`) as an opening hours condition
 /// (`Mo-Fr 07:30-09:30`); None without them, or where a day can't be read
@@ -844,6 +894,33 @@ fn legacy_times(tags: &Tags) -> Option<String> {
     }
 }
 
+/// The ways of a restriction's `via`, in the order driven from one of its `from` ways (members come in any order)
+fn in_order(store: &Store, from: &[Id], mut via: Vec<Id>) -> Vec<Id> {
+    let touch = |a: Id, b: Id| {
+        let (Some(a), Some(b)) = (store.way(a), store.way(b)) else {
+            return false;
+        };
+        [a.nodes.first(), a.nodes.last()]
+            .iter()
+            .flatten()
+            .any(|n| b.nodes.contains(n))
+            || [b.nodes.first(), b.nodes.last()]
+                .iter()
+                .flatten()
+                .any(|n| a.nodes.contains(n))
+    };
+    let mut out: Vec<Id> = vec![];
+    while !via.is_empty() {
+        let next = via.iter().position(|&w| match out.last() {
+            Some(&last) => touch(last, w),
+            None => from.iter().any(|&f| touch(f, w)),
+        });
+        out.push(via.remove(next.unwrap_or(0)));
+    }
+    out
+}
+
+/// The turn restrictions in the store that apply to a mode
 pub fn restrictions(store: &Store, mode: &Mode, at: Option<NaiveDateTime>) -> Vec<Restriction> {
     let keys = mode.keys();
     let mut out = vec![];
@@ -897,26 +974,39 @@ pub fn restrictions(store: &Store, mode: &Mode, at: Option<NaiveDateTime>) -> Ve
                 .map(|m| m.id)
                 .collect()
         };
-        let (from, to, via_ways) = (ways("from"), ways("to"), ways("via"));
-        let via_node = relation
-            .members
-            .iter()
-            .find(|m| m.kind == MemberKind::Node && m.role == "via")
-            .map(|m| m.id);
-        let via = match (via_node, via_ways.is_empty()) {
-            (Some(n), true) => Via::Node(n),
-            (None, false) => Via::Ways(via_ways),
-            _ => continue,
-        };
+        let (from, to, mut via_ways) = (ways("from"), ways("to"), ways("via"));
+        // (a from way given again as a via way is only the from way)
+        via_ways.retain(|w| !from.contains(w));
         if from.is_empty() || to.is_empty() {
             continue;
         }
+        let via_nodes: Vec<Id> = relation
+            .members
+            .iter()
+            .filter(|m| m.kind == MemberKind::Node && m.role == "via")
+            .map(|m| m.id)
+            .collect();
+        let via = if !via_ways.is_empty() {
+            Via::Ways(in_order(store, &from, via_ways))
+        } else if !via_nodes.is_empty() {
+            Via::Nodes(via_nodes)
+        } else {
+            // (no via: the node its two roads share)
+            let nodes = |w: &Id| store.way(*w).map(|w| &w.nodes[..]).unwrap_or_default();
+            let shared = from.iter().flat_map(nodes).copied();
+            let shared: Vec<Id> = shared.filter(|n| to.iter().any(|w| nodes(w).contains(n))).collect();
+            match shared[..] {
+                [node] => Via::Nodes(vec![node]),
+                _ => continue,
+            }
+        };
         out.push(Restriction {
             relation: id,
             from,
             via,
             to,
             only,
+            side: Side::of(&value),
         });
     }
     out
@@ -1098,6 +1188,11 @@ impl<'s> Graph<'s> {
         self.nearest_all(at).into_iter().min_by(|a, b| a.2.total_cmp(&b.2))
     }
 
+    /// The least time any arc could take over some metres
+    pub(crate) fn least_seconds(&self, metres: f64) -> f64 {
+        metres / self.top_speed
+    }
+
     /// The arc driving the same stretch the other way, if the mode may
     pub fn reverse(&self, arc: usize) -> Option<usize> {
         let a = &self.arcs[arc];
@@ -1139,22 +1234,17 @@ impl<'s> Graph<'s> {
                 }
             }
         }
-        // carrying on along the same way past a node, no restriction there applies (the wiki asks for ways split there)
-        if x.way == y.way && !reversal {
-            return Ok(next);
-        }
         // (the lowest numbered relation is named, where several refuse)
         let mut refused: Option<Id> = None;
         for &r in self.from_way.get(&x.way).map_or(&[][..], |v| v.as_slice()) {
             let rule = &self.restrictions[r];
             match &rule.via {
-                Via::Node(v) if *v == node => {
-                    let into = rule.to.contains(&y.way);
-                    if into != rule.only && refused.is_none_or(|id| rule.relation < id) {
+                Via::Nodes(v) if v.contains(&node) => {
+                    if self.bans(rule, a, b) && refused.is_none_or(|id| rule.relation < id) {
                         refused = Some(rule.relation);
                     }
                 }
-                Via::Ways(via) if via[0] == y.way => next = add(next, r as u32, 0),
+                Via::Ways(via) if via[0] == y.way && x.way != y.way => next = add(next, r as u32, 0),
                 _ => {}
             }
         }
@@ -1162,6 +1252,122 @@ impl<'s> Graph<'s> {
             return Err(Refusal::Restriction(id));
         }
         Ok(next)
+    }
+
+    /// Whether a restriction at the node arc `a` reaches bans going on into arc `b`. Its members name one turn where
+    /// both its roads end at the node, as the wiki asks; where one carries on past it, its value says which is meant
+    fn bans(&self, rule: &Restriction, a: usize, b: usize) -> bool {
+        let (x, y) = (&self.arcs[a], &self.arcs[b]);
+        let node = x.to;
+        // the headings a way leaves the node by
+        let leaving = |way: Id| -> Vec<f64> {
+            let Some(w) = self.store.way(way) else { return vec![] };
+            let at = |n: Id| self.store.node(n).map(|n| (n.lon, n.lat));
+            let ends = w.nodes.windows(2).flat_map(|p| {
+                let [p, q] = [p[0], p[1]];
+                [(p == node).then_some(q), (q == node).then_some(p)]
+            });
+            ends.flatten()
+                .filter_map(|to| Some(heading(at(node)?, at(to)?)))
+                .collect()
+        };
+        let turn = |out: f64| wrap(out - x.heading);
+        let through = leaving(x.way).len() > 1;
+        // the turn it is about: of those into its `to` road, the likest its value's
+        let mut outs: Vec<f64> = rule
+            .to
+            .iter()
+            .filter(|w| **w != x.way)
+            .flat_map(|&w| leaving(w))
+            .collect();
+        if outs.is_empty() || rule.to.contains(&x.way) && matches!(rule.side, Side::Back | Side::Ahead) {
+            outs = leaving(x.way);
+        }
+        let meant = outs
+            .iter()
+            .map(|&o| turn(o))
+            .min_by(|p, q| rule.side.off(*p).total_cmp(&rule.side.off(*q)));
+        // (arriving along a road that carries on, from the side it isn't about)
+        if through && meant.is_some_and(|t| !rule.side.fits(t)) {
+            return false;
+        }
+        let into = rule.to.contains(&y.way)
+            && (leaving(y.way).len() < 2
+                || rule.side == Side::Any
+                || meant.is_some_and(|t| rule.side.off(turn(y.heading)) <= rule.side.off(t) + 1e-6));
+        into != rule.only
+    }
+
+    /// The restrictions followed after driving on from arc `a` into arc `b`, `active` followed before; or why it can't be
+    pub(crate) fn on(&self, a: usize, b: usize, active: Active) -> Result<Active, Refusal> {
+        self.step(a, b, active, true)
+    }
+
+    /// What traffic setting out along an arc may be following: for each way it may have come, the restrictions part way
+    /// along their via ways (nothing where it is on none, or may have joined at the arc's start)
+    pub(crate) fn came(&self, arc: usize) -> Vec<Active> {
+        let on_via = |way: Id| {
+            let ways = |r: &Restriction| matches!(&r.via, Via::Ways(via) if via.contains(&way));
+            self.restrictions.iter().any(ways)
+        };
+        if !on_via(self.arcs[arc].way) {
+            return vec![0];
+        }
+        // back along the roads into it, to the first that is no via way
+        let mut out: Vec<Active> = vec![];
+        let mut back = vec![vec![arc]];
+        while let Some(chain) = back.pop() {
+            let first = chain[0];
+            let cut = chain.len() > BACK_ARCS || out.len() + back.len() > BACK_ARCS;
+            let before: Vec<usize> = if cut || !on_via(self.arcs[first].way) {
+                vec![]
+            } else {
+                let into = self.into(self.arcs[first].from);
+                into.filter(|&p| self.refusal(p, first).is_none() && !self.reverses(p, first))
+                    .collect()
+            };
+            if before.is_empty() {
+                let mut active = Some(0);
+                for w in chain.windows(2) {
+                    active = active.and_then(|now| self.on(w[0], w[1], now).ok());
+                }
+                let active = if cut { Some(0) } else { active };
+                out.extend(active.filter(|a| !out.contains(a)));
+            }
+            back.extend(before.into_iter().map(|p| [&[p], &chain[..]].concat()));
+        }
+        if out.is_empty() { vec![0] } else { out }
+    }
+
+    /// The arcs arriving at a node
+    fn into(&self, node: Id) -> impl Iterator<Item = usize> {
+        let ways = self
+            .store
+            .ways_of(node)
+            .iter()
+            .filter_map(|&w| Some((w, self.store.way(w)?)));
+        let pairs = ways.flat_map(move |(id, w)| {
+            let near = w.nodes.windows(2).flat_map(move |p| {
+                let from = |a: Id, b: Id| (b == node).then_some(a);
+                [from(p[0], p[1]), from(p[1], p[0])]
+            });
+            near.flatten().map(move |from| (id, from))
+        });
+        pairs.filter_map(move |(way, from)| self.arc(way, from, node))
+    }
+
+    /// Whether going on from arc `a` into arc `b` turns back the way it came
+    pub(crate) fn reverses(&self, a: usize, b: usize) -> bool {
+        let (x, y) = (&self.arcs[a], &self.arcs[b]);
+        x.way == y.way && y.to == x.from
+    }
+
+    /// How far a line of arcs turns in all, in degrees to the left: more than half a turn round goes round a block
+    pub(crate) fn winding(&self, arcs: &[usize]) -> f64 {
+        let turns = arcs
+            .windows(2)
+            .map(|w| wrap(self.arcs[w[1]].heading - self.arcs[w[0]].heading));
+        turns.sum()
     }
 
     /// The seconds a turn from arc `a` into arc `b` costs at their node: its angle, crossing oncoming traffic, a U-turn,
@@ -1236,6 +1442,11 @@ impl<'s> Graph<'s> {
 
     /// The quickest route from one of the starts to one of the goals
     pub fn search(&self, s: &Search) -> Option<Route> {
+        self.search_on(s, 0).map(|(route, _)| route)
+    }
+
+    /// The same, `followed` the restrictions its starts are part way along already; and those it is at its end
+    pub(crate) fn search_on(&self, s: &Search, followed: Active) -> Option<(Route, Active)> {
         let estimate = |arc: usize| {
             let Some(n) = self.store.node(self.arcs[arc].to) else {
                 return 0.0;
@@ -1258,15 +1469,15 @@ impl<'s> Graph<'s> {
                 let left = self.arcs[arc].seconds - cost;
                 let direct = g - left;
                 if direct >= 0.0 && best_finish.is_none_or(|b| direct < b.0) {
-                    states.push((arc, 0, cost, None));
+                    states.push((arc, followed, cost, None));
                     best_finish = Some((direct, states.len() - 1));
                 }
             }
-            let key = (arc, 0);
+            let key = (arc, followed);
             if index.contains_key(&key) {
                 continue;
             }
-            states.push((arc, 0, cost, None));
+            states.push((arc, followed, cost, None));
             index.insert(key, states.len() - 1);
             heap.push(Entry {
                 f: cost + estimate(arc),
@@ -1294,11 +1505,12 @@ impl<'s> Graph<'s> {
                 }
                 arcs.reverse();
                 let metres = arcs.iter().map(|&a| self.arcs[a].metres).sum();
-                return Some(Route {
+                let route = Route {
                     arcs,
                     metres,
                     seconds: g,
-                });
+                };
+                return Some((route, states[state].1));
             }
             if !done.insert(state) {
                 continue;
@@ -1306,7 +1518,7 @@ impl<'s> Graph<'s> {
             let (arc, active) = (states[state].0, states[state].1);
             let node = self.arcs[arc].to;
             for &next in self.arcs_from(node) {
-                if !inside(next) {
+                if !inside(next) || !s.u_turns && self.reverses(arc, next) {
                     continue;
                 }
                 let Ok(follow) = self.step(arc, next, active, s.restrictions) else {
@@ -1372,14 +1584,21 @@ impl<'s> Graph<'s> {
             goal_at: to,
             within: None,
             restrictions: true,
+            u_turns: true,
         })
     }
 }
 
 /// Whether a car (or, where a car may not, a bus) can drive through a junction from its approach (`from`: a way and
-/// the arc's two nodes, arriving) to its exit (`to`, leaving), kept to the nodes `within`: `None` where neither may
-/// drive the approach, so the router can't say
-pub fn through(graphs: &[Graph; 2], from: (Id, Id, Id), to: (Id, Id, Id), within: &HashSet<Id>) -> Option<bool> {
+/// the arc's two nodes, arriving) to its exit (`to`, leaving), kept to the nodes `within`: the nodes it passes, from the
+/// approach's last to the exit's first; `Err(true)` where it can't, `Err(false)` where neither may drive the approach,
+/// so the router can't say
+pub fn through(
+    graphs: &[Graph; 2],
+    from: (Id, Id, Id),
+    to: (Id, Id, Id),
+    within: &HashSet<Id>,
+) -> Result<Vec<Id>, bool> {
     let mut judged = false;
     for g in graphs {
         let Some(start) = g.arc(from.0, from.1, from.2) else {
@@ -1396,12 +1615,14 @@ pub fn through(graphs: &[Graph; 2], from: (Id, Id, Id), to: (Id, Id, Id), within
             goal_at: at,
             within: Some(within),
             restrictions: true,
+            u_turns: false,
         };
-        if g.search(&search).is_some() {
-            return Some(true);
+        if let Some(r) = g.search(&search).filter(|r| g.winding(&r.arcs).abs() < ROUND_DEG) {
+            let last = r.arcs.len() - 1;
+            return Ok(r.arcs[..last].iter().map(|&a| g.arcs[a].to).collect());
         }
     }
-    judged.then_some(false)
+    Err(judged)
 }
 
 /// A turn arrow's route through its junction (yardstick check 16): from the approach to the exit the arrow points to
@@ -1482,6 +1703,7 @@ pub fn arrow_routes(
                             goal_at: at,
                             within: Some(&within),
                             restrictions: true,
+                            u_turns: false,
                         };
                         if let Some(route) = g.search(&search) {
                             found = Some(name);
@@ -1629,6 +1851,7 @@ mod tests {
             goal_at: at,
             within: None,
             restrictions: true,
+            u_turns: true,
         })?;
         Some(ways(g, &r))
     }
@@ -1792,16 +2015,16 @@ mod tests {
         way(&mut s, 6, &[21, 22], &[]);
         let within: HashSet<Id> = [1, 11, 21, 22].into_iter().collect();
         let graphs = || [Graph::build(&s, Mode::CAR), Graph::build(&s, Mode::BUS)];
-        assert_eq!(through(&graphs(), (1, 1, 11), (6, 21, 22), &within), Some(true));
+        assert!(through(&graphs(), (1, 1, 11), (6, 21, 22), &within).is_ok());
         let mut s2 = crossroads();
         way(&mut s2, 6, &[21, 22], &[]);
         restriction(&mut s2, 100, "no_left_turn", 2, via_node(21), 6, &[]);
         let graphs = [Graph::build(&s2, Mode::CAR), Graph::build(&s2, Mode::BUS)];
-        assert_eq!(through(&graphs, (1, 1, 11), (6, 21, 22), &within), Some(false));
+        assert_eq!(through(&graphs, (1, 1, 11), (6, 21, 22), &within), Err(true));
         // an approach neither may drive: the router can't say
         way(&mut s2, 1, &[1, 11], &[("access", "no")]);
         let graphs = [Graph::build(&s2, Mode::CAR), Graph::build(&s2, Mode::BUS)];
-        assert_eq!(through(&graphs, (1, 1, 11), (6, 21, 22), &within), None);
+        assert_eq!(through(&graphs, (1, 1, 11), (6, 21, 22), &within), Err(false));
     }
 
     #[test]

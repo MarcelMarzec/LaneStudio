@@ -54,6 +54,17 @@ describe('the lane layer\'s labels', () => {
         expect(ATLAS_SIZE).toBe(2048);
     });
 
+    it('moves a direction sign to where there is room, out from its road or along it', () => {
+        const sign = { x: 300, y: 300, angle: Math.PI / 2, kind: 17, priority: 7.5, text: 'way|GB|trunk|forward|2\u001edestination=Hull\u001fw7' };
+        const alone = placeLabels([tile([sign])], view, 18, width)[0];
+        expect(alone.node).toBe('w7');
+        const [, moved] = placeLabels([tile([{ x: alone.x, y: alone.y, text: 'A1', priority: 8 }, sign])], view, 18, width);
+        // (out from the road, which is to its west)
+        expect(moved.node).toBe('w7');
+        expect(Math.hypot(moved.x - alone.x, moved.y - alone.y)).toBeGreaterThan(10);
+        expect(moved.x).toBeGreaterThanOrEqual(alone.x - 1e-6);
+    });
+
     it('keeps the more important of two labels that would overlap, and both when apart', () => {
         const placed = placeLabels([tile([
             { x: 100, y: 100, text: 'Leeds', priority: 1 },
@@ -148,6 +159,18 @@ describe('the lane layer\'s labels', () => {
         const placed = placeLabels([tile([{ x: 100, y: 100, text: `maki-bench||${'\u001f'}n5`, kind: 13, angle: 1000 }])], view, 19, width);
         expect(pictureAt(placed, [103, 98])).toBe('n5');
         expect(pictureAt(placed, [140, 100])).toBeNull();
+    });
+
+    it('tries a label again shortly while its icon\'s sheet loads, and does not call that fading', () => {
+        let loaded = false;
+        const layer = new TextLayer(new GlyphAtlas(square, () => (loaded ? square() : 'wait')));
+        const badge = { ...tile([{ x: 100, y: 100, text: `maki-bench||${'\u001f'}n5`, kind: 13, angle: 1000 }]), key: 7 };
+        layer.frame([badge], view, 19, 1000);
+        const before = layer.frame([badge], view, 19, 1000 + 2 * FADE_MS).vertices;
+        expect([layer.waiting, layer.fading]).toEqual([true, false]);
+        loaded = true;
+        expect(layer.frame([badge], view, 19, 1000 + 3 * FADE_MS).vertices.length).toBeGreaterThan(before.length);
+        expect([layer.waiting, layer.fading]).toEqual([false, false]);
     });
 
     it('fades a label in when it is placed and out when another takes its place', () => {

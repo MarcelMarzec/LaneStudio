@@ -45,7 +45,8 @@ export const signLooks = (way: osmWay, graph: iD.Graph): SignLooks => {
     return { country, usual: usualLook(country, way.tags.highway ?? '') };
 };
 
-const suggest = (context: iD.Context, way: osmWay | undefined) => (column: string) => {
+/** Suggestions for a sign's lists: the places and road numbers signed or named nearby */
+export const signSuggestions = (context: iD.Context, way: osmWay | undefined) => (column: string) => {
     if (!way) return [];
     const base = column.replace(/:to$/, '');
     return laneSuggestions(context, way, base ? `destination:${base}` : 'destination');
@@ -65,6 +66,20 @@ export function lookAtSign(wayID: string, look: Partial<Looking>) {
     looking.set(wayID, { mode: '', ...before, ...look });
 }
 
+/** the builders in the sidebar now, by their road, and the road whose sign was clicked on the map, to scroll to once drawn */
+let drawn: { wayID: string; node: HTMLElement; redraw: () => void }[] = [];
+let reveal: string | null = null;
+
+/** Opens a road's sign, clicked on the map, in its Direction sign field: what is changed there changes the sign */
+export function editDrawnSign(context: iD.Context, wayID: WayId, sign: { direction: 'forward' | 'backward'; lanes: boolean }) {
+    lookAtSign(wayID, { direction: sign.direction, lane: sign.lanes ? 0 : undefined });
+    reveal = wayID;
+    const ids = context.selectedIDs();
+    if (ids.length !== 1 || ids[0] !== wayID) context.enter(modeSelect(context, [wayID]) as any);
+    drawn = drawn.filter(builder => builder.node.isConnected);
+    for (const builder of drawn) if (builder.wayID === wayID) builder.redraw();
+}
+
 /** Draws the builder for a road */
 export function signBuilder(context: iD.Context, parent: Selection, wayID: WayId, options: SignBuilderOptions = {}) {
     const box = parent.append('div').attr('class', 'lanes-sign-builder');
@@ -72,7 +87,17 @@ export function signBuilder(context: iD.Context, parent: Selection, wayID: WayId
         box.selectAll('*').remove();
         draw();
     };
+    const node = box.node() as HTMLElement;
+    drawn = [...drawn.filter(builder => builder.node.isConnected), { wayID, node, redraw }];
     function draw() {
+        if (reveal === wayID) {
+            // (once the sidebar has finished drawing: a later drawing of it may have taken this one's place)
+            setTimeout(() => {
+                if (reveal !== wayID || !node.isConnected) return;
+                reveal = null;
+                (node.closest('.form-field') ?? node).scrollIntoView({ block: 'nearest' });
+            }, 50);
+        }
         const graph = context.graph();
         const way = graph.hasEntity(wayID) as osmWay | undefined;
         if (!way) return;
@@ -107,7 +132,7 @@ export function signBuilder(context: iD.Context, parent: Selection, wayID: WayId
 
         const at: SignAt = { mode: look.mode, direction, ...(lane === undefined ? {} : { lane, lanes: count }) };
         const looks = signLooks(way, graph);
-        const suggestions = suggest(context, way);
+        const suggestions = signSuggestions(context, way);
         signEditor(context, box, {
             id: `${way.id}-${look.mode}-${travel}-${lane ?? 'road'}`, columns: readSign(way.tags, at), ...looks, suggest: suggestions,
             // the lanes' signs beside each other, as on their gantry
@@ -235,7 +260,7 @@ function drawRelation(context: iD.Context, wrap: Selection, relation: osmRelatio
         retag(tags);
     });
     signEditor(context, wrap, {
-        id: relation.id, columns: readRelationSign(relation.tags), ...looks, suggest: suggest(context, road),
+        id: relation.id, columns: readRelationSign(relation.tags), ...looks, suggest: signSuggestions(context, road),
         onChange: (changed: SignColumns) => retag(Object.entries(changed).reduce((next, [column, value]) => writeRelationSign(next, column, value), relation.tags))
     });
 

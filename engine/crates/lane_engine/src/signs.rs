@@ -22,8 +22,6 @@ use crate::tiles::{TileKey, tile_of};
 /// How the label layer draws a sign's face (its `kind`, after the lane label's 0 and the shield's 1)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Face {
-    /// a plate with words of its own: a destination sign
-    Plate = 8,
     /// a traffic signal's head: a dark upright box with its red, amber and green lights
     Signal = 9,
     /// a level crossing's lights: a dark box with two red lights side by side
@@ -42,6 +40,9 @@ pub enum Face {
     Ground = 15,
     /// words with no box, for what a road's tags say that its drawing doesn't
     Note = 16,
+    /// a direction sign, laid out by the page from its tags ([`crate::direction_signs`]); its angle is the way out from
+    /// its road
+    Direction = 17,
 }
 
 /// What separates the faces on one post in a label's words
@@ -630,38 +631,11 @@ pub fn camera_face(store: &Store, id: Id, tags: &Tags) -> Option<Sign> {
     Some(found.facing(faces(tags)))
 }
 
-/// A destination sign's face where it stands (step 5h, wiki: Relation:destination_sign): a plate with its
-/// `destination:ref` and destinations, in its `colour:back` and `colour:text` (white with black text untagged)
-pub fn destination_face(tags: &Tags) -> Option<Sign> {
-    let destination = tag(tags, "destination")?;
-    let mut text = String::new();
-    if let Some(r) = tag(tags, "destination:ref") {
-        text.push_str(r);
-        text.push(' ');
-    }
-    text.push_str(&destination.replace(';', " / "));
-    let text: String = text.chars().take(DESTINATION_CHARS).collect();
-    let back = crate::markings::read_colour(tag(tags, "colour:back"), WHITE);
-    let dark = u32::from(back[0]) + u32::from(back[1]) + u32::from(back[2]) < 3 * 140;
-    let colour = match tag(tags, "colour:text") {
-        Some(v) => crate::markings::read_colour(Some(v), WHITE),
-        None if dark => WHITE,
-        None => BLACK,
-    };
-    Some(sign(Face::Plate, &text, back, colour))
-}
-
-/// a destination sign shows this much of its text
-const DESTINATION_CHARS: usize = 32;
-
 /// The destination sign relations' faces by their sign nodes, read from the store
 fn destination_signs(store: &Store) -> HashMap<Id, Sign> {
     let mut out = HashMap::new();
-    for (_, relation) in store.relations() {
-        if tag(&relation.tags, "type") != Some("destination_sign") {
-            continue;
-        }
-        let Some(face) = destination_face(&relation.tags) else {
+    for (id, relation) in store.relations() {
+        let Some(face) = crate::direction_signs::at_node(store, id, relation) else {
             continue;
         };
         for m in &relation.members {
@@ -765,7 +739,8 @@ impl SignTiles {
             };
             let camera = || camera_face(store, *id, &node.tags).or_else(|| cameras.get(id).cloned());
             let found = if on_road {
-                (!is_sign(&node.tags)).then(point).flatten()
+                let destination = || destinations.get(id).cloned().map(|f| (f, SIGN_RANK));
+                (!is_sign(&node.tags)).then(|| destination().or_else(point)).flatten()
             } else {
                 camera()
                     .or_else(|| face(&node.tags))
@@ -855,8 +830,11 @@ mod tests {
         signs.update(&store, &dirty);
         let tile = signs.tiles()[0];
         let (_, sign, _) = signs.in_tile(tile)[0];
-        assert_eq!(sign.label.text, "A16 Boston / Spilsby");
-        assert_eq!(sign.label.colour, WHITE);
+        assert_eq!(sign.face, Face::Direction);
+        assert_eq!(
+            sign.label.text,
+            "relation||||\u{1e}destination=Boston;Spilsby\u{1e}destination:ref=A16\u{1e}colour:back=green\u{1f}r1"
+        );
     }
 
     #[test]

@@ -34,6 +34,8 @@ pub enum Texture {
     /// bands of two colours: a path walked and cycled together
     Shared = 7,
     Planks = 8,
+    /// in one colour, under everything else: ground guessed at
+    Under = 9,
 }
 
 impl Texture {
@@ -105,7 +107,7 @@ const SETT: Look = textured([120, 110, 100, 153], Texture::Sett);
 const GRAVEL: Look = textured([170, 160, 140, 153], Texture::Gravel);
 const EARTH: Look = plain([150, 115, 75, 128]);
 const SAND: Look = plain([214, 190, 130, 128]);
-const GRASS: Look = plain([110, 165, 80, 128]);
+pub const GRASS: Look = plain([110, 165, 80, 128]);
 const WOOD: Look = textured([160, 115, 70, 140], Texture::Planks);
 const METAL: Look = plain([140, 150, 160, 140]);
 const RUBBER: Look = plain([176, 84, 66, 128]);
@@ -166,6 +168,8 @@ pub const PAVEMENT: Look = plain([236, 205, 150, 178]);
 pub const PAVEMENT_AREA: Look = plain([236, 205, 150, 166]);
 /// The pavement expected along a road that nobody has mapped
 pub const UNKNOWN_PAVEMENT: Look = textured([90, 96, 106, 31], Texture::Hatch);
+/// The gap between two carriageways where nothing is mapped: a faint verge
+pub const RESERVATION: Look = textured([110, 165, 80, 64], Texture::Under);
 pub const CYCLE_AREA: Look = plain([45, 170, 95, 153]);
 pub const VERGE: Look = plain([150, 170, 120, 77]);
 /// A road mapped as an area, with no surface or an ordinary one: the colour a road shows

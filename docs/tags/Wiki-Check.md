@@ -155,9 +155,9 @@ Pages changed since 22 November 2026: 223 of 3754. Tags, values or statuses chan
 - `crossing=pedestrian_signals` is mapped 3,038 times and isn't drawn; the wiki doesn't have it. **Not a tag to draw until the wiki has it**
 - `cycleway=on_street` is mapped 1,783 times and isn't drawn; the wiki doesn't have it. **Not a tag to draw until the wiki has it**
 - `cycleway=unmarked_lane` is mapped 3,743 times and isn't drawn; the wiki doesn't have it. **Not a tag to draw until the wiki has it**
-- `divider=dashed_line` is mapped 1,076 times and isn't drawn, though the wiki has it. **Not drawn yet: said on the road's facts, and the centre line comes from `overtaking`**
+- `divider=dashed_line` is mapped 1,076 times and isn't drawn, though the wiki has it. **Drawn: the centre line is what it says**
 - `divider=median` is mapped 1,207 times and isn't drawn; the wiki doesn't have it. **Not a tag to draw until the wiki has it**
-- `divider=solid_line` is mapped 3,926 times and isn't drawn, though the wiki has it. **Not drawn yet: said on the road's facts, and the centre line comes from `overtaking`**
+- `divider=solid_line` is mapped 3,926 times and isn't drawn, though the wiki has it. **Drawn: the centre line is what it says**
 - `junction=approach` is mapped 1,398 times and isn't drawn; the wiki doesn't have it. **Not a tag to draw until the wiki has it**
 - `junction=ddi` is mapped 1,163 times and isn't drawn; the wiki doesn't have it. **Not a tag to draw until the wiki has it**
 - `junction=y_junction` is mapped 1,303 times and isn't drawn; the wiki doesn't have it. **Not a tag to draw until the wiki has it**
@@ -166,8 +166,8 @@ Pages changed since 22 November 2026: 223 of 3754. Tags, values or statuses chan
 - `kerb=regular` is mapped 2,456 times and isn't drawn, though the wiki has it. **No change needed: drawn as an ordinary kerb**
 - `kerb=sloped` is mapped 1,424 times and isn't drawn; the wiki doesn't have it. **Not a tag to draw until the wiki has it**
 - `overtaking=both` is mapped 3,200 times and isn't drawn, though the wiki has it. **No change needed: it is what an ordinary centre line says**
-- `verge=both` is mapped 4,059 times and isn't drawn, though the wiki has it. **Said on the road's facts; not drawn yet**
-- `verge=left` is mapped 1,280 times and isn't drawn, though the wiki has it. **Said on the road's facts; not drawn yet**
+- `verge=both` is mapped 4,059 times and isn't drawn, though the wiki has it. **Drawn: a verge beyond the kerb**
+- `verge=left` is mapped 1,280 times and isn't drawn, though the wiki has it. **Drawn: a verge beyond the kerb**
 
 **Examples**
 

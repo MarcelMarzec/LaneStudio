@@ -7,6 +7,9 @@
 use crate::store::Tags;
 use crate::tags::tag;
 
+/// The dividers its centre line is drawn as (`paint::line_at`)
+const DRAWN_DIVIDERS: [&str; 4] = ["no", "dashed_line", "solid_line", "double_solid_line"];
+
 /// a road's words longest
 const FACT_CHARS: usize = 60;
 
@@ -77,7 +80,7 @@ pub fn road_words(tags: &Tags) -> Option<String> {
     if let Some(p) = tag(tags, "potholes").filter(|p| *p != "no") {
         words.push(format!("potholes {}", p.replace('_', " ")));
     }
-    if let Some(d) = tag(tags, "divider").filter(|d| *d != "no") {
+    if let Some(d) = tag(tags, "divider").filter(|d| !DRAWN_DIVIDERS.contains(d)) {
         words.push(format!("divider {}", d.replace('_', " ")));
     }
     if on(tag(tags, "central_island:traversable")) {
@@ -117,9 +120,6 @@ pub fn road_words(tags: &Tags) -> Option<String> {
     }
     if let Some(s @ ("bad" | "very_bad" | "horrible" | "very_horrible" | "impassable")) = tag(tags, "smoothness") {
         words.push(s.replace('_', " "));
-    }
-    if let Some(v) = tag(tags, "verge").filter(|v| *v != "no") {
-        words.push(format!("verge {v}"));
     }
     if tag(tags, "dual_carriageway") == Some("no") {
         words.push("single carriageway".to_owned());

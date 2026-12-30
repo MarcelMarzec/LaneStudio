@@ -45,6 +45,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Relations: route fields | `core/route_fields.ts`, `model/route_tags.ts`, `model/osmc_symbol.ts`, `ui/osmc_field.ts`, `model/road_networks.ts` |
 | Tools of every mode | `studio/shared.ts` (which), `studio/toolbox.ts` (the strip and the bar), `studio/tool_icons.ts` |
 | Shape tools | `studio/shape_mode.ts`, `studio/shapes_draw.ts`, `studio/shapes_edit.ts`, `studio/shape_tools.ts` (keys), `geometry/shapes.ts` |
+| While something moves | `studio/live_line.ts` (its line at the pointer), `studio/move_check.ts` (asks about large and quick moves) |
 | Micromapping | `studio/spaces.ts`, `studio/arrange_tools.ts`, `studio/guides.ts`, `studio/shape_fields.ts`, `geometry/bays.ts`, `geometry/arrange.ts`, `model/car_park.ts` |
 | Menu and command palette | `studio/command_list.ts` (what both are made of), `studio/edit_menu.ts`, `studio/menu_items.ts`, `studio/palette.ts`, `studio/palette_items.ts`, `css-lanes/14_commands.css` |
 | Tag lookup | `core/tag_lookup.ts`, `studio/tag_writers.ts`, `scripts/build_lanes_tags.js` |
@@ -67,10 +68,11 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | --- | --- |
 | `bridge.ts`, `encode.ts`, `protocol.ts` | Send iD's nodes and ways to the worker with every edit |
 | `tile_queue.ts` | Which changed tiles are sent first |
+| `held_tile.ts` | What a renderer holds of a tile, and the parts an edit replaces |
 | `canvas.ts`, `webgpu.ts`, `webgl2.ts`, `gpu.ts` | The GPU canvas, its two renderers, and what they share: zoom tiers, tile cache, picking |
 | `pieces.ts` | Each way's lanes, kept for what the page draws over them |
 | `text.ts`, `words.ts`, `id_labels.ts` | Labels, their language, and iD's labels |
-| `pictures.ts`, `sign_table.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |
+| `pictures.ts`, `sign_table.ts`, `direction_sign.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |
 | `patterns.ts`, `sprites.ts` | iD's fill patterns, icons and pins |
 
 ## Outside `modules/lanes/`
@@ -109,12 +111,13 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | --- | --- |
 | `network.rs`, `reference.rs`, `roads.rs` | Roads chained from junction to junction, their reference line, shape and widths |
 | `layout.rs`, `fit.rs` | Each way's lanes and placement, and the joins between lane sections |
-| `roadside.rs`, `symbols.rs`, `arrows.rs`, `paint.rs` | Pavements and kerb paint, symbols and words in lanes, turn arrows, lane lines |
+| `roadside.rs`, `symbols.rs`, `arrows.rs`, `paint.rs` | Pavements, verges and kerb paint, symbols and words in lanes, turn arrows, lane lines |
+| `reservation.rs` | The faint verge between the two carriageways of a street |
 | `surfaces.rs` | How every surface looks: roads, paths, areas, the ground and buildings |
 | `markings.rs`, `crossings.rs`, `heads.rs` | Mapped markings; crossings, calming and stop lines; turning heads, passing places and bays |
 | `barriers.rs` | Each kind of barrier across a road, and level crossings' booms |
 | `structures.rs`, `works.rs`, `features.rs`, `fixtures.rs` | Bridges, tunnels and fords; building work and managed motorways; track, water and platforms; what stands on or in them |
-| `signs.rs`, `labels.rs`, `facts.rs` | Sign faces, lane labels and road number plates, and the road's board |
+| `signs.rs`, `direction_signs.rs`, `labels.rs`, `facts.rs` | Sign faces, direction signs, lane labels and road number plates, and the road's board |
 | `limits.rs`, `access.rs` | Vehicle limits, and who may use a road at a time |
 | `mesh.rs` | All of it as meshes, by tile and zoom tier |
 | `lane_colours.rs`, `why.rs` | A mode's colours, and why each lane is drawn as it is |
@@ -127,7 +130,7 @@ Rust, built to WebAssembly by `npm run build:engine` (`scripts/build_engine.js`)
 | `junctions.rs`, `dressing.rs` | Mouths and connectors; how a junction is drawn |
 | `connect.rs`, `leads.rs`, `handles.rs` | What dropping a lane on another writes, lanes led across a join, and the connections the page draws |
 | `graph.rs` | The lane graph and its checks |
-| `route.rs`, `lane_route.rs`, `lane_routes.rs` | Routes by road, lane by lane, and every way on from a lane |
+| `route.rs`, `lane_search.rs`, `lane_route.rs`, `lane_routes.rs` | Routes by road, from A to B lane by lane, the lanes and line along one, and every way on from a lane |
 | `guidance.rs` | Which lanes to be in |
 | `route_lines.rs` | Transit lines side by side |
 

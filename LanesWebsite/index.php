@@ -137,6 +137,7 @@ require __DIR__ . '/includes/head.php';
           <li>Writes <code>lanes</code>, <code>turn:lanes</code> and <code>:forward</code>/<code>:backward</code> keys</li>
           <li>Only changed keys are touched</li>
           <li>Every edit is one undo step</li>
+          <li>Asks when something moves far or by a quick press, and moves it back in one click</li>
           <li>Raw tags stay in view</li>
         </ul>
       </article>
@@ -153,7 +154,7 @@ require __DIR__ . '/includes/head.php';
           <li>Rarely needed fields wait under “Add field”</li>
           <li>Access for every transport mode, direction and time</li>
           <li>Opening hours as a week to drag; rules for times, vehicles and weather</li>
-          <li>Direction signs drawn as they read while you type</li>
+          <li>Direction signs drawn on the map as they read, from each road's and lane's destinations</li>
         </ul>
       </article>
 
@@ -212,7 +213,7 @@ require __DIR__ . '/includes/head.php';
         <ul>
           <li>Hover a lane to see every route from it</li>
           <li>For cars, vans, lorries, buses, taxis and bicycles</li>
-          <li>Follows turn arrows, connections and restrictions</li>
+          <li>Follows turn arrows, signs over lanes, connections and restrictions</li>
           <li>Drawn lane by lane, through every junction on the way</li>
           <li>Roads coloured by access for that vehicle</li>
         </ul>

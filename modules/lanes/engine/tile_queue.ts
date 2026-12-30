@@ -40,28 +40,37 @@ export class TileQueue {
         this.waiting.clear();
     }
 
+    has(key: number) {
+        return this.waiting.has(key);
+    }
+
+    /** those of some tiles that are in view, the nearest its middle first */
+    inView(keys: Iterable<number>): number[] {
+        return this.nearestFirst(keys).filter(([, away]) => away <= REACH * TILE_SIZE).map(([key]) => key);
+    }
+
     /** takes the tiles in view, the nearest its middle first */
     takeInView(): number[] {
-        const keys = this.nearestFirst().filter(([, away]) => away <= REACH * TILE_SIZE).map(([key]) => key);
+        const keys = this.inView(this.waiting);
         this.remove(keys);
         return keys;
     }
 
     /** takes the tile nearest the view, or nothing once the queue is empty */
     takeNext(): number | undefined {
-        const nearest = this.nearestFirst()[0];
+        const nearest = this.nearestFirst(this.waiting)[0];
         if (!nearest) return undefined;
         this.waiting.delete(nearest[0]);
         return nearest[0];
     }
 
-    /** the tiles waiting with how far each is outside the view: the nearest first, those in view by their middles */
-    private nearestFirst(): [key: number, away: number][] {
+    /** tiles with how far each is outside the view: the nearest first, those in view by their middles */
+    private nearestFirst(keys: Iterable<number>): [key: number, away: number][] {
         const view = this.view;
-        if (!view) return Array.from(this.waiting, key => [key, 0]);
+        if (!view) return Array.from(keys, key => [key, 0]);
         const [minX, minY, maxX, maxY] = view;
         const middle = [(minX + maxX) / 2, (minY + maxY) / 2];
-        return Array.from(this.waiting, (key): [number, number, number] => {
+        return Array.from(keys, (key): [number, number, number] => {
             const { 0: x, 1: y } = this.originOf(key);
             const away = Math.max(minX - (x + TILE_SIZE), x - maxX, minY - y, y - TILE_SIZE - maxY, 0);
             return [key, away, Math.hypot(x + TILE_SIZE / 2 - middle[0], y - TILE_SIZE / 2 - middle[1])];

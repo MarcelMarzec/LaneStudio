@@ -83,7 +83,7 @@ en:
         - **On the left, what you edit**: the *Lanes* of the selected road, then its fields in groups (*Road*, *Roadside*, *Parking*, *Access*). Each field's **i** button explains it.
         - **On the right, everything else**, one panel at a time: *Layers* (`B`), *Preferences* (`P`), *Map key* (`K`), *Region* (the road rules where the map is), *Route*, *Why* (where each lane came from) and *Report* (`Alt+K`).
         - **Footer**: the map you edit, the country whose rules are drawn, the time shown and how many lane counts are guessed. Click one to change it.
-        - **Checks** of lane tags in the Issues pane.
+        - **Checks** of lane tags in the Issues pane, and a question when something moves 20 metres or more or by a very quick press: **Move back** or **Keep**.
 
         Tag what is on the ground, not what makes the drawing look right. The walkthrough (below) shows it all in a few minutes; the full guide is on the [wiki](https://lanestudio.marcelmarzec.com/wiki/).
     modes:
@@ -109,13 +109,13 @@ en:
       title: Lanes and road fields
       text: |
         - **Select lanes**: click one on the map or in *Lanes along the road*; shift-click adds more. `[` and `]` step left and right; Delete removes them.
-        - **Edit them** in the Lanes section: direction, arrows, lane change, speed limit, type, destination, access, width.
+        - **Edit them** in the Lanes section: direction, arrows, lane change, speed limit, type, direction sign, access, width.
         - **Lines between lanes**: click one to cycle it (dashed, solid, crossable one way). Click a side of the centre line to ban or allow overtaking.
         - **Position of the way** (`placement`): drag the orange line's handle under *Lanes along the road*.
         - **Speed limit**: type a number, or nsl, zone or motorway.
         - **Allowed Access**: a row per kind of traffic; **+ Add access type** adds any other, one direction of it, or times and conditions.
         - **Opening hours** are a week to drag. What changes **at times or in conditions** (`:conditional`) is a list of rules; the later one wins.
-        - **Direction sign**: what the sign says, top to bottom.
+        - **Direction sign**: where the road or a lane goes, as its sign says, top to bottom. The sign is drawn on the map; click it to change it.
         - `width` is kerb to kerb: parking and cycle lanes on the road are part of it. The Width tool can give each end its own.
 
         More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/guide/lanes/).
@@ -372,19 +372,12 @@ en:
   field:
     maxspeed: Speed limit
     minspeed: Minimum speed
-    destination: Destination
-    destination_ref: Destination road number
     access: Access
     width: Width (m)
     maxwidth: Width limit (m, or feet and inches)
     maxheight: Height limit (m, or feet and inches)
     maxweight: Weight limit (t)
     surface: Surface
-    destination_street: Destination street
-    destination_int_ref: Destination European road number
-    destination_arrow: Destination sign arrow
-    destination_country: Destination country
-    destination_symbol: Destination symbol
     width_start: Width at the start (m)
     width_end: Width at the end (m)
     toll: Toll
@@ -1171,6 +1164,9 @@ en:
       parking: Parking on the road
       parking_kerb: Parking on the pavement
       bus_bay: Bus bay
+      verge: Verge
+      median: Painted median
+      reservation: Between two carriageways, nothing mapped
       footway: Footway or path
       cycleway: Cycleway
       zebra: Zebra crossing
@@ -1722,6 +1718,9 @@ en:
     wireframe_note: "Wireframe (W) is on: lane surfaces are hidden, leaving their outlines and markings. Press W again to bring them back."
     renderer_note: "Lane Studio draws what the tags say. Don't tag for the renderer: tag what is on the ground, even where the drawing looks wrong, and report the drawing instead."
     renderer_link: Tagging for the renderer
+    editing: Editing
+    ask_moves: Ask about large or quick moves
+    ask_moves_tip: When something goes 20 metres or more, or a very quick press moves it, ask whether that was meant.
     about: About Lane Studio
     whats_new_option: Show what's new after an update
     whats_new_tip: After Lane Studio is updated, list what changed since the version you last used.
@@ -1733,6 +1732,15 @@ en:
     contact: Contact and feedback
     forum: OpenStreetMap forum post
     wiki: OpenStreetMap wiki page
+  move_check:
+    large: "{feature} moved {distance}. Did you mean to?"
+    quick: "{feature} moved {distance} in a quick press. Did you mean to?"
+    point_of: "A point of {feature}"
+    features: "{count} features"
+    back: Move back
+    back_tip: "Put it back where it was ({key})"
+    keep: Keep
+    keep_tip: Leave it where it is now
   report:
     title: Report
     pane_description: Report a drawing problem
@@ -2008,6 +2016,21 @@ en:
     whole: for the whole sign
     other_language: Another language
     language_code: "The language's code, such as cy or ga"
+    way_along: "Which way along {road}"
+    no_way: No direction
+    way: "{short} · {name}"
+    ways:
+      n: North
+      ne: Northeast
+      e: East
+      se: Southeast
+      s: South
+      sw: Southwest
+      w: West
+      nw: Northwest
+      cw: Clockwise
+      acw: Anticlockwise
+    several: "These lanes' signs differ. What you change here is written on each of them."
     columns:
       place: Place
       symbol: Symbol
@@ -3477,20 +3500,14 @@ en:
     centre_line: "The line between traffic going opposite ways. Dashed where either way may overtake; a double white line is solid on the side of the traffic that may not cross it (overtaking=*, overtaking:forward, overtaking:backward). Lorries overtaking sets overtaking:hgv where lorries may not overtake but others may."
     change: "Whether traffic may change into the lane beside it (change:lanes: yes, no, not_left, not_right). Beside the centre line this is overtaking (overtaking=*); beside the kerb there is nothing to change into."
     cycleway: "Cycle lanes and tracks along the road, per side (cycleway:left, cycleway:right): a lane is painted on the road, inside the kerb, a track is kept apart from it. Their width is cycleway:<side>:width. A contraflow lane is cycleway:<side>=lane with cycleway:<side>:oneway=-1 and oneway:bicycle=no, not the old opposite_lane. Each side's details (the line beside it, direction, width, buffer, separation, colour) fold away under the field."
-    destination: "Where a lane goes, as the signs say (destination:lanes); several places are separated by semicolons. Lanes with none take the road's destination:forward or destination:backward (destination on a one-way road)."
-    destination_ref: "The road numbers on the signs for a lane (destination:ref:lanes), such as M6 or A38."
+    destination: "Where a lane goes, as the sign over it says (destination:lanes): places, road numbers, symbols and the like. It is the same sign as in the road's Direction sign field and on the map. Lanes with none take the road's own (destination)."
     maxspeed_hgv: "The speed limit for lorries (maxspeed:hgv), where signs set one lower than the road's."
     maxspeed_conditional: "Speed limits at times or in conditions (maxspeed:conditional), as value @ (condition): 30 @ (Mo-Fr 07:00-17:00), 50 mph @ (wet). Where several rules match, the later one wins."
     priority: "On a stretch too narrow for traffic both ways, which way has priority (priority=forward or backward), as the signs at each end say: the other way gives way."
     placement: "Where the way is drawn on the road, where it is not down the middle: along a lane (middle_of:<n>) or one of its edges (left_of:<n>, right_of:<n>), lanes counted from 1 on the left looking along the way; on a two-way road placement:forward or placement:backward, counting that direction's lanes looking the way it goes. transition: the way moves across the road between the roads either side, and the road is drawn joining their edges in straight lines. placement:start and placement:end give each end. Also set by dragging the blue way line across Lanes along the road."
     junction_shape: "What part of a junction the road is (junction=*): a roundabout's ring, a circular road with no priority to the ring, or a jughandle. Values put forward by proposals come after, marked Proposed: junction=intersection for a road inside an intersection (the new engine makes its ends one junction), and slip roads, ramps and loops from Proposal:Junction. A roundabout can also take roundabout:shape (proposed)."
     motorroad: "A road for motor vehicles only (motorroad=yes), with no cycles, walkers or slow vehicles, such as a road signed with the car symbol. Cycle routes keep off it."
-    destination_sign: "What the direction signs for this road say, top to bottom as on the sign: places (destination), road numbers (destination:ref), symbols and the like. It is tagged on the road after the junction: on a two-way road with :forward or :backward. Tag a colour only where it isn't the usual one. A sign seen from one approach alone is a type=destination_sign relation."
-    destination_street: "The street a lane leads to, as the signs name it (destination:street:lanes)."
-    destination_int_ref: "The European road numbers on the signs for a lane (destination:int_ref:lanes), such as E15."
-    destination_arrow: "Which way the arrow on the sign for a lane points (destination:arrow:lanes): left, right, through and the like."
-    destination_country: "The country a lane leads to, as the sign's country code shows (destination:country:lanes), such as F or NL."
-    destination_symbol: "Symbols on the sign for a lane (destination:symbol:lanes): airport, hospital, motorway, centre and the like."
+    destination_sign: "What the direction signs for this road say, top to bottom as on the sign: places (destination), road numbers (destination:ref, with the way along the road, as in A46(S)), symbols and the like. The sign on the map changes with it. It is tagged on the road after the junction: on a two-way road with :forward or :backward. Tag a colour only where it isn't the usual one. A sign seen from one approach alone is a type=destination_sign relation."
     width_start_end: "A lane that widens or narrows along the road: its width where the way starts (width:lanes:start) and where it ends (width:lanes:end), 0 where it opens from nothing. The lane is drawn changing evenly between them."
     width_ends: "A road that is not as wide at one end as at the other: its width, kerb to kerb, where the way starts (width:start) and where it ends (width:end). It is drawn changing evenly between them. Lanes have theirs in width:lanes:start and width:lanes:end."
     road_width: "The road's width in metres from kerb to kerb (width), cycle lanes and parking on the road included, pavements left out. Lanes with no width of their own share it."

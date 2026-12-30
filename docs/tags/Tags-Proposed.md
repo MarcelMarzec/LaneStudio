@@ -7,7 +7,7 @@ sidebar:
 Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them:
 those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and
 `Tag:` pages with the status proposed. A proposal's tags can still change before it is approved.
-3037 keys and tags from 550 proposals: 639 rendered, 61 could be, 2337 cannot be.
+3037 keys and tags from 550 proposals: 641 rendered, 59 could be, 2337 cannot be.
 
 ## Could be rendered
 
@@ -45,8 +45,6 @@ those the open proposals (draft, proposed, voting or inactive) propose, and `Key
 | `lanes:reversible=*` | [Reversible Lanes](https://wiki.openstreetmap.org/wiki/Proposal:Reversible_Lanes) (draft) | 🟡 Could be rendered | Lane Studio reads other `lanes:*` keys, not this one yet |
 | `lanes:reversible:type=*` | [Reversible Lanes](https://wiki.openstreetmap.org/wiki/Proposal:Reversible_Lanes) (draft) | 🟡 Could be rendered | Lane Studio reads other `lanes:*` keys, not this one yet |
 | `lanes:unmarked=*` | [More road details](https://wiki.openstreetmap.org/wiki/Proposal:More_road_details) (draft) | 🟡 Could be rendered | Lane Studio reads other `lanes:*` keys, not this one yet |
-| `median=*` | [Flush highway median](https://wiki.openstreetmap.org/wiki/Proposal:Flush_highway_median) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
-| `median=surface` | [Flush highway median](https://wiki.openstreetmap.org/wiki/Proposal:Flush_highway_median) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `mini_roundabout=*` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `mini_roundabout=double` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
 | `mini_roundabout=ring` | [Roundabout details](https://wiki.openstreetmap.org/wiki/Proposal:Roundabout_details) (draft) | 🟡 Could be rendered | On or beside the street: Lane Studio's street layer could draw it |
@@ -77,7 +75,7 @@ those the open proposals (draft, proposed, voting or inactive) propose, and `Key
 
 ## Rendered
 
-- [A–M](Tags-Proposed-Rendered-A-M.md): 399 keys and tags
+- [A–M](Tags-Proposed-Rendered-A-M.md): 401 keys and tags
 - [N–W](Tags-Proposed-Rendered-N-W.md): 240 keys and tags
 
 ## Cannot be rendered

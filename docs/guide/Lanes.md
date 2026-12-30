@@ -33,8 +33,8 @@ Every lane is drawn where its tags put it, at its width. Click one to edit it.
 ### A lane's fields
 
 - **Always shown**: direction, arrows, lane change, speed limit, type, access, width, position, and any other `*:lanes` tag.
-- **In Add field**: minimum speed, sign details (`destination:*:lanes`), size and weight limits, surface, width at each end,
-  toll and payment.
+- **In Add field**: minimum speed, direction sign (from the start on main roads), size and weight limits, surface, width at
+  each end, toll and payment.
 - **At times**: rules such as `no @ (Mo-Fr 07:00-10:00)` for access and speed ([Times and conditions](Times-And-Conditions.md)).
 - **Lines**: click a line between lanes to cycle dashed, solid and crossable one way (`change:lanes`), or use **Paint**: the line
   a click changes lights up. **Solid on one side** is solid for the traffic on the side you click.
@@ -92,6 +92,7 @@ that is `narrow=yes` or under 4.5 m.
 | Double solid centre line | `overtaking=no` |
 | Solid on one side | `overtaking=forward\|backward`, `overtaking:forward\|backward=no` |
 | Hazard warning line | `overtaking=caution` |
+| The centre line as painted | `divider=dashed_line\|solid_line\|double_solid_line\|no` |
 | None | `lane_markings=no`, or no `lanes` tag |
 
 Click a side of the centre line to ban or allow overtaking there.

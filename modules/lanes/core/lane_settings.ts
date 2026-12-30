@@ -52,6 +52,9 @@ export interface LaneSettings {
     /** the language of the map's labels: yours (falling back to English, then the local name), English or local */
     labelLanguage(): LabelLanguage;
     setLabelLanguage(value: LabelLanguage): void;
+    /** ask whether a large or very quick move was meant (on unless turned off) */
+    askMoves(): boolean;
+    setAskMoves(value: boolean): void;
     /** makes several changes that are told of as one, so the map is drawn again once */
     together(change: () => void): void;
     /** has the map drawn again with every setting as it is, when something its layouts are made with has changed */
@@ -77,6 +80,7 @@ export function laneSettings(context: iD.Context): LaneSettings {
     let _showTrailLines = prefs('lanes-trail-lines') === 'true';
     let _showLogos = prefs('lanes-brand-logos') !== 'false';
     let _showZoomedOutMap = prefs('lanes-zoomed-out-map') !== 'false';
+    let _askMoves = prefs('lanes-ask-moves') !== 'false';
     const storedWidth = parseFloat(prefs('lanes-width-scale') ?? '');
     setLaneWidthScale(Number.isFinite(storedWidth) ? storedWidth : 1);
 
@@ -185,6 +189,13 @@ export function laneSettings(context: iD.Context): LaneSettings {
             if (value === _showZoomedOutMap) return;
             _showZoomedOutMap = value;
             prefs('lanes-zoomed-out-map', value ? null : 'false');
+            changed();
+        },
+        askMoves: () => _askMoves,
+        setAskMoves(value) {
+            if (value === _askMoves) return;
+            _askMoves = value;
+            prefs('lanes-ask-moves', value ? null : 'false');
             changed();
         },
         laneWidth: laneWidthScale,

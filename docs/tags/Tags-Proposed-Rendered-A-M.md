@@ -396,6 +396,8 @@ The proposed keys and tags from A–M that Lane Studio draws.
 | `man_made=water_wheel` | [Tagging scheme for windmills and watermills](https://wiki.openstreetmap.org/wiki/Proposal:Tagging_scheme_for_windmills_and_watermills) (voting) | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | `man_made=wildlife_opening` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:man_made=wildlife_opening) (proposed) | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | `markings:colour=*` | [Parking space markings](https://wiki.openstreetmap.org/wiki/Proposal:Parking_space_markings) (draft) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| `median=*` | [Flush highway median](https://wiki.openstreetmap.org/wiki/Proposal:Flush_highway_median) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
+| `median=surface` | [Flush highway median](https://wiki.openstreetmap.org/wiki/Proposal:Flush_highway_median) (draft) | ✅ Rendered | [Roadside](../guide/Roadside.md) |
 | `message=commercial` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | `message=local` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | `message=map` | [Message](https://wiki.openstreetmap.org/wiki/Proposal:Message) (draft) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |

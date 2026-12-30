@@ -573,8 +573,8 @@ pub(crate) fn geometry_with(
     // stop lines across each approach's own lanes, and connectors
     let mut stop_lines = vec![];
     let mut connectors = vec![];
-    let mut routes: HashMap<(Id, Id), Vec<(P, bool)>> = HashMap::new();
     for approach in &junction.approaches {
+        let mut routes: HashMap<usize, Vec<(P, bool)>> = HashMap::new();
         let a = approach.arm;
         let (p, l) = (ends[a].2, left(ends[a].3));
         let lanes = approach.lanes.len();
@@ -625,9 +625,7 @@ pub(crate) fn geometry_with(
                 .collect();
             let rank = sharing.iter().position(|&x| x == i).unwrap_or(0) as f64;
             let oj = oj - (rank - (sharing.len() - 1) as f64 / 2.0) * exit_w * 0.6 / sharing.len() as f64;
-            let route = routes
-                .entry((junction.arms[a].node, junction.arms[e].node))
-                .or_insert_with(|| route(junction, junction.arms[a].node, junction.arms[e].node, &to_m));
+            let route = routes.entry(e).or_insert_with(|| route(junction, (a, e), &to_m));
             let ends_at = (
                 Lane {
                     offset: -oi,
@@ -871,10 +869,29 @@ fn link_shape(store: &Store, way: Id, nodes: &[Id], to_m: &dyn Fn(&Id) -> Option
     })
 }
 
-/// The way through a junction from one arm's node to another's, along the roads inside it as they may be driven (the
-/// shortest), as points in metres, each with whether the road from it on is one-way; just the node where they are
-/// the same node or no road leads there
-fn route(junction: &Junction, from: Id, to: Id, to_m: &dyn Fn(&Id) -> Option<P>) -> Vec<(P, bool)> {
+/// The way through a junction from arm `a` to arm `e`, along the roads inside it: as the router drives it
+/// ([`Junction::driven`]), else the shortest way they may be driven; as points in metres, each with whether the road
+/// from it on is one-way; just the node where they are the same node or no road leads there
+fn route(junction: &Junction, (a, e): (usize, usize), to_m: &dyn Fn(&Id) -> Option<P>) -> Vec<(P, bool)> {
+    let (from, to) = (junction.arms[a].node, junction.arms[e].node);
+    if let Some(line) = junction.driven.get(&(a, e)).and_then(|nodes| {
+        let last = nodes.last().and_then(to_m)?;
+        let mut line: Vec<(P, bool)> = nodes
+            .windows(2)
+            .map(|w| {
+                let along = |l: &&Link| l.nodes.windows(2).any(|p| p == w);
+                Some((
+                    to_m(&w[0])?,
+                    junction.links.iter().find(along).is_some_and(|l| l.one_way),
+                ))
+            })
+            .collect::<Option<_>>()?;
+        let one_way = line.last().is_some_and(|p| p.1);
+        line.push((last, one_way));
+        Some(line)
+    }) {
+        return line;
+    }
     let only = || to_m(&from).map(|p| vec![(p, false)]).unwrap_or_default();
     if from == to {
         return only();
@@ -1216,9 +1233,6 @@ pub fn lane_controls(store: &Store, arm: &ArmEnd, lanes: usize) -> Option<Vec<bo
     None
 }
 
-/// Connectors from one approach whose curves still cross, between different lanes (as a tight corner can make a
-/// curve swing out across its neighbour's), each redrawn as a plain curve: leaving along the approach and arriving
-/// along the exit, its handles a third of the distance between its ends, or straight across where that would fold
 /// Connectors of one approach that cross, redrawn (one, the other or both) holding their lanes' places along the roads
 /// inside the junction until [`LEAVE_M`] before its exit, as lanes on a ring do
 fn hold_apart(drawn: &mut [(Connector, Vec<P>)], held: &[(Vec<P>, bool)]) {
@@ -1249,6 +1263,9 @@ fn hold_apart(drawn: &mut [(Connector, Vec<P>)], held: &[(Vec<P>, bool)]) {
     }
 }
 
+/// Connectors from one approach whose curves still cross, between different lanes (as a tight corner can make a
+/// curve swing out across its neighbour's), each redrawn as a plain curve: leaving along the approach and arriving
+/// along the exit, its handles a third of the distance between its ends, or straight across where that would fold
 fn untangle(drawn: &mut [(Connector, Vec<P>)], arriving: P, ends: &[Mouth]) {
     // the plain curve for a connector, or straight across where that would fold
     let plain = |connector: &Connector, line: &[P]| -> (Vec<P>, bool) {
@@ -1438,13 +1455,19 @@ fn folds(line: &[P]) -> bool {
             }
         }
     }
-    // (headings taken every half metre, as the yardstick takes them)
+    // (headings taken every half metre along the line, across its corners, as the yardstick takes them: a tight arc's own
+    // pieces turn 20° at a time, and step over the heading that folds)
     let mut even: Vec<P> = line.first().copied().into_iter().collect();
+    let mut next = 0.5;
     for w in line.windows(2) {
         let d = length(sub(w[1], w[0]));
-        let steps = (d / 0.5).ceil().max(1.0) as usize;
-        even.extend((1..=steps).map(|k| add(w[0], mul(sub(w[1], w[0]), k as f64 / steps as f64))));
+        while next <= d {
+            even.push(add(w[0], mul(sub(w[1], w[0]), next / d)));
+            next += 0.5;
+        }
+        next -= d;
     }
+    even.extend(line.last());
     let headings: Vec<(f64, P)> = {
         let mut walked = 0.0;
         even.windows(2)

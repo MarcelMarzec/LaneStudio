@@ -50,6 +50,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 | ✅ | Drawing strip, selection bar | Each a toolbar of named icon buttons: Tab to it, then the arrow keys, Home and End |
 | 🟠 | Car parks, docks and rows | Fields and buttons work from the keyboard; saying where needs a pointer |
 | ✅ | Opening hours, conditions, direction signs | Every drag has a key or a box, and the tag itself can be typed |
+| 🟩 | Asking about a move | Read out as it comes up. Its buttons are reached with Tab, and `⌘Z` moves it back |
 | ✅ | Route from A to B | Enter puts a point at the map's centre; stops and steps are listed in words |
 
 ## Colour on the map

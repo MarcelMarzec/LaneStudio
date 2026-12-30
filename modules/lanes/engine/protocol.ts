@@ -10,12 +10,15 @@ export type EngineLayer = 'lines' | 'lanes';
  * tiles to send again that the canvas's cache let go, and what the map shows
  */
 export type EngineRequest =
-    /** (`colours`: the changed roads' colours while a mode colours the lanes, as in `colours` below) */
-    | { kind: 'batch'; seq: number; batch: EngineBatch; colours?: Float64Array }
+    /**
+     * (`colours`: the changed roads' colours while a mode colours the lanes, as in `colours` below; `edit`: made by hand,
+     * maybe one of many as something is drawn or dragged, so what shows now is sent at once and the rest after them)
+     */
+    | { kind: 'batch'; seq: number; batch: EngineBatch; colours?: Float64Array; edit?: boolean }
     | { kind: 'layer'; layer: EngineLayer | null }
     | { kind: 'tiles'; keys: number[] }
-    /** what the map shows now, so the tiles in view are sent before the others */
-    | { kind: 'view'; box: ViewBox }
+    /** what the map shows now, and the zoom tier it is drawn at, so the tiles in view are sent before the others */
+    | { kind: 'view'; box: ViewBox; tier: number | null }
     /** iD's look for its own map: its style rules for paths (CSS) and its area keys (a line per key, then the values that are not areas, tab separated) */
     | { kind: 'style'; css: string; areaKeys: string }
     /**
@@ -227,8 +230,10 @@ export interface EngineTile {
     bounds: [number, number, number, number];
     /** the ways' lines: x1, y1, x2, y2 for each segment; none in the lane layer, or when the tile has nothing left */
     segments: Float32Array;
-    /** the lane layer: the tile's mesh for each zoom tier; none when it has nothing left */
-    tiers?: LaneTier[];
+    /** the lane layer: the tile's mesh for each zoom tier (null: as the page has it); none when it has nothing left */
+    tiers?: (LaneTier | null)[];
+    /** iD's areas, lines, points and labels are as the page has them, and left out here */
+    keepMap?: true;
     /** the lane layer: iD's areas, when the tile has any, as pieces (`AREA_WORDS` each), each area's in turn */
     map?: Float32Array;
     /** how many of those pieces each run has: areas in iD's look, the ground, buildings (`AREA_RUNS`) */
@@ -328,6 +333,8 @@ export type EngineReply =
     }
     /** tiles of the layer shown that changed (all of them when it is turned on), those in view first, and those asked for again */
     | { kind: 'tiles'; seq?: number; tiles: EngineTile[]; meshMs: number }
+    /** a batch is applied and what shows of it sent (its tiles come before this) */
+    | { kind: 'drawn'; seq: number }
     | { kind: 'why'; id: number; reasons: LaneReason[] | null }
     | { kind: 'checks'; checks: LaneGraphCheck[]; ms: number }
     | { kind: 'connect'; id: number; plan: ConnectPlan }

@@ -21,6 +21,9 @@ flowchart LR
 
 - `bridge.ts` listens to iD's history, gathers the ids that changed and sends them as one batch of flat arrays, without copying.
 - Only what an edit touched is worked out again, and only its tiles are sent back, those in view first.
+- **One batch at a time**: edits made while the worker draws one wait and go together, so it never falls behind the pointer.
+- **Parts of a tile**: while edits keep coming, a tile in view sends only what changed of it (iD's map or the lanes), for the
+  zoom tier shown. The rest follows 0.3 s after they stop.
 - An edit comes back in under 1 ms. `LaneStudio.engine.stats()` shows the times.
 
 ## Tags
@@ -56,7 +59,8 @@ flowchart LR
    cluster of signals or small roundabout joins them. The rules are tuned on all hand-checked labels at once, never for one
    junction.
 2. **Movements** (`movements.rs`): each approach's lanes are shared over the exits it may reach, left to right so none cross. The
-   order of trust is `type=connectivity`, then `turn:lanes`, then the cheapest guess, marked as one.
+   order of trust is `type=connectivity`, then `turn:lanes`, then the signs over the lanes, then the cheapest guess, marked as
+   one.
 3. **Geometry** (`junctions.rs`): the mouth where each road stops, and a connector per movement along the roads inside, from
    the lanes as the roads lay them (`Across`). One that
    would fold is drawn straight and flagged. Only Connect draws connectors.
@@ -86,7 +90,8 @@ flowchart LR
 | Step | How |
 | --- | --- |
 | By road (`route.rs`) | A* over stretches of road, so every turn can be refused by a restriction. Access, limits, barriers and one-way tags apply to the vehicle, at the departure time |
-| By lane (`lane_route.rs`) | The cheapest lanes working back from the destination, never changing lane over a solid line |
+| From A to B by lane (`lane_search.rs`) | A* from lane to lane, carrying each restriction part way along. Falls back to the roads on foot, by bicycle, or where lanes lead nowhere near |
+| Lanes along a route (`lane_route.rs`) | The cheapest lanes working back from the destination, never changing lane over a solid line, and the line drawn along them |
 | Guidance (`guidance.rs`) | A step at each junction: the turn, the road, the lanes to use, and why other ways out are refused |
 | From a lane (`lane_routes.rs`) | Every way on, for the Route mode. `LaneGraph::lead_on` first links lanes past driveways and out of roads inside a junction |
 | Transit lines (`route_lines.rs`) | Lines sharing a street are ordered to cross as little as possible |

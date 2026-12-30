@@ -6,15 +6,15 @@
 import { areas, fills, lines, map_lines as mapLinesShader, map_points as mapPointsShader, paint, text } from '../../../engine/pkg/shaders.js';
 import {
     areaFlags, AREAS_FULL, AREAS_OUTLINE, AREAS_PARTIAL, AREAS_WIREFRAME, areaRun, DEFAULT_BUDGET_BYTES, DRAW_FLOATS, fadeColour, FILL_DEPTH, FILL_PASSES, FILL_WORDS, fillDraws, LANE_LINES_ZOOM, PAINT_WORDS, TileCache,
-    lineGroupRanges, lineShade, pickDrawn, placeTiles, POINT_REACH, tierAt, tileArea, tileBytes, tileHasDrawing, writeDraw, zoomOf, type LineRenderer,
-    type LineStyle, type PickData, type AreaFill, type TileArea
+    lineGroupRanges, lineShade, pickDrawn, placeTiles, POINT_REACH, tierAt, writeDraw, zoomOf, type LineRenderer,
+    type LineStyle, type AreaFill
 } from './gpu';
+import { freeTile, setHeldTile, type HeldTile, type TileBuffers } from './held_tile';
 import type { PatternAtlas } from './patterns';
 import { MapLabelLayer } from './id_labels';
-import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS, type MapLabels } from './protocol';
+import { AREA_WORDS, LINE_COVERED_GROUPS, LINE_GROUPS, LINE_WORDS, POINT_GROUPS, POINT_WORDS } from './protocol';
 import type { SpriteAtlas } from './sprites';
 import { TEXT_WORDS, TextLayer, type TileLabels } from './text';
-import { engineLabelWords } from './words';
 
 // WebGPU's flags, as the spec numbers them (TypeScript's DOM types have its interfaces but not GPUBufferUsage,
 // GPUShaderStage and GPUTextureUsage)
@@ -29,24 +29,7 @@ interface GpuBuffer {
     count: number;
 }
 
-interface GpuTile {
-    tile: TileArea;
-    lines: GpuBuffer | null;
-    tiers: { fills: GpuBuffer | null; under: number; over: number; underLines: GpuBuffer | null; lines: GpuBuffer | null; labels: Float32Array; text: string[] }[];
-    /** iD's areas, a piece per instance */
-    map: GpuBuffer | null;
-    mapRuns: number[] | undefined;
-    /** iD's lines, a segment per instance, in groups (layers, casings then strokes) */
-    mapLines: GpuBuffer | null;
-    lineGroups: number[] | undefined;
-    /** iD's points and vertices, a record per instance, in groups (vertices, then points) */
-    mapPoints: GpuBuffer | null;
-    pointGroups: number[] | undefined;
-    /** iD's labels, and its points' records (for the marker boxes labels keep clear of), placed each frame */
-    labels: MapLabels | null;
-    pointRecords: Float32Array | null;
-    pick: PickData | null;
-}
+type GpuTile = HeldTile<GpuBuffer>;
 
 // a stencil, for iD's areas: each area's partial fill band or full fill cut to the area, and painted once (the depth
 // only tells the stencil which way each fill triangle counts)
@@ -418,17 +401,12 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         device.queue.writeBuffer(buffer, 0, data);
         return { buffer, count: data.length / per };
     };
-    const tiles = new TileCache<GpuTile>(budget, tile => {
-        tile.lines?.buffer.destroy();
-        for (const tier of tile.tiers) {
-            tier.fills?.buffer.destroy();
-            tier.underLines?.buffer.destroy();
-            tier.lines?.buffer.destroy();
-        }
-        tile.map?.buffer.destroy();
-        tile.mapLines?.buffer.destroy();
-        tile.mapPoints?.buffer.destroy();
-    });
+    const words = { segments: 4, fills: FILL_WORDS, paint: PAINT_WORDS, areas: AREA_WORDS, lines: LINE_WORDS, points: POINT_WORDS };
+    const buffers: TileBuffers<GpuBuffer> = {
+        make: (what, data) => upload(data, words[what]),
+        free: held => held?.buffer.destroy()
+    };
+    const tiles = new TileCache<GpuTile>(budget, tile => freeTile(buffers, tile));
     let frame = 0;
     const counts = { segments: 0, triangles: 0 };
     const recount = () => {
@@ -452,31 +430,14 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
         },
 
         setTile(tile) {
-            tiles.delete(tile.key);
-            const finest = tile.tiers?.[tile.tiers.length - 1];
-            if (!tileHasDrawing(tile)) return;
-            tiles.set(tile.key, {
-                tile: tileArea(tile),
-                lines: upload(tile.segments, 4),
-                map: tile.map ? upload(tile.map, AREA_WORDS) : null,
-                mapRuns: tile.mapRuns,
-                mapLines: tile.mapLines ? upload(tile.mapLines, LINE_WORDS) : null,
-                lineGroups: tile.lineGroups,
-                mapPoints: tile.mapPoints ? upload(tile.mapPoints, POINT_WORDS) : null,
-                pointGroups: tile.pointGroups,
-                labels: tile.mapLabels ?? null,
-                pointRecords: tile.mapPoints ?? null,
-                tiers: (tile.tiers ?? []).map(tier => ({
-                    fills: upload(tier.fills, FILL_WORDS), over: tier.over ?? tier.fills.length / FILL_WORDS, under: tier.under ?? 0, underLines: upload(tier.lines.subarray(0, (tier.underLines ?? 0) * PAINT_WORDS), PAINT_WORDS), lines: upload(tier.lines.subarray((tier.underLines ?? 0) * PAINT_WORDS), PAINT_WORDS), labels: tier.labels ?? new Float32Array(), text: engineLabelWords(tier.labelText ?? [])
-                })),
-                pick: finest?.fills.length ? { origin: tile.origin, fills: finest.fills, picks: finest.picks } : null
-            }, tileBytes(tile), frame);
+            setHeldTile(buffers, tiles, tile, frame);
             recount();
         },
 
         draw(view, style) {
             frame++;
             textLayer.fading = false;
+            textLayer.waiting = false;
             let labelsStale = false;
             const placed = placeTiles(tiles.values(), view, style.width);
             const zoom = zoomOf(view.k);
@@ -656,12 +617,12 @@ export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BU
             const near = Math.max(view.width, view.height);
             tiles.trim(new Set(placeTiles(tiles.values(), view, near).map(p => p.entry.tile.key)));
             recount();
-            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading || labelsStale };
+            return { tiles: placed.length, segments, triangles, wanted: tiles.wanted(view, near), fading: textLayer.fading || labelsStale, waiting: textLayer.waiting };
         },
 
         pick(view, x, y) {
-            const node = textLayer.pictureAt(x, y);
-            if (node) return { kind: 'node', node, picture: true };
+            const picture = textLayer.pictureAt(x, y);
+            if (picture) return picture;
             const near = placeTiles(tiles.values(), view, 0).filter(p => p.entry.pick);
             return pickDrawn(near.map(p => p.entry.pick!), view, x, y);
         },

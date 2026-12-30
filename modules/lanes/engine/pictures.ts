@@ -26,6 +26,8 @@ export interface Layer {
     turn?: number;
     /** mirrored left to right */
     flip?: boolean;
+    /** a panel with rounded corners this far across and down from its middle, `scale` the corners' size */
+    across?: [number, number];
 }
 
 /** A drawing: its layers, the lowest first, and the box round what matters of it, from its anchor (y down) */
@@ -51,6 +53,8 @@ const polygon = (points: [number, number][]) => `M${points.map(p => p.map(n).joi
 const box = (x0: number, y0: number, x1: number, y1: number, r = 0) => r
     ? `M${n(x0 + r)} ${n(y0)}H${n(x1 - r)}Q${n(x1)} ${n(y0)} ${n(x1)} ${n(y0 + r)}V${n(y1 - r)}Q${n(x1)} ${n(y1)} ${n(x1 - r)} ${n(y1)}H${n(x0 + r)}Q${n(x0)} ${n(y1)} ${n(x0)} ${n(y1 - r)}V${n(y0 + r)}Q${n(x0)} ${n(y0)} ${n(x0 + r)} ${n(y0)}Z`
     : `M${n(x0)} ${n(y0)}H${n(x1)}V${n(y1)}H${n(x0)}Z`;
+/** a panel's outline, whose corners a panel of any size has (`Layer.across`) */
+export const PANEL = box(-10, -10, 10, 10, 4);
 /** a triangle with rounded corners, point up, `inset` in from the sign's edge */
 const triangle = (inset: number) => {
     const k = 1 - inset / 5.4;
@@ -121,7 +125,7 @@ const PICTOGRAMS: Record<string, [path: string, line?: number][]> = {
     whistle: [['']]
 };
 
-const pictogram = (name: string, paint: string, at: Partial<Layer> = {}): Layer[] =>
+export const pictogram = (name: string, paint: string, at: Partial<Layer> = {}): Layer[] =>
     PICTOGRAMS[name]?.filter(([path, line]) => path && line !== 0).map(([path, line]) => ({ paint, path, line, ...at })) ?? [];
 
 /** Whether Lane Studio has a drawing of its own by a name (`lanes-siren`, or a sign's `@right`) */
@@ -681,6 +685,7 @@ export function drawingMarkup({ layers }: Drawing): string {
         const alpha = l.paint.length > 7 ? parseInt(l.paint.slice(7), 16) / 255 : 1;
         const paint = `fill="${l.path && l.line ? 'none' : l.paint.slice(0, 7)}"${l.path && l.line ? ` stroke="${l.paint.slice(0, 7)}" stroke-width="${l.line}"` : ''}${alpha < 1 ? ` opacity="${n(alpha)}"` : ''}`;
         const move = `translate(${n(l.x ?? 0)},${n(l.y ?? 0)})`;
+        if (l.across) return `<path transform="${move}" d="${box(-l.across[0], -l.across[1], l.across[0], l.across[1], 4 * (l.scale ?? 1))}" ${paint}/>`;
         if (l.words !== undefined) {
             return `<text class="sign-text" transform="${move}" style="font-size: ${n(l.scale ?? 1)}px; font-weight: 700" text-anchor="middle" dy="0.36em" ${paint}>${escaped(l.words)}</text>`;
         }

@@ -6,7 +6,7 @@
 //! model counts them, untagged roads included) times the region profile's lane width for its `highway=*`. Lane
 //! sections and the fit of the lanes onto the line come in step 2c.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::crossings;
 use crate::fit::{self, Meetings, RoadEnd, Section, SectionLines, guessed, lay, placement_errors, sections};
@@ -19,6 +19,7 @@ use crate::network::{Changes, Network, Road, RoadId, is_lane_road};
 use crate::paint::{self, Stroke};
 use crate::reference::{Point, ReferenceLine, reference_line};
 use crate::regions::Regions;
+use crate::reservation::{Halves, Reservation};
 use crate::store::{Id, Store, Tags};
 use crate::tags::lanes::{Direction, DriveSide, built_highway, parse_lanes};
 use crate::tags::profile::Profile;
@@ -110,6 +111,10 @@ pub struct RoadShape {
     pub labels: Vec<Vec<Option<labels::Label>>>,
     /// where the road's numbers can be shown along it
     pub numbers: Vec<RoadNumber>,
+    /// the gaps between it and the other carriageway of its street ([`crate::reservation`])
+    pub reservations: Vec<Reservation>,
+    /// the sections with another carriageway beside most of them
+    pub between: Vec<usize>,
 }
 
 /// A place a road's numbers can be shown: on its line, from a zoom, and how much it matters when labels collide
@@ -205,6 +210,10 @@ pub struct Roads {
     /// by way id, multipolygon relations by relation id
     areas: HashMap<Id, Area>,
     multipolygons: HashMap<Id, Area>,
+    /// the ways with nothing on them a road takes notice of when last looked at ([`is_plain`])
+    plain: HashSet<Id>,
+    /// the one-way roads that could be half of a dual carriageway
+    halves: Halves,
 }
 
 /// A road's sections, and how long each is in metres
@@ -271,6 +280,11 @@ fn kin(a: &crate::store::Way, b: &crate::store::Way) -> bool {
 /// What is mapped round a road, in longitude and latitude: the rings of the carriageway areas near it, and the lines of
 /// the other roads by them
 type Round<'a> = (&'a [&'a Vec<Vec<(f64, f64)>>], &'a [[(f64, f64); 2]]);
+
+/// Whether a way has nothing on it a road or junction takes notice of: no tags yet, or only a building's or an area's
+fn is_plain(way: &crate::store::Way) -> bool {
+    way.tags.iter().all(|(k, _)| k == "area" || k == "building")
+}
 
 /// A carriageway area's bounds (west, south, east, north) and ring
 type Area = ([f64; 4], Vec<Vec<(f64, f64)>>);
@@ -360,6 +374,8 @@ impl Roads {
             ends: HashMap::new(),
             areas: HashMap::new(),
             multipolygons: HashMap::new(),
+            plain: HashSet::new(),
+            halves: Halves::default(),
         }
     }
 
@@ -460,9 +476,39 @@ impl Roads {
         self.shapes.len()
     }
 
+    /// Whether a batch can't change any road or junction, by the ways and nodes it changed, so that there is nothing to
+    /// rebuild: only ways with nothing on them a road takes notice of ([`is_plain`]), now and when last looked at, moved.
+    /// A line, an area or a building being drawn is one batch after another of these.
+    pub fn unmoved_by(&self, store: &Store, ways: &[Id], nodes: &[Id]) -> bool {
+        let plain = |id: &Id| self.plain.contains(id) && store.way(*id).is_some_and(is_plain);
+        ways.iter().all(plain)
+            && nodes
+                .iter()
+                .all(|&id| store.node(id).is_some_and(|n| n.tags.is_empty()) && store.ways_of(id).iter().all(plain))
+            && !store.relations().any(|(_, r)| {
+                r.members
+                    .iter()
+                    .any(|m| m.kind == crate::store::MemberKind::Way && ways.contains(&m.id))
+            })
+    }
+
     /// Rebuilds the roads after a batch, with the ways it changed (as [`Store::take_dirty`] gives them), and the
     /// shapes of the roads that are new or were edited
     pub fn update(&mut self, store: &Store, dirty: &[Id]) -> Changes {
+        // (a way in a relation isn't plain: taken out of it, or the relation gone, a road it was the area of changes)
+        let members: HashSet<Id> = store
+            .relations()
+            .flat_map(|(_, r)| &r.members)
+            .filter(|m| m.kind == crate::store::MemberKind::Way)
+            .map(|m| m.id)
+            .collect();
+        for &id in dirty {
+            if store.way(id).is_some_and(is_plain) && !members.contains(&id) {
+                self.plain.insert(id);
+            } else {
+                self.plain.remove(&id);
+            }
+        }
         let mut changes = self.network.update(store, dirty);
         // carriageway areas edited, or with a road edited in them: the roads they held or hold are laid again
         let mut touched: Vec<[f64; 4]> = Vec::new();
@@ -596,6 +642,21 @@ impl Roads {
                     self.shapes.insert(id, shape);
                 } else {
                     self.shapes.remove(&id);
+                }
+            }
+        }
+        // the gaps between carriageways: those of the roads changed, and of the roads beside them
+        let edited = changes.removed.iter().chain(&changes.added).chain(&changes.reshaped);
+        for id in self.halves.update(store, &self.shapes, edited.copied()) {
+            let Some(shape) = self.shapes.get_mut(&id) else {
+                continue;
+            };
+            let (found, between) = self.halves.beside(id, shape);
+            if shape.reservations != found || shape.between != between {
+                shape.reservations = found;
+                shape.between = between;
+                if !changes.added.contains(&id) && !changes.reshaped.contains(&id) {
+                    changes.reshaped.push(id);
                 }
             }
         }
@@ -1406,6 +1467,9 @@ fn shape(
             (0..=lanes)
                 .map(|k| match works && (k == 0 || k == lanes) {
                     true => vec![crate::works::works_kerb()],
+                    false if let Some((_, median)) = section.median().filter(|(at, _)| *at == k) => {
+                        paint::median_strokes(median, profile)
+                    }
                     false => paint::strokes(paint::line_at(section, &way.tags, k, edge), profile),
                 })
                 .collect()
@@ -1436,6 +1500,12 @@ fn shape(
     };
     let heads = heads::heads(store, &road.nodes, &points, &sections, &lanes, &mapped);
     crossings::limit_signs(store, &points, &sections, &lanes, &mut signs);
+    signs.extend(crate::direction_signs::beside_road(
+        store,
+        &road.nodes,
+        &sections,
+        &lanes,
+    ));
     // a bridge's name and kind, and what the road's tags say that its lanes don't, on a board at the middle of its
     // section (step 5i)
     for (section, laid) in sections.iter().zip(&lanes) {
@@ -1566,6 +1636,7 @@ fn shape(
                     labels::lane_label(
                         &section.layout.model.lanes[r.direction.index()][r.index],
                         &tags,
+                        store.profile(section.way).map_or("", |p| p.country.as_str()),
                         one_way,
                         middle,
                     )
@@ -1606,6 +1677,8 @@ fn shape(
         .max()
         .unwrap_or_default();
     Some(RoadShape {
+        reservations: vec![],
+        between: vec![],
         origin,
         points,
         widths: segment_widths,
@@ -1779,6 +1852,67 @@ mod tests {
 
     fn tags(pairs: &[(&str, &str)]) -> Tags {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn a_line_being_drawn_moves_no_road_until_it_is_one() {
+        let mut store = Store::new();
+        let mut roads = Roads::new();
+        let node = |lon: f64| Node {
+            lon,
+            lat: 53.0,
+            tags: vec![],
+        };
+        for (id, lon) in [(1, 0.0), (2, 0.001), (3, 0.0005), (4, 0.0006)] {
+            store.set_node(id, node(lon));
+        }
+        let way = |nodes: &[Id], t: &[(&str, &str)]| Way {
+            nodes: nodes.to_vec(),
+            tags: tags(t),
+        };
+        store.set_way(1, way(&[1, 2], &[("highway", "residential")]));
+        store.set_way(2, way(&[3, 4], &[]));
+        let batch = |store: &mut Store, roads: &mut Roads| {
+            let (ways, nodes) = (store.take_dirty(), store.take_dirty_nodes());
+            let unmoved = roads.unmoved_by(store, &ways, &nodes);
+            if !unmoved {
+                roads.update(store, &ways);
+            }
+            unmoved
+        };
+        // new: looked at once; then its end moves
+        assert!(!batch(&mut store, &mut roads));
+        store.set_node(4, node(0.0007));
+        assert!(batch(&mut store, &mut roads));
+        // the road's end moves, the line becomes a road, and stops being one
+        store.set_node(2, node(0.002));
+        assert!(!batch(&mut store, &mut roads));
+        store.set_way(2, way(&[3, 4], &[("highway", "service")]));
+        assert!(!batch(&mut store, &mut roads));
+        assert_eq!(roads.count(), 2);
+        store.set_way(2, way(&[3, 4], &[]));
+        assert!(!batch(&mut store, &mut roads));
+        assert_eq!(roads.count(), 1);
+        // a member of a relation, which may be a carriageway
+        store.set_relation(
+            1,
+            crate::store::Relation {
+                members: vec![crate::store::Member {
+                    kind: crate::store::MemberKind::Way,
+                    id: 2,
+                    role: "outer".into(),
+                }],
+                tags: tags(&[("type", "multipolygon")]),
+            },
+        );
+        batch(&mut store, &mut roads);
+        store.set_node(4, node(0.0008));
+        assert!(!batch(&mut store, &mut roads));
+        // and the relation deleted: the road it was the area of is laid again, once
+        store.delete_relation(1);
+        assert!(!batch(&mut store, &mut roads));
+        store.set_node(4, node(0.0009));
+        assert!(batch(&mut store, &mut roads));
     }
 
     #[test]
