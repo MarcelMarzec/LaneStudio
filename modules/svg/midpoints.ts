@@ -72,6 +72,14 @@ export function svgMidpoints(projection: Projection, context: iD.Context) {
             return;
         }
 
+        // Lane Studio hook: an area mapped as a multipolygon is selected by its relation, and takes new nodes as any other
+        // area does: on the ways it is made of
+        var selected = context.selectedIDs();
+        function isSelected(way: osmWay) {
+            return selected.indexOf(way.id) >= 0 || graph.parentRelations(way)
+                .some(function(relation) { return selected.indexOf(relation.id) >= 0 && relation.isMultipolygon(); });
+        }
+
         var poly = extent.polygon();
         var midpoints: Record<string, Midpoint> = {};
 
@@ -80,7 +88,7 @@ export function svgMidpoints(projection: Projection, context: iD.Context) {
 
             if (entity.type !== 'way') continue;
             if (!filter(entity)) continue;
-            if (context.selectedIDs().indexOf(entity.id) < 0) continue;
+            if (!isSelected(entity)) continue;
 
             var nodes = graph.childNodes(entity);
             for (var j = 0; j < nodes.length - 1; j++) {

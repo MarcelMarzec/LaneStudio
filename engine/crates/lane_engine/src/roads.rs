@@ -18,7 +18,7 @@ use crate::labels;
 use crate::network::{Changes, Network, Road, RoadId, is_lane_road};
 use crate::paint::{self, Stroke};
 use crate::reference::{Point, ReferenceLine, reference_line};
-use crate::regions::Regions;
+use crate::regions::{Arm, Arms, Regions, is_junction_road};
 use crate::reservation::{Halves, Reservation};
 use crate::store::{Id, Store, Tags};
 use crate::tags::lanes::{Direction, DriveSide, built_highway, parse_lanes};
@@ -144,7 +144,7 @@ fn road_numbers(
 ) -> Vec<RoadNumber> {
     let steps: Vec<f64> = points
         .windows(2)
-        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
+        .map(|w| crate::hypot(w[1][0] - w[0][0], w[1][1] - w[0][1]))
         .collect();
     let length: f64 = steps.iter().sum();
     if length <= 0.0 {
@@ -198,14 +198,30 @@ fn road_numbers(
 pub struct Roads {
     pub network: Network,
     shapes: HashMap<RoadId, RoadShape>,
+    /// another number for a road each time its shape is worked out ([`crate::stamp`])
+    stamps: HashMap<RoadId, u64>,
     /// each road's sections as the fit leaves them, before it meets the roads it carries on into
     bases: HashMap<RoadId, Base>,
-    /// the roads carrying on past each node others join them at ([`Carried`]), and what each road does at its first and
-    /// last node to meet them
-    carried: HashMap<EndOf, Carried>,
+    /// the junctions of the car roads, those roads' arms at each node, and the nodes whose junction the last batch
+    /// changed
+    regions: Regions,
+    arms: Arms,
+    changed_regions: HashSet<Id>,
+    /// which roads carry on into which at each node, and what each road does at its first and last node to meet them;
+    /// each pair's meeting is kept while neither road changes ([`Carried`])
+    joints: HashMap<Id, Joint>,
+    carried: HashMap<EndOf, (Carried, Meetings)>,
     meetings: HashMap<RoadId, Meetings>,
-    /// each road end by its node, way and the way's next node
-    ends: HashMap<(Id, Id, Id), EndOf>,
+    /// each road end by its node, way and the way's next node, and both of a road's; and the roads ending at each node
+    /// (but for loops)
+    ends: HashMap<EndKey, EndOf>,
+    keys: HashMap<RoadId, [EndKey; 2]>,
+    at_node: HashMap<Id, Vec<EndOf>>,
+    /// where each road stops at the nodes others meet it at ([`junctions::stops_at`]), and each road's stops by them
+    mouths: HashMap<Id, Vec<(EndKey, Stop)>>,
+    stops: HashMap<RoadId, [Stop; 2]>,
+    /// each road's bounds (west, south, east, north)
+    bounds: HashMap<RoadId, [f64; 4]>,
     /// mapped carriageway areas (`area:highway=<road>`): their bounds and rings, longitude and latitude; closed ways
     /// by way id, multipolygon relations by relation id
     areas: HashMap<Id, Area>,
@@ -239,6 +255,33 @@ type Split = (EndOf, [EndOf; 2]);
 
 /// A road's first end (`false`) or its last
 type EndOf = (RoadId, bool);
+
+/// A road's end, by its node, its way there and the way's next node
+type EndKey = (Id, Id, Id);
+
+/// The roads that carry each other on past a node (and whether straight past a driveway), and the split there
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Joint {
+    pairs: Vec<(EndOf, EndOf, bool)>,
+    split: Option<Split>,
+}
+
+impl Joint {
+    fn roads(&self) -> impl Iterator<Item = RoadId> {
+        let pairs = self.pairs.iter().flat_map(|(a, b, _)| [a.0, b.0]);
+        pairs.chain(self.split.iter().flat_map(|(a, [l, r])| [a.0, l.0, r.0]))
+    }
+
+    /// Whether a road end carries on here
+    fn holds(&self, end: EndOf) -> bool {
+        self.pairs.iter().any(|(a, b, _)| *a == end || *b == end)
+    }
+
+    /// Whether a road end is one of the carriageways of a split here
+    fn splits(&self, end: EndOf) -> bool {
+        self.split.is_some_and(|(_, sides)| sides.contains(&end))
+    }
+}
 
 static NO_MEETINGS: Meetings = [vec![], vec![]];
 
@@ -368,10 +411,20 @@ impl Roads {
         Self {
             network: Network::new(),
             shapes: HashMap::new(),
+            stamps: HashMap::new(),
             bases: HashMap::new(),
+            regions: Regions::default(),
+            arms: Arms::new(is_junction_road),
+            changed_regions: HashSet::new(),
+            joints: HashMap::new(),
             carried: HashMap::new(),
             meetings: HashMap::new(),
             ends: HashMap::new(),
+            keys: HashMap::new(),
+            at_node: HashMap::new(),
+            mouths: HashMap::new(),
+            stops: HashMap::new(),
+            bounds: HashMap::new(),
             areas: HashMap::new(),
             multipolygons: HashMap::new(),
             plain: HashSet::new(),
@@ -485,31 +538,24 @@ impl Roads {
             && nodes
                 .iter()
                 .all(|&id| store.node(id).is_some_and(|n| n.tags.is_empty()) && store.ways_of(id).iter().all(plain))
-            && !store.relations().any(|(_, r)| {
-                r.members
-                    .iter()
-                    .any(|m| m.kind == crate::store::MemberKind::Way && ways.contains(&m.id))
-            })
+            && ways.iter().all(|id| store.relations_of(*id).next().is_none())
     }
 
     /// Rebuilds the roads after a batch, with the ways it changed (as [`Store::take_dirty`] gives them), and the
     /// shapes of the roads that are new or were edited
     pub fn update(&mut self, store: &Store, dirty: &[Id]) -> Changes {
         // (a way in a relation isn't plain: taken out of it, or the relation gone, a road it was the area of changes)
-        let members: HashSet<Id> = store
-            .relations()
-            .flat_map(|(_, r)| &r.members)
-            .filter(|m| m.kind == crate::store::MemberKind::Way)
-            .map(|m| m.id)
-            .collect();
         for &id in dirty {
-            if store.way(id).is_some_and(is_plain) && !members.contains(&id) {
+            if store.way(id).is_some_and(is_plain) && store.relations_of(id).next().is_none() {
                 self.plain.insert(id);
             } else {
                 self.plain.remove(&id);
             }
         }
         let mut changes = self.network.update(store, dirty);
+        let mut touched_nodes = self.arms.update(store, dirty);
+        touched_nodes.extend(self.network.touched());
+        self.changed_regions = self.regions.update(store, self.arms.at(), &touched_nodes);
         // carriageway areas edited, or with a road edited in them: the roads they held or hold are laid again
         let mut touched: Vec<[f64; 4]> = Vec::new();
         let mut edited: Vec<[f64; 4]> = Vec::new();
@@ -518,8 +564,6 @@ impl Roads {
             if let Some(shape) = self.shapes.remove(id).filter(|_| mapped) {
                 edited.push(bounds(shape.points.iter().map(|p| shape.lon_lat(*p))));
             }
-            self.bases.remove(id);
-            self.meetings.remove(id);
         }
         for &id in dirty {
             if let Some((b, _)) = self.areas.remove(&id) {
@@ -531,7 +575,6 @@ impl Roads {
             }
         }
         // and multipolygons with a changed member (a relation's own change marks its members), or gone
-        let changed: std::collections::HashSet<Id> = dirty.iter().copied().collect();
         let mut again: Vec<Id> = self
             .multipolygons
             .keys()
@@ -542,16 +585,9 @@ impl Roads {
             })
             .copied()
             .collect();
-        again.extend(
-            store
-                .relations()
-                .filter(|(_, r)| {
-                    r.members
-                        .iter()
-                        .any(|m| m.kind == crate::store::MemberKind::Way && changed.contains(&m.id))
-                })
-                .map(|(id, _)| id),
-        );
+        again.extend(dirty.iter().flat_map(|way| store.relations_of(*way)).map(|(id, _)| id));
+        again.sort_unstable();
+        again.dedup();
         for id in again {
             if let Some((b, _)) = self.multipolygons.remove(&id) {
                 touched.push(b);
@@ -562,58 +598,34 @@ impl Roads {
             }
         }
         // where each road stops at its junctions: a road is rebuilt when an edit nearby moves its junction's mouths
-        let regions = Regions::solve(store);
-        self.line_up(store, &regions, &mut changes);
-        let mouths = junctions::mouths(store, &regions, &|k| self.planned(k));
-        let mut stops: HashMap<RoadId, [Stop; 2]> = HashMap::new();
-        for road in self.network.roads() {
-            stops.insert(road.id, stops_of(store, road, &mouths, &|p| self.in_area(p)));
-        }
-        carry_on(store, &self.network, &mut stops);
-        for road in self.network.roads() {
-            if self.shapes.get(&road.id).is_some_and(|s| s.stops != stops[&road.id])
-                && !changes.added.contains(&road.id)
-                && !changes.reshaped.contains(&road.id)
-            {
-                changes.reshaped.push(road.id);
-            }
-        }
-        let around = |road: &Road| bounds(road.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat)));
+        let laid = self.line_up(store, &mut changes);
+        self.stop_roads(store, &mut changes, &laid, touched_nodes, &touched);
         let area_bounds: Vec<[f64; 4]> = self
             .areas
             .values()
             .chain(self.multipolygons.values())
             .map(|(b, _)| *b)
             .collect();
-        // (every road's bounds, only where there are areas to look them up for)
-        let near: Vec<(RoadId, [f64; 4])> = if area_bounds.is_empty() {
-            vec![]
-        } else {
-            self.network.roads().map(|road| (road.id, around(road))).collect()
-        };
         if !area_bounds.is_empty() {
             let ids: std::collections::HashSet<RoadId> =
                 changes.added.iter().chain(&changes.reshaped).copied().collect();
-            edited.extend(near.iter().filter(|(id, _)| ids.contains(id)).map(|(_, b)| *b));
+            edited.extend(ids.iter().filter_map(|id| self.bounds.get(id)));
             let held = |a: &&[f64; 4]| edited.iter().any(|e| overlaps(e, a));
             touched.extend(area_bounds.iter().filter(held));
         }
         if !touched.is_empty() {
-            for road in self.network.roads() {
-                let b = around(road);
-                if touched.iter().any(|t| overlaps(t, &b))
-                    && !changes.added.contains(&road.id)
-                    && !changes.reshaped.contains(&road.id)
-                {
-                    changes.reshaped.push(road.id);
-                }
-            }
+            let done: HashSet<RoadId> = changes.added.iter().chain(&changes.reshaped).copied().collect();
+            let here = self
+                .bounds
+                .iter()
+                .filter(|(id, b)| !done.contains(id) && touched.iter().any(|t| overlaps(t, b)));
+            changes.reshaped.extend(here.map(|(id, _)| *id));
         }
         let mut widths = HashMap::new();
         for &id in changes.added.iter().chain(&changes.reshaped) {
             if let Some(road) = self.network.road(id) {
-                let ends = stops.get(&id).copied().unwrap_or_default();
-                let b = around(road);
+                let ends = self.stops.get(&id).copied().unwrap_or_default();
+                let b = self.bounds[&id];
                 let held: Vec<&Area> = self
                     .areas
                     .values()
@@ -622,9 +634,9 @@ impl Roads {
                     .collect();
                 let areas: Vec<&Vec<Vec<(f64, f64)>>> = held.iter().map(|(_, rings)| rings).collect();
                 // the other roads by those areas
-                let others: Vec<[(f64, f64); 2]> = near
-                    .iter()
-                    .filter(|(other, b)| *other != id && held.iter().any(|(a, _)| overlaps(a, b)))
+                let beside = |b: &[f64; 4]| held.iter().any(|(a, _)| overlaps(a, b));
+                let others: Vec<[(f64, f64); 2]> = (self.bounds.iter().filter(|_| !held.is_empty()))
+                    .filter(|(other, b)| **other != id && beside(b))
                     .filter_map(|(other, _)| self.network.road(*other))
                     .flat_map(|road| {
                         let at: Vec<(f64, f64)> = road
@@ -660,23 +672,64 @@ impl Roads {
                 }
             }
         }
+        for id in &changes.removed {
+            self.stamps.remove(id);
+        }
+        let laid = changes.added.iter().chain(&changes.reshaped);
+        self.stamps.extend(laid.map(|id| (*id, crate::stamp())));
         changes
     }
 
-    /// Lines each road up with the one it carries on into past the nodes others join it at, once the sections of the
-    /// roads a batch changed are worked out again; a road that now lies elsewhere at an end joins the reshaped
-    fn line_up(&mut self, store: &Store, regions: &Regions, changes: &mut Changes) {
-        let fresh: std::collections::HashSet<RoadId> = changes.added.iter().chain(&changes.reshaped).copied().collect();
-        for &id in &fresh {
+    /// Another number whenever a road's shape may differ
+    pub(crate) fn stamp(&self, id: RoadId) -> u64 {
+        self.stamps.get(&id).copied().unwrap_or_default()
+    }
+
+    /// The junctions of the car roads
+    pub fn regions(&self) -> &Regions {
+        &self.regions
+    }
+
+    /// The nodes whose junction is another since the last batch
+    pub(crate) fn changed_regions(&self) -> &HashSet<Id> {
+        &self.changed_regions
+    }
+
+    /// The car roads' arms at each node
+    pub(crate) fn arms(&self) -> &HashMap<Id, Vec<Arm>> {
+        self.arms.at()
+    }
+
+    /// Files the roads a batch changed by their ends, and returns the nodes they end at, as they were and as they are
+    fn file_ends(&mut self, store: &Store, changes: &Changes) -> HashSet<Id> {
+        let mut nodes: HashSet<Id> = HashSet::new();
+        for id in changes.removed.iter().chain(&changes.reshaped) {
+            for (key, at_end) in self.keys.remove(id).into_iter().flatten().zip([false, true]) {
+                nodes.insert(key.0);
+                if self.ends.get(&key) == Some(&(*id, at_end)) {
+                    self.ends.remove(&key);
+                }
+                if let Some(here) = self.at_node.get_mut(&key.0) {
+                    here.retain(|end| end.0 != *id);
+                    if here.is_empty() {
+                        self.at_node.remove(&key.0);
+                    }
+                }
+            }
+        }
+        for id in &changes.removed {
+            self.bases.remove(id);
+            self.meetings.remove(id);
+            self.stops.remove(id);
+            self.bounds.remove(id);
+        }
+        for &id in changes.added.iter().chain(&changes.reshaped) {
             let Some(road) = self.network.road(id) else { continue };
             let sections = sections(store, road);
             let lengths = sections.iter().map(|s| s.length).collect();
             self.bases.insert(id, Base { sections, lengths });
-        }
-        // every road's ends, by node
-        self.ends.clear();
-        let mut at_node: HashMap<Id, Vec<EndOf>> = HashMap::new();
-        for road in self.network.roads() {
+            let at = road.nodes.iter().filter_map(|n| store.node(*n)).map(|n| (n.lon, n.lat));
+            self.bounds.insert(id, bounds(at));
             let n = road.nodes.len();
             let (Some(first), Some(last)) = (road.pieces.first(), road.pieces.last()) else {
                 continue;
@@ -684,103 +737,250 @@ impl Roads {
             if n < 2 {
                 continue;
             }
-            self.ends
-                .insert((road.nodes[0], first.way, road.nodes[1]), (road.id, false));
-            self.ends
-                .insert((road.nodes[n - 1], last.way, road.nodes[n - 2]), (road.id, true));
-            if !road.is_loop() {
-                at_node.entry(road.nodes[0]).or_default().push((road.id, false));
-                at_node.entry(road.nodes[n - 1]).or_default().push((road.id, true));
+            let keys = [
+                (road.nodes[0], first.way, road.nodes[1]),
+                (road.nodes[n - 1], last.way, road.nodes[n - 2]),
+            ];
+            for (key, at_end) in keys.into_iter().zip([false, true]) {
+                nodes.insert(key.0);
+                self.ends.insert(key, (id, at_end));
+                if !road.is_loop() {
+                    self.at_node.entry(key.0).or_default().push((id, at_end));
+                }
+            }
+            self.keys.insert(id, keys);
+        }
+        nodes
+    }
+
+    /// Lines each road up with the one it carries on into past the nodes others join it at, once the sections of the
+    /// roads a batch changed are worked out again; a road that now lies elsewhere at an end joins the reshaped. Returns
+    /// the nodes of the roads that changed or lie elsewhere
+    fn line_up(&mut self, store: &Store, changes: &mut Changes) -> HashSet<Id> {
+        let fresh: HashSet<RoadId> = changes.added.iter().chain(&changes.reshaped).copied().collect();
+        let mut nodes = self.file_ends(store, changes);
+        nodes.extend(self.changed_regions.iter().filter(|n| self.at_node.contains_key(n)));
+        // which roads carry on into which at those nodes
+        let mut roads = fresh.clone();
+        for &node in &nodes {
+            let was = self.joints.remove(&node);
+            roads.extend(was.iter().flat_map(Joint::roads));
+            let Some(ends) = self.at_node.get_mut(&node).filter(|ends| ends.len() >= 3) else {
+                continue;
+            };
+            ends.sort_unstable();
+            let through = self.regions.of(node).is_none();
+            let ends = &self.at_node[&node];
+            let joint = Joint {
+                pairs: self
+                    .carrying_on(store, ends, through)
+                    .map(|(a, b)| (a, b, through))
+                    .collect(),
+                split: (ends.len() == 3).then(|| self.split_at(store, ends)).flatten(),
+            };
+            if joint != Joint::default() {
+                roads.extend(joint.roads());
+                self.joints.insert(node, joint);
             }
         }
-        let mut pairs: Vec<(EndOf, EndOf, bool)> = vec![];
-        let mut splits: Vec<Split> = vec![];
-        for (node, mut ends) in at_node {
-            if ends.len() < 3 {
+        // how two roads meet depends on what each does at its other end, and a split on how its road meets another: so
+        // the roads they meet, twice over, may lie elsewhere too
+        for _ in 0..2 {
+            let joints = roads.iter().filter_map(|id| self.keys.get(id)).flatten();
+            let beside: Vec<RoadId> = joints
+                .filter_map(|key| self.joints.get(&key.0))
+                .flat_map(Joint::roads)
+                .collect();
+            roads.extend(beside);
+        }
+        roads.retain(|id| self.network.road(*id).is_some());
+        self.carried.retain(|(id, _), (to, _)| {
+            self.bases.contains_key(id)
+                && self.bases.contains_key(&to.to.0)
+                && !fresh.contains(id)
+                && !fresh.contains(&to.to.0)
+        });
+        let mut paired: HashMap<RoadId, Meetings> = HashMap::new();
+        for &id in &roads {
+            let meetings = self.paired(id, &mut paired);
+            let mut meetings = [meetings[0].clone(), meetings[1].clone()];
+            for at_end in [false, true] {
+                // where a two-way road splits into two carriageways, their outer kerbs run on from its own
+                if let Some(m) = self.split_off((id, at_end), &mut paired) {
+                    meetings[usize::from(at_end)].push(m);
+                }
+            }
+            let none = meetings.iter().all(Vec::is_empty);
+            let same = self.meetings.get(&id).map_or(none, |was| *was == meetings);
+            if same {
                 continue;
             }
-            ends.sort_unstable();
-            let through = regions.of(node).is_none();
-            splits.extend((ends.len() == 3).then(|| self.split_at(store, &ends)).flatten());
-            pairs.extend(self.carrying_on(store, &ends, through).map(|(a, b)| (a, b, through)));
-        }
-        let held: std::collections::HashSet<EndOf> = pairs.iter().flat_map(|(a, b, _)| [*a, *b]).collect();
-        let split_ends: std::collections::HashSet<EndOf> = splits.iter().flat_map(|(_, s)| *s).collect();
-        let before = std::mem::take(&mut self.carried);
-        let mut meetings: HashMap<RoadId, Meetings> = HashMap::new();
-        for (a, b, through) in pairs {
-            let holds = [held.contains(&(a.0, !a.1)), held.contains(&(b.0, !b.1))];
-            let carried = Carried {
-                to: b,
-                held: holds,
-                through,
-            };
-            let same = before.get(&a) == Some(&carried) && !fresh.contains(&a.0) && !fresh.contains(&b.0);
-            let found = if same {
-                let was = |(id, end): EndOf| self.meetings.get(&id).map_or(vec![], |m| m[usize::from(end)].clone());
-                [was(a), was(b)]
+            if none {
+                self.meetings.remove(&id);
             } else {
-                let (Some(base_a), Some(base_b)) = (self.bases.get(&a.0), self.bases.get(&b.0)) else {
-                    continue;
+                self.meetings.insert(id, meetings);
+            }
+            nodes.extend(self.keys[&id].iter().map(|key| key.0));
+            if !fresh.contains(&id) {
+                changes.reshaped.push(id);
+            }
+        }
+        nodes
+    }
+
+    /// The joint at a road's end
+    fn joint(&self, (id, at_end): EndOf) -> Option<&Joint> {
+        self.joints.get(&self.keys.get(&id)?[usize::from(at_end)].0)
+    }
+
+    /// What a road does at each end to meet the one it carries on into there
+    fn paired<'a>(&mut self, id: RoadId, paired: &'a mut HashMap<RoadId, Meetings>) -> &'a Meetings {
+        paired.entry(id).or_insert_with(|| {
+            let mut out: Meetings = Default::default();
+            for at_end in [false, true] {
+                let end = (id, at_end);
+                let pair = self.joint(end).and_then(|joint| {
+                    let mut pairs = joint.pairs.iter();
+                    pairs.find(|(a, b, _)| *a == end || *b == end).copied()
+                });
+                let Some((a, b, through)) = pair else { continue };
+                let holds = |(id, at_end): EndOf| {
+                    let far = (id, !at_end);
+                    self.joint(far).is_some_and(|joint| joint.holds(far))
                 };
-                fit::carry(
-                    RoadEnd {
-                        held: holds[0],
-                        ..base_a.end(a.1)
-                    },
-                    RoadEnd {
-                        held: holds[1],
-                        ..base_b.end(b.1)
-                    },
+                let carried = Carried {
+                    to: b,
+                    held: [holds(a), holds(b)],
                     through,
-                )
-            };
-            self.carried.insert(a, carried);
-            for ((id, end), meeting) in [a, b].into_iter().zip(found) {
-                if !meeting.is_empty() {
-                    meetings.entry(id).or_default()[usize::from(end)].extend(meeting);
-                }
-            }
-        }
-        // where a two-way road splits into two carriageways, their outer kerbs run on from its own
-        for (road, sides) in splits {
-            let Some(base) = self.bases.get(&road.0) else { continue };
-            let mut edges = fit::edges_at_end(base.end(road.1), meetings.get(&road.0).unwrap_or(&NO_MEETINGS));
-            let mut with = base.end(road.1).section().and_then(|s| s.with_road(0));
-            if !road.1 {
-                edges = edges.iter().rev().map(|e| -e).collect();
-                with = base
-                    .end(false)
-                    .section()
-                    .and_then(|s| Some(!s.with_road(s.refs().len() - 1)?));
-            }
-            for (id, at_end) in sides {
-                let Some(base) = self.bases.get(&id) else { continue };
-                let end = base.end(at_end);
-                let Some(section) = end.section().filter(|s| !s.placed) else {
-                    continue;
                 };
-                let mut own = fit::edges_at_end(end, &NO_MEETINGS);
-                if at_end {
-                    own = own.iter().rev().map(|e| -e).collect();
-                }
-                let on_left = section.with_road(0).map(|w| w != at_end) == with;
-                let free = base.lengths.iter().sum();
-                let far_held = held.contains(&(id, !at_end)) || split_ends.contains(&(id, !at_end));
-                if let Some(mut m) = fit::split(&edges, &own, on_left, free, far_held) {
-                    if at_end {
-                        m.delta[0] = -m.delta[0];
+                let found = match self.carried.get(&a) {
+                    Some((was, found)) if *was == carried => found,
+                    _ => {
+                        let (Some(base_a), Some(base_b)) = (self.bases.get(&a.0), self.bases.get(&b.0)) else {
+                            continue;
+                        };
+                        let found = fit::carry(
+                            RoadEnd {
+                                held: carried.held[0],
+                                ..base_a.end(a.1)
+                            },
+                            RoadEnd {
+                                held: carried.held[1],
+                                ..base_b.end(b.1)
+                            },
+                            through,
+                        );
+                        self.carried.insert(a, (carried, found));
+                        &self.carried[&a].1
                     }
-                    meetings.entry(id).or_default()[usize::from(at_end)].push(m);
+                };
+                out[usize::from(at_end)].clone_from(&found[usize::from(end == b)]);
+            }
+            out
+        })
+    }
+
+    /// How a carriageway's end runs on from the two-way road that splits into it, where one does
+    fn split_off(&mut self, (id, at_end): EndOf, paired: &mut HashMap<RoadId, Meetings>) -> Option<fit::Meeting> {
+        let joint = self.joint((id, at_end)).filter(|joint| joint.splits((id, at_end)))?;
+        let (road, _) = joint.split?;
+        let meetings = self.paired(road.0, paired);
+        let base = self.bases.get(&road.0)?;
+        let mut edges = fit::edges_at_end(base.end(road.1), meetings);
+        let mut with = base.end(road.1).section().and_then(|s| s.with_road(0));
+        if !road.1 {
+            edges = edges.iter().rev().map(|e| -e).collect();
+            with = base
+                .end(false)
+                .section()
+                .and_then(|s| Some(!s.with_road(s.refs().len() - 1)?));
+        }
+        let base = self.bases.get(&id)?;
+        let end = base.end(at_end);
+        let section = end.section().filter(|s| !s.placed)?;
+        let mut own = fit::edges_at_end(end, &NO_MEETINGS);
+        if at_end {
+            own = own.iter().rev().map(|e| -e).collect();
+        }
+        let on_left = section.with_road(0).map(|w| w != at_end) == with;
+        let free = base.lengths.iter().sum();
+        let far = (id, !at_end);
+        let far_held = self
+            .joint(far)
+            .is_some_and(|joint| joint.holds(far) || joint.splits(far));
+        let mut m = fit::split(&edges, &own, on_left, free, far_held)?;
+        if at_end {
+            m.delta[0] = -m.delta[0];
+        }
+        Some(m)
+    }
+
+    /// Works out where roads stop at their ends again: at the nodes touched and those of the roads laid again (`laid`),
+    /// with the whole junctions these are in; every road by the mapped areas touched too. A road that stops elsewhere
+    /// joins the reshaped.
+    fn stop_roads(
+        &mut self,
+        store: &Store,
+        changes: &mut Changes,
+        laid: &HashSet<Id>,
+        mut nodes: HashSet<Id>,
+        areas: &[[f64; 4]],
+    ) {
+        nodes.extend(laid.iter().chain(&self.changed_regions));
+        let whole: Vec<Id> = nodes
+            .iter()
+            .filter_map(|n| self.regions.of(*n))
+            .flatten()
+            .copied()
+            .collect();
+        nodes.extend(whole);
+        for &node in &nodes {
+            let lie = |key: &EndKey| self.planned(key);
+            let stops = junctions::stops_at(store, &self.regions, self.arms.at(), self.network.arms(), node, &lie);
+            if stops.is_empty() {
+                self.mouths.remove(&node);
+            } else {
+                self.mouths.insert(node, stops);
+            }
+        }
+        let mut roads: HashSet<RoadId> = changes.added.iter().chain(&changes.reshaped).copied().collect();
+        roads.extend(
+            nodes
+                .iter()
+                .filter_map(|n| self.at_node.get(n))
+                .flatten()
+                .map(|end| end.0),
+        );
+        let in_areas = self.bounds.iter().filter(|(_, b)| areas.iter().any(|a| overlaps(a, b)));
+        roads.extend(in_areas.map(|(id, _)| *id));
+        // (and those that run straight on into them past driveways, which a mouth may reach past: `carry_on`)
+        let own = |id: RoadId| -> Option<[Stop; 2]> {
+            Some(stops_of(store, self.network.road(id)?, &self.mouths, &|p| {
+                self.in_area(p)
+            }))
+        };
+        let mut stops: HashMap<RoadId, [Stop; 2]> = HashMap::new();
+        let mut next: Vec<RoadId> = roads.into_iter().collect();
+        while let Some(id) = next.pop() {
+            if stops.contains_key(&id) {
+                continue;
+            }
+            let Some(own) = own(id) else { continue };
+            stops.insert(id, own);
+            for (stop, key) in own.iter().zip(self.keys.get(&id).into_iter().flatten()) {
+                if stop.mitre.is_some() {
+                    next.extend(self.at_node.get(&key.0).into_iter().flatten().map(|end| end.0));
                 }
             }
         }
-        for road in self.network.roads() {
-            if !fresh.contains(&road.id) && self.meetings.get(&road.id) != meetings.get(&road.id) {
-                changes.reshaped.push(road.id);
+        carry_on(store, &self.network, &mut stops);
+        let done: HashSet<RoadId> = changes.added.iter().chain(&changes.reshaped).copied().collect();
+        for (id, stops) in stops {
+            if !done.contains(&id) && self.shapes.get(&id).is_some_and(|s| s.stops != stops) {
+                changes.reshaped.push(id);
             }
+            self.stops.insert(id, stops);
         }
-        self.meetings = meetings;
     }
 
     /// A road's end as it leaves its node
@@ -800,7 +1000,7 @@ impl Roads {
         for k in 1..n {
             let to = node(k)?;
             out = [(to.lon - from.lon) * east, (to.lat - from.lat) * north];
-            if out[0].hypot(out[1]) >= AIM_M {
+            if crate::hypot(out[0], out[1]) >= AIM_M {
                 break;
             }
         }
@@ -1293,7 +1493,7 @@ fn across(section: &Section, edges: &[f64], at_end: bool) -> Option<Across> {
 fn stops_of(
     store: &Store,
     road: &Road,
-    mouths: &HashMap<(Id, Id, Id), Stop>,
+    mouths: &HashMap<Id, Vec<(EndKey, Stop)>>,
     in_area: &dyn Fn((f64, f64)) -> bool,
 ) -> [Stop; 2] {
     if road.is_loop() || road.nodes.len() < 2 || road.pieces.is_empty() {
@@ -1301,7 +1501,9 @@ fn stops_of(
     }
     let n = road.nodes.len();
     let at = |node: Id, way: Id, next: Id| {
-        mouths.get(&(node, way, next)).copied().unwrap_or_else(|| Stop {
+        let here = mouths.get(&node).into_iter().flatten();
+        let mut mouth = here.filter(|(key, _)| *key == (node, way, next)).map(|(_, stop)| *stop);
+        mouth.next_back().unwrap_or_else(|| Stop {
             mouth: half_widest(store, node).max(head_trim(store, road, node, way, in_area)),
             ..Stop::default()
         })
@@ -1321,7 +1523,7 @@ fn stops_of(
 fn carry_on(store: &Store, network: &Network, stops: &mut HashMap<RoadId, [Stop; 2]>) {
     // the two roads' ends at each driveway one runs straight past
     let mut across: HashMap<Id, Vec<(RoadId, usize)>> = HashMap::new();
-    for road in network.roads() {
+    for road in stops.keys().filter_map(|id| network.road(*id)) {
         for (end, node) in [road.nodes.first(), road.nodes.last()].into_iter().enumerate() {
             if let Some(&node) = node
                 && stops.get(&road.id).is_some_and(|s| s[end].mitre.is_some())

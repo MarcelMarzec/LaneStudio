@@ -156,7 +156,7 @@ impl<'a> Lanes<'a> {
                         let d = (q.0 - p.0, q.1 - p.1);
                         let t = -(p.0 * d.0 + p.1 * d.1) / (d.0 * d.0 + d.1 * d.1).max(1e-18);
                         let t = t.clamp(0.0, 1.0);
-                        (p.0 + d.0 * t).hypot(p.1 + d.1 * t) * 111_195.0
+                        crate::hypot(p.0 + d.0 * t, p.1 + d.1 * t) * 111_195.0
                     });
                     let near = near.fold(f64::INFINITY, f64::min);
                     let near = if near.is_finite() { near } else { off };

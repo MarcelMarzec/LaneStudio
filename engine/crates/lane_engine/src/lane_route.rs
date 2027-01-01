@@ -339,9 +339,9 @@ fn share_at(line: &[(f64, f64)], at: (f64, f64)) -> f64 {
     for w in line.windows(2) {
         let (p, q) = (flat(w[0]), flat(w[1]));
         let d = (q.0 - p.0, q.1 - p.1);
-        let length = d.0.hypot(d.1);
+        let length = crate::hypot(d.0, d.1);
         let t = (-(p.0 * d.0 + p.1 * d.1) / (length * length).max(1e-18)).clamp(0.0, 1.0);
-        let off = (p.0 + d.0 * t).hypot(p.1 + d.1 * t);
+        let off = crate::hypot(p.0 + d.0 * t, p.1 + d.1 * t);
         if off < best.0 {
             best = (off, walked + length * t);
         }
@@ -378,7 +378,7 @@ fn weave(lines: &[Vec<(f64, f64)>], from: f64, to: f64, each: f64) -> Vec<(f64, 
 fn point_at(line: &[(f64, f64)], f: f64) -> (f64, f64) {
     let lengths: Vec<f64> = line
         .windows(2)
-        .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+        .map(|w| crate::hypot(w[1].0 - w[0].0, w[1].1 - w[0].1))
         .collect();
     let total: f64 = lengths.iter().sum();
     let mut d = f.clamp(0.0, 1.0) * total;
@@ -399,7 +399,7 @@ fn point_at(line: &[(f64, f64)], f: f64) -> (f64, f64) {
 fn part(line: &[(f64, f64)], from: f64, to: f64) -> Vec<(f64, f64)> {
     let lengths: Vec<f64> = line
         .windows(2)
-        .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+        .map(|w| crate::hypot(w[1].0 - w[0].0, w[1].1 - w[0].1))
         .collect();
     let total: f64 = lengths.iter().sum::<f64>().max(1e-12);
     let mut out = vec![point_at(line, from)];
@@ -487,7 +487,7 @@ impl LaneLines<'_> {
         to: Option<(f64, f64)>,
     ) -> Vec<(f64, f64)> {
         let mut pieces: Vec<Vec<(f64, f64)>> = vec![];
-        let far = |a: &(f64, f64), b: &(f64, f64)| (a.0 - b.0).hypot(a.1 - b.1);
+        let far = |a: &(f64, f64), b: &(f64, f64)| crate::hypot(a.0 - b.0, a.1 - b.1);
         let mut i = 0;
         while i < lanes.len() {
             // the lanes changed into one after another on this piece of road
@@ -843,7 +843,7 @@ mod tests {
             )
         };
         let (left, right) = (lane(0), lane(1));
-        let near = |p: (f64, f64), q: (f64, f64)| (p.0 - q.0).hypot(p.1 - q.1) < 1e-7;
+        let near = |p: (f64, f64), q: (f64, f64)| crate::hypot(p.0 - q.0, p.1 - q.1) < 1e-7;
         assert!(near(line[0], right[0]), "{:?} {:?}", line[0], right[0]);
         assert!(line.iter().any(|p| near(*p, *left.last().unwrap())));
     }

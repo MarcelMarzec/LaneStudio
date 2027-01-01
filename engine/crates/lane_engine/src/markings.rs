@@ -609,7 +609,7 @@ fn face_traffic(store: &Store, m: &mut Marking) {
                 continue;
             }
             let t = (-(a[0] * e[0] + a[1] * e[1]) / l2).clamp(0.0, 1.0);
-            let d = (a[0] + e[0] * t).hypot(a[1] + e[1] * t);
+            let d = crate::hypot(a[0] + e[0] * t, a[1] + e[1] * t);
             if d < best {
                 best = d;
                 let sign = if tag(&way.tags, "oneway") == Some("-1") {
@@ -1068,6 +1068,8 @@ pub struct MarkingTiles {
     areas: HashMap<Id, Vec<(TileKey, Marking)>>,
     /// what stands on tracks, in water and on the ground ([`crate::fixtures`])
     pub fixtures: crate::fixtures::FixtureTiles,
+    /// another number for a tile each time its markings change ([`crate::stamp`])
+    stamps: HashMap<TileKey, u64>,
 }
 
 impl MarkingTiles {
@@ -1193,6 +1195,7 @@ impl MarkingTiles {
         }
         tiles.sort_unstable();
         tiles.dedup();
+        self.stamps.extend(tiles.iter().map(|tile| (*tile, crate::stamp())));
         tiles
     }
 
@@ -1201,6 +1204,12 @@ impl MarkingTiles {
         self.by_tile.clear();
         self.areas.clear();
         self.fixtures.clear();
+        self.stamps.clear();
+    }
+
+    /// Another number whenever a tile's markings may differ
+    pub(crate) fn stamp(&self, key: TileKey) -> u64 {
+        self.stamps.get(&key).copied().unwrap_or_default()
     }
 
     /// Every tile with a marking
@@ -1249,7 +1258,11 @@ fn pieces(m: Marking) -> Vec<(TileKey, Marking)> {
     if runs.len() == 1 {
         return vec![(whole, m)];
     }
-    let length = |run: &[(f64, f64)]| -> f64 { run.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum() };
+    let length = |run: &[(f64, f64)]| -> f64 {
+        run.windows(2)
+            .map(|w| crate::hypot(w[1].0 - w[0].0, w[1].1 - w[0].1))
+            .sum()
+    };
     let longest = (0..runs.len())
         .max_by(|&a, &b| length(&runs[a].1).total_cmp(&length(&runs[b].1)))
         .unwrap_or(0);
