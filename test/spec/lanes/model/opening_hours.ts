@@ -66,12 +66,14 @@ describe('opening hours in the editor', () => {
         ['Monday to Friday 8am to 6pm, Saturday 9-13', 'Mo-Fr 08:00-18:00; Sa 09:00-13:00'],
         ['mo-fr 08:00-17:00', 'Mo-Fr 08:00-17:00'],
         ['Fr 22:00-03:00; Sa 10:00-12:00', 'Fr 22:00-03:00, Sa 10:00-12:00'],
-        ['Mo-Fr 08:00 - 17:00;Su closed', 'Mo-Fr 08:00-17:00; Su off']
+        ['Mo-Fr 08:00 - 17:00;Su closed', 'Mo-Fr 08:00-17:00; Su off'],
+        ['by arrangement', '"by arrangement"'],
+        ['Sur rendez-vous', '"Sur rendez-vous"']
     ])('offers %s as %s', (value, tidy) => {
         expect(tidyHours(value)).toBe(tidy);
     });
 
-    it.each(['Mo-Fr 08:00-17:00', 'Dec 24-26 off', 'by arrangement', '09:00-21:00 TEL/072(360)3200'])('offers nothing for %s', value => {
+    it.each(['Mo-Fr 08:00-17:00', 'Dec 24-26 off', '"by arrangement"', '09:00-21:00 TEL/072(360)3200'])('offers nothing for %s', value => {
         expect(tidyHours(value)).toBeUndefined();
     });
 
