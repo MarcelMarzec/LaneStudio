@@ -8,6 +8,19 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r12
+##### 2027-Jan-01
+
+#### Roads and signs
+* **Direction signs look like Britain's** in the United Kingdom and Ireland: the furthest place, the road numbers under it, then the other places, in the lettering of real road signs (Transport)
+* The signs over lanes are one panel: what neighbouring lanes share is said once above a line, broken lines part the lanes, and each lane has its arrow from `turn:lanes` at the foot. A lane kept for buses has its bar with "Except buses"
+* Each road number is on its own road's colour: motorways blue, primary routes green with yellow numbers, other roads white. Roads further on (`destination:ref:to`) are in brackets on one patch, as `(M45, M1)`
+* Signs on Britain's A roads that aren't primary routes (`highway=primary`) are white, and only trunk roads' are green, as on the road
+* **Copy** and **Paste** what a direction sign says, from lane to lane or road to road, several lanes at a time too
+* **Edit several lanes' signs together**: Shift-click lanes, on their buttons or on the sign itself, or press **All lanes**. The places they all have are listed, and a change is made on each
+* The sidebar's sign is the same picture as the map's
+* A road with a junction part way along has its direction sign once, not once for each part
+
 # 27.01.01r11
 ##### 2027-Jan-01
 

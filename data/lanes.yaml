@@ -1997,6 +1997,22 @@ en:
     whole_road_tip: What the signs say for the whole road, tagged on the road after the junction (destination)
     lane: "Lane {n}"
     lane_tip: "The sign over lane {n} from the left, tagged on the road before the junction (destination:lanes)"
+    all_lanes: All lanes
+    all_lanes_tip: Edit every lane's sign together
+    pick_lanes: Shift-click for several lanes.
+    copy: Copy
+    copy_tip: Copy what this sign says
+    copy_several_tip: "Copy what these {n} lanes' signs say"
+    paste: Paste
+    paste_tip: Put what was copied here, in place of what these signs say
+    paste_several_tip: "Put the {n} signs copied here one to one, from the left"
+    copied: "Copied: {sign}"
+    differ: Not the same on all
+    except: Except
+    kept:
+      buses: buses
+      taxis: taxis
+      hov: 2+ cars
     by_lane: Lane by lane…
     by_lane_tip: The signs over each lane before a junction (destination:lanes), in Signs mode
     who: For
@@ -2031,7 +2047,7 @@ en:
       nw: Northwest
       cw: Clockwise
       acw: Anticlockwise
-    several: "These lanes' signs differ. What you change here is written on each of them."
+    several: "These signs differ. The places they all have are below; what you change or add is written on each."
     columns:
       place: Place
       symbol: Symbol
@@ -3621,7 +3637,7 @@ en:
     centre_line: "The line between traffic going opposite ways. Dashed where either way may overtake; a double white line is solid on the side of the traffic that may not cross it (overtaking=*, overtaking:forward, overtaking:backward). HGVs overtaking sets overtaking:hgv where HGVs may not overtake but others may."
     change: "Whether traffic may change into the lane beside it (change:lanes: yes, no, not_left, not_right). Beside the centre line this is overtaking (overtaking=*); beside the kerb there is nothing to change into."
     cycleway: "Cycle lanes and tracks along the road, per side (cycleway:left, cycleway:right): a lane is painted on the road, inside the kerb, a track is kept apart from it. Their width is cycleway:<side>:width. A contraflow lane is cycleway:<side>=lane with cycleway:<side>:oneway=-1 and oneway:bicycle=no, not the old opposite_lane. Each side's details (the line beside it, direction, width, buffer, separation, colour) fold away under the field."
-    destination: "Where a lane goes, as the sign over it says (destination:lanes): places, road numbers, symbols and the like. It is the same sign as in the road's Direction sign field and on the map. Lanes with none take the road's own (destination)."
+    destination: "Where a lane goes, as the sign over it says (destination:lanes): places, road numbers, symbols and the like. It is the same sign as in the road's Direction sign field and on the map. Lanes with none take the road's own (destination). With several lanes selected, a change is made on each."
     maxspeed_hgv: "The speed limit for HGVs (maxspeed:hgv), where signs set one lower than the road's."
     maxspeed_conditional: "Speed limits at times or in conditions (maxspeed:conditional), as value @ (condition): 30 @ (Mo-Fr 07:00-17:00), 50 mph @ (wet). Where several rules match, the later one wins."
     priority: "On a stretch too narrow for traffic both ways, which way has priority (priority=forward or backward), as the signs at each end say: the other way gives way."

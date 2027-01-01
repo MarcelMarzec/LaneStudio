@@ -74,7 +74,8 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | `canvas.ts`, `webgpu.ts`, `webgl2.ts`, `gpu.ts` | The GPU canvas, its two renderers, and what they share: zoom tiers, tile cache, picking |
 | `pieces.ts` | Each way's lanes, kept for what the page draws over them |
 | `text.ts`, `words.ts`, `id_labels.ts` | Labels, their language, and iD's labels |
-| `pictures.ts`, `sign_table.ts`, `direction_sign.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |
+| `pictures.ts`, `sign_table.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |
+| `direction_sign.ts`, `sign_font.ts` | How direction signs are laid out, on the map and in the sidebar, and Britain's sign lettering |
 | `patterns.ts`, `sprites.ts` | iD's fill patterns, icons and pins |
 
 ## Outside `modules/lanes/`

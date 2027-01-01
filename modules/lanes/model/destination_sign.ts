@@ -222,6 +222,59 @@ export function withMovedRow(columns: SignColumns, from: number, to: number, rel
 }
 
 
+/* ---------- several signs at once ---------- */
+
+/** What several signs edited together all say: the lines they share, each with its place on every one of them */
+export interface SharedSign {
+    columns: SignColumns;
+    /** each shared line's place on each sign, by sign and then by shared line */
+    rows: number[][];
+    /** the lists (road numbers, streets…) that are not the same on all of them */
+    differ: string[];
+    /** whether every sign says the same */
+    same: boolean;
+}
+
+/** What signs say together. One sign is shared with itself. */
+export function sharedSign(signs: SignColumns[], relation = false): SharedSign {
+    const [first = {}, ...others] = signs;
+    if (!others.length) return { columns: first, rows: [Array.from({ length: rowCount(first) }, (_v, i) => i)], differ: [], same: true };
+    const line = (columns: SignColumns, row: number) => cell(columns, '', row) || `\0${cell(columns, 'symbol', row)}`;
+    const rows: number[][] = signs.map(() => []);
+    for (let row = 0; row < rowCount(first); row++) {
+        const said = line(first, row);
+        // (in the order the first has them: a line further up another sign than the last one shared is passed over)
+        const places = others.map((other, i) => {
+            for (let at = (rows[i + 1].at(-1) ?? -1) + 1; at < rowCount(other); at++) if (line(other, at) === said) return at;
+            return -1;
+        });
+        if (said === '\0' || places.includes(-1)) continue;
+        [row, ...places].forEach((at, i) => rows[i].push(at));
+    }
+    const columns: SignColumns = {};
+    const differ: string[] = [];
+    for (const column of new Set(signs.flatMap(sign => Object.keys(sign)))) {
+        if (column === '' || signs.some(sign => isRowColumn(column, sign, relation))) {
+            const cells = rows[0].map((_v, k) => {
+                const values = signs.map((sign, i) => cell(sign, column, rows[i][k]));
+                return values.every(v => v === values[0]) ? values[0] : '';
+            });
+            if (joined(cells)) columns[column] = joined(cells);
+        } else if (signs.every(sign => sign[column] === first[column])) columns[column] = first[column];
+        else differ.push(column);
+    }
+    const sorted = signs.map(sign => JSON.stringify(Object.entries(sign).sort()));
+    return { columns, rows, differ, same: sorted.every(v => v === sorted[0]) };
+}
+
+/** What changes on a sign for it to say what was copied from another, a relation's own columns only on a relation */
+export function pastedSign(onto: SignColumns, copied: SignColumns, relation = false): SignColumns {
+    const out: SignColumns = Object.fromEntries(Object.keys(onto).map(column => [column, '']));
+    for (const [column, value] of Object.entries(copied)) if (relation || !isRelationColumn(column)) out[column] = value;
+    return out;
+}
+
+
 /* ---------- how it looks ---------- */
 
 export interface SignLook { back: string; text: string }
@@ -238,6 +291,8 @@ const looks: Record<string, SignLook> = {
     grey: { back: '#7d8085', text: '#ffffff' },
     gray: { back: '#7d8085', text: '#ffffff' }
 };
+/** a primary route's number in Britain: yellow on green */
+const primaryNumber: SignLook = { back: looks.green.back, text: '#ffd500' };
 /** The colours signs come in, offered first (wiki: Relation:destination_sign) */
 export const signColours = ['white', 'green', 'blue', 'yellow', 'brown', 'red', 'black', 'orange'] as const;
 
@@ -251,18 +306,23 @@ export function lookOf(colour: string): SignLook | undefined {
     return { back: name, text: r * 0.3 + g * 0.59 + b * 0.11 > 140 ? '#141414' : '#ffffff' };
 }
 
+/** Whether signs are laid out and lettered as Britain's: in the United Kingdom, the Crown dependencies and Ireland */
+export const isBritish = (country: string) => ['GB', 'IE', 'IM', 'JE', 'GG'].includes(country);
+
 /**
  * The colour a country's signs have on a road of this class where none is tagged: the wiki asks for `destination:colour`
  * only where a sign differs from it (Key:destination:colour names Germany's, Italy's and the US's)
  */
 export function usualLook(country: string, highway: string): SignLook {
     const motorway = highway.startsWith('motorway');
+    // (Britain's primary routes, whose signs are green, are its trunk roads in OpenStreetMap; its other A roads' are white)
+    if (isBritish(country) && country !== 'IE') return motorway ? looks.blue : highway.startsWith('trunk') ? looks.green : looks.white;
     if (country === 'US' || country === 'CA') return looks.green;
     if (motorway) return ['IT', 'CH'].includes(country) ? looks.green : looks.blue;
     const main = /^(trunk|primary)/.test(highway);
     if (country === 'NL') return looks.blue;
     if (country === 'DE') return main ? looks.yellow : looks.white;
-    if (['GB', 'IE', 'FR'].includes(country) && main) return looks.green;
+    if (['IE', 'FR'].includes(country) && main) return looks.green;
     return looks.white;
 }
 
@@ -291,15 +351,23 @@ export function withDirection(ref: string, direction: string | undefined, countr
     return ['US', 'CA'].includes(country) ? `${number} ${signDirections[direction]}` : `${number}(${direction})`;
 }
 
-/** A road number's own colour on a sign: yellow on Britain's green signs, a motorway's on its own blue, European routes green */
-export function refLook(signed: string, back: SignLook, country: string, international = false): SignLook | { text: string } {
-    const ref = splitDirection(signed).number;
+/** The numbers of a road that isn't a primary route, which its signs have in black on white (`A607` on a `highway=primary`) */
+export const minorNumbers = (tags: Tags): string[] =>
+    /^(motorway|trunk)/.test(tags.highway ?? '') ? [] : split(tags.ref).map(v => v.trim()).filter(Boolean);
+
+/**
+ * A road number's own colours on a sign. European routes are green. In Britain and Ireland each number is on a patch of
+ * its own road's colour where the sign's differs: a motorway's blue, a primary route's green with yellow numbers (an A
+ * road, or an N road in Ireland), another road's white.
+ */
+export function refLook(signed: string, back: SignLook, country: string, international = false, minor: string[] = []): SignLook | { text: string } {
+    const ref = splitDirection(signed).number.replace(/^\((.*)\)$/, '$1');
     if (international || /^E ?\d+$/.test(ref)) return looks.green;
-    if (['GB', 'IE'].includes(country)) {
-        if (/^M\d+|\(M\)$/.test(ref)) return looks.blue;
-        if (back === looks.green) return { text: '#ffd500' };
-    }
-    return { text: back.text };
+    if (!isBritish(country)) return { text: back.text };
+    const plain = (own: SignLook) => (own.back === back.back ? { text: own.text } : own);
+    if (/^M ?\d+|\(M\)$/.test(ref)) return plain(looks.blue);
+    const primary = (country === 'IE' ? /^N ?\d/ : /^A ?\d/).test(ref) && !minor.includes(ref);
+    return plain(primary ? primaryNumber : looks.white);
 }
 
 

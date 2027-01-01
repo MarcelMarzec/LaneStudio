@@ -1,14 +1,15 @@
 import { t } from '../../core/localizer';
-import { svgIcon } from '../../svg/icon';
-import {
-    cell, destinationSymbols, isRowColumn, lookOf, refLook, rowCount, signArrows, split, symbolsOf, type SignColumns, type SignLook
-} from '../model/destination_sign';
+import { drawBoards, laneBoards, type SignDrawing, type SignLane } from '../engine/direction_sign';
+import { drawingMarkup } from '../engine/pictures';
+import { onSignFont } from '../engine/sign_font';
+import { cell, rowCount, split, symbolsOf, type SignColumns, type SignLook } from '../model/destination_sign';
+import { faceMeasure } from './sign_face';
 
 type Selection = d3.Selection<any>;
 
 /*
- * A direction sign drawn as it reads, from its tags (plan: Destinations): the region's usual colours, or the tagged
- * ones, with its road numbers, places, symbols, arrows and countries.
+ * A direction sign in the sidebar, drawn from its tags as the map draws it (`engine/direction_sign.ts`), and what it says
+ * in words.
  */
 
 export interface SignLooks {
@@ -16,6 +17,8 @@ export interface SignLooks {
     usual: SignLook;
     country: string;
     relation?: boolean;
+    /** the road's own numbers, where it isn't a primary route */
+    minor?: string[];
 }
 
 /** A symbol's name in words: its value, as the wiki names them in English */
@@ -29,63 +32,49 @@ export function signWords(columns: SignColumns): string {
     return [roads.join(' '), places.join(', ')].filter(Boolean).join(' ');
 }
 
-function drawSymbol(parent: Selection, symbol: string) {
-    const icon = destinationSymbols[symbol];
-    const box = parent.append('span').attr('class', 'lanes-sign-symbol').attr('title', symbolName(symbol));
-    if (icon?.startsWith('maki-')) box.call(svgIcon(`#${icon}`) as any);
-    else box.classed('words', true).text(icon || symbolName(symbol.replace(/^[A-Z]{2}:/, '')));
+/** A sign's picture, as the map draws it, drawn again once its lettering has come */
+function signPicture(parent: Selection, said: string, blank: boolean, draw: () => SignDrawing) {
+    const sign = parent.append('div').attr('class', 'lanes-sign').classed('blank', blank).attr('role', 'img')
+        .attr('aria-label', said ? t('_lanes.sign_builder.reads', { sign: said }) : t('_lanes.sign_builder.blank'));
+    const svg = sign.append('svg').attr('aria-hidden', 'true');
+    const fill = () => {
+        const drawing = draw();
+        const [x0, y0, x1, y1] = drawing.box;
+        const [width, height] = [x1 - x0, y1 - y0];
+        svg.attr('viewBox', [x0, y0, width, height].map(v => Math.round(v * 100) / 100).join(' '))
+            .attr('width', Math.round(width * PX)).style('min-width', `${Math.round(width * LEAST_PX)}px`)
+            .html(drawingMarkup(drawing));
+        return drawing;
+    };
+    const stop = onSignFont(() => {
+        if ((sign.node() as HTMLElement).isConnected) redrawn.forEach(f => f(fill()));
+        else stop();
+    });
+    const redrawn: ((drawing: SignDrawing) => void)[] = [];
+    return { sign, drawing: fill(), onRedraw: (f: (drawing: SignDrawing) => void) => redrawn.push(f) };
 }
+/** pixels to a sign's unit in the sidebar (its letters are 10 units high), and at the least, where a wide one is scrolled */
+const PX = 1.6, LEAST_PX = 0.95;
 
 /** Draws the sign; an empty one as a blank sign */
 export function drawSign(parent: Selection, columns: SignColumns, looks: SignLooks) {
-    const back = lookOf(columns['colour:back'] ?? '') ?? looks.usual;
-    const colour = lookOf(columns['colour:text'] ?? '')?.back ?? back.text;
     const said = signWords(columns);
-    const sign = parent.append('div').attr('class', 'lanes-sign').attr('role', 'img')
-        .attr('aria-label', said ? t('_lanes.sign_builder.reads', { sign: said }) : t('_lanes.sign_builder.blank'))
-        .classed('blank', !said && !rowCount(columns))
-        .style('background', back.back).style('color', colour);
-    const edge = lookOf(columns['colour:arrow'] ?? '');
-    if (edge) sign.style('border-color', edge.back);
+    const board = { columns, look: looks.usual, country: looks.country, relation: !!looks.relation, minor: looks.minor, lanes: [] };
+    return signPicture(parent, said, !said && !rowCount(columns), () => drawBoards([board], false, faceMeasure)).sign;
+}
 
-    const patch = (box: Selection, ref: string, international = false) => {
-        const look = refLook(ref, back, looks.country, international);
-        const words = box.append('span').attr('class', 'lanes-sign-ref').text(ref).style('color', look.text);
-        if ('back' in look) words.classed('patch', true).style('background', look.back);
-    };
-    const beside = isRowColumn('ref', columns, looks.relation);
-    const refs = beside ? [] : split(columns.ref).map(v => v.trim()).filter(Boolean);
-    const international = split(columns.int_ref).map(v => v.trim()).filter(Boolean);
-    if (refs.length || international.length) {
-        const line = sign.append('div').attr('class', 'lanes-sign-refs');
-        for (const ref of refs) patch(line, ref);
-        for (const ref of international) patch(line, ref, true);
-    }
-    for (const street of split(columns.street).filter(v => v.trim())) sign.append('div').attr('class', 'lanes-sign-line').text(street.trim());
-
-    const insert = lookOf(columns['colour:insert'] ?? '');
-    for (let row = 0; row < rowCount(columns); row++) {
-        const line = sign.append('div').attr('class', 'lanes-sign-line');
-        const own = lookOf(cell(columns, 'colour', row)) ?? insert;
-        if (own && own !== back) line.classed('patch', true).style('background', own.back).style('color', own.text);
-        const arrow = signArrows[cell(columns, 'arrow', row)];
-        if (arrow) line.append('span').attr('class', 'lanes-sign-arrow').text(arrow);
-        if (beside && cell(columns, 'ref', row)) patch(line, cell(columns, 'ref', row));
-        for (const symbol of symbolsOf(cell(columns, 'symbol', row))) drawSymbol(line, symbol);
-        const names = line.append('span').attr('class', 'lanes-sign-names');
-        names.append('span').text(cell(columns, '', row));
-        for (const column of Object.keys(columns).filter(c => c.startsWith('lang:'))) {
-            const name = cell(columns, column, row);
-            if (name) names.append('span').attr('class', 'lanes-sign-other').attr('lang', column.slice(5)).text(name);
-        }
-        const country = cell(columns, 'country', row);
-        if (country && country !== 'none') line.append('span').attr('class', 'lanes-sign-country').text(country);
-        for (const column of ['distance', 'time']) {
-            const far = cell(columns, column, row);
-            if (far) line.append('span').attr('class', 'lanes-sign-far').text(far);
-        }
-    }
-    const onward = ['ref:to', 'street:to', 'to'].flatMap(column => split(columns[column])).map(v => v.trim()).filter(Boolean);
-    if (onward.length) sign.append('div').attr('class', 'lanes-sign-line lanes-sign-onward').text(t('_lanes.sign_builder.onward', { places: onward.join(' ') }));
-    return sign;
+/** Draws the signs over a road's lanes, side by side as they stand, each lane of them pressed to pick it (Shift for several) */
+export function drawLaneSigns(parent: Selection, signs: SignColumns[], lanes: SignLane[], looks: SignLooks, picked: number[], onPick: (lane: number, event: MouseEvent) => void) {
+    const box = parent.append('div').attr('class', 'lanes-sign-gantry').append('div').attr('class', 'lanes-sign-lanes');
+    const boards = laneBoards(signs, { look: looks.usual, country: looks.country, relation: false, minor: looks.minor }, lanes);
+    const { drawing, onRedraw } = signPicture(box, signs.map(signWords).filter(Boolean).join('; '), !signs.some(signWords), () => drawBoards(boards, true, faceMeasure));
+    const buttons = signs.map((_sign, i) => box.append('button').attr('type', 'button').attr('class', 'lanes-sign-lane').classed('active', picked.includes(i))
+        .attr('aria-pressed', picked.includes(i)).attr('aria-label', t('_lanes.sign_builder.lane_tip', { n: i + 1 })).attr('title', t('_lanes.sign_builder.lane', { n: i + 1 }))
+        .on('click', (event: MouseEvent) => onPick(i, event)));
+    const place = ({ lanes: across, box: [x0, , x1] }: SignDrawing) => buttons.forEach((button, i) => {
+        const at = (x: number) => `${Math.round((x - x0) / (x1 - x0) * 10000) / 100}%`;
+        if (across[i]) button.style('left', at(across[i][0])).style('width', at(x0 + across[i][1] - across[i][0]));
+    });
+    place(drawing);
+    onRedraw(place);
 }

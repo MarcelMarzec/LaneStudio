@@ -39,7 +39,7 @@ Files: [Code map](develop/Code-Map.md). Inside the engine: [The engine](develop/
 - **iD's look is not copied**: the page sends the engine iD's own CSS rules, patterns and icons. Buildings and the ground are
   the exception, filled in [the lanes' surfaces](develop/Engine.md#meshes).
 - **Labels** are placed on screen by priority, and none overlap. Their glyphs are made from the system's font, so none is
-  downloaded.
+  downloaded, but for British direction signs' lettering (`engine/sign_font.ts`), fetched when one comes into view.
 - **Signs, badges and painted symbols** are placed as labels are, and drawn as pictures (`engine/pictures.ts`), sharp at every
   size.
 

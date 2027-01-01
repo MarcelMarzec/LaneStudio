@@ -1,12 +1,14 @@
 import { drawingMarkup, roughly, type Drawing, type Measure } from '../engine/pictures';
+import { SIGN_FONT_SCALE, signFontFamily, signFontState } from '../engine/sign_font';
 
 let canvas: CanvasRenderingContext2D | null | undefined;
 /** How wide words are on a sign in a panel (`.lanes-face`'s font) */
-export const faceMeasure: Measure = (words, size) => {
+export const faceMeasure: Measure = (words, size, font) => {
     if (canvas === undefined) canvas = typeof OffscreenCanvas === 'undefined' ? null : document.createElement('canvas').getContext('2d');
     if (!canvas) return roughly(words, size);
-    canvas.font = '700 100px Arial, Helvetica, sans-serif';
-    return canvas.measureText(words).width * size / 100;
+    const lettering = font && signFontState(font) === 'ready' ? font : undefined;
+    canvas.font = lettering ? `100px "${signFontFamily[lettering]}", sans-serif` : '700 100px Arial, Helvetica, sans-serif';
+    return canvas.measureText(words).width * size / 100 * (lettering ? SIGN_FONT_SCALE : 1);
 };
 
 /** Draws a sign, camera or plate as the map draws it (`engine/pictures.ts`), as large as fits in a square of `size` pixels */

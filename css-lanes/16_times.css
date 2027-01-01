@@ -544,110 +544,64 @@
 }
 .ideditor.lane-studio .lanes-sign {
     align-self: center;
-    box-sizing: border-box;
-    min-width: 120px;
     max-width: 100%;
-    padding: 8px 12px;
-    border: 2px solid currentcolor;
-    border-radius: 7px;
-    box-shadow: 0 0 0 2px var(--border-color);
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.35;
-    text-align: start;
+    overflow-x: auto;
+    font-family: Arial, Helvetica, sans-serif;
 }
 .ideditor.lane-studio .lanes-sign.blank {
-    min-height: 44px;
     opacity: 0.45;
 }
-.ideditor.lane-studio .lanes-sign-refs,
-.ideditor.lane-studio .lanes-sign-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 7px;
-}
-.ideditor.lane-studio .lanes-sign-refs {
-    margin-bottom: 2px;
-    font-size: 18px;
-}
-.ideditor.lane-studio .lanes-sign-line.patch,
-.ideditor.lane-studio .lanes-sign-ref.patch {
-    margin: 1px -4px;
-    padding: 0 6px;
-    border-radius: 4px;
-}
-.ideditor.lane-studio .lanes-sign-ref.patch {
-    margin-inline: 0;
-}
-.ideditor.lane-studio .lanes-sign-names {
-    display: flex;
-    flex-direction: column;
-    overflow-wrap: anywhere;
-}
-.ideditor.lane-studio .lanes-sign-other {
-    font-size: 13px;
-    font-style: italic;
-    font-weight: 500;
-}
-.ideditor.lane-studio .lanes-sign-symbol {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 20px;
-    height: 20px;
-    border: 1px solid currentcolor;
-    border-radius: 3px;
-}
-.ideditor.lane-studio .lanes-sign-symbol.words {
-    padding: 0 4px;
-    font-size: 11px;
-}
-.ideditor.lane-studio .lanes-sign-symbol .icon {
-    width: 15px;
-    height: 15px;
-}
-.ideditor.lane-studio .lanes-sign-country {
-    padding: 0 7px;
-    border: 1px solid currentcolor;
-    border-radius: 50%;
-    font-size: 11px;
-}
-.ideditor.lane-studio .lanes-sign-far {
-    margin-inline-start: auto;
-}
-.ideditor.lane-studio .lanes-sign-onward {
-    font-size: 13px;
-    font-weight: 500;
+.ideditor.lane-studio .lanes-sign svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
 }
 .ideditor.lane-studio .lanes-sign-gantry {
     display: flex;
-    gap: 4px;
+    padding: 2px;
     overflow-x: auto;
-    padding: 4px;
 }
+.ideditor.lane-studio .lanes-sign-lanes {
+    position: relative;
+    flex: none;
+    max-width: 100%;
+    margin: 0 auto;
+}
+.ideditor.lane-studio .lanes-sign-lanes .lanes-sign {
+    overflow: visible;
+}
+/* each lane of the signs, pressed to pick it */
 .ideditor.lane-studio button.lanes-sign-lane {
-    display: flex;
-    flex: 1 0 96px;
-    align-items: flex-start;
-    justify-content: center;
+    position: absolute;
+    top: 0;
+    bottom: 0;
     width: auto;
     height: auto;
-    padding: 4px;
-    border-radius: var(--ls-radius);
+    padding: 0;
+    border-radius: 0;
     background: transparent;
 }
+.ideditor.lane-studio button.lanes-sign-lane:hover:not(.active) {
+    background: color-mix(in srgb, var(--ls-accent) 10%, transparent);
+}
 .ideditor.lane-studio button.lanes-sign-lane.active {
-    box-shadow: inset 0 0 0 2px var(--ls-accent);
+    background: color-mix(in srgb, var(--ls-accent) 20%, transparent);
+    box-shadow: inset 0 -5px 0 var(--ls-accent);
 }
-.ideditor.lane-studio .lanes-sign-lane .lanes-sign {
-    align-self: flex-start;
-    min-width: 80px;
-    padding: 5px 7px;
+.ideditor.lane-studio .lanes-sign-copy {
+    margin-bottom: 0;
+}
+.ideditor.lane-studio .lanes-sign-copy button[disabled] {
+    opacity: 0.45;
+}
+.ideditor.lane-studio .lanes-sign-copied {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--passive-text-color);
     font-size: 12px;
-}
-.ideditor.lane-studio .lanes-sign-lane .lanes-sign-refs {
-    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .ideditor.lane-studio ol.lanes-sign-rows {
     display: flex;

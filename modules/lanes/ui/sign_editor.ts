@@ -3,12 +3,12 @@ import { svgIcon } from '../../svg/icon';
 import { uiCombobox } from '../../ui/combobox';
 import { utilGetSetValue, utilNoAuto } from '../../util';
 import {
-    cell, destinationSymbols, isRowColumn, isWholeSign, relationColumns, rowCount, signArrows, signColours, signDirections, split,
-    splitDirection, withCell, withDirection, withMovedRow, withoutRow, withPlace,
+    cell, destinationSymbols, isRowColumn, isWholeSign, pastedSign, relationColumns, rowCount, sharedSign, signArrows, signColours,
+    signDirections, split, splitDirection, withCell, withDirection, withMovedRow, withoutRow, withPlace,
     type SignColumns
 } from '../model/destination_sign';
-import { inlineChoice } from './lane_fields';
-import { drawSign, symbolName, type SignLooks } from './sign_preview';
+import { fieldNote, inlineChoice } from './lane_fields';
+import { drawSign, signWords, symbolName, type SignLooks } from './sign_preview';
 
 type Selection = d3.Selection<any>;
 type Suggestion = { value: string; title?: string };
@@ -17,16 +17,23 @@ type Suggestion = { value: string; title?: string };
  * The sign builder's editor (plan: Destinations): the sign as it reads, then a row for each place top to bottom, with its
  * symbol, and whatever else the sign has beside it (a colour, an arrow, a country, its name in another language), and
  * the lists that stand on their own (road numbers, streets, roads further on). One change writes only the keys it is of.
+ *
+ * Several signs (the lanes picked) are edited together: the places they all have are the rows, and a change is made to
+ * that place on each of them, wherever it is there. What a sign says can be copied, and pasted on others.
  */
+
+/** the signs copied, in the order they stood in */
+let copied: SignColumns[] = [];
 
 export interface SignEditorOptions extends SignLooks {
     /** a CSS-safe id for the sign: what was added to show is kept under it as the sidebar draws it again */
     id: string;
-    columns: SignColumns;
+    /** what the sign says, or each of several edited together */
+    signs: SignColumns[];
     /** suggestions for a column: places and road numbers signed or named nearby */
     suggest: (column: string) => Suggestion[];
-    /** the columns changed, with their new lists (empty takes the tag away) */
-    onChange: (columns: SignColumns) => void;
+    /** the columns changed on each sign, with their new lists (empty takes the tag away) */
+    onChange: (changes: SignColumns[]) => void;
     /** draws the sign itself where it isn't alone (a gantry of the lanes' signs) */
     preview?: (parent: Selection) => void;
 }
@@ -47,7 +54,8 @@ export const columnName = (column: string): string => {
 };
 
 export function signEditor(context: iD.Context, parent: Selection, options: SignEditorOptions) {
-    const { columns, relation } = options;
+    const { signs, relation } = options;
+    const { columns, rows: places, differ, same } = sharedSign(signs, relation);
     const box = parent.append('div').attr('class', 'lanes-sign-editor').attr('data-sign', options.id);
     const extra = added.get(options.id) ?? new Set<string>();
     const show = (column: string) => {
@@ -59,9 +67,11 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
         const node = (parent.node() as HTMLElement | null)?.querySelector<HTMLElement>(`[data-cell$="|${CSS.escape(column)}"]`);
         node?.focus();
     };
-    const commit = (changed: SignColumns) => {
+    /** makes a change to every sign: `at` is where a line shown here is on it (a new one goes at its end) */
+    const commit = (change: (sign: SignColumns, at: (row: number) => number, i: number) => SignColumns) => {
         if (goOn) goOn.until = undefined;
-        if (Object.keys(changed).length) options.onChange(changed);
+        const changes = signs.map((sign, i) => change(sign, row => places[i][row] ?? rowCount(sign), i));
+        if (changes.some(changed => Object.keys(changed).length)) options.onChange(changes);
     };
 
     // leaving an input writes it, which draws all this again: go on to where the person was going (noted before the
@@ -79,6 +89,8 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
 
     if (options.preview) options.preview(box);
     else drawSign(box, columns, options);
+    copyAndPaste();
+    if (!same) fieldNote(box, t('_lanes.sign_builder.several'));
 
     /** One input for a value of the sign */
     const input = (to: Selection, at: { cell: string; label: string; value: string; placeholder?: string; suggestions?: Suggestion[] }, write: (value: string) => void) => {
@@ -123,14 +135,14 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
     const isRoadNumbers = (column: string) => column === 'ref' || column === 'ref:to';
 
     // the rows: a place and its symbol, with what else is beside the places under them, and an empty one to add with
-    const rows = rowCount(columns);
+    const rows = places[0].length;
     const shown = [...new Set([...Object.keys(columns), ...extra])]
         .filter(c => c !== '' && c !== 'symbol' && (isRowColumn(c, columns, relation) || /^lang:/.test(c)));
     const list = box.append('ol').attr('class', 'lanes-sign-rows');
     const move = (from: number, to: number) => {
         if (to < 0 || to >= rows || from === to) return;
         goOn = { id: options.id, cell: `${to}|move` };
-        commit(withMovedRow(columns, from, to, relation));
+        commit((sign, at) => withMovedRow(sign, at(from), at(to), relation));
     };
     for (let row = 0; row <= rows; row++) {
         const item = list.append('li').attr('class', 'lanes-sign-row').classed('new', row === rows);
@@ -138,9 +150,9 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
         if (row < rows) dragHandle(line, list, row, rows, move);
         else line.append('span').attr('class', 'lanes-sign-plus').attr('aria-hidden', 'true').text('+');
         const write = (column: string) => (value: string) => {
-            if (column === '') commit(withPlace(columns, row, value, relation));
+            if (column === '') commit((sign, at) => withPlace(sign, at(row), value, relation));
             // (a `;` is the next line's: symbols beside each other have commas)
-            else commit({ [column]: withCell(columns, column, row, column === 'symbol' ? value.replace(/\s*[;,]\s*/g, ',') : value.split(';')[0]) });
+            else commit((sign, at) => ({ [column]: withCell(sign, column, at(row), column === 'symbol' ? value.replace(/\s*[;,]\s*/g, ',') : value.split(';')[0]) }));
         };
         input(line, {
             cell: `${row}|`, label: t('_lanes.sign_builder.place_n', { n: row + 1 }), value: cell(columns, '', row),
@@ -154,7 +166,7 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
         line.append('button').attr('type', 'button').attr('class', 'lanes-hours-bin').attr('title', t('_lanes.sign_builder.remove_place'))
             .attr('aria-label', t('_lanes.sign_builder.remove_place_n', { n: row + 1 }))
             .call(svgIcon('#iD-operation-delete') as any)
-            .on('click', () => commit(withoutRow(columns, row, relation)));
+            .on('click', () => commit((sign, at) => withoutRow(sign, at(row), relation)));
         if (!shown.length) continue;
         const more = item.append('div').attr('class', 'lanes-sign-row-more');
         for (const column of shown) {
@@ -168,16 +180,34 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
     }
 
     // the lists that aren't beside the places
-    const lists = [...new Set(['ref', ...Object.keys(columns), ...extra])].filter(c => c !== '' && !shown.includes(c) && c !== 'symbol');
+    const lists = [...new Set(['ref', ...Object.keys(columns), ...differ, ...extra])].filter(c => c !== '' && !shown.includes(c) && c !== 'symbol');
     const table = box.append('div').attr('class', 'lanes-sign-lists');
     for (const column of lists) {
         const line = table.append('label');
         line.append('span').text(columnName(column));
         input(line, {
             cell: `list|${column}`, label: columnName(column), value: columns[column] ?? '',
-            placeholder: t(`_lanes.sign_builder.examples.${column.replace(/:/g, '_')}`, { default: '' }), suggestions: suggestionsFor(column)
-        }, value => commit({ [column]: value }));
-        if (isRoadNumbers(column)) directions(table, `list|${column}`, columns[column] ?? '', value => commit({ [column]: value }));
+            placeholder: differ.includes(column) ? t('_lanes.sign_builder.differ') : t(`_lanes.sign_builder.examples.${column.replace(/:/g, '_')}`, { default: '' }),
+            suggestions: suggestionsFor(column)
+        }, value => commit(() => ({ [column]: value })));
+        if (isRoadNumbers(column)) directions(table, `list|${column}`, columns[column] ?? '', value => commit(() => ({ [column]: value })));
+    }
+
+    /** Copies what the signs say, and puts what was copied on these: one sign on each of them, or several one to one in order */
+    function copyAndPaste() {
+        const line = box.append('div').attr('class', 'lanes-hours-actions lanes-sign-copy');
+        const said = signs.some(sign => Object.keys(sign).length);
+        const copy = line.append('button').attr('type', 'button').attr('class', 'lanes-sign-copy-button').text(t('_lanes.sign_builder.copy')).attr('disabled', said ? null : true)
+            .attr('title', signs.length > 1 ? t('_lanes.sign_builder.copy_several_tip', { n: signs.length }) : t('_lanes.sign_builder.copy_tip'));
+        line.append('button').attr('type', 'button').attr('class', 'lanes-sign-paste').text(t('_lanes.sign_builder.paste'))
+            .on('click', () => commit((sign, _at, i) => pastedSign(sign, copied[Math.min(i, copied.length - 1)] ?? {}, relation)));
+        line.append('span').attr('class', 'lanes-sign-copied').attr('role', 'status');
+        copy.on('click', () => {
+            copied = signs;
+            // (any other sign's editor open can be pasted into as well)
+            document.querySelectorAll<HTMLElement>('.lanes-sign-copy').forEach(showCopied);
+        });
+        showCopied(line.node() as HTMLElement);
     }
 
     function suggestionsFor(column: string): Suggestion[] {
@@ -214,6 +244,17 @@ export function signEditor(context: iD.Context, parent: Selection, options: Sign
         setTimeout(() => (box.node() as HTMLElement | null)?.querySelector<HTMLElement>(`[data-cell="${CSS.escape(wanted)}"]`)?.focus(), 0);
     }
     return box;
+}
+
+/** Shows beside Copy and Paste what was copied, and lets it be pasted */
+function showCopied(line: HTMLElement) {
+    const words = [...new Set(copied.map(signWords))].filter(Boolean).join(' | ');
+    const paste = line.querySelector<HTMLButtonElement>('.lanes-sign-paste')!;
+    paste.disabled = !copied.length;
+    paste.title = copied.length > 1 ? t('_lanes.sign_builder.paste_several_tip', { n: copied.length }) : t('_lanes.sign_builder.paste_tip');
+    const note = line.querySelector<HTMLElement>('.lanes-sign-copied')!;
+    note.textContent = copied.length ? t('_lanes.sign_builder.copied', { sign: words }) : '';
+    note.title = words;
 }
 
 /** A row's number: dragged, or moved with the arrow keys, to change the order places come in */

@@ -33,8 +33,9 @@ import {
 } from '../model';
 import { readDestinationKey, readSign, signWay, writeSign, type SignAt, type SignColumns } from '../model/destination_sign';
 import { impliedLaneKind } from '../model/kinds';
-import { signLooks, signSuggestions } from './sign_builder';
+import { signLanes, signLooks, signSuggestions } from './sign_builder';
 import { signEditor } from './sign_editor';
+import { drawLaneSigns } from './sign_preview';
 
 type Div = d3.Selection<HTMLDivElement>;
 
@@ -568,26 +569,28 @@ export function uiSectionLanes(context: iD.Context) {
             more.push({ id: 'lane-destination', title: t('_lanes.sign_builder.title'), show: () => showOnDemand(road.id, 'lane-destination') });
             return;
         }
-        const write = (changed: SignColumns) => {
-            const tags = signs.reduce((next, { at }) => Object.entries(changed).reduce((to, [column, value]) => writeSign(to, at, column, value), next), road.tags);
+        const write = (changes: SignColumns[]) => {
+            const tags = signs.reduce((next, { at }, i) => Object.entries(changes[i]).reduce((to, [column, value]) => writeSign(to, at, column, value), next), road.tags);
             context.perform(actionChangeTags(road.id, tags), t('_lanes.annotation.destination'));
         };
         const { wrap } = fieldShell(parent, {
             id: 'destination', label: t('_lanes.sign_builder.title'), info: 'destination', wrapClass: 'lane-field-body', present,
-            onRemove: () => write(Object.fromEntries(signs.flatMap(sign => Object.keys(sign.columns)).map(column => [column, ''])))
+            onRemove: () => write(signs.map(sign => Object.fromEntries(Object.keys(sign.columns).map(column => [column, '']))))
         });
-        // (what they all say, where they differ)
-        const [first, ...others] = signs.map(sign => sign.columns);
-        const columns = Object.fromEntries(Object.entries(first).filter(([column, value]) => others.every(other => other[column] === value)));
-        if (others.some(other => JSON.stringify(Object.entries(other).sort()) !== JSON.stringify(Object.entries(first).sort()))) {
-            fieldNote(wrap, t('_lanes.sign_builder.several'));
-        }
+        // the signs over the lanes its way, as they stand, with these picked
+        const { direction } = refs[0];
+        const oneWay = refs.every(ref => ref.direction === direction);
+        const beside = model.lanes[direction].map((_lane, index) => laneSign(road, model, { direction, index }).columns);
+        const looks = signLooks(road, context.graph());
         signEditor(context, wrap, {
             id: `${road.id}-lanes-${refs.map(ref => `${ref.direction}${ref.index}`).join('-')}`,
-            columns, ...signLooks(road, context.graph()), suggest: signSuggestions(context, road), onChange: write
+            signs: signs.map(sign => sign.columns), ...looks, suggest: signSuggestions(context, road), onChange: write,
+            preview: oneWay ? to => drawLaneSigns(to, beside, signLanes(model, road.tags, direction), looks, refs.map(ref => ref.index), (index, event) => {
+                if (event.shiftKey || event.metaKey || event.ctrlKey) state.toggle(road.id, { direction, index });
+                else state.select(road.id, [{ direction, index }]);
+            }) : undefined
         });
     }
-
 
     section.entityIDs = function(val?: string[]) {
         if (!arguments.length) return _entityIDs;
