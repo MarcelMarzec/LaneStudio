@@ -45,7 +45,7 @@ describe('the engine\'s lane layer', () => {
         const vertices = tiers.map(() => 0);
         for (const key of keys) {
             for (let tier = 0; tier < tiers.length; tier++) {
-                engine.meshLaneTile(key, tier);
+                engine.meshLaneTile(key, tier, false);
                 const fills = engine.meshFills();
                 const lines = engine.meshLines();
                 const picks = engine.meshPicks();

@@ -4,12 +4,13 @@
 //! a join between two. A node is a junction node where any other number of road ends meet: three or more (a
 //! junction), one (a dead end), or a way crossing itself.
 //!
-//! The roads are rebuilt from every lane road after each batch, which is quick; each keeps its id while its ways
-//! and nodes are unchanged, so what is built on a road (its reference line) is rebuilt only for the roads a batch
-//! changed. Junction regions, which join several junction nodes into one junction, are [`crate::regions`].
+//! Only the roads at the nodes of the ways a batch changed are chained again, however many are loaded; each keeps its id
+//! while its ways and nodes are unchanged, so what is built on a road (its reference line) is rebuilt only for the roads
+//! a batch changed. Junction regions, which join several junction nodes into one junction, are [`crate::regions`].
 
 use std::collections::{HashMap, HashSet};
 
+use crate::regions::{Arm, Arms};
 use crate::store::{Id, Store, Way};
 use crate::tags::lanes::built_highway;
 
@@ -73,8 +74,11 @@ impl Road {
 }
 
 /// The roads, kept up to date batch by batch
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Network {
+    /// the lane roads' arms at each node, and the nodes of those the last batch changed, as they were and are
+    arms: Arms,
+    touched: HashSet<Id>,
     roads: HashMap<RoadId, Road>,
     /// each road by its pieces, so a road rebuilt the same keeps its id
     by_pieces: HashMap<Vec<Piece>, RoadId>,
@@ -82,13 +86,20 @@ pub struct Network {
     next_id: RoadId,
 }
 
-/// A piece of a way between two stops, before it is chained
-struct Span {
-    way: Id,
-    from: usize,
-    to: usize,
-    start: Id,
-    end: Id,
+/// A piece of a way between two stops, before it is chained: its way, and the indexes of its ends in it
+type Span = (Id, usize, usize);
+
+impl Default for Network {
+    fn default() -> Self {
+        Self {
+            arms: Arms::new(is_lane_road),
+            touched: HashSet::new(),
+            roads: HashMap::new(),
+            by_pieces: HashMap::new(),
+            way_roads: HashMap::new(),
+            next_id: 0,
+        }
+    }
 }
 
 impl Network {
@@ -113,18 +124,46 @@ impl Network {
         self.way_roads.get(&way).map_or(&[], Vec::as_slice)
     }
 
-    /// Rebuilds the roads from the store; returns the roads that are new or gone since the last time (an edited
-    /// road is both: gone under its old id, new under another), and the roads that kept their id but whose ways
-    /// changed (`dirty`: their shape or tags may differ)
+    /// The lane roads' arms at each node
+    pub(crate) fn arms(&self) -> &HashMap<Id, Vec<Arm>> {
+        self.arms.at()
+    }
+
+    /// The nodes of the lane roads the last batch changed, as they were and as they are
+    pub(crate) fn touched(&self) -> &HashSet<Id> {
+        &self.touched
+    }
+
+    /// Rebuilds the roads a batch changed (`dirty`: its ways; the first time, every road); returns the roads that are new
+    /// or gone since the last time (an edited road is both: gone under its old id, new under another), and the roads that
+    /// kept their id but whose ways changed (their shape or tags may differ)
     pub fn update(&mut self, store: &Store, dirty: &[Id]) -> Changes {
-        let built = chain(store);
+        self.touched = if self.arms.is_empty() {
+            self.arms
+                .update(store, &store.ways().map(|(id, _)| id).collect::<Vec<_>>())
+        } else {
+            self.arms.update(store, dirty)
+        };
+        // the ways of every road that may be another now: those at the nodes touched, and those chained to them
+        let at_touched = self
+            .touched
+            .iter()
+            .flat_map(|n| self.arms.at().get(n).into_iter().flatten());
+        let mut ways: HashSet<Id> = at_touched.map(|arm| arm.way).collect();
+        let before: HashSet<RoadId> = (ways.iter().chain(dirty))
+            .flat_map(|way| self.roads_of(*way))
+            .copied()
+            .collect();
+        let chained = before.iter().flat_map(|id| &self.roads[id].pieces).map(|p| p.way);
+        ways.extend(chained.filter(|way| store.way(*way).is_some_and(is_lane_road)));
+        let built = chain(store, self.arms.at(), ways);
+
         let dirty: HashSet<Id> = dirty.iter().copied().collect();
-        let mut next: HashMap<RoadId, Road> = HashMap::with_capacity(built.len());
-        let mut by_pieces = HashMap::with_capacity(built.len());
         let mut changes = Changes::default();
+        let mut kept: HashSet<RoadId> = HashSet::new();
         for (nodes, pieces) in built {
             let id = match self.by_pieces.get(&pieces) {
-                Some(&id) if !next.contains_key(&id) => {
+                Some(&id) if kept.insert(id) => {
                     if pieces.iter().any(|p| dirty.contains(&p.way)) {
                         changes.reshaped.push(id);
                     }
@@ -133,24 +172,34 @@ impl Network {
                 _ => {
                     self.next_id += 1;
                     changes.added.push(self.next_id);
+                    kept.insert(self.next_id);
+                    for piece in &pieces {
+                        let list = self.way_roads.entry(piece.way).or_default();
+                        if !list.contains(&self.next_id) {
+                            list.push(self.next_id);
+                        }
+                    }
+                    self.by_pieces.insert(pieces.clone(), self.next_id);
                     self.next_id
                 }
             };
-            by_pieces.insert(pieces.clone(), id);
-            next.insert(id, Road { id, nodes, pieces });
+            self.roads.insert(id, Road { id, nodes, pieces });
         }
-        changes.removed = self.roads.keys().filter(|id| !next.contains_key(id)).copied().collect();
-        self.way_roads.clear();
-        for road in next.values() {
+        changes.removed = before.into_iter().filter(|id| !kept.contains(id)).collect();
+        for id in &changes.removed {
+            let Some(road) = self.roads.remove(id) else { continue };
+            if self.by_pieces.get(&road.pieces) == Some(id) {
+                self.by_pieces.remove(&road.pieces);
+            }
             for piece in &road.pieces {
-                let list = self.way_roads.entry(piece.way).or_default();
-                if !list.contains(&road.id) {
-                    list.push(road.id);
+                if let Some(list) = self.way_roads.get_mut(&piece.way) {
+                    list.retain(|r| r != id);
+                    if list.is_empty() {
+                        self.way_roads.remove(&piece.way);
+                    }
                 }
             }
         }
-        self.roads = next;
-        self.by_pieces = by_pieces;
         changes.added.sort_unstable();
         changes.removed.sort_unstable();
         changes.reshaped.sort_unstable();
@@ -167,79 +216,67 @@ pub struct Changes {
     pub reshaped: Vec<RoadId>,
 }
 
-/// Chains every lane road into roads, each as its nodes and pieces
-fn chain(store: &Store) -> Vec<(Vec<Id>, Vec<Piece>)> {
-    let mut lane_ways: Vec<(Id, &Way)> = store.ways().filter(|(_, w)| is_lane_road(w)).collect();
-    // (ids in order, so the same data always chains the same way)
-    lane_ways.sort_unstable_by_key(|(id, _)| *id);
+/// Chains lane roads into roads, each as its nodes and pieces: every road any of these ways is part of
+fn chain(store: &Store, arms: &HashMap<Id, Vec<Arm>>, ways: HashSet<Id>) -> Vec<(Vec<Id>, Vec<Piece>)> {
+    // a node where any number of road ends but two meet (a way passing through has two of them)
+    let stop = |n: &Id| arms.get(n).map_or(0, Vec::len) != 2;
+    let nodes_of = |way: Id| &store.way(way).expect("a lane way").nodes;
 
-    // a node's degree: the road ends meeting there, two for each time a way passes through
-    let mut degree: HashMap<Id, u32> = HashMap::new();
-    for (_, way) in &lane_ways {
-        let last = way.nodes.len() - 1;
-        for (i, n) in way.nodes.iter().enumerate() {
-            *degree.entry(*n).or_default() += if i == 0 || i == last { 1 } else { 2 };
-        }
-    }
-    let stop = |n: &Id| degree.get(n).copied().unwrap_or(0) != 2;
-
-    // each way cut at its stops
+    // each way cut at its stops (in id order, so the same data always chains the same way)
+    let mut ways: Vec<Id> = ways.into_iter().collect();
+    ways.sort_unstable();
     let mut spans: Vec<Span> = Vec::new();
-    for (id, way) in &lane_ways {
-        let last = way.nodes.len() - 1;
+    for &id in &ways {
+        let nodes = nodes_of(id);
         let mut from = 0;
-        for i in 1..=last {
-            if i == last || stop(&way.nodes[i]) {
-                spans.push(Span {
-                    way: *id,
-                    from,
-                    to: i,
-                    start: way.nodes[from],
-                    end: way.nodes[i],
-                });
-                from = i;
+        for to in 1..nodes.len() {
+            if to + 1 == nodes.len() || stop(&nodes[to]) {
+                spans.push((id, from, to));
+                from = to;
             }
         }
     }
 
-    // the spans ending at each node that isn't a stop: exactly two, which chain
-    let mut at: HashMap<Id, Vec<usize>> = HashMap::new();
-    for (i, span) in spans.iter().enumerate() {
-        for n in [span.start, span.end] {
-            if !stop(&n) {
-                at.entry(n).or_default().push(i);
-            }
+    // the span an arm is the start or end of
+    let span_of = |arm: &Arm| -> Span {
+        let nodes = nodes_of(arm.way);
+        let cut = |i: usize| i == 0 || i + 1 == nodes.len() || stop(&nodes[i]);
+        if arm.forward {
+            let to = (arm.at + 1..nodes.len()).find(|&i| cut(i)).unwrap_or(arm.at);
+            (arm.way, arm.at, to)
+        } else {
+            let from = (0..arm.at).rev().find(|&i| cut(i)).unwrap_or(arm.at);
+            (arm.way, from, arm.at)
         }
-    }
-    let other = |span: usize, node: Id| -> Option<usize> {
-        let list = at.get(&node)?;
-        // a span from a node back to itself (a closed way alone) is its own other end
-        list.iter()
-            .copied()
-            .find(|&s| s != span)
-            .or_else(|| (list.len() > 1).then_some(span))
     };
+    // the other of the two spans ending at a node that isn't a stop
+    let other = |span: Span, node: Id| -> Option<Span> {
+        let here: Vec<Span> = arms.get(&node)?.iter().map(span_of).collect();
+        // (a span from a node back to itself, a closed way alone, is its own other end)
+        here.iter()
+            .copied()
+            .find(|s| *s != span)
+            .or_else(|| (here.len() > 1).then_some(span))
+    };
+    let ends = |span: Span| (nodes_of(span.0)[span.1], nodes_of(span.0)[span.2]);
 
-    let mut used = vec![false; spans.len()];
+    let mut used: HashSet<Span> = HashSet::new();
     let mut roads = Vec::new();
-    for first in 0..spans.len() {
-        if used[first] {
+    for &first in &spans {
+        if used.contains(&first) {
             continue;
         }
         // walk back from the span's start to the road's first span
         let mut start = first;
-        let mut start_node = spans[first].start;
+        let mut start_node = ends(first).0;
         let mut seen = HashSet::from([first]);
         while !stop(&start_node) {
             let Some(prev) = other(start, start_node) else { break };
-            if !seen.insert(prev) || used[prev] {
+            if !seen.insert(prev) || used.contains(&prev) {
                 break;
             }
-            start_node = if spans[prev].end == start_node {
-                spans[prev].start
-            } else {
-                spans[prev].end
-            };
+            let (from, to) = ends(prev);
+            start_node = if to == start_node { from } else { to };
             start = prev;
         }
         // then forward to its last, building it
@@ -248,19 +285,17 @@ fn chain(store: &Store) -> Vec<(Vec<Id>, Vec<Piece>)> {
         let mut span = start;
         let mut node = start_node;
         loop {
-            used[span] = true;
-            let s = &spans[span];
-            let reversed = s.start != node;
-            let way = store.way(s.way).expect("a lane way");
-            let (from, to) = (s.from, s.to);
-            let run: Vec<Id> = if reversed {
-                way.nodes[from..=to].iter().rev().copied().collect()
+            used.insert(span);
+            let (way, from, to) = span;
+            let reversed = ends(span).0 != node;
+            let run = &nodes_of(way)[from..=to];
+            if reversed {
+                nodes.extend(run.iter().rev().skip(1));
             } else {
-                way.nodes[from..=to].to_vec()
-            };
-            nodes.extend_from_slice(&run[1..]);
+                nodes.extend(&run[1..]);
+            }
             pieces.push(Piece {
-                way: s.way,
+                way,
                 from,
                 to,
                 reversed,
@@ -270,7 +305,7 @@ fn chain(store: &Store) -> Vec<(Vec<Id>, Vec<Piece>)> {
                 break;
             }
             match other(span, node) {
-                Some(next) if !used[next] => span = next,
+                Some(next) if !used.contains(&next) => span = next,
                 _ => break,
             }
         }

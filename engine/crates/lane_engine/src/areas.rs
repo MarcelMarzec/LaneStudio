@@ -670,7 +670,7 @@ fn mesh_area(
             let mut along = 0.0;
             for w in pts.windows(2) {
                 edge(mesh, w[0], w[1], band, line, along);
-                along += (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+                along += crate::hypot(w[1][0] - w[0][0], w[1][1] - w[0][1]);
             }
         }
     };

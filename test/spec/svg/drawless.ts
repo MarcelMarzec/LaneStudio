@@ -111,4 +111,18 @@ describe('svgPick drawless', () => {
         expect(drawn).toEqual([['w1', 'n1'], ['n1'], ['w9'], ['w9']]);
         expect(svgPick.keeps('w1')).toBe(false);
     });
+
+    it('adds a node where a selected line is double-clicked, as its target is not in the page', () => {
+        const { graph, ways } = road();
+        context.perform(...Object.values(graph.base().entities).map(e => iD.actionAddEntity(e as never)));
+        context.enter(iD.modeSelect(context, ['w1']));
+        surface.call(iD.svgLines(projection, context), context.graph(), ways, all);
+        svgPick.enable({ ...pickContext, mouse: () => projection([0.0005, 0.0005]) as [number, number] });
+        surface.call(iD.svgLines(projection, context), context.graph(), ways, all);
+        context.map().withinEditableZoom = () => true;
+        const event = { target: surface.node() };
+        (context.map().doubleUpHandler() as any).on('doubleUp.modeSelect')(event, [0.0005, 0.0005]);
+        expect((context.graph().entity('w1' as never) as any).nodes.length).toBe(3);
+        context.enter(iD.modeBrowse(context));
+    });
 });

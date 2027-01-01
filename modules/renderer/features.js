@@ -59,6 +59,9 @@ export function rendererFeatures(context) {
 
     var _cullFactor = 1;
     var _cache = {};
+    // Lane Studio hook: the keys in `_cache` found to have each parent, by the parent's id: clearing an entity's children
+    // looked through the whole cache for each entity an edit touched, at each step of a drag
+    var _keysOfParent = new Map();
     var _rules = {};
     var _stats = {};
     var _keys = [];
@@ -415,16 +418,10 @@ export function rendererFeatures(context) {
 
     features.clearEntity = function(entity) {
         delete _cache[osmIdManager.key(entity)];
-        for (const key in _cache) {
-            if (_cache[key].parents) {
-                for (const parent of _cache[key].parents) {
-                    if (parent.id === entity.id) {
-                        delete _cache[key];
-                        break;
-                    }
-                }
-            }
+        for (const key of _keysOfParent.get(entity.id) ?? []) {
+            delete _cache[key];
         }
+        _keysOfParent.delete(entity.id);
     };
 
 
@@ -435,6 +432,7 @@ export function rendererFeatures(context) {
         });
 
         _cache = {};
+        _keysOfParent.clear();
     };
 
     // only certain relations are worth checking
@@ -513,6 +511,10 @@ export function rendererFeatures(context) {
                 parents = resolver.parentRelations(entity);
             }
             _cache[ent].parents = parents;
+            for (const parent of parents) {
+                if (!_keysOfParent.has(parent.id)) _keysOfParent.set(parent.id, new Set());
+                _keysOfParent.get(parent.id).add(ent);
+            }
         }
 
         return _cache[ent].parents;

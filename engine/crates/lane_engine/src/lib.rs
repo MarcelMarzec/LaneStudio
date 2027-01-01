@@ -69,3 +69,15 @@ pub mod works;
 pub use batch::{Batch, DecodeError};
 pub use store::{Id, Member, MemberKind, Node, Relation, Store, Tags, Way};
 pub use tiles::{TileIndex, TileKey};
+
+/// A number no other call gives: what is kept of a piece of the map is as it was while its stamp is the same
+pub(crate) fn stamp() -> u64 {
+    static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    LAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+}
+
+/// The length of a vector. (`f64::hypot` guards against numbers far larger and smaller than any on a map, and takes
+/// twenty times as long in the browser, where it is done in software.)
+pub(crate) fn hypot(x: f64, y: f64) -> f64 {
+    (x * x + y * y).sqrt()
+}
