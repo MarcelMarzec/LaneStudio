@@ -333,7 +333,8 @@ message:
 
 # Lines (step 5i): a way with one of these tags is drawn as a stroke, `line:<width>[:<mark>:<gap>]` in metres, in the
 # row's colour, from zoom 18. A later row that also matches gives its look (`wall=brick` on a wall); words are drawn at
-# the way's middle from zoom 19 only when such a row or a detail row adds to the first row's word.
+# the way's middle from zoom 19 only when such a row or a detail row adds to the first row's word. `row:<metres>` is a row
+# of a picture on the ground, each that size across, in place of a stroke (a row of trees).
 barrier:
   wall: "line:0.4 | WALL | #9a8f80 | documented"
   retaining_wall: "line:0.4 | RETAINING WALL | #8f8778 | documented"
@@ -374,7 +375,7 @@ barrier:
   gate: "line:0.15 | GATE | #b85c00 | documented"
   bar: "line:0.1 | BAR | #b85c00 | documented"
 natural:
-  tree_row: "line:2.5:2:3 | TREE ROW | #3d8a3d | documented"
+  tree_row: "row:6 | TREE ROW | #3d8a3d | documented | tree"
 man_made:
   snow_fence: "line:0.1:1:0.5 | SNOW FENCE | #8a8f98 | documented"
   embankment: "line:0.8 | EMBANKMENT | #a89a7a | documented"

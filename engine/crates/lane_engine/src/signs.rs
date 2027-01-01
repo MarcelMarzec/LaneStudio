@@ -424,6 +424,32 @@ fn signal_words(tags: &Tags) -> String {
 /// a signal's words longest
 const SIGNAL_CHARS: usize = 40;
 
+/// The picture of what grows somewhere and how wide it is in metres: a tree's kind of leaves, and its crown as measured
+/// (wiki: Key:leaf_type, Key:diameter_crown); one tree and a row of them alike
+pub(crate) fn growing<'a>(tags: &Tags, picture: &'a str, metres: f64) -> (&'a str, f64) {
+    let across = tag(tags, "diameter_crown")
+        .and_then(number)
+        .and_then(|n| n.parse::<f64>().ok())
+        .map_or(metres, |n| n.clamp(1.0, 40.0));
+    let palm = tag(tags, "leaf_type") == Some("palm") || tag(tags, "genus") == Some("Phoenix");
+    let picture = match (picture, tag(tags, "leaf_type")) {
+        ("tree", _) if palm => "palm",
+        ("tree", Some("needleleaved")) => "conifer",
+        (name, _) => name,
+    };
+    (picture, across)
+}
+
+/// One of a way's row of pictures on the ground (a row of trees): a click on it selects the way
+pub(crate) fn in_row(picture: &str, across: f64, way: Id) -> Sign {
+    sign(
+        Face::Ground,
+        &format!("{picture}|{across}|{NODE_MARK}w{way}"),
+        BLACK,
+        WHITE,
+    )
+}
+
 /// A point in the street (step 5i: a bench, a hydrant, a tree, a bollard…), from the table's point rows in
 /// `engine/data/values.yaml`: its picture on a badge in the row's colour, or on the ground at its size
 pub fn point_face(tags: &Tags) -> Option<Sign> {
@@ -431,17 +457,7 @@ pub fn point_face(tags: &Tags) -> Option<Sign> {
     let note = clean(&p.note);
     let made = match p.ground {
         Some(metres) => {
-            // (a tree's crown as measured, wiki: Key:diameter_crown; its kind of leaves)
-            let across = tag(tags, "diameter_crown")
-                .and_then(number)
-                .and_then(|n| n.parse::<f64>().ok())
-                .map_or(metres, |n| n.clamp(1.0, 40.0));
-            let palm = tag(tags, "leaf_type") == Some("palm") || tag(tags, "genus") == Some("Phoenix");
-            let picture = match (p.picture.as_str(), tag(tags, "leaf_type")) {
-                ("tree", _) if palm => "palm",
-                ("tree", Some("needleleaved")) => "conifer",
-                (name, _) => name,
-            };
+            let (picture, across) = growing(tags, &p.picture, metres);
             sign(Face::Ground, &format!("{picture}|{across}|{note}"), p.colour, WHITE)
         }
         // (what a crossing's or signal's tags add to its drawing)

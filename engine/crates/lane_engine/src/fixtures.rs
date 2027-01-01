@@ -7,13 +7,14 @@
 //! - **In the water** (wiki: Key:waterway), on a node of a watercourse: weirs, waterfalls, rapids, dams, lock gates,
 //!   sluice and flood gates, check dams and debris screens, across it from bank to bank, those of the water area it runs
 //!   through where one is mapped.
+//! - **Along a line**: the trees of a row (`natural=tree_row`), as a tree mapped alone is drawn.
 //! - **On the ground**: solar panels mapped as a node (`power=generator`, `generator:source=solar`), and
 //!   `road_marking=text|symbol|traffic_sign` on a node that is on no road.
 
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
-use crate::crossings::{Mark, fill, line, outlined};
+use crate::crossings::{Mark, fill, line, outlined, painted};
 use crate::geo::EARTH_RADIUS_M;
 use crate::reference::{Point, add, dot, len, scale, sub};
 use crate::store::{Id, Node, Store, Tags, Way};
@@ -509,6 +510,85 @@ fn masts(way: &Way, points: &[(f64, f64)]) -> Vec<Fixture> {
     out
 }
 
+/// trees mapped one by one in a row stand no further apart than this: nothing is added between them
+const MAPPED_APART_M: f64 = 25.0;
+/// the most trees drawn in a row, further apart where it is longer
+const ROW_TREES: f64 = 2000.0;
+
+/// The pictures along a way that is a row of them (`natural=tree_row`): one at each end and each node between, as the
+/// wiki has the way run through the trunks, and as many more as stand crown to crown between those. A node mapped as a
+/// tree is drawn as itself
+fn row(store: &Store, id: Id, way: &Way) -> Vec<Fixture> {
+    let Some((picture, metres)) = crate::values::row(&way.tags) else {
+        return vec![];
+    };
+    let (picture, across) = crate::signs::growing(&way.tags, picture, metres);
+    let nodes: Vec<&Node> = way.nodes.iter().filter_map(|n| store.node(*n)).collect();
+    let Some(first) = nodes.first() else { return vec![] };
+    let frame = Frame::new((first.lon, first.lat));
+    let line_m: Vec<Point> = nodes.iter().map(|n| frame.metres((n.lon, n.lat))).collect();
+    let mut along = vec![0.0];
+    for w in line_m.windows(2) {
+        along.push(along[along.len() - 1] + len(sub(w[1], w[0])));
+    }
+    let total = along[along.len() - 1];
+    let apart = across.max(total / ROW_TREES);
+    // where a tree stands for sure, how far along, and whether it is mapped itself: nodes closer than trees stand (round
+    // a bend) are one tree
+    let mut stands: Vec<(f64, bool)> = vec![];
+    for (i, (node, at)) in nodes.iter().zip(&along).enumerate() {
+        let mapped = crate::values::point(&node.tags).is_some_and(|p| p.ground.is_some() && p.picture == "tree");
+        if let Some((last, last_mapped)) = stands.last().copied()
+            && at - last < apart * 0.75
+        {
+            let keeps = mapped || (i == nodes.len() - 1 && !last_mapped);
+            if !keeps {
+                continue;
+            }
+            if !last_mapped && stands.len() > 1 {
+                stands.pop();
+            }
+        }
+        stands.push((*at, mapped));
+    }
+    let mut trees: Vec<f64> = stands.iter().filter(|s| !s.1).map(|s| s.0).collect();
+    for w in stands.windows(2) {
+        let gap = w[1].0 - w[0].0;
+        if w[0].1 && w[1].1 && gap <= MAPPED_APART_M {
+            continue;
+        }
+        let spaces = (gap / apart).round();
+        let between = (1..spaces as usize).map(|k| w[0].0 + gap * k as f64 / spaces);
+        trees.extend(between);
+    }
+    // (a closed row's last tree is its first)
+    if way.nodes.len() > 2 && way.nodes.first() == way.nodes.last() {
+        trees.retain(|at| *at < total);
+    }
+    trees.sort_by(f64::total_cmp);
+    let mut segment = 0;
+    trees
+        .into_iter()
+        .map(|at| {
+            while segment + 2 < along.len() && along[segment + 1] < at {
+                segment += 1;
+            }
+            let place = match line_m.get(segment + 1) {
+                Some(end) => {
+                    let (start, long) = (line_m[segment], along[segment + 1] - along[segment]);
+                    let part = ((at - along[segment]) / long.max(1e-9)).clamp(0.0, 1.0);
+                    add(start, scale(sub(*end, start), part))
+                }
+                None => line_m[0],
+            };
+            Fixture {
+                at: frame.place(place),
+                marks: vec![painted([0.0, 0.0], crate::signs::in_row(picture, across, id))],
+            }
+        })
+        .collect()
+}
+
 /// The coping and safety line along a platform's sides that face a track
 fn platform_edges(around: &Around, way: &Way, points: &[(f64, f64)]) -> Option<Fixture> {
     let frame = Frame::new(points[0]);
@@ -595,6 +675,10 @@ fn of_way(around: &Around, id: Id) -> Vec<Fixture> {
         return vec![];
     };
     let tags = &way.tags;
+    let trees = row(around.store, id, way);
+    if !trees.is_empty() {
+        return trees;
+    }
     let wired = crate::features::has_wire(tags);
     let pit_kind = tag(tags, "railway").filter(|r| matches!(*r, "turntable" | "traverser"));
     let platform = crate::features::is_platform(tags);
@@ -778,6 +862,71 @@ mod tests {
         assert!(f[0].marks[0].points.iter().all(|p| p[1] > 0.0));
         // on no watercourse there is nothing to lay it across
         assert!(drawn(&line_with(&[("highway", "path")], &[("waterway", "weir")])).is_empty());
+    }
+
+    /// how far north each of a line's trees stands, and the words of the first
+    fn trees(store: &Store) -> (Vec<i64>, String) {
+        let found = drawn(store);
+        let words = |f: &Fixture| f.marks[0].sign.as_ref().unwrap().label.text.clone();
+        let mut at: Vec<i64> = found.iter().map(|f| (f.at.1 / M).round() as i64).collect();
+        at.sort_unstable();
+        (at, found.first().map(words).unwrap_or_default())
+    }
+
+    #[test]
+    fn a_row_of_trees_is_the_tree_drawn_alone_again_and_again() {
+        let row = [("natural", "tree_row"), ("diameter_crown", "20")];
+        let (at, words) = trees(&line_with(&row, &[]));
+        assert_eq!(at, [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200]);
+        assert_eq!(words, "tree|20|\u{1f}w1");
+        // six metres across where the crown isn't measured, its leaves as tagged
+        let (at, words) = trees(&line_with(
+            &[("natural", "tree_row"), ("leaf_type", "needleleaved")],
+            &[],
+        ));
+        assert_eq!((at.len(), words.as_str()), (35, "conifer|6|\u{1f}w1"));
+        // a node mapped as a tree is drawn as itself, and no tree of the row stands on it
+        let (at, _) = trees(&line_with(&row, &[("natural", "tree")]));
+        assert_eq!(at, [0, 20, 40, 60, 80, 120, 140, 160, 180, 200]);
+    }
+
+    #[test]
+    fn trees_mapped_one_by_one_in_a_row_are_left_as_they_are() {
+        let mut store = line_with(&[("natural", "tree_row")], &[("natural", "tree")]);
+        for (id, y) in [(1, 80.0), (3, 120.0)] {
+            let tree = tags(&[("natural", "tree")]);
+            store.set_node(
+                id,
+                Node {
+                    lon: 0.0,
+                    lat: y * M,
+                    tags: tree,
+                },
+            );
+        }
+        assert!(drawn(&store).is_empty());
+    }
+
+    #[test]
+    fn a_row_of_trees_round_a_field_closes_without_doubling_a_tree() {
+        let mut store = line_with(&[], &[]);
+        store.set_node(
+            4,
+            Node {
+                lon: 100.0 * M,
+                lat: 100.0 * M,
+                tags: tags(&[]),
+            },
+        );
+        store.set_way(
+            1,
+            Way {
+                nodes: vec![1, 2, 4, 1],
+                tags: tags(&[("natural", "tree_row"), ("diameter_crown", "20")]),
+            },
+        );
+        // 100 m, 100 m and 141 m round
+        assert_eq!(trees(&store).0.len(), 17);
     }
 
     #[test]

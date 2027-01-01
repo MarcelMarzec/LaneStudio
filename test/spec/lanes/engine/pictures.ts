@@ -39,7 +39,7 @@ describe('the lane layer\'s pictures', () => {
         const named = rows.filter(([, picture]) => picture);
         expect(named.length).toBeGreaterThan(150);
         const unknown = named.filter(([layer, picture]) => !picture.split(/[ +]/).every(name => {
-            if (layer.startsWith('ground')) return !!onGround(name);
+            if (layer.match(/^(ground|row):/)) return !!onGround(name);
             return name.startsWith('lanes-') ? hasPictogram(name.slice(6)) : exists(name);
         }));
         expect(unknown).toEqual([]);

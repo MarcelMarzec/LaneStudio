@@ -92,6 +92,8 @@ pub struct MapLine {
     pub lanes_drawn: bool,
     /// a path, kerb, fence or other way the lane layer draws as what it is from [`crate::mesh`]'s detail zoom
     pub street: bool,
+    /// a row of trees, which the lane layer draws tree by tree
+    pub row: bool,
     /// iD's one-way arrows along it, and the colour iD gives them (`onewayArrowColour`)
     pub oneway: Option<(Oneway, Rgba)>,
     /// the sided marker iD draws along it (`sidednessIdentifier`)
@@ -252,11 +254,12 @@ impl LineTiles {
     }
 
     /// When iD's own line is drawn, as the shader has it: 0 always, 1 only with iD's map alone, 3 not where the lane layer
-    /// draws it too ("hide iD's own drawing")
+    /// draws it too ("hide iD's own drawing", and a row of trees, whose trees stand in its place as a tree's picture does
+    /// in its pin's)
     fn when(&self, line: &MapLine) -> f32 {
         if line.lanes_drawn {
             1.0
-        } else if self.hide.originals && line.street {
+        } else if line.street && (self.hide.originals || line.row) {
             3.0
         } else {
             0.0
@@ -387,6 +390,7 @@ fn map_line(store: &Store, keys: &AreaKeys, id: Id, way: &Way, parents: &[&Tags]
         },
         lanes_drawn: is_lane_road(way),
         street: drawn_as_street(store, way),
+        row: crate::values::row(&way.tags).is_some(),
         oneway: oneway_markers(&way.tags).map(|o| (o, oneway_colour(&way.tags))),
         sided: sidedness(&way.tags),
     })
@@ -687,6 +691,23 @@ mod tests {
         assert_eq!((thinned[6] as u32 & 7, thinned[8]), (2, 2.0));
         assert_eq!(segments[first_casing][5] as u32 & 4, 4);
         assert_eq!(segments[first_casing + 1][5] as u32 & 8, 8);
+    }
+
+    #[test]
+    fn a_row_of_trees_has_no_line_where_its_trees_are_drawn() {
+        let mut store = Store::new();
+        line(&mut store, 1, 10, &[("natural", "tree_row")]);
+        line(&mut store, 2, 20, &[("barrier", "hedge")]);
+        let mut tiles = LineTiles::new();
+        tiles.set_style(&store, keys(), MapStyle::parse(&id_css()));
+        let when = |id: Id| {
+            tiles
+                .in_tile(tile_of(-0.1, 51.5))
+                .filter(|l| l.id == id)
+                .map(|l| tiles.when(l))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!((when(1), when(2)), (vec![3.0], vec![0.0]));
     }
 
     #[test]
