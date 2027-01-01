@@ -25,7 +25,7 @@ What the whole road is, edited under its lanes: lanes, centre line, speed limit,
 | Speed limit | `maxspeed`, `maxspeed:type`, `source:maxspeed` | Every road |
 | Minimum speed | `minspeed` | Motorways |
 | Advisory, practical speed | `maxspeed:advisory`, `maxspeed:practical` (disputed on the wiki) | Once tagged |
-| Speed limit for lorries | `maxspeed:hgv` | Once tagged |
+| Speed limit for HGVs | `maxspeed:hgv` | Once tagged |
 | Speed limit at times | `maxspeed:conditional` ([Times and conditions](Times-And-Conditions.md)) | Once tagged, or **At times…** |
 | Direction sign | `destination` and its subkeys ([Direction signs](Direction-Signs.md)) | Slip roads |
 | At times or in conditions | Any other `:conditional` tag | Once tagged |
@@ -41,7 +41,7 @@ What the whole road is, edited under its lanes: lanes, centre line, speed limit,
 ### Centre line
 
 Dashed (`overtaking=yes`), solid on one side (`overtaking:forward=no`, `overtaking:backward=no`) or double solid
-(`overtaking=no`). **Lorries overtaking** sets `overtaking:hgv`. You can also click the line on the map.
+(`overtaking=no`). **HGVs overtaking** sets `overtaking:hgv`. You can also click the line on the map.
 
 ### Speed limits
 
