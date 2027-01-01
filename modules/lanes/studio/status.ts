@@ -13,7 +13,7 @@ export function uiStudioStatus(context: iD.Context) {
         const render = () => {
             const mode = t(`_lanes.studio.modes.${studio.mode()}`);
             // (a tool beside the map has the map's clicks, whatever the mode's own tools are at)
-            const drawing = shaping(context) ? [] : stripTools(context).flatMap(group => group.tools).filter(tool => tool.active?.());
+            const drawing = shaping(context) ? [] : stripTools(context).flatMap(group => group.tools).filter(tool => !tool.setting && tool.active?.());
             const on = (drawing.length ? drawing : studio.mode() === 'select' ? [] : studio.tools())
                 .filter(tool => !tool.items && tool.active?.()).map(tool => tool.label);
             // (a pick the row doesn't list, such as a number typed in the panel)

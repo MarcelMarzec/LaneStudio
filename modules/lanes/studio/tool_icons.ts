@@ -16,6 +16,8 @@ const iDs: Record<string, string> = {
 
 /** Lane Studio's, each drawn in a 20 unit box in the button's own colour */
 const drawn: Record<string, string> = {
+    // a magnet, its ends apart from the rest; struck through while it is off (the line is hidden by the styles while on)
+    snapping: `<path d="M4 3v7.5a6 6 0 0 0 12 0V3h-3.8v7.3a2.2 2.2 0 0 1-4.4 0V3z" ${line}/><path d="M4 6.8h3.8M12.2 6.8H16" ${line}/><path class="lanes-tool-off" d="M2.5 17.5l15-15" ${line}/>`,
     // a house front
     building: `<path d="M3 9.5L10 3.5l7 6M5 8.5v8h10v-8M8.5 16.5v-4h3v4" ${line}/>`,
     // an arc between two ends, pulled from its middle

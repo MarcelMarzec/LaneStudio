@@ -225,14 +225,14 @@ export function rendererMap(context) {
                 _lastPointerEvent = d3_event;
             })
             .on(_pointerPrefix + 'over.vertices', function(d3_event) {
-                if (map.editableDataEnabled() && !_isTransformed) {
+                if (map.editableDataEnabled() && !_isTransformed && !svgPick.active) {   // (Lane Studio: `map.reach`)
                     var hover = d3_event.target.__data__;
                     surface.call(drawVertices.drawHover, context.graph(), hover, map.extent());
                     dispatch.call('drawn', this, { full: false });
                 }
             })
             .on(_pointerPrefix + 'out.vertices', function(d3_event) {
-                if (map.editableDataEnabled() && !_isTransformed) {
+                if (map.editableDataEnabled() && !_isTransformed && !svgPick.active) {
                     var hover = d3_event.relatedTarget && d3_event.relatedTarget.__data__;
                     surface.call(drawVertices.drawHover, context.graph(), hover, map.extent());
                     dispatch.call('drawn', this, { full: false });
@@ -463,6 +463,22 @@ export function rendererMap(context) {
             surface.call(drawVertices, graph, data, filter, map.extent(), false);
         }
     }
+
+    /**
+     * Lane Studio hook: while drawing or dragging, shows the points of the way under the pointer and lets them be joined
+     * to, as iD does when the pointer comes over a way's SVG (which the pick step answers for: svg/pick.ts). `datum` is
+     * what is under the pointer, null for nothing. Returns whether the points changed, so what is there is asked again.
+     */
+    var _reached = null;
+    map.reach = function(datum) {
+        var entity = (datum && datum.properties && datum.properties.target && datum.properties.entity) || null;
+        if (entity === _reached) return false;
+        if (!svgPick.active || !surface || surface.empty() || _isTransformed || !map.editableDataEnabled()) return false;
+        _reached = entity;
+        surface.call(drawVertices.drawHover, context.graph(), entity && datum, map.extent());
+        dispatch.call('drawn', this, { full: false });
+        return true;
+    };
 
     function editOff() {
         context.features().resetStats();

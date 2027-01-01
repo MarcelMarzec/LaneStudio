@@ -7,6 +7,7 @@ import {
 import { presetManager } from '../presets';
 import { OsmAbstractEntity, osmNote, QAItem } from '../osm';
 import { utilKeybinding, utilRebind } from '../util';
+import { behaviorSnapsNot } from './snapping';
 import { svgEventDatum, svgPick } from '../svg/pick';
 
 /*
@@ -32,30 +33,29 @@ export function behaviorHover(context) {
     var _pointerPrefix = 'PointerEvent' in window ? 'pointer' : 'mouse';
 
 
+    // (Lane Studio hook: Alt held turns snapping off, or on while it is turned off)
+    function suppress(off) {
+        _selection.selectAll(off ? '.hover' : '.hover-suppressed')
+            .classed('hover-suppressed', off)
+            .classed('hover', !off);
+
+        _selection
+            .classed('hover-disabled', off);
+
+        dispatch.call('hover', this, off ? null : _targets);
+    }
+
+
     function keydown(d3_event) {
         if (_altDisables && d3_event.keyCode === utilKeybinding.modifierCodes.alt) {
-            _selection.selectAll('.hover')
-                .classed('hover-suppressed', true)
-                .classed('hover', false);
-
-            _selection
-                .classed('hover-disabled', true);
-
-            dispatch.call('hover', this, null);
+            suppress(behaviorSnapsNot({ altKey: true }));
         }
     }
 
 
     function keyup(d3_event) {
         if (_altDisables && d3_event.keyCode === utilKeybinding.modifierCodes.alt) {
-            _selection.selectAll('.hover-suppressed')
-                .classed('hover-suppressed', false)
-                .classed('hover', true);
-
-            _selection
-                .classed('hover-disabled', false);
-
-            dispatch.call('hover', this, _targets);
+            suppress(behaviorSnapsNot({ altKey: false }));
         }
     }
 
@@ -215,7 +215,8 @@ export function behaviorHover(context) {
                 }
             }
 
-            var suppressed = _altDisables && d3_event && d3_event.altKey;
+            // (Lane Studio hook: what would not be joined to doesn't light up: Alt is held, or snapping is off)
+            var suppressed = _altDisables && d3_event && behaviorSnapsNot(d3_event);
 
             // Lane Studio hook: while iD's SVG is drawless (svg/pick.ts), the features hovered are drawn first, so
             // their shadows can be classed

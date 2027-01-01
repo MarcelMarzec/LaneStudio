@@ -1,5 +1,6 @@
 import { t } from '../../core/localizer';
 import type { Edge } from '../../actions/add_midpoint';
+import { behaviorSnapsNot } from '../../behavior/snapping';
 import { geoChooseEdge } from '../../geo';
 import type { Vec2 } from '../../geo/vector';
 import { modeBrowse } from '../../modes/browse';
@@ -31,12 +32,14 @@ export interface Pointer {
     loc: Vec2;
     /** in the map's pixels */
     px: Vec2;
-    /** the node under it, or the way there and the edge of it (null with Alt held: nothing is joined to) */
+    /** the node under it, or the way there and the edge of it (neither while drawing with `free`: nothing is joined to) */
     node?: NodeId;
     edge?: Edge;
     way?: WayId;
     shift: boolean;
     alt: boolean;
+    /** snapping is off, or Alt is held while it is on */
+    free?: boolean;
     /** Ctrl, or Command */
     ctrl: boolean;
     event?: MouseEvent;
@@ -120,7 +123,7 @@ function pointerAt(context: iD.Context, event: MouseEvent): Pointer | null {
     if (!px) return null;
     const pointer: Pointer = {
         px, loc: context.projection.invert(px) as Vec2, event,
-        shift: event.shiftKey, alt: event.altKey, ctrl: event.ctrlKey || event.metaKey
+        shift: event.shiftKey, alt: event.altKey, free: behaviorSnapsNot(event), ctrl: event.ctrlKey || event.metaKey
     };
     const datum = svgEventDatum(event);
     const entity = datum?.properties?.entity ?? datum;
@@ -168,7 +171,11 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
     const pointer = (event: MouseEvent) => {
         const p = pointerAt(context, event);
         const points = mode.gesture.guided?.();
-        const settled = p && points && !p.alt && !p.node && !p.edge ? guidedPoint(context, p.loc, points) : null;
+        if (p?.free && points) {
+            guides = [];
+            return { ...p, loc: context.projection.invert(p.px) as Vec2, node: undefined, edge: undefined };
+        }
+        const settled = p && points && !p.node && !p.edge ? guidedPoint(context, p.loc, points) : null;
         guides = settled?.lines ?? [];
         return settled ? { ...p!, loc: settled.loc } : p;
     };

@@ -50,6 +50,7 @@ Point at an icon for its name, its key and, if it is greyed, what it needs.
 
 | Group | Has |
 | --- | --- |
+| Snapping | The magnet: [snapping](Shape-Tools.md#snapping) on or off (`K`) |
 | Draw | Points, lines, areas, [shapes](Shape-Tools.md), note, [measure](Menu-And-Search.md#measure), [car parks and docks](Micromapping.md) |
 | Shape | Improve way, fillet corner, extrude |
 | Split | Split here |

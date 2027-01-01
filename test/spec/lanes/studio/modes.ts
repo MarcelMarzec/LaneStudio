@@ -12,6 +12,9 @@ import { pressableNow, uiPressable } from '../../../../modules/lanes/studio/pres
 import { laneRouting } from '../../../../modules/lanes/core/lane_routing';
 import { laneSettings } from '../../../../modules/lanes/core/lane_settings';
 import { svgPick } from '../../../../modules/svg/pick';
+import { behaviorSnapping, behaviorSnapsNot } from '../../../../modules/behavior/snapping';
+import { uiChipSnapping } from '../../../../modules/lanes/studio/snapping';
+import { uiStudioStatus } from '../../../../modules/lanes/studio/status';
 import { uiToolStudioModes, modesThatFit } from '../../../../modules/lanes/studio/row_modes';
 import { forgetCopiedTags, sharedTools } from '../../../../modules/lanes/studio/shared';
 import { laneStudio, studioModeIds, type StudioTool } from '../../../../modules/lanes/studio/studio';
@@ -47,6 +50,7 @@ describe('Lane Studio\'s modes', () => {
     });
 
     afterEach(() => {
+        behaviorSnapping(true);
         forgetCopiedTags();
         laneStudio(context).setMode('select');
         // (the page's keys go too: they would take Shift and a letter from the specs after this one)
@@ -114,7 +118,7 @@ describe('Lane Studio\'s modes', () => {
             vi.spyOn(context, 'editable').mockReturnValue(true);
             some();
         });
-        const on = () => sharedTools(context).filter(tool => tool.active?.()).map(tool => tool.id);
+        const on = () => sharedTools(context).filter(tool => !tool.setting && tool.active?.()).map(tool => tool.id);
 
         it('draws with one key from any mode, and shows which tool is on', () => {
             const studio = laneStudio(context);
@@ -360,6 +364,49 @@ describe('Lane Studio\'s modes', () => {
         expect(context.history().hasChanges()).toBe(false);
     });
 
+    it('joins a building\'s corner to the building it was put on, but not with snapping off, nor to a road', () => {
+        const draw = (way: { building?: string; highway?: string }, free = false) => {
+            context.history().merge([
+                new iD.osmNode({ id: 'n1', loc: [0, 0] }), new iD.osmNode({ id: 'n2', loc: [-0.0002, 0] }), new iD.osmNode({ id: 'n3', loc: [-0.0002, -0.0002] }),
+                new iD.osmWay({ id: 'w1', version: way.highway ? 2 : 1, nodes: ['n1', 'n2', 'n3', 'n1'], tags: way })
+            ] as any);
+            useShapeTool(context, 'building', buildingGesture);
+            const { gesture } = shaping(context)!;
+            const at = (loc: [number, number], more = {}) => ({ loc, px: [0, 0] as [number, number], shift: false, alt: false, ctrl: false, free, ...more });
+            gesture.click!(at([0, 0], { node: 'n1' }));
+            gesture.click!(at([0.0002, 0.0001]));
+            const nodes = (context.entity(context.selectedIDs()[0]) as any).nodes as string[];
+            context.undo();
+            return nodes.includes('n1');
+        };
+        expect(draw({ building: 'yes' })).toBe(true);
+        expect(draw({ building: 'yes' }, true)).toBe(false);
+        context.perform(iD.actionChangeTags('w1', { highway: 'service' }));
+        expect(draw({ building: 'yes' })).toBe(false);
+    });
+
+    it('turns snapping off and on with K, the magnet or the footer, which all say which it is', async () => {
+        uiToolStudioModes(context).render(container.select('.bar') as any);
+        const chip = container.append('ul').append('li').call(uiChipSnapping(context) as any).select<HTMLButtonElement>('button');
+        const magnet = container.select<HTMLButtonElement>('.lanes-tool-strip [data-tool=snapping]');
+        const says = async () => {
+            await nextFrame();
+            return [behaviorSnapping(), chip.text(), magnet.attr('aria-pressed')];
+        };
+        expect(await says()).toEqual([true, 'Snapping on', 'true']);
+        // (it is a setting, so the footer doesn't say it is the tool in use)
+        expect(container.append('ul').append('li').call(uiStudioStatus(context) as any).text()).toBe('Select');
+        press('k', { code: 'KeyK', keyCode: 75 } as KeyboardEventInit);
+        expect(await says()).toEqual([false, 'Snapping off', 'false']);
+        // (Alt is the other way while it is held)
+        expect([behaviorSnapsNot({ altKey: false }), behaviorSnapsNot({ altKey: true })]).toEqual([true, false]);
+        magnet.node()!.click();
+        expect(await says()).toEqual([true, 'Snapping on', 'true']);
+        expect([behaviorSnapsNot({ altKey: false }), behaviorSnapsNot({ altKey: true })]).toEqual([false, true]);
+        chip.node()!.click();
+        expect(await says()).toEqual([false, 'Snapping off', 'false']);
+    });
+
     it('greys a shared tool that doesn\'t fit what is selected, saying why', () => {
         context.history().merge([
             new iD.osmNode({ id: 'n1', loc: [0, 0] }), new iD.osmNode({ id: 'n2', loc: [0.001, 0] }), new iD.osmNode({ id: 'n3', loc: [0.002, 0] }),
@@ -383,7 +430,7 @@ describe('Lane Studio\'s modes', () => {
         uiToolStudioModes(context).render(container.select('.bar') as any);
         await settled();
         const ids = (where: string) => container.selectAll<HTMLButtonElement, unknown>(`${where} button`).nodes().map(node => node.dataset.tool);
-        expect(ids('.lanes-tool-strip')).toHaveLength(18);
+        expect(ids('.lanes-tool-strip')).toHaveLength(19);
         expect(ids('.lanes-tool-strip')).toEqual(expect.arrayContaining(['point', 'building', 'measure', 'improve_way', 'split_here']));
         expect(container.select('.lanes-tool-strip [data-tool=point]').attr('aria-label')).toBe('Point');
         expect(container.select('.lanes-selection-bar').classed('shown')).toBe(false);
@@ -405,7 +452,7 @@ describe('Lane Studio\'s modes', () => {
         // the same strip with a mode on, whose row leaves out what the strip has
         studio.setMode('lanes');
         await settled();
-        expect(ids('.lanes-tool-strip')).toHaveLength(18);
+        expect(ids('.lanes-tool-strip')).toHaveLength(19);
         expect(ids('.lanes-tool-row')).toContain('paint');
         expect(ids('.lanes-tool-row')).not.toContain('improve_way');
         expect(container.select('.lanes-selection-bar').classed('shown')).toBe(true);

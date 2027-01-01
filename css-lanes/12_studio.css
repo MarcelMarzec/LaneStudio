@@ -185,6 +185,16 @@
     background: var(--ls-accent);
     color: var(--ls-accent-ink);
 }
+/* (snapping is on most of the time: a soft colour, not that of the tool in use; struck through while off) */
+.ideditor.lane-studio button.lanes-tool-icon[data-tool="snapping"].active,
+.ideditor.lane-studio button.lanes-tool-icon[data-tool="snapping"].active:hover {
+    background: var(--ls-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--ls-accent-line);
+    color: var(--text-color);
+}
+.ideditor.lane-studio button.lanes-tool-icon[data-tool="snapping"].active .lanes-tool-off {
+    display: none;
+}
 .ideditor.lane-studio button.lanes-tool-icon.disabled {
     cursor: not-allowed;
 }

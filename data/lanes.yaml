@@ -45,8 +45,8 @@ en:
       drawn: "What you tag is drawn at once. To do many roads, pick a value in the Roadside mode and click along them."
     tools:
       title: Tools
-      draw: "Press A, or click Draw, and the next click on the map starts a line. From any mode, 1 draws a point, 2 a line and 3 an area. What you draw snaps square and in line; hold Alt to draw freely."
-      strip: "These icons are here in every mode: they draw, measure, reshape and split. Point at one for its name and key."
+      draw: "Press A, or click Draw, and the next click on the map starts a line. From any mode, 1 draws a point, 2 a line and 3 an area. What you draw joins what it reaches and snaps square and in line. K, or the magnet, turns that off; hold Alt to draw freely for a moment."
+      strip: "These icons are here in every mode: the magnet turns snapping on and off, and the rest draw, measure, reshape and split. Point at one for its name and key."
       selection: "Select something, and the tools that work on it are in this bar: split, reverse, move, copy tags and more."
       menu: "Right-click anything for what can be done with it. The menu knows a lane from a road, a junction or a building."
       palette: "Can't find something? This button (⌘K) finds any tool, setting, feature type or place by name, and looks up any tag."
@@ -82,7 +82,7 @@ en:
         - **Modes** along the top, one a job, with their tools over the map.
         - **On the left, what you edit**: the *Lanes* of the selected road, then its fields in groups (*Road*, *Roadside*, *Parking*, *Access*). Each field's **i** button explains it.
         - **On the right, everything else**, one panel at a time: *Layers* (`B`), *Preferences* (`P`), *Map key* (`⌥K`), *Region* (the road rules where the map is), *Route*, *Why* (where each lane came from) and *Report*.
-        - **Footer**: the map you edit, the country whose rules are drawn, the time shown and how many lane counts are guessed. Click one to change it.
+        - **Footer**: the map you edit, the country whose rules are drawn, whether snapping is on, the time shown and how many lane counts are guessed. Click one to change it.
         - **Checks** of lane tags in the Issues pane, and a question when something moves 20 metres or more or by a very quick press: **Move back** or **Keep**.
 
         Tag what is on the ground, not what makes the drawing look right. The walkthrough (below) shows it all in a few minutes; the full guide is on the [wiki](https://lanestudio.marcelmarzec.com/wiki/).
@@ -140,7 +140,7 @@ en:
         - **Arrange**: scale, duplicate in a row, align and space; iD's move, rotate, reflect and reverse.
         - **Tags**: copy a feature (`⌘C`), then paste its tags onto another (`⌘⇧V`), and the to-do list, for features to go through one at a time.
         - **Shared letters**: `C`, `E`, `M`, `O`, `Q`, `R` and `X` do iD's job (combine, extract, move, circle, square, rotate, split) where it fits what is selected, and start the tool otherwise.
-        - **Snapping guides**: what you draw settles square, parallel and in line. Hold `Alt` to draw freely.
+        - **Snapping** (`K`, or the magnet): what you draw joins what it reaches, and settles square, parallel and in line. The footer says when it is off. Hold `Alt` for the other way for a moment.
 
         More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/guide/shape-tools/).
     find:
@@ -2326,7 +2326,8 @@ en:
   shortcuts:
     modes: Modes
     tools: Tools in every mode
-    no_guides: Draw without the snapping guides
+    snapping: Snapping on or off
+    no_guides: "Hold: the other way for now (draw without joining or guides, or with them while snapping is off)"
     find: Finding things
     map: The map
     peek: "Hold: see the imagery alone (tap: until pressed again)"
@@ -2345,6 +2346,7 @@ en:
     strip: Drawing tools
     selection_bar: Tools for what is selected
     groups:
+      snapping: Snapping
       draw: Draw
       shape: Shape
       split: Split
@@ -2368,6 +2370,11 @@ en:
       junction_plain: "Junction: show its lane connections"
       stop_label: Stop
     peek: Imagery only, nothing drawn over it
+    snapping:
+      "on": Snapping on
+      "off": Snapping off
+      tip_on: What you draw or drag joins what it reaches and lines up with what is near. Hold Alt to do without.
+      tip_off: What you draw or drag goes exactly where you put it and joins nothing. Hold Alt to snap for now.
     no_earlier_view: The map has not jumped anywhere yet
     modes:
       select: Select
@@ -2530,6 +2537,7 @@ en:
       copy_tags: Copy tags
       paste_tags: Paste tags
       measure: Measure
+      snapping: Snapping
       todo_add: Add to to-do
       todo_next: Done and next
       todo_clear: Clear the to-do list

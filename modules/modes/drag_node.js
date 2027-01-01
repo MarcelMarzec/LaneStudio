@@ -13,6 +13,7 @@ import { actionNoop } from '../actions/noop';
 import { behaviorDrag } from '../behavior/drag';
 import { behaviorEdit } from '../behavior/edit';
 import { behaviorHover } from '../behavior/hover';
+import { behaviorSnappingOn, behaviorSnapsNot } from '../behavior/snapping';
 
 import {
     geoChooseEdge,
@@ -55,6 +56,7 @@ export function modeDragNode(context) {
     var _activeEntity;
     var _startLoc;
     var _lastLoc;
+    var _lastMove;   // Lane Studio hook: for when snapping is turned on or off while the pointer rests
 
 
     function startNudge(d3_event, entity, nudge) {
@@ -182,13 +184,16 @@ export function modeDragNode(context) {
     // related code
     // - `behavior/draw.js` `datum()`
     function datum(d3_event) {
-        if (!d3_event || d3_event.altKey) {
+        if (!d3_event || behaviorSnapsNot(d3_event)) {   // (Lane Studio hook: Alt is held, or snapping is off)
+            context.map().reach(null);
             return {};
         } else {
             // When dragging, snap only to touch targets..
             // (this excludes area fills and active drawing elements)
             // (Lane Studio hook: with iD's map on the GPU, the pick step says what is under the pointer: svg/pick.ts)
             var d = svgEventDatum(d3_event);
+            // (Lane Studio hook: the points of the way under it are shown, and then may be what is there)
+            if (context.map().reach(d)) d = svgEventDatum(d3_event);
             return (d && d.properties && d.properties.target) ? d : {};
         }
     }
@@ -225,8 +230,8 @@ export function modeDragNode(context) {
                 }
             }
 
-            // Lane Studio hook: a point on nothing settles on an app's guides (Alt held turns snapping off, as above)
-            if (_snap && d3_event && !d3_event.altKey && !targetLoc && !edge) {
+            // Lane Studio hook: a point on nothing settles on an app's guides (not with snapping off, as above)
+            if (_snap && d3_event && !behaviorSnapsNot(d3_event) && !targetLoc && !edge) {
                 loc = _snap(context, loc, entity.id);
             }
         }
@@ -370,6 +375,7 @@ export function modeDragNode(context) {
 
     function move(d3_event, entity, point) {
         if (_isCancelled) return;
+        _lastMove = [d3_event, entity, point];
         d3_event.stopPropagation();
 
         context.surface().classed('nope-disabled', d3_event.altKey);
@@ -483,10 +489,17 @@ export function modeDragNode(context) {
 
         context.history()
             .on('undone.drag-node', cancel);
+
+        behaviorSnappingOn('change.drag-node', function() {
+            if (_lastMove) move.apply(this, _lastMove);
+        });
     };
 
 
     mode.exit = function() {
+        behaviorSnappingOn('change.drag-node', null);
+        context.map().reach(null);
+        _lastMove = null;
         context.ui().sidebar.hover.cancel();
         context.uninstall(hover);
         context.uninstall(edit);

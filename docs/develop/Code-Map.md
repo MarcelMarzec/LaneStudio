@@ -45,6 +45,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Relations: route fields | `core/route_fields.ts`, `model/route_tags.ts`, `model/osmc_symbol.ts`, `ui/osmc_field.ts`, `model/road_networks.ts` |
 | Tools of every mode | `studio/shared.ts` (which), `studio/toolbox.ts` (the strip and the bar), `studio/tool_icons.ts` |
 | Shape tools | `studio/shape_mode.ts`, `studio/shapes_draw.ts`, `studio/shapes_edit.ts`, `studio/shape_tools.ts` (keys), `geometry/shapes.ts` |
+| Snapping switch | `studio/snapping.ts` (magnet and footer), `studio/guides.ts` (the guides) |
 | While something moves | `studio/live_line.ts` (its line at the pointer), `studio/move_check.ts` (asks about large and quick moves) |
 | Micromapping | `studio/spaces.ts`, `studio/arrange_tools.ts`, `studio/guides.ts`, `studio/shape_fields.ts`, `geometry/bays.ts`, `geometry/arrange.ts`, `model/car_park.ts` |
 | Keys | `studio/keys.ts` (which each mode has, and the letters shared with iD), `studio/index.ts` (the rest), `core/key_names.ts` (as a Mac or a PC has them), `studio/shortcuts_tab.ts` |
@@ -199,6 +200,8 @@ Small hooks that keep iD's behaviour by default, so plain iD (`index.html`) work
 | `coreValidatorAddRule()`, extra validation rules; `validator.revalidateRule(type, ids)`, a rule rerun on some features (`{ keepOthers: true }` leaves its other issues) | `modules/core/validator.js` | none |
 | `behaviorDrawWaySetSnap()`, where a point being drawn on nothing settles (the snapping guides) | `modules/behavior/draw_way.js` | where the pointer is |
 | `modeDragNodeSetSnap()`, the same for a node being dragged | `modules/modes/drag_node.js` | where the pointer is |
+| `behaviorSnapping()`, whether what is drawn or dragged joins what is under the pointer; `draw`, `draw_way`, `drag_node` and `hover` ask `behaviorSnapsNot(event)` where iD asks for Alt | `modules/behavior/snapping.ts` | on |
+| `map.reach(datum)`, shows the points of the way under the pointer while drawing or dragging, to be joined to | `modules/renderer/map.js`, `behavior/draw.js`, `modes/drag_node.js` | the SVG's `pointerover` |
 | `svgVerticesSetImportance()`, which vertices are drawn unselected | `modules/svg/vertices.js` | iD's choice |
 | The pick step (`svgPick`): iD's drawing files its touch targets, and hover, select, draw and drag ask it what is under the pointer | `modules/svg/pick.ts` and iD's `svg/`, `behavior/` and `modes/` files | off: the SVG element answers |
 | An `address` class on address points, which the golden screenshots leave out with the labels | `modules/svg/points.js` | unused |

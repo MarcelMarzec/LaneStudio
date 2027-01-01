@@ -9,6 +9,7 @@ import { behaviorEdit } from './edit';
 import { behaviorHover } from './hover';
 import { geoChooseEdge, geoVecLength } from '../geo';
 import { utilFastMouse, utilKeybinding, utilRebind } from '../util';
+import { behaviorSnappingOn, behaviorSnapsNot } from './snapping';
 import { svgEventDatum } from '../svg/pick';
 
 var _disableSpace = false;
@@ -36,6 +37,9 @@ export function behaviorDraw(context) {
 
     var _downPointer;
 
+    // Lane Studio hook: the points that are still joined to while snapping is off (those that finish what is drawn)
+    var _finishes = function() { return false; };
+
     // use pointer events on supported platforms; fallback to mouse events
     var _pointerPrefix = 'PointerEvent' in window ? 'pointer' : 'mouse';
 
@@ -45,15 +49,19 @@ export function behaviorDraw(context) {
     function datum(d3_event) {
         var mode = context.mode();
         var isNote = mode && (mode.id.indexOf('note') !== -1);
-        if (d3_event.altKey || isNote) return {};
+        if (isNote) return {};
 
         var source = d3_event.type === 'keydown' ? _lastMouse : d3_event;
+        var free = behaviorSnapsNot(d3_event);   // (Lane Studio hook: Alt is held, or snapping is off)
 
         // When drawing, snap only to touch targets..
         // (this excludes area fills and active drawing elements)
         // (Lane Studio hook: with iD's map on the GPU, the pick step says what is under the pointer: svg/pick.ts)
         var d = svgEventDatum(source);
-        return (d && d.properties && d.properties.target) ? d : {};
+        // (Lane Studio hook: the points of the way under it are shown, and then may be what is there)
+        if (context.map().reach(free ? null : d)) d = svgEventDatum(source);
+        if (!d || !d.properties || !d.properties.target) return {};
+        return !free || (!d3_event.altKey && d.properties.entity && _finishes(d.properties.entity.id)) ? d : {};
     }
 
     function pointerdown(d3_event) {
@@ -257,11 +265,18 @@ export function behaviorDraw(context) {
         d3_select(document)
             .call(keybinding);
 
+        // Lane Studio hook: turned on or off, it shows at once where the pointer is
+        behaviorSnappingOn('change.draw', function() {
+            if (_lastMouse && !_downPointer && !_mouseLeave) dispatch.call('move', this, _lastMouse, datum(_lastMouse));
+        });
+
         return behavior;
     }
 
 
     behavior.off = function(selection) {
+        behaviorSnappingOn('change.draw', null);
+        context.map().reach(null);
         context.ui().sidebar.hover.cancel();
         context.uninstall(_hover);
         context.uninstall(_edit);
@@ -284,6 +299,13 @@ export function behaviorDraw(context) {
 
     behavior.hover = function() {
         return _hover;
+    };
+
+
+    behavior.finishes = function(val) {
+        if (!arguments.length) return _finishes;
+        _finishes = val;
+        return behavior;
     };
 
 

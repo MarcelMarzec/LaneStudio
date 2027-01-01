@@ -124,7 +124,7 @@ and kept as tagged.
 - **Different at each end**, in the Width tool, gives the road and its lanes a width at the start (S) and the end (E) of the way.
   They change evenly between, and a lane of `0` opens from nothing: `width:lanes:end=||0` closes the third.
 - To widen part of a road, split it there first (**Lane section here**).
-- A kerb dragged near a mapped one snaps to it.
+- A kerb dragged near a mapped one snaps to it, unless [snapping](Shape-Tools.md#snapping) is off.
 - Untagged lanes: 3.65 m on motorways, trunk and primary roads, 3.5 m secondary, 3.25 m tertiary and unclassified, 2.75 m
   residential and service, 2.4 m living streets. Guessed edges are fainter.
 
