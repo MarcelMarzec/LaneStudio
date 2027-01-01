@@ -153,6 +153,7 @@ require __DIR__ . '/includes/head.php';
           <li><strong>i</strong> button: short overview and wiki link</li>
           <li>Rarely needed fields wait under “Add field”</li>
           <li>Access for every transport mode, direction and time</li>
+          <li>Every part of an address, your country's usual ones first</li>
           <li>Opening hours as a week to drag; rules for times, vehicles and weather</li>
           <li>Direction signs drawn on the map as they read, from each road's and lane's destinations</li>
         </ul>

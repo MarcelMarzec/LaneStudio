@@ -56,6 +56,7 @@ import { uiSectionCorridor } from '../ui/section_corridor';
 import { uiSectionJunction } from '../ui/section_junction';
 import { uiSectionLaneControl } from '../ui/section_lane_control';
 import { uiSectionLookAhead, uiSectionRoundabout } from '../ui/section_road';
+import { laneStudioAddressField } from '../ui/address_field';
 import { laneStudioTimeFields } from '../ui/hours_field';
 import { laneStudioRoadFields } from '../ui/road_fields';
 import { laneStudioJunctionFields } from '../ui/junction_relations';
@@ -168,6 +169,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     uiFormFieldsSetGroups((field: Parameters<typeof fieldGroupOf>[1]) => fieldGroupOf(context, field));
     laneStudioRoadFields();
     laneStudioTimeFields();
+    laneStudioAddressField();
     laneStudioSignFields();
     laneStudioJunctionFields();
     laneStudioRouteFields();

@@ -61,7 +61,10 @@ export function uiFieldLanesHours(field: any, context: iD.Context): FieldImpl {
 
     const impl: FieldImpl = (selection: Selection) => {
         let wrap = selection.selectAll('.form-field-input-wrap').data([0]);
-        wrap = wrap.enter().append('div').attr('class', 'form-field-input-wrap lanes-hours-field').merge(wrap as any) as any;
+        const enter = wrap.enter().append('div').attr('class', 'form-field-input-wrap lanes-hours-field');
+        // (drawn afresh, such as by another panel's return, it needs an editor of its own)
+        if (!enter.empty()) _editor = null;
+        wrap = enter.merge(wrap as any) as any;
         _wrap = wrap as Selection;
     };
     function drawChecked() {
@@ -197,6 +200,13 @@ export function laneStudioTimeFields() {
     (uiFields as any).schedule = uiFieldLanesHours;
     (uiFields as any).lanes_conditional = uiFieldLanesConditional;
     presetManager.ensureLoaded().then(() => {
+        // iD's presets for buildings, works, landuse and many more have no opening hours: every feature may, and those tagged are always shown
+        const hours = presetManager.field('opening_hours') as any;
+        if (hours) {
+            hours.universal = true;
+            hours.label = () => t.append('_lanes.hours.title');
+            hours.title = () => t('_lanes.hours.title');
+        }
         presetManager.merge({
             fields: {
                 'lanes/conditional': { type: 'lanes_conditional', keys: ['conditional'], label: 'lanes/conditional' },

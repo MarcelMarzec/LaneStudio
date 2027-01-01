@@ -9,6 +9,7 @@ const SP = 'Street_parking';
 /** Each topic's wiki page, as written after https://wiki.openstreetmap.org/wiki/ */
 export const fieldInfoPages = {
     access: 'Key:access',
+    address: 'Key:addr:*',
     advisory: 'Key:maxspeed:advisory',
     camera: 'Tag:highway=speed_camera',
     centre_line: 'Key:overtaking',
