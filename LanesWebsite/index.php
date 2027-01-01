@@ -276,7 +276,9 @@ require __DIR__ . '/includes/head.php';
           <li>One key to draw or to change mode, on a Mac's keyboard or a PC's, with iD's own keys as they are</li>
           <li>Drawing tools always beside the map: buildings, arcs, curves, rounded corners, measuring</li>
           <li>Select something, and a bar shows the tools that work on it: split, reverse, terrace, copy tags and more</li>
-          <li>Rows of parking spaces, loading docks and copies in one go, and guides that line up what you draw</li>
+          <li>Parking areas, parking spaces and loading docks, one at a time or a row, tagged for HGVs, vans or anyone and numbered as you go</li>
+          <li>A whole loading bay in one go: a row of docks, a space in front of each and the parking area round them</li>
+          <li>Copies in a row, and guides that line up what you draw</li>
           <li>Right-click menu that knows a lane from a road, a junction or a building</li>
           <li>Hold L to see the imagery alone, and Alt+Z to go back to where you were</li>
           <li>Command palette (⌘K, or Ctrl+K) finds any tool, setting or place, and looks up any OpenStreetMap tag</li>

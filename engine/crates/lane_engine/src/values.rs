@@ -363,6 +363,10 @@ pub fn parking_space(tags: &Tags) -> Space {
     {
         band = Some((e.word.clone(), e.colour.unwrap_or([240, 140, 30, 255])));
     }
+    // LGVs and vans: `parking_space` has no value for them (wiki: Key:goods)
+    if tag(tags, "goods") == Some("designated") {
+        pictures.push("pinhead-compact_box_truck".to_owned());
+    }
     // how it is driven in and out (wiki: Key:parking_space_IO), and its size (`parking_space:length`, `:width`)
     match tag(tags, "parking_space_IO") {
         Some("drive_through") => symbols.push("DRIVE THROUGH".to_owned()),

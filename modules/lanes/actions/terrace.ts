@@ -20,6 +20,8 @@ export interface TerraceOptions {
     step?: number;
     /** numbered from the other end */
     reversed?: boolean;
+    /** the tags of each space a car park is cut into, by where it is in the row */
+    space?(i: number): Tags;
 }
 
 type Side = NodeId[];
@@ -73,7 +75,7 @@ export function terraceCuts(graph: coreGraph, way: osmWay, count: number): [Vec2
  * The first strip keeps the way's id, history and place in relations, and every strip its tags, numbered with
  * `addr:housenumber` where asked. A car park (`amenity=parking`) stays whole, with `amenity=parking_space` strips in it.
  */
-export function actionTerrace(graph: coreGraph, wayID: WayId, { count, first, step = 1, reversed = false }: TerraceOptions): { action: Action; ids: WayId[] } | null {
+export function actionTerrace(graph: coreGraph, wayID: WayId, { count, first, step = 1, reversed = false, space }: TerraceOptions): { action: Action; ids: WayId[] } | null {
     const way = graph.entity(wayID) as osmWay;
     const sides = sidesOf(graph, way);
     if (!sides || count < TERRACE_MIN || count > TERRACE_MAX) return null;
@@ -113,7 +115,6 @@ export function actionTerrace(graph: coreGraph, wayID: WayId, { count, first, st
         const startSide = walk(one[0], two[0], one[1]);
         const endSide = walk(one[one.length - 1], two[two.length - 1], one[one.length - 2]);
 
-        const tags: Tags = park ? { amenity: 'parking_space' } : way.tags;
         strips.forEach((strip, i) => {
             const part = (k: number) => {
                 const [from, to] = [i, i + 1].map(cut => full[k].findIndex((n, j) => n.cut === cut && (cut > 0 || j === 0)));
@@ -126,7 +127,8 @@ export function actionTerrace(graph: coreGraph, wayID: WayId, { count, first, st
             const number = first === undefined ? undefined : first + step * (reversed ? count - 1 - i : i);
             g = g.replace(strip.update({
                 nodes: [...nodes, nodes[0]],
-                tags: number === undefined || park ? { ...tags } : { ...tags, 'addr:housenumber': String(number) }
+                tags: park ? space?.(reversed ? count - 1 - i : i) ?? { amenity: 'parking_space' }
+                    : number === undefined ? { ...way.tags } : { ...way.tags, 'addr:housenumber': String(number) }
             }) as osmWay);
         });
         if (park) return g;

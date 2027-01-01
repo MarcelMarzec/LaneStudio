@@ -5,6 +5,7 @@ import { geoExtent } from '../../geo';
 import { presetManager } from '../../presets';
 import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
+import type { WayId } from '../../osm';
 import { actionDrawShape, type ShapePoint } from '../actions/draw_shape';
 import { len, metricFrame, sub, type MetricFrame } from '../geometry/frame';
 import { angleOfNearest, arcThrough, circle, rectangle, smoothCurve, type CurvePoint } from '../geometry/shapes';
@@ -22,7 +23,7 @@ const hint = (key: string, replacements: Record<string, string | number> = {}) =
 export const shownLength = (m: number) => displayLength(Math.round(m * 10) / 10, !localizer.usesMetric());
 
 /** a point of the sketch as the way's: joined to the node or way it was put on, if that is still there */
-function joined(context: iD.Context, p: Pointer): ShapePoint {
+export function joined(context: iD.Context, p: Pointer): ShapePoint {
     const graph = context.graph();
     if (p.alt) return { loc: p.loc };
     if (p.node && graph.hasEntity(p.node)) return { loc: p.loc, node: p.node };
@@ -45,8 +46,22 @@ export function buildingTags(): Tags {
     return { building: building && building !== '*' ? building : 'yes' };
 }
 
-/** Building: two presses at opposite corners, square to the nearest road or building (Alt: to north; Shift: a third press turns it) */
-export function buildingGesture({ context, done, changed }: GestureTools): Gesture {
+/** What a box is drawn as */
+interface BoxOptions {
+    tags(): Tags;
+    /** its strings: the edit's, and the hints for its first corner, its second and turning it */
+    annotation: string;
+    hints: [string, string, string];
+    drawn?(id: WayId): void;
+}
+
+/** Building: a box, `building=yes` or as the last one was */
+export const buildingGesture = (tools: GestureTools): Gesture => boxGesture(tools, {
+    tags: buildingTags, annotation: '_lanes.annotation.building', hints: ['building_from', 'building_to', 'building_turn']
+});
+
+/** A box: two presses at opposite corners, square to the nearest road or building (Alt: to north; Shift: a third press turns it) */
+export function boxGesture({ context, done, changed }: GestureTools, { tags, annotation, hints, drawn }: BoxOptions): Gesture {
     let from: Vec2 | null = null;
     let frame: MetricFrame = metricFrame([0, 0]);
     let angle = 0;
@@ -60,13 +75,14 @@ export function buildingGesture({ context, done, changed }: GestureTools): Gestu
     };
     const bigEnough = () => sides().every(side => side >= 1);
     const finish = () => {
-        const { action, wayID } = actionDrawShape(corners().map(p => ({ loc: frame.toLoc(p) })), true, buildingTags());
-        context.perform(action, t('_lanes.annotation.building'));
+        const { action, wayID } = actionDrawShape(corners().map(p => ({ loc: frame.toLoc(p) })), true, tags());
+        context.perform(action, t(annotation));
+        drawn?.(wayID);
         done([wayID]);
     };
     return {
         guided: () => (turning ? undefined : []),
-        hint: () => hint(!from ? 'building_from' : turning ? 'building_turn' : 'building_to'),
+        hint: () => hint(hints[!from ? 0 : turning ? 2 : 1]),
         sketch(): Sketch[] {
             const points = corners().map(frame.toLoc);
             if (!from || points.length < 4) return from ? [{ dot: from }] : [];

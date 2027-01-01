@@ -20,8 +20,8 @@ Find anything with `⌘K`, or right-click what you want to change.
 | A lane, also under a mapped traffic island | Arrows, Width, Add lane, Remove lane, Make bus lane, Lane section here, Why it is drawn so |
 | A road | Split here, Speed limit, Access, Improve way, Fillet corner, Select corridor, Reverse, Trace road area |
 | A junction | Open its panel, Connect lanes, Section roundabout, Remove U-turns, Reset to the tags, Trace junction area |
-| A building or area | Square, Terrace, Extrude, Scale, Docks along this side, Extract |
-| A car park, aisle or space | Fill with spaces, Row of spaces along here, Count into capacity |
+| A building or area | Square, Terrace, Extrude, Scale, Docks along this side, Dock here, Extract |
+| A car park, aisle or space | Fill with spaces, Row of spaces along here, Parking space here, Count into capacity |
 | Several features | Duplicate in a row, Align, Distribute |
 | A route's member | Select the route, Move up or down, Remove from it, Check gaps |
 | Empty map | Add here, Paste, Measure from here, Copy coordinates, Open on OpenStreetMap |

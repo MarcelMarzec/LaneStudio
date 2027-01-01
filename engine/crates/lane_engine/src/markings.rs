@@ -329,6 +329,8 @@ const PATH_WIDTHS: [(&str, f64); 8] = [
 const SHARED_PATH_M: f64 = 2.5;
 /// how big a picture painted on a parking space is, in metres
 const SPACE_PICTURE_M: f64 = 1.5;
+/// A longer name than this is words, not a number, and has iD's label alone
+const SPACE_NUMBER_MOST: usize = 8;
 /// Whether a way is a street feature [`street_feature`] reads
 pub fn is_street_feature(tags: &Tags) -> bool {
     tag(tags, "road_marking").is_some()
@@ -710,6 +712,17 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
             let mut words = vec![];
             if !space.pictures.is_empty() {
                 words.push(signs::as_word(signs::painted(&space.pictures, SPACE_PICTURE_M)));
+            }
+            // its number: the one painted on it, else the operator's (wiki: Tag:amenity=parking_space)
+            if let Some(number) = tag(tags, "name").or_else(|| tag(tags, "ref"))
+                && !number.is_empty()
+                && number.chars().count() <= SPACE_NUMBER_MOST
+            {
+                words.push(Label {
+                    text: number.to_owned(),
+                    background: [40, 44, 52, 220],
+                    colour: [255, 255, 255, 255],
+                });
             }
             if !text.is_empty() {
                 words.push(Label {
@@ -1630,6 +1643,20 @@ mod tests {
             (signs::Face::Ground, "maki-wheelchair|1.5|")
         );
         assert_eq!(space.words[1].text, "STAFF");
+        // a van's space (the wiki has no value for one) with its painted number, and no ref beside it
+        let van = f(
+            &[
+                ("amenity", "parking_space"),
+                ("goods", "designated"),
+                ("name", "L6F-09"),
+                ("ref", "77"),
+            ],
+            &SQUARE,
+        )
+        .unwrap();
+        let painted = signs::from_word(&van.words[0]).unwrap();
+        assert_eq!(painted.label.text, "pinhead-compact_box_truck|1.5|");
+        assert_eq!((van.words.len(), van.words[1].text.as_str()), (2, "L6F-09"));
         // a value the table doesn't list: a ?, the space still drawn
         let odd = f(&[("amenity", "parking_space"), ("parking_space", "valet")], &SQUARE).unwrap();
         assert_eq!(odd.words[0].text, "?");

@@ -3,13 +3,15 @@ import { flash } from './apply';
 import { studioKeyNow, type WantedKey } from './keys';
 import { measureGesture } from './measure';
 import { shapeTool, type StartGesture } from './shape_mode';
-import { alignGesture, alignNeeds, docksGesture, duplicateGesture, duplicateNeeds } from './arrange_tools';
+import { alignGesture, alignNeeds, duplicateGesture, duplicateNeeds } from './arrange_tools';
+import { docksGesture } from './docks';
+import { parkingAreaGesture } from './parking_area';
 import { arcGesture, buildingGesture, circleGesture, curveGesture } from './shapes_draw';
 import {
     createJunctions, extrudeGesture, filletGesture, improveGesture, junctionNeeds, scaleGesture, scaleNeeds, splitGesture,
     terraceGesture, terraceNeeds
 } from './shapes_edit';
-import { capacityNeeds, countCapacity, fillGesture, fillNeeds, markGesture, rowGesture } from './spaces';
+import { capacityNeeds, countCapacity, fillGesture, fillNeeds, markGesture, spacesGesture } from './spaces';
 import { studioTool } from './tools';
 import { t } from '../../core/localizer';
 import type { osmWay } from '../../osm/way';
@@ -26,12 +28,12 @@ export type ShapeKeyID = keyof typeof shapeKeys;
 type ShapeToolID = ShapeKeyID | 'arc' | 'fillet' | 'terrace' | 'create_junction' | 'scale';
 
 /** The micromapping tools (rework step 8d): in the drop-downs, the right-click menu and the command palette, with no keys */
-export type ToolID = ShapeToolID | 'row_of_spaces' | 'fill_spaces' | 'mark_spaces' | 'count_capacity' | 'docks' | 'duplicate' | 'align';
+export type ToolID = ShapeToolID | 'parking_area' | 'parking_spaces' | 'fill_spaces' | 'mark_spaces' | 'count_capacity' | 'docks' | 'duplicate' | 'align';
 
 const gestures: Partial<Record<ToolID, StartGesture>> = {
     building: buildingGesture, arc: arcGesture, circle: circleGesture, curve: curveGesture, improve_way: improveGesture,
     fillet: filletGesture, extrude: extrudeGesture, split_here: splitGesture, terrace: terraceGesture, scale: scaleGesture,
-    row_of_spaces: rowGesture, fill_spaces: fillGesture, mark_spaces: markGesture, docks: docksGesture, duplicate: duplicateGesture,
+    parking_area: parkingAreaGesture, parking_spaces: spacesGesture, fill_spaces: fillGesture, mark_spaces: markGesture, docks: docksGesture, duplicate: duplicateGesture,
     align: alignGesture, measure: measureGesture
 };
 
@@ -65,9 +67,9 @@ export function shape(context: iD.Context, id: ToolID, rest: Partial<StudioTool>
     });
 }
 
-/** Car parks and loading docks, under a heading of their own in a drop-down */
+/** Parking and loading docks, under a heading of their own in a drop-down */
 export function micromappingTools(context: iD.Context): StudioTool[] {
-    return (['row_of_spaces', 'fill_spaces', 'mark_spaces', 'count_capacity', 'docks'] as const)
+    return (['parking_area', 'parking_spaces', 'fill_spaces', 'mark_spaces', 'count_capacity', 'docks'] as const)
         .map((id, i) => shape(context, id, i ? {} : { heading: t('_lanes.studio.micromapping') }));
 }
 

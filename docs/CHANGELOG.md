@@ -8,11 +8,30 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r18
+##### 2027-Jan-01
+
+#### Behind the scenes
+* The rework up to 27.01.01r17 merged in, before docks and parking spaces go into it
+
 # 27.01.01r17
 ##### 2027-Jan-01
 
 #### Behind the scenes
 * The rework up to 27.01.01r11 merged in, before this goes into it
+
+# 27.01.01r12
+##### 2027-Jan-01
+
+#### Editing
+* **Docks** adds each dock with the parking space in front of it: tick **A parking space in front of each**. One at a time, or a whole row
+* A row gets a parking area round its spaces (`amenity=parking`), sharing their corners, with its `capacity` counted. Where there is a car park already, the spaces go in it
+* The spaces and the area have their own fields, filled in for deliveries by HGV (`parking_space=hgv;delivery`, `access=delivery`, `hgv=yes`): change them before you click. The docks' operator goes on them too
+* Clicking a dock that is there already adds its space. Docks added one after another stand so that their spaces are side by side
+* After typing in a tool's sidebar, a click on the map shows the tool's next choices at once, and `Enter` works again
+
+#### Behind the scenes
+* The rework up to 27.01.01r6 merged in, with the number buttons of the selection bar kept
 
 # 27.01.01r11
 ##### 2027-Jan-01
@@ -52,6 +71,23 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * The Map key opens with `⌥K`; the Report pane has its button alone
 * **Keys are shown as your keyboard has them**: `⌘` and `⌥` on a Mac, Ctrl and Alt on Windows and Linux, in the tooltips, menus, walkthrough, help and wiki
 * A key pressed while a line is being drawn, or something moved, no longer stops it
+
+# 27.01.01r5
+##### 2027-Jan-01
+
+#### Editing
+* **Docks** (was Docks along a wall) adds loading docks one at a time, or a row. A row goes between the two nodes either side of where you click the wall, so a node splits the wall. Drag to go past them
+* **Parking area** draws a car park with its `operator`, `access`, `hgv`, `goods`, `surface` and more set first
+* **Parking spaces** (was Row of spaces) adds single spaces too. Each settles against the last one, a road or a wall
+* Spaces are for one or more kinds: HGV and Delivery make `parking_space=hgv;delivery`. LGV or van is `goods=designated`, as `parking_space` has no value for one. HGV spaces start at 3.5 by 17 m
+* Numbers count up or down by 1 or 2 as docks and spaces are added, and an undo gives them back. **Number up by one** and **Number down by one** in the selection bar change those already there
+* **Mark spaces and docks** sets kinds, numbers, an operator or other tags on docks and spaces already there
+* Terrace cuts a car park into spaces with their kind, tags and numbers
+* The right-click menu has **Dock here** and **Parking space here**
+* Add Area finds HGV, LGV and van, delivery, trailer, staff and motorcycle parking spaces
+
+#### Roads and signs
+* A parking space shows its number, and a van where it is for LGVs (Exeter)
 
 # 27.01.01r4
 ##### 2027-Jan-01

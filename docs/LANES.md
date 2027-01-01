@@ -57,7 +57,7 @@ guess. If the tags are right and the drawing is wrong, [report it](guide/Reporti
 | Page | What it covers |
 | --- | --- |
 | [Shape tools](guide/Shape-Tools.md) | Buildings, arcs, curves, split, extrude, terrace |
-| [Micromapping](guide/Micromapping.md) | Rows of parking spaces, docks, copies, lining up |
+| [Micromapping](guide/Micromapping.md) | Parking areas, parking spaces, docks, copies, lining up |
 | [Tools](guide/Tools.md) | The Map key, Why, Region and Route panes |
 | [Checks](guide/Checks.md) | What is wrong with lanes, limits and relations |
 | [Reporting](guide/Reporting.md) | Sending a drawing problem |

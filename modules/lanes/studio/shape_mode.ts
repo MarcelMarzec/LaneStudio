@@ -75,7 +75,7 @@ export interface GestureTools {
     pick(): ApplyTool | null;
     /** done: selects what it made (new features open iD's list of feature types), or hands the map back */
     done(ids?: EntityId[], newFeature?: boolean): void;
-    /** the sketch, hint or choices changed */
+    /** the sketch, hint or choices changed: the sidebar's choices are drawn again */
     changed(): void;
 }
 
@@ -191,17 +191,27 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
     };
 
     let hinted = '';
+    /** a choice was made: they are drawn again, as others may follow from it */
+    let chosen = false;
     function renderPanel(again = false) {
         if (!body) return;
         const hint = mode.gesture.hint();
-        if (!again && hint === hinted) return;
+        if (!again && !chosen && hint === hinted) return;
         hinted = hint;
         body.select('.routing-hint').text(hint);
-        // the choices follow the keys and the wheel; one being typed in is left alone
+        // the choices follow the keys and the wheel; one being typed in is left alone, unless it was just made
         const fields = body.select('.lanes-shape-fields');
-        if ((fields.node() as Element | null)?.contains(document.activeElement)) return;
+        const node = fields.node() as HTMLElement | null;
+        const focused = node?.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
+        if (focused instanceof HTMLInputElement && focused.type === 'text' && !chosen) return;
+        chosen = false;
+        // (the keyboard stays where it was: in the same input, or on the same button of a field)
+        const parts = focused?.closest('.form-field')?.className.match(/form-field-lane-\S+/)?.[0];
+        const nth = parts ? [...node!.querySelectorAll(`.${parts} button`)].indexOf(focused!) : -1;
         fields.selectAll('*').remove();
         mode.gesture.fields?.(fields);
+        if (focused?.id) node!.querySelector<HTMLElement>(`#${CSS.escape(focused.id)}`)?.focus({ preventScroll: true });
+        else if (nth >= 0) node!.querySelectorAll<HTMLElement>(`.${parts} button`)[nth]?.focus({ preventScroll: true });
     }
 
     const mode: ShapeMode = {
@@ -257,6 +267,9 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
     };
 
     function onDown(event: PointerEvent) {
+        // (what is typed in the sidebar is done with: it is set before the press, and the keys are the tool's again)
+        const typing = document.activeElement as HTMLElement | null;
+        if (typing && (body?.node() as HTMLElement | null)?.contains(typing)) typing.blur();
         if (event.button !== 0) return;
         const p = pointer(event);
         down = { at: [event.clientX, event.clientY], taken: !!p && !!mode.gesture.grab?.(p) };
@@ -324,7 +337,10 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
     mode.gesture = start({
         context, ids,
         pick: () => mode.held ?? null,
-        changed,
+        changed() {
+            chosen = true;
+            changed();
+        },
         done(made, newFeature = false) {
             if (mode.held || !made?.length) handBack();
             else context.enter((modeSelect(context, made) as any).newFeature(newFeature));
@@ -352,6 +368,40 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
         };
     }
     return mode;
+}
+
+/**
+ * A tool with more than one way of working (one at a time, or a row), chosen first in its sidebar: each is a gesture of
+ * its own, and the one in use is let go of when another is chosen
+ */
+export function eitherGesture<K extends string>(tools: GestureTools, now: () => K, starts: Record<K, StartGesture>, choice: (body: Selection) => void): Gesture {
+    let kind = now();
+    let gesture = starts[kind](tools);
+    const current = () => {
+        if (kind !== now()) {
+            gesture.letGo?.();
+            kind = now();
+            gesture = starts[kind](tools);
+        }
+        return gesture;
+    };
+    return {
+        hint: () => current().hint(),
+        sketch: () => current().sketch(),
+        move: p => current().move?.(p),
+        click: p => current().click?.(p),
+        grab: p => !!current().grab?.(p),
+        drag: p => current().drag?.(p),
+        drop: p => current().drop?.(p),
+        key: key => !!current().key?.(key),
+        wheel: towards => !!current().wheel?.(towards),
+        letGo: () => !!current().letGo?.(),
+        guided: () => current().guided?.(),
+        fields(body) {
+            choice(body);
+            current().fields?.(body);
+        }
+    };
 }
 
 /** A shape tool, for the rows and drop-downs; `needs` says why it can't start on the selection */

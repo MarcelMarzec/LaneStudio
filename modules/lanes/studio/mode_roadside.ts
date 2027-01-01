@@ -109,7 +109,7 @@ export function roadsideMode(context: iD.Context): StudioMode {
             group('separation', separations.map(value => tool(`separation_${value}`, { tip: `cycleway:<left|right>:separation=${value}` }))),
             group('parking', [
                 ...['parallel', 'diagonal', 'perpendicular', 'on_kerb'].map(value => tool(`parking_${value}`)),
-                shape(context, 'row_of_spaces', { heading: t('_lanes.studio.micromapping') })
+                shape(context, 'parking_spaces', { heading: t('_lanes.studio.micromapping') })
             ]),
             tool('no_waiting'),
             tool('bus_bay'),
