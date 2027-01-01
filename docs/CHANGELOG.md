@@ -8,6 +8,18 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r17
+##### 2027-Jan-01
+
+#### Behind the scenes
+* The rework up to 27.01.01r11 merged in, before this goes into it
+
+# 27.01.01r11
+##### 2027-Jan-01
+
+#### Behind the scenes
+* Checked the merges of addresses and opening hours (27.01.01r4, PR 44) and the new keys (27.01.01r6, PR 42), which have no version of their own: nothing was lost. The gap between the two in this changelog is back
+
 # 27.01.01r10
 ##### 2027-Jan-01
 
@@ -40,6 +52,7 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * The Map key opens with `⌥K`; the Report pane has its button alone
 * **Keys are shown as your keyboard has them**: `⌘` and `⌥` on a Mac, Ctrl and Alt on Windows and Linux, in the tooltips, menus, walkthrough, help and wiki
 * A key pressed while a line is being drawn, or something moved, no longer stops it
+
 # 27.01.01r4
 ##### 2027-Jan-01
 
