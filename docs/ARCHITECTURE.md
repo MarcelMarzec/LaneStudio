@@ -71,7 +71,8 @@ the engine can't start in, until the rework's last phase.
 
 | Part | How it works |
 | --- | --- |
-| Modes (`studio/`) | An object each (`mode_*.ts`) with its tools, panel and Esc, beside iD's own modes. `keys.ts` binds their keys ahead of iD's |
+| Modes (`studio/`) | An object each (`mode_*.ts`) with its tools, panel and Esc, beside iD's own modes. `keys.ts` binds their keys ahead of iD's, whose letters some share |
+| Keys in texts (`core/key_names.ts`) | Strings name keys as `⌘⇧V`, `Alt` and `Ctrl`; each computer is shown its own |
 | Apply by clicking (`apply.ts`) | A click finds the lane under it and runs the pick's action once |
 | Shape tools (`shape_mode.ts`) | A gesture told of pointer, keys and wheel, which sketches over the map and does one action |
 | Snapping guides (`guides.ts`) | Where a point settles, for the shape tools and iD's drawing |

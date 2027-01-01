@@ -1,6 +1,7 @@
 import { select as d3_select } from 'd3-selection';
 
 import { t } from '../../core/localizer';
+import { uiCmd } from '../../ui/cmd';
 import { uiPane } from '../../ui/pane';
 import { uiSection } from '../../ui/section';
 
@@ -188,7 +189,7 @@ function ensureKeyIcon() {
 export function uiPaneMapKey(context: iD.Context) {
     ensureKeyIcon();
     return (uiPane('lanes-key', context) as any)
-        .key(t('_lanes.key.key'))
+        .key(uiCmd(t('_lanes.key.key')))
         .label(t.append('_lanes.key.title'))
         .description(t.append('_lanes.key.description'))
         .iconName('lanes-icon-key')

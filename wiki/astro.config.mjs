@@ -9,6 +9,7 @@ import { knownTags } from '../scripts/wiki_tags.js';
 import { BASE, SITE, readDoc, wikiTree } from '../scripts/wiki_tree.js';
 import { changelogPages } from './changelog.js';
 import { finish } from './finish.js';
+import { keysScript } from './keys.js';
 import { wikiMarkdown } from './markdown.js';
 import { sidebar } from './sidebar.js';
 
@@ -40,6 +41,7 @@ export default defineConfig({
       locales: { root: { label: 'English', lang: 'en-GB' } },
       social: [{ icon: 'github', label: 'Lane Studio on GitHub', href: 'https://github.com/MarcelMarzec/LaneStudio' }],
       editLink: { baseUrl: 'https://github.com/MarcelMarzec/LaneStudio/edit/mm/lane-studio-main/wiki/' },
+      head: [{ tag: 'script', content: keysScript }],
       customCss: ['./src/styles/lane-studio.css'],
       markdown: { processedDirs: ['../docs'] },
       expressiveCode: { themes: ['github-dark-default', 'github-light-default'], useStarlightUiThemeColors: true, styleOverrides: { borderRadius: '0.5rem', codeFontSize: '0.8125rem' } },

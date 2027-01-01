@@ -41,7 +41,7 @@ export function roadAcross(context: iD.Context, a: Vec2, b: Vec2): osmWay | null
 }
 
 /**
- * Measure (⇧U): click the ends of anything on the imagery, and more points for a way round it. A line across a road is a
+ * Measure (M): click the ends of anything on the imagery, and more points for a way round it. A line across a road is a
  * width, which can be written on its lanes (`width:lanes`): on those selected, else shared between them all.
  */
 export function measureGesture({ context, changed }: GestureTools): Gesture {

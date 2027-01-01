@@ -7,7 +7,7 @@ Everything else (saving, history, imagery, other features) works as in iD.
 
 :::note
 **Tag what is on the ground, not what makes the drawing look right.** Where the tags leave something out, the drawing is a
-guess. If the tags are right and the drawing is wrong, [report it](guide/Reporting.md) (`Alt+K`).
+guess. If the tags are right and the drawing is wrong, [report it](guide/Reporting.md).
 :::
 
 ## Start here
@@ -48,6 +48,7 @@ guess. If the tags are right and the drawing is wrong, [report it](guide/Reporti
 | [Crossings and markings](guide/Crossings-And-Markings.md) | Crossings, signals, traffic calming, painted arrows and hatching |
 | [Signs](guide/Signs.md) | Traffic signs, cameras, road numbers, street furniture |
 | [Areas and surfaces](guide/Areas-And-Surfaces.md) | Surfaces, paths, mapped road areas, bridges, walls |
+| [Addresses](guide/Addresses.md) | Every part of an address, in each country's order |
 | [Railways](guide/Railways.md) | Track, level crossings, platforms, signals |
 | [Water](guide/Water.md) | Rivers, streams, water areas, weirs, lock gates |
 

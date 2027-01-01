@@ -36,6 +36,24 @@
     line-height: 13px;
     white-space: nowrap;
 }
+/* its key, in the corner */
+.ideditor.lane-studio .top-toolbar button.lanes-mode {
+    position: relative;
+}
+.ideditor.lane-studio .top-toolbar button.lanes-mode > kbd {
+    position: absolute;
+    top: 2px;
+    inset-inline-end: 5px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 10px;
+    line-height: 12px;
+    color: inherit;
+    opacity: .7;
+}
 .ideditor.lane-studio .top-toolbar button.lanes-mode .tooltip {
     white-space: normal;
 }

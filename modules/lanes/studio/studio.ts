@@ -26,7 +26,7 @@ export interface StudioTool {
     label: string;
     /** what it does and writes, on hover */
     tip?: string;
-    /** its key, shown beside its name (a mode's own tools get their numbers from the row) */
+    /** its key, shown beside its name */
     key?: string;
     /** draws its picture in a 20 pixel box; or an icon of iD's (`#iD-icon-point`) */
     icon?: string | ((svg: Selection) => void);
@@ -46,8 +46,10 @@ export interface StudioTool {
 /** What a mode is: its look on the map (turned on and off by enter and exit), its tools and its panel */
 export interface StudioMode {
     id: StudioModeId;
-    enter?: () => void;
+    enter?: () => unknown;
     exit?: () => void;
+    /** its button or key pressed while it is on: does its work and says so, or (false) it goes back to Select */
+    again?: () => boolean;
     tools?: () => StudioTool[];
     /** Esc with a tool on: lets go of what is picked, and says whether there was anything to let go of */
     escape?: () => boolean;
@@ -66,8 +68,8 @@ export interface Studio {
     current(): StudioMode;
     /** any mode, on or not, for the tools it has */
     modeOf(id: StudioModeId): StudioMode | undefined;
-    /** turns a mode on; one already on goes back to Select */
     setMode(id: StudioModeId): void;
+    /** turns a mode on; one already on goes back to Select, or does what it does again (`again`) */
     toggleMode(id: StudioModeId): void;
     tools(): StudioTool[];
     /** uses a tool: does its work, or opens its drop-down */
@@ -162,7 +164,10 @@ export function laneStudio(context: iD.Context): Studio {
             dispatch.call('mode', studio);
             dispatch.call('change', studio);
         },
-        toggleMode: id => studio.setMode(id === _mode ? 'select' : id),
+        toggleMode(id) {
+            if (id !== _mode) studio.setMode(id);
+            else if (!current().again?.()) studio.setMode('select');
+        },
         tools: () => current().tools?.() ?? [],
         press(tool) {
             if (tool.items) _open?.(tool);

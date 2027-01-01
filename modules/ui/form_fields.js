@@ -118,7 +118,8 @@ export function uiFormFields(context) {
         var placeholder = titles.slice(0,3).join(', ') + ((titles.length > 3) ? '…' : '');
 
 
-        var more = selection.selectAll('.more-fields')
+        // (its own only: a field above may have one inside it)
+        var more = selection.selectChildren('.more-fields')
             .data((_state === 'hover' || moreFields.length === 0) ? [] : [0]);
 
         more.exit()

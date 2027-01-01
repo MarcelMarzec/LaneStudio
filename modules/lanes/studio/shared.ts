@@ -148,7 +148,7 @@ export function selectionTools(context: iD.Context): ToolGroup[] {
             operation('reflect-long'), operation('reflect-short'), operation('reverse'), operation('continue')
         ]),
         group('tags', [
-            studioTool('copy_tags', { key: uiCmd('⌘⇧C'), disabled: () => nothing(context), run: () => copyTags(context) }),
+            studioTool('copy_tags', { disabled: () => nothing(context), run: () => copyTags(context) }),
             studioTool('paste_tags', {
                 key: uiCmd('⌘⇧V'), run: () => pasteTags(context),
                 disabled: () => nothing(context) ?? (copied ? null : t('_lanes.studio.no_tags_copied'))

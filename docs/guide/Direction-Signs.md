@@ -1,6 +1,6 @@
 ---
 title: Direction signs
-mode: Signs (⇧G)
+mode: Signs (7)
 zoom: '19'
 keys: [destination, destination:lanes, destination:ref, destination:colour]
 wiki: [Key:destination, Relation:destination sign]
@@ -12,7 +12,7 @@ A road's destination and its direction sign are one thing: change either and the
 
 ## How to use
 
-1. Click a sign on the map, or press `⇧G`, pick **Direction sign** and click the road **after** the junction. `Shift`-click a
+1. Click a sign on the map, or press `7`, pick **Direction sign** and click the road **after** the junction. `Shift`-click a
    lane for the sign over it.
 2. Add a row for each place, top to bottom. Drag a row's number to move it.
 3. Add road numbers, symbols and colours. Copy what the sign says.

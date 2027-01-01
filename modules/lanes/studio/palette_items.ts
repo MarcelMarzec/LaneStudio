@@ -67,7 +67,7 @@ const panes: { id: string; title: string; key?: string }[] = [
     { id: 'lanes-route', title: '_lanes.route_pane.title' },
     { id: 'lanes-why', title: '_lanes.why.title' },
     { id: 'lanes-region', title: '_lanes.why.sections.region' },
-    { id: 'lanes-report', title: '_lanes.report.title', key: '_lanes.report.key' }
+    { id: 'lanes-report', title: '_lanes.report.title' }
 ];
 
 export interface PaletteCommands {
@@ -103,7 +103,8 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
                 const now = flattened(studio.tools()).find(other => other.id === tool.id && other.label === tool.label);
                 const why = now?.disabled?.();
                 if (why) flash(context, why);
-                else if (now) studio.press(now);
+                // (Draw starts with Line on)
+                else if (now && !now.active?.()) studio.press(now);
             }
         };
     };

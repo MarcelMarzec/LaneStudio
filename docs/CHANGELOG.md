@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r10
+##### 2027-Jan-01
+
+#### Behind the scenes
+* The rework up to 27.01.01r6 (one key to draw, addresses and opening hours) merged in, before this goes into it
+
 # 27.01.01r8
 ##### 2027-Jan-01
 
@@ -19,6 +25,32 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 #### Editing
 * An area mapped as a multipolygon (a building with a courtyard, a wood) shows the arrows in the middle of its sides when selected: drag one to add a node there, as on a road
 * Double-clicking a line or an area's edge adds a node there again, in place of zooming in
+
+# 27.01.01r6
+##### 2027-Jan-01
+
+#### Editing
+* **One key starts drawing.** `A`, or a click on Draw, starts a line at once; `1`, `2` and `3` draw a point, a line and an area from any mode. They work straight after you finish something too, where they used to be typed into the search for its feature type
+* Pressing `1`, `2` or `3` lights up the tool and names it in the status bar: it used to start the tool and show nothing
+* **Modes no longer need Shift**: `4` Lanes, `5` Roadside, `6` Markings, `7` Signs, `8` Speed, `9` Limits, `0` Access, `J` Connect and `R` Route. Each key is on its button. Transit and Relations are on the top bar and in the command palette (`⌘K`)
+* The drawing tools don't either: `Q` Building, `O` Circle, `C` Smooth curve, `M` Measure, `E` Extrude, `X` Split here and `F` Improve way. A letter that is iD's too does iD's job (square, circle, combine, move, extract, split) where that fits what is selected, and starts the tool otherwise
+* Numbers no longer pick a mode's own tools, so each always means one thing
+* `J` with a road selected opens Connect at its next junction, and `J` again goes on to the one after
+* `⌘C` copies a feature's tags with it, and `⌘⇧V` pastes the tags alone, as in JOSM
+* The Map key opens with `⌥K`; the Report pane has its button alone
+* **Keys are shown as your keyboard has them**: `⌘` and `⌥` on a Mac, Ctrl and Alt on Windows and Linux, in the tooltips, menus, walkthrough, help and wiki
+* A key pressed while a line is being drawn, or something moved, no longer stops it
+# 27.01.01r4
+##### 2027-Jan-01
+
+#### Editing
+* The Address field has every part of an address on the OpenStreetMap wiki. Your country's usual parts come first, every other one tagged is a row under them, and **Add to address** finds the rest by name or key: flats, floors, blocks, districts, post, a second or an old address (`addr:flats`, `delivery_point:type`, `old_addr:street`)
+* Streets, places and postcodes nearby are suggested, parts used in one country only are offered last elsewhere, and a part in another language is named by it (`addr:city:de`)
+* Old address tags (`addr:level`, `addr:postbox`) are shown with a button that moves them to the tag used now
+* Opening hours can be added to anything, and always show once tagged. Buildings, works, industrial areas and many more had no field for them
+* The week of opening hours stays when what is typed can't be read (`9-5`, `by appointment`): drawing on it replaces the text, and words alone are offered in quotes, as the wiki has them
+* **Add field** no longer goes missing on a feature with values at times or in conditions (`fee:conditional`)
+* The field iD calls Hours is called Opening hours
 
 # 27.01.01r3
 ##### 2027-Jan-01

@@ -1,19 +1,29 @@
 import { select as d3_select } from 'd3-selection';
 
 import { localizer, t } from '../../core/localizer';
+import { uiCmd } from '../../ui/cmd';
+import { utilIsDrawing } from '../../util';
 import { utilKeybinding } from '../../util/keybinding';
-import { laneStudio, studioModeIds, type StudioModeId, type StudioTool } from './studio';
+import { laneStudio, studioModeIds, type StudioModeId } from './studio';
 
 /*
- * Lane Studio's keys (rework step 8b). iD's letters stay as they are: modes and the shared tools use Shift and a letter,
- * caught before iD, which reads Shift and a letter as the plain letter. iD's keys change with its translation, so at
- * start-up each of ours is compared with iD's in the language in use, and one that clashes takes Alt as well.
+ * Lane Studio's keys. iD's stay as they are: 1, 2 and 3 draw a point, a line and an area from any mode, and the other
+ * digits turn on the modes in the order of the top bar. A tool with a letter shares it with iD's operation of the same
+ * kind: the letter does iD's job where that fits what is selected, and starts the tool where it doesn't. iD's keys
+ * change with its translation: a shared letter goes with iD's, and any other of ours that clashes takes Alt as well.
  */
 
-/** Each mode's letter, with Shift */
-export const modeLetters: Record<Exclude<StudioModeId, 'select'>, string> = {
-    draw: 'D', lanes: 'L', roadside: 'K', markings: 'M', signs: 'G', speed: 'S', limits: 'H', access: 'A', connect: 'C',
-    route: 'R', transit: 'T', relations: 'O'
+/** iD's operations that share their letter with a tool or mode of ours (modules/operations) */
+type SharedOperation = 'continue' | 'rotate' | 'split' | 'extract' | 'circularize' | 'orthogonalize' | 'merge' | 'move' | 'follow';
+
+/** A key of ours: one of its own, or the letter of an iD operation */
+export type WantedKey = { key: string } | { shares: SharedOperation };
+
+/** Each mode's key; the rest are on the top bar and in the command palette */
+export const modeKeys: Partial<Record<StudioModeId, WantedKey>> = {
+    draw: { shares: 'continue' },
+    lanes: { key: '4' }, roadside: { key: '5' }, markings: { key: '6' }, signs: { key: '7' }, speed: { key: '8' }, limits: { key: '9' }, access: { key: '0' },
+    connect: { key: 'J' }, route: { shares: 'rotate' }
 };
 
 /** The keys iD binds with Shift, as its strings name them: iD's own letters never carry it */
@@ -42,20 +52,44 @@ export function isTyping(event: KeyboardEvent): boolean {
     return !!target && (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable);
 }
 
-interface StudioKey {
-    /** the key wanted, and what it does */
-    key: string;
+/** The preset search iD puts the cursor in after something is drawn, with nothing typed: a digit there is still a key */
+const isEmptyPresetSearch = (target: EventTarget | null) => target instanceof HTMLInputElement && target.classList.contains('preset-search-input') && !target.value;
+
+/** iD's modes that are in the middle of something: a key that starts another tool would lose it */
+const busyModes = ['move', 'rotate', 'save', 'drag-node', 'drag-note'];
+export const isBusy = (context: iD.Context) => {
+    const id = context.mode()?.id ?? '';
+    return utilIsDrawing(id) || busyModes.includes(id);
+};
+
+/** Whether one of iD's operations takes its key now: it fits what is selected */
+function operationFits(context: iD.Context, id: SharedOperation): boolean {
+    const operations = (context.mode() as { operations?(): { id: string; disabled(): string | boolean }[] } | undefined)?.operations?.() ?? [];
+    const operation = operations.find(other => other.id === id);
+    // (a point in the middle of a line has nothing to continue)
+    return !!operation && !(id === 'continue' && operation.disabled() === 'not_eligible');
+}
+
+type StudioKey = WantedKey & {
     run: (event: KeyboardEvent) => void;
     /** only when this says so; the key is iD's otherwise */
     when?: () => boolean;
     /** in a text field too */
     typing?: boolean;
-}
+    /** it starts a tool or a mode, so it does nothing while iD is in the middle of drawing or moving something */
+    starts?: boolean;
+    /** iD's key does its own work as well */
+    passes?: boolean;
+};
 
 const keysByContext = new WeakMap<iD.Context, Map<string, string>>();
 
-/** The key a tool of ours has in the language in use, by its id (`mode.speed`): what the rows and shortcuts list show */
+/** The key a tool of ours has in the language in use, by its id (`mode.speed`), as iD's code writes it (`⌘K`): `uiCmd` shows it as the computer has it */
 export const studioKey = (context: iD.Context, id: string): string => keysByContext.get(context)?.get(id) ?? '';
+
+/** The key that starts a tool now: none while iD's operation on what is selected has its letter */
+export const studioKeyNow = (context: iD.Context, id: string, wanted: WantedKey): string | undefined =>
+    (('shares' in wanted && operationFits(context, wanted.shares)) ? undefined : studioKey(context, id) || undefined);
 
 /** Every key of ours by id, for the shortcuts list and the tests */
 export const studioKeys = (context: iD.Context): ReadonlyMap<string, string> => keysByContext.get(context) ?? new Map<string, string>();
@@ -72,19 +106,25 @@ function takenKeys(): Set<string> {
     return taken;
 }
 
-/** Binds Lane Studio's keys: the modes', Esc and the tools' numbers, then those in `more` (by id) */
+/** Binds Lane Studio's keys: the modes', those in `more` (by id) and Esc */
 export function studioKeybinding(context: iD.Context, more: Record<string, StudioKey> = {}) {
     const studio = laneStudio(context);
     const names = new Map<string, string>();
     keysByContext.set(context, names);
     const keybinding = utilKeybinding('lanes-studio');
 
-    const bind = ({ run, when, typing }: StudioKey, key: string) => {
-        // capture phase, stopping the key there: iD would take Shift and a letter as the letter alone
-        keybinding.on(key, (event: KeyboardEvent) => {
-            if ((isTyping(event) && !typing) || (when && !when())) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
+    const bind = (wanted: StudioKey, key: string) => {
+        const { run, when, typing, starts, passes } = wanted;
+        // capture phase, stopping the key there: iD has some of the same ones
+        keybinding.on(uiCmd(key), (event: KeyboardEvent) => {
+            const digit = /^\d$/.test(key) && isEmptyPresetSearch(event.target);
+            if (isTyping(event) && !typing && !digit) return;
+            if ((starts && isBusy(context)) || (when && !when())) return;
+            if ('shares' in wanted && operationFits(context, wanted.shares)) return;
+            if (!passes) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
             run(event);
         }, true);
     };
@@ -93,23 +133,17 @@ export function studioKeybinding(context: iD.Context, more: Record<string, Studi
         const taken = takenKeys();
         const wanted: Record<string, StudioKey> = {};
         for (const id of studioModeIds) {
-            if (id !== 'select') wanted[`mode.${id}`] = { key: `⇧${modeLetters[id]}`, run: () => studio.toggleMode(id) };
+            const key = modeKeys[id];
+            if (key) wanted[`mode.${id}`] = { run: () => studio.toggleMode(id), starts: true, ...key };
         }
         for (const [id, key] of Object.entries({ ...wanted, ...more })) {
-            const free = freeKey(key.key, taken);
+            // (the letter shared is iD's own, in the language in use)
+            const free = 'shares' in key ? t(`operations.${key.shares}.key`).toUpperCase() : key.passes ? key.key : freeKey(key.key, taken);
             taken.add(free);
             names.set(id, free);
             bind(key, free);
         }
 
-        // 1 to 9 pick the mode's own tools (in Select they are iD's: 1, 2 and 3 add a point, a line and an area)
-        for (let n = 1; n <= 9; n++) {
-            const tool = () => numbered(studio.tools())[n - 1];
-            bind({ key: String(n), when: () => studio.mode() !== 'select' && !!tool(), run: () => {
-                const picked = tool();
-                if (picked && !picked.disabled?.()) studio.press(picked);
-            } }, String(n));
-        }
         // Esc lets go of the pick, then goes back to Select; then it is iD's
         keybinding.on('⎋', (event: KeyboardEvent) => {
             if (document.querySelector('.ideditor .modal, .ideditor .edit-menu, .lanes-roadside-menu, .lanes-tool-menu, .lanes-command-palette')) return;
@@ -121,6 +155,3 @@ export function studioKeybinding(context: iD.Context, more: Record<string, Studi
         studio.changed();
     }).catch(() => { /* without strings there is no interface to press keys for */ });
 }
-
-/** A mode's tools that 1 to 9 pick, in their order: those on the row with no key of their own (`key` empty for none) */
-export const numbered = (tools: StudioTool[]) => tools.filter(tool => !tool.more && tool.key === undefined).slice(0, 9);

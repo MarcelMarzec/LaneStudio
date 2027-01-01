@@ -1,6 +1,6 @@
 ---
 title: Transit
-mode: Transit (⇧T)
+mode: Transit
 keys: [type=route, route=bus, public_transport, route_ref]
 wiki: [Public transport, Relation:route master]
 ---
@@ -13,7 +13,7 @@ Bus, tram, train and ferry routes: drawn as lines, and made by clicking their st
 
 Make one route for each direction of a line:
 
-1. Press `⇧T` and pick a kind under **New route ▾**.
+1. Click **Transit** at the top and pick a kind under **New route ▾**.
 2. Click its stops in order. The ways between are added for you.
 3. Press `Esc`, then fill in its number, operator, `from` and `to`.
 4. **Check**.

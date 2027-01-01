@@ -1,6 +1,6 @@
 ---
 title: Roadside
-mode: Roadside (⇧K)
+mode: Roadside (5)
 zoom: '17'
 keys: [sidewalk, cycleway, shoulder, bus_bay, verge, median]
 wiki: [Sidewalks, Key:cycleway, Key:shoulder, Key:kerb]
@@ -13,7 +13,7 @@ kerbs and medians.
 
 ## How to use
 
-1. Press `⇧K`, pick what to add, and click the side of each road that has it.
+1. Press `5`, pick what to add, and click the side of each road that has it.
 2. For one road, select it and click the **+** outside the kerb.
 3. Change what is there in the **Pavement**, **Cycleway**, **Hard shoulder** and **Parking** fields. **Forward** is the side
    beside traffic going along the way.

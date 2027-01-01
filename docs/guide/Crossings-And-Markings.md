@@ -1,6 +1,6 @@
 ---
 title: Crossings and markings
-mode: Markings (⇧M)
+mode: Markings (6)
 zoom: 18
 keys: [crossing:markings, crossing:signals, traffic_calming, road_marking]
 wiki: [Key:crossing, Key:traffic_calming, Key:road_marking]
@@ -12,7 +12,7 @@ Crossings, stop lines, signals, traffic calming, and arrows, words and hatching 
 
 ## How to use
 
-1. Press `⇧M` and pick what to place, or search **Add Point**, **Add Line** or **Add Area**.
+1. Press `6` and pick what to place, or search **Add Point**, **Add Line** or **Add Area**.
 2. Click the road. Draw hatching, chevrons and box junctions as areas.
 3. Select it to change it. **Traffic signals** on a crossing sets `crossing:signals` and `crossing` together.
 4. **Direction Affected** says which traffic it is for (`direction`, `traffic_signals:direction`). Without it, a stop or give

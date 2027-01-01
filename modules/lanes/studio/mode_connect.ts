@@ -92,7 +92,7 @@ function junctionList(context: iD.Context, body: d3.Selection<any>) {
 const onEngine = () => laneEngineCanvasStats().layer === 'lanes';
 
 /**
- * Connect (⇧C): at the junction selected, lanes dragged onto the lanes they lead into, turns banned and allowed, and
+ * Connect (J): at the junction selected, lanes dragged onto the lanes they lead into, turns banned and allowed, and
  * what is tagged there taken away. With the engine's map off, lanes are connected by clicking one and then the other,
  * anywhere.
  */

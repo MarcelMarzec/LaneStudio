@@ -48,7 +48,7 @@ function said(target: ApplyTarget, done: Applied): Applied {
     };
 }
 
-/** Access (⇧A): roads coloured by who may use them, and a restriction put on each road clicked; clicked again, it is taken away */
+/** Access (0): roads coloured by who may use them, and a restriction put on each road clicked; clicked again, it is taken away */
 export function accessMode(context: iD.Context): StudioMode {
     const look = laneLook(context);
     const routing = laneRouting(context);
