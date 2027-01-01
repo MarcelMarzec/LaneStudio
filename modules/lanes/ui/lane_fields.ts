@@ -180,6 +180,8 @@ export function tagChrome(context: iD.Context, entityID: string, keys: string[] 
 export interface MoreField {
     id: string;
     title: string;
+    /** other words that find it */
+    terms?: string[];
     show: () => void;
 }
 
@@ -187,10 +189,10 @@ export interface MoreField {
  * iD's "Add field:" dropdown, for the fields of a section that are left out until they are tagged or picked, so the
  * sidebar shows what is there and what is usually needed
  */
-export function moreFields(context: iD.Context, parent: Selection, id: string, items: MoreField[]) {
+export function moreFields(context: iD.Context, parent: Selection, id: string, items: MoreField[], label = t('inspector.add_fields')) {
     if (!items.length) return;
     const more = parent.append('div').attr('class', `more-fields lane-more-fields lane-more-fields-${id}`).append('label');
-    more.append('span').text(t('inspector.add_fields'));
+    more.append('span').text(label);
     const titles = items.map(item => item.title);
     const input = more.append('input')
         .attr('class', 'value')
@@ -198,7 +200,7 @@ export function moreFields(context: iD.Context, parent: Selection, id: string, i
         .attr('placeholder', titles.slice(0, 3).join(', ') + (titles.length > 3 ? '…' : ''))
         .call(utilNoAuto as any);
     input.call((uiCombobox(context, `lane-more-${id}`) as any)
-        .data(items.map(item => ({ value: item.title, title: item.title, item })))
+        .data(items.map(item => ({ value: item.title, title: item.title, terms: item.terms, item })))
         .minItems(1)
         .on('accept', (d: { item: MoreField } | undefined) => {
             if (d?.item) d.item.show();

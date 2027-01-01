@@ -114,7 +114,8 @@ en:
         - **Position of the way** (`placement`): drag the orange line's handle under *Lanes along the road*.
         - **Speed limit**: type a number, or nsl, zone or motorway.
         - **Allowed Access**: a row per kind of traffic; **+ Add access type** adds any other, one direction of it, or times and conditions.
-        - **Opening hours** are a week to drag. What changes **at times or in conditions** (`:conditional`) is a list of rules; the later one wins.
+        - **Address**: your country's usual parts, and **Add to address** for any other: flats, floors, districts, an old address.
+        - **Opening hours** are a week to drag, in **Add field** for a building. What changes **at times or in conditions** (`:conditional`) is a list of rules; the later one wins.
         - **Direction sign**: where the road or a lane goes, as its sign says, top to bottom. The sign is drawn on the map; click it to change it.
         - `width` is kerb to kerb: parking and cycle lanes on the road are part of it. The Width tool can give each end its own.
 
@@ -3089,7 +3090,120 @@ en:
         sharp_right: Turn sharp right
         reverse: Turn back
         arrive: Arrive
+  address:
+    add: "Add to address"
+    in_language: "{part} ({language})"
+    in_countries: "{part} ({countries})"
+    not_tagged: Not tagged
+    old: "An old tag: the wiki uses {key} now"
+    old_none: An old tag the wiki says not to use. Remove it in the Tags section.
+    move: "Move to {part}"
+    values:
+      "yes": Yes
+      "no": No
+      "main": This is where the address is
+      "separate": Mapped on a point of its own
+      "all": Every number
+      "even": Even numbers
+      "odd": Odd numbers
+      "alphabetic": Letters after the number (7A to 7F)
+      "actual": Exactly those there
+      "estimate": About right
+      "potential": Every number there could be
+      "individual": One at each home
+      "clustered": Grouped together
+      "communal": One for all
+      "serviced": Handed to a reception
+      "public": Anyone, at any time
+      "timed": At certain times
+      "restricted": Only with a key or code
+      "ignore": Left alone by the import
+    parts:
+      addr_housenumber: House number
+      addr_housename: House name
+      addr_unit: Unit
+      addr_flats: Flat numbers
+      addr_floor: Floor
+      addr_door: Door
+      addr_room: Room
+      addr_staircase: Staircase
+      addr_block: Block
+      addr_block_number: Block number
+      addr_plot: Plot
+      addr_milestone: Milestone
+      addr_conscriptionnumber: Conscription number
+      addr_streetnumber: Street number
+      addr_provisionalnumber: Provisional number
+      addr_khasra: Khasra number
+      addr_street: Street
+      addr_place: Place
+      addr_street_corner: Corner street
+      addr_street_official: Official street name
+      addr_parentstreet: Parent street
+      addr_substreet: Substreet
+      addr_street_type: Street type
+      addr_neighbourhood: Neighbourhood
+      addr_quarter: Quarter
+      addr_suburb: Suburb
+      addr_locality: Locality
+      addr_hamlet: Hamlet
+      addr_village: Village
+      addr_town: Town
+      addr_city: City
+      addr_postcode: Postcode
+      addr_subward: Subward
+      addr_ward: Ward
+      addr_sector: Sector
+      addr_subdistrict: Subdistrict
+      addr_district: District
+      addr_municipality: Municipality
+      addr_county: County
+      addr_region: Region
+      addr_province: Province
+      addr_state: State
+      addr_country: Country code
+      addr_full: Full address as text
+      nohousenumber: Has no house number
+      addr_housenumber_signed: House number signed
+      noaddress: Has no address
+      addr: Where the address is
+      addr_interpolation: Numbers along the line
+      addr_inclusion: How exact the numbers are
+      addr_type: Kind of address
+      delivery_point: Post delivered here
+      delivery_point_type: Letter boxes
+      delivery_point_access: Reaching the letter boxes
+      addr2_housenumber: "Second address: number"
+      addr2_street: "Second address: street"
+      old_addr_housenumber: Old house number
+      old_addr_housename: Old house name
+      old_addr_street: Old street
+      old_addr_place: Old place
+      object_housenumber: Nearest house number
+      object_street: Nearest street
+      object_postcode: Nearest postcode
+      object_city: Nearest city
+      object_country: Nearest country code
+      addr_ghanapostgps: GhanaPostGPS address
+      addr_contact: Contact address only
+      addr_nostreet: Address has no street
+      addr_city_simc: SIMC place code
+      addr_TW_dataset: Dataset number
+      ref_ruian_addr: RUIAN address point
+      ref_ruian_street: RUIAN street
+      ref_ruian: RUIAN reference
+      ref_minvskaddress: Address register ID
+      ref_gurs_hs_mid: GURS house number ID
+      osak_identifier: OSAK address ID
+      autoaws: Automatic updates
+      addr_level: Level (old tag)
+      addr_postbox: PO box (old tag)
+      addr_street_name: Street name (old tag)
+      addr_street_sym_ul: Street code (old tag)
+      address: Address (old tag)
+      postcode: Postcode (old tag)
   hours:
+    title: Opening hours
     text: The hours as tagged
     placeholder: "Mo-Fr 08:00-18:00; Sa 09:00-13:00"
     placeholder_points: "Mo-Fr 17:30; Sa 12:00"
@@ -3135,6 +3249,7 @@ en:
       wales: Wales
       scotland: Scotland
       northern_ireland: Northern Ireland
+    replace: "Draw on the week to replace it."
     unreadable: "Can't be read from character {n}: {text}"
     fix: "The wiki would write this as {value}"
     tidy: "Tidier, and the same hours: {value}"
@@ -3483,6 +3598,7 @@ en:
       single_red: "Single red: no stopping at the times signed"
   info_link: "{page} on the OpenStreetMap wiki"
   info:
+    address: "The address as it is written here, a tag for each part (addr:*). Your country's usual parts come first; Add to address finds the rest: flats, floors, districts, a second or an old address, post. Only add the parts local addresses use."
     osmc_symbol: "The route's waymark, written so maps can draw it (osmc:symbol): the colour of its line, the background, one or two figures and a short text. It is what is painted or signed along the route, never a design of your own."
     route_network: "Which road network the route belongs to (network=*), such as FR:A-road or US:I. The country's own networks are listed first."
     route_state: "For a route that isn't the usual one (state=*): proposed, an alternative, temporary such as a diversion, or a connection between two routes."

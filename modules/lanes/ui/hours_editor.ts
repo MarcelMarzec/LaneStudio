@@ -98,6 +98,12 @@ export function hoursEditor(context: iD.Context, parent: Selection, options: Hou
             const at = read.error ?? 0;
             fieldNote(body, t('_lanes.hours.unreadable', { n: at + 1, text: value.slice(at, at + 12) }), 'lanes-hours-error').attr('role', 'status');
             drawTidy();
+            // the week all the same, empty: drawing on it replaces what can't be read
+            const empty = weekOf([]);
+            fieldNote(body, t('_lanes.hours.replace'));
+            drawGrid(empty);
+            drawPicked(empty);
+            drawButtons(empty, false);
             return;
         }
         if (value) drawState(read.rules);
@@ -159,8 +165,12 @@ export function hoursEditor(context: iD.Context, parent: Selection, options: Hou
         return week.rows.map((r, k) => (r && !r.off && sameSpans(r.spans, own.spans) ? k : -1)).filter(k => k >= 0);
     }
 
-    const setRows = (week: HoursWeek, rows: number[], spans: HoursSpan[], off = false) =>
-        set(writeWeek(withRow(week, rows, spans.length || off ? { spans, off } : undefined)));
+    const setRows = (week: HoursWeek, rows: number[], spans: HoursSpan[], off = false) => {
+        const next = writeWeek(withRow(week, rows, spans.length || off ? { spans, off } : undefined));
+        // (a day taken off an empty week isn't a reason to lose hours that can't be read)
+        if (!next && value && !readHours(value).rules) draw();
+        else set(next);
+    };
     const setRule = (week: HoursWeek, k: number, rule: HoursRule | null) => set(writeWeek({
         ...week, others: rule ? week.others.map((r, i) => (i === k ? rule : r)) : week.others.filter((_r, i) => i !== k)
     }));
@@ -448,13 +458,13 @@ export function hoursEditor(context: iD.Context, parent: Selection, options: Hou
     }
 
     /** Public holidays off, and a rule for dates */
-    function drawButtons(week: HoursWeek) {
+    function drawButtons(week: HoursWeek, readable = true) {
         const line = body.append('div').attr('class', 'lanes-hours-actions lanes-hours-more-rules');
-        if (value && !week.rows[7] && !week.others.length) {
+        if (value && readable && !week.rows[7] && !week.others.length) {
             line.append('button').attr('type', 'button').text(t(options.condition ? '_lanes.hours.ph_not' : '_lanes.hours.ph_off'))
                 .on('click', () => setRows(week, [7], [], true));
         }
-        if (value) {
+        if (value && readable) {
             line.append('button').attr('type', 'button').text(t('_lanes.hours.add_dates')).on('click', () => {
                 pick({ adding: true });
                 draw();
