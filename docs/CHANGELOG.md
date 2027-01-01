@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r17
+##### 2027-Jan-01
+
+#### Editing
+* The Scale panel's lengths and widths are written with your language's decimal sign, as its turning circles are (`16,48 × 2,55 m` in German)
+
 # 27.01.01r16
 ##### 2027-Jan-01
 

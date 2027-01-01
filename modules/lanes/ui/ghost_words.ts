@@ -37,7 +37,8 @@ export function kindName(kind: GhostKind): string {
 export function kindSize(kind: GhostKind): string {
     if (kind.radius) return shownRadius(kind.radius);
     if (kind.length === kind.width) return t('_lanes.scale.across', { size: sized(kind.length) });
-    return localizer.usesMetric() ? t('_lanes.scale.size', { length: String(kind.length), width: String(kind.width) })
+    const number = localizer.floatFormatter(localizer.languageCode());
+    return localizer.usesMetric() ? t('_lanes.scale.size', { length: number(kind.length), width: number(kind.width) })
         : t('_lanes.scale.size_feet', { length: sized(kind.length), width: sized(kind.width) });
 }
 
