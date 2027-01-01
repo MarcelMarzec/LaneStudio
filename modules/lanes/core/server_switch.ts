@@ -1,7 +1,8 @@
 import { prefs } from '../../core/preferences';
+import { utilStringQs } from '../../util';
 import { modeBrowse } from '../../modes/browse';
 import { modeSave } from '../../modes/save';
-import { currentServer, hashOn, mapServers, serverInHash, type MapServer } from './servers';
+import { currentServer, hashOn, mapServers, sameWorld, serverInHash, type MapServer } from './servers';
 
 /*
  * Going from one server to another (plan #servers). Unsaved edits stop it: they are saved first or discarded, never
@@ -35,6 +36,7 @@ export function serverSwitcher(context: iD.Context, hooks: SwitchHooks) {
         after = null;
         context.copyIDs([]);
         prefs('lanes-server', server.id === 'osm' ? null : server.id);
+        prefs('lanes-server-place', (sameWorld(currentServer(), server) && utilStringQs(window.location.hash).map) || null);
         hooks.load(hashOn(server, window.location.hash, link));
     }
 

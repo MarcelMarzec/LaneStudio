@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r15
+##### 2027-Jan-01
+
+#### Editing
+* **OpenGeofiction's roads and features load.** Its server refuses many browsers to keep crawlers out, and the map stayed empty without a word. It is now read from OpenGeofiction's own Overpass copy, a few minutes behind, when that happens: Preferences → Server says so
+* A sign-in that has expired no longer stops the map loading, on any server: you are signed out and reading goes on
+* The OSM dev server opens where you were on OpenStreetMap the first time, not on the whole world
+* On another server, the map says when nothing is mapped in view (most of the dev server is empty) and when the server isn't sending its map
+* On OpenGeofiction, the side traffic keeps to follows the territory's `driving_side` again
+
 # 27.01.01r11
 ##### 2027-Jan-01
 

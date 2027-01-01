@@ -22,12 +22,17 @@ Edit another map instead of OpenStreetMap, such as OpenGeofiction or your own se
 
 ### Switching
 
-- Each server keeps its own sign-in, unsaved changes, position and history.
+- Each server keeps its own sign-in, unsaved changes, position and history. The first time, the dev server opens where you were.
 - The address names the server (`server=ogf`), so links open on the right map.
 - Lane Studio opens on the last server you used.
+- **Nothing is mapped here** over the map means the server answered and has nothing there. The dev server is mostly empty.
 
 ### On OpenGeofiction
 
+- It opens on a view of the whole region: zoom in on a place, or search for one, to load its roads.
+- OpenGeofiction refuses many browsers to keep crawlers out. The map is then read from its
+  [Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API) copy, a few minutes behind, so what you have just saved takes a
+  while to show. Preferences → Server says when.
 - Backgrounds and search are OpenGeofiction's own. There is no aerial imagery, photos or brand suggestions.
 - **Draw roads as in** picks the country whose lanes, signs and units to draw by.
 - The side traffic keeps to comes from the territory's `driving_side`.

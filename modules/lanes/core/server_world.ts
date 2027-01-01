@@ -8,6 +8,7 @@ import { uiSuccessShowCommunity } from '../../ui/success';
 import { utilStringQs } from '../../util';
 import { patchHash } from '../../behavior/hash';
 import { dropLayouts } from '../geometry/layout';
+import { overpassReader, type ElsewhereReader } from './overpass';
 import { currentServer, mapServers, pickServer, serverParam, setCurrentServer, type MapServer, type ServerChoice } from './servers';
 
 /*
@@ -103,6 +104,10 @@ export function signInWith(clientId: string | null) {
     if (id) (services.osm as any)?.setClientId(id);
 }
 
+let _reader: ElsewhereReader | null = null;
+/** Where the map is read when the server refuses, null for nowhere */
+export const elsewhereReader = () => _reader;
+
 /** Connects iD to the server. Its logins come back to `land.html` beside the page, wherever the page is served from */
 export function connectServer(server: MapServer, redirect: string, noClient: () => void) {
     const osm = services.osm as any;
@@ -110,6 +115,8 @@ export function connectServer(server: MapServer, redirect: string, noClient: () 
     // (one connection, so iD's footer has no switch of its own)
     osm.apiConnections([{ url: server.url, apiUrl: server.apiUrl, client_id: server.clientId }]);
     osm.switch({ url: server.url, apiUrl: server.apiUrl, client_id: server.clientId ?? '', redirect_uri: redirect });
+    _reader = server.overpass ? overpassReader(server.overpass) : null;
+    osm.readElsewhere(_reader);
     const authenticate = osm.authenticate;
     osm.authenticate = function(callback?: (error?: unknown) => void, options?: unknown) {
         if (currentServer().clientId) return authenticate.call(this, callback, options);
@@ -125,6 +132,10 @@ export function startOnServer(hash: string): ServerChoice {
     setCurrentServer(server);
     prefs('lanes-server', server.id === 'osm' ? null : server.id);
     prefs.scope(serverScope(server), keptApart);
+    // the first time on a map of the same world, it opens where the other one was (server_switch.ts)
+    const place = prefs('lanes-server-place');
+    prefs('lanes-server-place', null);
+    if (place && !prefs('map-location')) prefs('map-location', place);
     if (server.id === 'osm') return choice;
 
     // the address says which map it is of, so a copied link opens on the right one

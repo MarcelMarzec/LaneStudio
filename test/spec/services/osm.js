@@ -265,6 +265,67 @@ describe('iD.serviceOsm', function () {
     });
 
 
+    describe('#readElsewhere', function () {
+        const path = '/api/0.6/map.json?bbox=1,2,3,4';
+        const api = 'https://www.openstreetmap.org' + path;
+        const found = { elements: [{ type: 'node', id: 1, lat: 2, lon: 1, version: 1 }] };
+        let refusedTo, reads;
+
+        beforeEach(() => {
+            refusedTo = null;
+            reads = 0;
+            connection.readElsewhere({
+                reads: p => p.startsWith('/api/0.6/map.json'),
+                instead: signedIn => refusedTo === signedIn,
+                refused: signedIn => { refusedTo = signedIn; },
+                read: () => { reads++; return Promise.resolve(found); }
+            });
+        });
+        afterEach(() => { connection.readElsewhere(null); });
+
+        const load = p => promisify(connection.loadFromAPI).call(connection, p);
+
+        it('reads there once the server refuses, and doesn\'t ask it again', async () => {
+            fetchMock.mock(api, { throws: new TypeError('Failed to fetch') });
+            expect((await load(path))[0].id).toBe('n1');
+            expect(refusedTo).toBe(false);
+            await load(path);
+            expect(reads).toBe(2);
+            expect(fetchMock.calls(api)).toHaveLength(1);
+        });
+
+        it('reads there after a 403, and not after other errors', async () => {
+            fetchMock.mock(api, 403);
+            await load(path);
+            expect(reads).toBe(1);
+            refusedTo = null;
+            fetchMock.reset();
+            fetchMock.mock(api, 500);
+            await expect(load(path)).rejects.toMatchObject({ status: 500 });
+            expect(reads).toBe(1);
+        });
+
+        it('asks the server first, and for what can\'t be read there', async () => {
+            fetchMock.mock(api, { body: found });
+            await load(path);
+            fetchMock.mock('https://www.openstreetmap.org/api/0.6/node/1.json', { throws: new TypeError('Failed to fetch') });
+            await expect(load('/api/0.6/node/1.json')).rejects.toBeTruthy();
+            expect(reads).toBe(0);
+        });
+    });
+
+    it('reads without a sign-in that has expired, and forgets it', async () => {
+        const path = '/api/0.6/map.json?bbox=1,2,3,4';
+        login();
+        expect(connection.authenticated()).toBe(true);
+        serverXHR.respondImmediately = true;
+        serverXHR.respondWith('GET', /\/map\.json/, [401, { 'Content-Type': 'text/plain' }, 'invalid_token']);
+        fetchMock.mock('https://www.openstreetmap.org' + path, { body: { elements: [{ type: 'node', id: 1, lat: 2, lon: 1 }] } });
+        const found = await promisify(connection.loadFromAPI).call(connection, path);
+        expect(found).toHaveLength(1);
+        expect(connection.authenticated()).toBe(false);
+    });
+
     describe('#loadTiles', function() {
         var tileResponse =
             '{' +

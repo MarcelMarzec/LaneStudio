@@ -37,6 +37,7 @@ import { loadPageAt, serverSwitcher, setServerSwitcher } from './server_switch';
 import { connectServer, onWorldChange, placeWorld, startOnServer } from './server_world';
 import { followTerritory } from './territory';
 import { askBeforeSwitch, redirectAddress, uiChipServer } from '../ui/server';
+import { serverNotice } from '../ui/server_notice';
 import { utilStringQs } from '../../util';
 import { laneKeys } from './lane_keys';
 import { laneStudioLaneHash } from './lane_hash';
@@ -277,6 +278,7 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     connectServer(currentServer(), redirectAddress(), cannotSignIn);
     setServerSwitcher(serverSwitcher(context, { ask: server => askBeforeSwitch(context, server), unknown: unknownLink, load: loadPageAt }));
     if (unknownServer) context.ui().ensureLoaded().then(() => unknownLink(unknownServer));
+    serverNotice(context);
     if (currentServer().fictional) {
         followTerritory(context);
         // the rules or the side of the road changed: every road is read, drawn and sent to the engine again

@@ -60,3 +60,22 @@
     margin: 0;
     padding: 0 14px;
 }
+
+/* why nothing is on the map of another server, where iD's "Zoom in to edit" is */
+.ideditor.lane-studio .lanes-server-notice {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    max-width: min(420px, calc(100% - 120px));
+    padding: 10px 16px;
+    transform: translateX(-50%);
+    border-radius: var(--ls-radius);
+    background: var(--ls-card);
+    box-shadow: var(--ls-shadow);
+    color: var(--text-color);
+    text-align: center;
+    pointer-events: none;
+}
+.ideditor.lane-studio .lanes-server-notice:empty {
+    display: none;
+}

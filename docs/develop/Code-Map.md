@@ -57,7 +57,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Report pane | `core/report.ts`, `core/lane_reports.ts`, `core/ground_truth.ts`, `ui/pane_report.ts`, `ui/report_intro.ts`, `svg/reports.ts`, `LanesWebsite/report.php` ([Reports](Reports.md)) |
 | Railways, water, building work | `geometry/railway.ts`, `geometry/water.ts`, `geometry/works.ts`, `core/lifecycle.ts`, and `svg/` files of the same names |
 | Brand logos, parking spaces | `core/brand_logos.ts`, `svg/brand_logos.ts`, `geometry/parking_spaces.ts`, `svg/parking_spaces.ts` |
-| Servers | `core/servers.ts`, `core/server_world.ts` (what the page is given for one), `core/server_switch.ts`, `core/territory.ts`, `ui/server.ts` |
+| Servers | `core/servers.ts`, `core/server_world.ts` (what the page is given for one), `core/server_switch.ts`, `core/overpass.ts` (reading elsewhere when it refuses), `core/territory.ts`, `ui/server.ts`, `ui/server_notice.ts` |
 | Memory | `core/memory.ts`, `ui/panel_memory.ts`, `modules/core/forget.ts` |
 | Checks | `validations/lane_tags.ts`, `validations/depth.ts` (bridges and layers), and the engine's Lane graph rule |
 | Proposed tags | `core/proposed.ts`, `core/proposed_tags.ts` (written by Tag coverage) |
@@ -185,6 +185,7 @@ Small hooks that keep iD's behaviour by default, so plain iD (`index.html`) work
 | Validation in slices of 8 ms, never while the map moves | `modules/core/validator.js`, `modules/id.ts` | always on |
 | `history.kept()`, `history.forget(ids)` and its `forget` event, `graph.forget()`, `tree.forget()`: letting go of base data far from the view (`modules/core/forget.ts`, `coreForgetFarData`) | `modules/core/history.ts`, `graph.ts`, `tree.ts`, `forget.ts`, `validator.js` | iD keeps every tile |
 | `osm.loadedTiles()`, `osm.forgetTiles(tileIDs, entityIDs)`: the data tiles loaded, and marking some not loaded again | `modules/services/osm.js` | none |
+| `osm.readElsewhere(reader)`, where to read from when the server refuses; a `tileAnswered` event; and an expired sign-in dropped, so reading goes on without it | `modules/services/osm.js` | none |
 | `uiInfoAddPanel()`, an app's own info panel (⌘I) with its key and a toggle in the Layers pane's list | `modules/ui/panels/index.ts`, `modules/ui/info.js`, `modules/ui/sections/data_layers.js` | iD's four |
 | `svgTagPrimaries`, the keys of iD's primary tag class, exported | `modules/svg/tag_classes.ts` | inside `svgTagClasses` |
 | `uiInitSetSidebarHeader()`, a header above the sidebar | `modules/ui/init.js` | none |

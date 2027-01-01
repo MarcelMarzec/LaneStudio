@@ -22,6 +22,8 @@ export interface MapServer {
     fictional: boolean;
     /** its own place search, null for none */
     geocoder: string | null;
+    /** its public Overpass API, a copy of the map to read where the server itself refuses (overpass.ts), null for none */
+    overpass: string | null;
     /** where its map starts the first time (`zoom/lat/lon`), iD's own start otherwise */
     start?: string;
 }
@@ -70,20 +72,23 @@ export function mapServers(): MapServer[] {
     const isDev = trimmed(main.url) === trimmed(osmDevConnection.url);
     const servers: MapServer[] = [{
         id: 'osm', name: isDev ? 'OSM dev server' : isOsm ? 'OpenStreetMap' : host(trimmed(main.url)), url: trimmed(main.url),
-        apiUrl: trimmed(main.apiUrl || main.url), clientId: main.client_id, fictional: false, geocoder: null
+        apiUrl: trimmed(main.apiUrl || main.url), clientId: main.client_id, fictional: false, geocoder: null, overpass: null
     }, {
         id: 'ogf', name: 'OpenGeofiction', url: 'https://opengeofiction.net', apiUrl: 'https://opengeofiction.net',
-        clientId: ownClientId('ogf') ?? ogfClientId, fictional: true, geocoder: 'https://nominatim.opengeofiction.net/', start: '4/20/100'
+        clientId: ownClientId('ogf') ?? ogfClientId, fictional: true, geocoder: 'https://nominatim.opengeofiction.net/',
+        overpass: 'https://overpass.opengeofiction.net/api/interpreter', start: '4/20/100'
     }];
     if (!isDev) {
         servers.push({
             id: 'dev', name: 'OSM dev server', url: trimmed(osmDevConnection.url), apiUrl: trimmed(osmDevConnection.url),
-            clientId: ownClientId('dev') ?? osmDevConnection.client_id, fictional: false, geocoder: null
+            clientId: ownClientId('dev') ?? osmDevConnection.client_id, fictional: false, geocoder: null, overpass: null
         });
     }
     const custom = customServerUrl();
     if (custom && !servers.some(server => server.url === custom)) {
-        servers.push({ id: 'custom', name: host(custom), url: custom, apiUrl: custom, clientId: ownClientId('custom'), fictional: false, geocoder: null });
+        servers.push({
+            id: 'custom', name: host(custom), url: custom, apiUrl: custom, clientId: ownClientId('custom'), fictional: false, geocoder: null, overpass: null
+        });
     }
     return servers;
 }
@@ -122,6 +127,9 @@ export function hashOn(server: MapServer, now: string, link?: string): string {
     const text = utilQsString(next, true);
     return text ? `#${text}` : '';
 }
+
+/** Whether two servers' maps are of the same places: OpenStreetMap and its dev server, both of the real world */
+export const sameWorld = (a: MapServer, b: MapServer) => [a, b].every(server => server.id === 'osm' || server.id === 'dev');
 
 let _server: MapServer | null = null;
 /** The server this page is on */
