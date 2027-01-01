@@ -267,6 +267,9 @@ function shapeMode(context: iD.Context, tool: string, start: StartGesture, held:
     };
 
     function onDown(event: PointerEvent) {
+        // (what is typed in the sidebar is done with: it is set before the press, and the keys are the tool's again)
+        const typing = document.activeElement as HTMLElement | null;
+        if (typing && (body?.node() as HTMLElement | null)?.contains(typing)) typing.blur();
         if (event.button !== 0) return;
         const p = pointer(event);
         down = { at: [event.clientX, event.clientY], taken: !!p && !!mode.gesture.grab?.(p) };

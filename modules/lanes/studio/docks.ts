@@ -10,6 +10,7 @@ import { cumulativeLengths, pointAlong } from '../geometry/frame';
 import { Counter } from '../model/numbering';
 import { flash } from './apply';
 import { countFields } from './count_fields';
+import { dockSpaceWidth, drawSpaces, sketchSpaces, spacesChoice, spacesFields, spacesHere, withSpaces } from './dock_spaces';
 import { applyButton, checkChoice, numberChoice, pickChoice } from './shape_fields';
 import { eitherGesture, NEAR_PX, onWay, type Gesture, type GestureTools, type Pointer } from './shape_mode';
 import { shownLength } from './shapes_draw';
@@ -19,7 +20,8 @@ import { accessValues, tagSet, tagSetFields, vehicleValues } from './tag_set';
 /*
  * Loading docks on a building's outline (wiki: Tag:amenity=loading_dock): one where it is clicked, or a row along a wall.
  * A wall is what is between two nodes of the outline, so a node part of the way along splits it: a row can be put on
- * either part, and a drag goes past nodes along the whole straight side.
+ * either part, and a drag goes past nodes along the whole straight side. Each can have its parking space in front of it
+ * (dock_spaces.ts).
  */
 
 const hint = (key: string, replacements: Record<string, string | number> = {}) => t(`_lanes.shape.hint.${key}`, replacements);
@@ -89,29 +91,42 @@ const dockAt = (context: iD.Context, wall: Wall, along: number) =>
 
 const there = (context: iD.Context, wall: Wall) => wall.nodes.every(id => context.hasEntity(id));
 
-function fields(context: iD.Context, body: d3.Selection<any>, changed: () => void) {
+function fields(context: iD.Context, body: d3.Selection<any>, row: boolean, changed: () => void) {
     countFields(context, body, 'docks', dockCount, changed, { info: 'loading_dock' });
     tagSetFields(context, body, dockTags, changed);
+    spacesFields(context, body, row, changed);
+}
+
+/** Beside a dock at either end of a wall, a space's width along: where that is near the pointer, their spaces stand side by side */
+function besideDock(context: iD.Context, wall: Wall, along: number): number {
+    const width = dockSpaceWidth(context);
+    const beside = [
+        ...(isDock(context, wall.nodes[0]) ? [width] : []), ...(isDock(context, wall.nodes[wall.nodes.length - 1]) ? [wall.length - width] : [])
+    ].filter(place => place > 0 && place < wall.length && Math.abs(place - along) < width / 4).sort((a, b) => Math.abs(a - along) - Math.abs(b - along));
+    return beside[0] ?? along;
 }
 
 /** One dock at each click, numbered on from the last */
 function oneDock({ context, changed }: GestureTools): Gesture {
-    let over: { wall: Wall; along: number } | null = null;
+    let over: { way: osmWay; wall: Wall; along: number } | null = null;
     const find = (p: Pointer) => {
         const at = wallNear(context, p);
         const wall = at && stretchOf(context.graph(), at.way, at.index);
         // (not on an entrance: a dock goes beside one)
         const settles = (id: NodeId) => isDock(context, id) || !(context.entity(id) as osmNode).hasInterestingTags();
-        return wall ? { wall, along: alongWall(context, wall, p, settles) } : null;
+        if (!at || !wall) return null;
+        const along = alongWall(context, wall, p, settles);
+        return { way: at.way, wall, along: withSpaces() && !p.alt ? besideDock(context, wall, along) : along };
     };
     const number = () => dockCount.next(context.graph());
     return {
         hint: () => (number() ? hint('dock_one_number', { number: number()! }) : hint('dock_one')),
         sketch(): Sketch[] {
             if (!over || !there(context, over.wall)) return [];
-            const { wall, along } = over;
+            const { way, wall, along } = over;
             const at = locAt(wall, along);
             return [
+                ...sketchSpaces(spacesHere(context, way, wall, [along])),
                 { line: wall.points.map(wall.frame.toLoc), look: 'guide' }, { dot: at, look: 'target' },
                 { label: number() ?? shownLength(along), at }
             ];
@@ -122,13 +137,24 @@ function oneDock({ context, changed }: GestureTools): Gesture {
         click(p) {
             const at = find(p);
             if (!at) return flash(context, t('_lanes.shape.no_wall_here'));
-            if (dockAt(context, at.wall, at.along)) return flash(context, t('_lanes.shape.dock_here'));
+            const dock = dockAt(context, at.wall, at.along);
+            const here = spacesHere(context, at.way, at.wall, [at.along]);
+            // (a dock there already gets its space)
+            const spaces = drawSpaces(context, here, dockTags.tags.operator, [dock ? context.entity(dock).tags.ref : number()]);
+            if (dock) {
+                if (spaces) context.perform(spaces.action, t('_lanes.annotation.spaces', { n: 1 }));
+                else flash(context, t('_lanes.shape.dock_here'));
+                return;
+            }
             const added = actionAddDocks(context.graph(), at.wall, { places: [at.along], tags: dockTags.tags, first: number() });
-            context.perform(added.action, t('_lanes.annotation.docks', { n: 1 }));
+            context.perform(graph => (spaces ? spaces.action(added.action(graph)) : added.action(graph)), t('_lanes.annotation.docks', { n: 1 }));
             dockCount.take(context.graph(), 1, graph => graph.hasEntity(added.ids[0])?.tags.amenity === 'loading_dock');
             over = null;
         },
-        fields: body => fields(context, body, changed)
+        fields(body) {
+            spacesChoice(body, false, changed);
+            fields(context, body, false, changed);
+        }
     };
 }
 
@@ -137,39 +163,46 @@ function rowOfDocks({ context, changed }: GestureTools): Gesture {
     let over: Wall | null = null;
     /** the wall picked, and the stretch of it the docks are on, numbered from its start */
     let wall: Wall | null = null;
+    let way: osmWay | null = null;
     let stretch: [number, number] = [0, 0];
-    let count = 1;
+    /** how many were asked for; as many as there is room for without it */
+    let asked: number | undefined;
 
     const wallUnder = (p: Pointer, side: typeof stretchOf = stretchOf) => {
         const at = wallNear(context, p);
         return at && side(context.graph(), at.way, at.index);
     };
     const length = () => Math.abs(stretch[1] - stretch[0]);
-    const places = () => (dockOne ? [(stretch[0] + stretch[1]) / 2] : dockPlaces(...stretch, count));
+    const count = () => asked ?? Math.max(1, Math.floor(length() / (withSpaces() ? dockSpaceWidth(context) : DOCK_M) + 0.01));
+    const spaces = () => spacesHere(context, way!, wall!, dockPlaces(...stretch, count()), length() / count());
+    const places = () => (dockOne ? [(stretch[0] + stretch[1]) / 2] : dockPlaces(...stretch, count()));
     const choose = (w: Wall, a: number, b: number) => {
         wall = w;
         stretch = [a, b];
-        count = Math.max(1, Math.floor(length() / DOCK_M));
+        asked = undefined;
     };
     const setCount = (n: number) => {
-        count = Math.min(200, Math.max(1, Math.round(n)));
+        asked = Math.min(200, Math.max(1, Math.round(n)));
         changed();
     };
     const finish = () => {
         if (!wall || !there(context, wall)) return;
         const graph = context.graph();
+        const n = count();
+        const given = places().length;
+        const bays = drawSpaces(context, spaces(), dockTags.tags.operator, dockOne ? [] : Array.from({ length: n }, (_, i) => dockCount.at(graph, i)));
         const added = actionAddDocks(graph, wall, {
-            places: places(), tags: dockTags.tags, first: dockCount.next(graph), step: Number(dockCount.step), capacity: dockOne ? count : undefined
+            places: places(), tags: dockTags.tags, first: dockCount.next(graph), step: Number(dockCount.step), capacity: dockOne ? n : undefined
         });
-        context.perform(added.action, t('_lanes.annotation.docks', { n: count }));
-        dockCount.take(context.graph(), places().length, now => now.hasEntity(added.ids[0])?.tags.amenity === 'loading_dock');
+        context.perform(g => (bays ? bays.action(added.action(g)) : added.action(g)), t('_lanes.annotation.docks', { n }));
+        dockCount.take(context.graph(), given, now => now.hasEntity(added.ids[0])?.tags.amenity === 'loading_dock');
         // (the next wall is clicked straight away)
         [wall, over] = [null, null];
         changed();
     };
     let pressed: { side: Wall; from: number; p: Pointer } | null = null;
     return {
-        hint: () => (wall ? hint('docks', { n: count, length: shownLength(length() / count) }) : hint('docks_wall')),
+        hint: () => (wall ? hint('docks', { n: count(), length: shownLength(length() / count()) }) : hint('docks_wall')),
         sketch(): Sketch[] {
             const w = wall ?? over;
             if (!w || !there(context, w)) return [];
@@ -179,8 +212,8 @@ function rowOfDocks({ context, changed }: GestureTools): Gesture {
             const between = reach.filter(s => s > Math.min(...ends) && s < Math.max(...ends));
             const line: Sketch = { line: [Math.min(...ends), ...between, Math.max(...ends)].map(s => locAt(w, s)) };
             if (!wall) return [line, { label: shownLength(w.length), at: locAt(w, w.length / 2) }];
-            return [line, ...places().flatMap((along, i): Sketch[] => {
-                const number = dockOne ? `× ${count}` : dockCount.at(context.graph(), i);
+            return [...sketchSpaces(spaces()), line, ...places().flatMap((along, i): Sketch[] => {
+                const number = dockOne ? `× ${count()}` : dockCount.at(context.graph(), i);
                 return [{ dot: locAt(w, along), look: 'target' }, ...(number ? [{ label: number, at: locAt(w, along) }] : [])];
             })];
         },
@@ -191,6 +224,7 @@ function rowOfDocks({ context, changed }: GestureTools): Gesture {
             const w = wallUnder(p);
             if (!w) return false;
             const side = wallUnder(p, wallOf)!;
+            way = wallNear(context, p)!.way;
             pressed = { side, from: alongWall(context, side, p), p };
             // between the nodes either side of the click, numbered from the one nearest to it
             choose(w, ...(alongLine(w.points, w.frame.toMetres(p.loc)) < w.length / 2 ? [0, w.length] : [w.length, 0]) as [number, number]);
@@ -205,13 +239,13 @@ function rowOfDocks({ context, changed }: GestureTools): Gesture {
         key(key) {
             if (!wall) return false;
             if (key === 'Enter') finish();
-            else if (key === '[' || key === ']') setCount(count + (key === ']' ? 1 : -1));
+            else if (key === '[' || key === ']') setCount(count() + (key === ']' ? 1 : -1));
             else return false;
             return true;
         },
         wheel(towards) {
             if (!wall) return false;
-            setCount(count + towards);
+            setCount(count() + towards);
             return true;
         },
         letGo() {
@@ -220,16 +254,17 @@ function rowOfDocks({ context, changed }: GestureTools): Gesture {
             return started;
         },
         fields(body) {
+            spacesChoice(body, true, changed);
             if (wall) {
-                numberChoice(context, body, 'docks-count', label('count'), count, n => setCount(n ?? 1));
-                numberChoice(context, body, 'docks-spacing', label('spacing'), Math.round(length() / count * 10) / 10, m => m && setCount(length() / m));
+                numberChoice(context, body, 'docks-count', label('count'), count(), n => setCount(n ?? 1));
+                numberChoice(context, body, 'docks-spacing', label('spacing'), Math.round(length() / count() * 10) / 10, m => m && setCount(length() / m));
                 checkChoice(body, label('one'), dockOne, on => {
                     dockOne = on;
                     changed();
                 });
                 applyButton(body, label('add'), finish);
             }
-            fields(context, body, changed);
+            fields(context, body, true, changed);
         }
     };
 }

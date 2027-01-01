@@ -1,6 +1,7 @@
 import { actionAddDocks, atNode, dockPlaces, stretchOf, wallOf } from '../../../../modules/lanes/actions/add_docks';
 import { actionCountNumbers } from '../../../../modules/lanes/actions/count_numbers';
 import { actionArrange, arrangeProblem } from '../../../../modules/lanes/actions/arrange_features';
+import { actionDockSpaces, outsideOf, spaceAtDock, widthInRow } from '../../../../modules/lanes/actions/dock_spaces';
 import { actionDrawBays } from '../../../../modules/lanes/actions/draw_bays';
 import { actionDuplicateRow } from '../../../../modules/lanes/actions/duplicate_row';
 import { actionTerrace } from '../../../../modules/lanes/actions/terrace';
@@ -274,6 +275,55 @@ describe('docks', () => {
         const { action, ids } = actionAddDocks(graph, wall(), { places: [20.1], tags: {}, capacity: 6 });
         expect(ids).toEqual(['n2']);
         expect(action(graph).entity('n2').tags).toEqual({ amenity: 'loading_dock', capacity: '6' });
+    });
+});
+
+describe('docks with their spaces', () => {
+    const building = box('1', 0, 0, 40, 30, { building: 'warehouse' });
+    const size = { width: 3.5, length: 17 };
+
+    it('have them out from the wall, whichever way round the building is drawn', () => {
+        const graph = graphOf(...building);
+        const way = graph.entity('w1') as any;
+        const turned = way.update({ nodes: [...way.nodes].reverse() });
+        const south = stretchOf(graph, way, 1);
+        expect(outsideOf(south, way, graph)).toBe('right');
+        const back = stretchOf(graph, turned, 4);
+        expect(outsideOf(back, turned, graph)).toBe('left');
+        for (const [wall, side] of [[south, 'right'], [back, 'left']] as const) {
+            const ring = spaceAtDock(wall, 20, side, size).map(p => inMetres(wall.frame.toLoc(p)));
+            expect(ring.map(p => p[1])).toEqual([0, 0, -17, -17]);
+            expect(ring.map(p => Math.round(p[0] * 100) / 100).sort((a, b) => a - b)).toEqual([18.25, 18.25, 21.75, 21.75]);
+        }
+    });
+
+    it('have them in a courtyard, out from a wall that is an inner side of the building', () => {
+        const inner = box('2', 10, 10, 20, 10, {});
+        const relation = new iD.osmRelation({ id: 'r1', tags: { type: 'multipolygon', building: 'yes' }, members: [{ id: 'w1', type: 'way', role: 'outer' }, { id: 'w2', type: 'way', role: 'inner' }] } as any);
+        const graph = graphOf(...box('1', 0, 0, 40, 30, {}), ...inner, relation);
+        expect(outsideOf(stretchOf(graph, graph.entity('w2') as any, 1), relation as any, graph)).toBe('left');
+        expect(outsideOf(stretchOf(graph, graph.entity('w1') as any, 1), relation as any, graph)).toBe('right');
+    });
+
+    it('stand side by side where the docks are near enough, and never over each other', () => {
+        expect([widthInRow(3.5, 3.6), widthInRow(3.5, 3), widthInRow(3.5, 6)]).toEqual([3.6, 3, 3.5]);
+    });
+
+    it('have a parking area round a row, sharing its corners, and the docks\' numbers where asked', () => {
+        const graph = graphOf(...building);
+        const wall = stretchOf(graph, graph.entity('w1') as any, 1);
+        const rings = dockPlaces(0, 12, 3).map(along => spaceAtDock(wall, along, 'right', { width: 4, length: 17 }).map(wall.frame.toLoc));
+        const { action, ids, areaID } = actionDockSpaces({ rings, tags: { parking_space: 'hgv;delivery' }, refs: ['1', '2', '3'], area: { access: 'delivery', hgv: 'yes' } });
+        const after = action(graph);
+        expect(ids.map(id => after.entity(id).tags)).toEqual(['1', '2', '3'].map(ref => ({ amenity: 'parking_space', parking_space: 'hgv;delivery', ref })));
+        const area = after.entity(areaID!) as any;
+        expect(area.tags).toEqual({ amenity: 'parking', access: 'delivery', hgv: 'yes' });
+        expect(area.isClosed()).toBe(true);
+        expect(area.nodes.slice(0, -1).map((id: any) => inMetres((after.entity(id) as any).loc))).toEqual([[0, 0], [4, 0], [8, 0], [12, 0], [12, -17], [8, -17], [4, -17], [0, -17]]);
+        expect(new Set(ids.flatMap(id => (after.entity(id) as any).nodes))).toEqual(new Set(area.nodes));
+        // the building is left as it was
+        expect(after.entity('w1')).toBe(graph.entity('w1'));
+        expect(actionDockSpaces({ rings, tags: {} }).areaID).toBeUndefined();
     });
 });
 

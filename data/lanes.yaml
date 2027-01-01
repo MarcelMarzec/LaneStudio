@@ -135,7 +135,7 @@ en:
       text: |
         The **icons beside the map** draw and reshape. The **bar at the bottom** has the tools that work on what is selected. Point at an icon for its name and key.
 
-        - **Draw**: building (`Q`), arc, circle (`O`), smooth curve (`C`), measure (`M`); rows of parking spaces, whole car parks filled, docks along a wall.
+        - **Draw**: building (`Q`), arc, circle (`O`), smooth curve (`C`), measure (`M`); parking areas, parking spaces and docks, one at a time or a row.
         - **Shape**: improve way (`F`), fillet corner, extrude (`E`); iD's square, circle and straighten; trace road area.
         - **Split**: split here (`X`: drag along a road to put a limit on that stretch alone), terrace, create junction; iD's split, disconnect, combine and extract.
         - **Arrange**: scale, duplicate in a row, align and space; iD's move, rotate, reflect and reverse.
@@ -2889,6 +2889,7 @@ en:
         ref: The operator's (ref)
     tags:
       operator: Operator
+      name: Name
       access: Who may use it (access)
       parking: Kind of parking (parking)
       hgv: HGVs (hgv)
@@ -2965,6 +2966,12 @@ en:
       spacing: Apart (m)
       one: One point for all of them (capacity)
       add: Add the docks
+      with:
+        spaces: A parking space in front of each
+        area: A parking area round the row
+        numbered: Each space has its dock's number (ref)
+      the_spaces: The parking spaces
+      the_area: The parking area
     duplicate:
       count: Number of copies
       step: Apart (m)

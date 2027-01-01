@@ -23,7 +23,7 @@ Parking areas, parking spaces, loading docks and copies: many small features dra
 | Parking spaces, one at a time | Click: it settles against the last space, a road or a wall. `[` and `]` turn it, `Alt` puts it anywhere |
 | Parking spaces, a row | Click the start, the end, then the side. On an aisle it follows the edge |
 | Fill with spaces | Select a car park: fills both sides of every aisle |
-| Terrace (`⇧Y`) | Select a car park without aisles: cuts it into a row of spaces |
+| Terrace | Select a car park without aisles: cuts it into a row of spaces |
 | Mark spaces and docks | Click those already there to set their kind, number or tags |
 | Count into capacity | Select a car park: sets `capacity`, `capacity:disabled` and the rest |
 
@@ -37,6 +37,10 @@ Parking areas, parking spaces, loading docks and copies: many small features dra
 | --- | --- |
 | One at a time | Click a building's wall |
 | A row | Click a wall: the docks go between the corners or nodes either side. Drag for part of a wall, or past its nodes |
+
+- **A parking space in front of each** adds the `amenity=parking_space` a vehicle stands in, out from the wall. Click a dock already there to add its space.
+- **A parking area round the row** draws the `amenity=parking` they are in, with its `capacity`. Where there is a car park already, they go in that.
+- The spaces and the area have their own tags, and the docks' operator.
 
 Each dock is an `amenity=loading_dock`, or **One point for all of them** with `capacity`. Operator, door, platform height, size and weight limits, `hgv`, `goods` and
 `access` go on each.

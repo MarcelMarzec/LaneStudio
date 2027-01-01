@@ -1,7 +1,6 @@
 import { actionChangeTags } from '../../actions/change_tags';
 import { t } from '../../core/localizer';
 import type { coreGraph } from '../../core/graph';
-import { geoExtent } from '../../geo';
 import type { Vec2 } from '../../geo/vector';
 import type { osmNode } from '../../osm/node';
 import type { osmWay } from '../../osm/way';
@@ -14,12 +13,13 @@ import { cornersOf, nearestOnSegment } from '../geometry/shapes';
 import { placeSpace, spaceRing, type SpaceLine } from '../geometry/space_place';
 import { capacityKinds, carParkOutline, countSpaces, inCarPark, isCarPark, isParkingSpace, withCapacity } from '../model/car_park';
 import { Counter } from '../model/numbering';
-import { kindsOf, markedSpace, spaceKinds, toggledKind, withSpaceKinds } from '../model/space_kinds';
+import { kindsOf, markedSpace, withSpaceKinds } from '../model/space_kinds';
 import { flash } from './apply';
 import { countFields } from './count_fields';
 import { dockTags } from './docks';
+import { around, carParkAt, kindFields } from './parking_near';
 import { mapCountry } from './region_signs';
-import { applyButton, checkChoice, manyChoice, numberChoice, pickChoice } from './shape_fields';
+import { applyButton, checkChoice, numberChoice, pickChoice } from './shape_fields';
 import { eitherGesture, NEAR_PX, pixels, type Gesture, type GestureTools, type Pointer } from './shape_mode';
 import { shownLength } from './shapes_draw';
 import type { Sketch } from './sketch';
@@ -63,19 +63,6 @@ export const spaceCount = new Counter('name');
 
 const sizeNow = (context: iD.Context) => options.size ?? regionBaySize(mapCountry(context), options.angle, kindsOf(spaceTags.tags).includes('hgv'));
 
-/** What the history has in a place's surroundings */
-function around(context: iD.Context, locs: Vec2[], metres: number): OsmEntity[] {
-    const box = locs.reduce((e, loc) => e.extend(geoExtent(loc, loc)), geoExtent());
-    return context.history().intersects(box.padByMeters(metres)) as OsmEntity[];
-}
-
-/** The car park a place is in, the smallest where one is in another */
-function carParkAt(context: iD.Context, loc: Vec2): OsmEntity | null {
-    const graph = context.graph();
-    return around(context, [loc], 1).filter(e => isCarPark(e) && inCarPark(loc, e, graph))
-        .sort((a, b) => a.extent(graph).area() - b.extent(graph).area())[0] ?? null;
-}
-
 /** The spaces in a car park, as `countSpaces` has them, after an edit */
 const countIn = (context: iD.Context, park: OsmEntity, graph: coreGraph, more: WayId[] = []) => {
     const extent = park.extent(graph) as unknown as Vec2[];
@@ -117,13 +104,6 @@ function sizeFields(context: iD.Context, body: Selection, changed: () => void) {
     numberChoice(context, body, 'spaces-width', label('width'), round(size.width), width => set({ size: width && width >= 1 ? { ...size, width } : undefined }));
     numberChoice(context, body, 'spaces-length', label('length'), round(size.length), length => set({ size: length && length >= 1 ? { ...size, length } : undefined }));
     if (options.angle === 60 || options.angle === 45) checkChoice(body, label('lean_back'), options.leanBack, leanBack => set({ leanBack }));
-}
-
-/** What a space is for: any of the kinds, which its tags list (`hgv;delivery`) */
-function kindFields(body: Selection, id: string, kinds: readonly string[], pick: (kinds: string[]) => void) {
-    manyChoice(body, id, label('kind'), spaceKinds.map(kind => ({
-        value: kind, label: label(`kinds.${kind}`), tip: kind === 'goods' ? 'goods=designated' : `parking_space=${kind}`
-    })), kinds, kind => pick(toggledKind(kinds, kind)), 'parking_space');
 }
 
 /** What the next spaces are tagged with: what they are for, then the rest */

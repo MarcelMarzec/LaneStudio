@@ -47,7 +47,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Tools of every mode | `studio/shared.ts` (which), `studio/toolbox.ts` (the strip and the bar), `studio/tool_icons.ts` |
 | Shape tools | `studio/shape_mode.ts`, `studio/shapes_draw.ts`, `studio/shapes_edit.ts`, `studio/shape_tools.ts` (keys), `geometry/shapes.ts` |
 | While something moves | `studio/live_line.ts` (its line at the pointer), `studio/move_check.ts` (asks about large and quick moves) |
-| Micromapping | `studio/spaces.ts`, `studio/arrange_tools.ts`, `studio/guides.ts`, `studio/shape_fields.ts`, `geometry/bays.ts`, `geometry/arrange.ts`, `model/car_park.ts` |
+| Micromapping | `studio/spaces.ts`, `studio/docks.ts`, `studio/dock_spaces.ts`, `studio/parking_area.ts`, `studio/tag_set.ts` (tags set before adding), `studio/arrange_tools.ts`, `studio/guides.ts`, `studio/shape_fields.ts`, `geometry/bays.ts`, `geometry/space_place.ts`, `geometry/arrange.ts`, `model/car_park.ts`, `model/space_kinds.ts`, `model/numbering.ts` |
 | Keys | `studio/keys.ts` (which each mode has, and the letters shared with iD), `studio/index.ts` (the rest), `core/key_names.ts` (as a Mac or a PC has them), `studio/shortcuts_tab.ts` |
 | Menu and command palette | `studio/command_list.ts` (what both are made of), `studio/edit_menu.ts`, `studio/menu_items.ts`, `studio/palette.ts`, `studio/palette_items.ts`, `css-lanes/14_commands.css` |
 | Tag lookup | `core/tag_lookup.ts`, `studio/tag_writers.ts`, `scripts/build_lanes_tags.js` |
