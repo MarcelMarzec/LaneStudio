@@ -24,9 +24,18 @@ Who may use a road, path, gate or car park.
 | Buses only | `access=no` + `bus=yes` |
 | Private, Permissive | `access=private`, `access=permissive` |
 | Destination, Delivery | `motor_vehicle=destination`, `motor_vehicle=delivery` |
+| Another kind of traffic (`8`) | What you pick for it, such as `bicycle=no` |
 | Clear access (More) | Removes every access tag |
 
-For other vehicles and values, open **Another kind of traffic**. For one direction, one lane or some times, see
+### Another kind of traffic
+
+1. Under **Another kind of traffic**, pick who, and whether they may use the road.
+2. Press **Add … to roads**, unless picking already turned it on. While it is on, it is marked **Adding to roads** and
+   named at the top of the menu, and the map's colours are for that traffic where it has its own.
+3. Click each road, and again to take it off. What changed shows at the bottom of the map.
+4. Press **Stop adding** or `Esc` when done.
+
+For one direction, one lane or some times, see
 [Speed and limits](Speed-And-Limits.md#for-part-of-a-road-or-part-of-the-day).
 
 ### Allowed Access field

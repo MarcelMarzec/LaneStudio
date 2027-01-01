@@ -372,6 +372,30 @@
     color: var(--passive-text-color);
     font-weight: 500;
 }
+/* the part whose pick is being put on roads, and the button that starts and stops it */
+.ideditor.lane-studio .lanes-pick-adding {
+    padding-inline-start: 10px;
+    border-inline-start: 3px solid var(--link-color);
+}
+.ideditor.lane-studio .lanes-pick-adding .lanes-pick-summary {
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--link-color);
+    color: var(--bg-color);
+}
+.ideditor.lane-studio button.lanes-pick-start {
+    width: 100%;
+    height: auto;
+    min-height: 32px;
+    margin: 4px 0 8px;
+    padding: 6px 10px;
+}
+.ideditor.lane-studio button.lanes-pick-start.active,
+.ideditor.lane-studio button.lanes-pick-start.active:hover {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--link-color);
+    color: var(--text-color);
+}
 /* the parts folded away, close under each other */
 .ideditor.lane-studio .lanes-routing-sidebar .routing-section.lanes-pick-fold { margin-bottom: 0; }
 .ideditor.lane-studio .lanes-routing-sidebar .routing-section.lanes-pick-fold + .routing-section:not(.lanes-pick-fold) { margin-top: 14px; }
