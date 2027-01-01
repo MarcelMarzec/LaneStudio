@@ -1,9 +1,11 @@
 import { prefs } from '../../../../modules/core/preferences';
+import { localizer } from '../../../../modules/core/localizer';
+import { uiSuccessShowCommunity } from '../../../../modules/ui/success';
 import { countryCoderSetPlaces, driveSide, iso1A2Code, roadSpeedUnit } from '../../../../modules/core/country_coder';
 import {
     currentServer, hashOn, mapServers, pickServer, serverInHash, serverUrl, setCurrentServer, setCustomServerUrl, type MapServer
 } from '../../../../modules/lanes/core/servers';
-import { namedForServer, serverScope } from '../../../../modules/lanes/core/server_world';
+import { namedForServer, serverScope, startOnServer } from '../../../../modules/lanes/core/server_world';
 import { serverSwitcher, type SwitchAnswer } from '../../../../modules/lanes/core/server_switch';
 import { drivingSide } from '../../../../modules/lanes/core/territory';
 import { featureLink, osmLink } from '../../../../modules/lanes/core/report';
@@ -156,6 +158,28 @@ describe('Lane Studio server switch', () => {
         expect(loaded).toEqual(['#locale=en&server=ogf']);
         expect(context.copyIDs()).toEqual([]);
         expect(prefs('lanes-server')).toBe('ogf');
+    });
+
+    it('keeps the place between OpenStreetMap and its dev server, and nowhere else', async () => {
+        await switcher.to(byID('dev'));
+        expect(prefs('lanes-server-place')).toBe('17/51.5/-0.1');
+        // (the page loads again)
+        startOnServer('#server=dev');
+        expect(prefs('map-location')).toBe('17/51.5/-0.1');
+        expect(prefs('lanes-server-place')).toBeNull();
+        // where that server's own map was comes first
+        prefs('map-location', '18/1/2');
+        prefs('lanes-server-place', '17/51.5/-0.1');
+        startOnServer('#server=dev');
+        expect(prefs('map-location')).toBe('18/1/2');
+        prefs('map-location', null);
+        prefs.scope('', []);
+        localizer.setRewrite(null);
+        uiSuccessShowCommunity(true);
+
+        setCurrentServer(byID('osm'));
+        await switcher.to(byID('ogf'));
+        expect(prefs('lanes-server-place')).toBeNull();
     });
 
     it('stays, edits and all, when unsaved edits stop it and the switch is called off', async () => {

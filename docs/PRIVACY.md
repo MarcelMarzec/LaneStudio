@@ -44,8 +44,9 @@ If you pick another server, your browser fetches the map from it, signs in there
 privacy policy. No server is contacted until you pick it.
 
 - On [OpenGeofiction](https://opengeofiction.net), background maps, search and territories come from
-  `tile.opengeofiction.net`, `tiles06.opengeofiction.net` and `nominatim.opengeofiction.net`. No aerial imagery, street
-  photo, brand or QA service is contacted.
+  `tile.opengeofiction.net`, `tiles06.opengeofiction.net` and `nominatim.opengeofiction.net`, and the map itself from
+  `overpass.opengeofiction.net` when `opengeofiction.net` refuses your browser. No aerial imagery, street photo, brand or QA
+  service is contacted.
 - Kept in your browser for each server: login token, unsaved edits, map position, background and changeset comment. Also the
   server used last, the address and client ID you give, and the road rules picked for a fictional map.
 
@@ -105,6 +106,7 @@ the [contact form](https://marcelmarzec.com/contact).
 
 ## Changelog
 
+* _2027-Jan-01_ - On OpenGeofiction, the map is read from `overpass.opengeofiction.net` when `opengeofiction.net` refuses your browser.
 * _2026-Dec-29_ - Which groups of a road's fields are folded away is stored with your settings.
 * _2026-Dec-29_ - The wiki is plain pages, with no accounts, talk pages or cookies: your browser keeps only the theme picked there and the state of the sidebar.
 * _2026-Dec-22_ - Lane Studio has a wiki: what it stores about readers, accounts and talk pages is listed under The wiki.

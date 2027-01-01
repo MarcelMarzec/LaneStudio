@@ -2293,6 +2293,10 @@ en:
     bad_address: That isn't a web address (https://…).
     no_client: "Lane Studio has no sign-in for {server} yet. Add a client ID in Preferences, under Server."
     unknown: "This link is for {server}, which isn't set up here. Add it in Preferences, under Server."
+    failing_here: "{server} isn't sending its map. Trying again…"
+    empty_here: "Nothing is mapped here on {server}."
+    empty_dev: "Nothing is mapped here on the {server}. It only has what people tried out on it."
+    elsewhere: "{server} refused this browser, as it does many to keep crawlers out, so the map is read from its Overpass copy. That is a few minutes behind: what you have just saved takes a while to show."
     rules: Draw roads as in
     rules_world: No country (worldwide rules)
     rules_note: Lane widths, paint, signs and speed units.

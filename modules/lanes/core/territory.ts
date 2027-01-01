@@ -1,5 +1,5 @@
 import { currentServer } from './servers';
-import { setTerritorySide } from './server_world';
+import { elsewhereReader, setTerritorySide } from './server_world';
 
 /*
  * On a fictional map, which side of the road the territory in view keeps to: country-coder knows no invented country, but
@@ -25,9 +25,20 @@ async function json(url: string) {
     return response.json();
 }
 
+/** From the server, or from where its map is read when it refuses */
+async function fromServer(path: string) {
+    try {
+        return await json(`${currentServer().apiUrl}${path}`);
+    } catch (error) {
+        const reader = elsewhereReader();
+        if (!reader) throw error;
+        return reader.read(path);
+    }
+}
+
 /** The side of the road where a place is; null when the place is in no territory, or nothing answered */
 export async function sideAt(loc: [number, number]): Promise<{ side: 'left' | 'right' | undefined } | null> {
-    const { geocoder, apiUrl } = currentServer();
+    const { geocoder } = currentServer();
     if (!geocoder) return null;
     const key = square(loc);
     if (squares.size > 2000) squares.clear();
@@ -39,7 +50,7 @@ export async function sideAt(loc: [number, number]): Promise<{ side: 'left' | 'r
     if (!id) return null;
     if (sides.size > 1000) sides.clear();
     if (!sides.has(id)) {
-        const relation = await json(`${apiUrl}/api/0.6/relation/${id}.json`);
+        const relation = await fromServer(`/api/0.6/relation/${id}.json`);
         sides.set(id, drivingSide(relation.elements?.[0]?.tags));
     }
     return { side: sides.get(id) };

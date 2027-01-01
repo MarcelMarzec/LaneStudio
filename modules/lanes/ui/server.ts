@@ -6,7 +6,7 @@ import {
     currentServer, mapServers, serverUrl, setCustomServerUrl, setOwnClientId, type MapServer
 } from '../core/servers';
 import { laneServerSwitcher, type SwitchAnswer } from '../core/server_switch';
-import { onWorldChange, rulesChoices, setRules, signInWith, territorySide, worldRules } from '../core/server_world';
+import { elsewhereReader, onWorldChange, rulesChoices, setRules, signInWith, territorySide, worldRules } from '../core/server_world';
 import { inlineChoice } from './lane_fields';
 import { openToolMenu } from '../studio/tool_menu';
 import { openPane } from '../studio/panes';
@@ -121,6 +121,11 @@ export function uiSectionServer(context: iD.Context) {
                     if (!await laneServerSwitcher()?.to(server)) section.reRender();
                 });
             label.append('span').text(server.name).append('span').attr('class', 'lanes-server-about').text(about(server));
+        }
+
+        // where the map is read when the server refuses
+        if (elsewhereReader()?.instead(!!(context.connection() as any)?.authenticated())) {
+            box.append('p').attr('class', 'lanes-settings-note lanes-server-elsewhere').text(t('_lanes.server.elsewhere', { server: now.name }));
         }
 
         // whose rules a fictional map is drawn by

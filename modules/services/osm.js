@@ -16,7 +16,7 @@ import { osmApiConnections } from '../../config/id.js';
 
 
 var tiler = utilTiler();
-var dispatch = d3_dispatch('apiStatusChange', 'authLoading', 'authDone', 'change', 'loading', 'loaded', 'loadedNotes');
+var dispatch = d3_dispatch('apiStatusChange', 'authLoading', 'authDone', 'change', 'loading', 'loaded', 'loadedNotes', 'tileAnswered');
 
 var urlroot = osmApiConnections[0].url;
 var apiUrlroot = osmApiConnections[0].apiUrl || urlroot;
@@ -48,6 +48,8 @@ var _rateLimitError;
 var _userChangesets;
 var _userDetails;
 var _off;
+// Lane Studio hook: where to read from when the server refuses (see `readElsewhere`); not in iD itself
+var _elsewhere = null;
 
 // set a default but also load this from the API status
 var _maxWayNodes = 2000;
@@ -455,18 +457,47 @@ export default {
             }
         }
 
-        if (this.authenticated()) {
-            return oauth.xhr({
-                method: 'GET',
-                path
-            }, done);
-        } else {
-            var url = apiUrlroot + path;
-            var controller = new AbortController();
+        var elsewhere = _elsewhere && _elsewhere.reads(path) ? _elsewhere : null;
+        var controller = new AbortController();
+        var xhr;
+        var arrived = false;
+        ask();
+        return { abort: function() { controller.abort(); if (xhr) xhr.abort(); } };
 
-            d3_json(url, { signal: controller.signal })
+        function ask() {
+            var signedIn = that.authenticated();
+            if (elsewhere && elsewhere.instead(signedIn)) return askElsewhere();
+
+            // refused outright: a 403, or an answer the browser can't read, which has no status
+            function answered(err, data) {
+                if (err && elsewhere && that.getConnectionId() === cid && (!err.status || err.status === 403)) {
+                    askElsewhere(signedIn);
+                } else {
+                    done(err, data);
+                }
+            }
+
+            if (signedIn) {
+                var token = oauth.getAccessToken();
+                xhr = oauth.xhr({
+                    method: 'GET',
+                    path
+                }, function(err, data) {
+                    if (controller.signal.aborted) return;
+                    if (err && err.status === 401 && that.getConnectionId() === cid) {
+                        // the sign-in has expired or was withdrawn: every read would fail, where none needs one
+                        if (oauth.getAccessToken() === token) that.logout();
+                        return ask();
+                    }
+                    answered(err, data);
+                });
+                return;
+            }
+
+            d3_json(apiUrlroot + path, { signal: controller.signal })
                 .then(function(data) {
-                    done(null, data);
+                    arrived = true;
+                    answered(null, data);
                 })
                 .catch(function(err) {
                     if (err.name === 'AbortError') return;
@@ -475,12 +506,23 @@ export default {
                     // https://github.com/d3/d3-fetch/issues/27
                     var match = err.message.match(/^\d{3}/);
                     if (match) {
-                        done(new ApiError(err.message, +match[0], { cause: err }));
-                    } else {
+                        answered(new ApiError(err.message, +match[0], { cause: err }));
+                    } else if (arrived) {   // (what went wrong is in the answer, or in reading it)
                         done(err.message);
+                    } else {
+                        answered(err.message);
                     }
                 });
-            return controller;
+        }
+
+        // `refused`: whether someone signed in was just refused by the server, which is then not asked again
+        function askElsewhere(refused) {
+            elsewhere.read(path, controller.signal).then(function(data) {
+                if (refused !== undefined) elsewhere.refused(refused);
+                done(null, data);
+            }, function(err) {
+                if (!controller.signal.aborted) done(err);
+            });
         }
     },
 
@@ -917,6 +959,7 @@ export default {
             if (callback) {
                 callback(err, Object.assign({ data: parsed }, tile));
             }
+            dispatch.call('tileAnswered', this, err);   // (Lane Studio hook, not in iD itself)
             if (!hasInflightRequests(_tileCache)) {
                 if (_rateLimitError) {
                     // was rate limited, but has settled
@@ -1155,6 +1198,14 @@ export default {
     /** the OAuth 2 application signed in through, where the server's changes after the start */
     setClientId: function(clientId) {
         oauth.options({ ...oauth.options(), client_id: clientId });
+        return this;
+    },
+
+
+    // Lane Studio hook: reads the map from `reader` (lanes/core/overpass.ts) where the server refuses, null for nowhere;
+    // not in iD itself
+    readElsewhere: function(reader) {
+        _elsewhere = reader;
         return this;
     },
 

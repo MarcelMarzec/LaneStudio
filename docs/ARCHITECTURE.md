@@ -88,7 +88,8 @@ the engine can't start in, until the rework's last phase.
   `ui/help.ts` lists pages. Their words are `_lanes.intro` and `_lanes.help`.
 - **Lanes in the address** (`core/lane_hash.ts`): `lane=1,2` beside iD's `id`, numbered left to right along the way.
 - **Servers** (`core/servers.ts`): settled before iD starts. Switching loads the page again, and stored things are kept under the
-  server's name, so nothing crosses from one map to another.
+  server's name, so nothing crosses from one map to another. Where a server refuses, the map is read from its Overpass copy
+  (`core/overpass.ts`).
 - **Memory** (`modules/core/forget.ts`): past 400 data tiles, those over three screens away are let go once the map rests. Edits,
   their undo steps and the selection never are. `test/spec/lanes/caches.ts` fails a cache without a limit.
 - **Reports**: posted to the website, which opens an issue ([Reports](develop/Reports.md)).
