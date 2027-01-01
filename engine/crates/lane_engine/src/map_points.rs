@@ -732,7 +732,7 @@ fn directions(store: &Store, keys: &AreaKeys, id: Id, tags: &Tags, parents: &[(I
                 .map(|&p| {
                     let (a, b) = (mercator(here.0, here.1), mercator(p.0, p.1));
                     let (x, y) = (b.0 - a.0, a.1 - b.1);
-                    let l = x.hypot(y);
+                    let l = crate::hypot(x, y);
                     if l > 0.0 { (x / l, y / l) } else { (0.0, 0.0) }
                 })
                 .collect();
@@ -741,7 +741,7 @@ fn directions(store: &Store, keys: &AreaKeys, id: Id, tags: &Tags, parents: &[(I
                     let (x, y) = (0..3)
                         .filter(|j| *j != i)
                         .fold((0.0, 0.0), |s, j| (s.0 + vectors[j].0, s.1 + vectors[j].1));
-                    (i, x.hypot(y))
+                    (i, crate::hypot(x, y))
                 })
                 .collect();
             aligned.sort_by(|a, b| b.1.total_cmp(&a.1));

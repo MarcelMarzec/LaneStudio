@@ -20,7 +20,12 @@ flowchart LR
 ## Keeping in step with iD
 
 - `bridge.ts` listens to iD's history, gathers the ids that changed and sends them as one batch of flat arrays, without copying.
-- Only what an edit touched is worked out again, and only its tiles are sent back, those in view first.
+- Only what an edit touched is worked out again, however much is loaded: the roads at its nodes (`Arms`, `network.rs`), the
+  junctions and joins they meet at (`regions.rs`, `Roads::update`), then what is drawn of both. Only their tiles are sent back,
+  those in view first.
+- **A tile being edited is kept in pieces** (`KeptMesh`, `mesh.rs`), one to a road and junction. Each has the stamps
+  (`crate::stamp`) of what it was made from, and is made again only when one is new. `tests/kept_junctions.rs` compares it all with
+  working everything out afresh.
 - **One batch at a time**: edits made while the worker draws one wait and go together, so it never falls behind the pointer.
 - **Parts of a tile**: while edits keep coming, a tile in view sends only what changed of it (iD's map or the lanes), for the
   zoom tier shown. The rest follows 0.3 s after they stop.

@@ -27,7 +27,7 @@ pub(crate) fn scale(a: Point, k: f64) -> Point {
     [a[0] * k, a[1] * k]
 }
 pub(crate) fn len(a: Point) -> f64 {
-    a[0].hypot(a[1])
+    crate::hypot(a[0], a[1])
 }
 pub(crate) fn unit(a: Point) -> Point {
     let l = len(a);

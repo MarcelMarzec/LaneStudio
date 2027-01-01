@@ -1281,7 +1281,7 @@ mod tests {
         let corner = corner.unwrap_or_else(|| panic!("{:?}", d.kerbs));
         let long: f64 = corner
             .windows(2)
-            .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+            .map(|w| crate::hypot(w[1].0 - w[0].0, w[1].1 - w[0].1))
             .sum();
         assert!(long / M > 20.0, "{}", long / M);
     }

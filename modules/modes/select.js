@@ -27,7 +27,7 @@ import {
     utilEntitySelector, utilKeybinding, utilTotalExtent, utilGetAllNodes,
     utilArrayUniq, utilEntityAndDeepMemberIDs
 } from '../util';
-import { svgPick } from '../svg/pick';
+import { svgEventDatum, svgPick, svgPickEvent } from '../svg/pick';
 
 
 export function modeSelect(context, selectedIDs) {
@@ -430,13 +430,13 @@ export function modeSelect(context, selectedIDs) {
         function didDoubleUp(d3_event, loc) {
             if (!context.map().withinEditableZoom()) return;
 
-            var target = d3_select(d3_event.target);
-
-            var datum = target.datum();
+            // Lane Studio hook: with iD's map on the GPU, the pick step says what was clicked (svg/pick.ts)
+            var picked = svgPickEvent(d3_event);
+            var datum = svgEventDatum(d3_event);
             var entity = datum && datum.properties && datum.properties.entity;
             if (!entity) return;
 
-            if (entity instanceof osmWay && target.classed('target')) {
+            if (entity instanceof osmWay && (picked ? picked.rank === 'touch' : d3_select(d3_event.target).classed('target'))) {
                 var choice = geoChooseEdge(context.graph().childNodes(entity), loc, context.projection);
                 var prev = entity.nodes[choice.index - 1];
                 var next = entity.nodes[choice.index];

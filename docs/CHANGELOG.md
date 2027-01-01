@@ -8,11 +8,35 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r17
+##### 2027-Jan-01
+
+#### Behind the scenes
+* The rework up to 27.01.01r11 merged in, before this goes into it
+
 # 27.01.01r11
 ##### 2027-Jan-01
 
 #### Behind the scenes
 * Checked the merges of addresses and opening hours (27.01.01r4, PR 44) and the new keys (27.01.01r6, PR 42), which have no version of their own: nothing was lost. The gap between the two in this changelog is back
+
+# 27.01.01r10
+##### 2027-Jan-01
+
+#### Behind the scenes
+* The rework up to 27.01.01r6 (one key to draw, addresses and opening hours) merged in, before this goes into it
+
+# 27.01.01r8
+##### 2027-Jan-01
+
+#### Performance
+* Lanes and junctions follow the pointer about twice as closely while a road is moved or its tags change (Piccadilly Gardens, Manchester; Hyde Park Corner): a step of a drag works out and draws only the roads and junctions it touches, where it worked out every road loaded and drew everything around again
+* How far they run behind no longer grows with how much of the map is loaded
+* Each step of a drag takes the page a third of the time where many features are loaded, for every kind of feature
+
+#### Editing
+* An area mapped as a multipolygon (a building with a courtyard, a wood) shows the arrows in the middle of its sides when selected: drag one to add a node there, as on a road
+* Double-clicking a line or an area's edge adds a node there again, in place of zooming in
 
 # 27.01.01r6
 ##### 2027-Jan-01
