@@ -64,7 +64,7 @@ Barriers or lights have a stop line, an open crossing a give way line.
 - **Platforms** (`railway=platform`): a white coping and a yellow line on the sides facing a track.
 - **Signals** (`railway=signal`): lamps by `:states`, an arm for `:form=semaphore`, with `ref` and kind under it from zoom 20.
 - **Stations**: a blue badge with a train, and the name.
-- **Masts** (`power=catenary_mast`): grey squares.
+- **Masts** (`power=catenary_mast`): grey squares. A portal (`power=catenary_portal`) is a beam over the tracks.
 - **On the track**: buffer stops, points (`railway=switch`), derailers, stop boards (`railway=stop`), turntables and traversers.
 - **Signal boxes and milestones**: badges with their picture.
 

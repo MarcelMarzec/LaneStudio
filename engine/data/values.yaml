@@ -150,23 +150,60 @@ barrier:
   platform_doors: "plate | PLATFORM DOORS | #5a6270 | proposed | temaki-elevator"
   platform_gates: "plate | PLATFORM GATES | #5a6270 | proposed | temaki-gate"
   "yes": "plate | BARRIER | #b85c00 | documented | maki-barrier"
+# The power and telecom networks (wiki: Power networks, Key:telecom). Towers, poles, switches and most other equipment are
+# drawn in metres (engine/crates/lane_engine/src/supports.rs), with these beside them from zoom 19.
+generator:source:
+  wind: "plate | WIND | #8a6d00 | documented | temaki-wind_turbine"
+  solar: "plate | SOLAR | #8a6d00 | documented | roentgen-solar_panel"
+  hydro: "plate | HYDRO | #8a6d00 | documented | temaki-water"
+  tidal: "plate | TIDAL | #8a6d00 | documented | temaki-water"
+  wave: "plate | WAVE | #8a6d00 | documented | temaki-water"
+  nuclear: "plate | NUCLEAR | #8a6d00 | documented | temaki-radiation"
+  geothermal: "plate | GEOTHERMAL | #8a6d00 | documented | temaki-power"
+  battery: "plate | BATTERY | #8a6d00 | documented | pinhead-car_battery"
+power:
+  cable: "plate | CABLE | #8a6d00 | documented | temaki-cable"
+  catenary_mast: "disc |  | #7a7f88 | documented | lanes-catenary"
+  compensator: "plate | COMPENSATOR | #8a6d00 | documented | temaki-power_la"
+  connection: "disc |  | #8a6d00 | documented | temaki-power_circuit"
+  converter: "plate | CONVERTER | #8a6d00 | documented | temaki-power_device"
+  generator: "plate | GENERATOR | #8a6d00 | documented | roentgen-power_generator"
+  heliostat: "plate | HELIOSTAT | #8a6d00 | documented | roentgen-solar_panel"
+  insulator: "plate | INSULATOR | #8a6d00 | documented | lanes-insulator"
+  inverter: "plate | INVERTER | #8a6d00 | documented | temaki-power_device"
+  outlet: "plate | OUTLET | #8a6d00 | documented | pinhead-plug"
+  plant: "plate | POWER STATION | #8a6d00 | documented | temaki-power"
+  pole: "disc |  | #8a6d00 | documented | temaki-power_pole"
+  portal: "plate | PORTAL | #8a6d00 | documented | roentgen-power_tower_portal"
+  substation: "plate | SUBSTATION | #8a6d00 | documented | temaki-power"
+  switch: "plate | SWITCH | #8a6d00 | documented | temaki-power_switch"
+  switchgear: "plate | SWITCHGEAR | #8a6d00 | documented | temaki-power_cb2"
+  terminal: "plate | TERMINAL | #8a6d00 | documented | temaki-power_shutoff"
+  tower: "disc |  | #8a6d00 | documented | temaki-power_tower"
+  transformer: "plate | TRANSFORMER | #8a6d00 | documented | temaki-power_transformer"
+telecom:
+  antenna: "plate | ANTENNA | #0e7f8c | documented | temaki-antenna"
+  cable_landing_station: "plate | CABLE LANDING | #0e7f8c | documented | temaki-cable"
+  connection_point: "plate | CONNECTION POINT | #0e7f8c | documented | pinhead-utility_shutoff_with_cable"
+  cross-connect: "plate | CROSS-CONNECT | #0e7f8c | documented | temaki-cable_device"
+  data_center: "plate | DATA CENTRE | #0e7f8c | documented | lanes-server"
+  distribution_point: "plate | DISTRIBUTION POINT | #0e7f8c | documented | temaki-cable_device"
+  exchange: "plate | EXCHANGE | #0e7f8c | documented | temaki-telephone"
+  remote_terminal: "plate | REMOTE TERMINAL | #0e7f8c | documented | temaki-cable_device"
+  service_device: "plate | SERVICE DEVICE | #0e7f8c | documented | temaki-cable_device"
 man_made:
   flagpole: "plate | FLAG | #5a6270 | documented | roentgen-flagpole"
+  antenna: "plate | ANTENNA | #0e7f8c | documented | temaki-antenna"
+  communications_dish: "plate | DISH | #0e7f8c | documented | roentgen-telescope_radio"
+  communications_tower: "plate | TOWER | #0e7f8c | documented | temaki-tower_communication"
   manhole: "ground:0.8 |  | #5a6270 | documented | manhole"
   mast: "plate | MAST | #5a6270 | documented | temaki-mast"
   monitoring_station: "plate | MONITOR | #5a6270 | documented | temaki-antenna"
   planter: "plate | PLANTER | #3d8a3d | documented | pinhead-plant_in_raised_planter"
+  satellite_dish: "plate | DISH | #0e7f8c | documented | roentgen-telescope_radio"
   street_cabinet: "plate | CABINET | #5a6270 | documented | roentgen-street_cabinet"
   surveillance: "plate | CCTV | #2c2f36 | documented | temaki-security_camera"
   utility_pole: "disc |  | #5a6270 | documented | temaki-utility_pole"
-power:
-  catenary_mast: "disc |  | #7a7f88 | documented | lanes-catenary"
-  insulator: "plate | INSULATOR | #8a6d00 | documented | lanes-insulator"
-  pole: "disc |  | #8a6d00 | documented | temaki-power_pole"
-  portal: "plate | PORTAL | #8a6d00 | documented | roentgen-power_tower_portal"
-  switch: "plate | SWITCH | #8a6d00 | documented | temaki-power_switch"
-  terminal: "plate | TERMINAL | #8a6d00 | documented | temaki-power_tower"
-  transformer: "plate | TRANSFORMER | #8a6d00 | documented | temaki-power_transformer"
 natural:
   tree: "ground:6 |  | #3d8a3d | documented | tree"
   shrub: "ground:1.8 |  | #5f9e4f | documented | shrub"
@@ -579,3 +616,47 @@ highway:
   traffic_mirror: "plate | MIRROR | #5a6270 | documented | lanes-mirror"
 traffic_mirror:
   "*": "detail | * |  | documented"
+# what a support or a piece of equipment of the power and telecom networks is (wiki: Key:line_attachment,
+# Key:line_management, Key:location:transition, Key:transformer, Key:switch, Key:substation, Key:compensator)
+line_attachment:
+  "*": "detail | * |  | documented"
+line_management:
+  "*": "detail | * |  | documented"
+location:transition:
+  "yes": "detail | CABLE DOWN |  | documented"
+transformer:
+  "*": "detail | * TRANSFORMER |  | documented"
+switch:
+  "*": "detail | * |  | documented"
+substation:
+  "*": "detail | * |  | documented"
+compensator:
+  "*": "detail | * |  | documented"
+busbar:
+  "*": "detail | * |  | documented"
+communication:mobile_phone:
+  "yes": "detail | MOBILE PHONE |  | documented"
+communication:microwave:
+  "yes": "detail | MICROWAVE |  | documented"
+communication:radio:
+  "yes": "detail | RADIO |  | documented"
+communication:television:
+  "yes": "detail | TV |  | documented"
+communication:satellite:
+  "yes": "detail | SATELLITE |  | documented"
+telecom:medium:
+  "*": "detail | * |  | documented"
+# what a street cabinet or a manhole is for (wiki: Key:utility, Key:manhole)
+utility:
+  power: "detail | POWER |  | documented"
+  telecom: "detail | TELECOM |  | documented"
+  water: "detail | WATER |  | documented"
+  gas: "detail | GAS |  | documented"
+  street_lighting: "detail | STREET LIGHTING |  | documented"
+  television: "detail | TV |  | documented"
+  sewerage: "detail | SEWERAGE |  | documented"
+manhole:
+  "*": "detail | * |  | documented"
+# a marker over something buried (wiki: Key:marker)
+marker:
+  "*": "plate | * MARKER | #c87a14 | documented | pinhead-utility_device_with_cable"

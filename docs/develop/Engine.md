@@ -82,7 +82,8 @@ flowchart LR
 - **Signs and painted symbols** are labels whose words name a picture (`GB:616||`, `maki-bench||`). `sign_table.ts` says which
   picture each country's code has. Colours reach the GPU as whole numbers, since Safari changes some sent as floats.
 - **A thing drawn as itself gets no badge**: barriers and stop lines (`crossings.rs`), and what stands on track or in water
-  (`fixtures.rs`). A row of trees has no line of its own: the same picture as a tree alone, again and again.
+  (`fixtures.rs`). Pylons and other power and telecom equipment (`supports.rs`) get one beside them from zoom 19.
+- **Power and telecom lines** are drawn wire by wire in place of iD's line at every zoom (`MapLine.wire`). A row of trees has no line of its own: the same picture as a tree alone, again and again.
 - `why.rs` says where each lane's count, direction, width, arrows and position came from, for the Why pane.
 
 ## Routes

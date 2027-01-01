@@ -5,7 +5,7 @@ sidebar:
 ---
 
 The wiki's keys and tags in its group "buildings", and whether Lane Studio draws them.
-307 keys and tags: 200 rendered, 0 could be, 107 cannot be.
+307 keys and tags: 202 rendered, 0 could be, 105 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |

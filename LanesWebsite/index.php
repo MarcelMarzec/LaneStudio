@@ -189,6 +189,7 @@ require __DIR__ . '/includes/head.php';
           <li>Road signs of 16 countries, cameras, bus stops and street furniture drawn as pictures</li>
           <li>Boom arms, gates, bollards, toll booths and speed humps drawn from above</li>
           <li>UK markings: zig-zags, BUS LANE, advanced stop lines</li>
+          <li>Power lines coloured by voltage, with pylons, poles and substations; telephone lines and masts</li>
           <li>Paving, setts and gravel drawn as they look; buildings and parks in the same style</li>
           <li>Painted markings found in Add Feature, tagged per the wiki</li>
         </ul>

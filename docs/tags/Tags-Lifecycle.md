@@ -5,12 +5,12 @@ sidebar:
 ---
 
 The wiki's keys and tags in its group "lifecycle", and whether Lane Studio draws them.
-57 keys and tags: 14 rendered, 0 could be, 43 cannot be.
+57 keys and tags: 18 rendered, 0 could be, 39 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| [`abandoned=*`](https://wiki.openstreetmap.org/wiki/Key:abandoned) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
-| [`abandoned=yes`](https://wiki.openstreetmap.org/wiki/Tag:abandoned=yes) | de facto | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
+| [`abandoned=*`](https://wiki.openstreetmap.org/wiki/Key:abandoned) | in use | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`abandoned=yes`](https://wiki.openstreetmap.org/wiki/Tag:abandoned=yes) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`abandoned:*=*`](https://wiki.openstreetmap.org/wiki/Key:abandoned:*) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`abandoned:building=*`](https://wiki.openstreetmap.org/wiki/Key:abandoned:building) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`abandoned:highway=*`](https://wiki.openstreetmap.org/wiki/Key:abandoned:highway) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
@@ -32,8 +32,8 @@ The wiki's keys and tags in its group "lifecycle", and whether Lane Studio draws
 | [`demolished:building=*`](https://wiki.openstreetmap.org/wiki/Key:demolished:building) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`destroyed:*=*`](https://wiki.openstreetmap.org/wiki/Key:destroyed:*) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`destroyed:building=*`](https://wiki.openstreetmap.org/wiki/Key:destroyed:building) | de facto | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
-| [`disused=*`](https://wiki.openstreetmap.org/wiki/Key:disused) | approved | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
-| [`disused=yes`](https://wiki.openstreetmap.org/wiki/Tag:disused=yes) | approved | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
+| [`disused=*`](https://wiki.openstreetmap.org/wiki/Key:disused) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`disused=yes`](https://wiki.openstreetmap.org/wiki/Tag:disused=yes) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`disused:*=*`](https://wiki.openstreetmap.org/wiki/Key:disused:*) | in use | ❌ Cannot be rendered | Not built yet, or gone: nothing on the ground to draw |
 | [`disused:aeroway=*`](https://wiki.openstreetmap.org/wiki/Key:disused:aeroway) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`disused:amenity=*`](https://wiki.openstreetmap.org/wiki/Key:disused:amenity) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |

@@ -5,7 +5,7 @@ sidebar:
 ---
 
 The wiki's keys and tags in its group "properties", from 0–M, and whether Lane Studio draws them.
-485 keys and tags: 74 rendered, 0 could be, 411 cannot be.
+485 keys and tags: 86 rendered, 0 could be, 399 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -345,7 +345,7 @@ The wiki's keys and tags in its group "properties", from 0–M, and whether Lane
 | [`heated=*`](https://wiki.openstreetmap.org/wiki/Key:heated) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heating=*`](https://wiki.openstreetmap.org/wiki/Key:heating) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`heating:input=*`](https://wiki.openstreetmap.org/wiki/Key:heating:input) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`height=*`](https://wiki.openstreetmap.org/wiki/Key:height) | de facto | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
+| [`height=*`](https://wiki.openstreetmap.org/wiki/Key:height) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`height:range=*`](https://wiki.openstreetmap.org/wiki/Key:height:range) | imported | ❌ Cannot be rendered | Height or 3D form: Lane Studio draws the street in plan |
 | [`hgv:national_network=*`](https://wiki.openstreetmap.org/wiki/Key:hgv:national_network) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`hgv:repair=*`](https://wiki.openstreetmap.org/wiki/Key:hgv:repair) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -415,19 +415,19 @@ The wiki's keys and tags in its group "properties", from 0–M, and whether Lane
 | [`location=bridge`](https://wiki.openstreetmap.org/wiki/Tag:location=bridge) | — | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=cave`](https://wiki.openstreetmap.org/wiki/Tag:location=cave) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location=indoor`](https://wiki.openstreetmap.org/wiki/Tag:location=indoor) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
-| [`location=outdoor`](https://wiki.openstreetmap.org/wiki/Tag:location=outdoor) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
+| [`location=outdoor`](https://wiki.openstreetmap.org/wiki/Tag:location=outdoor) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=overground`](https://wiki.openstreetmap.org/wiki/Tag:location=overground) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
-| [`location=overhead`](https://wiki.openstreetmap.org/wiki/Tag:location=overhead) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
+| [`location=overhead`](https://wiki.openstreetmap.org/wiki/Tag:location=overhead) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=platform`](https://wiki.openstreetmap.org/wiki/Tag:location=platform) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
-| [`location=roof`](https://wiki.openstreetmap.org/wiki/Tag:location=roof) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`location=roof`](https://wiki.openstreetmap.org/wiki/Tag:location=roof) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=rooftop`](https://wiki.openstreetmap.org/wiki/Tag:location=rooftop) | in use | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
-| [`location=surface`](https://wiki.openstreetmap.org/wiki/Tag:location=surface) | de facto | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
+| [`location=surface`](https://wiki.openstreetmap.org/wiki/Tag:location=surface) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=tunnel`](https://wiki.openstreetmap.org/wiki/Tag:location=tunnel) | — | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=underground`](https://wiki.openstreetmap.org/wiki/Tag:location=underground) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=underwater`](https://wiki.openstreetmap.org/wiki/Tag:location=underwater) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`location=wall_mounted`](https://wiki.openstreetmap.org/wiki/Tag:location=wall_mounted) | — | ❌ Cannot be rendered | Underground, underwater or indoors: not seen from the street |
 | [`location:accuracy=*`](https://wiki.openstreetmap.org/wiki/Key:location:accuracy) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`location:transition=yes`](https://wiki.openstreetmap.org/wiki/Tag:location:transition=yes) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`location:transition=yes`](https://wiki.openstreetmap.org/wiki/Tag:location:transition=yes) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`lockable=*`](https://wiki.openstreetmap.org/wiki/Key:lockable) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`love_locks=*`](https://wiki.openstreetmap.org/wiki/Key:love_locks) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`lwn=*`](https://wiki.openstreetmap.org/wiki/Key:lwn) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -441,15 +441,15 @@ The wiki's keys and tags in its group "properties", from 0–M, and whether Lane
 | [`maritime=*`](https://wiki.openstreetmap.org/wiki/Key:maritime) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`maritime=yes`](https://wiki.openstreetmap.org/wiki/Tag:maritime=yes) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`massgis:ARTICLE97=*`](https://wiki.openstreetmap.org/wiki/Key:massgis:ARTICLE97) | imported | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`material=*`](https://wiki.openstreetmap.org/wiki/Key:material) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`material=aluminium`](https://wiki.openstreetmap.org/wiki/Tag:material=aluminium) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`material=*`](https://wiki.openstreetmap.org/wiki/Key:material) | de facto | ✅ Rendered | Only `material=wood`, `material=steel`, `material=concrete`, `material=metal`, `material=aluminium`, `material=composite`, `material=reinforced_concrete`; iD draws the rest; [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`material=aluminium`](https://wiki.openstreetmap.org/wiki/Tag:material=aluminium) | — | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`material=asphalt`](https://wiki.openstreetmap.org/wiki/Tag:material=asphalt) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=bamboo`](https://wiki.openstreetmap.org/wiki/Tag:material=bamboo) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=basalt`](https://wiki.openstreetmap.org/wiki/Tag:material=basalt) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=brass`](https://wiki.openstreetmap.org/wiki/Tag:material=brass) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=bronze`](https://wiki.openstreetmap.org/wiki/Tag:material=bronze) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=ceramic`](https://wiki.openstreetmap.org/wiki/Tag:material=ceramic) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`material=concrete`](https://wiki.openstreetmap.org/wiki/Tag:material=concrete) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`material=concrete`](https://wiki.openstreetmap.org/wiki/Tag:material=concrete) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`material=copper`](https://wiki.openstreetmap.org/wiki/Tag:material=copper) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=fiberglass`](https://wiki.openstreetmap.org/wiki/Tag:material=fiberglass) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=glass`](https://wiki.openstreetmap.org/wiki/Tag:material=glass) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -458,17 +458,17 @@ The wiki's keys and tags in its group "properties", from 0–M, and whether Lane
 | [`material=iron`](https://wiki.openstreetmap.org/wiki/Tag:material=iron) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=laterite`](https://wiki.openstreetmap.org/wiki/Tag:material=laterite) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=marble`](https://wiki.openstreetmap.org/wiki/Tag:material=marble) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`material=metal`](https://wiki.openstreetmap.org/wiki/Tag:material=metal) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`material=metal`](https://wiki.openstreetmap.org/wiki/Tag:material=metal) | — | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`material=plastic`](https://wiki.openstreetmap.org/wiki/Tag:material=plastic) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`material=reinforced_concrete`](https://wiki.openstreetmap.org/wiki/Tag:material=reinforced_concrete) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`material=reinforced_concrete`](https://wiki.openstreetmap.org/wiki/Tag:material=reinforced_concrete) | — | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`material=sand`](https://wiki.openstreetmap.org/wiki/Tag:material=sand) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=sandstone`](https://wiki.openstreetmap.org/wiki/Tag:material=sandstone) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=stainless_steel`](https://wiki.openstreetmap.org/wiki/Tag:material=stainless_steel) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`material=steel`](https://wiki.openstreetmap.org/wiki/Tag:material=steel) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`material=steel`](https://wiki.openstreetmap.org/wiki/Tag:material=steel) | — | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`material=stone`](https://wiki.openstreetmap.org/wiki/Tag:material=stone) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=tufa`](https://wiki.openstreetmap.org/wiki/Tag:material=tufa) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`material=vinyl`](https://wiki.openstreetmap.org/wiki/Tag:material=vinyl) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`material=wood`](https://wiki.openstreetmap.org/wiki/Tag:material=wood) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`material=wood`](https://wiki.openstreetmap.org/wiki/Tag:material=wood) | — | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`material=wood;metal`](https://wiki.openstreetmap.org/wiki/Tag:material=wood;metal) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`membership=*`](https://wiki.openstreetmap.org/wiki/Key:membership) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`memorial=broken_column`](https://wiki.openstreetmap.org/wiki/Tag:memorial=broken_column) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

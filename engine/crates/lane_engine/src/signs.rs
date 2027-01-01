@@ -205,7 +205,7 @@ pub fn from_word(word: &Label) -> Option<Sign> {
 }
 
 /// A picture on a badge
-fn badge(picture: &str, note: &str, background: [u8; 4]) -> Sign {
+pub(crate) fn badge(picture: &str, note: &str, background: [u8; 4]) -> Sign {
     sign(Face::Picture, &format!("{picture}||{}", clean(note)), background, WHITE)
 }
 
@@ -462,7 +462,15 @@ pub fn point_face(tags: &Tags) -> Option<Sign> {
         }
         // (what a crossing's or signal's tags add to its drawing)
         None if p.picture.is_empty() => sign(Face::Note, &note, NOTE_BACK, WHITE),
-        None => sign(Face::Picture, &format!("{}||{note}", p.picture), p.colour, WHITE),
+        None => {
+            // (a street cabinet with what is in it on its door)
+            let door = match tag(tags, "utility") {
+                Some("power" | "street_lighting") if p.picture.ends_with("-street_cabinet") => "_bolt",
+                Some("water") if p.picture.ends_with("-street_cabinet") => "_drop",
+                _ => "",
+            };
+            sign(Face::Picture, &format!("{}{door}||{note}", p.picture), p.colour, WHITE)
+        }
     };
     Some(made.facing(faces(tags)))
 }
@@ -707,6 +715,8 @@ pub fn point_rank(tags: &Tags) -> Rank {
 pub struct SignTiles {
     signs: HashMap<Id, (TileKey, [f64; 2], Sign, Rank)>,
     by_tile: HashMap<TileKey, Vec<Id>>,
+    /// the networks the Layers pane hides
+    pub hidden: crate::utilities::Hidden,
 }
 
 impl SignTiles {
@@ -733,6 +743,9 @@ impl SignTiles {
                 }
             }
             let Some(node) = store.node(*id) else { continue };
+            if self.hidden.hides(&node.tags, *id) {
+                continue;
+            }
             // a sign on a road's way is drawn beside it, with the road; a point in the street (a bollard) where it is
             let ways: Vec<_> = store.ways_of(*id).iter().filter_map(|w| store.way(*w)).collect();
             let on_road = ways.iter().any(|w| tag(&w.tags, "highway").is_some());

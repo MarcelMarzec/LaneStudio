@@ -67,7 +67,7 @@ from zoom 20.
 | Amenities | Benches, bins, post boxes, phones, ATMs, fuel, charging, water, clocks, taxi ranks, recycling… |
 | Cycles and parking | Parking, hire, repair, entrances, `park_ride`, `kiss_ride` |
 | Barriers off roads (on them, they are drawn across) | `barrier=bollard`, `bollard=*`, `cycle_barrier=*`, planters, bus traps |
-| Poles and cabinets | `man_made` cabinets, CCTV, masts, manholes; `power` poles and transformers |
+| Poles and cabinets | `man_made` cabinets, CCTV, manholes, markers; power and telecom equipment |
 | Trees and more | Trees, shrubs, picnic tables, artwork, information, `historic` points |
 | Advertising | `advertising=*` |
 | Transport | Entrances, stop positions, `request_stop`, signal boxes, `railway:switch`, milestones |

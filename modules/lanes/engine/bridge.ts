@@ -698,6 +698,13 @@ export function laneEngine(context: coreContext) {
     laneSettings(context).on('change.lane-engine-hide', sendHide);
     onPickedLevel(sendHide, 'lane-engine-hide');
     sendHide();
+    // the lane layer draws the power and telecom networks itself, so iD's own switches for them reach it too
+    const sendNetworks = () => {
+        const hidden: string[] = context.features().hidden();
+        worker.postMessage({ kind: 'networks', power: hidden.includes('power'), telecom: hidden.includes('others') } satisfies EngineRequest);
+    };
+    context.features().on('change.lane-engine-networks', sendNetworks);
+    sendNetworks();
     presetManager.ensureLoaded()
         .then(() => {
             worker.postMessage({ kind: 'style', css: mapStyleRules(), areaKeys: mapAreaKeys() } satisfies EngineRequest);

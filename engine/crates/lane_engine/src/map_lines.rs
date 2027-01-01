@@ -94,6 +94,8 @@ pub struct MapLine {
     pub street: bool,
     /// a row of trees, which the lane layer draws tree by tree
     pub row: bool,
+    /// a power or telecom line: the lane layer draws its wires in its place at every zoom ([`crate::utilities`])
+    pub wire: bool,
     /// iD's one-way arrows along it, and the colour iD gives them (`onewayArrowColour`)
     pub oneway: Option<(Oneway, Rgba)>,
     /// the sided marker iD draws along it (`sidednessIdentifier`)
@@ -257,7 +259,7 @@ impl LineTiles {
     /// draws it too ("hide iD's own drawing", and a row of trees, whose trees stand in its place as a tree's picture does
     /// in its pin's)
     fn when(&self, line: &MapLine) -> f32 {
-        if line.lanes_drawn {
+        if line.lanes_drawn || line.wire {
             1.0
         } else if line.street && (self.hide.originals || line.row) {
             3.0
@@ -391,6 +393,7 @@ fn map_line(store: &Store, keys: &AreaKeys, id: Id, way: &Way, parents: &[&Tags]
         lanes_drawn: is_lane_road(way),
         street: drawn_as_street(store, way),
         row: crate::values::row(&way.tags).is_some(),
+        wire: crate::utilities::is_wire(&way.tags) && !is_lane_road(way),
         oneway: oneway_markers(&way.tags).map(|o| (o, oneway_colour(&way.tags))),
         sided: sidedness(&way.tags),
     })

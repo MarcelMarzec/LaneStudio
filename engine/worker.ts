@@ -257,6 +257,17 @@ function sendRest(engine: Engine) {
     });
 }
 
+/** Takes a request that changes how the map is drawn: its style, the names of its labels, what the Layers pane hides */
+function setsMap(engine: Engine, request: EngineRequest): request is Extract<EngineRequest, { kind: 'style' | 'names' | 'hide' | 'networks' }> {
+    switch (request.kind) {
+        case 'style': engine.setMapStyle(request.css, request.areaKeys); return true;
+        case 'names': engine.setLabelNames(request.languages.join('\n'), request.networkRef, request.ref, request.network); return true;
+        case 'hide': engine.setMapHide(request.landuse, request.natural, request.originals, request.gone, request.level ?? NaN); return true;
+        case 'networks': engine.setNetworkHide(request.power, request.telecom); return true;
+        default: return false;
+    }
+}
+
 // requests are handled in the order they came: each waits for the same promise, and its callbacks run in turn
 scope.onmessage = event => {
     const request = event.data;
@@ -277,20 +288,7 @@ scope.onmessage = event => {
             sendTiles(engine, queue.takeInView());
             return;
         }
-        if (request.kind === 'style') {
-            engine.setMapStyle(request.css, request.areaKeys);
-            const changed = changedTiles(engine);
-            if (layer === 'lanes') sendChanged(engine, changed);
-            return;
-        }
-        if (request.kind === 'names') {
-            engine.setLabelNames(request.languages.join('\n'), request.networkRef, request.ref, request.network);
-            const changed = changedTiles(engine);
-            if (layer === 'lanes') sendChanged(engine, changed);
-            return;
-        }
-        if (request.kind === 'hide') {
-            engine.setMapHide(request.landuse, request.natural, request.originals, request.gone, request.level ?? NaN);
+        if (setsMap(engine, request)) {
             const changed = changedTiles(engine);
             if (layer === 'lanes') sendChanged(engine, changed);
             return;

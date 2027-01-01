@@ -7,7 +7,7 @@ sidebar:
 Keys and tags proposed on the OpenStreetMap wiki and not documented yet, and whether Lane Studio draws them:
 those the open proposals (draft, proposed, voting or inactive) propose, and `Key:` and
 `Tag:` pages with the status proposed. A proposal's tags can still change before it is approved.
-3037 keys and tags from 550 proposals: 641 rendered, 59 could be, 2337 cannot be.
+3037 keys and tags from 550 proposals: 646 rendered, 59 could be, 2332 cannot be.
 
 ## Could be rendered
 
@@ -76,7 +76,7 @@ those the open proposals (draft, proposed, voting or inactive) propose, and `Key
 ## Rendered
 
 - [A–M](Tags-Proposed-Rendered-A-M.md): 401 keys and tags
-- [N–W](Tags-Proposed-Rendered-N-W.md): 240 keys and tags
+- [N–W](Tags-Proposed-Rendered-N-W.md): 245 keys and tags
 
 ## Cannot be rendered
 
@@ -85,5 +85,5 @@ those the open proposals (draft, proposed, voting or inactive) propose, and `Key
 - [F–K](Tags-Proposed-Cannot-F-K.md): 369 keys and tags
 - [L–O](Tags-Proposed-Cannot-L-O.md): 394 keys and tags
 - [P–R](Tags-Proposed-Cannot-P-R.md): 381 keys and tags
-- [S](Tags-Proposed-Cannot-S.md): 258 keys and tags
-- [T–Y](Tags-Proposed-Cannot-T-Y.md): 302 keys and tags
+- [S](Tags-Proposed-Cannot-S.md): 254 keys and tags
+- [T–Y](Tags-Proposed-Cannot-T-Y.md): 301 keys and tags

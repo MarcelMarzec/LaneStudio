@@ -72,11 +72,12 @@ Filled whole, in the roads' style. Click anywhere on a building to select it.
 | `man_made=storage_tank`, `silo`, `tower`, `chimney`, `pier`, `bridge` | Grey; a pier in its `surface`, else wood |
 | `landuse=grass`, `leisure=park`, `leisure=garden`, `natural=wood`, `natural=scrub`, `natural=sand`, `golf` | Greens and sands |
 | `leisure=pitch`, `leisure=track`, `leisure=playground`, `aeroway=runway`, `aeroway=taxiway`, `aeroway=apron` | Their `surface`, else a usual colour |
+| `power=substation`, `power=plant`, `telecom=exchange` | See-through, edged in their voltage's colour or teal |
 | `amenity=fuel`, `charging_station`, `taxi`, `bus_station`, `marketplace`, `bicycle_parking` | Paved |
 
 ### Everything else on iD's map
 
-Zones such as `landuse=residential`, schools, shops and power lines keep iD's look, under or over the lanes by `layer`.
+Zones such as `landuse=residential`, schools and shops keep iD's look, under or over the lanes by `layer`.
 
 ### Structures
 

@@ -182,6 +182,10 @@ The proposed keys and tags from N–W that Lane Studio draws.
 | `sign:type=projecting` | [Sign:type=projecting;wrapped](https://wiki.openstreetmap.org/wiki/Proposal:Sign:type=projecting;wrapped) (proposed) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | `sign:type=wrapped` | [Sign:type=projecting;wrapped](https://wiki.openstreetmap.org/wiki/Proposal:Sign:type=projecting;wrapped) (proposed) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | `stop:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
+| `substation=delivery` | [Pipeline substations](https://wiki.openstreetmap.org/wiki/Proposal:Pipeline_substations) (draft) | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| `substation=inspection_gauge` | [Pipeline substations](https://wiki.openstreetmap.org/wiki/Proposal:Pipeline_substations) (draft) | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| `substation=valve` | [Pipeline substations](https://wiki.openstreetmap.org/wiki/Proposal:Pipeline_substations) (draft) | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| `substation=valve_group` | [Pipeline substations](https://wiki.openstreetmap.org/wiki/Proposal:Pipeline_substations) (draft) | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | `surface=asphalt;concrete` | [Surface of embedded railway tracks](https://wiki.openstreetmap.org/wiki/Proposal:Surface_of_embedded_railway_tracks) (draft) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | `surface=ballast` | [Surface=coarse gravel](https://wiki.openstreetmap.org/wiki/Proposal:Surface=coarse_gravel) (draft) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | `surface=coarse_gravel` | [Surface=loose rock](https://wiki.openstreetmap.org/wiki/Proposal:Surface=loose_rock) (draft), [Surface=coarse gravel](https://wiki.openstreetmap.org/wiki/Proposal:Surface=coarse_gravel) (draft) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
@@ -233,6 +237,7 @@ The proposed keys and tags from N–W that Lane Studio draws.
 | `traffic_signals:standby_mode=continuous_green` | [Extended traffic signals tagging](https://wiki.openstreetmap.org/wiki/Proposal:Extended_traffic_signals_tagging) (draft) | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | `traffic_signals:standby_mode=none` | [Extended traffic signals tagging](https://wiki.openstreetmap.org/wiki/Proposal:Extended_traffic_signals_tagging) (draft) | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
 | `traffic_signals:standby_mode=off` | [Extended traffic signals tagging](https://wiki.openstreetmap.org/wiki/Proposal:Extended_traffic_signals_tagging) (draft) | ✅ Rendered | [Crossings and markings](../guide/Crossings-And-Markings.md) |
+| `transformer=instrument` | [Monitoring transformers](https://wiki.openstreetmap.org/wiki/Proposal:Monitoring_transformers) (draft) | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | `vehicle:lanes=*` | [Separation](https://wiki.openstreetmap.org/wiki/Proposal:Separation) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `wait:lanes=*` | [Per-lane or vehicle-based priority and signal control](https://wiki.openstreetmap.org/wiki/Proposal:Per-lane_or_vehicle-based_priority_and_signal_control) (draft) | ✅ Rendered | [Lanes](../guide/Lanes.md) |
 | `wall=perforated` | [Wiki page](https://wiki.openstreetmap.org/wiki/Tag:wall=perforated) (proposed) | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |

@@ -5,7 +5,7 @@ sidebar:
 ---
 
 The wiki's keys and tags in its group "man made", and whether Lane Studio draws them.
-358 keys and tags: 215 rendered, 0 could be, 143 cannot be.
+358 keys and tags: 220 rendered, 0 could be, 138 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
@@ -71,13 +71,13 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`landmark=mast`](https://wiki.openstreetmap.org/wiki/Tag:landmark=mast) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`light_source=*`](https://wiki.openstreetmap.org/wiki/Key:light_source) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`light:method=*`](https://wiki.openstreetmap.org/wiki/Key:light:method) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`man_made=*`](https://wiki.openstreetmap.org/wiki/Key:man_made) | de facto | ✅ Rendered | Only `man_made=gantry` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`man_made=*`](https://wiki.openstreetmap.org/wiki/Key:man_made) | de facto | ✅ Rendered | Only `man_made=gantry`, `man_made=antenna`, `man_made=mast`, `man_made=tower`, `man_made=communications_tower`, `man_made=communications_dish`, `man_made=satellite_dish`, `man_made=utility_pole` and the street points in `engine/data/values.yaml`; iD draws the rest; [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=adit`](https://wiki.openstreetmap.org/wiki/Tag:man_made=adit) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=advertising`](https://wiki.openstreetmap.org/wiki/Tag:man_made=advertising) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=aircraft`](https://wiki.openstreetmap.org/wiki/Tag:man_made=aircraft) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=animal_ramp`](https://wiki.openstreetmap.org/wiki/Tag:man_made=animal_ramp) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=animal_trap`](https://wiki.openstreetmap.org/wiki/Tag:man_made=animal_trap) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`man_made=antenna`](https://wiki.openstreetmap.org/wiki/Tag:man_made=antenna) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`man_made=antenna`](https://wiki.openstreetmap.org/wiki/Tag:man_made=antenna) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`man_made=archimedes_screw`](https://wiki.openstreetmap.org/wiki/Tag:man_made=archimedes_screw) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=architecture_line`](https://wiki.openstreetmap.org/wiki/Tag:man_made=architecture_line) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=avalanche_protection`](https://wiki.openstreetmap.org/wiki/Tag:man_made=avalanche_protection) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
@@ -108,7 +108,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=clearcut`](https://wiki.openstreetmap.org/wiki/Tag:man_made=clearcut) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=clothes_line`](https://wiki.openstreetmap.org/wiki/Tag:man_made=clothes_line) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=column`](https://wiki.openstreetmap.org/wiki/Tag:man_made=column) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`man_made=communications_tower`](https://wiki.openstreetmap.org/wiki/Tag:man_made=communications_tower) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`man_made=communications_tower`](https://wiki.openstreetmap.org/wiki/Tag:man_made=communications_tower) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`man_made=compass_rose`](https://wiki.openstreetmap.org/wiki/Tag:man_made=compass_rose) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=composting_plant`](https://wiki.openstreetmap.org/wiki/Tag:man_made=composting_plant) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=compressor`](https://wiki.openstreetmap.org/wiki/Tag:man_made=compressor) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
@@ -159,7 +159,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=lamp`](https://wiki.openstreetmap.org/wiki/Tag:man_made=lamp) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=lighthouse`](https://wiki.openstreetmap.org/wiki/Tag:man_made=lighthouse) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=manhole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=manhole) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
-| [`man_made=mast`](https://wiki.openstreetmap.org/wiki/Tag:man_made=mast) | de facto | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
+| [`man_made=mast`](https://wiki.openstreetmap.org/wiki/Tag:man_made=mast) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`man_made=maypole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=maypole) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=meridian_marker`](https://wiki.openstreetmap.org/wiki/Tag:man_made=meridian_marker) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=milk_churn_stand`](https://wiki.openstreetmap.org/wiki/Tag:man_made=milk_churn_stand) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
@@ -184,7 +184,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=reinforced_slope`](https://wiki.openstreetmap.org/wiki/Tag:man_made=reinforced_slope) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=reservoir_covered`](https://wiki.openstreetmap.org/wiki/Tag:man_made=reservoir_covered) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=ruins`](https://wiki.openstreetmap.org/wiki/Tag:man_made=ruins) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`man_made=satellite_dish`](https://wiki.openstreetmap.org/wiki/Tag:man_made=satellite_dish) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`man_made=satellite_dish`](https://wiki.openstreetmap.org/wiki/Tag:man_made=satellite_dish) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`man_made=school_sentry`](https://wiki.openstreetmap.org/wiki/Tag:man_made=school_sentry) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=septic_tank`](https://wiki.openstreetmap.org/wiki/Tag:man_made=septic_tank) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=sewer_vent`](https://wiki.openstreetmap.org/wiki/Tag:man_made=sewer_vent) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
@@ -214,7 +214,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=threshing_floor`](https://wiki.openstreetmap.org/wiki/Tag:man_made=threshing_floor) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=tomb`](https://wiki.openstreetmap.org/wiki/Tag:man_made=tomb) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=totem_pole`](https://wiki.openstreetmap.org/wiki/Tag:man_made=totem_pole) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`man_made=tower`](https://wiki.openstreetmap.org/wiki/Tag:man_made=tower) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`man_made=tower`](https://wiki.openstreetmap.org/wiki/Tag:man_made=tower) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`man_made=traffic_information_display`](https://wiki.openstreetmap.org/wiki/Tag:man_made=traffic_information_display) | — | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=tunnel`](https://wiki.openstreetmap.org/wiki/Tag:man_made=tunnel) | in use | ✅ Rendered | [Areas and surfaces](../guide/Areas-And-Surfaces.md) |
 | [`man_made=urine_deflector`](https://wiki.openstreetmap.org/wiki/Tag:man_made=urine_deflector) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
@@ -232,18 +232,18 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`man_made=windmill`](https://wiki.openstreetmap.org/wiki/Tag:man_made=windmill) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=windpump`](https://wiki.openstreetmap.org/wiki/Tag:man_made=windpump) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`man_made=works`](https://wiki.openstreetmap.org/wiki/Tag:man_made=works) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`manhole=*`](https://wiki.openstreetmap.org/wiki/Key:manhole) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`manhole=drain`](https://wiki.openstreetmap.org/wiki/Tag:manhole=drain) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`manhole=sewer`](https://wiki.openstreetmap.org/wiki/Tag:manhole=sewer) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`manhole=telecom`](https://wiki.openstreetmap.org/wiki/Tag:manhole=telecom) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`marker=*`](https://wiki.openstreetmap.org/wiki/Key:marker) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`marker=aerial`](https://wiki.openstreetmap.org/wiki/Tag:marker=aerial) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`marker=ground`](https://wiki.openstreetmap.org/wiki/Tag:marker=ground) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`marker=paddle`](https://wiki.openstreetmap.org/wiki/Tag:marker=paddle) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`marker=pedestal`](https://wiki.openstreetmap.org/wiki/Tag:marker=pedestal) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`marker=plate`](https://wiki.openstreetmap.org/wiki/Tag:marker=plate) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`marker=post`](https://wiki.openstreetmap.org/wiki/Tag:marker=post) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`marker=stone`](https://wiki.openstreetmap.org/wiki/Tag:marker=stone) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`manhole=*`](https://wiki.openstreetmap.org/wiki/Key:manhole) | de facto | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`manhole=drain`](https://wiki.openstreetmap.org/wiki/Tag:manhole=drain) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`manhole=sewer`](https://wiki.openstreetmap.org/wiki/Tag:manhole=sewer) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`manhole=telecom`](https://wiki.openstreetmap.org/wiki/Tag:manhole=telecom) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`marker=*`](https://wiki.openstreetmap.org/wiki/Key:marker) | approved | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`marker=aerial`](https://wiki.openstreetmap.org/wiki/Tag:marker=aerial) | approved | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`marker=ground`](https://wiki.openstreetmap.org/wiki/Tag:marker=ground) | approved | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`marker=paddle`](https://wiki.openstreetmap.org/wiki/Tag:marker=paddle) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`marker=pedestal`](https://wiki.openstreetmap.org/wiki/Tag:marker=pedestal) | approved | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`marker=plate`](https://wiki.openstreetmap.org/wiki/Tag:marker=plate) | approved | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`marker=post`](https://wiki.openstreetmap.org/wiki/Tag:marker=post) | approved | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`marker=stone`](https://wiki.openstreetmap.org/wiki/Tag:marker=stone) | approved | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`mast:construction=*`](https://wiki.openstreetmap.org/wiki/Key:mast:construction) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`mast:type=*`](https://wiki.openstreetmap.org/wiki/Key:mast:type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`measurement=*`](https://wiki.openstreetmap.org/wiki/Key:measurement) | — | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -315,19 +315,19 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`telescope:type=*`](https://wiki.openstreetmap.org/wiki/Key:telescope:type) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`telescope:type=optical`](https://wiki.openstreetmap.org/wiki/Tag:telescope:type=optical) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`telescope:type=radio`](https://wiki.openstreetmap.org/wiki/Tag:telescope:type=radio) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`tower:construction=*`](https://wiki.openstreetmap.org/wiki/Key:tower:construction) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`tower:construction=*`](https://wiki.openstreetmap.org/wiki/Key:tower:construction) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`tower:construction=dish`](https://wiki.openstreetmap.org/wiki/Tag:tower:construction=dish) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tower:construction=dome`](https://wiki.openstreetmap.org/wiki/Tag:tower:construction=dome) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tower:construction=freestanding`](https://wiki.openstreetmap.org/wiki/Tag:tower:construction=freestanding) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tower:construction=guyed_lattice`](https://wiki.openstreetmap.org/wiki/Tag:tower:construction=guyed_lattice) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tower:construction=guyed_tube`](https://wiki.openstreetmap.org/wiki/Tag:tower:construction=guyed_tube) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tower:construction=lattice`](https://wiki.openstreetmap.org/wiki/Tag:tower:construction=lattice) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tower:type=*`](https://wiki.openstreetmap.org/wiki/Key:tower:type) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`tower:construction=lattice`](https://wiki.openstreetmap.org/wiki/Tag:tower:construction=lattice) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`tower:type=*`](https://wiki.openstreetmap.org/wiki/Key:tower:type) | de facto | ✅ Rendered | Only `tower:type=communication`, `tower:type=radar`; iD draws the rest; [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`tower:type=anchor`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=anchor) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tower:type=bell_tower`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=bell_tower) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`tower:type=bridge`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=bridge) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tower:type=clock`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=clock) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tower:type=communication`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=communication) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`tower:type=communication`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=communication) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`tower:type=cooling`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=cooling) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`tower:type=defensive`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=defensive) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`tower:type=diving`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=diving) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
@@ -343,7 +343,7 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`tower:type=observation`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=observation) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`tower:type=pagoda`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=pagoda) | de facto | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`tower:type=popinjay`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=popinjay) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
-| [`tower:type=radar`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=radar) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
+| [`tower:type=radar`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=radar) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`tower:type=siren`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=siren) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`tower:type=watchtower`](https://wiki.openstreetmap.org/wiki/Tag:tower:type=watchtower) | de facto | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`turn_to_close=*`](https://wiki.openstreetmap.org/wiki/Key:turn_to_close) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
@@ -354,16 +354,16 @@ The wiki's keys and tags in its group "man made", and whether Lane Studio draws 
 | [`usage=transmission`](https://wiki.openstreetmap.org/wiki/Tag:usage=transmission) | approved | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`utility=chemical`](https://wiki.openstreetmap.org/wiki/Tag:utility=chemical) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`utility=eruv`](https://wiki.openstreetmap.org/wiki/Tag:utility=eruv) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`utility=gas`](https://wiki.openstreetmap.org/wiki/Tag:utility=gas) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`utility=gas`](https://wiki.openstreetmap.org/wiki/Tag:utility=gas) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`utility=heating`](https://wiki.openstreetmap.org/wiki/Tag:utility=heating) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`utility=loudspeaker`](https://wiki.openstreetmap.org/wiki/Tag:utility=loudspeaker) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
 | [`utility=oil`](https://wiki.openstreetmap.org/wiki/Tag:utility=oil) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`utility=sewerage`](https://wiki.openstreetmap.org/wiki/Tag:utility=sewerage) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`utility=street_lighting`](https://wiki.openstreetmap.org/wiki/Tag:utility=street_lighting) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`utility=telecom`](https://wiki.openstreetmap.org/wiki/Tag:utility=telecom) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`utility=television`](https://wiki.openstreetmap.org/wiki/Tag:utility=television) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`utility=sewerage`](https://wiki.openstreetmap.org/wiki/Tag:utility=sewerage) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`utility=street_lighting`](https://wiki.openstreetmap.org/wiki/Tag:utility=street_lighting) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`utility=telecom`](https://wiki.openstreetmap.org/wiki/Tag:utility=telecom) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`utility=television`](https://wiki.openstreetmap.org/wiki/Tag:utility=television) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`utility=waste`](https://wiki.openstreetmap.org/wiki/Tag:utility=waste) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`utility=water`](https://wiki.openstreetmap.org/wiki/Tag:utility=water) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`utility=water`](https://wiki.openstreetmap.org/wiki/Tag:utility=water) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`warehouse=*`](https://wiki.openstreetmap.org/wiki/Key:warehouse) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`windmill:type=*`](https://wiki.openstreetmap.org/wiki/Key:windmill:type) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`windmill:vanes=*`](https://wiki.openstreetmap.org/wiki/Key:windmill:vanes) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |

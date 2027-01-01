@@ -8,6 +8,18 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r9
+##### 2027-Jan-01
+
+#### Roads and signs
+* The power network is drawn as it is, from above: a power line has a wire for each of its `cables` or `circuits`, in its voltage's colour and with the voltage along it (Keadby, Lincolnshire); underground cables are dashed
+* Pylons, poles and portals are turned to their line, as wide as its wires, with the arms, frames and guy wires of their `design`, insulators by `line_attachment`, and any transformer, switch or cable on them; a badge from zoom 19 shows the design from the ground
+* Substations and power stations have an edge in their voltage's colour and their voltages on them; transformers, reactors, capacitors, circuit breakers, switches, busbars, insulators, heliostats and wind turbines are each drawn as themselves
+* Telecom is drawn too: telephone and fibre lines by `telecom:medium`, telegraph poles, masts and towers with the antennas and dishes they carry, satellite dishes facing their `direction`, exchanges, data centres, connection points and cabinets
+* 25 more kinds of feature can be searched for and added, tagged as the wiki says: **Busbar**, **Underwater Power Cable**, **Telecom Line**, **Telegraph Pole**, **Telecom Cabinet** and more. Power lines have fields for circuits and conductors per cable, and wind turbines for their rotor
+* **Power Features** in the Layers pane hides the power network, and **Other Features** telecom lines and sites
+* The guide has a [Power and telecom](https://lanestudio.marcelmarzec.com/wiki/guide/power-and-telecom/) page
+
 # 27.01.01r3
 ##### 2027-Jan-01
 
