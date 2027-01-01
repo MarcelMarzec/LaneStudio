@@ -56,6 +56,8 @@ export function laneStudioFieldFilter(field: { id?: string; key?: string; keys?:
         const entity = graph.hasEntity(entityIDs[0] as OsmEntity['id']);
         return !entity || featureKind(entity) !== 'parking';
     }
+    // (a line of house numbers: Lane Studio's Address field has every address tag)
+    if (field.id === 'addr/interpolation') return false;
     if (field.id?.startsWith('lanes/')) {
         if (field.id !== 'lanes/centre_line' || entityIDs.length !== 1) return true;
         const road = graph.hasEntity(entityIDs[0] as OsmEntity['id']);

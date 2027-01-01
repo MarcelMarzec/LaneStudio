@@ -24,6 +24,17 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 
 #### Roads and signs
 * A parking space shows its number, and a van where it is for LGVs (Exeter)
+# 27.01.01r4
+##### 2027-Jan-01
+
+#### Editing
+* The Address field has every part of an address on the OpenStreetMap wiki. Your country's usual parts come first, every other one tagged is a row under them, and **Add to address** finds the rest by name or key: flats, floors, blocks, districts, post, a second or an old address (`addr:flats`, `delivery_point:type`, `old_addr:street`)
+* Streets, places and postcodes nearby are suggested, parts used in one country only are offered last elsewhere, and a part in another language is named by it (`addr:city:de`)
+* Old address tags (`addr:level`, `addr:postbox`) are shown with a button that moves them to the tag used now
+* Opening hours can be added to anything, and always show once tagged. Buildings, works, industrial areas and many more had no field for them
+* The week of opening hours stays when what is typed can't be read (`9-5`, `by appointment`): drawing on it replaces the text, and words alone are offered in quotes, as the wiki has them
+* **Add field** no longer goes missing on a feature with values at times or in conditions (`fee:conditional`)
+* The field iD calls Hours is called Opening hours
 
 # 27.01.01r3
 ##### 2027-Jan-01
