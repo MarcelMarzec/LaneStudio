@@ -22,6 +22,7 @@ flowchart LR
 | The site's settings | `wiki/astro.config.mjs` |
 | The documents and the changelog's months, read as pages | `wiki/src/content.config.ts`, `wiki/changelog.js` |
 | Links between documents, tags linked to the OpenStreetMap wiki, light and dark pictures | `wiki/markdown.js`, `scripts/wiki_tags.js` |
+| The keys a page names, as the reader's computer has them | `wiki/keys.js` |
 | The sidebar, from the tables of `LANES.md`, `TAGS.md` and `DEVELOPERS.md` | `wiki/sidebar.js` |
 | The look, from the editor's (`css-lanes/05_theme.css`) | `wiki/src/styles/lane-studio.css` |
 | The top of a page, and the header's links | `wiki/src/components/` |

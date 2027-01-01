@@ -1,6 +1,6 @@
 ---
 title: Connectivity
-mode: Connect (⇧C)
+mode: Connect (J)
 zoom: '17'
 keys: [turn:lanes, connectivity]
 wiki: [Relation:connectivity, Relation:restriction, Key:turn]
@@ -12,7 +12,7 @@ Which lane leads into which across a junction, drawn as lines you can drag and c
 
 ## How to use
 
-1. Press `⇧C` and click a junction lit up in orange. Nothing else can be clicked in this mode.
+1. Press `J` and click a junction lit up in orange. Nothing else can be clicked in this mode.
 2. Drag from the dot at a lane's stop line to a ring on the lane it leads into. The tooltip says what will be written;
    dimmed rings can't be reached, and say why.
 3. Click a line to ban its turn. Click again to make it the only turn allowed from that road, and again to allow it.

@@ -98,14 +98,15 @@ export class coreLocalizer {
     //     …
     //   }, …
     // }
-    private _rewrite: ((stringId: string, text: string) => string) | null = null;
+    private _rewrites: { [scope: string]: (stringId: string, text: string) => string } = {};
 
     /**
-     * Has a function read each of iD's own strings before it is shown (`stringId` without its scope), such as to name the
-     * server edits go to; null for none
+     * Has a function read each of iD's own strings, or those of another `scope` (`lanes` for `_lanes.…`), before it is
+     * shown (`stringId` without its scope), such as to name the server edits go to; null for none
      */
-    setRewrite(rewrite: ((stringId: string, text: string) => string) | null) {
-        this._rewrite = rewrite;
+    setRewrite(rewrite: ((stringId: string, text: string) => string) | null, scope = 'general') {
+        if (rewrite) this._rewrites[scope] = rewrite;
+        else delete this._rewrites[scope];
     }
 
     private _localeStrings: { [scope: string]: { [locale: string]: Translations }} = {};
@@ -437,7 +438,7 @@ export class coreLocalizer {
                     }
                 }
                 if (typeof localeString === 'string') {
-                    if (this._rewrite && scopeId === 'general') localeString = this._rewrite(stringId, localeString);
+                    localeString = this._rewrites[scopeId]?.(stringId, localeString) ?? localeString;
                     let parts: (string | { key: string })[] = [localeString];
                     for (let key in replacements) {
                         const token = `{${key}}`;
@@ -480,7 +481,7 @@ export class coreLocalizer {
                   };
                 }
             }
-            if (this._rewrite && scopeId === 'general' && typeof localeString === 'string') localeString = this._rewrite(stringId, localeString);
+            if (typeof localeString === 'string') localeString = this._rewrites[scopeId]?.(stringId, localeString) ?? localeString;
             return {
                 texts: [localeString],
                 locale

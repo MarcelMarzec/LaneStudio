@@ -1,6 +1,6 @@
 ---
 title: Relations
-mode: Relations (⇧O)
+mode: Relations
 keys: [type, route, network, osmc:symbol]
 wiki: [Relation, Types of relation]
 ---
@@ -11,7 +11,7 @@ A relation ties features together: a bus route, a turn ban, the edge of a wood w
 
 ## How to use
 
-1. Press `⇧O`. The sidebar lists the relations in view: click one to open it.
+1. Click **Relations** at the top. The sidebar lists the relations in view: click one to open it.
 2. To make one, select its features and pick a type under **New relation ▾**.
 3. **Add on map**, then click members. `Esc` when done.
 4. **Check gaps** finds where a route's ways don't meet. **Sort** puts them end to end.
@@ -54,7 +54,7 @@ Each has a field with a row per role: **Pick**, then click the road or point.
 | Relation | The field |
 | --- | --- |
 | Turn restriction | The ban, the turn, who it holds for (`restriction:hgv`), `except`, and [times](Times-And-Conditions.md) |
-| Lane connections | A table of lanes. Dragging is easier, in Connect mode (`⇧C`) |
+| Lane connections | A table of lanes. Dragging is easier, in Connect mode (`J`) |
 | Camera | What it enforces, and the limit |
 | Direction sign | The [sign builder](Direction-Signs.md) |
 

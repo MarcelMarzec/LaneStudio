@@ -23,7 +23,7 @@ export function rowLimits(unit: SpeedUnit, country: string | undefined): number[
     return country?.toUpperCase() === 'US' ? [25, 30, 35, 45, 55, 65] : [20, 30, 40, 50, 60, 70];
 }
 
-/** Speed (⇧S): lanes coloured by their limit, and a limit put on each road clicked (Shift: that lane alone) */
+/** Speed (8): lanes coloured by their limit, and a limit put on each road clicked (Shift: that lane alone) */
 export function speedMode(context: iD.Context): StudioMode {
     const speed = laneSpeed(context);
     const panel = speedPanel(context, body => {

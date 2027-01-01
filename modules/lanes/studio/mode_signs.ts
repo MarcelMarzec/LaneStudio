@@ -26,7 +26,7 @@ const toolOf = (code: SignChoice) => (code === 'camera:speed' ? 'camera' : code 
 const PLACING = ['sign', 'camera', 'red_light_camera', 'message_sign'];
 
 /**
- * Signs (⇧G): the region's signs, message signs and cameras beside the road clicked, facing the lane clicked, with what
+ * Signs (7): the region's signs, message signs and cameras beside the road clicked, facing the lane clicked, with what
  * they restrict written on the road; what stands with them; and what the direction signs for a road and its lanes say
  * (the sign builder)
  */

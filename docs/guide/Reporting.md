@@ -1,6 +1,6 @@
 ---
 title: Reporting
-mode: Every mode (Alt+K)
+mode: Every mode
 wiki: [Tagging for the renderer]
 ---
 
@@ -10,7 +10,7 @@ Something drawn or routed wrongly? Report it, and leave correct tags as they are
 
 ## How to use
 
-1. Press `Alt+K`, or the flag button at the top right, and pick the kind of problem.
+1. Click the flag button at the top right, and pick the kind of problem.
 2. Select the roads, points or lanes, then **Add**. They are outlined in red.
 3. Say what is wrong, and how it is on the ground.
 4. **Send report**. It becomes a public issue on GitHub, linked in the pane. You need no account.

@@ -1,6 +1,6 @@
 ---
 title: Speed and limits
-mode: Speed (⇧S), Limits (⇧H)
+mode: Speed (8), Limits (9)
 zoom: '16'
 keys: [maxspeed, maxweight, maxheight, maxwidth, maxlength]
 wiki: [Key:maxspeed, Key:maxweight, Key:maxheight]
@@ -12,8 +12,8 @@ Roads coloured by speed limit, or by whether a vehicle fits their weight and siz
 
 ## How to use
 
-1. Press `⇧S` for speed, or `⇧H` for weight, height, width and length.
-2. Pick a limit or sign from its picture (`1` to `9`), then the number on it.
+1. Press `8` for speed, or `9` for weight, height, width and length.
+2. Pick a limit or sign from its picture, then the number on it.
 3. Click each road it holds on, and again to take it off. In Speed, `Shift`-click for one lane.
 
 **Clear limits** takes every limit off a road. **More of the country's signs** has the rest.

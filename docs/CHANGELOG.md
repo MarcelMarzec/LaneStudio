@@ -8,6 +8,20 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r6
+##### 2027-Jan-01
+
+#### Editing
+* **One key starts drawing.** `A`, or a click on Draw, starts a line at once; `1`, `2` and `3` draw a point, a line and an area from any mode. They work straight after you finish something too, where they used to be typed into the search for its feature type
+* Pressing `1`, `2` or `3` lights up the tool and names it in the status bar: it used to start the tool and show nothing
+* **Modes no longer need Shift**: `4` Lanes, `5` Roadside, `6` Markings, `7` Signs, `8` Speed, `9` Limits, `0` Access, `J` Connect and `R` Route. Each key is on its button. Transit and Relations are on the top bar and in the command palette (`⌘K`)
+* The drawing tools don't either: `Q` Building, `O` Circle, `C` Smooth curve, `M` Measure, `E` Extrude, `X` Split here and `F` Improve way. A letter that is iD's too does iD's job (square, circle, combine, move, extract, split) where that fits what is selected, and starts the tool otherwise
+* Numbers no longer pick a mode's own tools, so each always means one thing
+* `J` with a road selected opens Connect at its next junction, and `J` again goes on to the one after
+* `⌘C` copies a feature's tags with it, and `⌘⇧V` pastes the tags alone, as in JOSM
+* The Map key opens with `⌥K`; the Report pane has its button alone
+* **Keys are shown as your keyboard has them**: `⌘` and `⌥` on a Mac, Ctrl and Alt on Windows and Linux, in the tooltips, menus, walkthrough, help and wiki
+* A key pressed while a line is being drawn, or something moved, no longer stops it
 # 27.01.01r4
 ##### 2027-Jan-01
 

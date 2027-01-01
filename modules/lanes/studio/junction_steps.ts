@@ -6,11 +6,12 @@ import type { osmWay } from '../../osm/way';
 import { highwayRank, isLaneRoad } from '../core/roads';
 import { nextJunction, type RoadStep } from '../osm/next_junction';
 import { flash } from './apply';
+import { laneStudio } from './studio';
 
 /** the junction stepped to last, and the road it was reached along, to go on from */
 const last = new WeakMap<iD.Context, RoadStep>();
 
-/** J and ⇧J: selects the next or the previous junction along the selected road, and brings it into view */
+/** Selects the next (J in Connect) or the previous junction (⇧J) along the selected road, and brings it into view */
 export function stepJunction(context: iD.Context, back: boolean) {
     const graph = context.graph();
     const [id, ...more] = context.selectedIDs();
@@ -34,4 +35,21 @@ export function stepJunction(context: iD.Context, back: boolean) {
     last.set(context, back ? { ...found, forward: !found.forward } : found);
     context.enter(modeSelect(context, [found.node]));
     context.map().centerEase((graph.entity(found.node) as osmNode).loc);
+}
+
+/**
+ * J: Connect, at the junction the selected road leads to where one is selected; then the next junction along, or back to
+ * Select where none is
+ */
+export function pressConnect(context: iD.Context) {
+    const studio = laneStudio(context);
+    const [id, ...more] = context.selectedIDs();
+    if (studio.mode() === 'connect') {
+        if (id) stepJunction(context, false);
+        else studio.setMode('select');
+        return;
+    }
+    const entity = id && !more.length ? context.hasEntity(id as WayId) : undefined;
+    if (isLaneRoad(entity)) stepJunction(context, false);
+    studio.setMode('connect');
 }

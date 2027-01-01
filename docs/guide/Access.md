@@ -1,6 +1,6 @@
 ---
 title: Access
-mode: Access (⇧A)
+mode: Access (0)
 keys: [access, motor_vehicle, hgv, bicycle, foot]
 wiki: [Key:access, Conditional restrictions, OSM tags for routing/Access restrictions]
 ---
@@ -11,8 +11,8 @@ Who may use a road, path, gate or car park.
 
 ## How to use
 
-1. Press `⇧A` and pick a vehicle. Roads take the colour of its access.
-2. Pick a restriction from its sign (`1` to `9`), then click each road it is on, and again to take it off.
+1. Press `0` and pick a vehicle. Roads take the colour of its access.
+2. Pick a restriction from its sign, then click each road it is on, and again to take it off.
 3. For one road in detail, use its **Allowed Access** field.
 
 ### The mode's tools
@@ -24,7 +24,7 @@ Who may use a road, path, gate or car park.
 | Buses only | `access=no` + `bus=yes` |
 | Private, Permissive | `access=private`, `access=permissive` |
 | Destination, Delivery | `motor_vehicle=destination`, `motor_vehicle=delivery` |
-| Another kind of traffic (`8`) | What you pick for it, such as `bicycle=no` |
+| Another kind of traffic | What you pick for it, such as `bicycle=no` |
 | Clear access (More) | Removes every access tag |
 
 ### Another kind of traffic

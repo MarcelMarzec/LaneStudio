@@ -8,8 +8,8 @@ en:
     steps:
       zoom: Zoom in to street level. Lanes appear from zoom 17 and can be edited from zoom 18.
       click: Click a lane to edit it in the Lanes section of the sidebar; shift-click to pick more lanes.
-      tools: "The modes along the top each have their own tools and a key: Lanes (⇧L) to paint and widen lanes, Speed (⇧S) and Limits (⇧H) to click limits onto roads, Connect (⇧C) for how lanes lead through junctions."
-      markings: Use Markings (⇧M) to place crossings, stop and give way signs, signals and traffic calming.
+      tools: "The modes along the top each have their own tools and a key: Lanes (4) to paint and widen lanes, Speed (8) and Limits (9) to click limits onto roads, Connect (J) for how lanes lead through junctions."
+      markings: Use Markings (6) to place crossings, stop and give way signs, signals and traffic calming.
       save: Every change can be undone. Save uploads your changes with a changeset comment.
     rules: "Map what is on the ground: use your own survey, the aerial imagery offered here and street-level photos you are allowed to use. Never copy from Google or other maps. Change one road at a time and check it before saving. Don't tag for the renderer: tag what is there, not what makes Lane Studio draw it the way you would like. If a road looks wrong but its tags match what is there, report it rather than changing the tags."
     wiki: "Read more on the wiki:"
@@ -31,9 +31,9 @@ en:
       speed: "Speed limit lists limits in the unit of the country's signs (mph or km/h). Type a number, or nsl, zone or motorway; a lane can have its own limit in the Lanes section."
     modes:
       title: Modes
-      bar: "Each mode is for one job, with its own tools and colours on the map. Its key is Shift and a letter, shown on hover."
-      speed: "Speed colours lanes by their limit. **Click Speed, or press Shift+S.**"
-      tools: "The mode's tools are over the map, and 1 to 9 pick them. Pick a limit, then click roads or shift-click lanes to set it; each click is one undo step."
+      bar: "Each mode is for one job, with its own tools and colours on the map. Its key is on its button."
+      speed: "Speed colours lanes by their limit. **Click Speed, or press 8.**"
+      tools: "The mode's tools are over the map. Pick a limit, then click roads or shift-click lanes to set it; each click is one undo step."
       panel: "This side has the mode's settings and what its colours mean. Roads with no limit tagged are red."
       route: "Route shows every way a vehicle can go from the lane under the pointer, following turn arrows, lane connections and restrictions."
       connect: "Connect draws which lane leads into which at a junction. Click a junction lit up in orange, then drag a lane's dot to where it leads, or click a line to ban its turn."
@@ -45,21 +45,21 @@ en:
       drawn: "What you tag is drawn at once. To do many roads, pick a value in the Roadside mode and click along them."
     tools:
       title: Tools
-      draw: "Draw mode adds features: points, lines, areas, buildings, curves, and whole car parks of parking spaces. What you draw snaps square and in line; hold Alt to draw freely."
+      draw: "Press A, or click Draw, and the next click on the map starts a line. From any mode, 1 draws a point, 2 a line and 3 an area. What you draw snaps square and in line; hold Alt to draw freely."
       strip: "These icons are here in every mode: they draw, measure, reshape and split. Point at one for its name and key."
       selection: "Select something, and the tools that work on it are in this bar: split, reverse, move, copy tags and more."
       menu: "Right-click anything for what can be done with it. The menu knows a lane from a road, a junction or a building."
-      palette: "Can't find something? This button (Cmd+K, or Ctrl+K) finds any tool, setting, feature type or place by name, and looks up any tag."
+      palette: "Can't find something? This button (⌘K) finds any tool, setting, feature type or place by name, and looks up any tag."
     panes:
       title: Panels
       layers: "Layers (B) holds imagery, what the map shows, and ready-made views such as Streets, Transit, and Past and future."
-      key: "The Map key (K) explains every colour, line and symbol on the map."
+      key: "The Map key explains every colour, line and symbol on the map."
       settings: "Preferences (P) has the server you edit, lane opacity and width, the labels' language, privacy, and what's new."
       checks: "Issues checks tags as you edit: lane counts, widths, old values, lanes that lead nowhere at junctions and more."
       footer: "The footer names the map you are editing, the country whose rules are drawn and the time shown. Click one to change it."
     report:
       title: Reporting
-      button: "Something drawn or routed wrongly? The Report pane (Alt+K), the flag at the top right, sends it to Lane Studio's developer."
+      button: "Something drawn or routed wrongly? The Report pane, the flag at the top right, sends it to Lane Studio's developer."
       kind: "Pick the kind of problem. If the tags are right, report the drawing rather than changing them."
       features: "Select the roads, points or lanes on the map, then add them here. They are outlined in red while this pane is open."
       description: "Say what is wrong and how it should look; photos and links help."
@@ -70,7 +70,7 @@ en:
       title: Start editing
       help: "Help (H) has Lane Studio's pages first, then iD's; the full guide is on the wiki."
       save: "Save uploads your edits to {server}, tagged created_by=LaneStudio."
-      rules: "Map what is on the ground. If the tags are right but the drawing is wrong, report it (Alt+K) rather than changing them."
+      rules: "Map what is on the ground. If the tags are right but the drawing is wrong, report it rather than changing them."
       start: Start mapping!
   help:
     lane_studio:
@@ -81,7 +81,7 @@ en:
         - **Roads drawn lane by lane** at their real width, from zoom 17. Editing starts at zoom 18.
         - **Modes** along the top, one a job, with their tools over the map.
         - **On the left, what you edit**: the *Lanes* of the selected road, then its fields in groups (*Road*, *Roadside*, *Parking*, *Access*). Each field's **i** button explains it.
-        - **On the right, everything else**, one panel at a time: *Layers* (`B`), *Preferences* (`P`), *Map key* (`K`), *Region* (the road rules where the map is), *Route*, *Why* (where each lane came from) and *Report* (`Alt+K`).
+        - **On the right, everything else**, one panel at a time: *Layers* (`B`), *Preferences* (`P`), *Map key* (`⌥K`), *Region* (the road rules where the map is), *Route*, *Why* (where each lane came from) and *Report*.
         - **Footer**: the map you edit, the country whose rules are drawn, the time shown and how many lane counts are guessed. Click one to change it.
         - **Checks** of lane tags in the Issues pane, and a question when something moves 20 metres or more or by a very quick press: **Move back** or **Keep**.
 
@@ -89,19 +89,19 @@ en:
     modes:
       title: Modes
       text: |
-        A mode's key is Shift and a letter. `1` to `9` pick its tools. `Esc` lets go of a tool, then goes back to Select.
+        A mode's key is on its button. `1`, `2` and `3` draw a point, a line and an area in any mode. `Esc` lets go of a tool, then goes back to Select.
 
-        - **Draw** (`⇧D`): points, lines, areas, buildings, curves, car parks.
-        - **Lanes** (`⇧L`): paint types, arrows and lines onto lanes, set widths (at each end too), add, remove and split.
-        - **Roadside** (`⇧K`): pavements, cycle lanes and tracks, parking, no waiting, bus bays, hard shoulders, verges.
-        - **Markings** (`⇧M`): crossings, stop and give way lines, signals, traffic calming, arrows and words.
-        - **Signs** (`⇧G`): traffic signs, direction signs, cameras, street lamps. What a sign restricts goes on the road from the sign on.
-        - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red.
-        - **Limits** (`⇧H`): roads coloured by whether an HGV, van, bus or caravan fits.
-        - **Access** (`⇧A`): roads coloured by who may use them.
-        - **Connect** (`⇧C`): click a junction lit up in orange to see which lane leads into which. Click a line to ban its turn, make it the only one, or allow it. Pale lines are worked out, full orange ones tagged.
-        - **Route** (`⇧R`): every route from the lane under the pointer, for the vehicle you pick.
-        - **Transit** (`⇧T`) and **Relations** (`⇧O`): the lines, stops and relations in view. **Show lines** draws the routes side by side, as a transit map does (on when Transit starts); click a line or a stop to open it. A relation's **Members** can be dragged, sorted, checked for gaps and added on the map.
+        - **Draw** (`A`): starts a line at once; points, lines, areas, buildings, curves, car parks.
+        - **Lanes** (`4`): paint types, arrows and lines onto lanes, set widths (at each end too), add, remove and split.
+        - **Roadside** (`5`): pavements, cycle lanes and tracks, parking, no waiting, bus bays, hard shoulders, verges.
+        - **Markings** (`6`): crossings, stop and give way lines, signals, traffic calming, arrows and words.
+        - **Signs** (`7`): traffic signs, direction signs, cameras, street lamps. What a sign restricts goes on the road from the sign on.
+        - **Speed** (`8`): lanes coloured by their limit, roads without one in red.
+        - **Limits** (`9`): roads coloured by whether an HGV, van, bus or caravan fits.
+        - **Access** (`0`): roads coloured by who may use them.
+        - **Connect** (`J`): click a junction lit up in orange to see which lane leads into which. Click a line to ban its turn, make it the only one, or allow it. Pale lines are worked out, full orange ones tagged.
+        - **Route** (`R`): every route from the lane under the pointer, for the vehicle you pick.
+        - **Transit** and **Relations**: the lines, stops and relations in view. **Show lines** draws the routes side by side, as a transit map does (on when Transit starts); click a line or a stop to open it. A relation's **Members** can be dragged, sorted, checked for gaps and added on the map.
         - Transit's **New route** makes a bus, tram or train route: click its stops in order, and the ways between are added.
 
         **Click to apply**: in Lanes, Roadside, Speed, Limits and Access, pick a value, then click one road or lane after another. Each click is one undo step. More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/guide/modes/).
@@ -124,7 +124,7 @@ en:
       title: Roadside and parking
       text: |
         - The **+** at each kerb of the selected road (or *Add to the roadside*) adds a lane, hard shoulder, pavement, cycleway, parking or no-waiting lines to that side.
-        - **Roadside mode** (`⇧K`) does the same for one road after another.
+        - **Roadside mode** (`5`) does the same for one road after another.
         - **Pavement**, **Cycleway**, **Hard shoulder** and **Parking** have a dropdown for each side. Forward is the side beside traffic going along the way.
         - A side's **cycle lane** and **parking** details fold under their fields.
         - Old tags (`parking:lane`, `cycleway=opposite_lane`, `busway=lane`) have an **Upgrade** button.
@@ -135,23 +135,24 @@ en:
       text: |
         The **icons beside the map** draw and reshape. The **bar at the bottom** has the tools that work on what is selected. Point at an icon for its name and key.
 
-        - **Draw**: building (`⇧B`), arc, circle, smooth curve, measure (`⇧U`); rows of parking spaces, whole car parks filled, docks along a wall.
-        - **Shape**: improve way (`⇧I`), fillet corner (`⇧F`), extrude; iD's square, circle and straighten; trace road area.
-        - **Split**: split here (`⇧X`: drag along a road to put a limit on that stretch alone), terrace, create junction; iD's split, disconnect, combine and extract.
+        - **Draw**: building (`Q`), arc, circle (`O`), smooth curve (`C`), measure (`M`); rows of parking spaces, whole car parks filled, docks along a wall.
+        - **Shape**: improve way (`F`), fillet corner, extrude (`E`); iD's square, circle and straighten; trace road area.
+        - **Split**: split here (`X`: drag along a road to put a limit on that stretch alone), terrace, create junction; iD's split, disconnect, combine and extract.
         - **Arrange**: scale, duplicate in a row, align and space; iD's move, rotate, reflect and reverse.
-        - **Tags**: copy tags (`⌘⇧C`) and paste them (`⌘⇧V`), and the to-do list, for features to go through one at a time.
+        - **Tags**: copy a feature (`⌘C`), then paste its tags onto another (`⌘⇧V`), and the to-do list, for features to go through one at a time.
+        - **Shared letters**: `C`, `E`, `M`, `O`, `Q`, `R` and `X` do iD's job (combine, extract, move, circle, square, rotate, split) where it fits what is selected, and start the tool otherwise.
         - **Snapping guides**: what you draw settles square, parallel and in line. Hold `Alt` to draw freely.
 
-        On Windows and Linux, `⌘` is Ctrl. More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/guide/shape-tools/).
+        More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/guide/shape-tools/).
     find:
       title: Finding things
       text: |
-        - **Command palette** (`⌘K`, or Ctrl+K): any tool, setting, feature type or place by name.
+        - **Command palette** (`⌘K`): any tool, setting, feature type or place by name.
         - **Look up a tag** there too: type `turn:lanes` to see what it means, how it is drawn and what writes it.
         - **Right-click** a lane, road, junction, building or the empty map for what can be done there. Type to narrow the list.
-        - **Imagery alone**: hold `L`, or tap it to keep it so. `Alt+Z` goes back to where the map was before it jumped.
+        - **Imagery alone**: hold `L`, or tap it to keep it so. `⌥Z` goes back to where the map was before it jumped.
         - **Shortcuts** (`?`): every key.
-        - **Next junction** along the road: `J`, and `⇧J` back.
+        - **Next junction** along the selected road: `J` shows its connections, `J` again goes on, and `⇧J` goes back.
         - **Layers** (`B`): what the map shows, how much of each is in view, and ready-made views.
         - **Links**: the page's address names the lanes selected, so a link opens with them picked.
 
@@ -169,7 +170,7 @@ en:
     report:
       title: Reporting a problem
       text: |
-        If the tags are right but the drawing or routes are wrong, report it rather than changing the tags. Open the **Report** pane (`Alt+K`, the flag at the top right):
+        If the tags are right but the drawing or routes are wrong, report it rather than changing the tags. Open the **Report** pane (the flag at the top right):
 
         - Pick **what kind of problem** it is: tagged right but drawn wrong, tags wrong too, tags not drawn yet, a suggestion, or routes.
         - **Add the features**: select roads, points or lanes on the map, then *Add*. Lanes are sent as in the address, `id=w123&lane=1,2`.
@@ -1106,7 +1107,7 @@ en:
   key:
     title: Map key
     description: What the colours, lines and symbols on the map mean
-    key: K
+    key: "⌥K"
     groups:
       lanes: Lanes
       lines: Lines
@@ -1680,7 +1681,7 @@ en:
     gone_tip: "Things no longer there (demolished:*, removed:*, razed:*, destroyed:*, dismantled:*, was:*, or railway=razed). Hidden unless shown; abandoned and ruined things, still on the ground, are always drawn."
     lane_studio: Lane Studio
     originals: iD's lines and points under lanes
-    originals_tip: "iD's own way lines, vertices, points and direction cones for roads, paths, markings and areas Lane Studio draws. Hidden, they can still be clicked. Shift+W shows and hides them."
+    originals_tip: "iD's own way lines, vertices, points and direction cones for roads, paths, markings and areas Lane Studio draws. Hidden, they can still be clicked. ⇧W shows and hides them."
     transit_lines: Transit lines
     transit_lines_tip: "Bus, tram, train and ferry routes (type=route) as coloured lines, side by side where they share a street, with their numbers and stops."
     trail_lines: Walking and cycling routes
@@ -1745,7 +1746,6 @@ en:
   report:
     title: Report
     pane_description: Report a drawing problem
-    key: "⌥K"
     new: New report
     truth:
       title: Ground truth
@@ -1757,7 +1757,7 @@ en:
       line: The junction's line for the test set
       copy: Copy for the test set
       copied: Copied. Send it to Lane Studio's developer.
-      copy_failed: "Couldn't copy: the line is selected above, so copy it with your keyboard (⌘C or Ctrl+C)."
+      copy_failed: "Couldn't copy: the line is selected above, so copy it with your keyboard (⌘C)."
     intro: "Something drawn or routed wrongly? Pick what kind of problem it is, add what it is about from the map and say what is wrong. It goes to Lane Studio's developer as an issue on GitHub, which anyone can follow."
     kind: What kind of problem?
     kinds:
@@ -1836,7 +1836,7 @@ en:
       on_map: Show reports on the map
     new_feature:
       title: "New: report drawing problems"
-      text: "Lane Studio has a Report pane (the flag at the top right, Alt+K): send a road, junction or anything drawn or routed wrongly straight to its developer, with the lanes it is about, and see what is already reported. The walkthrough's new chapter shows how in a minute."
+      text: "Lane Studio has a Report pane (the flag at the top right): send a road, junction or anything drawn or routed wrongly straight to its developer, with the lanes it is about, and see what is already reported. The walkthrough's new chapter shows how in a minute."
       show: Show me how
       later: Not now
   zoomed_out:
@@ -2326,7 +2326,6 @@ en:
     imagery_failed_tip: The imagery here could not be loaded. The map can still be edited. Click to ask for it again.
   shortcuts:
     modes: Modes
-    numbers: Pick one of the mode's tools
     tools: Tools in every mode
     no_guides: Draw without the snapping guides
     find: Finding things
@@ -2335,7 +2334,7 @@ en:
     view_back: Back to where the map was before it jumped
     lanes: Lanes and junctions
     step_lanes: Previous and next lane
-    next_junction: Next junction along the road
+    next_junction: Connect at the next junction along the road
     previous_junction: Previous junction along the road
     panes: Panels
   route_pane:

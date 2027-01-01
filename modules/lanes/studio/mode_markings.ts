@@ -28,7 +28,7 @@ function crossingNear(way: osmWay, graph: iD.Graph, loc: [number, number]): osmN
     return best;
 }
 
-/** Markings (⇧M): crossings, stop and give way lines, signals and calming put on the road clicked; painted arrows, words and areas drawn */
+/** Markings (6): crossings, stop and give way lines, signals and calming put on the road clicked; painted arrows, words and areas drawn */
 export function markingsMode(context: iD.Context): StudioMode {
     const place = (id: string, type: MarkingType, more: Tags = {}, rest: Partial<StudioTool> = {}) =>
         applyTool(context, id, ({ way, loc, graph }: ApplyTarget): Applied => {

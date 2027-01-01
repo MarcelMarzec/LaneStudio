@@ -86,6 +86,7 @@ import { laneStudioWhatsNew } from '../ui/whats_new';
 import { initLabelLanguage } from './label_language';
 import { laneSettings, laneSettingsKeys } from './lane_settings';
 import { laneStudioZoomedOutMap } from './zoomed_out_map';
+import { keysHere } from './key_names';
 import { laneLookOnEngine } from './lane_look';
 import { laneMapFilter } from './map_filter';
 import { uiLevelPicker } from '../ui/level_picker';
@@ -125,6 +126,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // Lane Studio's own strings, read with `t('_lanes.…')`. Stamped with the version, as the code is, so a browser
     // fetches them again after a deploy rather than run the new code with its cached copy of the old strings
     localizer.addLocaleDir('lanes', 'locales/lanes');
+    // (the keys they name, as this computer has them: ⌘ on a Mac, Ctrl elsewhere)
+    localizer.setRewrite((_id, text) => keysHere(text), 'lanes');
     const files = fileFetcher.fileMap();
     files.locales_index_lanes = `locales/lanes/index.min.json?v=${laneStudioVersion}`;
     files.locale_lanes_en = `locales/lanes/en.min.json?v=${laneStudioVersion}`;
