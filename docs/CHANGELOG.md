@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r3
+##### 2027-Jan-01
+
+#### Roads and signs
+* A row of trees (`natural=tree_row`) is drawn as trees, with the picture of a tree mapped alone, in place of a green band: one at each node and more between them, crown to crown
+* Its `diameter_crown` sets how wide the trees are and how far apart, and its `leaf_type` which trees (conifers, palms); trees mapped on it (`natural=tree`) are drawn as themselves
+* A click on any of its trees selects the row
+
 # 27.01.01r2
 ##### 2027-Jan-01
 

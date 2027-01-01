@@ -29,6 +29,8 @@ pub enum Layer {
     Detail,
     /// a line feature (a wall, a fence, a hedge): a stroke at the row's width, solid or dashed
     Line,
+    /// a line of one picture on the ground, `row:<metres>` across each (a row of trees)
+    Row,
     /// a point drawn as a plate only when detail rows add words (a traffic signal's sound and vibration)
     Badge,
 }
@@ -94,10 +96,10 @@ pub fn read(text: &str) -> Result<Vec<Entry>, String> {
         if layer == "line" && dash[0] <= 0.0 {
             return Err(format!("line {}: a line row is `line:<width>[:<mark>:<gap>]`", n + 1));
         }
-        if layer == "ground" && dash[0] <= 0.0 {
-            return Err(format!("line {}: a ground row is `ground:<metres>`", n + 1));
+        if matches!(layer, "ground" | "row") && dash[0] <= 0.0 {
+            return Err(format!("line {}: a {layer} row is `{layer}:<metres>`", n + 1));
         }
-        if matches!(layer, "plate" | "disc" | "ground") && picture.is_empty() {
+        if matches!(layer, "plate" | "disc" | "ground" | "row") && picture.is_empty() {
             return Err(format!("line {}: a point's row ends with its picture", n + 1));
         }
         out.push(Entry {
@@ -114,6 +116,7 @@ pub fn read(text: &str) -> Result<Vec<Entry>, String> {
                 "ground" => Layer::Ground,
                 "detail" => Layer::Detail,
                 "line" => Layer::Line,
+                "row" => Layer::Row,
                 "badge" => Layer::Badge,
                 _ => return Err(format!("line {}: no layer `{layer}`", n + 1)),
             },
@@ -196,10 +199,11 @@ pub fn details(tags: &Tags) -> Vec<String> {
     out
 }
 
-/// A line feature (step 5i): its stroke's width, mark and gap, its colour, and its words when its details add any
+/// A line feature (step 5i): its stroke's width, mark and gap (none for a row of pictures alone, which [`row`] gives),
+/// its colour, and its words when its details add any
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
-    pub dash: [f64; 3],
+    pub dash: Option<[f64; 3]>,
     pub colour: [u8; 4],
     pub words: Option<String>,
 }
@@ -208,7 +212,7 @@ fn line_keys() -> &'static [String] {
     static KEYS: OnceLock<Vec<String>> = OnceLock::new();
     KEYS.get_or_init(|| {
         let mut keys: Vec<String> = Vec::new();
-        for e in table().iter().filter(|e| e.layer == Layer::Line) {
+        for e in table().iter().filter(|e| matches!(e.layer, Layer::Line | Layer::Row)) {
             if !keys.contains(&e.key) {
                 keys.push(e.key.clone());
             }
@@ -224,10 +228,13 @@ pub fn line(tags: &Tags) -> Option<Line> {
     if !tags.iter().any(|(k, _)| keys.contains(k)) {
         return None;
     }
-    let mut rows = table()
-        .iter()
-        .filter(|e| e.layer == Layer::Line && tag(tags, &e.key) == Some(e.value.as_str()));
-    let first = rows.next()?;
+    let of = |layer: Layer| {
+        table()
+            .iter()
+            .filter(move |e| e.layer == layer && tag(tags, &e.key) == Some(e.value.as_str()))
+    };
+    let mut rows = of(Layer::Line);
+    let first = rows.next().or_else(|| of(Layer::Row).next())?;
     let mut look = first;
     let mut words = vec![first.word.clone()];
     for e in rows {
@@ -239,10 +246,17 @@ pub fn line(tags: &Tags) -> Option<Line> {
     words.extend(extra);
     let text: String = words.join(" ").chars().take(POINT_CHARS).collect();
     Some(Line {
-        dash: look.dash,
+        dash: (look.layer == Layer::Line).then_some(look.dash),
         colour: look.colour.or(first.colour).unwrap_or([138, 143, 152, 255]),
         words: more.then_some(text),
     })
+}
+
+/// The picture a way is a row of, and how far across each is in metres (a row of trees)
+pub fn row(tags: &Tags) -> Option<(&'static str, f64)> {
+    let mut rows = table().iter().filter(|e| e.layer == Layer::Row);
+    rows.find(|e| tag(tags, &e.key) == Some(e.value.as_str()))
+        .map(|e| (e.picture.as_str(), e.dash[0]))
 }
 
 /// a point's longest note
@@ -331,7 +345,13 @@ pub fn parking_space(tags: &Tags) -> Space {
                         band = Some((e.word.clone(), e.colour.unwrap_or([240, 140, 30, 255])));
                     }
                 }
-                Layer::Plate | Layer::Disc | Layer::Ground | Layer::Detail | Layer::Line | Layer::Badge => {}
+                Layer::Plate
+                | Layer::Disc
+                | Layer::Ground
+                | Layer::Detail
+                | Layer::Line
+                | Layer::Row
+                | Layer::Badge => {}
             },
             None => unknown.push(v.to_owned()),
         }
@@ -469,7 +489,12 @@ mod tests {
         // a line: a wall at its width, its kind as words
         let wall = line(&tags(&[("barrier", "wall"), ("wall", "dry_stone")])).unwrap();
         assert_eq!(wall.words.as_deref(), Some("WALL DRY STONE"));
-        assert!(wall.dash[0] > 0.0);
+        assert!(wall.dash.unwrap()[0] > 0.0);
+        // a row of trees has the tree's picture and no stroke, unless a fence runs along it
+        let trees = ("natural", "tree_row");
+        assert_eq!(row(&tags(&[trees])), Some(("tree", 6.0)));
+        assert_eq!(line(&tags(&[trees])).unwrap().dash, None);
+        assert!(line(&tags(&[trees, ("barrier", "fence")])).unwrap().dash.is_some());
         assert_eq!(line(&tags(&[("barrier", "hedge")])).unwrap().words, None);
         assert_eq!(line(&tags(&[("barrier", "kerb")])), None);
         assert!(read("barrier:\n  wall: \"line | x |  | documented\"\n").is_err());

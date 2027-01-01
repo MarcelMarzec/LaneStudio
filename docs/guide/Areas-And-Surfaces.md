@@ -93,7 +93,8 @@ Zones such as `landuse=residential`, schools, shops and power lines keep iD's lo
 | --- | --- |
 | `barrier=wall`, `retaining_wall`, `city_wall`, `fenced_wall` | A grey line; `wall=*` sets its colour and width |
 | `barrier=fence`, `guard_rail`, `cable_barrier`, `handrail`, `jersey_barrier` | A thin grey line, with `fence_type` or `railing` |
-| `barrier=hedge`, `natural=tree_row` | A green band |
+| `barrier=hedge` | A green band |
+| `natural=tree_row` | Trees from end to end, each drawn as a [tree mapped alone](Signs.md#street-furniture): one at each node, more between them crown to crown (`diameter_crown`, `leaf_type`) |
 | `man_made=bridge`, `man_made=tunnel` | An outline; a bridge's is filled grey |
 | `railway=platform_edge`, `public_transport=platform_edge` | A yellow line |
 | `barrier=avalanche_protection`, `floating_boom`, `vehicle_arresting`, `man_made=snow_fence`, `man_made=embankment`, `highway=via_ferrata`, `highway=ladder`, `highway=proposed`, `highway=piste`, `cycling=pump_track` | Their own lines |

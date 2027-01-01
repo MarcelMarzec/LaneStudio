@@ -780,16 +780,16 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
     if let Some(l) = values::line(tags)
         && points.len() >= 2
     {
-        let [width, mark, gap] = l.dash;
-        let stroke = Stroke {
+        // (a row of trees has no stroke: its trees are drawn with the fixtures)
+        let stroke = l.dash.map(|[width, mark, gap]| Stroke {
             offset: 0.0,
             dash: Dash { width, mark, gap },
             colour: l.colour,
-        };
+        });
         return Some(Marking {
             points,
             area: false,
-            lines: vec![(stroke, Pattern::Line)],
+            lines: stroke.map(|s| (s, Pattern::Line)).into_iter().collect(),
             fill: Fill::None,
             hatch: (0.0, 0.0, 0.0),
             colour: l.colour,
