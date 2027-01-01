@@ -8,6 +8,13 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r15
+##### 2027-Jan-01
+
+#### Performance
+* **The map's drawing no longer stops and stays in place while the imagery moves on.** It did once a session had met more than about 250 different icons (shops, benches, trees…), which a town or a resort soon has, in any mode, and only a refresh brought it back
+* When the browser loses the graphics card, as it may after the computer sleeps, the drawing starts again by itself
+
 # 27.01.01r11
 ##### 2027-Jan-01
 

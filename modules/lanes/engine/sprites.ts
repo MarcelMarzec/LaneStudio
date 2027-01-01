@@ -1,7 +1,7 @@
 /*
  * iD's pins, direction cones and preset icons for the GPU (plan step 7b). The engine files each tagged node's icon by
  * number (the page matches presets as iD does, and numbers each icon here as it first sees it); the renderers get the
- * pictures, a layer each of one atlas, drawn from iD's own markup: an icon from its symbol in iD's sprite sheets, in
+ * pictures in one atlas, `SHEET` across and down each of its layers, drawn from iD's own markup: an icon from its symbol in iD's sprite sheets, in
  * the colour iD's map gives icons, so nothing of their look is copied. The pin and the cones are iD's paths
  * (`svgPoints`, `svgDefs`' viewfield markers) in the colours of its style sheet (css/20_map.css).
  *
@@ -13,9 +13,15 @@
 /** The side of a sprite's square, in CSS pixels (SPRITE_PX in map_points.wgsl) */
 export const SPRITE_PX = 32;
 
-/** The atlas's first layers (map_points.rs): none, iD's pin and its Wikidata pin, its cones (then in wireframe) */
+/**
+ * How many sprites each layer of the atlas is across and down (SHEET in map_points.wgsl). A GPU need take no more than 256
+ * layers, and a long session meets more icons than that: with a layer each, the GPU then refused every frame
+ */
+export const SHEET = 8;
+
+/** The atlas's first sprites (map_points.rs): none, iD's pin and its Wikidata pin, its cones (then in wireframe) */
 const FIXED = ['', 'pin', 'pin-wikidata', 'viewfield', 'viewfield-side', 'viewfield-wireframe', 'viewfield-side-wireframe'];
-/** The first layer of a preset icon (FIRST_ICON in map_points.rs) */
+/** The first sprite of a preset icon (FIRST_ICON in map_points.rs) */
 export const FIRST_ICON = FIXED.length;
 
 const names: string[] = [...FIXED];
@@ -39,7 +45,7 @@ export const spriteName = (n: number): string => names[n] ?? '';
 /** How many sprites are numbered */
 export const spriteCount = () => names.length;
 
-/** Every sprite's picture, a layer each in the order of their numbers: RGBA, premultiplied by alpha */
+/** Every sprite's picture in the order of their numbers, along each row of a layer, then the next: RGBA, premultiplied by alpha */
 export interface SpriteAtlas {
     /** each layer's width and height, in pixels */
     size: number;
@@ -88,6 +94,19 @@ function iconMarkup(name: string, root: Document): string | null {
     return symbolMarkup(name, root, 12, 10, 10, layer ? getComputedStyle(layer).color : '#333');
 }
 
+/** Puts sprites' pictures (`side` pixels square, by number; none for one not drawn) where map_points.wgsl looks for them, with room for `count` */
+export function packSprites(pictures: (Uint8Array | undefined)[], count: number, side: number): SpriteAtlas {
+    const size = side * SHEET, row = side * 4;
+    const layers = Math.max(1, Math.ceil(count / SHEET ** 2));
+    const data = new Uint8Array(size * size * 4 * layers);
+    pictures.forEach((picture, n) => {
+        if (!picture) return;
+        const first = Math.floor(n / SHEET ** 2) * size + Math.floor(n / SHEET) % SHEET * side;
+        for (let y = 0; y < side; y++) data.set(picture.subarray(y * row, (y + 1) * row), ((first + y) * size + n % SHEET * side) * 4);
+    });
+    return { size, layers, data };
+}
+
 /**
  * The sprite atlas, drawn as sprites are numbered: `update` draws those not drawn yet (an icon whose sheet hasn't
  * loaded is tried again later, a few times) and resolves with the atlas when any were.
@@ -95,7 +114,7 @@ function iconMarkup(name: string, root: Document): string | null {
 export class Sprites {
     readonly size: number;
     private drawn: (boolean | number)[] = [];
-    private layers: Uint8Array[] = [];
+    private pictures: Uint8Array[] = [];
     private busy = false;
 
     constructor(readonly pixelRatio: number, private root: Document = document) {
@@ -127,7 +146,7 @@ export class Sprites {
             const pictures = await Promise.all(wanted.map(([, markup]) => this.picture(markup)));
             wanted.forEach(([n], i) => {
                 const picture = pictures[i];
-                if (picture) this.layers[n] = picture;
+                if (picture) this.pictures[n] = picture;
                 this.drawn[n] = true;
             });
             return this.atlas();
@@ -136,15 +155,9 @@ export class Sprites {
         }
     }
 
-    /** the atlas as drawn so far: a transparent layer for each sprite not drawn */
+    /** the atlas as drawn so far: a transparent square for each sprite not drawn */
     atlas(): SpriteAtlas {
-        const bytes = this.size * this.size * 4;
-        const layers = Math.max(1, names.length);
-        const data = new Uint8Array(bytes * layers);
-        this.layers.forEach((layer, n) => {
-            if (layer) data.set(layer, n * bytes);
-        });
-        return { size: this.size, layers, data };
+        return packSprites(this.pictures, names.length, this.size);
     }
 
     /** one sprite's pixels, premultiplied; null when it won't draw */

@@ -30,6 +30,8 @@ Files: [Code map](develop/Code-Map.md). Inside the engine: [The engine](develop/
 | iD's highlights, notes, photos and QA | iD's SVG |
 
 - **WebGPU, or WebGL2** where it is missing, with the same shaders.
+- **A GPU that fails is started again** (`recover.ts`): the last picture would otherwise stay put as the map moves. If WebGPU
+  keeps failing WebGL2 takes over, and if that fails too, the old drawing.
 - **The canvas follows iD's projection** in the same frame as the map moves. iD's own redraw, validation and sending data to
   the worker wait until it rests.
 - **Tiles** are meshed at zoom 14, for three tiers (16–17, 18–19, 20 on), and kept up to a budget of 300 MB, those in view

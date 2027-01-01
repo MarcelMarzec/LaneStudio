@@ -115,7 +115,7 @@ export interface LineRenderer {
     setTile(tile: EngineTile): void;
     /** iD's fill patterns' pictures, a layer each, numbered as the engine numbers them (`patterns.ts`) */
     setPatterns(atlas: PatternAtlas): void;
-    /** iD's pins, cones and preset icons, a layer each, numbered as the page numbers them (`sprites.ts`) */
+    /** iD's pins, cones and preset icons, numbered as the page numbers them (`sprites.ts`) */
     setSprites(atlas: SpriteAtlas): void;
     /** draws the tiles in view, clearing the canvas first: the ways' lines in `style`, or the lane layer */
     draw(view: LineView, style: LineStyle): Drawn;

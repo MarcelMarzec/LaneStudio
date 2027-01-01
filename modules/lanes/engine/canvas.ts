@@ -24,6 +24,7 @@ import { DEFAULT_BUDGET_BYTES, hiddenRules, surfaceFade, tierAt, zoomOf, type Ar
 import { onLabelPicture } from './id_labels';
 import type { EngineLayer } from './protocol';
 import { mapPatternNames, mapPatterns, patternAtlas } from './patterns';
+import { restartAfter } from './recover';
 import { Sprites } from './sprites';
 import { TILE_SIZE, type ViewBox } from './tile_queue';
 import { webGl2Lines } from './webgl2';
@@ -53,6 +54,8 @@ export interface LaneEngineCanvasStats {
     meshMs: number | null;
     /** milliseconds from an edit in iD to the frame showing it */
     lastEditToFrameMs: number | null;
+    /** how many times the GPU stopped drawing and was started again (recover.ts) */
+    restarts: number;
     /** why the canvas isn't drawing, if it isn't */
     error: string | null;
 }
@@ -66,7 +69,7 @@ const MAP_CLASS = 'lanes-engine-map';
 const fresh = (): LaneEngineCanvasStats => ({
     on: false, layer: null, backend: null, tiles: 0, segments: 0, triangles: 0, bytes: 0, refetched: 0, drawnTiles: 0,
     drawnSegments: 0, drawnTriangles: 0, frames: 0, lastFrameMs: null, slowestFrameMs: null, meshMs: null,
-    lastEditToFrameMs: null, error: null
+    lastEditToFrameMs: null, restarts: 0, error: null
 });
 
 let stats = fresh();
@@ -76,6 +79,10 @@ let renderer: LineRenderer | null = null;
 // each turn on or off is a new generation, so a renderer that finishes starting after being turned off is dropped
 let generation = 0;
 let scheduled = false;
+// the GPU asked for in the address or by the caller, and when it failed since the canvas was turned on
+let asked: GpuBackend | undefined;
+let failures: number[] = [];
+let restartTimer = 0;
 // guess shading: guessed lanes drawn in amber
 let shade = false;
 // iD's map alone, without the lane layer's own drawing (golden screenshots against iD)
@@ -234,10 +241,12 @@ function frame() {
     const fill = context.map().activeAreaFill() as AreaFill;
     const view = viewOf(context);
     sendView(view);
-    const drawn = renderer.draw(view, {
+    const style: LineStyle = {
         ...STYLE, shade, fill, mapOnly, labels, fade: surfaceFade(laneSettings(context).surfaceOpacity(), defaultSurfaceOpacity), hiddenRules: hiddenRules(context.features().hidden()), lowZoom: isLowZoom(context),
         labelPointer: labelPointer(context)
-    });
+    };
+    const drawn = attempt(renderer, made => made.draw(view, style));
+    if (!drawn) return;
     const ms = performance.now() - start;
     // tiles the cache let go and the view needs again
     if (drawn.wanted.length) {
@@ -279,7 +288,8 @@ function schedule() {
 
 function receive(reply: EngineTilesReply, sentAt: number | undefined) {
     if (!renderer) return;
-    for (const tile of reply.tiles) renderer.setTile(tile);
+    attempt(renderer, made => reply.tiles.forEach(tile => made.setTile(tile)));
+    if (!renderer) return;
     Object.assign(stats, renderer.held(), { meshMs: reply.meshMs });
     if (sentAt !== undefined) editSentAt = sentAt;
     schedule();
@@ -303,11 +313,93 @@ function stop() {
         divider = null;
         applyCompare(contextRef, 0);
     }
-    renderer?.destroy();
-    canvas?.remove();
-    renderer = null;
-    canvas = null;
+    window.clearTimeout(restartTimer);
+    failures = [];
+    dropRenderer();
     stats = fresh();
+}
+
+function dropRenderer() {
+    const was = renderer;
+    renderer = null;
+    was?.destroy();
+    canvas?.remove();
+    canvas = null;
+}
+
+/** Does something with the renderer; one that throws is of no more use, so a new one is started */
+function attempt<T>(made: LineRenderer, act: (made: LineRenderer) => T): T | null {
+    try {
+        return act(made);
+    } catch (error) {
+        failed(made, `drawing stopped: ${error}`);
+        return null;
+    }
+}
+
+/** A renderer's GPU stopped drawing: its picture, which no longer moves with the map, goes, and a new one is started */
+function failed(made: LineRenderer, why: string) {
+    if (renderer !== made) return;
+    console.warn(`Lane Studio's engine: ${why}`);
+    dropRenderer();
+    startAgain();
+}
+
+/** Starts a renderer in place of the one that failed, or after too many failures leaves the lanes to today's drawing */
+function startAgain() {
+    failures.push(performance.now());
+    const next = restartAfter(failures, asked);
+    if (!next) {
+        const error = 'the GPU keeps failing';
+        laneEngineLayer(null)
+            .then(() => { stats.error = error; })
+            .catch(() => {});
+        console.warn(`Lane Studio's engine: ${error}`);
+        return;
+    }
+    const mine = generation;
+    restartTimer = window.setTimeout(async () => {
+        const started = await startRenderer(next.prefer);
+        if (mine !== generation) {
+            started?.made.destroy();  // turned off or on again meanwhile
+        } else if (started) {
+            stats.restarts++;
+            useRenderer(started);
+        } else {
+            startAgain();
+        }
+    }, next.wait);
+}
+
+interface Started { element: HTMLCanvasElement; made: LineRenderer }
+
+/** A new canvas and its renderer, by `prefer` or the best the browser has; null where none starts (`stats.error` says why, if it is known) */
+async function startRenderer(prefer: GpuBackend | undefined): Promise<Started | null> {
+    const element = document.createElement('canvas');
+    element.className = NAMESPACE;
+    Object.assign(element.style, { position: 'absolute', left: '0', top: '0', zIndex: '3', pointerEvents: 'none', transformOrigin: '0 0' });
+    let made: LineRenderer | null = null;
+    const onFailed = (why: string) => { if (made) failed(made, why); };
+    try {
+        const budget = budgetBytes();
+        if (prefer !== 'webgl2') made = await webGpuLines(element, budget, onFailed).catch(() => null);
+        if (!made && prefer !== 'webgpu') made = webGl2Lines(element, budget, onFailed);
+    } catch (error) {
+        stats.error = `the GPU did not start: ${error}`;
+    }
+    return made && { element, made };
+}
+
+/** Draws with a renderer from now on: the engine sends it every tile, those in view first */
+function useRenderer({ element, made }: Started) {
+    canvas = element;
+    renderer = made;
+    stats.backend = made.backend;
+    stats.error = null;
+    sentView = '';
+    if (contextRef) sendView(viewOf(contextRef));
+    laneEngineConnection()?.send({ kind: 'layer', layer: stats.layer });
+    schedule();
 }
 
 /**
@@ -328,22 +420,13 @@ export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBac
         return laneEngineCanvasStats();
     }
 
-    const element = document.createElement('canvas');
-    element.className = NAMESPACE;
-    Object.assign(element.style, { position: 'absolute', left: '0', top: '0', zIndex: '3', pointerEvents: 'none', transformOrigin: '0 0' });
-    let made: LineRenderer | null = null;
-    try {
-        const budget = budgetBytes();
-        if (prefer !== 'webgl2') made = await webGpuLines(element, budget).catch(() => null);
-        if (!made && prefer !== 'webgpu') made = webGl2Lines(element, budget);
-    } catch (error) {
-        stats.error = `the GPU did not start: ${error}`;
-    }
+    asked = prefer;
+    const started = await startRenderer(prefer);
     if (mine !== generation) {
-        made?.destroy();  // turned off or on again meanwhile
+        started?.made.destroy();  // turned off or on again meanwhile
         return laneEngineCanvasStats();
     }
-    if (!made) {
+    if (!started) {
         stats.error ??= prefer ? `this browser has no ${prefer}` : 'this browser has neither WebGPU nor WebGL2';
         console.warn(`Lane Studio's engine: ${stats.error}`);
         wanted = null;
@@ -351,16 +434,11 @@ export async function laneEngineLayer(layer: EngineLayer | null, prefer?: GpuBac
         return laneEngineCanvasStats();
     }
 
-    canvas = element;
-    renderer = made;
-
-    Object.assign(stats, { on: true, layer, backend: made.backend });
+    Object.assign(stats, { on: true, layer });
     link.onTiles = receive;
     // an area's icon is drawn once its picture has loaded
     onLabelPicture(schedule);
-    sentView = '';
-    sendView(viewOf(context));
-    link.send({ kind: 'layer', layer });
+    useRenderer(started);
     context.map().on(`move.${NAMESPACE}`, schedule).on(`drawn.${NAMESPACE}`, schedule);
     // outside browse mode, labels near the pointer are hidden: drawn again as it moves, at most every 100 ms as iD does
     context.container().on(`pointermove.${NAMESPACE}`, () => {
