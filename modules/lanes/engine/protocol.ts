@@ -28,6 +28,8 @@ export type EngineRequest =
     | { kind: 'names'; languages: string[]; networkRef: string; ref: string; network: string }
     /** what the Layers pane hides of iD's map beyond iD's filters: land use (car parks kept), nature, the lanes' own */
     | { kind: 'hide'; landuse: boolean; natural: boolean; originals: boolean; gone: boolean; level: number | null }
+    /** the networks whose lines and supports are hidden with iD's map features: its power features, and telecom with its others */
+    | { kind: 'networks'; power: boolean; telecom: boolean }
     /**
      * a mode's colours over the lanes (Speed, Limits, Access; plan step 8b), on with every road's (`lane_colours.rs`
      * says how they are laid out) or off

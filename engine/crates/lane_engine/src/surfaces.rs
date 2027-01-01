@@ -239,7 +239,7 @@ const NAMED: [(&str, [u8; 3]); 24] = [
     ("purple", [130, 96, 150]),
 ];
 
-fn read_colour(value: Option<&str>) -> Option<[u8; 3]> {
+pub(crate) fn read_colour(value: Option<&str>) -> Option<[u8; 3]> {
     let value = value?.split(';').next()?.trim();
     if let Some(hex) = value.strip_prefix('#') {
         let digit = |i: usize| {
@@ -304,12 +304,24 @@ pub fn building(tags: &Tags) -> Option<AreaLook> {
     if colour.is_none() && kind != "greenhouse" {
         look.line = [142, 62, 50, 230];
     }
+    // (a substation, a power station, an exchange: in its network's colour round it)
+    if let Some(edge) = crate::utilities::edge(tags) {
+        look.line = edge;
+        look.line_px = 2.0;
+    }
     Some(look)
 }
 
 /// The look of the ground: what grows there or it is made of
 pub fn ground(tags: &Tags) -> Option<AreaLook> {
     let get = |k: &str| tag(tags, k);
+    // (solar panels are drawn themselves, on what is under them)
+    if get("generator:source") != Some("solar") || get("power") != Some("generator") {
+        let site = crate::utilities::ground(tags);
+        if site.is_some() {
+            return site;
+        }
+    }
     let look = |c: Colour| Some(grown(c));
     // a pitch, a track, a playground, a runway: by its surface where tagged
     let made = |usual: Colour| {

@@ -260,10 +260,12 @@ function readCode(roots = ['modules/lanes', 'engine/crates/lane_engine/src']) {
                 // the rework's engine (Rust): `tag(tags, "key")`, `"value"` literals; tests left out
                 const text = fs.readFileSync(file, 'utf8').split('#[cfg(test)]')[0].replace(/\/\/[^\n]*/g, '');
                 const own = { keys: new Set(), values: new Set(), text: text.toLowerCase(), quote: '"' };
-                for (const m of text.matchAll(/\btag\(\s*&?[\w.]*,\s*"([a-z0-9_][A-Za-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
+                for (const m of text.matchAll(/\b(?:tag|set|metres)\(\s*&?[\w.]*,\s*"([a-z0-9_][A-Za-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
+                // what a mast carries (`communication:microwave=yes`)
+                for (const m of text.matchAll(/\bcarries\(tags, "([a-z0-9_-]+)"\)/g)) own.keys.add(`communication:${m[1]}`);
                 for (const m of text.matchAll(/\bk == "([a-z_][a-z0-9_:]*)"/g)) own.keys.add(m[1]);
-                // a closure reading the node's tags (`tag("stop")`)
-                for (const m of text.matchAll(/\btag\(\s*"([a-z_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
+                // a closure reading the node's tags (`tag("stop")`), or adding a list up (`sum("cables")`)
+                for (const m of text.matchAll(/\b(?:tag|sum)\(\s*"([a-z_][a-z0-9_:]*)"\s*\)/g)) own.keys.add(m[1]);
                 for (const m of text.matchAll(/"([a-z0-9_\-][a-z0-9_:;./\-]*)"/g)) {
                     own.values.add(m[1]);
                     if (/^[a-z_]+(:[a-z_0-9-]+)+$/.test(m[1])) own.keys.add(m[1]);
@@ -469,9 +471,13 @@ const notDrawn = {
 };
 // broad keys of which Lane Studio draws only these values (the rest of each key is iD's)
 const onlyValues = {
-    amenity: ['parking', 'parking_space'], building: ['construction'], natural: ['grassland', 'water'], landuse: ['grass', 'construction', 'reservoir', 'basin'], landcover: ['grass'], power: ['catenary_mast', 'generator'],
-    emergency: ['phone'], man_made: ['gantry'], type: ['multipolygon', 'restriction', 'connectivity', 'enforcement'], shelter: ['yes'],
-    'generator:source': ['solar'], 'generator:method': ['photovoltaic', 'thermal'], public_transport: ['platform', 'station'],
+    amenity: ['parking', 'parking_space'], building: ['construction'], natural: ['grassland', 'water'], landuse: ['grass', 'construction', 'reservoir', 'basin'], landcover: ['grass'], power: ['cable', 'catenary_mast', 'catenary_portal', 'compensator', 'connection', 'construction', 'converter', 'generator', 'heliostat',
+        'insulator', 'inverter', 'line', 'minor_line', 'outlet', 'plant', 'pole', 'portal', 'substation', 'switch', 'switchgear', 'terminal', 'tower', 'transformer'],
+    // (engine utilities.rs and supports.rs)
+    telecom: ['antenna', 'cable_landing_station', 'connection_point', 'cross-connect', 'data_center', 'distribution_point', 'exchange', 'line', 'remote_terminal', 'service_device'],
+    communication: ['line'], line: ['bay', 'busbar'], material: ['wood', 'steel', 'concrete', 'metal', 'aluminium', 'composite', 'reinforced_concrete'], 'tower:type': ['communication', 'radar'],
+    emergency: ['phone'], man_made: ['gantry', 'antenna', 'mast', 'tower', 'communications_tower', 'communications_dish', 'satellite_dish', 'utility_pole'], type: ['multipolygon', 'restriction', 'connectivity', 'enforcement'], shelter: ['yes'],
+    'generator:source': ['solar', 'wind'], 'generator:method': ['photovoltaic', 'thermal'], public_transport: ['platform', 'station'],
     // a track's service and use, written at its middle (engine features.rs `rail_words`)
     // and a service road's kinds drawn as one lane (engine tags/lanes.rs `SINGLE_LANE_SERVICES`)
     service: ['siding', 'spur', 'yard', 'crossover', 'driveway', 'alley', 'drive-through', 'fuel', 'emergency_access',
@@ -589,6 +595,10 @@ function streetSorter(code, groupOf) {
 }
 
 
+// what the power and telecom networks are drawn from (engine utilities.rs, supports.rs), on their guide page
+const networkTops = new Set(['power', 'telecom', 'communication', 'generator', 'plant', 'voltage', 'cables', 'circuits', 'wires', 'design', 'line', 'line_attachment',
+    'line_management', 'substation', 'transformer', 'switch', 'compensator', 'busbar', 'rotor', 'utility', 'street_cabinet', 'structure', 'material', 'height', 'submarine', 'disused', 'abandoned', 'tower', 'mast']);
+
 /** The guide page covering a key or tag Lane Studio draws (access keys: Access; the Routing tool's other keys: Routing; lane connections: Connectivity) */
 function guidePage(key, value) {
     const top = key.split(':')[0];
@@ -601,6 +611,9 @@ function guidePage(key, value) {
     if (top === 'railway' || /:railway$/.test(key) || ['electrified', 'gauge', 'tracks', 'usage'].includes(key) || is('power', ['catenary_mast'])) {
         return 'Railways';
     }
+    if (top === 'marker' || top === 'manhole') return 'Signs';
+    if (networkTops.has(top) || key === 'location:transition' ||
+        is('man_made', ['antenna', 'mast', 'tower', 'communications_tower', 'communications_dish', 'satellite_dish', 'utility_pole', 'street_cabinet'])) return 'Power-And-Telecom';
     if (top === 'waterway' || top === 'water' || is('natural', ['water']) || is('landuse', ['reservoir', 'basin']) ||
         ['intermittent', 'seasonal'].includes(key) || is('tunnel', ['culvert'])) return 'Water';
     if (top === 'parking' || top === 'parking_space' || is('amenity') || key === 'capacity' || key === 'capacity:disabled') return 'Street-Parking';

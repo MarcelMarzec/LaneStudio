@@ -5,11 +5,11 @@ sidebar:
 ---
 
 The wiki's keys and tags in its group "communications", and whether Lane Studio draws them.
-49 keys and tags: 11 rendered, 0 could be, 38 cannot be.
+49 keys and tags: 22 rendered, 0 could be, 27 cannot be.
 
 | Key or tag | Wiki status | Lane Studio | Why, or how |
 | --- | --- | --- | --- |
-| [`communication=line`](https://wiki.openstreetmap.org/wiki/Tag:communication=line) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`communication=line`](https://wiki.openstreetmap.org/wiki/Tag:communication=line) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`communication:amateur_radio=*`](https://wiki.openstreetmap.org/wiki/Key:communication:amateur_radio) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`communication:amateur_radio:callsign=*`](https://wiki.openstreetmap.org/wiki/Key:communication:amateur_radio:callsign) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`communication:amateur_radio:repeater=*`](https://wiki.openstreetmap.org/wiki/Key:communication:amateur_radio:repeater) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
@@ -23,13 +23,13 @@ The wiki's keys and tags in its group "communications", and whether Lane Studio 
 | [`communication:amateur_radio:wca=*`](https://wiki.openstreetmap.org/wiki/Key:communication:amateur_radio:wca) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`communication:bos=*`](https://wiki.openstreetmap.org/wiki/Key:communication:bos) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`communication:dgps=*`](https://wiki.openstreetmap.org/wiki/Key:communication:dgps) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`communication:gsm-r=*`](https://wiki.openstreetmap.org/wiki/Key:communication:gsm-r) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`communication:microwave=*`](https://wiki.openstreetmap.org/wiki/Key:communication:microwave) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`communication:mobile_phone=*`](https://wiki.openstreetmap.org/wiki/Key:communication:mobile_phone) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`communication:radio=*`](https://wiki.openstreetmap.org/wiki/Key:communication:radio) | de facto | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`communication:satellite=*`](https://wiki.openstreetmap.org/wiki/Key:communication:satellite) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`communication:gsm-r=*`](https://wiki.openstreetmap.org/wiki/Key:communication:gsm-r) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`communication:microwave=*`](https://wiki.openstreetmap.org/wiki/Key:communication:microwave) | in use | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`communication:mobile_phone=*`](https://wiki.openstreetmap.org/wiki/Key:communication:mobile_phone) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`communication:radio=*`](https://wiki.openstreetmap.org/wiki/Key:communication:radio) | de facto | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`communication:satellite=*`](https://wiki.openstreetmap.org/wiki/Key:communication:satellite) | in use | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`communication:space=*`](https://wiki.openstreetmap.org/wiki/Key:communication:space) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`communication:television=*`](https://wiki.openstreetmap.org/wiki/Key:communication:television) | in use | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`communication:television=*`](https://wiki.openstreetmap.org/wiki/Key:communication:television) | in use | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
 | [`communication:television=dvb-t`](https://wiki.openstreetmap.org/wiki/Tag:communication:television=dvb-t) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`communication:television=dvb-t2`](https://wiki.openstreetmap.org/wiki/Tag:communication:television=dvb-t2) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`connection_point=*`](https://wiki.openstreetmap.org/wiki/Key:connection_point) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
@@ -43,18 +43,18 @@ The wiki's keys and tags in its group "communications", and whether Lane Studio 
 | [`radio_transponder:category=direction_finding`](https://wiki.openstreetmap.org/wiki/Tag:radio_transponder:category=direction_finding) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`radio_transponder:category=directional`](https://wiki.openstreetmap.org/wiki/Tag:radio_transponder:category=directional) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
 | [`radio_transponder:category=rotating_pattern`](https://wiki.openstreetmap.org/wiki/Tag:radio_transponder:category=rotating_pattern) | — | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`telecom=*`](https://wiki.openstreetmap.org/wiki/Key:telecom) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=antenna`](https://wiki.openstreetmap.org/wiki/Tag:telecom=antenna) | imported | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=cable_landing_station`](https://wiki.openstreetmap.org/wiki/Tag:telecom=cable_landing_station) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=connection_point`](https://wiki.openstreetmap.org/wiki/Tag:telecom=connection_point) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=cross-connect`](https://wiki.openstreetmap.org/wiki/Tag:telecom=cross-connect) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=data_center`](https://wiki.openstreetmap.org/wiki/Tag:telecom=data_center) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=distribution_point`](https://wiki.openstreetmap.org/wiki/Tag:telecom=distribution_point) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=exchange`](https://wiki.openstreetmap.org/wiki/Tag:telecom=exchange) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=line`](https://wiki.openstreetmap.org/wiki/Tag:telecom=line) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=remote_terminal`](https://wiki.openstreetmap.org/wiki/Tag:telecom=remote_terminal) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom=service_device`](https://wiki.openstreetmap.org/wiki/Tag:telecom=service_device) | approved | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`telecom:medium=*`](https://wiki.openstreetmap.org/wiki/Key:telecom:medium) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`telecom:medium=coaxial`](https://wiki.openstreetmap.org/wiki/Tag:telecom:medium=coaxial) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`telecom:medium=copper`](https://wiki.openstreetmap.org/wiki/Tag:telecom:medium=copper) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
-| [`telecom:medium=fibre`](https://wiki.openstreetmap.org/wiki/Tag:telecom:medium=fibre) | approved | ❌ Cannot be rendered | A utility network iD draws as lines and points |
+| [`telecom=*`](https://wiki.openstreetmap.org/wiki/Key:telecom) | approved | ✅ Rendered | Only `telecom=antenna`, `telecom=cable_landing_station`, `telecom=connection_point`, `telecom=cross-connect`, `telecom=data_center`, `telecom=distribution_point`, `telecom=exchange`, `telecom=line`, `telecom=remote_terminal`, `telecom=service_device` and the street points in `engine/data/values.yaml`; iD draws the rest; [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=antenna`](https://wiki.openstreetmap.org/wiki/Tag:telecom=antenna) | imported | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=cable_landing_station`](https://wiki.openstreetmap.org/wiki/Tag:telecom=cable_landing_station) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=connection_point`](https://wiki.openstreetmap.org/wiki/Tag:telecom=connection_point) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=cross-connect`](https://wiki.openstreetmap.org/wiki/Tag:telecom=cross-connect) | in use | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=data_center`](https://wiki.openstreetmap.org/wiki/Tag:telecom=data_center) | in use | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=distribution_point`](https://wiki.openstreetmap.org/wiki/Tag:telecom=distribution_point) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=exchange`](https://wiki.openstreetmap.org/wiki/Tag:telecom=exchange) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=line`](https://wiki.openstreetmap.org/wiki/Tag:telecom=line) | in use | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=remote_terminal`](https://wiki.openstreetmap.org/wiki/Tag:telecom=remote_terminal) | in use | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom=service_device`](https://wiki.openstreetmap.org/wiki/Tag:telecom=service_device) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom:medium=*`](https://wiki.openstreetmap.org/wiki/Key:telecom:medium) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom:medium=coaxial`](https://wiki.openstreetmap.org/wiki/Tag:telecom:medium=coaxial) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom:medium=copper`](https://wiki.openstreetmap.org/wiki/Tag:telecom:medium=copper) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |
+| [`telecom:medium=fibre`](https://wiki.openstreetmap.org/wiki/Tag:telecom:medium=fibre) | approved | ✅ Rendered | [Power and telecom](../guide/Power-And-Telecom.md) |

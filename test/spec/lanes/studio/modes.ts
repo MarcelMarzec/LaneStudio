@@ -217,6 +217,8 @@ describe('Lane Studio\'s modes', () => {
     });
 
     it('shows when another kind of traffic is being put on roads, with a button that starts and stops it', async () => {
+        // (a map drawn while it is too far out to edit goes back to selecting: on a slow machine, in the middle of this)
+        context.map().redrawEnable(false);
         const studio = laneStudio(context);
         studio.setMode('access');
         const body = container.append('div');

@@ -2,7 +2,7 @@
 title: Tag coverage
 ---
 
-Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10063 in all, 3743 rendered, 0 could be, 6320 cannot be. One page per wiki group.
+Every key and tag the OpenStreetMap wiki documents, and whether Lane Studio draws it: 10063 in all, 3848 rendered, 0 could be, 6215 cannot be. One page per wiki group.
 
 Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 
@@ -33,7 +33,7 @@ Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 | [Children](tags/Tags-Children.md) | 80 | 68 | 0 | 12 |
 | [Climbing](tags/Tags-Climbing.md) | 4 | 2 | 0 | 2 |
 | [Clubs](tags/Tags-Clubs.md) | 50 | 42 | 0 | 8 |
-| [Communications](tags/Tags-Communications.md) | 49 | 11 | 0 | 38 |
+| [Communications](tags/Tags-Communications.md) | 49 | 22 | 0 | 27 |
 | [Crafts](tags/Tags-Crafts.md) | 114 | 107 | 0 | 7 |
 | [Crossings](tags/Tags-Crossings.md) | 30 | 30 | 0 | 0 |
 | [Cycleways](tags/Tags-Cycleways.md) | 65 | 56 | 0 | 9 |
@@ -51,12 +51,12 @@ Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 | [Historic](tags/Tags-Historic.md) | 251 | 100 | 0 | 151 |
 | [Import](tags/Tags-Import.md) | 20 | 0 | 0 | 20 |
 | [Industrial](tags/Tags-Industrial.md) | 59 | 5 | 0 | 54 |
-| [Infrastructure](tags/Tags-Infrastructure.md) | 28 | 3 | 0 | 25 |
+| [Infrastructure](tags/Tags-Infrastructure.md) | 28 | 18 | 0 | 10 |
 | [Landcover](tags/Tags-Landcover.md) | 1 | 0 | 0 | 1 |
 | [Landuse](tags/Tags-Landuse.md) | 121 | 64 | 0 | 57 |
 | [Leisure](tags/Tags-Leisure.md) | 135 | 111 | 0 | 24 |
-| [Lifecycle](tags/Tags-Lifecycle.md) | 57 | 14 | 0 | 43 |
-| [Man made](tags/Tags-Man-Made.md) | 358 | 215 | 0 | 143 |
+| [Lifecycle](tags/Tags-Lifecycle.md) | 57 | 18 | 0 | 39 |
+| [Man made](tags/Tags-Man-Made.md) | 358 | 220 | 0 | 138 |
 | [Marine](tags/Tags-Marine.md) | 14 | 1 | 0 | 13 |
 | [Marine navigation](tags/Tags-Marine-Navigation-M.md) (M, [S 1](tags/Tags-Marine-Navigation-S-1.md), [S 2](tags/Tags-Marine-Navigation-S-2.md), [V](tags/Tags-Marine-Navigation-V.md)) | 410 | 73 | 0 | 337 |
 | [Maritime](tags/Tags-Maritime.md) | 52 | 1 | 0 | 51 |
@@ -71,9 +71,9 @@ Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 | [Pipelines](tags/Tags-Pipelines.md) | 23 | 5 | 0 | 18 |
 | [Places](tags/Tags-Places.md) | 55 | 37 | 0 | 18 |
 | [Police](tags/Tags-Police.md) | 15 | 1 | 0 | 14 |
-| [Power](tags/Tags-Power.md) | 224 | 53 | 0 | 171 |
+| [Power](tags/Tags-Power.md) | 224 | 109 | 0 | 115 |
 | [Products](tags/Tags-Products.md) | 8 | 0 | 0 | 8 |
-| [Properties](tags/Tags-Properties-0-M.md) (0–M, [N–R](tags/Tags-Properties-N-R.md), [S–Y](tags/Tags-Properties-S-Y.md)) | 1187 | 180 | 0 | 1007 |
+| [Properties](tags/Tags-Properties-0-M.md) (0–M, [N–R](tags/Tags-Properties-N-R.md), [S–Y](tags/Tags-Properties-S-Y.md)) | 1187 | 192 | 0 | 995 |
 | [Public transport](tags/Tags-Public-Transport.md) | 75 | 34 | 0 | 41 |
 | [Railways](tags/Tags-Railways.md) | 271 | 261 | 0 | 10 |
 | [References](tags/Tags-References-0-R.md) (0–R, [S–V](tags/Tags-References-S-V.md)) | 490 | 1 | 0 | 489 |
@@ -93,11 +93,11 @@ Last checked against the wiki on 2026-12-22: [what changed](tags/Wiki-Check.md).
 | [Water](tags/Tags-Water.md) | 27 | 24 | 0 | 3 |
 | [Water management](tags/Tags-Water-Management.md) | 60 | 6 | 0 | 54 |
 | [Waterways](tags/Tags-Waterways.md) | 83 | 45 | 0 | 38 |
-| [Other](tags/Tags-Other.md) | 455 | 43 | 0 | 412 |
+| [Other](tags/Tags-Other.md) | 455 | 45 | 0 | 410 |
 
 ## Proposed tags
 
-[Proposed tags](tags/Tags-Proposed.md): 3037 from 550 open proposals and proposed pages; 641 rendered, 59 could be, 2337 cannot be.
+[Proposed tags](tags/Tags-Proposed.md): 3037 from 550 open proposals and proposed pages; 646 rendered, 59 could be, 2332 cannot be.
 
 ## How it is made
 

@@ -601,6 +601,84 @@ en:
     solar_thermal:
       name: Solar water heater
       terms: solar thermal, solar water heater, solar hot water, thermal collector, solar panel
+    circuits: Circuits
+    wires: Conductors per cable
+    rotor_diameter: Rotor diameter (m)
+    power_line_busbar:
+      name: Busbar
+      terms: busbar, bus bar, substation, power, electricity, high voltage
+    power_line_bay:
+      name: Substation Bay
+      terms: bay, line bay, feeder, substation, power, electricity, high voltage
+    power_cable_underwater:
+      name: Underwater Power Cable
+      terms: submarine cable, undersea cable, subsea, interconnector, power, electricity
+    power_cable_overhead:
+      name: Overhead Power Cable
+      terms: insulated cable, aerial bundled cable, abc, power, electricity
+    power_insulator:
+      name: Power Insulator
+      terms: insulator, suspension, strain, glass, porcelain, power, electricity
+    power_connection:
+      name: Power Line Connection
+      terms: connection, joint, join, tee, tap, jumper, power, electricity
+    power_catenary_portal:
+      name: Catenary Portal
+      terms: catenary, gantry, overhead line, ohle, railway electrification, portal
+    power_compensator:
+      name: Power Compensator
+      terms: compensator, capacitor bank, reactor, statcom, synchronous condenser, reactive power, filter, electricity
+    power_converter:
+      name: Power Converter
+      terms: converter, hvdc, rectifier, back to back, frequency converter, power, electricity
+    power_inverter:
+      name: Power Inverter
+      terms: inverter, solar inverter, dc to ac, power, electricity
+    power_heliostat:
+      name: Heliostat
+      terms: heliostat, mirror, solar tower, concentrated solar power, solar
+    power_outlet:
+      name: Power Outlet
+      terms: outlet, socket, plug, power point, hook-up, electricity
+    telecom_line:
+      name: Telecom Line
+      terms: telecom, telephone line, phone line, fibre, fiber, copper, coaxial, internet, broadband, cable
+    telecom_connection_point:
+      name: Telecom Connection Point
+      terms: patch panel, primary connection point, pcp, subscriber connection, fibre, fiber, copper, broadband, telecom
+    telecom_distribution_point:
+      name: Telecom Distribution Point
+      terms: distribution point, dp, splitter, optical terminal, drop wire, fibre, fiber, copper, broadband, telecom
+    telecom_service_device:
+      name: Telecom Service Device
+      terms: dslam, olt, active equipment, internet, broadband, telecom
+    telecom_remote_terminal:
+      name: Telecom Remote Terminal
+      terms: remote terminal, remote digital terminal, subscriber loop carrier, telephone, telecom
+    telecom_cross_connect:
+      name: Telecom Cross-Connect
+      terms: cross-connect, cross connect box, b-box, serving area interface, telephone, telecom
+    telecom_cable_landing_station:
+      name: Cable Landing Station
+      terms: submarine cable, undersea cable, landing point, internet, telecom
+    communication_line:
+      name: Communication Line
+      terms: communication cable, submarine cable, undersea cable, telephone line, fibre, fiber, internet, telecom
+    communications_tower:
+      name: Large Communications Tower
+      terms: telecommunications tower, tv tower, television tower, radio tower, transmitter, broadcast
+    communications_dish:
+      name: Communications Dish
+      terms: dish, antenna, ground station, earth station, parabolic, satellite
+    telecom_pole:
+      name: Telegraph Pole
+      terms: telegraph pole, telephone pole, telecom pole, utility pole, fibre, fiber, broadband
+    telecom_cabinet:
+      name: Telecom Cabinet
+      terms: street cabinet, telephone cabinet, fibre cabinet, fiber cabinet, broadband cabinet, green box, telecom
+    power_cabinet:
+      name: Power Cabinet
+      terms: street cabinet, electricity cabinet, feeder pillar, distribution cabinet, power
     railway_proposed:
       name: Proposed railway
       terms: proposed railway, planned railway, future railway, railway

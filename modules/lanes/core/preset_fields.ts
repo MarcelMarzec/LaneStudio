@@ -105,6 +105,19 @@ const water = (value: string, icon?: string): [string, FeaturePreset] => [`lanes
 const roadArea = (value: string, icon: string): [string, FeaturePreset] => [`lanes/area/highway/${value}`, {
     strings: `area_${value}`, tags: { 'area:highway': value }, geometry: ['area'], like: 'area/highway', icon
 }];
+const equipment = (value: string, geometry: string[], like: string, icon: string): [string, FeaturePreset] => [`lanes/power/${value}`, {
+    strings: `power_${value}`, tags: { power: value }, geometry, like, icon
+}];
+/** lines, bays and busbars, each with its `line=*`, and cables with their `location=*` */
+const powerLine = (key: string, value: string, kind: string, like: string, icon: string): [string, FeaturePreset] => [`lanes/power/${kind}/${value}`, {
+    strings: `power_${kind}_${value}`, tags: { power: kind, [key]: value }, geometry: ['line'], like, icon
+}];
+const telecom = (value: string, geometry: string[], icon: string): [string, FeaturePreset] => [`lanes/telecom/${value}`, {
+    // (telecom equipment's `utility=telecom`, which the wiki requires of a connection point)
+    strings: `telecom_${value.replace(/-/g, '_')}`, tags: { telecom: value }, geometry, like: 'telecom/exchange', icon,
+    ...(value === 'connection_point' ? { addTags: { telecom: value, utility: 'telecom' } } : {})
+}];
+const pointArea = ['point', 'area'];
 
 /**
  * Presets for the features Lane Studio draws that iD has none for, each a value with its own page on the wiki,
@@ -146,6 +159,35 @@ export const featurePresets: Record<string, FeaturePreset> = Object.fromEntries(
         strings: 'solar_thermal', tags: { power: 'generator', 'generator:source': 'solar', 'generator:method': 'thermal' },
         addTags: { power: 'generator', 'generator:source': 'solar', 'generator:method': 'thermal', 'generator:type': 'solar_thermal_collector', 'generator:output:hot_water': 'yes' },
         geometry: anywhere, like: 'power/generator', icon: 'fas-solar-panel'
+    }],
+    // the power network (wiki: Power networks)
+    powerLine('line', 'busbar', 'line', 'power/line', 'temaki-power_circuit'), powerLine('line', 'bay', 'line', 'power/line', 'temaki-power_circuit'),
+    powerLine('location', 'underwater', 'cable', 'power/cable/underground', 'temaki-cable'), powerLine('location', 'overhead', 'cable', 'power/cable/underground', 'temaki-cable'),
+    equipment('insulator', point, 'power/tower', 'temaki-power_la'),
+    equipment('connection', ['vertex'], 'power/switch', 'temaki-power_circuit'), equipment('catenary_portal', ['line'], 'power/portal', 'roentgen-power_tower_portal'),
+    equipment('compensator', anywhere, 'power/transformer', 'temaki-power_la'), equipment('converter', anywhere, 'power/transformer', 'temaki-power_device'),
+    equipment('inverter', anywhere, 'power/transformer', 'temaki-power_device'), equipment('heliostat', ['point'], 'power/generator', 'roentgen-solar_panel'),
+    equipment('outlet', ['point'], 'power/switch', 'pinhead-plug'),
+    // telecom networks (wiki: Key:telecom, Key:communication)
+    telecom('line', ['line'], 'temaki-cable'), telecom('connection_point', pointArea, 'pinhead-utility_shutoff_with_cable'),
+    telecom('distribution_point', point, 'temaki-cable_device'), telecom('service_device', pointArea, 'temaki-cable_device'),
+    telecom('remote_terminal', pointArea, 'temaki-cable_device'), telecom('cross-connect', pointArea, 'temaki-cable_device'),
+    telecom('cable_landing_station', pointArea, 'temaki-cable'),
+    ['lanes/communication/line', { strings: 'communication_line', tags: { communication: 'line' }, geometry: ['line'], like: 'telecom/exchange', icon: 'temaki-cable' }],
+    ['lanes/man_made/communications_tower', {
+        strings: 'communications_tower', tags: { man_made: 'communications_tower' }, geometry: pointArea, like: 'man_made/tower/communication', icon: 'temaki-tower_communication'
+    }],
+    ['lanes/man_made/communications_dish', {
+        strings: 'communications_dish', tags: { man_made: 'communications_dish' }, geometry: pointArea, like: 'man_made/satellite_dish', icon: 'roentgen-telescope_radio'
+    }],
+    ['lanes/man_made/utility_pole/telecom', {
+        strings: 'telecom_pole', tags: { man_made: 'utility_pole', utility: 'telecom' }, geometry: point, like: 'man_made/utility_pole', icon: 'temaki-utility_pole'
+    }],
+    ['lanes/man_made/street_cabinet/telecom', {
+        strings: 'telecom_cabinet', tags: { man_made: 'street_cabinet', utility: 'telecom' }, geometry: pointArea, like: 'man_made/street_cabinet', icon: 'roentgen-street_cabinet'
+    }],
+    ['lanes/man_made/street_cabinet/power', {
+        strings: 'power_cabinet', tags: { man_made: 'street_cabinet', utility: 'power' }, geometry: pointArea, like: 'man_made/street_cabinet', icon: 'roentgen-street_cabinet_bolt'
     }],
     // railways (wiki: Key:proposed, Tag:railway=traverser)
     ['lanes/railway/proposed', {
@@ -206,6 +248,13 @@ function addPaintedAreaPreset() {
     });
 }
 
+/** fields for tags of the power network iD has none for (wiki: Key:circuits, Key:wires, Key:rotor:diameter) */
+const networkFields = {
+    'lanes/circuits': { key: 'circuits', type: 'integer', minValue: 1, label: 'circuits' },
+    'lanes/wires': { key: 'wires', type: 'combo', options: ['single', 'double', 'triple', 'quad', 'fivefold', 'sixfold', 'eightfold'], label: 'wires' },
+    'lanes/rotor_diameter': { key: 'rotor:diameter', type: 'number', minValue: 0, label: 'rotor_diameter' }
+};
+
 /**
  * Adds the fields Lane Studio's drawing reads to iD's presets, so everything about a road feature is set in its
  * fields (the Road markings section that did this is gone):
@@ -228,12 +277,20 @@ export function laneStudioPresetFields() {
             if (at >= 0) fields.splice(at + 1, 0, id);
             else fields.push(id);
         };
+        // what a power line's wires and a wind turbine are drawn from, which iD has no fields for
+        presetManager.merge({ fields: Object.fromEntries(Object.entries(networkFields).map(([id, f]) => [id, { ...f, label: t(`_lanes.fields.${f.label}`) }])) } as any);
         for (const preset of presetManager.collection as any[]) {
             const tags = preset.tags ?? {};
             const fields: string[] | undefined = preset.originalFields;
             if (!fields || preset.suggestion) continue;
             const crossing = tags.highway === 'crossing' || tags.footway === 'crossing' || tags.cycleway === 'crossing' || tags.path === 'crossing';
             if (crossing && tags.crossing !== 'informal') add(fields, crossingSignalsField, fields.find(f => f.startsWith('crossing/markings')) ?? 'crossing');
+            const more: string[] = preset.originalMoreFields ?? [];
+            if (tags.power === 'line' || tags.power === 'minor_line') ['lanes/circuits', 'lanes/wires', 'frequency'].forEach(id => add(more, id));
+            if (tags.power === 'cable') ['cables', 'lanes/circuits', 'location', 'frequency'].forEach(id => add(more, id));
+            if (tags['generator:source'] === 'wind') add(fields, 'lanes/rotor_diameter');
+            if (tags.telecom === 'line' || tags.communication === 'line') ['telecom/medium', 'location'].forEach(id => add(fields, id));
+            if (tags.telecom === 'connection_point' || tags.telecom === 'distribution_point') add(fields, 'telecom/medium');
             if (tags.traffic_calming) {
                 if (!fields.includes('traffic_calming')) fields.unshift('traffic_calming');
                 add(fields, 'direction_vertex');

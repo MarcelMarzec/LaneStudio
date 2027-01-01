@@ -75,8 +75,8 @@ The wiki's keys and tags in its group "boundaries", and whether Lane Studio draw
 | [`is_in:county=*`](https://wiki.openstreetmap.org/wiki/Key:is_in:county) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`is_in:state=*`](https://wiki.openstreetmap.org/wiki/Key:is_in:state) | in use | ❌ Cannot be rendered | Information, not a shape on the ground (iD shows it in the fields) |
 | [`left:country=*`](https://wiki.openstreetmap.org/wiki/Key:left:country) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
-| [`marker=borderpole`](https://wiki.openstreetmap.org/wiki/Tag:marker=borderpole) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
-| [`marker=borderstone`](https://wiki.openstreetmap.org/wiki/Tag:marker=borderstone) | in use | ✅ Rendered | Drawn as iD draws it, on the GPU map: iD's look and preset icon; [Getting started](../guide/Getting-Started.md#layers-pane-b) |
+| [`marker=borderpole`](https://wiki.openstreetmap.org/wiki/Tag:marker=borderpole) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
+| [`marker=borderstone`](https://wiki.openstreetmap.org/wiki/Tag:marker=borderstone) | in use | ✅ Rendered | [Signs](../guide/Signs.md) |
 | [`political_division=*`](https://wiki.openstreetmap.org/wiki/Key:political_division) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`political_division=congressional_district`](https://wiki.openstreetmap.org/wiki/Tag:political_division=congressional_district) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |
 | [`political_division=euro_const`](https://wiki.openstreetmap.org/wiki/Tag:political_division=euro_const) | in use | ❌ Cannot be rendered | Land, water or buildings beside the street: iD draws them as areas |

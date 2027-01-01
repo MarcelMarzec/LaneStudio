@@ -249,6 +249,8 @@ try {
   // the yardstick keeps no routes: the Transit picture's own
   const routes = JSON.parse(fs.readFileSync('scripts/wiki_pictures_routes.json', 'utf8'));
   places.find(place => place.id === routes.at).elements.push(...routes.elements);
+  // nor power lines: the Power and telecom picture's own place (© OpenStreetMap contributors)
+  places.push(JSON.parse(fs.readFileSync('scripts/wiki_pictures_power.json', 'utf8')));
   failed = (await Promise.all(args.themes.split(',').map(theme => shoot(browser, base, theme, names.filter(name => theme === 'light' || pictures[name].themes), places)))).flat();
 } finally {
   await browser.close();

@@ -14,6 +14,7 @@
   "direction-signs": { "at": "audit-gravelly-hill-interchange-birmingham", "zoom": 18, "do": [["select", {"highway": "motorway_link"}], ["tagged", {"destination": "Birmingham;Lichfield", "destination:ref": "A38;A5127"}, ".lanes-sign-builder"]], "clip": "all", "themes": true },
   "addresses": { "at": [-0.1206682, 51.4848315], "zoom": 19, "do": [["select", {"addr:housenumber": "68A"}], ["tagged", {"addr:flats": "1-6", "addr:floor": "1", "delivery_point:type": "clustered", "old_addr:housenumber": "7"}, ".lanes-address-rest"]], "clip": "all", "themes": true },
   "times": { "at": "audit-old-street-london", "zoom": 19, "do": [["select", {"highway": "primary", "lanes": "*"}], ["tagged", {"maxspeed:conditional": "20 mph @ (Mo-Fr 07:00-19:00)"}, ".lanes-conditional"]], "clip": "all", "themes": true },
+  "power-and-telecom": { "at": "keadby-substation", "zoom": 17.8 },
   "railways": { "at": "audit-haymarket-edinburgh", "zoom": 19.5 },
   "water": { "at": "audit-gravelly-hill-interchange-birmingham", "zoom": 18 },
   "relations": { "at": "audit-the-plain-oxford", "zoom": 18, "do": [["mode", "relations"]], "clip": "all", "themes": true },

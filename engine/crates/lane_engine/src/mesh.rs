@@ -296,8 +296,8 @@ impl LaneTiles {
             mesh_marking(m, (ox, oy), zoom, &mut mesh);
         }
         // what stands on tracks and in the water, and paint off the roads
-        if zoom >= MARKING_DETAIL_ZOOM {
-            for fixture in markings.fixtures.in_tile(key) {
+        for fixture in markings.fixtures.in_tile(key) {
+            if zoom >= fixture.from {
                 mesh_fixture(fixture, (ox, oy), &mut mesh);
             }
         }
@@ -781,6 +781,12 @@ fn mesh_fixture(fixture: &crate::fixtures::Fixture, tile: (f64, f64), mesh: &mut
     };
     let per_radian = EARTH_RADIUS_M * lat.to_radians().cos();
     push_marks(&fixture.marks, &to_tile, per_radian, mesh);
+    if let Some((at, sign)) = &fixture.badge {
+        mesh.push_sign(to_tile(at), sign, LANE_LABEL_ZOOM, SUPPORT_PRIORITY);
+    }
+    if let Some((angle, from, label)) = &fixture.words {
+        mesh.push_label(to_tile(&[0.0, 0.0]), *angle, 0.0, *from, SUPPORT_PRIORITY, label);
+    }
 }
 
 /// A section's outer lines, left and right looking along the road: its roadside's outermost, else its lane edges
@@ -1656,11 +1662,13 @@ fn mesh_roadside(
 const ZIGZAG_M: (f64, f64) = (0.25, 2.0);
 const TOOTH_M: (f64, f64) = (0.5, 0.6);
 /// Patterns and arrows of mapped markings are drawn from this zoom; their lines from the first tier
-const MARKING_DETAIL_ZOOM: u32 = 18;
+pub(crate) const MARKING_DETAIL_ZOOM: u32 = 18;
 /// signs are placed after lane labels (10) and before parking words (6)
 const SIGN_PRIORITY: f32 = 8.0;
 /// and what is painted on the road before them
 const PAINTED_PRIORITY: f32 = 9.0;
+/// a pylon's picture and a line's voltage give way to everything in the street
+const SUPPORT_PRIORITY: f32 = 1.5;
 
 /// Adds a mapped marking ([`crate::markings`]) to a tile's mesh
 fn mesh_marking(m: &Marking, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {

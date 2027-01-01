@@ -51,6 +51,7 @@ guess. If the tags are right and the drawing is wrong, [report it](guide/Reporti
 | [Addresses](guide/Addresses.md) | Every part of an address, in each country's order |
 | [Railways](guide/Railways.md) | Track, level crossings, platforms, signals |
 | [Water](guide/Water.md) | Rivers, streams, water areas, weirs, lock gates |
+| [Power and telecom](guide/Power-And-Telecom.md) | Power lines, pylons, poles, substations, telephone lines, masts |
 
 ## Tools and checks
 

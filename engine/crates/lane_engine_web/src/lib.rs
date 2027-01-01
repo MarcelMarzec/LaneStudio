@@ -1276,6 +1276,37 @@ impl Engine {
         self.changed_map_tiles.extend(self.point_tiles.set_hide(hide));
     }
 
+    /// Hides the power network's lines and supports, or the telecom one's, with iD's features in the Layers pane
+    #[wasm_bindgen(js_name = setNetworkHide)]
+    pub fn set_network_hide(&mut self, power: bool, telecom: bool) {
+        let hide = lane_engine::utilities::Hidden { power, telecom };
+        if self.sign_tiles.hidden == hide {
+            return;
+        }
+        self.sign_tiles.hidden = hide;
+        self.marking_tiles.hidden = hide;
+        self.marking_tiles.fixtures.hidden = hide;
+        let of_network = |tags| lane_engine::utilities::network(tags).is_some();
+        let ways: Vec<Id> = self
+            .store
+            .ways()
+            .filter(|(_, w)| of_network(&w.tags))
+            .map(|(id, _)| id)
+            .collect();
+        let nodes: Vec<Id> = self
+            .store
+            .nodes()
+            .filter(|(_, n)| of_network(&n.tags))
+            .map(|(id, _)| id)
+            .collect();
+        self.changed_lane_tiles
+            .extend(self.marking_tiles.update(&self.store, &ways));
+        self.changed_lane_tiles
+            .extend(self.marking_tiles.fixtures.update(&self.store, &ways, &nodes));
+        self.changed_lane_tiles
+            .extend(self.sign_tiles.update(&self.store, &nodes));
+    }
+
     /// A tile's labels of iD's map (`map_labels.rs`): its records (`LABEL_WORDS` each), its lines' points (x, y
     /// pairs), then how many records and how many points. Their words are kept for [`Engine::map_label_text`].
     #[wasm_bindgen(js_name = mapLabels)]

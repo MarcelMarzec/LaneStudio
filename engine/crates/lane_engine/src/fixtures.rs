@@ -41,17 +41,35 @@ const FACING_M: f64 = 3.5;
 pub struct Fixture {
     pub at: (f64, f64),
     pub marks: Vec<Mark>,
+    /// drawn from this zoom (a tier's)
+    pub from: u32,
+    /// a picture beside it, from zoom 19: where, and which
+    pub badge: Option<(Point, crate::signs::Sign)>,
+    /// words where it is: the way they run (radians, anticlockwise from east), the zoom they show from, and what they say
+    pub words: Option<(f64, u32, crate::labels::Label)>,
+}
+
+impl Fixture {
+    pub(crate) fn of(at: (f64, f64), marks: Vec<Mark>) -> Self {
+        Self {
+            at,
+            marks,
+            from: crate::mesh::MARKING_DETAIL_ZOOM,
+            badge: None,
+            words: None,
+        }
+    }
 }
 
 /// Metres round a place: east and north of it
-struct Frame {
+pub(crate) struct Frame {
     at: (f64, f64),
     east: f64,
     north: f64,
 }
 
 impl Frame {
-    fn new(at: (f64, f64)) -> Frame {
+    pub(crate) fn new(at: (f64, f64)) -> Frame {
         let north = EARTH_RADIUS_M.to_radians();
         Frame {
             at,
@@ -60,11 +78,11 @@ impl Frame {
         }
     }
 
-    fn metres(&self, p: (f64, f64)) -> Point {
+    pub(crate) fn metres(&self, p: (f64, f64)) -> Point {
         [(p.0 - self.at.0) * self.east, (p.1 - self.at.1) * self.north]
     }
 
-    fn place(&self, p: Point) -> (f64, f64) {
+    pub(crate) fn place(&self, p: Point) -> (f64, f64) {
         (self.at.0 + p[0] / self.east, self.at.1 + p[1] / self.north)
     }
 }
@@ -77,12 +95,12 @@ fn line_of(store: &Store, way: &Way) -> Vec<(f64, f64)> {
         .collect()
 }
 
-fn unit(v: Point) -> Option<Point> {
+pub(crate) fn unit(v: Point) -> Option<Point> {
     let l = len(v);
     (l > 1e-6).then(|| scale(v, 1.0 / l))
 }
 
-fn right_of(d: Point) -> Point {
+pub(crate) fn right_of(d: Point) -> Point {
     [d[1], -d[0]]
 }
 
@@ -94,7 +112,7 @@ fn direction_at(store: &Store, way: &Way, node: Id, frame: &Frame) -> Option<Poi
 }
 
 /// A rectangle about `c`: `along` metres long in direction `d`, `across` wide
-fn block(c: Point, d: Point, along: f64, across: f64) -> Vec<Point> {
+pub(crate) fn block(c: Point, d: Point, along: f64, across: f64) -> Vec<Point> {
     let n = right_of(d);
     [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]]
         .map(|[a, b]| add(c, add(scale(d, a * along / 2.0), scale(n, b * across / 2.0))))
@@ -102,7 +120,7 @@ fn block(c: Point, d: Point, along: f64, across: f64) -> Vec<Point> {
 }
 
 /// A bar from `a` to `b`
-fn bar(a: Point, b: Point, thick: f64) -> Vec<Point> {
+pub(crate) fn bar(a: Point, b: Point, thick: f64) -> Vec<Point> {
     let n = unit(sub(b, a)).map_or([0.0, 0.0], |d| scale(right_of(d), thick / 2.0));
     vec![add(a, n), add(b, n), sub(b, n), sub(a, n)]
 }
@@ -185,6 +203,9 @@ fn is_solar(tags: &Tags) -> bool {
 /// Whether a node is drawn here, or painted on its road, as what it is; `parents` are the tags of the ways it is on
 pub fn draws_node(tags: &Tags, parents: &[&Tags]) -> bool {
     let on = |is: fn(&Tags) -> bool| parents.iter().any(|t| is(t));
+    if crate::supports::draws(tags) {
+        return true;
+    }
     if is_solar(tags) || tag(tags, "power") == Some("catenary_mast") {
         return parents.is_empty() || !is_solar(tags);
     }
@@ -456,6 +477,9 @@ fn of_node(around: &Around, id: Id) -> Option<Fixture> {
     let store = around.store;
     let node = store.node(id)?;
     let tags = &node.tags;
+    if let Some(support) = crate::supports::of_node(store, id, node) {
+        return Some(support);
+    }
     let marks = if let Some(kind) = tag(tags, "waterway").filter(|w| IN_WATER.contains(w)) {
         in_water(around, id, node, kind)?
     } else if let Some(kind @ ("buffer_stop" | "derail" | "switch" | "stop")) = tag(tags, "railway") {
@@ -477,10 +501,7 @@ fn of_node(around: &Around, id: Id) -> Option<Fixture> {
     } else {
         return None;
     };
-    (!marks.is_empty()).then_some(Fixture {
-        at: (node.lon, node.lat),
-        marks,
-    })
+    (!marks.is_empty()).then(|| Fixture::of((node.lon, node.lat), marks))
 }
 
 /// The masts assumed along an electrified line, with an arm from each out over the track
@@ -499,10 +520,10 @@ fn masts(way: &Way, points: &[(f64, f64)]) -> Vec<Fixture> {
             let foot = add(w[0], scale(d, next - walked));
             let out_by = scale(right_of(d), -beside);
             let arm = vec![[0.0, 0.0], scale(out_by, -1.0)];
-            out.push(Fixture {
-                at: frame.place(add(foot, out_by)),
-                marks: vec![line(arm, 0.12, 0.0, 0.0, ARM, false), mast(d)],
-            });
+            out.push(Fixture::of(
+                frame.place(add(foot, out_by)),
+                vec![line(arm, 0.12, 0.0, 0.0, ARM, false), mast(d)],
+            ));
             next += MAST_EVERY_M;
         }
         walked += l;
@@ -581,10 +602,10 @@ fn row(store: &Store, id: Id, way: &Way) -> Vec<Fixture> {
                 }
                 None => line_m[0],
             };
-            Fixture {
-                at: frame.place(place),
-                marks: vec![painted([0.0, 0.0], crate::signs::in_row(picture, across, id))],
-            }
+            Fixture::of(
+                frame.place(place),
+                vec![painted([0.0, 0.0], crate::signs::in_row(picture, across, id))],
+            )
         })
         .collect()
 }
@@ -638,7 +659,7 @@ fn platform_edges(around: &Around, way: &Way, points: &[(f64, f64)]) -> Option<F
         marks.push(line(at(0.15), 0.3, 0.0, 0.0, [244, 244, 240, 255], false));
         marks.push(line(at(0.9), 0.15, 0.0, 0.0, [245, 196, 0, 255], false));
     }
-    (!marks.is_empty()).then_some(Fixture { at: points[0], marks })
+    (!marks.is_empty()).then(|| Fixture::of(points[0], marks))
 }
 
 /// How far a point is from a segment
@@ -667,7 +688,7 @@ fn pit(kind: &str, points: &[(f64, f64)]) -> Option<Fixture> {
             marks.push(line(rail, 0.1, 0.0, 0.0, [214, 219, 226, 255], false));
         }
     }
-    Some(Fixture { at: points[0], marks })
+    Some(Fixture::of(points[0], marks))
 }
 
 fn of_way(around: &Around, id: Id) -> Vec<Fixture> {
@@ -682,12 +703,16 @@ fn of_way(around: &Around, id: Id) -> Vec<Fixture> {
     let wired = crate::features::has_wire(tags);
     let pit_kind = tag(tags, "railway").filter(|r| matches!(*r, "turntable" | "traverser"));
     let platform = crate::features::is_platform(tags);
-    if !wired && pit_kind.is_none() && !platform {
+    let network = crate::supports::is_way(tags);
+    if !wired && pit_kind.is_none() && !platform && !network {
         return vec![];
     }
     let points = line_of(around.store, way);
     if points.len() < 2 {
         return vec![];
+    }
+    if network {
+        return crate::supports::of_way(tags, &points);
     }
     if wired {
         return if around.masts() { vec![] } else { masts(way, &points) };
@@ -714,6 +739,8 @@ pub struct FixtureTiles {
     by_tile: HashMap<TileKey, HashSet<Owner>>,
     /// whether overhead line masts were mapped at the last update
     masts: bool,
+    /// the networks the Layers pane hides
+    pub hidden: crate::utilities::Hidden,
 }
 
 impl FixtureTiles {
@@ -721,12 +748,11 @@ impl FixtureTiles {
     pub fn update(&mut self, store: &Store, ways: &[Id], nodes: &[Id]) -> Vec<TileKey> {
         let around = Around::new(store);
         let mut changed = vec![];
+        let hidden = self.hidden;
         for id in nodes {
-            self.file(
-                Owner::Node(*id),
-                of_node(&around, *id).into_iter().collect(),
-                &mut changed,
-            );
+            let shown = store.node(*id).is_some_and(|n| !hidden.hides(&n.tags, *id));
+            let made = if shown { of_node(&around, *id) } else { None };
+            self.file(Owner::Node(*id), made.into_iter().collect(), &mut changed);
         }
         let mut again: Vec<Id> = ways.to_vec();
         // a mast mapped, or the last one gone, says whether the electrified lines' are assumed; a track changed, which
@@ -753,7 +779,9 @@ impl FixtureTiles {
             again.dedup();
         }
         for id in again {
-            self.file(Owner::Way(id), of_way(&around, id), &mut changed);
+            let shown = store.way(id).is_some_and(|w| !hidden.hides(&w.tags, id));
+            let made = if shown { of_way(&around, id) } else { vec![] };
+            self.file(Owner::Way(id), made, &mut changed);
         }
         changed.sort_unstable();
         changed.dedup();
@@ -787,7 +815,10 @@ impl FixtureTiles {
     }
 
     pub fn clear(&mut self) {
-        *self = Self::default();
+        *self = Self {
+            hidden: self.hidden,
+            ..Self::default()
+        };
     }
 
     /// Every tile with a fixture

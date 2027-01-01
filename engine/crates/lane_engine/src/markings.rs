@@ -36,6 +36,7 @@ use crate::tags::lists::split_list;
 use crate::tags::profile::{Dash, Profile};
 use crate::tags::units;
 use crate::tiles::{TileKey, tile_of};
+use crate::utilities;
 use crate::values;
 
 /// How a line marking runs along its way
@@ -340,6 +341,8 @@ pub fn is_street_feature(tags: &Tags) -> bool {
         || crate::features::is_feature(tags)
         || values::line(tags).is_some()
         || crate::works::is_area(tags)
+        || utilities::is_wire(tags)
+        || utilities::is_switchgear(tags)
 }
 
 /// What a path's tags say about climbing it (step 5i), as words at its middle from zoom 19: steps' count, handrails
@@ -632,6 +635,13 @@ pub fn street_feature(tags: &Tags, points: Vec<(f64, f64)>, profile: Option<&Pro
         return crate::features::feature(tags, points);
     }
     let closed = points.len() > 3 && points.first() == points.last();
+    // power and telecom lines, and switchgear mapped whole
+    if utilities::is_wire(tags) {
+        return utilities::wire(tags, points);
+    }
+    if closed && utilities::is_switchgear(tags) {
+        return Some(utilities::switchgear(tags, points));
+    }
     if closed && let Some(kind) = area_kind(tags) {
         let mut area = road_area(kind, tags, points, profile);
         if kind == AreaKind::Hatched {
@@ -1055,6 +1065,8 @@ pub struct MarkingTiles {
     areas: HashMap<Id, Vec<(TileKey, Marking)>>,
     /// what stands on tracks, in water and on the ground ([`crate::fixtures`])
     pub fixtures: crate::fixtures::FixtureTiles,
+    /// the networks the Layers pane hides
+    pub hidden: utilities::Hidden,
 }
 
 impl MarkingTiles {
@@ -1078,7 +1090,7 @@ impl MarkingTiles {
             let Some(way) = store.way(*id) else {
                 continue;
             };
-            if !is_street_feature(&way.tags) {
+            if !is_street_feature(&way.tags) || self.hidden.hides(&way.tags, *id) {
                 continue;
             }
             let points: Vec<(f64, f64)> = way
