@@ -8,6 +8,16 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r16
+##### 2027-Jan-01
+
+#### Editing
+* **Ghost vehicles at their real size on OpenGeofiction.** The new Scale panel puts cars, vans, buses, HGVs, a fire engine, trams, airliners, houses, pitches and roundabouts on the map, to judge what you draw by. They are never saved to the map
+* **Drive them**: drag the orange handle at a vehicle's front and it steers no tighter than the real one, its trailer cutting the corner, with its wheel paths left behind it. Drag back to reverse
+* **Drive along roads** sends a vehicle to where you click, in its lanes, and marks in red each turn it can't make. **Tightest turn** shows the room it needs to turn round
+* Bends for each speed, from 50 to 120 km/h (30 to 70 mph), to lay over a road you are drawing
+* With the panel open, a selected road shows its tightest bend, the speeds that suits beside its `maxspeed`, and the angles it meets other roads at
+
 # 27.01.01r11
 ##### 2027-Jan-01
 

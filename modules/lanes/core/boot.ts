@@ -16,6 +16,7 @@ import { locatorOverlayCredit, locatorOverlayUrl } from '../../../config/id.js';
 import { uiPaneMapKey } from '../ui/pane_key';
 import { uiPaneRegion, uiPaneWhy } from '../ui/pane_why';
 import { uiPaneRoute } from '../ui/pane_route';
+import { uiPaneScale } from '../ui/pane_scale';
 import { uiBreadcrumb } from '../ui/breadcrumb';
 import { laneInView } from '../ui/in_view';
 import { uiConnectOnMap } from '../ui/connect_on_map';
@@ -192,6 +193,8 @@ export function laneStudioInit(container: HTMLElement, options: LaneStudioOption
     // the rules in force where the map is, and a route kept in view beside the features being edited
     uiInitAddPane(uiPaneRegion);
     uiInitAddPane(uiPaneRoute);
+    // ghosts at their real size to judge what is drawn by, on OpenGeofiction, which has no imagery of a real world
+    if (currentServer().id === 'ogf') uiInitAddPane(uiPaneScale);
     // the Report pane, at the top of the map controls in a group of its own
     uiInitAddPane(uiPaneReport, { top: true });
     setReportEndpoint(options.reportUrl);

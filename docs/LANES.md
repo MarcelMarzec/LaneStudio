@@ -62,6 +62,7 @@ guess. If the tags are right and the drawing is wrong, [report it](guide/Reporti
 | [Checks](guide/Checks.md) | What is wrong with lanes, limits and relations |
 | [Reporting](guide/Reporting.md) | Sending a drawing problem |
 | [Servers](guide/Servers.md) | OpenGeofiction, the dev server, your own server |
+| [Scale](guide/Scale.md) | Ghost vehicles and sizes to draw by on OpenGeofiction |
 
 ## Where it works
 

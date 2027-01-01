@@ -164,6 +164,7 @@ en:
 
         - **Nothing crosses** from one map to another. With unsaved changes, you are asked first.
         - **OpenGeofiction** is an invented world: it has its own backgrounds and search, and no aerial imagery or street photos. *Draw roads as in* picks whose lane widths, paint and signs to use.
+        - **Scale**, a panel on OpenGeofiction alone, puts vehicles, buildings and bends on the map at their real size. Drag a vehicle's orange handle to drive it.
         - **Saving** needs a client ID registered on that server. The Server section says how where one is missing.
 
         More on the [wiki](https://lanestudio.marcelmarzec.com/wiki/guide/servers/).
@@ -2220,6 +2221,7 @@ en:
       destination_sign: sign builder signpost
       at_times: conditions editor conditional hours
       access_no_lorries: lorry lorries truck trucks heavy goods vehicles
+      scale: ghost vehicles size turning circle radius swept path
     tool_in: "{mode} tool"
     view: "Map view: {view}"
     fill: "Area fill: {fill}"
@@ -2340,6 +2342,79 @@ en:
   route_pane:
     title: Route
     description: Routes and guidance, beside what you edit
+  scale:
+    title: Scale
+    description: Vehicles, buildings and bends at their real size, to judge what you draw by. They are never saved to the map.
+    ghost: Selected ghost
+    groups:
+      vehicles: Vehicles
+      places: Buildings and places
+      roads: Bends and roundabouts
+    none: Click anything below to put a ghost of it in the middle of the map.
+    click_one: Click a ghost on the map to move, turn or drive it.
+    add: "Put on the map: {name}"
+    size: "{length} × {width} m"
+    size_feet: "{length} × {width}"
+    across: "{size} across"
+    radius: "{radius} radius"
+    turning_circle: "Turning circle between kerbs: {size}"
+    drive_hint: Drag the orange handle at its front to drive it. It steers no tighter than the real one, and its wheel paths stay on the map. Drag back to reverse.
+    bend_hint: The tightest bend a new road with a speed of {speed} should have.
+    turn_handle: Drag to turn
+    drive_handle: Drag to drive
+    tight:
+      one: The road is too tight for it in one place, marked in red.
+      other: The road is too tight for it in {n} places, marked in red.
+    sent:
+      picking: Click where it should drive to.
+      finding: Finding the way…
+      none: There is no way there by road for it.
+      there: It makes every turn on the way.
+    do:
+      send: Drive along roads
+      turns: Tightest turn
+      forget: Clear wheel paths
+      flip: Bend the other way
+      remove: Remove
+      clear: Remove all ghosts
+      show: Show the bend
+    road:
+      title: Selected road
+      select: Select a road or a junction to see how tight its bends are and the angles it meets others at.
+      straight: This is straight and meets no other road at an angle.
+      bend: "Tightest bend: {radius}"
+      speeds: Comfortable up to {comfortable}, possible up to {possible}.
+      fits: That suits its limit of {limit}.
+      tight: That is tight for its limit of {limit}.
+      too_tight: That is too tight for its limit of {limit}.
+      angle: "Sharpest angle: {degrees}, with {road}"
+    kinds:
+      bicycle: Bicycle
+      car: Car
+      van: Van
+      fire_engine: Fire engine
+      refuse: Refuse vehicle
+      rigid: Rigid HGV
+      articulated: Articulated HGV
+      bus: Bus
+      bendy_bus: Bendy bus
+      tram: Tram
+      carriage: Railway carriage
+      a320: Airbus A320
+      b777: Boeing 777
+      person: Person
+      parking_space: Parking space
+      container: Shipping container
+      terraced: Terraced house
+      detached: Detached house
+      tennis: Tennis court
+      pool: Olympic pool
+      pitch: Football pitch
+      track: Running track
+      mini_roundabout: Mini roundabout
+      compact_roundabout: Compact roundabout
+      roundabout: Roundabout
+      bend: Bend for {speed}
   studio:
     title: Modes
     tool_row: Tools
@@ -2948,6 +3023,7 @@ en:
       layers: Layers
       key: Map key
       route: Route
+      scale: Scale
       why: Why
       region: Region
       issues: Issues

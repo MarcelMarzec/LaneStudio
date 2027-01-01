@@ -57,6 +57,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Report pane | `core/report.ts`, `core/lane_reports.ts`, `core/ground_truth.ts`, `ui/pane_report.ts`, `ui/report_intro.ts`, `svg/reports.ts`, `LanesWebsite/report.php` ([Reports](Reports.md)) |
 | Railways, water, building work | `geometry/railway.ts`, `geometry/water.ts`, `geometry/works.ts`, `core/lifecycle.ts`, and `svg/` files of the same names |
 | Brand logos, parking spaces | `core/brand_logos.ts`, `svg/brand_logos.ts`, `geometry/parking_spaces.ts`, `svg/parking_spaces.ts` |
+| Scale helper (OpenGeofiction only) | `ui/pane_scale.ts`, `ui/ghosts_on_map.ts`, `ui/ghost_words.ts`, `studio/ghosts.ts`, `studio/road_shape.ts`, `geometry/ghosts.ts` (the kinds and their sizes), `geometry/driving.ts`, `geometry/bends.ts`, `css-lanes/19_scale.css` |
 | Servers | `core/servers.ts`, `core/server_world.ts` (what the page is given for one), `core/server_switch.ts`, `core/territory.ts`, `ui/server.ts` |
 | Memory | `core/memory.ts`, `ui/panel_memory.ts`, `modules/core/forget.ts` |
 | Checks | `validations/lane_tags.ts`, `validations/depth.ts` (bridges and layers), and the engine's Lane graph rule |

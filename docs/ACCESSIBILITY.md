@@ -52,6 +52,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 | ✅ | Addresses | Every part is a labelled box; **Add to address** is typed in |
 | ✅ | Opening hours, conditions, direction signs | Every drag has a key or a box, and the tag itself can be typed |
 | 🟩 | Asking about a move | Read out as it comes up. Its buttons are reached with Tab, and `⌘Z` moves it back |
+| 🟠 | Ghosts (Scale, on OpenGeofiction) | Tab to a ghost or a handle, then the arrow keys move, turn or drive it; Delete removes it. **Drive along roads** needs a pointer |
 | ✅ | Route from A to B | Enter puts a point at the map's centre; stops and steps are listed in words |
 
 ## Colour on the map
