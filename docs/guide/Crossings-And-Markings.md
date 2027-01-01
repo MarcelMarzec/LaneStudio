@@ -46,7 +46,8 @@ Stripes run at 45° and chevrons point at oncoming traffic, unless `direction` s
   `cycleway:surface:colour`.
 - **Island**: `crossing:island=yes`.
 - **Tactile paving**: `tactile_paving=yes`, red at signals, buff elsewhere; one end for `partial` or `incorrect`.
-- **In the UK**, zig-zags, give way and stop lines, and Belisha beacons are added.
+- **In the UK**, zig-zags, give way and stop lines, and Belisha beacons are added. Zig-zags follow the kerbs and the
+  centre line round bends, and stop where a junction starts.
 
 ### Stop, give way and signals
 

@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r13
+##### 2027-Jan-01
+
+#### Lanes and junctions
+* **Zig-zags follow the road.** At a UK crossing they run along each kerb and the centre line as drawn, round bends and where lanes widen, where they used to run on in a straight line over kerbs and other roads (Fletchamstead Highway and Tile Hill Lane, Coventry)
+* Zig-zags stop where a junction starts, and two crossings close together no longer draw theirs over each other
+* The line traffic waits at before a crossing is square across the road on a bend too
+
 # 27.01.01r6
 ##### 2027-Jan-01
 
