@@ -10,6 +10,7 @@ import { prefs } from '../core/preferences';
 import { geoExtent, geoRawMercator, geoScaleToZoom, geoZoomToScale } from '../geo';
 import { modeBrowse } from '../modes/browse';
 import { svgAreas, svgLabels, svgLayers, svgLines, svgMidpoints, svgPick, svgPoints, svgVertices } from '../svg';
+import { svgPickEvent } from '../svg/pick';
 import { utilFastMouse, utilFunctor, utilSetTransform, utilEntityAndDeepMemberIDs } from '../util/util';
 import { utilBindOnce } from '../util/bind_once';
 import { utilDetect } from '../util/detect';
@@ -263,6 +264,9 @@ export function rendererMap(context) {
         _doubleUpHandler.on('doubleUp.map', function(d3_event, p0) {
             if (!_dblClickZoomEnabled) return;
 
+            // (Lane Studio hook: with iD's map on the GPU, the pick step says what was clicked)
+            const picked = svgPickEvent(d3_event);
+            if (picked?.rank === 'touch' && picked.datum) return;
             // don't zoom if targeting something other than the map itself
             if (typeof d3_event.target.__data__ === 'object' &&
                 // or area fills

@@ -17,14 +17,14 @@
 //! ([`parse_connectivity`]); one the junction can't follow is a [`RelationProblem`]. Each lane's exit lane is worked
 //! out once here ([`Pair`]), for the drawing and the lane graph alike.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use crate::geo::EARTH_RADIUS_M;
 use crate::junctions::highway_rank;
 use crate::labels::split_direction;
 use crate::regions::{Arm, Regions, Walk, junction_arms, tag, walk};
 use crate::route::{self, Graph, Mode, Side};
-use crate::store::{Id, MemberKind, Store, Tags};
+use crate::store::{Id, MemberKind, Relation, Store, Tags};
 use crate::tags::lanes::{Direction, DriveSide, parse_lanes};
 
 /// The sharpest turn a movement makes: a U-turn is never guessed
@@ -277,9 +277,9 @@ struct Restriction {
     side: Side,
 }
 
-fn restrictions(store: &Store) -> Vec<Restriction> {
+fn restrictions<'a>(relations: impl Iterator<Item = (Id, &'a Relation)>) -> Vec<Restriction> {
     let mut out = vec![];
-    for (_, relation) in store.relations() {
+    for (_, relation) in relations {
         if tag(&relation.tags, "type") != Some("restriction") {
             continue;
         }
@@ -373,9 +373,9 @@ struct Connectivity {
     statements: Option<Vec<Statement>>,
 }
 
-fn connectivities(store: &Store) -> Vec<Connectivity> {
+fn connectivities<'a>(relations: impl Iterator<Item = (Id, &'a Relation)>) -> Vec<Connectivity> {
     let mut out = vec![];
-    for (id, relation) in store.relations() {
+    for (id, relation) in relations {
         if tag(&relation.tags, "type") != Some("connectivity") {
             continue;
         }
@@ -432,7 +432,7 @@ fn heading(store: &Store, nodes: &[Id]) -> Option<f64> {
 
 /// Every junction's arms and movements
 pub fn solve(store: &Store, regions: &Regions, weights: &Weights) -> Vec<Junction> {
-    solve_these(store, &junction_arms(store), regions.all().iter(), weights)
+    solve_these(store, &junction_arms(store), regions.all(), weights)
 }
 
 /// Some junctions' arms and movements (by their nodes), with every node's arms read once for them all
@@ -442,8 +442,10 @@ pub(crate) fn solve_these<'a>(
     asked: impl Iterator<Item = &'a Vec<Id>>,
     weights: &Weights,
 ) -> Vec<Junction> {
-    let relations = Relations::read(store);
+    let asked: Vec<&Vec<Id>> = asked.collect();
+    let relations = Relations::at(store, arms, asked.iter().copied().flatten());
     asked
+        .into_iter()
         .filter_map(|nodes| junction(store, arms, nodes, &relations, weights, None))
         .collect()
 }
@@ -468,7 +470,7 @@ pub fn solve_with_default(
                     || c.via_ways.iter().any(|w| j.links.iter().any(|l| l.way == *w)))
         })
     };
-    let wanted = regions.all().iter().filter(|nodes| asked(nodes));
+    let wanted = regions.all().filter(|nodes| asked(nodes));
     wanted
         .filter_map(|nodes| {
             let j = one(nodes, &relations)?;
@@ -502,13 +504,31 @@ struct Relations {
 
 impl Relations {
     fn read(store: &Store) -> Relations {
+        Self::of(store, &store.relations().collect::<Vec<_>>())
+    }
+
+    /// Those with a road leaving one of these nodes as a member: a junction follows no others
+    fn at<'a>(store: &Store, arms: &HashMap<Id, Vec<Arm>>, nodes: impl Iterator<Item = &'a Id>) -> Relations {
+        let ways: HashSet<Id> = nodes
+            .flat_map(|n| arms.get(n).into_iter().flatten())
+            .map(|a| a.way)
+            .collect();
+        let mut found: BTreeMap<Id, &Relation> = BTreeMap::new();
+        for way in ways {
+            found.extend(store.relations_of(way));
+        }
+        Self::of(store, &found.into_iter().collect::<Vec<_>>())
+    }
+
+    fn of(store: &Store, these: &[(Id, &Relation)]) -> Relations {
+        let each = || these.iter().copied();
         Relations {
-            restrictions: restrictions(store),
-            connectivities: connectivities(store),
-            boards: boards(store),
+            restrictions: restrictions(each()),
+            connectivities: connectivities(each()),
+            boards: boards(each()),
             rules: [
-                route::restrictions(store, &Mode::CAR, None),
-                route::restrictions(store, &Mode::BUS, None),
+                route::restrictions_among(store, each(), &Mode::CAR, None),
+                route::restrictions_among(store, each(), &Mode::BUS, None),
             ],
         }
     }
@@ -1043,8 +1063,8 @@ struct Board {
     places: Vec<Place>,
 }
 
-fn boards(store: &Store) -> Vec<Board> {
-    let signs = store.relations().map(|(_, r)| r);
+fn boards<'a>(relations: impl Iterator<Item = (Id, &'a Relation)>) -> Vec<Board> {
+    let signs = relations.map(|(_, r)| r);
     signs
         .filter(|r| tag(&r.tags, "type") == Some("destination_sign"))
         .map(|r| {

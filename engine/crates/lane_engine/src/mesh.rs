@@ -11,7 +11,7 @@
 //! One mesh serves each zoom tier: its lines are simplified to a quarter of a pixel at the tier's lowest zoom, and the
 //! renderer scales widths in the shader, so it never meshes again while you zoom within a tier.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::f64::consts::PI;
 
 use crate::arrows;
@@ -25,7 +25,6 @@ use crate::movements::{self, Weights};
 use crate::network::{Changes, RoadId};
 use crate::paint::{self, Kind, Stroke};
 use crate::reference::{Point, add, dot, len, scale, sub};
-use crate::regions::{Regions, junction_arms};
 use crate::roads::{RoadShape, Roads};
 use crate::roadside::{Orientation, Parking, Strip, StripKind, Use};
 use crate::signs::SignTiles;
@@ -75,6 +74,8 @@ pub struct TileMesh {
     /// the first vertex of the fills drawn over every tile's roads (paint filled as shapes, mapped markings), since a
     /// road crossing a tile edge is meshed in each tile it crosses
     pub over: usize,
+    /// junction paint filled as shapes, until it is put over the roads
+    teeth: Vec<f32>,
     /// the lines painted between lanes, kerbs, guide and stop lines, a segment at a time ([`PAINT_WORDS`] each)
     pub lines: Vec<f32>,
     /// a record per lane, shoulder and turning head or bay ([`PICK_NUMBERS`] each)
@@ -242,7 +243,8 @@ impl LaneTiles {
         ids
     }
 
-    /// A tile's mesh for a tier (an index into [`TIER_ZOOMS`]), its lanes in a mode's `colours` where they are on
+    /// A tile's mesh for a tier (an index into [`TIER_ZOOMS`]), its lanes in a mode's `colours` where they are on. What
+    /// `kept` holds of it from the last time and hasn't changed since is not meshed again.
     #[allow(clippy::too_many_arguments)]
     pub fn mesh(
         &self,
@@ -253,48 +255,67 @@ impl LaneTiles {
         colours: &LaneColours,
         key: TileKey,
         tier: usize,
+        mut kept: Option<&mut KeptMesh>,
     ) -> TileMesh {
         let zoom = TIER_ZOOMS[tier.min(TIER_ZOOMS.len() - 1)];
         let (ox, oy) = tile_origin(key);
         let mut mesh = TileMesh::default();
-        let filed = markings.in_tile(key);
+        if let Some(kept) = &mut kept {
+            kept.start((key, tier), &mut mesh);
+        }
+        let marked = [markings.stamp(key), 0, 0, 0];
         // the gaps between carriageways, under whatever is mapped there
         for shape in self.roads(key).iter().filter_map(|id| roads.shape(*id)) {
             mesh_reservations(shape, (ox, oy), &mut mesh);
         }
         // mapped areas under the roads, the largest first, so a car park's spaces and a plaza's islands lie on it; then
         // the paths, each one's rounded ends before any path, so where two meet neither covers the other
-        let mut under: Vec<(f64, &Marking)> = filed.iter().filter(|m| m.under).map(|m| (m.size(), *m)).collect();
-        under.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (_, m) in &under {
-            mesh_ends(m, (ox, oy), zoom, &mut mesh);
-        }
-        for (_, m) in &under {
-            mesh_marking(m, (ox, oy), zoom, &mut mesh);
-        }
+        add_part(&mut kept, Part::Under, marked, &mut mesh, |mesh| {
+            let mut under: Vec<(f64, &Marking)> = (markings.in_tile(key).into_iter())
+                .filter(|m| m.under)
+                .map(|m| (m.size(), m))
+                .collect();
+            under.sort_by(|a, b| b.0.total_cmp(&a.0));
+            for (_, m) in &under {
+                mesh_ends(m, (ox, oy), zoom, mesh);
+            }
+            for (_, m) in &under {
+                mesh_marking(m, (ox, oy), zoom, mesh);
+            }
+        });
         mesh.under = (mesh.fills.len() / FILL_WORDS, mesh.lines.len() / PAINT_WORDS);
-        // (junction paint filled as shapes, as teeth, goes over the roads' ends)
-        let mut over = vec![];
-        for (ways, ground, g, dressing) in junctions.in_tile(key) {
-            let surface = colours.junction(ways).map_or(ground, laid);
-            mesh_junction(g, dressing, surface, (ox, oy), zoom, &mut mesh, &mut over);
+        for (id, ways, ground, g, dressing) in junctions.in_tile(key) {
+            let stamps = [junctions.stamp_at(id), colours.stamp(), 0, 0];
+            add_part(&mut kept, Part::Junction(id), stamps, &mut mesh, |mesh| {
+                let surface = colours.junction(ways).map_or(ground, laid);
+                mesh_junction(g, dressing, surface, (ox, oy), zoom, mesh);
+            });
         }
         // (the lowest first: what is drawn last is what shows)
         let mut here = self.roads(key);
         here.sort_by_key(|id| roads.shape(*id).map(|shape| shape.order));
         for id in here {
             if let (Some(shape), Some(road)) = (roads.shape(id), roads.network.road(id)) {
-                let ends = [road.nodes.first(), road.nodes.last()].map(|n| n.and_then(|n| junctions.at(*n)));
-                mesh_road(id, shape, ends, colours, (ox, oy), zoom, &mut mesh);
+                let ends = [road.nodes.first(), road.nodes.last()].map(|n| n.copied());
+                let [first, last] = ends.map(|n| n.map_or(0, |n| junctions.stamp_at(n)));
+                let stamps = [roads.stamp(id), first, last, colours.stamp()];
+                add_part(&mut kept, Part::Road(id), stamps, &mut mesh, |mesh| {
+                    let ends = ends.map(|n| n.and_then(|n| junctions.at(n)));
+                    mesh_road(id, shape, ends, colours, (ox, oy), zoom, mesh);
+                });
             }
         }
+        // (junction paint filled as shapes, as teeth, goes over the roads' ends)
         mesh.over = mesh.fills.len() / FILL_WORDS;
-        mesh.fills.extend(over);
+        let teeth = std::mem::take(&mut mesh.teeth);
+        mesh.fills.extend(teeth);
         // mapped markings on top of the lanes
-        for m in filed.iter().filter(|m| !m.under) {
-            mesh_ends(m, (ox, oy), zoom, &mut mesh);
-            mesh_marking(m, (ox, oy), zoom, &mut mesh);
-        }
+        add_part(&mut kept, Part::Over, marked, &mut mesh, |mesh| {
+            for m in markings.in_tile(key).into_iter().filter(|m| !m.under) {
+                mesh_ends(m, (ox, oy), zoom, mesh);
+                mesh_marking(m, (ox, oy), zoom, mesh);
+            }
+        });
         // what stands on tracks and in the water, and paint off the roads
         if zoom >= MARKING_DETAIL_ZOOM {
             for fixture in markings.fixtures.in_tile(key) {
@@ -313,14 +334,98 @@ impl LaneTiles {
                 );
             }
         }
+        if let Some(kept) = kept {
+            kept.finish(&mesh);
+        }
         mesh
     }
+}
+
+/// A piece of a tile's mesh, kept by itself
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Part {
+    Under,
+    Over,
+    Junction(Id),
+    Road(RoadId),
+}
+
+/// The pieces of the mesh of a tile's tier last made, for while it is edited: a step of a drag changes a road or two, and
+/// the rest is put together again as it was. Each piece has the stamps of what it was made from ([`crate::stamp`]).
+#[derive(Debug, Default)]
+pub struct KeptMesh {
+    of: Option<(TileKey, usize)>,
+    parts: HashMap<Part, ([u64; 4], TileMesh, bool)>,
+    /// how much the whole came to last time
+    sizes: [usize; 4],
+}
+
+impl KeptMesh {
+    /// The tile and tier it is of
+    pub fn of(&self) -> Option<(TileKey, usize)> {
+        self.of
+    }
+
+    fn start(&mut self, of: (TileKey, usize), mesh: &mut TileMesh) {
+        if self.of != Some(of) {
+            *self = Self {
+                of: Some(of),
+                ..Self::default()
+            };
+        }
+        for (_, _, used) in self.parts.values_mut() {
+            *used = false;
+        }
+        let [fills, lines, picks, labels] = self.sizes.map(|size| size + size / 16);
+        mesh.fills.reserve(fills);
+        mesh.lines.reserve(lines);
+        mesh.picks.reserve(picks);
+        mesh.labels.reserve(labels);
+    }
+
+    fn finish(&mut self, mesh: &TileMesh) {
+        self.parts.retain(|_, (_, _, used)| *used);
+        self.sizes = [mesh.fills.len(), mesh.lines.len(), mesh.picks.len(), mesh.labels.len()];
+    }
+}
+
+/// Adds a piece to a tile's mesh: as it was `kept`, where its stamps are the same, else as `make` makes it
+fn add_part(
+    kept: &mut Option<&mut KeptMesh>,
+    part: Part,
+    stamps: [u64; 4],
+    mesh: &mut TileMesh,
+    make: impl FnOnce(&mut TileMesh),
+) {
+    let Some(kept) = kept else { return make(mesh) };
+    let entry = kept.parts.entry(part).or_default();
+    if entry.0 != stamps {
+        let mut made = TileMesh::default();
+        make(&mut made);
+        (entry.0, entry.1) = (stamps, made);
+    }
+    entry.2 = true;
+    let piece = &entry.1;
+    // (a pick record says which vertices are its own)
+    let first = (mesh.fills.len() / FILL_WORDS) as f64;
+    for pick in piece.picks.chunks(PICK_NUMBERS) {
+        mesh.picks.extend(pick);
+        let at = mesh.picks.len() - 2;
+        mesh.picks[at] += first;
+    }
+    mesh.fills.extend(&piece.fills);
+    mesh.teeth.extend(&piece.teeth);
+    mesh.lines.extend(&piece.lines);
+    mesh.labels.extend(&piece.labels);
+    mesh.label_text.extend(piece.label_text.iter().cloned());
 }
 
 /// Every junction's geometry, by its first node, and the tile it is filed under
 #[derive(Debug, Default)]
 pub struct JunctionTiles {
     junctions: HashMap<Id, (TileKey, Geometry)>,
+    /// those filed under each tile, in order of their first node
+    by_tile: HashMap<TileKey, BTreeSet<Id>>,
     /// each as it is drawn, and which junction (or join) each of their nodes is in
     dressings: HashMap<Id, Dressing>,
     of_node: HashMap<Id, Id>,
@@ -331,6 +436,19 @@ pub struct JunctionTiles {
     /// what each junction was worked out from: its nodes, then every node of the roads leaving it and inside it, as far
     /// as they were followed
     made_from: HashMap<Id, (Vec<Id>, Vec<Id>)>,
+    /// the junctions each node is among those of
+    near: HashMap<Id, Vec<Id>>,
+    /// another number for a junction each time it changes ([`crate::stamp`])
+    stamps: HashMap<Id, u64>,
+}
+
+/// A junction as it was before it was worked out again
+struct Was {
+    tile: TileKey,
+    geometry: Geometry,
+    dressing: Option<Dressing>,
+    ground: Option<Look>,
+    stamp: Option<u64>,
 }
 
 /// What a junction's ground is made of: what most of its most major roads are (`surface=*`), a road running through
@@ -390,7 +508,7 @@ impl JunctionTiles {
     }
 
     /// Works out the junctions a batch changed something at again ([`changed_nodes`]), or with `None` every one, and
-    /// returns the tiles of those that changed, appeared or went
+    /// returns the tiles of those that changed, appeared or went. The roads are those the batch left.
     pub fn update(
         &mut self,
         store: &Store,
@@ -398,46 +516,51 @@ impl JunctionTiles {
         weights: &Weights,
         changed: Option<&HashSet<Id>>,
     ) -> Vec<TileKey> {
-        let regions = Regions::solve(store);
-        let arms = junction_arms(store);
-        let mut before = std::mem::take(&mut self.junctions);
-        let mut made_from = std::mem::take(&mut self.made_from);
-        let mut ways_of = std::mem::take(&mut self.roads);
-        let mut drawn_before = std::mem::take(&mut self.dressings);
-        let grounds_before = std::mem::take(&mut self.grounds);
-        let mut next: HashMap<Id, (TileKey, Geometry)> = HashMap::new();
-        // a junction of the same nodes, with nothing changed on its roads, is as it was
-        let mut again: Vec<&Vec<Id>> = vec![];
-        for nodes in regions.all() {
-            let first = nodes[0];
-            let same = changed.is_some_and(|changed| {
-                made_from
-                    .get(&first)
-                    .is_some_and(|(was, near)| was == nodes && !near.iter().any(|n| changed.contains(n)))
-            });
-            if same && let Some(junction) = before.remove(&first) {
-                next.insert(first, junction);
-                self.made_from.extend(made_from.remove_entry(&first));
-                self.roads.extend(ways_of.remove_entry(&first));
-                self.dressings.extend(drawn_before.remove_entry(&first));
-                self.grounds
-                    .extend(grounds_before.get(&first).map(|ground| (first, *ground)));
-            } else {
-                again.push(nodes);
+        let (regions, arms, lanes) = (roads.regions(), roads.arms(), roads.network.arms());
+        let nodes: HashSet<Id> = match changed {
+            Some(changed) => changed.union(roads.changed_regions()).copied().collect(),
+            None => (arms.keys().chain(lanes.keys()).chain(self.near.keys()))
+                .copied()
+                .collect(),
+        };
+        // the junctions worked out from any of those nodes are taken out, and every one their nodes are in now found again
+        let mut before: HashMap<Id, Was> = HashMap::new();
+        let mut again: HashSet<Id> = nodes.clone();
+        for id in nodes
+            .iter()
+            .filter_map(|n| self.near.get(n))
+            .flatten()
+            .copied()
+            .collect::<HashSet<_>>()
+        {
+            if let Some((of, _)) = self.made_from.get(&id) {
+                again.extend(of);
+            }
+            before.extend(self.take(id).map(|was| (id, was)));
+        }
+        let mut found: BTreeSet<Id> = BTreeSet::new();
+        let mut joined: BTreeSet<Id> = BTreeSet::new();
+        for node in again {
+            match regions.of(node) {
+                Some(region) => found.extend(region.first()),
+                None => {
+                    joined.insert(node);
+                }
             }
         }
-        let kept: HashSet<Id> = next.keys().copied().collect();
-        for j in movements::solve_these(store, &arms, again.into_iter(), weights) {
+        for first in found.iter() {
+            before.extend(self.take(*first).map(|was| (*first, was)));
+        }
+        let asked = found.iter().filter_map(|first| regions.get(*first));
+        for j in movements::solve_these(store, arms, asked, weights) {
             let (Some(&first), Some(g)) = (
                 j.nodes.first(),
-                junctions::geometry_with(store, &arms, &j, &|k| roads.across(k)),
+                junctions::geometry_with(store, arms, &j, &|k| roads.across(k)),
             ) else {
                 continue;
             };
             let Some(node) = store.node(first) else { continue };
-            next.insert(first, (tile_of(node.lon, node.lat), g));
-            self.dressings
-                .insert(first, dressing::junction(store, roads, &arms, &j, weights));
+            let dressing = dressing::junction(store, roads, arms, &j, weights);
             let mut ways: Vec<Id> = j.arms.iter().map(|arm| arm.way).collect();
             let rank = |way: &Id| {
                 let tags = store.way(*way).map(|w| &w.tags);
@@ -446,62 +569,113 @@ impl JunctionTiles {
             };
             ways.sort_by_key(|way| (rank(way), *way));
             ways.dedup();
-            self.grounds.insert(first, junction_ground(store, &j.nodes, &ways));
-            self.roads.insert(first, ways);
+            let ground = junction_ground(store, &j.nodes, &ways);
             let mut near = j.nodes.clone();
             near.extend(j.arms.iter().flat_map(|arm| arm.path.iter().copied()));
             near.extend(j.links.iter().flat_map(|link| link.nodes.iter().copied()));
-            self.made_from.insert(first, (j.nodes, near));
+            near.sort_unstable();
+            near.dedup();
+            let tile = tile_of(node.lon, node.lat);
+            self.put(first, tile, g, dressing, ground, ways, (j.nodes, near));
         }
         // and the roads meeting where no junction is: driveways and parking aisles
-        for join in junctions::joins(store, &regions, &|k| roads.across(k)) {
-            if let (Some(node), Some(g)) = (store.node(join.node), junctions::join_geometry(&join)) {
-                next.insert(join.node, (tile_of(node.lon, node.lat), g));
-                self.dressings.insert(join.node, dressing::join(store, roads, &join));
-                self.grounds
-                    .insert(join.node, junction_ground(store, &[join.node], &join.ways));
-                self.roads.insert(join.node, join.ways);
+        for node in joined {
+            let Some(join) = junctions::join_at(store, regions, lanes, node, &|k| roads.across(k)) else {
+                continue;
+            };
+            if let (Some(at), Some(g)) = (store.node(node), junctions::join_geometry(&join)) {
+                let dressing = dressing::join(store, roads, &join);
+                let ground = junction_ground(store, &[node], &join.ways);
+                let tile = tile_of(at.lon, at.lat);
+                self.put(node, tile, g, dressing, ground, join.ways, (vec![node], vec![node]));
+                found.insert(node);
             }
         }
-        let mut changed = HashSet::new();
-        for (id, (tile, g)) in next.iter().filter(|(id, _)| !kept.contains(id)) {
-            match before.get(id) {
-                Some((old, before))
-                    if old == tile
-                        && before == g
-                        && drawn_before.get(id) == self.dressings.get(id)
-                        && grounds_before.get(id) == self.grounds.get(id) => {}
-                Some((old, _)) => {
-                    changed.insert(*old);
-                    changed.insert(*tile);
-                }
-                None => {
-                    changed.insert(*tile);
-                }
+        let mut changed: HashSet<TileKey> = HashSet::new();
+        for id in &found {
+            let Some((tile, g)) = self.junctions.get(id) else {
+                continue;
+            };
+            let was = before.remove(id);
+            let same = was.as_ref().is_some_and(|was| {
+                was.tile == *tile
+                    && was.geometry == *g
+                    && was.dressing.as_ref() == self.dressings.get(id)
+                    && was.ground.as_ref() == self.grounds.get(id)
+            });
+            if same {
+                self.stamps
+                    .extend(was.and_then(|was| was.stamp).map(|stamp| (*id, stamp)));
+            } else {
+                changed.extend(was.map(|was| was.tile).iter().chain([tile]));
             }
         }
-        for (id, (tile, _)) in &before {
-            if !next.contains_key(id) {
-                changed.insert(*tile);
-            }
-        }
-        self.of_node = self
-            .made_from
-            .iter()
-            .flat_map(|(first, (nodes, _))| nodes.iter().map(|n| (*n, *first)))
-            .collect();
-        self.of_node.extend(self.dressings.keys().map(|id| (*id, *id)));
-        self.junctions = next;
+        changed.extend(before.values().map(|was| was.tile));
         let mut tiles: Vec<TileKey> = changed.into_iter().collect();
         tiles.sort_unstable();
         tiles
     }
 
+    /// Takes a junction out
+    fn take(&mut self, id: Id) -> Option<Was> {
+        let (nodes, near) = self.made_from.remove(&id)?;
+        for node in near {
+            if let Some(ids) = self.near.get_mut(&node) {
+                ids.retain(|i| *i != id);
+                if ids.is_empty() {
+                    self.near.remove(&node);
+                }
+            }
+        }
+        for node in nodes {
+            self.of_node.remove(&node);
+        }
+        self.roads.remove(&id);
+        let (tile, geometry) = self.junctions.remove(&id)?;
+        if let Some(ids) = self.by_tile.get_mut(&tile) {
+            ids.remove(&id);
+            if ids.is_empty() {
+                self.by_tile.remove(&tile);
+            }
+        }
+        Some(Was {
+            tile,
+            geometry,
+            dressing: self.dressings.remove(&id),
+            ground: self.grounds.remove(&id),
+            stamp: self.stamps.remove(&id),
+        })
+    }
+
+    /// Puts a junction in, by its first node: `made_from` its nodes, then every node it was worked out from
+    #[allow(clippy::too_many_arguments)]
+    fn put(
+        &mut self,
+        id: Id,
+        tile: TileKey,
+        geometry: Geometry,
+        dressing: Dressing,
+        ground: Look,
+        ways: Vec<Id>,
+        made_from: (Vec<Id>, Vec<Id>),
+    ) {
+        for node in &made_from.1 {
+            self.near.entry(*node).or_default().push(id);
+        }
+        self.of_node.extend(made_from.0.iter().map(|n| (*n, id)));
+        self.made_from.insert(id, made_from);
+        self.by_tile.entry(tile).or_default().insert(id);
+        self.junctions.insert(id, (tile, geometry));
+        self.dressings.insert(id, dressing);
+        self.grounds.insert(id, ground);
+        self.roads.insert(id, ways);
+        self.stamps.insert(id, crate::stamp());
+    }
+
     /// Every tile with a junction in it, in order
     pub fn tiles(&self) -> Vec<TileKey> {
-        let mut tiles: Vec<TileKey> = self.junctions.values().map(|(t, _)| *t).collect();
+        let mut tiles: Vec<TileKey> = self.by_tile.keys().copied().collect();
         tiles.sort_unstable();
-        tiles.dedup();
         tiles
     }
 
@@ -522,6 +696,15 @@ impl JunctionTiles {
         self.dressings.get(self.of_node.get(&node)?)
     }
 
+    /// Another number whenever the junction (or join) a node is in may be drawn differently
+    fn stamp_at(&self, node: Id) -> u64 {
+        let first = self.of_node.get(&node);
+        first
+            .and_then(|first| self.stamps.get(first))
+            .copied()
+            .unwrap_or_default()
+    }
+
     /// How a junction is drawn, by its first node
     pub fn dressing(&self, node: Id) -> Option<&Dressing> {
         self.dressings.get(&node)
@@ -529,20 +712,14 @@ impl JunctionTiles {
 
     /// The junctions filed under a tile, in order of their first node: their roads, what their ground is made of, their
     /// geometry and how they are drawn
-    fn in_tile(&self, key: TileKey) -> Vec<(&[Id], Look, &Geometry, &Dressing)> {
-        let mut here: Vec<(&Id, &Geometry)> = self
-            .junctions
-            .iter()
-            .filter(|(_, (t, _))| *t == key)
-            .map(|(id, (_, g))| (id, g))
-            .collect();
-        here.sort_unstable_by_key(|(id, _)| **id);
-        here.into_iter()
-            .filter_map(|(id, g)| {
-                let ways = self.roads.get(id).map_or(&[][..], Vec::as_slice);
-                Some((ways, *self.grounds.get(id)?, g, self.dressings.get(id)?))
-            })
-            .collect()
+    fn in_tile(&self, key: TileKey) -> Vec<(Id, &[Id], Look, &Geometry, &Dressing)> {
+        let here = self.by_tile.get(&key).into_iter().flatten();
+        here.filter_map(|id| {
+            let ways = self.roads.get(id).map_or(&[][..], Vec::as_slice);
+            let (_, g) = self.junctions.get(id)?;
+            Some((*id, ways, *self.grounds.get(id)?, g, self.dressings.get(id)?))
+        })
+        .collect()
     }
 
     /// The tiles of the junctions any of these ways meets at
@@ -569,16 +746,8 @@ const JUNCTION_COLOUR: [u8; 4] = [74, 80, 94, 139];
 
 /// Adds a junction's surfaces, kerbs, guide lines and stop lines to a tile's mesh
 ///
-/// Filled paint drawn over the roads' ends (a give-way line of teeth) goes in `over`, in [`FILL_WORDS`] as the fills
-fn mesh_junction(
-    g: &Geometry,
-    drawn: &Dressing,
-    surface: Look,
-    tile: (f64, f64),
-    zoom: u32,
-    mesh: &mut TileMesh,
-    over: &mut Vec<f32>,
-) {
+/// Filled paint drawn over the roads' ends (a give-way line of teeth) goes in the mesh's `teeth`
+fn mesh_junction(g: &Geometry, drawn: &Dressing, surface: Look, tile: (f64, f64), zoom: u32, mesh: &mut TileMesh) {
     let Some(&(lon0, lat0)) = drawn
         .surfaces
         .first()
@@ -619,7 +788,12 @@ fn mesh_junction(
         );
         let disc: Vec<Point> = mini.disc.iter().map(to_m).collect();
         for t in ear_clip(&disc) {
-            push_look(over, t.map(|p| to_tile(&p)), paint(crate::crossings::MINI_DISC), false);
+            push_look(
+                &mut mesh.teeth,
+                t.map(|p| to_tile(&p)),
+                paint(crate::crossings::MINI_DISC),
+                false,
+            );
         }
     }
     for mini in &g.minis {
@@ -686,7 +860,7 @@ fn mesh_junction(
             let look = self::paint(paint.colour);
             let size = (paint.give_way.mark, paint.give_way.width, paint.give_way.gap);
             for t in teeth_sized(&metres, size) {
-                push_look(over, t.map(|p| to_tile(&p)), look, false);
+                push_look(&mut mesh.teeth, t.map(|p| to_tile(&p)), look, false);
             }
             continue;
         }
@@ -2648,7 +2822,7 @@ mod tests {
         // nothing changed: no tile to redraw
         assert!(junctions.update(&store, &roads, &Weights::default(), None).is_empty());
         let mut mesh = TileMesh::default();
-        let (_, _, g, drawn) = junctions.in_tile(tiles[0])[0];
+        let (_, _, _, g, drawn) = junctions.in_tile(tiles[0])[0];
         mesh_junction(
             g,
             drawn,
@@ -2656,7 +2830,6 @@ mod tests {
             tile_origin(tiles[0]),
             18,
             &mut mesh,
-            &mut vec![],
         );
         assert!(mesh.fills.len() >= 3 * FILL_WORDS * 8, "{}", mesh.fills.len());
         // the four corners' kerbs, each at least one segment, and the centre lines that carry on across; but no lines
@@ -2758,10 +2931,9 @@ mod tests {
             roads.update(&store, &dirty);
             let mut junctions = JunctionTiles::new();
             let tiles = junctions.update(&store, &roads, &Weights::default(), None);
-            let (_, _, g, drawn) = junctions.in_tile(tiles[0])[0];
+            let (_, _, _, g, drawn) = junctions.in_tile(tiles[0])[0];
             assert!(g.controls.contains(&Control::GiveWay), "{:?}", g.controls);
             let mut mesh = TileMesh::default();
-            let mut over = vec![];
             mesh_junction(
                 g,
                 drawn,
@@ -2769,9 +2941,8 @@ mod tests {
                 tile_origin(tiles[0]),
                 zoom,
                 &mut mesh,
-                &mut over,
             );
-            mesh.fills.extend(over);
+            mesh.fills.extend(std::mem::take(&mut mesh.teeth));
             mesh
         };
         let (france, italy, far) = (draw("FR", 18), draw("IT", 18), draw("IT", 17));

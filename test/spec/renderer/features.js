@@ -708,4 +708,21 @@ describe('iD.rendererFeatures', function() {
         });
     });
 
+    // Lane Studio hook: what depends on an entity is found by it, not by looking through all that is kept
+    describe('#clear', function() {
+        it('forgets an entity\'s children with it, and keeps the rest', function() {
+            const way = new iD.osmWay({ id: 'w1' }), other = new iD.osmWay({ id: 'w2' });
+            const relation = (id, ids) => new iD.osmRelation({ id, members: ids.map(way => ({ id: way, type: 'way', role: '' })) });
+            const [r1, r2] = [relation('r1', ['w1']), relation('r2', ['w2'])];
+            const before = new iD.coreGraph([way, other, r1, r2]), after = new iD.coreGraph([way, other]);
+            expect(features.getParents(way, before, 'line')).toEqual([r1]);
+            expect(features.getParents(other, before, 'line')).toEqual([r2]);
+            features.clear([r1]);
+            expect(features.getParents(way, after, 'line')).toEqual([]);
+            expect(features.getParents(other, after, 'line')).toEqual([r2]);
+            features.reset();
+            expect(features.getParents(other, after, 'line')).toEqual([]);
+        });
+    });
+
 });

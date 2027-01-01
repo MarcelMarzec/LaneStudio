@@ -474,7 +474,7 @@ fn mesh_markers(line: &MapLine, only: f32, (ox, oy): (f64, f64), mesh: &mut Vec<
                 NO_JOIN,
                 NO_JOIN,
             ]);
-            along += (b[0] - a[0]).hypot(b[1] - a[1]);
+            along += crate::hypot(b[0] - a[0], b[1] - a[1]);
         }
     };
     if let Some((oneway, colour)) = line.oneway {
@@ -533,7 +533,7 @@ fn mesh_line(line: &MapLine, style: &MapStyle, casing: bool, only: f32, (ox, oy)
     let closed = pts.len() > 2 && pts.first() == pts.last();
     let direction = |a: Point, b: Point| {
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-        let d = dx.hypot(dy);
+        let d = crate::hypot(dx, dy);
         [dx / d, dy / d]
     };
     let dirs: Vec<Point> = pts.windows(2).map(|w| direction(w[0], w[1])).collect();
@@ -541,7 +541,7 @@ fn mesh_line(line: &MapLine, style: &MapStyle, casing: bool, only: f32, (ox, oy)
     let join = |k: usize, next: usize| {
         let (u, v) = (dirs[k], dirs[next]);
         let n = [u[0] + v[0], u[1] + v[1]];
-        if n[0].hypot(n[1]) < 1e-6 {
+        if crate::hypot(n[0], n[1]) < 1e-6 {
             NO_JOIN
         } else {
             n[1].atan2(n[0]) as f32
@@ -609,7 +609,7 @@ fn mesh_line(line: &MapLine, style: &MapStyle, casing: bool, only: f32, (ox, oy)
                 joins[k].0,
                 joins[k].1,
             ]);
-            along += (b[0] - a[0]).hypot(b[1] - a[1]);
+            along += crate::hypot(b[0] - a[0], b[1] - a[1]);
         }
     }
 }
