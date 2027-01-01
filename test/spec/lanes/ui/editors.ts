@@ -118,8 +118,9 @@ describe('the hours, conditions and sign editors', () => {
             build({ oneway: 'yes', destination: 'Boston;Spilsby;Pilgrim', 'destination:ref': 'A16', 'destination:symbol': ';;hospital' });
             expect(all('.lanes-sign')).toHaveLength(1);
             expect(all('.lanes-sign')[0].getAttribute('aria-label')).toBe('Sign: A16 Boston, Spilsby, Pilgrim hospital');
-            expect(all('.lanes-sign-line')).toHaveLength(3);
-            expect(all('.lanes-sign')[0].style.background).toMatch(/#00703c|rgb\(0, 112, 60\)/);
+            // (the same picture as on the map: the number under the furthest place, and in Britain a road that isn't a primary route has a white sign)
+            expect(all('.lanes-sign text').map(text => text.textContent)).toEqual(['Boston', 'A16', 'Spilsby', 'Pilgrim']);
+            expect(all('.lanes-sign path')[1].getAttribute('fill')).toBe('#ffffff');
         });
 
         it('writes a one-way road\'s sign plainly, and a two-way road\'s with its direction', () => {
@@ -166,6 +167,54 @@ describe('the hours, conditions and sign editors', () => {
             expect(all('.lanes-sign-lane')).toHaveLength(3);
             type(cells('[data-cell="0|"]')[0], 'City');
             expect(tags()['destination:lanes']).toBe('|City|');
+        });
+
+        it('edits several lanes\' signs together, each place where it is on each of them', () => {
+            build({ oneway: 'yes', lanes: '3', 'destination:lanes': 'London|Birmingham;Knowle|Birmingham;City', 'destination:ref:lanes': 'A45|M42|A45' }, { lanes: true });
+            press('.lane-choice-1');
+            // (Shift-click for another, and again to leave it out)
+            const shift = (css: string) => all(css)[0].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+            shift('.lane-choice-2');
+            expect(all('.lane-choice.active').map(choice => choice.textContent)).toEqual(['Lane 2', 'Lane 3']);
+            expect(all('.lanes-sign-lane.active')).toHaveLength(2);
+            // what both have is a row, and what differs is not shown as one's
+            expect(cells('[data-cell$="|"]').map(input => input.value)).toEqual(['Birmingham', '']);
+            expect(cells('[data-cell="list|ref"]')[0].value).toBe('');
+            type(cells('[data-cell="1|"]')[0], 'Airport');
+            expect(tags()['destination:lanes']).toBe('London|Birmingham;Knowle;Airport|Birmingham;City;Airport');
+            type(cells('[data-cell="1|symbol"]')[0], 'airport');
+            expect(tags()['destination:symbol:lanes']).toBe('|;;airport|;;airport');
+            press('.lanes-sign-row .lanes-hours-bin');
+            expect(tags()['destination:lanes']).toBe('London|Knowle;Airport|City;Airport');
+            expect(tags()['destination:ref:lanes']).toBe('A45|M42|A45');
+            press('.lane-choice-all');
+            type(cells('[data-cell="list|ref"]')[0], 'A46');
+            expect(tags()['destination:ref:lanes']).toBe('A46|A46|A46');
+        });
+
+        it('copies what a lane\'s sign says, and pastes it on others and on another road', () => {
+            build({ oneway: 'yes', lanes: '3', 'destination:lanes': 'London;Luton||York', 'destination:symbol:lanes': ';airport||', 'destination:ref:lanes': '||A19' }, { lanes: true });
+            press('.lane-choice-0');
+            press('.lanes-sign-copy-button');
+            expect(all('.lanes-sign-copied')[0].textContent).toBe('Copied: London, Luton airport');
+            press('.lane-choice-1');
+            press('.lanes-sign-paste');
+            expect(tags()).toMatchObject({ 'destination:lanes': 'London;Luton|London;Luton|York', 'destination:symbol:lanes': ';airport|;airport|' });
+            // (in place of everything a sign says)
+            press('.lane-choice-2');
+            press('.lanes-sign-paste');
+            expect(tags()['destination:ref:lanes']).toBeUndefined();
+            expect(tags()['destination:lanes']).toBe('London;Luton|London;Luton|London;Luton');
+            // several, one to one from the left
+            type(cells('[data-cell="0|"]')[0], 'Hull');
+            press('.lane-choice-all');
+            press('.lanes-sign-copy-button');
+            box.selectAll('*').remove();
+            n++;
+            build({ oneway: 'yes', lanes: '3' }, { lanes: true });
+            press('.lane-choice-all');
+            press('.lanes-sign-paste');
+            expect(tags()['destination:lanes']).toBe('London;Luton|London;Luton|Hull;Luton');
         });
 
         it('makes a relation for the sign one approach sees, starting as the sign says', () => {

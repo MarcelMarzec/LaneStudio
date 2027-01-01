@@ -1,0 +1,7 @@
+Transport Heavy and Transport Medium (transport-heavy.woff2, transport-medium.woff2)
+
+The lettering of British road signs, designed by Jock Kinneir and Margaret Calvert. Font files by Nathaniel Porter, from
+https://www.roads.org.uk/fonts, cut down here to the letters signs need and saved as WOFF2.
+
+Transport is subject to Crown copyright. These fonts contain public sector information licensed under the Open
+Government Licence v1.0: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/1/

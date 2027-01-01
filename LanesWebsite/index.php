@@ -155,7 +155,8 @@ require __DIR__ . '/includes/head.php';
           <li>Access for every transport mode, direction and time</li>
           <li>Every part of an address, your country's usual ones first</li>
           <li>Opening hours as a week to drag; rules for times, vehicles and weather</li>
-          <li>Direction signs drawn on the map as they read, from each road's and lane's destinations</li>
+          <li>Direction signs drawn from each road's and lane's destinations, and as real British signs look in the UK and Ireland</li>
+          <li>Lanes' direction signs copied, pasted or edited several at a time</li>
         </ul>
       </article>
 

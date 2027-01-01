@@ -1,5 +1,5 @@
 import {
-    cell, destinationKey, readDestinationKey, readRelationSign, readSign, refLook, rowCount, signsOn, splitDirection, symbolsOf, usualLook, withCell, withDirection,
+    cell, destinationKey, minorNumbers, pastedSign, readDestinationKey, readRelationSign, readSign, refLook, rowCount, sharedSign, signsOn, splitDirection, symbolsOf, usualLook, withCell, withDirection,
     withMovedRow, withoutRow, withPlace, writeRelationSign, writeSign, type SignAt, type SignColumns
 } from '../../../../modules/lanes/model/destination_sign';
 
@@ -50,6 +50,18 @@ describe('a direction sign\'s tags', () => {
         // (a motorway's number keeps its blue)
         const green = usualLook('GB', 'trunk');
         expect(refLook('A1(M)(N)', green, 'GB')).toEqual(refLook('A1(M)', green, 'GB'));
+    });
+
+    it('finds what several signs share, and where it is on each', () => {
+        const shared = sharedSign([
+            { '': 'London;Birmingham;Knowle', symbol: ';airport;', ref: 'A45' },
+            { '': 'Birmingham;Derby;Knowle', symbol: ';;hospital', ref: 'A45', street: 'High Street' }
+        ]);
+        expect(shared).toEqual({ columns: { '': 'Birmingham;Knowle', ref: 'A45' }, rows: [[1, 2], [0, 2]], differ: ['street'], same: false });
+        expect(sharedSign([{ '': 'Hull' }, { '': 'Hull' }]).same).toBe(true);
+        expect(sharedSign([{ '': 'Hull' }, {}]).rows).toEqual([[], []]);
+        expect(pastedSign({ '': 'Hull', ref: 'A63' }, { '': 'York', distance: '5 mi' })).toEqual({ '': 'York', ref: '' });
+        expect(pastedSign({}, { '': 'York', distance: '5 mi' }, true)).toEqual({ '': 'York', distance: '5 mi' });
     });
 
     it('reads and writes the parts of a key in the wiki\'s order', () => {
@@ -138,11 +150,25 @@ describe('a direction sign\'s tags', () => {
     });
 
     it('is in the country\'s usual colours', () => {
-        expect(usualLook('GB', 'primary')).toBe(usualLook('US', 'motorway'));
+        // (Britain's primary routes are its trunk roads in OpenStreetMap)
+        expect(usualLook('GB', 'trunk_link')).toBe(usualLook('US', 'motorway'));
+        expect(usualLook('GB', 'primary').back).toBe('#ffffff');
+        expect(usualLook('IE', 'primary')).toBe(usualLook('GB', 'trunk'));
         expect(usualLook('DE', 'motorway_link')).toBe(usualLook('GB', 'motorway'));
         expect(usualLook('IT', 'motorway')).toBe(usualLook('GB', 'trunk'));
         expect(usualLook('GB', 'tertiary').back).toBe('#ffffff');
-        expect(refLook('A16', usualLook('GB', 'primary'), 'GB')).toEqual({ text: '#ffd500' });
-        expect(refLook('A1(M)', usualLook('GB', 'primary'), 'GB')).toBe(usualLook('GB', 'motorway'));
+        const [green, white, blue] = ['trunk', 'tertiary', 'motorway'].map(highway => usualLook('GB', highway));
+        expect(refLook('A16', green, 'GB')).toEqual({ text: '#ffd500' });
+        expect(refLook('A1(M)', green, 'GB')).toBe(blue);
+        // on a patch of its own road's colour where the sign's is another, in brackets too
+        expect(refLook('(M45)', white, 'GB')).toBe(blue);
+        expect(refLook('M45', blue, 'GB')).toEqual({ text: '#ffffff' });
+        expect(refLook('A45(S)', white, 'GB')).toEqual({ back: green.back, text: '#ffd500' });
+        expect(refLook('B1190', green, 'GB')).toBe(white);
+        expect(refLook('B1190', white, 'GB')).toEqual({ text: white.text });
+        expect(refLook('N7', white, 'IE')).toEqual({ back: green.back, text: '#ffd500' });
+        // (an A road that isn't a primary route, as its own road says)
+        expect(refLook('A607', white, 'GB', false, minorNumbers({ highway: 'primary', ref: 'A607' }))).toEqual({ text: white.text });
+        expect(minorNumbers({ highway: 'trunk', ref: 'A46' })).toEqual([]);
     });
 });

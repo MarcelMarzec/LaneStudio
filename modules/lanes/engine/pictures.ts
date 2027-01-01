@@ -6,6 +6,7 @@
  *
  * What each sign shows is a line of `sign_table.ts`: a frame (a ban's red ring, a warning's triangle…) and what is in it.
  */
+import { SIGN_FONT_SCALE, signFontFamily, signFontState, type SignFont } from './sign_font';
 import { humanSigns, signTable } from './sign_table';
 
 /** One colour of a drawing: a path, an icon or words, `scale` times its size, turned `turn` degrees, at x, y */
@@ -20,6 +21,8 @@ export interface Layer {
     /** words, their middle at x, y, `scale` units high, their letters stretched `tall` times upwards */
     words?: string;
     tall?: number;
+    /** the road sign lettering they are in, where it isn't the system's own font */
+    font?: SignFont;
     x?: number;
     y?: number;
     scale?: number;
@@ -37,7 +40,7 @@ export interface Drawing {
 }
 
 /** How wide words are at a size, in the same units */
-export type Measure = (words: string, size: number) => number;
+export type Measure = (words: string, size: number, font?: SignFont) => number;
 /** (an average letter's width, where nothing can measure) */
 export const roughly: Measure = (words, size) => words.length * size * 0.58;
 
@@ -687,7 +690,10 @@ export function drawingMarkup({ layers }: Drawing): string {
         const move = `translate(${n(l.x ?? 0)},${n(l.y ?? 0)})`;
         if (l.across) return `<path transform="${move}" d="${box(-l.across[0], -l.across[1], l.across[0], l.across[1], 4 * (l.scale ?? 1))}" ${paint}/>`;
         if (l.words !== undefined) {
-            return `<text class="sign-text" transform="${move}" style="font-size: ${n(l.scale ?? 1)}px; font-weight: 700" text-anchor="middle" dy="0.36em" ${paint}>${escaped(l.words)}</text>`;
+            const [size, look] = l.font && signFontState(l.font) === 'ready'
+                ? [(l.scale ?? 1) * SIGN_FONT_SCALE, `font-family: '${signFontFamily[l.font]}', sans-serif; font-weight: 400`]
+                : [l.scale ?? 1, 'font-weight: 700'];
+            return `<text class="sign-text" transform="${move}" style="font-size: ${n(size)}px; ${look}" text-anchor="middle" dy="${n(0.36 * (l.scale ?? 1))}" ${paint}>${escaped(l.words)}</text>`;
         }
         const turn = `${move}${l.turn ? ` rotate(${n(l.turn)})` : ''} scale(${n((l.scale ?? 1) * (l.flip ? -1 : 1))},${n(l.scale ?? 1)})`;
         return l.icon

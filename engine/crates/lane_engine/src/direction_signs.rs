@@ -7,15 +7,17 @@
 //!
 //! The words of a sign's label are its tags, as they are: the page lays the sign out from them with the same code as
 //! the sidebar's (`modules/lanes/engine/direction_sign.ts`). A label is boards with [`NEXT_BOARD`] between them, each a
-//! head, `way|GB|trunk|forward|2` (what it is of, its country, its road's class, and its traffic's direction and lanes),
-//! then each tag, with [`NEXT_FACE`] before it.
+//! head, `way|GB|trunk|forward|` (what it is of, its country, its road's class, and its traffic's direction), then each
+//! tag, with [`NEXT_FACE`] before it: those about where it leads, and the road's own number (`ref`). Lanes' signs have
+//! how many there are, their turns and who each is kept for too: `lanes|GB|trunk|forward|3|left,through,through|,,bus`.
 
 use crate::fit::{Section, SectionLines};
 use crate::labels::Label;
+use crate::paint::{Kind, lane_kind};
 use crate::reference::{Point, len, sub};
 use crate::signs::{Face, NEXT_FACE, NODE_MARK, Sign};
 use crate::store::{Id, MemberKind, Relation, Store, Tags};
-use crate::tags::lanes::{Direction, DriveSide};
+use crate::tags::lanes::{Direction, DriveSide, Lane};
 use crate::tags::tag;
 
 /// What separates the boards on one post in a label's words
@@ -78,6 +80,25 @@ fn says(key: &str, lanes: bool, direction: &str, one_way: bool) -> bool {
         )
 }
 
+/// Who a lane is kept for, as the page names lanes (`modules/lanes/model/kinds.ts`); nothing for one open to all
+fn kept_for(kind: Kind) -> &'static str {
+    match kind {
+        Kind::General | Kind::Variable => "",
+        Kind::Bus => "bus",
+        Kind::Psv => "psv",
+        Kind::Taxi => "taxi",
+        Kind::Hov => "hov",
+        Kind::Bicycle => "bicycle",
+        Kind::Pedestrian => "pedestrian",
+        Kind::Restricted => "restricted",
+    }
+}
+
+/// A road's own number, which says whether a number on its signs is a primary route's
+fn own_number(tags: &Tags) -> impl Iterator<Item = &(String, String)> {
+    tags.iter().filter(|(k, _)| k == "ref")
+}
+
 /// The tags of a way about where it leads
 fn destinations(tags: &Tags) -> impl Iterator<Item = &(String, String)> {
     tags.iter().filter(|(k, v)| {
@@ -109,7 +130,11 @@ fn relation_board(store: &Store, relation: &Relation) -> Option<String> {
     };
     Some(board(
         &format!("relation|{country}|{class}||"),
-        relation.tags.iter().filter(|(k, _)| own(k)),
+        relation
+            .tags
+            .iter()
+            .filter(|(k, _)| own(k))
+            .chain(road.into_iter().flat_map(|(_, w)| own_number(&w.tags))),
     ))
 }
 
@@ -212,22 +237,43 @@ pub fn beside_road(store: &Store, nodes: &[Id], sections: &[Section], lines: &[S
                     sections[j].reversed == section.reversed && lists[0] == lists[1]
                 })
             };
-            let count = model.lanes[direction.index()].len();
+            // whether its traffic leaves the way at the section's end, or comes onto it at its start: a way with a junction
+            // part way along is several roads' sections, and has its sign once
+            let tip = |at_end: bool| {
+                let here = nodes.get(if at_end == along { section.to } else { section.from });
+                let ends = (way.nodes.first(), way.nodes.last());
+                here == if at_end == (direction == Direction::Forward) {
+                    ends.1
+                } else {
+                    ends.0
+                }
+            };
+            let signs_lanes = &model.lanes[direction.index()];
+            let board_of = |head: &str| board(head, destinations(&way.tags).chain(own_number(&way.tags)));
             let of = format!("w{}", section.way);
             // once along pieces that say the same
             if said(&way.tags, false)
+                && tip(false)
                 && !step(false).is_some_and(alike)
                 && let Some((at, outward)) = place(false, START_M)
             {
                 let head = format!("way|{country}|{class}|{name}|");
-                out.push((at, sign(&[board(&head, destinations(&way.tags))], &of, Some(outward))));
+                out.push((at, sign(&[board_of(&head)], &of, Some(outward))));
             }
             if said(&way.tags, true)
+                && tip(true)
                 && !step(true).is_some_and(alike)
                 && let Some((at, outward)) = place(true, LANES_BACK_M)
             {
-                let head = format!("lanes|{country}|{class}|{name}|{count}");
-                out.push((at, sign(&[board(&head, destinations(&way.tags))], &of, Some(outward))));
+                let each = |say: &dyn Fn(&Lane) -> String| signs_lanes.iter().map(say).collect::<Vec<_>>().join(",");
+                let turns = each(&|lane| {
+                    let turn = lane.value("turn:lanes").unwrap_or("");
+                    turn.replace([',', '|', NEXT_FACE, NODE_MARK, NEXT_BOARD], "")
+                });
+                let uses = each(&|lane| kept_for(lane_kind(lane, &way.tags, direction)).to_owned());
+                let count = signs_lanes.len();
+                let head = format!("lanes|{country}|{class}|{name}|{count}|{turns}|{uses}");
+                out.push((at, sign(&[board_of(&head)], &of, Some(outward))));
             }
             // the signs seen from it alone, at the end they are seen at
             let end = if along { section.to } else { section.from };

@@ -196,7 +196,7 @@ export function signsMode(context: iD.Context): StudioMode {
     const drawing = toolsPanel(context, 'signs');
     const destination = () => applyTool(context, 'destination_sign', ({ way, lane, laneOnly }) => {
         const direction = lane?.direction === 'backward' ? 'backward' : lane?.direction === 'forward' ? 'forward' : undefined;
-        lookAtSign(way.id, { direction, lane: laneOnly && lane && lane.direction !== 'both_ways' ? lane.index : undefined });
+        lookAtSign(way.id, { direction, lanes: laneOnly && lane && lane.direction !== 'both_ways' ? [lane.index] : undefined });
         pickSignRoad(context, way.id);
         builder.update();
         return null;

@@ -380,13 +380,14 @@ export function sidedRows(context: iD.Context, wrap: Selection, rows: SidedField
 
 /**
  * A row of toggle buttons in a field, as iD's radio fields offer choices: icons or text, the one tagged now pressed.
- * A pick that is already pressed does nothing; `onPick` writes the new one.
+ * A pick that is already pressed does nothing; `onPick` writes the new one. Where several can be on at once (`current`
+ * a list), every press is told, with its event.
  */
 export function choiceButtons<T extends string>(wrap: Selection, choices: { value: T; label: string; icon?: (button: Selection) => void;
-    disabled?: boolean; tip?: string }[], current: T | undefined, onPick: (value: T) => void) {
+    disabled?: boolean; tip?: string }[], current: T | T[] | undefined, onPick: (value: T, event: MouseEvent) => void) {
     const row = wrap.append('div').attr('class', 'lane-buttons lane-choice-buttons').attr('role', 'group');
     for (const choice of choices) {
-        const pressed = choice.value === current;
+        const pressed = Array.isArray(current) ? current.includes(choice.value) : choice.value === current;
         const button = row.append('button')
             .attr('type', 'button')
             .attr('class', `lane-choice lane-choice-${choice.value}` + (pressed ? ' active' : '') + (choice.icon ? ' lane-choice-icon' : ''))
@@ -394,8 +395,8 @@ export function choiceButtons<T extends string>(wrap: Selection, choices: { valu
             .attr('aria-label', choice.label)
             .attr('title', choice.tip ?? choice.label)
             .attr('disabled', choice.disabled ? true : null)
-            .on('click', () => {
-                if (!pressed) onPick(choice.value);
+            .on('click', (event: MouseEvent) => {
+                if (!pressed || Array.isArray(current)) onPick(choice.value, event);
             });
         if (choice.icon) choice.icon(button);
         else button.text(choice.label);

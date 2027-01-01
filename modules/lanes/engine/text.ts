@@ -9,7 +9,8 @@
  */
 import type { LineView, Picked } from './gpu';
 import { directionSign, signOf } from './direction_sign';
-import { badge, badgeDot, onGround, onPost, painted, PANEL, railHead, roadNumbers, signalHead, type Drawing, type Layer } from './pictures';
+import { SIGN_FONT_SCALE, onSignFont, signFontFamily, signFontState, type SignFont } from './sign_font';
+import { badge, badgeDot, onGround, onPost, painted, PANEL, railHead, roadNumbers, signalHead, type Drawing, type Layer, type Measure } from './pictures';
 
 /** What one label holds, in 32-bit words (mesh.rs, LABEL_WORDS) */
 export const LABEL_WORDS = 8;
@@ -31,7 +32,10 @@ export const CUTOFF = 0.25;
 /** the lane labels' edges in the field: the glyph's, and its halo's */
 const EDGE = 1 - CUTOFF;
 const HALO = 0.42;
-const FONT = `600 ${GLYPH_PX}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
+const SYSTEM = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const FONT = `600 ${GLYPH_PX}px ${SYSTEM}`;
+/** the lettering of road signs, its capitals as tall as the system font's */
+const signFont = (font: SignFont) => `${GLYPH_PX * SIGN_FONT_SCALE}px "${signFontFamily[font]}", ${SYSTEM}`;
 
 type Shape = 'box' | 'note' | 'signal' | 'wigwag' | 'head' | 'saltire' | 'picture' | 'post' | 'ground' | 'number' | 'direction';
 
@@ -191,13 +195,14 @@ export function signedDistance(alpha: ArrayLike<number>, width: number, height: 
 }
 
 /** Draws a character with a 2D canvas: its alpha and metrics at GLYPH_PX, or null where there is no canvas */
-export function rasterise(char: string): Raster | null {
+export function rasterise(char: string, font?: SignFont): Raster | null {
+    const face = font ? signFont(font) : FONT;
     const canvas = typeof OffscreenCanvas !== 'undefined'
         ? new OffscreenCanvas(1, 1)
         : typeof document !== 'undefined' ? document.createElement('canvas') : null;
     const context = canvas?.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null | undefined;
     if (!canvas || !context) return null;
-    context.font = FONT;
+    context.font = face;
     const m = context.measureText(char);
     const glyphWidth = Math.max(0, Math.ceil(m.actualBoundingBoxRight + m.actualBoundingBoxLeft));
     const glyphHeight = Math.max(0, Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
@@ -205,7 +210,7 @@ export function rasterise(char: string): Raster | null {
     const height = glyphHeight + 2 * GLYPH_PAD;
     canvas.width = width;
     canvas.height = height;
-    context.font = FONT;
+    context.font = face;
     context.textBaseline = 'alphabetic';
     context.textAlign = 'left';
     context.fillStyle = 'black';
@@ -293,7 +298,7 @@ export class GlyphAtlas {
     waiting = false;
     private asked = new Map<string, number>();
 
-    constructor(private draw: (char: string) => Raster | null = rasterise, private drawPath: typeof rasterisePath = rasterisePath) {
+    constructor(private draw: (char: string, font?: SignFont) => Raster | null = rasterise, private drawPath: typeof rasterisePath = rasterisePath) {
         this.clear();
     }
 
@@ -317,20 +322,30 @@ export class GlyphAtlas {
     }
 
     /** a character's glyph, made the first time it is asked for; null for one that can't be drawn or doesn't fit */
-    glyph(char: string): Glyph | null {
-        const known = this.glyphs.get(char);
+    glyph(char: string, font?: SignFont): Glyph | null {
+        const key = font ? `${char}\0${font}` : char;
+        const known = this.glyphs.get(key);
         if (known !== undefined) return known;
-        return this.add(char, this.draw(char));
+        return this.add(key, this.draw(char, font));
+    }
+
+    /** the road sign lettering asked for, or none until it has been fetched */
+    lettering(font?: SignFont): SignFont | undefined {
+        if (!font) return undefined;
+        const state = signFontState(font);
+        if (state === 'loading') this.waiting = true;
+        return state === 'ready' ? font : undefined;
     }
 
     /** how far a text's characters move the pen, at GLYPH_PX */
-    advance(text: string): number {
-        let width = this.widths.get(text);
+    advance(text: string, font?: SignFont): number {
+        const key = font ? `${text}\0${font}` : text;
+        let width = this.widths.get(key);
         if (width === undefined) {
             width = 0;
-            for (const char of text) width += this.glyph(char)?.advance ?? 0;
+            for (const char of text) width += this.glyph(char, font)?.advance ?? 0;
             if (this.widths.size >= MAX_WIDTHS) this.widths.clear();
-            this.widths.set(text, width);
+            this.widths.set(key, width);
         }
         return width;
     }
@@ -442,8 +457,8 @@ export const FADE_MS = 160;
 export const PLACE_MS = 150;
 
 /** the width of a label's words at a text size, from the atlas's advances */
-export function textWidth(atlas: GlyphAtlas, text: string, size: number): number {
-    return atlas.advance(text) * size / GLYPH_PX;
+export function textWidth(atlas: GlyphAtlas, text: string, size: number, font?: SignFont): number {
+    return atlas.advance(text, atlas.lettering(font)) * size / GLYPH_PX;
 }
 
 /** Labels of this priority or under are street furniture (signs.rs `POINT_RANK`, `BARRIER_RANK`) */
@@ -466,9 +481,11 @@ const noteOf = (shape: Shape, text: string) => shape === 'number' || shape === '
 /** drawings kept, by what they show */
 const MAX_DRAWINGS = 2000;
 const drawings = new Map<string, Drawing | null>();
+// (direction signs are laid out again once their lettering has come, as its letters are of other widths)
+onSignFont(() => drawings.clear());
 
 /** what a picture's, signs' or signal's label shows, in units of a tenth of its size's half; null for one with no drawing */
-function drawingOf(label: PlacedLabel, measure: (text: string, size: number) => number): Drawing | null {
+function drawingOf(label: PlacedLabel, measure: Measure): Drawing | null {
     const key = `${label.kind} ${label.facing ?? ''} ${label.dot ? 'dot' : ''} ${label.background} ${label.colour} ${label.text}`;
     let drawing = drawings.get(key);
     if (drawing === undefined) {
@@ -514,7 +531,7 @@ function idsOf({ key, labels, text }: TileLabels): string[] {
  * as turned) overlaps none kept before it and it lies on the canvas; a road number shown again only `REPEAT_PX` on,
  * the same street furniture only `MINOR_REPEAT_PX` on, and points and boards with `MARGIN_PX` clear round them
  */
-export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: number, width: (text: string, size: number) => number): PlacedLabel[] {
+export function placeLabels(tiles: Iterable<TileLabels>, view: LineView, zoom: number, width: Measure): PlacedLabel[] {
     const wanted: (PlacedLabel & { priority: number })[] = [];
     for (const tile of tiles) {
         const { labels, text } = tile;
@@ -620,7 +637,7 @@ const EARTH_M = 6378137;
 
 /** A picture's, signs' or signal's place on screen and its size, or null where it lies off the map or is too small to see */
 function placePicture(
-    labels: Float32Array, o: number, words: string, shape: Shape, bits: Uint32Array, origin: [number, number], view: LineView, zoom: number, measure: (text: string, size: number) => number
+    labels: Float32Array, o: number, words: string, shape: Shape, bits: Uint32Array, origin: [number, number], view: LineView, zoom: number, measure: Measure
 ): PlacedLabel | null {
     const facing = Math.abs(labels[o + 2] - NO_FACING) < 1 ? null : Math.round(labels[o + 2] * 36) / 36;
     const { faces, node } = pictureWords(words);
@@ -726,13 +743,14 @@ export class VertexList {
 }
 
 /** Words' glyphs, their middle at x, y */
-function pushWords(out: VertexList, atlas: GlyphAtlas, words: string, size: number, x: number, y: number, fill: number, halo: number, at: (x: number, y: number) => [number, number]) {
+function pushWords(out: VertexList, atlas: GlyphAtlas, words: string, size: number, x: number, y: number, fill: number, halo: number, at: (x: number, y: number) => [number, number], font?: SignFont) {
     const scale = size / GLYPH_PX;
-    let pen = x - textWidth(atlas, words, size) / 2;
+    const lettering = atlas.lettering(font);
+    let pen = x - textWidth(atlas, words, size, font) / 2;
     // the baseline, so capitals sit in the middle
     const baseline = y + size * 0.36;
     for (const char of words) {
-        const g = atlas.glyph(char);
+        const g = atlas.glyph(char, lettering);
         if (!g) continue;
         if (g.width && g.height) {
             const x0 = pen + g.left * scale, y0 = baseline - g.top * scale;
@@ -767,7 +785,7 @@ function pushPanel(out: VertexList, atlas: GlyphAtlas, layer: Layer, fill: numbe
 /** A drawing's triangles, its label's middle at 0,0: a quad for each layer, then the note under it */
 function pictureShape(label: PlacedLabel, atlas: GlyphAtlas): Float32Array {
     const out = new VertexList();
-    const drawing = drawingOf(label, (text, size) => textWidth(atlas, text, size));
+    const drawing = drawingOf(label, (text, size, font) => textWidth(atlas, text, size, font));
     if (!drawing) return out.floats().slice();
     const unit = (label.size ?? 20) / 20;
     const [sx, sy] = label.dot ? [0, 0] : label.shift ?? [0, 0];
@@ -785,7 +803,7 @@ function pictureShape(label: PlacedLabel, atlas: GlyphAtlas): Float32Array {
         }
         if (layer.words !== undefined) {
             const tall = layer.tall ?? 1;
-            pushWords(out, atlas, layer.words, k, x, 0, fill, 0, (px, py) => at(px, y + py * tall));
+            pushWords(out, atlas, layer.words, k, x, 0, fill, 0, (px, py) => at(px, y + py * tall), layer.font);
             continue;
         }
         const g = atlas.path(layer);
@@ -902,8 +920,12 @@ export class TextLayer {
     private placed: { still: Still; labels: PlacedLabel[]; vertices: Float32Array; fading: boolean } | null = null;
     private offset: [number, number] = [0, 0];
 
+    /** goes up as road signs' lettering comes: they are laid out in it then */
+    private letterings = 0;
+
     constructor(atlas = new GlyphAtlas()) {
         this.atlas = atlas;
+        onSignFont(() => { this.letterings++; });
     }
 
     /** the picture drawn at a point of the canvas in the last frame: its node (`n123`), or the road or relation a direction sign is of */
@@ -921,7 +943,7 @@ export class TextLayer {
      */
     frame(tiles: Iterable<TileLabels>, view: LineView, zoom: number, now = performance.now()): LabelFrame & { labels: PlacedLabel[] } {
         const list = [...tiles];
-        const look = () => String(this.atlas.generation);
+        const look = () => `${this.atlas.generation} ${this.letterings}`;
         const content = list.map(tile => tile.labels);
         const kept = this.placed?.still.offset(view, look(), content, now);
         const offset = kept ?? [0, 0];
@@ -931,7 +953,7 @@ export class TextLayer {
         this.last = now;
         if (kept && this.placed && !this.placed.fading) return { vertices: this.placed.vertices, labels: this.placed.labels, offset, stale };
 
-        const labels = kept && this.placed ? this.placed.labels : placeLabels(list, view, zoom, (text, size) => textWidth(this.atlas, text, size));
+        const labels = kept && this.placed ? this.placed.labels : placeLabels(list, view, zoom, (text, size, font) => textWidth(this.atlas, text, size, font));
         const origins = new Map(list.filter(t => t.key !== undefined).map(t => [t.key, t.origin]));
         const next = new Map<string, PlacedLabel>();
         const out: PlacedLabel[] = [];

@@ -14,15 +14,17 @@ import { actionAddDestinationSign, destinationSign, signApproaches, signNode, si
 import { laneDriveSide } from '../core/drive_side';
 import { isLaneRoad } from '../core/roads';
 import { roadCountry } from '../core/speed_unit';
-import { laneOneway, parseLanes, type LaneDirection } from '../model';
+import type { SignLane } from '../engine/direction_sign';
+import { laneOneway, parseLanes, type LaneDirection, type LaneModel } from '../model';
 import {
-    readDestinationKey, readRelationSign, readSign, relationColumns, signModes, signsOn, usualLook, writeRelationSign, writeSign,
+    minorNumbers, readDestinationKey, readRelationSign, readSign, relationColumns, signModes, signsOn, usualLook, writeRelationSign, writeSign,
     type SignAt, type SignColumns
 } from '../model/destination_sign';
+import { drawnLaneKind } from '../model/kinds';
 import { laneStudio } from '../studio/studio';
 import { accessModeName } from './access_field';
 import { choiceButtons, fieldNote, fieldReference, inlineChoice, laneSuggestions } from './lane_fields';
-import { drawSign, signWords, type SignLooks } from './sign_preview';
+import { drawLaneSigns, signWords, type SignLooks } from './sign_preview';
 import { roleRows } from './role_rows';
 import { signEditor } from './sign_editor';
 
@@ -37,13 +39,19 @@ type Selection = d3.Selection<any>;
  */
 
 /** What is being looked at of each road's signs, kept as the sidebar draws them again */
-interface Looking { direction?: 'forward' | 'backward'; lane?: number; mode: string; approaches?: boolean }
+interface Looking { direction?: 'forward' | 'backward'; lanes?: number[]; mode: string; approaches?: boolean }
 const looking = new Map<string, Looking>();
 
 export const signLooks = (way: osmWay, graph: iD.Graph): SignLooks => {
     const country = roadCountry(way, graph) ?? '';
-    return { country, usual: usualLook(country, way.tags.highway ?? '') };
+    return { country, usual: usualLook(country, way.tags.highway ?? ''), minor: minorNumbers(way.tags) };
 };
+
+/** What is at the foot of the signs over a road's lanes one way: their arrows, and who each is kept for */
+export const signLanes = (model: LaneModel, tags: Tags, direction: LaneDirection): SignLane[] => model.lanes[direction].map(({ values }) => {
+    const kind = drawnLaneKind(values, tags, direction);
+    return { turn: values['turn:lanes'], use: kind === 'general' || kind === 'variable' ? '' : kind };
+});
 
 /** Suggestions for a sign's lists: the places and road numbers signed or named nearby */
 export const signSuggestions = (context: iD.Context, way: osmWay | undefined) => (column: string) => {
@@ -72,7 +80,7 @@ let reveal: string | null = null;
 
 /** Opens a road's sign, clicked on the map, in its Direction sign field: what is changed there changes the sign */
 export function editDrawnSign(context: iD.Context, wayID: WayId, sign: { direction: 'forward' | 'backward'; lanes: boolean }) {
-    lookAtSign(wayID, { direction: sign.direction, lane: sign.lanes ? 0 : undefined });
+    lookAtSign(wayID, { direction: sign.direction, lanes: sign.lanes ? [0] : undefined });
     reveal = wayID;
     const ids = context.selectedIDs();
     if (ids.length !== 1 || ids[0] !== wayID) context.enter(modeSelect(context, [wayID]) as any);
@@ -117,35 +125,43 @@ export function signBuilder(context: iD.Context, parent: Selection, wayID: WayId
 
         if (!oneway && !options.direction) {
             choiceButtons(box, (['forward', 'backward'] as const).map(value => ({ value, label: t(`_lanes.section.counts.${value}`) })), travel,
-                value => set({ direction: value, lane: undefined }));
+                value => set({ direction: value, lanes: undefined }));
         }
         const model = parseLanes(way.tags, { driveSide: laneDriveSide(way, graph) });
         const count = model.lanes[travel].length;
-        const lane = options.lanes && look.lane !== undefined && look.lane < count ? look.lane : undefined;
+        const kept = options.lanes ? (look.lanes ?? []).filter(lane => lane < count) : [];
+        /** the lanes whose signs are edited, left to right, or none for the whole road's */
+        const picked = kept.length ? kept.sort((a, b) => a - b) : undefined;
+        const pick = (lane: number, event: MouseEvent) => {
+            const several = event.shiftKey || event.metaKey || event.ctrlKey;
+            const others = (picked ?? []).filter(other => other !== lane);
+            set({ lanes: !several ? [lane] : picked?.includes(lane) && others.length ? others : [...others, lane] });
+        };
         if (options.lanes && count) {
             choiceButtons(box, [
                 { value: 'road', label: t('_lanes.sign_builder.whole_road'), tip: t('_lanes.sign_builder.whole_road_tip') },
-                ...Array.from({ length: count }, (_v, i) => ({ value: String(i), label: t('_lanes.sign_builder.lane', { n: i + 1 }), tip: t('_lanes.sign_builder.lane_tip', { n: i + 1 }) }))
-            ], lane === undefined ? 'road' : String(lane), value => set({ lane: value === 'road' ? undefined : Number(value) }));
+                ...Array.from({ length: count }, (_v, i) => ({ value: String(i), label: t('_lanes.sign_builder.lane', { n: i + 1 }), tip: t('_lanes.sign_builder.lane_tip', { n: i + 1 }) })),
+                ...(count > 1 ? [{ value: 'all', label: t('_lanes.sign_builder.all_lanes'), tip: t('_lanes.sign_builder.all_lanes_tip') }] : [])
+            ], !picked ? ['road'] : picked.length === count && count > 1 ? [...picked.map(String), 'all'] : picked.map(String), (value, event) => {
+                if (value === 'road') set({ lanes: undefined });
+                else if (value === 'all') set({ lanes: Array.from({ length: count }, (_v, i) => i) });
+                else pick(Number(value), event);
+            });
+            if (picked && count > 1) fieldNote(box, t('_lanes.sign_builder.pick_lanes'));
         }
         whoFor(context, box, wayID, look.mode, [...new Set(tagged.map(s => s.mode).filter(Boolean))], mode => set({ mode }));
 
-        const at: SignAt = { mode: look.mode, direction, ...(lane === undefined ? {} : { lane, lanes: count }) };
+        const road: SignAt = { mode: look.mode, direction };
+        const signsAt: SignAt[] = picked?.map(lane => ({ ...road, lane, lanes: count })) ?? [road];
         const looks = signLooks(way, graph);
         const suggestions = signSuggestions(context, way);
         signEditor(context, box, {
-            id: `${way.id}-${look.mode}-${travel}-${lane ?? 'road'}`, columns: readSign(way.tags, at), ...looks, suggest: suggestions,
-            // the lanes' signs beside each other, as on their gantry
-            preview: lane === undefined ? undefined : to => {
-                const gantry = to.append('div').attr('class', 'lanes-sign-gantry');
-                for (let i = 0; i < count; i++) {
-                    const each = gantry.append('button').attr('type', 'button').attr('class', 'lanes-sign-lane').classed('active', i === lane)
-                        .attr('aria-pressed', i === lane).attr('aria-label', t('_lanes.sign_builder.lane_tip', { n: i + 1 })).on('click', () => set({ lane: i }));
-                    drawSign(each, readSign(way.tags, { ...at, lane: i }), looks);
-                }
-            },
-            onChange: changed => {
-                const tags = Object.entries(changed).reduce((next, [column, value]) => writeSign(next, at, column, value), way.tags);
+            id: `${way.id}-${look.mode}-${travel}-${picked?.join('_') ?? 'road'}`, signs: signsAt.map(at => readSign(way.tags, at)), ...looks, suggest: suggestions,
+            // the lanes' signs beside each other, as they stand
+            preview: picked && (to => drawLaneSigns(to, Array.from({ length: count }, (_v, lane) => readSign(way.tags, { ...road, lane, lanes: count })),
+                signLanes(model, way.tags, travel), looks, picked, pick)),
+            onChange: changes => {
+                const tags = changes.reduce((to, changed, i) => Object.entries(changed).reduce((next, [column, value]) => writeSign(next, signsAt[i], column, value), to), way.tags);
                 context.perform(actionChangeTags(way.id, tags), t('_lanes.annotation.destination'));
                 redraw();
             }
@@ -155,10 +171,10 @@ export function signBuilder(context: iD.Context, parent: Selection, wayID: WayId
             const key = Object.keys(way.tags).find(k => readDestinationKey(k)?.direction === undefined && readDestinationKey(k))!;
             fieldNote(box, t('_lanes.sign_builder.undirected', { key }), 'lanes-suggestion');
         }
-        if (lane === undefined) drawApproaches(way, travel, look, set);
+        if (!picked) drawApproaches(way, travel, look, set);
         if (!options.lanes && count > 1) {
             box.append('div').attr('class', 'lanes-hours-actions').append('button').attr('type', 'button').text(t('_lanes.sign_builder.by_lane'))
-                .attr('title', t('_lanes.sign_builder.by_lane_tip')).on('click', () => openSignBuilder(context, way.id, { direction: travel, lane: 0 }));
+                .attr('title', t('_lanes.sign_builder.by_lane_tip')).on('click', () => openSignBuilder(context, way.id, { direction: travel, lanes: [0] }));
         }
     }
 
@@ -260,8 +276,8 @@ function drawRelation(context: iD.Context, wrap: Selection, relation: osmRelatio
         retag(tags);
     });
     signEditor(context, wrap, {
-        id: relation.id, columns: readRelationSign(relation.tags), ...looks, suggest: signSuggestions(context, road),
-        onChange: (changed: SignColumns) => retag(Object.entries(changed).reduce((next, [column, value]) => writeRelationSign(next, column, value), relation.tags))
+        id: relation.id, signs: [readRelationSign(relation.tags)], ...looks, suggest: signSuggestions(context, road),
+        onChange: ([changed]: SignColumns[]) => retag(Object.entries(changed).reduce((next, [column, value]) => writeRelationSign(next, column, value), relation.tags))
     });
 
     roleRows(context, wrap, relation, [

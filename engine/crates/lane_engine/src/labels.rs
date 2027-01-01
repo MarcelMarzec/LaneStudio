@@ -283,7 +283,9 @@ fn sign_back(country: &str, tags: &Tags) -> [u8; 4] {
         _ if motorway => "blue",
         "NL" => "blue",
         "DE" if main => "yellow",
-        "GB" | "IE" | "FR" if main => "green",
+        // (Britain's primary routes are its trunk roads in OpenStreetMap: its other A roads' signs are white)
+        "GB" | "IM" | "JE" | "GG" if class.starts_with("trunk") => "green",
+        "IE" | "FR" if main => "green",
         _ => "white",
     };
     sign_colour(name).unwrap_or(DARK)
@@ -381,7 +383,7 @@ mod tests {
         assert!(lane_label(&lane(&[]), &one_way, "GB", true, None).is_none());
         // in the country's own colour where none is tagged, and on a two-way road each way's own
         let two_way = tags(&[
-            ("highway", "primary"),
+            ("highway", "trunk"),
             ("destination:forward", "Hull"),
             ("destination:ref:backward", "A46(S)"),
         ]);
@@ -389,6 +391,9 @@ mod tests {
         assert_eq!(on("GB", "forward").background, [0, 112, 60, 255]);
         assert_eq!(on("NL", "forward").background, [29, 92, 168, 255]);
         assert_eq!(on("GB", "backward").text, "A46(S)");
+        // (Britain's other A roads have white signs)
+        let sign = lane_label(&lane(&[]), &one_way, "GB", true, Some("forward")).unwrap();
+        assert_eq!(sign.background, WHITE);
     }
 
     #[test]

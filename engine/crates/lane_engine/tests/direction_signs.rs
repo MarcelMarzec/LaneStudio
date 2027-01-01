@@ -60,6 +60,29 @@ fn a_roads_own_sign_stands_where_its_traffic_comes_onto_it_and_once() {
 }
 
 #[test]
+fn a_way_with_a_junction_part_way_along_has_its_signs_once() {
+    let both = [
+        ("oneway", "yes"),
+        ("lanes", "2"),
+        ("destination", "Hull"),
+        ("destination:lanes", "Leeds|York"),
+    ];
+    let mut s = store(&both, &[], Some(&[("oneway", "yes")]));
+    s.set_way(
+        1,
+        Way {
+            nodes: vec![1, 2, 3],
+            tags: tags(&[&[("highway", "trunk")], &both[..]].concat()),
+        },
+    );
+    s.delete_way(2);
+    let found = signs(&mut s);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found[0].0.starts_with("way|") && found[0].1 < 20.0, "{found:?}");
+    assert!(found[1].0.starts_with("lanes|") && found[1].1 > 160.0, "{found:?}");
+}
+
+#[test]
 fn a_two_way_roads_signs_are_each_for_their_own_traffic() {
     let both = [
         ("lanes", "2"),
@@ -75,12 +98,30 @@ fn a_two_way_roads_signs_are_each_for_their_own_traffic() {
 }
 
 #[test]
+fn the_lanes_signs_have_their_arrows_who_they_are_kept_for_and_the_roads_number() {
+    let lanes = [
+        ("oneway", "yes"),
+        ("lanes", "3"),
+        ("ref", "A45"),
+        ("turn:lanes", "left;through||right"),
+        ("bus:lanes", "||designated"),
+        ("destination:lanes", "Hull|Hull|York"),
+    ];
+    let found = signs(&mut store(&lanes, &[], Some(&[])));
+    let words = &found[0].0;
+    assert!(
+        words.contains("|3|left;through,,right|,,bus\u{1e}") && words.contains("\u{1e}ref=A45"),
+        "{words}"
+    );
+}
+
+#[test]
 fn the_lanes_signs_stand_before_the_junction() {
     let lanes = [("oneway", "yes"), ("lanes", "2"), ("destination:lanes", "Hull|York")];
     let found = signs(&mut store(&lanes, &[], Some(&[])));
     assert_eq!(found.len(), 1);
     assert!(
-        found[0].0.starts_with("lanes|") && found[0].0.contains("|2\u{1e}"),
+        found[0].0.starts_with("lanes|") && found[0].0.contains("|2|,|,\u{1e}"),
         "{}",
         found[0].0
     );
