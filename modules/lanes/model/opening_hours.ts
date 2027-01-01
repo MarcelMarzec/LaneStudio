@@ -418,7 +418,9 @@ export function tidyHours(value: string): string | undefined {
         .replace(/(\d{2}:\d{2})\s*(?:[/&,]|and)\s*(?=\d{2}:\d{2})/gi, '$1,')
         .replace(new RegExp(`(\\d{2}:\\d{2})\\s*[,\\s]\\s*(?=(?:${dayName}|PH|SH)\\b)`, 'g'), '$1; ')
         .replace(/\s{2,}/g, ' ').replace(/\s*;\s*/g, '; ');
-    return text !== value.trim() && readHours(text).rules ? text : undefined;
+    if (text !== value.trim() && readHours(text).rules) return text;
+    // words alone are a comment, which the wiki puts in quotes: `by appointment`
+    return /^[\p{L}][\p{L}\s,.'-]+$/u.test(value.trim()) && readHours(`"${value.trim()}"`).rules ? `"${value.trim()}"` : undefined;
 }
 
 
