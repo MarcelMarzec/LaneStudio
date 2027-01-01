@@ -24,9 +24,17 @@ export const shownLength = (m: number) => displayLength(Math.round(m * 10) / 10,
 /** a point of the sketch as the way's: joined to the node or way it was put on, if that is still there */
 function joined(context: iD.Context, p: Pointer): ShapePoint {
     const graph = context.graph();
-    if (p.alt) return { loc: p.loc };
+    if (p.free) return { loc: p.loc };
     if (p.node && graph.hasEntity(p.node)) return { loc: p.loc, node: p.node };
     return p.edge?.every(id => graph.hasEntity(id)) ? { loc: p.loc, edge: p.edge } : { loc: p.loc };
+}
+
+/** a building's corner as the way's: joined to what it was put on, but never to a road or railway */
+function joinedCorner(context: iD.Context, p: Pointer): ShapePoint {
+    const graph = context.graph();
+    const point = joined(context, p);
+    const on = (point.node ? [point.node] : point.edge ?? []).flatMap(id => graph.parentWays(graph.entity(id) as osmNode) as osmWay[]);
+    return on.some(way => way.tags.highway || way.tags.railway) ? { loc: p.loc } : point;
 }
 
 /** The lines of the roads and buildings near a place, in a frame's metres, for a building to line up with */
@@ -48,6 +56,9 @@ export function buildingTags(): Tags {
 /** Building: two presses at opposite corners, square to the nearest road or building (Alt: to north; Shift: a third press turns it) */
 export function buildingGesture({ context, done, changed }: GestureTools): Gesture {
     let from: Vec2 | null = null;
+    /** what the two corners pressed are on */
+    let first: Pointer | null = null;
+    let opposite: Pointer | null = null;
     let frame: MetricFrame = metricFrame([0, 0]);
     let angle = 0;
     let to: Vec2 | null = null;
@@ -60,7 +71,10 @@ export function buildingGesture({ context, done, changed }: GestureTools): Gestu
     };
     const bigEnough = () => sides().every(side => side >= 1);
     const finish = () => {
-        const { action, wayID } = actionDrawShape(corners().map(p => ({ loc: frame.toLoc(p) })), true, buildingTags());
+        const points = corners().map((p): ShapePoint => ({ loc: frame.toLoc(p) }));
+        if (first) points[0] = joinedCorner(context, first);
+        if (opposite) points[2] = joinedCorner(context, opposite);
+        const { action, wayID } = actionDrawShape(points, true, buildingTags());
         context.perform(action, t('_lanes.annotation.building'));
         done([wayID]);
     };
@@ -85,13 +99,20 @@ export function buildingGesture({ context, done, changed }: GestureTools): Gestu
         click(p) {
             if (!from) {
                 from = p.loc;
+                first = p;
                 frame = metricFrame(from);
                 return;
             }
             this.move!(p);
             if (!bigEnough()) return;
-            if (p.shift && !turning) turning = true;
-            else finish();
+            if (!turning) opposite = p;
+            if (p.shift && !turning) {
+                turning = true;
+                // (turned, its opposite corner is no longer where it was pressed)
+                opposite = null;
+            } else {
+                finish();
+            }
         },
         letGo() {
             const started = !!from;

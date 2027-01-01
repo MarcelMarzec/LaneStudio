@@ -8,11 +8,25 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r13
+##### 2027-Jan-01
+
+#### Behind the scenes
+* Merged the rework up to 27.01.01r11 (keys, addresses and opening hours) into the snapping switch
+
 # 27.01.01r11
 ##### 2027-Jan-01
 
 #### Behind the scenes
 * Checked the merges of addresses and opening hours (27.01.01r4, PR 44) and the new keys (27.01.01r6, PR 42), which have no version of their own: nothing was lost. The gap between the two in this changelog is back
+
+# 27.01.01r7
+##### 2027-Jan-01
+
+#### Editing
+* **Snapping can be turned off and on** with `K`, the magnet at the top of the tools beside the map, or the button at the bottom of the map, which always says whether it is on. Off, lines and areas pass over others without joining them, and guides and kerbs don't pull. Hold `Alt` for the other way while drawing or dragging
+* **Every way and area can share a node, and then moves with it**: a line drawn to the corner or middle node of an area, or a node dragged onto one, now joins that node. Before, a second node was put on top of it and the two came apart when moved
+* A corner of a building drawn on another building joins it, so terraces and extensions stay together
 
 # 27.01.01r6
 ##### 2027-Jan-01

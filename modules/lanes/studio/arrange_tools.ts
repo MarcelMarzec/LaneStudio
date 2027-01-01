@@ -200,7 +200,7 @@ export function duplicateGesture({ context, ids, done, changed }: GestureTools):
         move(p) {
             const to = frame.toMetres(context.projection.invert(p.px) as Vec2);
             const near = NEAR_PX * len(to) / Math.max(1, pixels(context, frame.toLoc([0, 0]), p.loc));
-            step = copyStep(shape, [to[0] - middle[0], to[1] - middle[1]], Math.min(near, 2), p.alt);
+            step = copyStep(shape, [to[0] - middle[0], to[1] - middle[1]], Math.min(near, 2), p.free);
         },
         click(p) {
             this.move!(p);

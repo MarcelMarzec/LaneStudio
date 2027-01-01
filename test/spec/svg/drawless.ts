@@ -99,6 +99,23 @@ describe('svgPick drawless', () => {
             .toEqual([expect.stringMatching(/area shadow w3/)]);
     });
 
+    it('lets a way\'s corners be joined to once the pointer reaches the way while drawing', () => {
+        const nodes = [[0, 0], [0.0002, 0], [0.0002, 0.0002], [0, 0.0002]].map(([x, y], i) => new iD.osmNode({ id: `n${i + 1}` as never, loc: [x, y] }));
+        context.history().merge([...nodes, new iD.osmWay({ id: 'w1', nodes: ['n1', 'n2', 'n3', 'n4', 'n1'], tags: { building: 'yes' } })] as any);
+        const map = context.map() as any;
+        map.dimensions([800, 600]).centerZoom([0, 0], 20);
+        svgPick.enable({ ...pickContext, projection: loc => context.projection(loc) as [number, number], transform: () => context.projection.transform() });
+        map.redrawEnable(true).pan([0, 0]);
+        const at = () => svgPick.at(context.projection([0.0002, 0.0002]) as [number, number])?.datum;
+        context.enter(iD.modeAddLine(context, { title: 'line', button: 'line', preset: iD.presetManager.item('line') } as any) as any);
+        expect(at()?.properties.entity.id).toBe('w1');
+        expect(map.reach(at())).toBe(true);
+        expect(at()?.properties.entity.id).toBe('n3');
+        // (the same way again draws nothing again; nothing there lets its corners go)
+        map.reach(null);
+        expect(at()?.properties.entity.id).toBe('w1');
+    });
+
     it('draws a feature again when it starts or stops being kept', () => {
         const drawn: string[][] = [];
         svgPick.onShown(ids => drawn.push(ids));

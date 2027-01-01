@@ -10,6 +10,7 @@ import { actionAddMidpoint } from '../actions/add_midpoint';
 import { actionMoveNode } from '../actions/move_node';
 import { actionNoop } from '../actions/noop';
 import { behaviorDraw } from './draw';
+import { behaviorSnapsNot } from './snapping';
 import { geoChooseEdge, geoHasSelfIntersections, geoVecLength } from '../geo';
 import { modeBrowse } from '../modes/browse';
 import { modeSelect } from '../modes/select';
@@ -140,10 +141,10 @@ export function behaviorDrawWay(context, wayID, mode, startGraph) {
             if (choice) {
                 loc = choice.loc;
             }
-        } else if (_snap && !d3_event.altKey) {   // Lane Studio hook: snapping guides
+        } else if (_snap && !behaviorSnapsNot(d3_event)) {   // Lane Studio hook: snapping guides
             loc = _snap(context, loc, wayID, _drawNode.id);
         }
-        _snapped = !targetLoc && !targetNodes && !d3_event.altKey ? { from: context.map().mouseCoordinates(), loc } : null;
+        _snapped = !targetLoc && !targetNodes && !behaviorSnapsNot(d3_event) ? { from: context.map().mouseCoordinates(), loc } : null;
 
         context.replace(actionMoveNode(_drawNode.id, loc), _annotation);
         _drawNode = context.entity(_drawNode.id);
@@ -277,6 +278,11 @@ export function behaviorDrawWay(context, wayID, mode, startGraph) {
 
         behavior.hover()
             .initialNodeID(_headNodeID);
+
+        // Lane Studio hook: with snapping off, a click on the last point, or an area's first, still finishes
+        behavior.finishes(function(id) {
+            return id === _headNodeID || (_origWay.isClosed() && id === _origWay.first());
+        });
 
         behavior
             .on('move', function() {

@@ -32,6 +32,8 @@ export interface StudioTool {
     icon?: string | ((svg: Selection) => void);
     /** it stays on until another is picked (else it does its work at once) */
     active?: () => boolean;
+    /** a switch left on or off (snapping), not a tool that has the map's clicks while it is on */
+    setting?: boolean;
     /** why it can't be used now; null when it can */
     disabled?: () => string | null;
     run?: () => void;

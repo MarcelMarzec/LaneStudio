@@ -1,5 +1,6 @@
 import { t } from '../../core/localizer';
 import { actionChangeTags } from '../../actions/change_tags';
+import { behaviorSnapping } from '../../behavior/snapping';
 import type { Action } from '../../core/history';
 import type { osmWay } from '../../osm/way';
 import type { WayId } from '../../osm';
@@ -335,7 +336,7 @@ export function uiWidthOnMap(context: iD.Context) {
         const focusNext = (k: number) => { focus = { rail, k }; };
         const target = (k: number, m: number) => {
             let p = m;
-            if (k === 0 || k === n) {
+            if ((k === 0 || k === n) && behaviorSnapping()) {
                 const near = kerbs.filter(c => Math.abs(c - m) <= SNAP_M).sort((x, y) => Math.abs(x - m) - Math.abs(y - m))[0];
                 if (near !== undefined) p = near;
             }

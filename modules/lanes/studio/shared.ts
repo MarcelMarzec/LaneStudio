@@ -6,6 +6,7 @@ import { uiCmd } from '../../ui/cmd';
 import { actionPasteTags } from '../actions/paste_tags';
 import { drawMode, traceAreaTool } from './mode_draw';
 import { micromappingTools, shape } from './shape_tools';
+import { snappingGroup } from './snapping';
 import type { StudioTool } from './studio';
 import { todoTools } from './todo';
 import { studioTool } from './tools';
@@ -116,15 +117,16 @@ const nothing = (context: iD.Context) => (context.selectedIDs().length ? null : 
 
 /** Tools of one kind, beside each other under one name */
 export interface ToolGroup {
-    id: 'draw' | 'shape' | 'split' | 'arrange' | 'tags';
+    id: 'snapping' | 'draw' | 'shape' | 'split' | 'arrange' | 'tags';
     label: string;
     tools: StudioTool[];
 }
 
 const group = (id: ToolGroup['id'], tools: StudioTool[]): ToolGroup => ({ id, label: t(`_lanes.studio.groups.${id}`), tools });
 
-/** The strip beside the map: what draws something new, and what reshapes the way it is pointed at */
+/** The strip beside the map: whether drawing snaps, what draws something new, and what reshapes the way it is pointed at */
 export const stripTools = (context: iD.Context): ToolGroup[] => [
+    snappingGroup(context),
     group('draw', [
         ...(drawMode(context).tools?.() ?? []).filter(tool => !tool.items && !tool.more),
         shape(context, 'measure'),

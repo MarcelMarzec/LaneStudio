@@ -20,6 +20,7 @@ import { togglePalette } from './palette';
 import { pressPeek } from './peek';
 import { pressTool, shape, shapeKeys, type ShapeKeyID } from './shape_tools';
 import { copyTags, pasteTags } from './shared';
+import { toggleSnapping } from './snapping';
 import { laneStudio } from './studio';
 import { laneViewHistory, viewBack } from './view_history';
 
@@ -47,6 +48,7 @@ export function laneStudioModes(context: iD.Context) {
         paste_tags: { key: '⌘⇧V', when: selected, run: () => pasteTags(context) },
         palette: { key: '⌘K', typing: true, run: () => togglePalette(context) },
         previous_junction: { key: '⇧J', run: () => stepJunction(context, true) },
+        snapping: { key: 'K', run: event => { if (!event.repeat) toggleSnapping(); } },
         menu: { key: '⇧F10', run: () => openMenuByKey(context) },
         peek: { key: 'L', run: event => pressPeek(context, event) },
         view_back: { key: '⌥Z', run: () => viewBack(context) }

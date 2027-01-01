@@ -41,10 +41,6 @@ Click a building's side, or drag along part of it, then `Enter`. Each dock is an
 | Duplicate in a row | Move to set the spacing, then click. **Count up** numbers `name`, `ref` and `addr:housenumber` |
 | Align and space | Lines the rest up with the first feature selected. Not for roads or railways |
 
-### Snapping guides
-
-As you draw, points settle square, parallel or in line with what is near; dashed lines show why. Hold `Alt` to turn this off.
-
 ## Tags
 
 | Tag | Status | Lane Studio |

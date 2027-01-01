@@ -40,6 +40,7 @@ export function laneShortcutsTab(context: iD.Context) {
                 heading('tools'),
                 ...[...keys.keys()].filter(id => /^(draw|shape)\./.test(id)).flatMap(id => row(id, t(`_lanes.studio.tools.${id.replace(/^.*\./, '')}`))),
                 ...row('paste_tags', t('_lanes.studio.tools.paste_tags')),
+                ...row('snapping', t('_lanes.shortcuts.snapping')),
                 { label: t('_lanes.shortcuts.no_guides'), modifiers: ['⌥'], shortcuts: ['left-click'] }
             ] },
             { rows: [

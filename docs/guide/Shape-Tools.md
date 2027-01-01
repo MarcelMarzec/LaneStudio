@@ -25,7 +25,20 @@ Draw and reshape buildings, curves and roads, in any mode.
 
 A letter that is iD's too does iD's job where that fits what is selected.
 
-Arcs and curves join a road you start or end on. Pick what they are in the sidebar.
+Arcs and curves join a road you start or end on, and a building's corners the buildings you click. Pick what they are in the sidebar.
+
+### Snapping
+
+With snapping on, what you draw or drag joins the points and lines it reaches: the two share a node and move together from then
+on. Elsewhere it settles square, parallel or in line with what is near; dashed lines show why.
+
+- **Turn it off or on**: `K`, the magnet above the drawing tools, or **Snapping on** in the bar along the bottom. All three work half way
+  through a line.
+- **Off**: points go exactly where you put them and join nothing. The magnet is struck through and the bar says **Snapping off** in
+  orange.
+- **For a moment**: hold `Alt` for the other way.
+- It is on again each time you open the editor.
+- Features that are hidden (boundaries, at first) can't be joined to: show them in **Layers**.
 
 ### Editing
 
