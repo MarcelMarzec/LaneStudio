@@ -23,7 +23,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 |---|---|---|
 | ✅ | Light and dark themes | Follow your system. Text has a contrast of at least 4.5:1, which a test checks; the focus is outlined in orange |
 | ✅ | Panels on the right | One at a time, from iD's icon buttons: each has a name, a tooltip, and says whether its panel is open |
-| 🟠 | Modes and tools | Labelled toolbars reached with Tab. Tooltips give the key, or why a button is greyed; the footer says what is on |
+| 🟠 | Modes and tools | Labelled toolbars reached with Tab. Most have a key with no Shift or Ctrl; tooltips give it as your computer's keyboard has it, or why a button is greyed; the footer says what is on |
 | ✅ | Right-click menu and command palette | Opened with the menu key, `⇧F10` or `⌘K`; arrow keys, Enter and Esc |
 | ✅ | Breadcrumb, what's in view, footer | Named buttons. `J` and `⇧J` step between junctions, `⌥Z` goes back |
 | ✅ | Layers pane and Map key | Fold and tab as iD's panes; every swatch has its meaning in words |

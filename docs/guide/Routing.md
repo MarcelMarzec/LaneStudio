@@ -1,6 +1,6 @@
 ---
 title: Routing
-mode: Route (⇧R)
+mode: Route (R)
 zoom: '17'
 keys: [turn:lanes, access, oneway, maxspeed]
 wiki: [Relation:restriction, Key:turn, Key:access, OSM tags for routing]
@@ -12,7 +12,7 @@ Where each lane can go, for each vehicle, and the way between two places lane by
 
 ## How to use
 
-1. Press `⇧R` and pick a vehicle. Editing is off until `Esc`.
+1. Press `R` and pick a vehicle. Editing is off until `Esc`.
 2. Point at a lane to see its routes, up to 450 m on. Banned turns are red, with the reason. Click to pin.
 3. Point at a footway to see what can be reached on foot.
 

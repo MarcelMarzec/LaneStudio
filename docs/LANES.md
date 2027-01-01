@@ -7,7 +7,7 @@ Everything else (saving, history, imagery, other features) works as in iD.
 
 :::note
 **Tag what is on the ground, not what makes the drawing look right.** Where the tags leave something out, the drawing is a
-guess. If the tags are right and the drawing is wrong, [report it](guide/Reporting.md) (`Alt+K`).
+guess. If the tags are right and the drawing is wrong, [report it](guide/Reporting.md).
 :::
 
 ## Start here

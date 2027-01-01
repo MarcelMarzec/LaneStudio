@@ -1,6 +1,6 @@
 ---
 title: Junctions
-mode: Connect (⇧C)
+mode: Connect (J)
 zoom: '16'
 keys: [junction, highway=traffic_signals, highway=stop, highway=give_way, connectivity]
 wiki: [Junctions, Tag:junction=roundabout, Key:destination]
@@ -13,8 +13,8 @@ A junction's surface, stop lines and lane paths are worked out from the roads th
 ## How to use
 
 1. Select a junction's node to see its **Lane connections**: which lane leads where, and why.
-2. If one is wrong, check the turn arrows, then connect it in [Connect mode](Connectivity.md) (`⇧C`).
-3. Set **Stop line**, **Give way** or **Signals** in [Markings mode](Crossings-And-Markings.md) (`⇧M`).
+2. If one is wrong, check the turn arrows, then connect it in [Connect mode](Connectivity.md) (`J`).
+3. Set **Stop line**, **Give way** or **Signals** in [Markings mode](Crossings-And-Markings.md) (`6`).
 
 ### Roundabouts
 

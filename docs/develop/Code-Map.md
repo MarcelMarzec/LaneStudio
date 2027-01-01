@@ -47,6 +47,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Shape tools | `studio/shape_mode.ts`, `studio/shapes_draw.ts`, `studio/shapes_edit.ts`, `studio/shape_tools.ts` (keys), `geometry/shapes.ts` |
 | While something moves | `studio/live_line.ts` (its line at the pointer), `studio/move_check.ts` (asks about large and quick moves) |
 | Micromapping | `studio/spaces.ts`, `studio/arrange_tools.ts`, `studio/guides.ts`, `studio/shape_fields.ts`, `geometry/bays.ts`, `geometry/arrange.ts`, `model/car_park.ts` |
+| Keys | `studio/keys.ts` (which each mode has, and the letters shared with iD), `studio/index.ts` (the rest), `core/key_names.ts` (as a Mac or a PC has them), `studio/shortcuts_tab.ts` |
 | Menu and command palette | `studio/command_list.ts` (what both are made of), `studio/edit_menu.ts`, `studio/menu_items.ts`, `studio/palette.ts`, `studio/palette_items.ts`, `css-lanes/14_commands.css` |
 | Tag lookup | `core/tag_lookup.ts`, `studio/tag_writers.ts`, `scripts/build_lanes_tags.js` |
 | Moving about | `studio/measure.ts`, `studio/todo.ts`, `studio/junction_steps.ts`, `studio/peek.ts` (imagery alone), `studio/view_history.ts`, `studio/chips.ts` (footer), `ui/breadcrumb.ts`, `ui/in_view.ts` |
@@ -163,7 +164,7 @@ Small hooks that keep iD's behaviour by default, so plain iD (`index.html`) work
 | `prefs.prefix()`, for stored keys, saved edits and the edit lock | `modules/core/preferences.js`, `modules/core/history.ts` | no prefix |
 | `prefs.scope(name, keys)`, some stored keys kept apart by server; `prefs.key()`, the name a key is stored under | `modules/core/preferences.js`, `modules/core/history.ts` (the edit lock) | one set |
 | `countryCoderSetPlaces()`, a stand-in place for an invented world | `modules/core/country_coder.ts` | the real place |
-| `localizer.setRewrite()`, iD's words changed as they are read (the server's name) | `modules/core/localizer.ts` | none |
+| `localizer.setRewrite()`, iD's words, or Lane Studio's, changed as they are read (the server's name, a Mac's or a PC's keys) | `modules/core/localizer.ts` | none |
 | `nominatim.setUrl()`, `osm.setClientId()`, `uiSuccessShowCommunity()`: another place search or client ID, and no community links after saving | `modules/services/nominatim.ts`, `modules/services/osm.js`, `modules/ui/success.ts` | iD's |
 | `localizer.addLocaleDir()`, `localizer.mergeStrings()` | `modules/core/localizer.ts` | none |
 | `uiEntityEditorAddSection()`, extra sidebar sections (`{ first: true }` above the feature type, `{ afterFields: true }` after the fields) | `modules/ui/entity_editor.js` | none |

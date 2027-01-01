@@ -39,7 +39,7 @@ New here? Press `H` and **Start the walkthrough**, or read the [guide](https://l
 
 Tag what is on the ground, not what makes the drawing look right
 ([don't tag for the renderer](https://wiki.openstreetmap.org/wiki/Tagging_for_the_renderer)). If the tags are right and the
-drawing is wrong, report it (`Alt+K`).
+drawing is wrong, report it (the flag at the top right).
 
 ## Getting started
 

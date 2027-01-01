@@ -75,7 +75,7 @@ export function memberTools(context: iD.Context): StudioTool[] {
     ];
 }
 
-/** Relations (⇧O): the relations in view listed to open, and a new one made of the features selected */
+/** Relations: the relations in view listed to open, and a new one made of the features selected */
 export function relationsMode(context: iD.Context): StudioMode {
     const panel = modePanel(context, 'relations', body => {
         body.append('p').attr('class', 'routing-hint').text(t('_lanes.studio.relations_hint'));

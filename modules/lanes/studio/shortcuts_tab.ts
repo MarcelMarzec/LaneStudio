@@ -1,5 +1,4 @@
 import { t } from '../../core/localizer';
-import { uiCmd } from '../../ui/cmd';
 import { studioKeys } from './keys';
 import { studioModeIds } from './studio';
 
@@ -12,9 +11,11 @@ interface Row {
     separator?: string;
 }
 
-/** A key as the shortcuts list draws it: the modifiers (`⌥⇧`) and the letter */
+const codes: Record<string, string> = { Ctrl: '⌘', Shift: '⇧', Alt: '⌥' };
+
+/** A key (`⌥⇧P`, or `Alt+Shift+P`) as the shortcuts list draws it: the modifiers and the letter, which it names as the computer has them */
 export function splitKey(key: string): { modifiers: string[]; shortcuts: string[] } {
-    const [, modifiers, letter] = key.match(/^([⌘⌃⌥⇧]*)(.+)$/) ?? ['', '', key];
+    const [, modifiers, letter] = key.replace(/(Ctrl|Shift|Alt)\+/g, (_all, name: string) => codes[name]).match(/^([⌘⌃⌥⇧]*)(.+)$/) ?? ['', '', key];
     return { modifiers: [...modifiers], shortcuts: [letter] };
 }
 
@@ -23,10 +24,9 @@ export function laneShortcutsTab(context: iD.Context) {
     const keys = studioKeys(context);
     const row = (id: string, label: string): Row[] => {
         const key = keys.get(id);
-        return key ? [{ label, ...splitKey(uiCmd(key)) }] : [];
+        return key ? [{ label, ...splitKey(key) }] : [];
     };
     const heading = (id: string): Row => ({ section: id, label: t(`_lanes.shortcuts.${id}`) });
-    const tool = (key: string) => key.replace(/^shape\./, '');
     return {
         tab: 'lane-studio',
         label: 'Lane Studio',
@@ -34,13 +34,11 @@ export function laneShortcutsTab(context: iD.Context) {
             { rows: [
                 heading('modes'),
                 ...studioModeIds.flatMap(id => row(`mode.${id}`, t(`_lanes.studio.modes.${id}`))),
-                { label: t('_lanes.studio.modes.select'), modifiers: [], shortcuts: ['⎋'] },
-                { label: t('_lanes.shortcuts.numbers'), modifiers: [], shortcuts: ['1', '9'], separator: '–' }
+                { label: t('_lanes.studio.modes.select'), modifiers: [], shortcuts: ['⎋'] }
             ] },
             { rows: [
                 heading('tools'),
-                ...[...keys.keys()].filter(id => id.startsWith('shape.')).flatMap(id => row(id, t(`_lanes.studio.tools.${tool(id)}`))),
-                ...row('copy_tags', t('_lanes.studio.tools.copy_tags')),
+                ...[...keys.keys()].filter(id => /^(draw|shape)\./.test(id)).flatMap(id => row(id, t(`_lanes.studio.tools.${id.replace(/^.*\./, '')}`))),
                 ...row('paste_tags', t('_lanes.studio.tools.paste_tags')),
                 { label: t('_lanes.shortcuts.no_guides'), modifiers: ['⌥'], shortcuts: ['left-click'] }
             ] },
@@ -53,13 +51,12 @@ export function laneShortcutsTab(context: iD.Context) {
                 ...row('view_back', t('_lanes.shortcuts.view_back')),
                 heading('lanes'),
                 { label: t('_lanes.shortcuts.step_lanes'), modifiers: [], shortcuts: ['[', ']'], separator: ',' },
-                ...row('next_junction', t('_lanes.shortcuts.next_junction')),
+                ...row('mode.connect', t('_lanes.shortcuts.next_junction')),
                 ...row('previous_junction', t('_lanes.shortcuts.previous_junction')),
                 heading('panes'),
                 { label: t('_lanes.layers.title'), modifiers: [], shortcuts: ['background.key', 'map_data.key'], separator: ',' },
-                { label: t('_lanes.key.title'), modifiers: [], shortcuts: [t('_lanes.key.key')] },
+                { label: t('_lanes.key.title'), ...splitKey(t('_lanes.key.key')) },
                 { label: t('_lanes.settings.title'), modifiers: [], shortcuts: [t('_lanes.settings.key')] },
-                { label: t('_lanes.report.title'), ...splitKey(uiCmd(t('_lanes.report.key'))) },
                 { label: t('_lanes.layers.originals'), modifiers: ['⇧'], shortcuts: ['W'] }
             ] }
         ]
