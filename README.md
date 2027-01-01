@@ -33,7 +33,7 @@ writes the OpenStreetMap tags (`lanes`, `turn:lanes`, `width:lanes` and the rest
 | **One layout** | Modes along the top, what you edit on the left, drawing tools beside the map, and every other panel on the right from iD's icon buttons |
 | **Search** | Find any tool, feature or tag with `⌘K`, or right-click the map |
 | **Checks** | Find mistakes in lanes, limits and relations, with fixes where the answer is certain |
-| **Other servers** | Edit [OpenGeofiction](https://opengeofiction.net) or your own server |
+| **Other servers** | Edit [OpenGeofiction](https://opengeofiction.net), with ghost vehicles at their real size to draw by, or your own server |
 
 New here? Press `H` and **Start the walkthrough**, or read the [guide](https://lanestudio.marcelmarzec.com/wiki/)
 ([LANES.md](docs/LANES.md)).

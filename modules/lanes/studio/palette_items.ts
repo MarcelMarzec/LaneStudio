@@ -15,6 +15,7 @@ import { laneSettings } from '../core/lane_settings';
 import { laneTools } from '../core/lane_tools';
 import { laneStudioLinks } from '../core/links';
 import { labelLanguageSetting } from '../core/label_language';
+import { currentServer } from '../core/servers';
 import { speedUnitSetting } from '../core/speed_unit';
 import { currentMapView, mapViews, setMapView } from '../core/map_views';
 import { loadTagTables, lookUpTags, tagTables, type TagAnswer } from '../core/tag_lookup';
@@ -65,6 +66,7 @@ const panes: { id: string; title: string; key?: string }[] = [
     { id: 'help', title: 'help.title', key: 'help.key' },
     { id: 'lanes-key', title: '_lanes.key.title', key: '_lanes.key.key' },
     { id: 'lanes-route', title: '_lanes.route_pane.title' },
+    { id: 'lanes-scale', title: '_lanes.scale.title' },
     { id: 'lanes-why', title: '_lanes.why.title' },
     { id: 'lanes-region', title: '_lanes.why.sections.region' },
     { id: 'lanes-report', title: '_lanes.report.title' }
@@ -150,8 +152,11 @@ export function paletteCommands(context: iD.Context, changed: () => void): Palet
             }
         }));
 
-    const paneItems = panes.map(({ id, title, key }): Command => ({
-        id: `pane-${id}`, label: t(title), key: key && t(key), detail: say('kinds.pane'), run: () => openPane(context, id)
+    // the Scale pane is only on OpenGeofiction's map
+    const shownPanes = panes.filter(({ id }) => id !== 'lanes-scale' || currentServer().id === 'ogf');
+    const paneItems = shownPanes.map(({ id, title, key }): Command => ({
+        id: `pane-${id}`, label: t(title), key: key && t(key), detail: say('kinds.pane'), run: () => openPane(context, id),
+        words: id === 'lanes-scale' ? say('words.scale') : undefined
     }));
     const panels = [
         ...['background', 'history', 'location', 'measurement'].map(id => ({ id, title: t(`info_panels.${id}.title`), key: uiCmd(`⌘⇧${t(`info_panels.${id}.key`)}`) })),

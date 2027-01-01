@@ -91,6 +91,12 @@ const press = (x, y, button = 'left') => async page => {
   await page.mouse.click(x, y, { button });
   await pause(page, 1200);
 };
+/** moves the map, in pixels */
+const pan = (x, y) => async page => {
+  await page.evaluate(by => window.context.map().pan(by), [x, y]);
+  await page.mouse.move(5, 855);
+  await pause(page, 1200);
+};
 const type = text => async page => {
   await page.keyboard.type(text, { delay: 40 });
   await pause(page);
@@ -100,7 +106,7 @@ const mode = id => async page => {
   await page.evaluate(id => document.querySelector(`.lanes-mode-${id}`).click(), id);
   await pause(page);
 };
-const steps = { keys, pane, mode, select, tagged, click, tool, point, press, type };
+const steps = { keys, pane, mode, select, tagged, click, tool, point, press, pan, type };
 
 /**
  * the engine done with all it was asked, such as every road in a mode's colours: its worker answers in turn, so once it
@@ -178,11 +184,14 @@ async function asWebp(page, png, before) {
   return [Buffer.from(data, 'base64'), differing];
 }
 
-async function shoot(browser, base, theme, names, places) {
+/** takes the pictures that are of one server's map (`server`, such as `ogf`; OpenStreetMap's where there is none) */
+async function shoot(browser, base, theme, names, places, server) {
   const failed = [];
   const context = await browser.newContext({ viewport: VIEW, colorScheme: theme, deviceScaleFactor: 2 });
   await context.addInitScript(() => {
     for (const key of ['sawSplash', 'lanes-sawWelcome', 'lanes-sawReportIntro']) localStorage.setItem(`lanes_${key}`, 'true');
+    // (a fictional map's roads as in the country the junctions are in)
+    localStorage.setItem('lanes_ogf_lanes-server-rules', 'GB');
     localStorage.setItem('lanes_sawPrivacyVersion', '99');
     localStorage.setItem('lanes_lanes-whatsNew', 'off');
     // the engine's worker, for `answered`
@@ -202,7 +211,7 @@ async function shoot(browser, base, theme, names, places) {
   }));
   const at = place => (Array.isArray(place) ? place : (({ lon, lat }) => [lon, lat])(places.find(p => p.id === place) ?? (() => { throw new Error(`no junction ${place} in the yardstick`); })()));
   const [lon, lat] = at(pictures[names[0]].at);
-  await page.goto(`${base}/lanes.html#map=19/${lat}/${lon}&background=none&engine=lanes&engine_gpu=webgl2`);
+  await page.goto(`${base}/lanes.html#${server ? `server=${server}&` : ''}map=19/${lat}/${lon}&background=none&engine=lanes&engine_gpu=webgl2`);
   await page.waitForFunction(() => window.context?.history().intersects(window.context.map().extent()).length > 20, null, { timeout: 90000 });
   for (const name of names) {
     const picture = pictures[name];
@@ -249,7 +258,11 @@ try {
   // the yardstick keeps no routes: the Transit picture's own
   const routes = JSON.parse(fs.readFileSync('scripts/wiki_pictures_routes.json', 'utf8'));
   places.find(place => place.id === routes.at).elements.push(...routes.elements);
-  failed = (await Promise.all(args.themes.split(',').map(theme => shoot(browser, base, theme, names.filter(name => theme === 'light' || pictures[name].themes), places)))).flat();
+  const servers = [...new Set(names.map(name => pictures[name].server))];
+  failed = (await Promise.all(args.themes.split(',').flatMap(theme => servers.map(server => {
+    const wanted = names.filter(name => pictures[name].server === server && (theme === 'light' || pictures[name].themes));
+    return wanted.length ? shoot(browser, base, theme, wanted, places, server) : [];
+  })))).flat();
 } finally {
   await browser.close();
   server.close();

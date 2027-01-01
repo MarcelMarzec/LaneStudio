@@ -1,0 +1,47 @@
+/* The scale helper (the Scale pane, on OpenGeofiction only): ghosts on the map and the pictures of them in its pane */
+.ideditor.lane-studio .lanes-ghost-overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
+.ideditor.lane-studio .lanes-ghost { pointer-events: all; cursor: move; touch-action: none; }
+.ideditor.lane-studio .lanes-ghost:focus { outline: none; }
+.ideditor.lane-studio .lanes-ghost-metres path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.ideditor.lane-studio .lanes-ghost-body { fill: rgba(190, 225, 255, 0.55); stroke: #fff; stroke-width: 2; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
+.ideditor.lane-studio .lanes-ghost-body.large { fill: rgba(190, 225, 255, 0.16); pointer-events: stroke; }
+.ideditor.lane-studio .lanes-ghost.selected .lanes-ghost-body { stroke: rgb(245, 158, 31); stroke-width: 2.5; }
+.ideditor.lane-studio .lanes-ghost:focus-visible .lanes-ghost-body { stroke-width: 4; }
+.ideditor.lane-studio .lanes-ghost-detail { fill: none; stroke: rgba(20, 45, 75, 0.85); stroke-width: 1.5; pointer-events: none; }
+.ideditor.lane-studio .lanes-ghost-glass { fill: rgba(20, 45, 75, 0.75); pointer-events: none; }
+.ideditor.lane-studio .lanes-ghost-swept { fill: rgba(77, 171, 247, 0.28); pointer-events: none; }
+.ideditor.lane-studio .lanes-ghost-metres .lanes-ghost-turn { fill: rgba(177, 151, 252, 0.26); pointer-events: none; }
+.ideditor.lane-studio .lanes-ghost-wheels { fill: none; stroke: #e7f5ff; stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
+.ideditor.lane-studio .lanes-ghost-tight { fill: none; stroke: rgb(250, 60, 60); stroke-width: 6; pointer-events: none; }
+.ideditor.lane-studio .lanes-ghost-ring { fill: rgba(190, 225, 255, 0.25); stroke: #fff; stroke-width: 2; }
+.ideditor.lane-studio .lanes-ghost.selected .lanes-ghost-ring { stroke: rgb(245, 158, 31); }
+.ideditor.lane-studio .lanes-ghost-stem { fill: none; stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
+.ideditor.lane-studio .lanes-ghost-handles circle { pointer-events: all; touch-action: none; stroke-width: 2; }
+.ideditor.lane-studio .lanes-ghost-handles .lanes-ghost-turn { fill: #fff; stroke: rgb(245, 158, 31); cursor: grab; }
+.ideditor.lane-studio .lanes-ghost-handles .lanes-ghost-drive { fill: rgb(245, 158, 31); stroke: #fff; cursor: crosshair; }
+.ideditor.lane-studio .lanes-ghost-overlay .lanes-ghost-handles circle:focus-visible { outline: none; stroke: #000; stroke-width: 3; }
+.ideditor.lane-studio .lanes-ghost-name,
+.ideditor.lane-studio .lanes-ghost-angle { fill: #fff; stroke: rgba(0, 0, 0, 0.85); stroke-width: 3.5; paint-order: stroke; font-size: 12px; font-weight: 600; text-anchor: middle; }
+.ideditor.lane-studio .lanes-ghost-bend { fill: none; stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
+.ideditor.lane-studio .lanes-ghost-bend.tight { stroke: rgb(245, 158, 31); }
+.ideditor.lane-studio .lanes-ghost-bend.too_tight { stroke: rgb(250, 60, 60); }
+.ideditor.lane-studio .lanes-ghost-angle.tight { fill: #ffd8a8; }
+.ideditor.lane-studio .lanes-ghost-angle.too_tight { fill: #ffc9c9; }
+/* a place to drive to is picked with the next click; while something is drawn or moved, clicks go through the ghosts */
+.ideditor.lane-studio .lanes-ghost-cover { display: none; fill: transparent; }
+.ideditor.lane-studio .lanes-ghost-overlay.picking .lanes-ghost-cover { display: block; pointer-events: all; cursor: crosshair; }
+.ideditor.lane-studio .lanes-ghost-overlay.away .lanes-ghost,
+.ideditor.lane-studio .lanes-ghost-overlay.away .lanes-ghost-handles circle { pointer-events: none; }
+.ideditor.lane-studio .lanes-ghost-overlay.away .lanes-ghost-body { pointer-events: none; }
+
+.ideditor.lane-studio .lanes-ghost-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ideditor.lane-studio .lanes-ghost-picture { width: 100%; height: 40px; overflow: visible; }
+.ideditor.lane-studio .lanes-ghost-picture path { vector-effect: non-scaling-stroke; stroke: currentColor; stroke-linejoin: round; }
+.ideditor.lane-studio .lanes-ghost-picture .body { fill: var(--bg-color-3); stroke-width: 1.5; }
+.ideditor.lane-studio .lanes-ghost-picture .glass { fill: currentColor; stroke: none; opacity: 0.55; }
+.ideditor.lane-studio .lanes-ghost-picture .detail { fill: none; stroke-width: 1; opacity: 0.7; }
+.ideditor.lane-studio .lanes-ghost-size { color: var(--passive-text-color); font-size: 11px; font-weight: 400; }
+.ideditor.lane-studio .lanes-ghost-title { margin: 0; font-size: 13px; }
+.ideditor.lane-studio .lanes-ghost-buttons { flex-wrap: wrap; margin-top: 8px; }
+.ideditor.lane-studio .lanes-settings-note.lanes-ghost-fact { color: var(--text-color); font-weight: 600; }
+.ideditor.lane-studio .lanes-settings-note.lanes-ghost-warning { color: light-dark(#c92a2a, #ff8787); font-weight: 600; }

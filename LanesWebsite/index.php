@@ -281,6 +281,7 @@ require __DIR__ . '/includes/head.php';
           <li>Hold L to see the imagery alone, and Alt+Z to go back to where you were</li>
           <li>Command palette (⌘K, or Ctrl+K) finds any tool, setting or place, and looks up any OpenStreetMap tag</li>
           <li>Edit OpenGeofiction or your own server too, with nothing crossing between maps</li>
+          <li>On OpenGeofiction, drive ghost vehicles at their real size round your roads to see if they fit</li>
           <li>Map key explains every colour and symbol</li>
           <li>Walkthrough and Help show what's new over iD</li>
           <li>OpenStreetMap map fades in when zoomed out</li>
