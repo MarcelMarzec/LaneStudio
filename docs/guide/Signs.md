@@ -1,6 +1,6 @@
 ---
 title: Signs
-mode: Signs (⇧G)
+mode: Signs (7)
 zoom: 18
 keys: [traffic_sign, highway=speed_camera, highway=street_lamp]
 wiki: [Key:traffic_sign, Road signs in the United Kingdom]
@@ -12,7 +12,7 @@ Traffic signs, cameras, gantries, road numbers and street furniture.
 
 ## How to use
 
-1. Press `⇧G` and pick a sign or camera from its picture. Search by name or
+1. Press `7` and pick a sign or camera from its picture. Search by name or
    [diagram number](https://wiki.openstreetmap.org/wiki/Road_signs_in_the_United_Kingdom), or open a group.
 2. Pick between its **versions**, and the number on it.
 3. Click the lane whose traffic it faces. What it restricts goes on the road too.

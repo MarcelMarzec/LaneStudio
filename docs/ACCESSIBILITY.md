@@ -23,7 +23,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 |---|---|---|
 | ✅ | Light and dark themes | Follow your system. Text has a contrast of at least 4.5:1, which a test checks; the focus is outlined in orange |
 | ✅ | Panels on the right | One at a time, from iD's icon buttons: each has a name, a tooltip, and says whether its panel is open |
-| 🟠 | Modes and tools | Labelled toolbars reached with Tab. Tooltips give the key, or why a button is greyed; the footer says what is on |
+| 🟠 | Modes and tools | Labelled toolbars reached with Tab. Most have a key with no Shift or Ctrl; tooltips give it as your computer's keyboard has it, or why a button is greyed; the footer says what is on |
 | ✅ | Right-click menu and command palette | Opened with the menu key, `⇧F10` or `⌘K`; arrow keys, Enter and Esc |
 | ✅ | Breadcrumb, what's in view, footer | Named buttons. `J` and `⇧J` step between junctions, `⌥Z` goes back |
 | ✅ | Layers pane and Map key | Fold and tab as iD's panes; every swatch has its meaning in words |
@@ -49,6 +49,7 @@ How well Lane Studio's own features work by keyboard, screen reader, colour and 
 | 🟩 | Connecting lanes | Tab to a lane's node, Enter starts, the arrow keys choose, Enter connects. Tab to a lit junction or a line and press Enter as you would click it |
 | ✅ | Drawing strip, selection bar | Each a toolbar of named icon buttons: Tab to it, then the arrow keys, Home and End |
 | 🟠 | Car parks, docks and rows | Fields and buttons work from the keyboard; saying where needs a pointer |
+| ✅ | Addresses | Every part is a labelled box; **Add to address** is typed in |
 | ✅ | Opening hours, conditions, direction signs | Every drag has a key or a box, and the tag itself can be typed |
 | 🟩 | Asking about a move | Read out as it comes up. Its buttons are reached with Tab, and `⌘Z` moves it back |
 | ✅ | Route from A to B | Enter puts a point at the map's centre; stops and steps are listed in words |

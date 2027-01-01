@@ -95,7 +95,12 @@ const type = text => async page => {
   await page.keyboard.type(text, { delay: 40 });
   await pause(page);
 };
-const steps = { keys, pane, select, tagged, click, tool, point, press, type };
+/** turns a mode on, with the pointer left where it is */
+const mode = id => async page => {
+  await page.evaluate(id => document.querySelector(`.lanes-mode-${id}`).click(), id);
+  await pause(page);
+};
+const steps = { keys, pane, mode, select, tagged, click, tool, point, press, type };
 
 /**
  * the engine done with all it was asked, such as every road in a mode's colours: its worker answers in turn, so once it

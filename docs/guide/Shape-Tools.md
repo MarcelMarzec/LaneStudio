@@ -18,10 +18,12 @@ Draw and reshape buildings, curves and roads, in any mode.
 
 | Tool | Key | How |
 | --- | --- | --- |
-| Building | `⇧B` | Click two opposite corners. It lines up with what is near; `Alt` for north, `Shift` for a third click that turns it |
-| Arc | `⇧V` | Click the start and end, bend it, click |
-| Circle | `⇧Q` | Click the centre, then the edge. The wheel sets how many nodes |
-| Smooth curve | `⇧N` | Click the points it passes through. `Enter` finishes, `Backspace` takes one back |
+| Building | `Q` | Click two opposite corners. It lines up with what is near; `Alt` for north, `Shift` for a third click that turns it |
+| Arc | | Click the start and end, bend it, click |
+| Circle | `O` | Click the centre, then the edge. The wheel sets how many nodes |
+| Smooth curve | `C` | Click the points it passes through. `Enter` finishes, `Backspace` takes one back |
+
+A letter that is iD's too does iD's job where that fits what is selected.
 
 Arcs and curves join a road you start or end on. Pick what they are in the sidebar.
 
@@ -29,13 +31,13 @@ Arcs and curves join a road you start or end on. Pick what they are in the sideb
 
 | Tool | Key | How |
 | --- | --- | --- |
-| Improve way | `⇧I` | Click where the nearest node should be. `Ctrl` adds one, `Ctrl`+`Alt` removes one |
-| Fillet corner | `⇧F` | Drag a corner inward to round it |
-| Extrude | `⇧E` | Drag a side outward. `Ctrl` moves it, `Alt` makes a new way |
-| Split here | `⇧X` | Drag along a road to split out that stretch, or click to split once |
-| Terrace | `⇧Y` | Cuts a building into 2 to 50, numbered with `addr:housenumber`, or a car park into spaces |
-| Create junction | `⇧Z` | Joins the selected ways where they cross on the same level |
-| Scale | `⌥⇧P` | Move to resize, then click. `Shift` for steps of 5% |
+| Improve way | `F` | Click where the nearest node should be. `Ctrl` adds one, `Ctrl`+`Alt` removes one |
+| Fillet corner | | Drag a corner inward to round it |
+| Extrude | `E` | Drag a side outward. `Ctrl` moves it, `Alt` makes a new way |
+| Split here | `X` | Drag along a road to split out that stretch, or click to split once |
+| Terrace | | Cuts a building into 2 to 50, numbered with `addr:housenumber`, or a car park into spaces |
+| Create junction | | Joins the selected ways where they cross on the same level |
+| Scale | | Move to resize, then click. `Shift` for steps of 5% |
 
 Each edit is one undo step, and ids, tags and relations are kept.
 

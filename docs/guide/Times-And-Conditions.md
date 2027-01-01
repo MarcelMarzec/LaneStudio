@@ -10,7 +10,7 @@ Opening hours as a week you drag, and values that hold only at times or in condi
 
 ## How to use
 
-1. For opening hours, open the field and drag along a day.
+1. For opening hours, drag along a day. Shops and offices have the field; for anything else, such as a building, pick **Opening hours** in **Add field**.
 2. For a value at times, press **At times…** in its field, or add **At times or in conditions**.
 3. Pick the value, then **add a condition**.
 4. Order the rules: where two match, the later one wins.
@@ -28,7 +28,8 @@ The same week is used for `opening_hours`, `service_times`, `collection_times` a
 | Add dates | **Add dates…** (`Dec 25 off`) |
 | Type the tag | The box above the week |
 
-- **Use it** rewrites hours in the wiki's form (`0800-1800`). Nothing changes until you press it.
+- **Use it** rewrites hours in the wiki's form (`0800-1800`), and puts words in quotes (`"by appointment"`). Nothing changes until you press it.
+- Hours that can't be read stay as they are, over an empty week. Drawing on the week replaces them.
 - **Still correct today** writes [`check_date:opening_hours`](https://wiki.openstreetmap.org/wiki/Key:check_date).
 
 ### At times or in conditions

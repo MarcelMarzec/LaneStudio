@@ -1,6 +1,5 @@
 import { t } from '../../core/localizer';
 import { uiCmd } from '../../ui/cmd';
-import { numbered } from './keys';
 import { stripTools } from './shared';
 import { laneStudio, type StudioTool } from './studio';
 import { closeToolMenu, openToolMenu, openToolMenuID } from './tool_menu';
@@ -11,7 +10,7 @@ type Selection = d3.Selection<any>;
 const signature = (tool: StudioTool) => [tool.id, tool.label, !!tool.active?.(), tool.disabled?.() ?? '', tool.key ?? '', !!tool.items].join('\u0001');
 
 /**
- * The second row, under the top bar while a mode is on: the mode's own tools with their numbers, those there is no room
+ * The second row, under the top bar while a mode is on: the mode's own tools, those there is no room
  * for in More ▾, then what Esc does. It lies over the map, so the map stays where it is as modes come and go. The tools
  * every mode has are beside the map (`toolbox.ts`).
  */
@@ -32,10 +31,10 @@ export function uiStudioToolRow(context: iD.Context) {
     };
     studio.setOpener(open);
 
-    function button(parent: Selection, tool: StudioTool, number?: number) {
+    function button(parent: Selection, tool: StudioTool) {
         const why = tool.disabled?.() ?? null;
         const on = !!tool.active?.();
-        const key = number ? String(number) : tool.key ? uiCmd(tool.key) : '';
+        const key = tool.key ? uiCmd(tool.key) : '';
         const node = parent.append('button')
             .attr('type', 'button')
             .attr('class', 'lanes-tool')
@@ -76,12 +75,11 @@ export function uiStudioToolRow(context: iD.Context) {
         const focused = document.activeElement?.closest('.lanes-tool-row') ? document.activeElement.getAttribute('data-tool') : null;
 
         own.selectAll('*').remove();
-        const numbers = numbered(tools);
         // those of More come out on the row while there is room, up to the first under a heading, which only a list has
         const rest = tools.filter(tool => tool.more);
         const headed = rest.findIndex(tool => tool.heading);
         const onRow = [...tools.filter(tool => !tool.more), ...rest.slice(0, headed < 0 ? undefined : headed)];
-        const nodes = onRow.map(tool => button(own, tool, numbers.indexOf(tool) + 1 || undefined));
+        const nodes = onRow.map(tool => button(own, tool));
         folded = tools.filter(tool => !onRow.includes(tool));
         const more = button(own, { id: 'more', label: t('_lanes.studio.more'), tip: t('_lanes.studio.more_tip'), items: () => folded, active: () => folded.some(tool => tool.active?.()) });
 

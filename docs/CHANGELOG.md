@@ -8,7 +8,7 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
-# 27.01.01r9
+# 27.01.01r13
 ##### 2027-Jan-01
 
 #### Roads and signs
@@ -19,6 +19,43 @@ for the changes in iD itself, see [iD's changelog](https://github.com/openstreet
 * 25 more kinds of feature can be searched for and added, tagged as the wiki says: **Busbar**, **Underwater Power Cable**, **Telecom Line**, **Telegraph Pole**, **Telecom Cabinet** and more. Power lines have fields for circuits and conductors per cable, and wind turbines for their rotor
 * **Power Features** in the Layers pane hides the power network, and **Other Features** telecom lines and sites
 * The guide has a [Power and telecom](https://lanestudio.marcelmarzec.com/wiki/guide/power-and-telecom/) page
+
+#### Behind the scenes
+* The rework up to 27.01.01r11 (addresses, opening hours and the new keys) merged in
+* A test of the Access menu no longer fails on a slow machine, where the map being drawn in the middle of it let go of what was being put on roads
+
+# 27.01.01r11
+##### 2027-Jan-01
+
+#### Behind the scenes
+* Checked the merges of addresses and opening hours (27.01.01r4, PR 44) and the new keys (27.01.01r6, PR 42), which have no version of their own: nothing was lost. The gap between the two in this changelog is back
+
+# 27.01.01r6
+##### 2027-Jan-01
+
+#### Editing
+* **One key starts drawing.** `A`, or a click on Draw, starts a line at once; `1`, `2` and `3` draw a point, a line and an area from any mode. They work straight after you finish something too, where they used to be typed into the search for its feature type
+* Pressing `1`, `2` or `3` lights up the tool and names it in the status bar: it used to start the tool and show nothing
+* **Modes no longer need Shift**: `4` Lanes, `5` Roadside, `6` Markings, `7` Signs, `8` Speed, `9` Limits, `0` Access, `J` Connect and `R` Route. Each key is on its button. Transit and Relations are on the top bar and in the command palette (`⌘K`)
+* The drawing tools don't either: `Q` Building, `O` Circle, `C` Smooth curve, `M` Measure, `E` Extrude, `X` Split here and `F` Improve way. A letter that is iD's too does iD's job (square, circle, combine, move, extract, split) where that fits what is selected, and starts the tool otherwise
+* Numbers no longer pick a mode's own tools, so each always means one thing
+* `J` with a road selected opens Connect at its next junction, and `J` again goes on to the one after
+* `⌘C` copies a feature's tags with it, and `⌘⇧V` pastes the tags alone, as in JOSM
+* The Map key opens with `⌥K`; the Report pane has its button alone
+* **Keys are shown as your keyboard has them**: `⌘` and `⌥` on a Mac, Ctrl and Alt on Windows and Linux, in the tooltips, menus, walkthrough, help and wiki
+* A key pressed while a line is being drawn, or something moved, no longer stops it
+
+# 27.01.01r4
+##### 2027-Jan-01
+
+#### Editing
+* The Address field has every part of an address on the OpenStreetMap wiki. Your country's usual parts come first, every other one tagged is a row under them, and **Add to address** finds the rest by name or key: flats, floors, blocks, districts, post, a second or an old address (`addr:flats`, `delivery_point:type`, `old_addr:street`)
+* Streets, places and postcodes nearby are suggested, parts used in one country only are offered last elsewhere, and a part in another language is named by it (`addr:city:de`)
+* Old address tags (`addr:level`, `addr:postbox`) are shown with a button that moves them to the tag used now
+* Opening hours can be added to anything, and always show once tagged. Buildings, works, industrial areas and many more had no field for them
+* The week of opening hours stays when what is typed can't be read (`9-5`, `by appointment`): drawing on it replaces the text, and words alone are offered in quotes, as the wiki has them
+* **Add field** no longer goes missing on a feature with values at times or in conditions (`fee:conditional`)
+* The field iD calls Hours is called Opening hours
 
 # 27.01.01r3
 ##### 2027-Jan-01

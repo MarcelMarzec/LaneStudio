@@ -757,3 +757,50 @@
 .ideditor.lane-studio .lanes-junction-sign {
     display: block;
 }
+
+/* ---- the rest of an address, under iD's inputs ---- */
+.ideditor.lane-studio .lanes-address-rest {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-top: 6px;
+}
+.ideditor.lane-studio .form-field ul.rows.lanes-address-rows {
+    border: 1px solid var(--border-color);
+    border-radius: var(--ls-radius);
+}
+.ideditor.lane-studio .form-field ul.rows.rows-table.lanes-address-rows li.labeled-input {
+    display: flex;
+    align-items: stretch;
+}
+.ideditor.lane-studio .form-field ul.rows.rows-table.lanes-address-rows li.labeled-input > div.label {
+    display: flex;
+    flex: 0 0 128px;
+    align-items: center;
+    width: 128px;
+    max-width: none;
+    padding: 4px 8px 4px 10px;
+    white-space: normal;
+}
+.ideditor.lane-studio .lanes-address-rows li.labeled-input > .form-field-input-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+}
+.ideditor.lane-studio .lanes-address-rows li.labeled-input input {
+    border-radius: 0;
+}
+.ideditor.lane-studio .form-field ul.rows.rows-table.lanes-address-rows li.labeled-input > .lanes-address-old {
+    display: flex;
+}
+.ideditor.lane-studio .lanes-address-old > input {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.ideditor.lane-studio .lanes-address-old > button {
+    flex: 0 0 auto;
+    padding: 0 10px;
+}
+.ideditor.lane-studio .lanes-address-rest .more-fields {
+    margin: 6px 0 0;
+}

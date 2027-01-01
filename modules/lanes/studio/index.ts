@@ -1,6 +1,6 @@
 import { accessMode } from './mode_access';
 import { connectMode } from './mode_connect';
-import { drawMode } from './mode_draw';
+import { drawMode, basicTool, drawKeys } from './mode_draw';
 import { lanesMode } from './mode_lanes';
 import { limitsMode } from './mode_limits';
 import { markingsMode } from './mode_markings';
@@ -10,16 +10,15 @@ import { routeMode } from './mode_route';
 import { signsMode } from './mode_signs';
 import { speedMode } from './mode_speed';
 import { transitMode } from './mode_transit';
-import { uiCmd } from '../../ui/cmd';
 import { laneDrawingGuides } from './guides';
 import { laneLiveLine } from './live_line';
 import { laneMoveCheck } from './move_check';
 import { openMenuByKey } from './edit_menu';
-import { stepJunction } from './junction_steps';
-import { studioKeybinding } from './keys';
+import { pressConnect, stepJunction } from './junction_steps';
+import { modeKeys, studioKeybinding } from './keys';
 import { togglePalette } from './palette';
 import { pressPeek } from './peek';
-import { pressShape, shapeLetters, type ShapeToolID } from './shape_tools';
+import { pressTool, shape, shapeKeys, type ShapeKeyID } from './shape_tools';
 import { copyTags, pasteTags } from './shared';
 import { laneStudio } from './studio';
 import { laneViewHistory, viewBack } from './view_history';
@@ -35,14 +34,18 @@ export function laneStudioModes(context: iD.Context) {
     laneMoveCheck(context);
     laneViewHistory(context);
     const selected = () => context.selectedIDs().length > 0;
-    const shapes = Object.fromEntries((Object.entries(shapeLetters) as [ShapeToolID, string][])
-        .map(([id, letter]) => [`shape.${id}`, { key: `⇧${letter}`, run: () => pressShape(context, id) }]));
+    const shapes = Object.fromEntries((Object.entries(shapeKeys) as [ShapeKeyID, typeof shapeKeys[ShapeKeyID]][])
+        .map(([id, key]) => [`shape.${id}`, { ...key, starts: true, run: () => pressTool(context, shape(context, id)) }]));
+    const drawing = Object.fromEntries((Object.keys(drawKeys) as (keyof typeof drawKeys)[])
+        .map(id => [`draw.${id}`, { key: drawKeys[id], starts: true, run: () => pressTool(context, basicTool(context, id)) }]));
     studioKeybinding(context, {
+        'mode.connect': { ...modeKeys.connect!, starts: true, run: () => pressConnect(context) },
+        ...drawing,
         ...shapes,
-        copy_tags: { key: uiCmd('⌘⇧C'), when: selected, run: () => copyTags(context) },
-        paste_tags: { key: uiCmd('⌘⇧V'), when: selected, run: () => pasteTags(context) },
-        palette: { key: uiCmd('⌘K'), typing: true, run: () => togglePalette(context) },
-        next_junction: { key: 'J', run: () => stepJunction(context, false) },
+        // (⌘C copies the feature, as in iD, and its tags with it)
+        copy_tags: { key: '⌘C', when: selected, passes: true, run: () => copyTags(context) },
+        paste_tags: { key: '⌘⇧V', when: selected, run: () => pasteTags(context) },
+        palette: { key: '⌘K', typing: true, run: () => togglePalette(context) },
         previous_junction: { key: '⇧J', run: () => stepJunction(context, true) },
         menu: { key: '⇧F10', run: () => openMenuByKey(context) },
         peek: { key: 'L', run: event => pressPeek(context, event) },

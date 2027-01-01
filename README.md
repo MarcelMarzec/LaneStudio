@@ -25,6 +25,7 @@ writes the OpenStreetMap tags (`lanes`, `turn:lanes`, `width:lanes` and the rest
 | **Surfaces** | Roads, paths, buildings and the ground in one style, with paving, setts and gravel as textures, and one slider to fade them |
 | **Limits** | Colour roads by speed, weight, height and width, and click to set them |
 | **Access and times** | Say who may use a road and when, and drag opening hours as a week |
+| **Addresses** | Fill in every part of an address, your country's usual ones first |
 | **Routing** | See where a car, HGV, bus, bicycle or walker can go from any lane |
 | **Transit and relations** | Make bus, tram and train routes by clicking stops; edit any relation with its roles and gaps |
 | **Railways, water, building work** | Drawn from their tags, with level crossings, signals, weirs and lock gates |
@@ -40,7 +41,7 @@ New here? Press `H` and **Start the walkthrough**, or read the [guide](https://l
 
 Tag what is on the ground, not what makes the drawing look right
 ([don't tag for the renderer](https://wiki.openstreetmap.org/wiki/Tagging_for_the_renderer)). If the tags are right and the
-drawing is wrong, report it (`Alt+K`).
+drawing is wrong, report it (the flag at the top right).
 
 ## Getting started
 

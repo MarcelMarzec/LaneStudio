@@ -49,7 +49,7 @@ export function addLane(context: iD.Context) {
     state.select(way.id, [{ direction, index }]);
 }
 
-/** Lanes (⇧L): paint lane types and arrows, drag widths, place the way line, add and remove lanes, start a lane section */
+/** Lanes (4): paint lane types and arrows, drag widths, place the way line, add and remove lanes, start a lane section */
 export function lanesMode(context: iD.Context): StudioMode {
     const tools = laneTools(context);
     const panel = modePanel(context, 'lanes', body => paintFields(context, body));
