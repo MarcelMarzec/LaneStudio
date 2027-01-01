@@ -66,7 +66,8 @@ two-way road also needs `direction`.
 - **Straight on**: a road past a junction lines up with the one before it, and a dual carriageway's kerbs run on from the
   road it splits from.
 
-- **Its surface**: what its biggest roads are made of, with the kerb and pavement in one curve round each corner. Kerbs open out
+- **Its surface**: what its biggest roads are made of, with the kerb and pavement in one curve round each corner. Two roads
+  parting at a narrow angle have a rounded nose between them. Kerbs open out
   onto a roundabout, and follow a [mapped area](Areas-And-Surfaces.md#mapped-road-areas) where one covers the junction.
 - **Lane dividers** carry on where a road runs straight through with nothing to stop for, and round a roundabout's ring. Turning
   lanes have no line.

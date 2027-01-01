@@ -597,14 +597,25 @@ fn mesh_junction(
     let pixels_per_radian = 256.0 * f64::from(1u32 << zoom) / (2.0 * PI);
     let tolerance = SIMPLIFY_PX / pixels_per_radian * EARTH_RADIUS_M * lat0.to_radians().cos();
     let per_radian = EARTH_RADIUS_M * lat0.to_radians().cos();
-    // each node's surface: a fan from its node, which sees it whole
+    // each node's surface: a fan from its node where it sees it whole, which it may not where
+    // roads curve away from it (and where roads run over each other, so that it crosses itself)
     for (middle, ring) in &drawn.surfaces {
-        let middle = to_tile(&to_m(middle));
+        let middle = to_m(middle);
         let mut points: Vec<Point> = ring.iter().map(to_m).collect();
         points.extend(points.first().copied());
-        let points: Vec<[f64; 2]> = simplify(&points, tolerance).iter().map(to_tile).collect();
-        for w in points.windows(2) {
-            mesh.push_fill([middle, w[0], w[1]], surface);
+        let points = simplify(&points, tolerance);
+        let turned = |w: &[Point]| {
+            let (a, b) = (sub(w[0], middle), sub(w[1], middle));
+            a[0] * b[1] - a[1] * b[0]
+        };
+        if points.windows(2).all(|w| turned(w) > -FAN_SLACK_M2) || crosses_itself(&points) {
+            for w in points.windows(2) {
+                mesh.push_fill([middle, w[0], w[1]].map(|p| to_tile(&p)), surface);
+            }
+        } else {
+            for t in ear_clip(&points[..points.len() - 1]) {
+                mesh.push_fill(t.map(|p| to_tile(&p)), surface);
+            }
         }
     }
     // a mini-roundabout's circle of road, a click on which is its node, and its white disc over the roads' ends
@@ -2243,6 +2254,17 @@ fn chessboard(ring: &[Point], holes: &[Vec<Point>]) -> Vec<[Point; 3]> {
 /// A chessboard's square, in metres (the wiki gives no size: drawn as a symbol)
 const CHESS_M: f64 = 1.0;
 
+/// Whether a closed line crosses itself
+fn crosses_itself(line: &[Point]) -> bool {
+    let side = |a: Point, b: Point, p: Point| (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    let apart = |a: Point, b: Point, c: Point, d: Point| side(a, b, c) * side(a, b, d) < -1e-9;
+    line.windows(2).enumerate().any(|(i, s)| {
+        line.windows(2)
+            .skip(i + 2)
+            .any(|t| apart(s[0], s[1], t[0], t[1]) && apart(t[0], t[1], s[0], s[1]))
+    })
+}
+
 /// Triangles filling a simple ring, by cutting off its ears. A ring that touches itself (a hole's bridge, a corner on
 /// another edge) may run out of clear ears: then a corner lying on an ear's edge no longer blocks it, and last any
 /// corner is cut, so the ring is always filled whole
@@ -2323,6 +2345,8 @@ fn ear_clip(ring: &[Point]) -> Vec<[Point; 3]> {
     out
 }
 
+/// How far a fan's triangle may turn back and the fan still fill its outline, as twice its area in square metres
+const FAN_SLACK_M2: f64 = 0.01;
 /// Turn arrows are drawn from this zoom (the plan: arrows from 18)
 const ARROW_ZOOM: u32 = 18;
 
@@ -2670,6 +2694,13 @@ mod tests {
         let faint = |g: &crate::dressing::Guide| g.strokes.iter().all(|s| s.colour[3] < 150);
         assert!(drawn.guides.iter().filter(|g| !faint(g)).count() <= 2);
         assert_eq!(mesh.lines.len() % PAINT_WORDS, 0);
+    }
+
+    #[test]
+    fn a_line_crossing_itself_is_told_from_one_that_does_not() {
+        let square = [[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [0.0, 4.0], [0.0, 0.0]];
+        let bow = [[0.0, 0.0], [4.0, 4.0], [4.0, 0.0], [0.0, 4.0], [0.0, 0.0]];
+        assert!(!crosses_itself(&square) && crosses_itself(&bow));
     }
 
     #[test]

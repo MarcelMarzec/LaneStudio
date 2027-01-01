@@ -66,6 +66,8 @@ flowchart LR
    would fold is drawn straight and flagged. Only Connect draws connectors.
 4. **Dressing** (`dressing.rs`): the surface, the kerbs and pavements round its corners, the dividers across it and round a
    roundabout, and the stop lines.
+   - A corner is where two roads' facing kerbs part, along their own curves (`KerbRun`), even beyond a mouth. The sharper it is,
+     the smaller its curve (`nose`).
 5. **Lane graph** (`graph.rs`): every lane of every section, and what it leads into. A second after edits stop, its checks go to
    the Issues pane's **Lane graph** rule.
 

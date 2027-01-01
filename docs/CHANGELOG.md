@@ -8,6 +8,15 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r12
+##### 2027-Jan-01
+
+#### Roads and signs
+* Where two roads part or join at a narrow angle, their edges follow each road's own curve and meet at a rounded nose. They no longer cross and run on over the road in a thin spike (Ulceby Cross, and Lincoln Road at Burgh Road in Skegness)
+* Small islands between three or more roads keep their shape, and no line runs over the road where two roads still overlap
+* The road between curved arms fills exactly to its edges, without spilling onto the verge or a roundabout's island
+* A road's edge has no gap where a piece of it only centimetres long is left beside a junction
+
 # 27.01.01r11
 ##### 2027-Jan-01
 
