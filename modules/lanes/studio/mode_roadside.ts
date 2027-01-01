@@ -90,7 +90,7 @@ export function withRoadsideFeature(way: osmWay, graph: iD.Graph, side: Side, fe
 /** The kinds of separation between a cycleway and the traffic (wiki: Key:cycleway:separation) */
 const separations = ['flex_post', 'bollard', 'vertical_panel', 'bump', 'kerb', 'planter', 'greenery', 'hedge', 'tree_row'];
 
-/** Roadside (⇧K): what is beside the lanes, put on the side of the road clicked; clicked again, it is taken away */
+/** Roadside (5): what is beside the lanes, put on the side of the road clicked; clicked again, it is taken away */
 export function roadsideMode(context: iD.Context): StudioMode {
     const tool = (feature: RoadsideFeature, rest: Partial<StudioTool> = {}) => applyTool(context, feature, (target: ApplyTarget): Applied => {
         const done = withRoadsideFeature(target.way, target.graph, target.side, feature);

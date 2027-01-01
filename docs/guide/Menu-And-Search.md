@@ -9,7 +9,7 @@ Find anything with `⌘K`, or right-click what you want to change.
 
 ## How to use
 
-1. Press `⌘K` (Ctrl+K) and type a tool, feature, setting, tag, id or coordinates.
+1. Press `⌘K` and type a tool, feature, setting, tag, id or coordinates.
 2. Or right-click (long press on touch, `⇧F10`) a lane, road, junction, building or the empty map.
 3. Type to narrow the list. `Enter` uses the lit line; `Esc` closes.
 
@@ -28,16 +28,17 @@ Find anything with `⌘K`, or right-click what you want to change.
 
 iD's operations follow. What can't be used is greyed, and says why.
 
-### Command palette (`⌘K`, Ctrl+K)
+### Command palette
 
+- Opens with `⌘K`, or the search box at the top.
 - Finds modes, tools, features to add, panes, settings, imagery, what is in view, ids (`w123`) and coordinates.
 - Finds what to paint on a lane (`bus lane`, `paint left`), and opens a setting where it is (`opacity`).
 - **Look up a tag**: type a key or `key=value` to see how it is drawn, its status and what writes it.
 - **Search worldwide** looks for a place.
 
-### Measure (`⇧U`)
+### Measure
 
-Click from place to place. Two points across a road offer to share the width among its lanes (`width:lanes`).
+Press `M` and click from place to place. Two points across a road offer to share the width among its lanes (`width:lanes`).
 
 ### To-do list
 
@@ -48,8 +49,8 @@ Click from place to place. Two points across a road offer to share the width amo
 | To | Do |
 | --- | --- |
 | See the imagery alone | Hold `L`, or tap it to keep it so |
-| Go back to where you were | `⌥Z` (Alt+Z) |
-| Go to the next junction | `J`, or `⇧J` for the last one |
+| Go back to where you were | `⌥Z` |
+| Go along a road's junctions | Select the road. `J` opens [Connect](Connectivity.md) at the next one, `J` again goes on, `⇧J` goes back |
 | Step out of a lane or road | The breadcrumb over the sidebar, or its × |
 | See every key | `?`, then the Lane Studio tab |
 

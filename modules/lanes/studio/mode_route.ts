@@ -11,7 +11,7 @@ import { studioTool } from './tools';
 /** The travellers on the row; the panel has them all */
 const rowVehicles = new Set(['car', 'bus', 'lorry', 'bicycle', 'foot']);
 
-/** Route (⇧R): the routes through the lane pointed at, and a route from A to B with its guidance; it writes nothing */
+/** Route (R): the routes through the lane pointed at, and a route from A to B with its guidance; it writes nothing */
 export function routeMode(context: iD.Context): StudioMode {
     const routing = laneRouting(context);
     const ab = routeABFor(context);

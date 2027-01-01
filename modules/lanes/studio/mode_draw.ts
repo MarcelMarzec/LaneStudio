@@ -7,7 +7,7 @@ import type { WayId } from '../../osm';
 import { actionTraceRoadArea } from '../actions/trace_road_area';
 import { isLaneRoad } from '../core/roads';
 import { laneEngineRunning, laneEngineWayOutline } from '../engine/bridge';
-import { micromappingTools, shape } from './shape_tools';
+import { micromappingTools, pressTool, shape } from './shape_tools';
 import type { StudioMode, StudioTool } from './studio';
 import { drawTool, studioTool } from './tools';
 import { toolsPanel } from './tools_panel';
@@ -30,7 +30,7 @@ export async function traceRoadArea(context: iD.Context) {
     context.enter(modeSelect(context, wayIDs));
 }
 
-/** Trace road area, for Draw and the bar of what is selected */
+/** Trace road area, for the bar of what is selected */
 export const traceAreaTool = (context: iD.Context): StudioTool => studioTool('trace_area', {
     disabled: () => (!laneEngineRunning() ? t('_lanes.studio.needs_engine') : selectedRoad(context) ? null : t('_lanes.studio.select_road')),
     run: () => { traceRoadArea(context); }
@@ -52,15 +52,30 @@ const noteProblem = (context: iD.Context): string | null => (context.layers().la
     ? (context.map() as any).notesEditable() ? null : t('_lanes.studio.zoom_in')
     : t('_lanes.studio.notes_hidden'));
 
-/** Draw (⇧D): iD's Point, Line, Area and Note, the presets used last, and what Lane Studio draws */
+/** iD's own drawing tools, on iD's keys in every mode */
+export const drawKeys = { point: '1', line: '2', area: '3' } as const;
+
+export const basicTool = (context: iD.Context, id: keyof typeof drawKeys) => drawTool(context, id, id, id, { key: drawKeys[id] });
+
+/** Draw (A): iD's Point, Line, Area and Note, the presets used last, and what Lane Studio draws. It starts with Line on */
+
 export function drawMode(context: iD.Context): StudioMode {
+    /** Line is on, unless it was already */
+    const startLine = () => {
+        const line = basicTool(context, 'line');
+        if (line.active?.()) return false;
+        pressTool(context, line);
+        return true;
+    };
     return {
         id: 'draw',
+        enter: startLine,
+        again: startLine,
         panel: toolsPanel(context, 'draw'),
         tools: () => [
-            drawTool(context, 'point', 'point', 'point', { key: '1' }),
-            drawTool(context, 'line', 'line', 'line', { key: '2' }),
-            drawTool(context, 'area', 'area', 'area', { key: '3' }),
+            basicTool(context, 'point'),
+            basicTool(context, 'line'),
+            basicTool(context, 'area'),
             shape(context, 'building'),
             shape(context, 'arc'),
             shape(context, 'circle'),
@@ -77,9 +92,6 @@ export function drawMode(context: iD.Context): StudioMode {
                 disabled: () => (presetTools(context).length ? null : t('_lanes.studio.no_recent'))
             }),
             studioTool('car_parks', { key: '', items: () => micromappingTools(context).map(tool => ({ ...tool, heading: undefined })) }),
-            shape(context, 'terrace', { more: true }),
-            shape(context, 'duplicate', { more: true }),
-            { ...traceAreaTool(context), more: true },
             drawTool(context, 'traffic_island', 'area/highway/traffic_island', 'area', { more: true })
         ]
     };

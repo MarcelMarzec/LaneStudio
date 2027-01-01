@@ -1,6 +1,6 @@
-import type { StudioTool } from './studio';
+import { laneStudio, type StudioTool } from './studio';
 import { flash } from './apply';
-import { studioKey } from './keys';
+import { studioKeyNow, type WantedKey } from './keys';
 import { measureGesture } from './measure';
 import { shapeTool, type StartGesture } from './shape_mode';
 import { alignGesture, alignNeeds, duplicateGesture, duplicateNeeds } from './arrange_tools';
@@ -17,12 +17,15 @@ import { t } from '../../core/localizer';
 import type { osmWay } from '../../osm/way';
 import type { WayId } from '../../osm';
 
-/** The shape tools (rework step 8c), the same in every mode, each with its letter (with Shift) */
-export const shapeLetters = {
-    building: 'B', arc: 'V', circle: 'Q', curve: 'N', improve_way: 'I', fillet: 'F', extrude: 'E', split_here: 'X',
-    terrace: 'Y', create_junction: 'Z', scale: 'P', measure: 'U'
-} as const;
-export type ShapeToolID = keyof typeof shapeLetters;
+/** The shape tools with a key, each the letter of iD's operation nearest to it (`keys.ts`) */
+export const shapeKeys = {
+    improve_way: { shares: 'follow' }, split_here: { shares: 'split' }, extrude: { shares: 'extract' }, circle: { shares: 'circularize' },
+    building: { shares: 'orthogonalize' }, curve: { shares: 'merge' }, measure: { shares: 'move' }
+} as const satisfies Record<string, WantedKey>;
+export type ShapeKeyID = keyof typeof shapeKeys;
+
+/** The shape tools (rework step 8c), the same in every mode */
+type ShapeToolID = ShapeKeyID | 'arc' | 'fillet' | 'terrace' | 'create_junction' | 'scale';
 
 /** The micromapping tools (rework step 8d): in the drop-downs, the right-click menu and the command palette, with no keys */
 export type ToolID = ShapeToolID | 'parking_area' | 'parking_spaces' | 'fill_spaces' | 'mark_spaces' | 'count_capacity' | 'docks' | 'duplicate' | 'align';
@@ -55,7 +58,7 @@ const atOnce: Partial<Record<ToolID, (context: iD.Context) => void>> = { create_
 
 /** One of the shape tools, for a mode's row or a drop-down */
 export function shape(context: iD.Context, id: ToolID, rest: Partial<StudioTool> = {}): StudioTool {
-    const key = id in shapeLetters ? studioKey(context, `shape.${id}`) : undefined;
+    const key = id in shapeKeys ? studioKeyNow(context, `shape.${id}`, shapeKeys[id as ShapeKeyID]) : undefined;
     const gesture = gestures[id];
     if (gesture) return shapeTool(context, id, gesture, { key, needs: () => needs[id]?.(context) ?? null, ...rest });
     return studioTool(id, {
@@ -70,11 +73,9 @@ export function micromappingTools(context: iD.Context): StudioTool[] {
         .map((id, i) => shape(context, id, i ? {} : { heading: t('_lanes.studio.micromapping') }));
 }
 
-/** Uses a shape tool from its key: says why where it can't be used now */
-export function pressShape(context: iD.Context, id: ShapeToolID) {
-    const tool = shape(context, id);
+/** Uses a tool from its key: says why where it can't be used now */
+export function pressTool(context: iD.Context, tool: StudioTool) {
     const why = tool.disabled?.();
     if (why) flash(context, why);
-    else tool.run?.();
+    else laneStudio(context).press(tool);
 }
-

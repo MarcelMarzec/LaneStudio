@@ -6,7 +6,7 @@ Everyone involved follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting issues
 
-**Drawn or routed wrongly**: use the editor's Report pane (`Alt+K`, [Reporting](guide/Reporting.md)).
+**Drawn or routed wrongly**: use the editor's Report pane (the flag at the top right, [Reporting](guide/Reporting.md)).
 
 **Anything else**: [open an issue](https://github.com/MarcelMarzec/LaneStudio/issues) with the map link or OSM ids, what you
 expected and saw (a screenshot helps), the version (bottom right) and your browser.

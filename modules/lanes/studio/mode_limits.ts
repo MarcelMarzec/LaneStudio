@@ -21,7 +21,7 @@ type Selection = d3.Selection<any>;
 /** the tool that takes a road's limits away */
 const CLEAR = 'limits_clear';
 
-/** Limits (⇧H): the region's weight, height, width, length and load signs put on each road clicked, and roads coloured by the tightest for a vehicle */
+/** Limits (9): the region's weight, height, width, length and load signs put on each road clicked, and roads coloured by the tightest for a vehicle */
 export function limitsMode(context: iD.Context): StudioMode {
     const look = laneLook(context);
     const scope: RuleScope = { lane: false, direction: false, times: '' };

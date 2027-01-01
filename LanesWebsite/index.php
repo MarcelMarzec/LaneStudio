@@ -272,14 +272,15 @@ require __DIR__ . '/includes/head.php';
         <div class="feature-icon"><?php icon_flag(); ?></div>
         <h3>Read the map, report what's wrong</h3>
         <ul>
-          <li>Thirteen modes, one a job, each with its own tools and key</li>
+          <li>Thirteen modes, one a job, each with its own tools</li>
+          <li>One key to draw or to change mode, on a Mac's keyboard or a PC's, with iD's own keys as they are</li>
           <li>Drawing tools always beside the map: buildings, arcs, curves, rounded corners, measuring</li>
           <li>Select something, and a bar shows the tools that work on it: split, reverse, terrace, copy tags and more</li>
           <li>Parking areas, parking spaces and loading docks, one at a time or a row, tagged for HGVs, vans or anyone and numbered as you go</li>
           <li>Copies in a row, and guides that line up what you draw</li>
           <li>Right-click menu that knows a lane from a road, a junction or a building</li>
           <li>Hold L to see the imagery alone, and Alt+Z to go back to where you were</li>
-          <li>Command palette (⌘K) finds any tool, setting or place, and looks up any OpenStreetMap tag</li>
+          <li>Command palette (⌘K, or Ctrl+K) finds any tool, setting or place, and looks up any OpenStreetMap tag</li>
           <li>Edit OpenGeofiction or your own server too, with nothing crossing between maps</li>
           <li>Map key explains every colour and symbol</li>
           <li>Walkthrough and Help show what's new over iD</li>

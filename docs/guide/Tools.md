@@ -9,7 +9,7 @@ The panes that explain what you see: Map key, Why, Region and Route.
 
 ## How to use
 
-1. Press `K` for the **Map key**: what every colour, line and symbol means.
+1. Press `⌥K` for the **Map key**: what every colour, line and symbol means.
 2. Click **?** for **Why**, then point at a lane to see which tag drew each part.
 3. Click the country in the footer for **Region**, the rules used there.
 

@@ -1,6 +1,6 @@
 ---
 title: Street parking
-mode: Roadside (⇧K)
+mode: Roadside (5)
 zoom: 17 (bays from 18, badges from 19)
 keys: [parking:left, parking:right, parking:both, amenity=parking]
 wiki: [Street parking, Key:parking]
@@ -12,7 +12,7 @@ Where cars park along a road, who may and what it costs, and the lines where nob
 
 ## How to use
 
-1. Press `⇧K`, pick **Parking** or **No waiting**, and click the side of each road that has it.
+1. Press `5`, pick **Parking** or **No waiting**, and click the side of each road that has it.
 2. For one road, select it and click the **+** at the kerb.
 3. Add fee, time limit and zone under its **Parking** field.
 4. For car parks and single bays, use [Parking area and Parking spaces](Micromapping.md#car-parks).

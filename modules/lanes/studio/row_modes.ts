@@ -45,6 +45,7 @@ export function uiToolStudioModes(context: iD.Context) {
                 });
             buttons.append('svg').attr('class', 'icon').attr('viewBox', '0 0 20 20').attr('aria-hidden', 'true').html(id => modeIcons[id]);
             buttons.append('span').attr('class', 'lanes-mode-label').text(label);
+            buttons.append('kbd').attr('aria-hidden', 'true');
             buttons.each(function(id) {
                 const key = id === 'select' ? '⎋' : studioKey(context, `mode.${id}`);
                 (d3_select(this) as any).call((uiTooltip() as any).placement('bottom')
@@ -70,6 +71,7 @@ export function uiToolStudioModes(context: iD.Context) {
                 const on = studio.mode();
                 buttons.classed('active', id => id === on).attr('aria-pressed', id => id === on)
                     .style('display', (_id, i) => (i < shown ? null : 'none'));
+                buttons.select('kbd').text(id => (id === 'select' ? '' : uiCmd(studioKey(context, `mode.${id}`))));
                 // (a mode folded away while it is on shows on More)
                 more.classed('hide', shown === studioModeIds.length).classed('active', studioModeIds.indexOf(on) >= shown);
             };

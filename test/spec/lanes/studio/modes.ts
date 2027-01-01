@@ -7,7 +7,7 @@ import { shaping, useShapeTool } from '../../../../modules/lanes/studio/shape_mo
 import { buildingGesture } from '../../../../modules/lanes/studio/shapes_draw';
 import { splitGesture } from '../../../../modules/lanes/studio/shapes_edit';
 import { laneStudioModes } from '../../../../modules/lanes/studio';
-import { freeKey, idKeyStrings, modeLetters, numbered, studioKeys } from '../../../../modules/lanes/studio/keys';
+import { freeKey, idKeyStrings, modeKeys, studioKeys } from '../../../../modules/lanes/studio/keys';
 import { pressableNow, uiPressable } from '../../../../modules/lanes/studio/pressable';
 import { laneRouting } from '../../../../modules/lanes/core/lane_routing';
 import { laneSettings } from '../../../../modules/lanes/core/lane_settings';
@@ -60,24 +60,32 @@ describe('Lane Studio\'s modes', () => {
         return event;
     };
 
-    it('moves none of iD\'s keys: every one of its own is a letter, a digit or a sign with no Shift, and Lane Studio\'s have Shift or are letters iD has free', () => {
+    /** a road with a corner, a building and a point, to select */
+    const some = () => context.history().merge([
+        new iD.osmNode({ id: 'n1', loc: [0, 0] }), new iD.osmNode({ id: 'n2', loc: [0.001, 0] }), new iD.osmNode({ id: 'n3', loc: [0.001, 0.001] }),
+        new iD.osmNode({ id: 'n4', loc: [0.0002, 0.0002], tags: { shop: 'bakery' } }),
+        new iD.osmWay({ id: 'w1', nodes: ['n1', 'n2', 'n3'], tags: { highway: 'residential' } }),
+        new iD.osmWay({ id: 'w2', nodes: ['n1', 'n2', 'n3', 'n1'], tags: { building: 'yes' } })
+    ]);
+
+    it('uses no Shift but for three keys, and takes none of iD\'s but the letters it shares', () => {
         const read = (path: string) => path.split('.').reduce((at, part) => at?.[part], core);
         const iDs = idKeyStrings.map(name => ({ name, key: read(name) }));
         // (each string exists in iD, so that one renamed by an update is noticed)
         expect(iDs.filter(({ key }) => typeof key !== 'string').map(({ name }) => name)).toEqual([]);
         const ours = [...studioKeys(context)];
-        expect(ours.length).toBeGreaterThan(12);
-        for (const [id, key] of ours) {
-            // (J, along a road's junctions, ⌘K, the command palette, L, the imagery alone, and ⌥Z, back, are free in iD)
-            expect(/⇧|Shift/.test(key) || ['next_junction', 'palette', 'peek', 'view_back'].includes(id), id).toBe(true);
-            // (an info panel's letter goes with ⌘⇧)
-            expect(iDs.filter(({ name }) => !/^info_panels\..+\./.test(name)).map(({ key: theirs }) => theirs), id).not.toContain(key);
-        }
+        expect(ours.length).toBeGreaterThan(20);
+        // (⌘⇧V pastes tags alone as in JOSM, ⇧J goes back where J goes on, and ⇧F10 is Windows' own for the menu)
+        expect(ours.filter(([, key]) => /⇧/.test(key)).map(([id]) => id)).toEqual(['paste_tags', 'previous_junction', 'menu']);
+        // an info panel's letter goes with ⌘⇧
+        const theirs = iDs.filter(({ name }) => !/^info_panels\..+\./.test(name));
+        const both = ours.filter(([, key]) => theirs.some(other => other.key === key));
+        expect(both.every(([, key]) => theirs.filter(other => other.key === key).every(({ name }) => /^operations\./.test(name)))).toBe(true);
         expect(new Set(ours.map(([, key]) => key)).size).toBe(ours.length);
-        // the panes that took letters of iD's have given them back: the Map key is K, and G highlights edits again
-        expect(strings.en.key.key).toBe('K');
         expect(core.map_data.highlight_edits.key).toBe('G');
         expect(strings.en.settings.key).toBe(core.preferences.key);
+        // K is for snapping
+        expect(strings.en.key.key).toBe('⌥K');
     });
 
     it('gives a key that clashes with one of iD\'s, in another language, Alt as well', () => {
@@ -85,34 +93,121 @@ describe('Lane Studio\'s modes', () => {
         expect(freeKey('⇧S', new Set(['⇧P']))).toBe('⇧S');
     });
 
-    it('turns a mode on with Shift and its letter, and back off with the same key or Esc', () => {
+    it('turns a mode on with its key, and back off with the same key or Esc', () => {
         const studio = laneStudio(context);
-        for (const [id, letter] of Object.entries(modeLetters)) {
-            const event = press(letter, { shiftKey: true });
+        for (const id of Object.keys(modeKeys).filter(mode => mode !== 'draw')) {
+            const key = studioKeys(context).get(`mode.${id}`)!;
+            expect(press(key.toLowerCase()).defaultPrevented, id).toBe(true);
             expect(studio.mode(), id).toBe(id);
-            expect(event.defaultPrevented).toBe(true);
             press('Escape');
             expect(studio.mode(), id).toBe('select');
         }
-        press('L', { shiftKey: true });
-        press('L', { shiftKey: true });
+        press('4');
+        press('4');
         expect(studio.mode()).toBe('select');
-        // the letter alone is iD's
+        // a letter of iD's that we don't share is iD's
         expect(press('s').defaultPrevented).toBe(false);
-        expect(studio.mode()).toBe('select');
+    });
+
+    describe('where the map can be edited', () => {
+        beforeEach(() => {
+            vi.spyOn(context, 'editable').mockReturnValue(true);
+            some();
+        });
+        const on = () => sharedTools(context).filter(tool => tool.active?.()).map(tool => tool.id);
+
+        it('draws with one key from any mode, and shows which tool is on', () => {
+            const studio = laneStudio(context);
+            press('2');
+            expect([studio.mode(), context.mode()!.id, on()]).toEqual(['select', 'add-line', ['line']]);
+            press('3');
+            expect([studio.mode(), context.mode()!.id, on()]).toEqual(['select', 'add-area', ['area']]);
+            studio.setMode('speed');
+            press('1');
+            expect([studio.mode(), context.mode()!.id, on()]).toEqual(['speed', 'add-point', ['point']]);
+            press('1');
+            expect([studio.mode(), context.mode()!.id, on()]).toEqual(['speed', 'browse', []]);
+        });
+
+        it('starts Draw with a line, and another with the same key', () => {
+            const studio = laneStudio(context);
+            press('a');
+            expect([studio.mode(), on()]).toEqual(['draw', ['line']]);
+            press('3');
+            expect([studio.mode(), on()]).toEqual(['draw', ['area']]);
+            press('a');
+            expect([studio.mode(), on()]).toEqual(['draw', ['line']]);
+            press('a');
+            expect([studio.mode(), context.mode()!.id]).toEqual(['select', 'browse']);
+        });
+
+        it('takes a digit, and no letter, in the empty search iD opens after something is drawn', () => {
+            const input = document.body.appendChild(document.createElement('input'));
+            input.className = 'preset-search-input';
+            const type = (key: string) => input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+            type('a');
+            expect(laneStudio(context).mode()).toBe('select');
+            type('2');
+            expect(on()).toEqual(['line']);
+            context.enter(iD.modeBrowse(context) as any);
+            input.value = 'route ';
+            type('2');
+            expect(on()).toEqual([]);
+            input.remove();
+        });
+
+        it('leaves a shared letter to iD where its operation fits what is selected, and starts the tool otherwise', () => {
+            const tool = (letter: string, ids: string[]) => {
+                context.enter((ids.length ? iD.modeSelect(context, ids) : iD.modeBrowse(context)) as any);
+                // (iD's own operations aren't to run)
+                document.body.addEventListener('keydown', event => event.stopPropagation(), { once: true });
+                press(letter);
+                const shape = shaping(context)?.tool ?? null;
+                context.enter(iD.modeBrowse(context) as any);
+                return shape;
+            };
+            for (const [letter, id] of Object.entries({ x: 'split_here', e: 'extrude', o: 'circle', q: 'building', c: 'curve', m: 'measure' })) expect(tool(letter, []), letter).toBe(id);
+            expect(tool('x', ['w1'])).toBe('split_here');
+            expect(tool('x', ['n2'])).toBeNull();
+            expect(tool('e', ['n4'])).toBe('extrude');
+            expect(tool('q', ['w2'])).toBeNull();
+            expect(tool('o', ['w2'])).toBeNull();
+            expect(tool('m', ['w1'])).toBeNull();
+            expect(tool('c', ['w1'])).toBe('curve');
+            expect(tool('f', ['w1'])).toBe('improve_way');
+        });
+
+        it('leaves a line being drawn alone', () => {
+            press('2');
+            context.enter(iD.modeDrawLine(context, 'w1', context.graph(), 'line') as any);
+            for (const key of ['1', '4', 'a', 'f', 'j', 'x']) press(key);
+            expect(context.mode()!.id).toBe('draw-line');
+            expect(laneStudio(context).mode()).toBe('select');
+            context.enter(iD.modeBrowse(context) as any);
+        });
+    });
+
+    it('copies a feature\'s tags with ⌘C, which iD still has', () => {
+        some();
+        const ctrl = { ctrlKey: true };
+        context.enter(iD.modeSelect(context, ['w1']) as any);
+        press('c', ctrl);
+        context.enter(iD.modeSelect(context, ['n4']) as any);
+        press('v', { ...ctrl, shiftKey: true });
+        expect(context.entity('n4').tags).toEqual({ shop: 'bakery', highway: 'residential' });
     });
 
     it('leaves keys alone while text is typed', () => {
         const input = document.body.appendChild(document.createElement('input'));
-        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'L', shiftKey: true, bubbles: true }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: '4', bubbles: true }));
         expect(laneStudio(context).mode()).toBe('select');
         input.remove();
     });
 
-    it('picks a mode\'s tools with 1 to 9, lets go of one with Esc, and keeps the mode', () => {
+    it('lets go of a mode\'s tool with Esc, and keeps the mode', () => {
         const studio = laneStudio(context);
         studio.setMode('access');
-        press('2');
+        studio.press(studio.tools().find(tool => tool.id === 'access_no_lorries')!);
         expect(studio.tools().find(tool => tool.active?.())?.id).toBe('access_no_lorries');
         expect(context.mode()!.id).toBe('lanes-apply');
         press('Escape');
@@ -162,7 +257,7 @@ describe('Lane Studio\'s modes', () => {
         await nextFrame();
         expect(applying(context)).toBeNull();
         expect(body.selectAll('.lanes-pick-adding').size()).toBe(0);
-        press('8');
+        studio.press(own());
         expect(own().active!()).toBe(true);
         laneRouting(context).setProfile('car');
         panel.remove?.();
@@ -221,7 +316,6 @@ describe('Lane Studio\'s modes', () => {
             // no two tools of a mode have one id: the row and the keys find them by it
             const ids = studio.tools().map(tool => tool.id);
             expect(new Set(ids).size, id).toBe(ids.length);
-            expect(numbered(studio.tools()).length).toBeLessThanOrEqual(9);
         }
         sharedTools(context).forEach(tool => check('shared', tool));
         // each has a picture of its own, and one name on the strip and the bar
@@ -234,14 +328,15 @@ describe('Lane Studio\'s modes', () => {
     it('keeps the value picked while a shape tool is used, and hands back to it', () => {
         const studio = laneStudio(context);
         studio.setMode('speed');
-        press('2');
+        const limits = studio.tools().filter(tool => tool.active && !tool.items);
+        studio.press(limits[1]);
         const pick = applying(context);
         expect(pick?.id).toBe('speed');
         useShapeTool(context, 'split_here', splitGesture);
         expect(shaping(context)?.tool).toBe('split_here');
         expect(applying(context)).toBe(pick);
         // another limit picked meanwhile is the one the stretch takes
-        press('3');
+        studio.press(limits[2]);
         expect(shaping(context)?.tool).toBe('split_here');
         expect(applying(context)).not.toBeNull();
         press('Escape');
@@ -334,7 +429,7 @@ describe('Lane Studio\'s modes', () => {
         expect(container.select('.lanes-mode-roadside').attr('aria-pressed')).toBe('true');
         expect(container.select('.lanes-tool-row').classed('shown')).toBe(true);
         const parking = container.select<HTMLButtonElement>('.lanes-tool[data-tool=parking]').node()!;
-        expect(parking.textContent).toBe('5Parking ▾');
+        expect(parking.textContent).toBe('Parking ▾');
         parking.click();
         const items = container.selectAll<HTMLButtonElement, unknown>('.lanes-tool-menu button').nodes();
         expect(items.map(item => item.textContent)).toEqual(['Parallel', 'Diagonal', 'Perpendicular', 'On the kerb', expect.stringContaining('Parking spaces')]);

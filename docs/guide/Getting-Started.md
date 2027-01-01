@@ -12,7 +12,7 @@ Lane Studio is iD, with the road drawn lane by lane.
 
 1. Press `H` and **Start the walkthrough**. It takes a few minutes.
 2. Zoom to 18 or closer on a road you know, and click a lane.
-3. Pick a [mode](Modes.md) along the top, or press `⌘K` (Ctrl+K) and type what you want to do.
+3. Pick a [mode](Modes.md) along the top, or press `⌘K` and type what you want to do.
 4. **Save** as in iD. Tag what is on the ground, not what makes the drawing look right.
 
 ### The screen
@@ -21,7 +21,7 @@ Lane Studio is iD, with the road drawn lane by lane.
 | --- | --- |
 | Along the top | The [modes](Modes.md), search, undo and **Save**. The mode's tools are over the map |
 | Sidebar, on the left | The mode's panel and the roads in view; for a road, its [lanes](Lanes.md), [fields](Road-Fields.md) and tags |
-| Panes, on the right | One at a time, from the icon buttons or a key: **Layers** (`B`), **Preferences** (`P`), **Map key** (`K`), **Why**, **Region** and **Route** ([Tools](Tools.md#region-pane)), then iD's |
+| Panes, on the right | One at a time, from the icon buttons or a key: **Layers** (`B`), **Preferences** (`P`), **Map key** (`⌥K`), **Why**, **Region** and **Route** ([Tools](Tools.md#region-pane)), then iD's |
 | Right-click, `⌘K` | What can be done here, and [search](Menu-And-Search.md) |
 
 Each field has a bin, undo and an **i** button. Rare fields are in **Add field**.

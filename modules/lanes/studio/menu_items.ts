@@ -216,7 +216,7 @@ export function menuFor(context: iD.Context, click: MenuClick): MenuTarget | nul
         if (!ids.length) return [];
         const todo = todoList(context);
         return [
-            studioTool('copy_tags', { key: uiCmd('⌘⇧C'), run: () => copyTags(context) }),
+            studioTool('copy_tags', { run: () => copyTags(context) }),
             studioTool('paste_tags', {
                 key: uiCmd('⌘⇧V'), disabled: () => (tagsCopied() ? null : t('_lanes.studio.no_tags_copied')), run: () => pasteTags(context)
             }),

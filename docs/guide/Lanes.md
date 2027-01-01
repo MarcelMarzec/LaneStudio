@@ -1,6 +1,6 @@
 ---
 title: Lanes
-mode: Lanes (⇧L)
+mode: Lanes (4)
 zoom: 16 (lines and arrows from 18, labels from 19)
 keys: [lanes, turn:lanes, change:lanes, width:lanes, placement]
 wiki: [Lanes, Key:lanes, Key:turn, Proposal:Placement]
@@ -14,7 +14,7 @@ Every lane is drawn where its tags put it, at its width. Click one to edit it.
 
 1. Select a road, then click a lane on the map or in the sidebar. `Shift`-click adds lanes; `[` and `]` step across.
 2. Set its fields. **Add field** has the rest.
-3. To change many lanes, press `⇧L`, pick **Paint** and what to paint, and click lanes.
+3. To change many lanes, press `4`, pick **Paint** and what to paint, and click lanes.
 4. `Delete` removes the selected lanes, never the road.
 
 ### Lanes mode
