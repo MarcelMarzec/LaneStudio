@@ -29,7 +29,7 @@ junction's **Lane connections** panel are the same editor.
 | On a one-way road | `destination=Boston;Spilsby` |
 | On a two-way road | `destination:forward`, `destination:backward` |
 | Over each lane before the junction | `destination:lanes=City;Bank\|Airport` |
-| For lorries, bicycles… (**For**) | `destination:hgv` |
+| For HGVs, bicycles… (**For**) | `destination:hgv` |
 
 ### What is on it
 

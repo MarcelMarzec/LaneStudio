@@ -8,6 +8,12 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01
+##### 2027-Jan-01
+
+#### Roads and signs
+* Lorries are called HGVs everywhere: the Access, Limits and Route menus, the road's fields, signs and the guide. Typing `lorry` or `truck` in the search of everything (`⌘K`) still finds **No HGVs**
+
 # 26.12.30r39
 ##### 2026-Dec-30
 

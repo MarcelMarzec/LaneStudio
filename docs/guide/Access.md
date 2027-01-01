@@ -20,7 +20,7 @@ Who may use a road, path, gate or car park.
 | Tool | Writes |
 | --- | --- |
 | No motor vehicles | `motor_vehicle=no` |
-| No lorries | `hgv=no` |
+| No HGVs | `hgv=no` |
 | Buses only | `access=no` + `bus=yes` |
 | Private, Permissive | `access=private`, `access=permissive` |
 | Destination, Delivery | `motor_vehicle=destination`, `motor_vehicle=delivery` |
@@ -69,7 +69,7 @@ Colours and lane types are as they are at the map's time. Change it with **Now â
 | Rule | Example |
 | --- | --- |
 | A narrower key wins | `hgv` over `motor_vehicle` over `vehicle` over `access` |
-| Vans and lorries are separate | `goods=no` says nothing of `hgv` |
+| Vans and HGVs are separate | `goods=no` says nothing of `hgv` |
 | A direction wins over none | `hgv:forward=no` |
 | A condition that holds wins | `hgv:conditional=no @ (Mo-Fr 07:00-19:00)` ([Times and conditions](Times-And-Conditions.md)) |
 | A lane wins over the road | `bus:lanes=designated` |

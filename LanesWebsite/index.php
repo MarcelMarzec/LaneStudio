@@ -202,7 +202,7 @@ require __DIR__ . '/includes/head.php';
           <li>Roads missing a limit shown in red</li>
           <li>Pick a limit in mph or km/h, as the country's signs, or its limit types</li>
           <li>Click roads or lanes to set it</li>
-          <li>Weight, height and width limits: which roads a lorry, bus or caravan fits</li>
+          <li>Weight, height and width limits: which roads an HGV, bus or caravan fits</li>
           <li>Put up a sign and its restriction goes on the road</li>
         </ul>
       </article>
@@ -212,7 +212,7 @@ require __DIR__ . '/includes/head.php';
         <h3>See where a lane goes</h3>
         <ul>
           <li>Hover a lane to see every route from it</li>
-          <li>For cars, vans, lorries, buses, taxis and bicycles</li>
+          <li>For cars, vans, HGVs, buses, taxis and bicycles</li>
           <li>Follows turn arrows, signs over lanes, connections and restrictions</li>
           <li>Drawn lane by lane, through every junction on the way</li>
           <li>Roads coloured by access for that vehicle</li>

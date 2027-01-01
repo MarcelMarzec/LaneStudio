@@ -102,8 +102,8 @@ the United States, yellow edge lines in Ireland, and one or two give way lines. 
 
 ### Labels (zoom 19)
 
-- **Each lane**: its destination and sign, speed limit, lorry rules, size and weight limits, and tolls.
-- **The middle lane**: the road's lorry limit, advised speed and lorry overtaking ban.
+- **Each lane**: its destination and sign, speed limit, HGV rules, size and weight limits, and tolls.
+- **The middle lane**: the road's HGV limit, advised speed and HGV overtaking ban.
 - **The road's `ref`**: [plates in its country's style](Signs.md#road-numbers), from zoom 16.
 
 ### Contraflow lanes

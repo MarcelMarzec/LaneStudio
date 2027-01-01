@@ -48,7 +48,7 @@ In Limits and Access, under **Only some lanes, directions or times**:
 
 ### Limits
 
-Pick a lorry, dangerous load, van, bus or caravan:
+Pick an HGV, dangerous load, van, bus or caravan:
 
 | Colour | Means |
 | --- | --- |

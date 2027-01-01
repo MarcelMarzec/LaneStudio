@@ -97,7 +97,7 @@ en:
         - **Markings** (`⇧M`): crossings, stop and give way lines, signals, traffic calming, arrows and words.
         - **Signs** (`⇧G`): traffic signs, direction signs, cameras, street lamps. What a sign restricts goes on the road from the sign on.
         - **Speed** (`⇧S`): lanes coloured by their limit, roads without one in red.
-        - **Limits** (`⇧H`): roads coloured by whether a lorry, van, bus or caravan fits.
+        - **Limits** (`⇧H`): roads coloured by whether an HGV, van, bus or caravan fits.
         - **Access** (`⇧A`): roads coloured by who may use them.
         - **Connect** (`⇧C`): click a junction lit up in orange to see which lane leads into which. Click a line to ban its turn, make it the only one, or allow it. Pale lines are worked out, full orange ones tagged.
         - **Route** (`⇧R`): every route from the lane under the pointer, for the vehicle you pick.
@@ -349,7 +349,7 @@ en:
     tagged: "Tagged: {value}"
     min_road_label: Minimum speed
     advisory_label: Advisory speed limit
-    hgv_label: Speed limit for lorries
+    hgv_label: Speed limit for HGVs
     hgv_none: Same as the road
     conditional_label: Speed limit at times
     advisory_speed: "{speed} advised"
@@ -729,7 +729,7 @@ en:
       gb_606: Ahead only
       gb_610: Keep left
       gb_652: One way
-      gb_622_1a: Lorry weight limit
+      gb_622_1a: HGV weight limit
       gb_626: Weight limit in long tons (1965 to 1981)
       gb_626_1: Weight limit (1981 to 1994)
       gb_626_2: Weight limit
@@ -843,7 +843,7 @@ en:
       parking: parking
       taxi: taxis
       wheelchair: disabled people
-      box_truck: lorries
+      box_truck: HGVs
       bull: farm animals
       camera: cameras
       camper_trailer: caravans or trailers
@@ -2218,6 +2218,7 @@ en:
       align: distribute space evenly line up
       destination_sign: sign builder signpost
       at_times: conditions editor conditional hours
+      access_no_lorries: lorry lorries truck trucks heavy goods vehicles
     tool_in: "{mode} tool"
     view: "Map view: {view}"
     fill: "Area fill: {fill}"
@@ -2492,7 +2493,7 @@ en:
       per_lane: One lane
       per_direction: One direction
       access_no_motor: No motor vehicles
-      access_no_lorries: No lorries
+      access_no_lorries: No HGVs
       access_buses_only: Buses only
       access_private: Private
       access_destination: Destination
@@ -2753,7 +2754,7 @@ en:
       lt: long tons
       lbs: pounds
     limits:
-      maxweightrating_hgv: Lorries
+      maxweightrating_hgv: HGVs
       maxweightrating_goods: Goods vehicles
       maxweightrating: Weight rating
       maxweight: Weight
@@ -2764,14 +2765,14 @@ en:
       hazmat: Dangerous loads
       hazmat_water: Water polluting loads
       hazmat_explosive: Explosives
-      unsuitable: Unsuitable for lorries
+      unsuitable: Unsuitable for HGVs
     limit_classes:
       over: Too tight for it
       tight: Only just fits
       fits: Fits
       unsuitable: Signed unsuitable
     vehicles:
-      lorry: Lorry
+      lorry: HGV
       hazmat: Dangerous load
       van: Van
       bus: Bus
@@ -3001,7 +3002,7 @@ en:
       car: Car
       motorcycle: Motorcycle
       van: Van
-      hgv: Lorry
+      hgv: HGV
       bus: Bus
       taxi: Taxi
       bicycle: Bicycle
@@ -3028,8 +3029,8 @@ en:
         car: Car
         motorcycle: Motorcycle
         van: Van
-        lorry: Lorry
-        hazmat: Lorry, dangerous goods
+        lorry: HGV
+        hazmat: HGV, dangerous goods
         bus: Bus
         bicycle: Bicycle
         foot: On foot
@@ -3254,18 +3255,18 @@ en:
     hazmat_category: "dangerous goods, tunnel category {category}"
     keys:
       maxspeed: Speed limit
-      maxspeed_hgv: Speed limit, lorries
+      maxspeed_hgv: Speed limit, HGVs
       minspeed: Minimum speed
       oneway: One way
       maxweight: Weight limit
       maxweightrating: Weight rating limit
-      maxweightrating_hgv: Weight rating limit, lorries
+      maxweightrating_hgv: Weight rating limit, HGVs
       maxaxleload: Axle load limit
       maxheight: Height limit
       maxwidth: Width limit
       maxlength: Length limit
       overtaking: Overtaking
-      overtaking_hgv: Overtaking, lorries
+      overtaking_hgv: Overtaking, HGVs
       fee: Fee
       maxstay: Longest stay
       charge: Charge
@@ -3304,11 +3305,11 @@ en:
   centre_line:
     title: Centre line
     oneway: "A one-way road has no centre line: its lanes all go the same way."
-    hgv: Lorries overtaking
+    hgv: HGVs overtaking
     hgv_same: As other traffic
     hgv_values:
-      "no": Lorries may not overtake
-      "yes": Lorries may overtake
+      "no": HGVs may not overtake
+      "yes": HGVs may overtake
     click_tip: "The centre line: click a side of it to stop the traffic on that side overtaking across it, or to let it overtake again."
     values:
       dashed: "Dashed: both ways may overtake"
@@ -3497,11 +3498,11 @@ en:
     access: "Who may use the lane (access:lanes): yes, no, designated, destination and so on, one value per lane."
     road_access: "Who may use it (access=*), and each mode on its own (foot, bicycle, motor_vehicle, hgv, bus…): a mode's own key wins over the one above it (hgv over motor_vehicle over vehicle over access), so an empty row shows what it inherits. Add access type adds any mode the wiki lists, or one direction (hgv:forward) or times and conditions (hgv:conditional = no @ (Mo-Fr 07:00-19:00))."
     camera: "A speed camera or red light camera (highway=speed_camera); the limit it enforces is its maxspeed, and direction is the way it faces."
-    centre_line: "The line between traffic going opposite ways. Dashed where either way may overtake; a double white line is solid on the side of the traffic that may not cross it (overtaking=*, overtaking:forward, overtaking:backward). Lorries overtaking sets overtaking:hgv where lorries may not overtake but others may."
+    centre_line: "The line between traffic going opposite ways. Dashed where either way may overtake; a double white line is solid on the side of the traffic that may not cross it (overtaking=*, overtaking:forward, overtaking:backward). HGVs overtaking sets overtaking:hgv where HGVs may not overtake but others may."
     change: "Whether traffic may change into the lane beside it (change:lanes: yes, no, not_left, not_right). Beside the centre line this is overtaking (overtaking=*); beside the kerb there is nothing to change into."
     cycleway: "Cycle lanes and tracks along the road, per side (cycleway:left, cycleway:right): a lane is painted on the road, inside the kerb, a track is kept apart from it. Their width is cycleway:<side>:width. A contraflow lane is cycleway:<side>=lane with cycleway:<side>:oneway=-1 and oneway:bicycle=no, not the old opposite_lane. Each side's details (the line beside it, direction, width, buffer, separation, colour) fold away under the field."
     destination: "Where a lane goes, as the sign over it says (destination:lanes): places, road numbers, symbols and the like. It is the same sign as in the road's Direction sign field and on the map. Lanes with none take the road's own (destination)."
-    maxspeed_hgv: "The speed limit for lorries (maxspeed:hgv), where signs set one lower than the road's."
+    maxspeed_hgv: "The speed limit for HGVs (maxspeed:hgv), where signs set one lower than the road's."
     maxspeed_conditional: "Speed limits at times or in conditions (maxspeed:conditional), as value @ (condition): 30 @ (Mo-Fr 07:00-17:00), 50 mph @ (wet). Where several rules match, the later one wins."
     priority: "On a stretch too narrow for traffic both ways, which way has priority (priority=forward or backward), as the signs at each end say: the other way gives way."
     placement: "Where the way is drawn on the road, where it is not down the middle: along a lane (middle_of:<n>) or one of its edges (left_of:<n>, right_of:<n>), lanes counted from 1 on the left looking along the way; on a two-way road placement:forward or placement:backward, counting that direction's lanes looking the way it goes. transition: the way moves across the road between the roads either side, and the road is drawn joining their edges in straight lines. placement:start and placement:end give each end. Also set by dragging the blue way line across Lanes along the road."
@@ -3695,7 +3696,7 @@ en:
     everyone: All vehicles
     except: Except
     traffic:
-      hgv: Lorries
+      hgv: HGVs
       caravan: Caravans
       motorcar: Cars
       bus: Buses

@@ -39,7 +39,7 @@ import { canGoBack, viewBack } from './view_history';
  */
 
 /** tools people look for under another name, each with its words in `_lanes.palette.words` */
-const otherNames = ['align', 'destination_sign', 'at_times'];
+const otherNames = ['align', 'destination_sign', 'at_times', 'access_no_lorries'];
 
 /** at most this many are listed */
 const MOST = 40;
