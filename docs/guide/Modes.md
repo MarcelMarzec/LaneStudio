@@ -27,7 +27,7 @@ Click a feature to edit it instead. **Map › mode › feature** above the menu 
 | Signs | `⇧G` | [Signs](Signs.md) | Sign, [Direction sign](Direction-Signs.md), cameras, Message sign, gantries, Street lamp, Milestone, Mirror |
 | Speed | `⇧S` | [Speed limits](Speed-And-Limits.md#speed) | The country's limits, limit types, variable, advisory, minimum |
 | Limits | `⇧H` | [Weight and size](Speed-And-Limits.md#limits) | The country's signs, Except, Clear limits |
-| Access | `⇧A` | [Who may use a road](Access.md#the-modes-tools) | No motor vehicles, No HGVs, Buses only, Private, Destination, Delivery, Permissive |
+| Access | `⇧A` | [Who may use a road](Access.md#the-modes-tools) | No motor vehicles, No HGVs, Buses only, Private, Destination, Delivery, Permissive, Another kind of traffic |
 | Connect | `⇧C` | [Which lane leads where](Connectivity.md) | Lane connections, Turn restrictions, Via ways, Remove U-turns, Remove all, Reset |
 | Route | `⇧R` | [Testing routes](Routing.md) | From a lane, Start, Via, End, Vehicle, Avoid, Guidance |
 | Transit | `⇧T` | [Public transport](Transit.md) | Show lines, New route, Add stops, Add ways, Sort, Check, Route master, Stop area |

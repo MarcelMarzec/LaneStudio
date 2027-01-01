@@ -2793,6 +2793,11 @@ en:
     access_hint: "Pick a restriction, then click roads to put it on them. Roads are coloured by who may use them."
     access_hint_picked: Click roads to put this on them, and again to take it off. Esc lets go.
     access_own: Another kind of traffic
+    access_own_on: Adding to roads
+    access_own_start: "Add “{access}” to roads"
+    access_own_stop: "Stop adding “{access}”"
+    access_put: "{road}: {tags}"
+    access_taken: "{road}: {tags} taken off"
     access_who: Who
     access_value: May they use it
     access_for: Colours for

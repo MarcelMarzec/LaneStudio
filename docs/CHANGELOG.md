@@ -8,6 +8,14 @@ Before versions were dates, builds were numbered 0.1.0 (12 to 21 October) and 0.
 21 October); each day's work is listed here under its date. Lane Studio is built on iD 2.43.0-dev;
 for the changes in iD itself, see [iD's changelog](https://github.com/openstreetmap/iD/blob/develop/CHANGELOG.md).
 
+# 27.01.01r2
+##### 2027-Jan-01
+
+#### Roads and signs
+* Access shows when **Another kind of traffic** is being put on roads: an **Add … to roads** button starts and stops it (`8` too), the part is marked **Adding to roads** while it is on, and its name (`Bicycles: no`) is at the top of the menu and in the footer
+* While another kind of traffic is put on roads, the map's colours are for it where it has its own (`bicycle`, `hgv`, `bus`…), so each click shows
+* A click on a road in Access says what it changed: `Cowley Place: bicycle=no`, or taken off
+
 # 27.01.01
 ##### 2027-Jan-01
 

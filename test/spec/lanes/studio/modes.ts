@@ -9,6 +9,7 @@ import { splitGesture } from '../../../../modules/lanes/studio/shapes_edit';
 import { laneStudioModes } from '../../../../modules/lanes/studio';
 import { freeKey, idKeyStrings, modeLetters, numbered, studioKeys } from '../../../../modules/lanes/studio/keys';
 import { pressableNow, uiPressable } from '../../../../modules/lanes/studio/pressable';
+import { laneRouting } from '../../../../modules/lanes/core/lane_routing';
 import { laneSettings } from '../../../../modules/lanes/core/lane_settings';
 import { svgPick } from '../../../../modules/svg/pick';
 import { uiToolStudioModes, modesThatFit } from '../../../../modules/lanes/studio/row_modes';
@@ -118,6 +119,53 @@ describe('Lane Studio\'s modes', () => {
         expect(studio.tools().some(tool => tool.active?.())).toBe(false);
         expect(studio.mode()).toBe('access');
         expect(context.mode()!.id).toBe('browse');
+    });
+
+    it('shows when another kind of traffic is being put on roads, with a button that starts and stops it', async () => {
+        const studio = laneStudio(context);
+        studio.setMode('access');
+        const body = container.append('div');
+        const panel = studio.current().panel!;
+        panel.render(body);
+        const button = () => body.select('.lanes-pick-start');
+        const own = () => studio.tools().find(tool => tool.id === 'access-own')!;
+        expect(button().text()).toBe('Add “Bicycles: no” to roads');
+        expect(own().active!()).toBe(false);
+
+        button().dispatch('click');
+        await nextFrame();
+        await nextFrame();
+        expect(applying(context)?.id).toBe('access-own');
+        expect(button().text()).toBe('Stop adding “Bicycles: no”');
+        expect(button().attr('aria-pressed')).toBe('true');
+        expect(body.select('.lanes-pick-adding .lanes-pick-summary').text()).toBe('Adding to roads');
+        expect(body.select('.lanes-panel-tool').text()).toBe('Bicycles: no');
+        // the map's colours are for them, so that each click shows
+        expect(laneRouting(context).profile()).toBe('bicycle');
+
+        // what a click does, and what it says it did
+        const road = new iD.osmWay({ id: 'w1', nodes: [], tags: { highway: 'residential', name: 'High Street' } });
+        const click = (way: any) => {
+            const graph = new iD.coreGraph([way]);
+            const done = applying(context)!.apply({ way, lane: null, laneOnly: false, side: 'left', loc: [0, 0], graph } as any) as any;
+            return { way: done.action(graph).entity('w1'), say: done.say };
+        };
+        const put = click(road);
+        expect(put.way.tags.bicycle).toBe('no');
+        expect(put.say).toBe('High Street: bicycle=no');
+        const taken = click(put.way);
+        expect(taken.way.tags.bicycle).toBeUndefined();
+        expect(taken.say).toBe('High Street: bicycle=no taken off');
+
+        button().dispatch('click');
+        await nextFrame();
+        await nextFrame();
+        expect(applying(context)).toBeNull();
+        expect(body.selectAll('.lanes-pick-adding').size()).toBe(0);
+        press('8');
+        expect(own().active!()).toBe(true);
+        laneRouting(context).setProfile('car');
+        panel.remove?.();
     });
 
     it('lets a mode take only what it works on, and lets go of the rest as it starts', () => {
