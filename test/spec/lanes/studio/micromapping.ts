@@ -1,14 +1,18 @@
-import { actionAddDocks, dockPlaces, wallOf } from '../../../../modules/lanes/actions/add_docks';
+import { actionAddDocks, atNode, dockPlaces, stretchOf, wallOf } from '../../../../modules/lanes/actions/add_docks';
+import { actionCountNumbers } from '../../../../modules/lanes/actions/count_numbers';
 import { actionArrange, arrangeProblem } from '../../../../modules/lanes/actions/arrange_features';
 import { actionDrawBays } from '../../../../modules/lanes/actions/draw_bays';
 import { actionDuplicateRow } from '../../../../modules/lanes/actions/duplicate_row';
+import { actionTerrace } from '../../../../modules/lanes/actions/terrace';
 import { arrange, copyStep, touching } from '../../../../modules/lanes/geometry/arrange';
 import { bayRoom, roadEdgeLine, sideOf } from '../../../../modules/lanes/geometry/bay_room';
 import { bayRow, countUp, regionBaySize, ringsOverlap, rowStrip } from '../../../../modules/lanes/geometry/bays';
 import { metricFrame } from '../../../../modules/lanes/geometry/frame';
 import { snapToGuides } from '../../../../modules/lanes/geometry/guides';
+import { placeSpace } from '../../../../modules/lanes/geometry/space_place';
 import { capacityDisagrees, countSpaces, withCapacity } from '../../../../modules/lanes/model/car_park';
-import { withSpaceKind } from '../../../../modules/lanes/studio/spaces';
+import { Counter } from '../../../../modules/lanes/model/numbering';
+import { kindsOf, markedSpace, withSpaceKinds } from '../../../../modules/lanes/model/space_kinds';
 import { validationCarPark } from '../../../../modules/lanes/validations/car_park';
 
 type Loc = [number, number];
@@ -34,6 +38,8 @@ describe('a row of parking spaces', () => {
         expect(regionBaySize('GB', 0)).toEqual({ width: 2, length: 6 });
         expect(regionBaySize('US', 90).width).toBeCloseTo(2.74);
         expect(regionBaySize('DE', 90)).toEqual({ width: 2.5, length: 5 });
+        // an HGV's: 3.5 by 17 m (Thurrock Parking Strategy and Standards, 2022)
+        expect(regionBaySize('GB', 90, true)).toEqual({ width: 3.5, length: 17 });
     });
 
     it('stands square, at an angle or parallel to its line, neighbours sharing their painted lines', () => {
@@ -92,6 +98,10 @@ describe('a row of parking spaces', () => {
             { amenity: 'parking_space', name: 'A9' }, { amenity: 'parking_space', name: 'A10' }, { amenity: 'parking_space', name: 'A11' }
         ]);
         expect(new Set(ids.flatMap(id => (graph.entity(id) as any).nodes)).size).toBe(8);
+        // counted down, as the operator's own numbers, each with the row's tags
+        const down = actionDrawBays(rings, { first: '12', step: -1, numberKey: 'ref', tags: { parking_space: 'hgv;delivery', operator: 'DHL' } });
+        const counted = down.action(graphOf());
+        expect(down.ids.map(id => counted.entity(id).tags)).toEqual(['12', '11', '10'].map(ref => ({ amenity: 'parking_space', parking_space: 'hgv;delivery', operator: 'DHL', ref })));
         // a second row back to back shares the first one's corners
         const back = bayRow([[0, 9.6], [7.2, 9.6]], { size, angle: 90, side: 'right' }).map(ring => ring.map(([x, y]) => at(x, y)));
         const corners = ids.flatMap(id => graph.childNodes(graph.entity(id))) as any[];
@@ -139,13 +149,87 @@ describe('car parks\' spaces', () => {
     });
 
     it('are marked with parking_space, and unmarked', () => {
-        expect(withSpaceKind({ amenity: 'parking_space', name: '7' }, 'disabled')).toEqual({ amenity: 'parking_space', name: '7', parking_space: 'disabled' });
-        expect(withSpaceKind({ amenity: 'parking_space', parking_space: 'disabled' }, 'disabled')).toEqual({ amenity: 'parking_space' });
-        expect(withSpaceKind({ amenity: 'parking_space', parking_space: 'staff' }, 'normal')).toEqual({ amenity: 'parking_space' });
+        expect(markedSpace({ amenity: 'parking_space', name: '7' }, ['disabled'])).toEqual({ amenity: 'parking_space', name: '7', parking_space: 'disabled' });
+        expect(markedSpace({ amenity: 'parking_space', parking_space: 'disabled' }, ['disabled'])).toEqual({ amenity: 'parking_space' });
+        expect(markedSpace({ amenity: 'parking_space', parking_space: 'staff' }, [])).toEqual({ amenity: 'parking_space' });
+    });
+
+    it('are for several kinds at once, and for LGVs and vans with goods=designated', () => {
+        const both = withSpaceKinds({ amenity: 'parking_space', operator: 'DHL' }, ['hgv', 'delivery']);
+        expect(both).toEqual({ amenity: 'parking_space', operator: 'DHL', parking_space: 'hgv;delivery' });
+        const van = withSpaceKinds(both, ['goods']);
+        expect(van).toEqual({ amenity: 'parking_space', operator: 'DHL', goods: 'designated' });
+        expect(kindsOf({ parking_space: 'delivery', goods: 'designated' })).toEqual(['delivery', 'goods']);
+        // another answer about goods vehicles is not a kind of space, and stays
+        expect(withSpaceKinds({ amenity: 'parking_space', goods: 'no' }, ['hgv']).goods).toBe('no');
+    });
+
+    it('come from a car park cut up with Terrace, with the tags and numbers asked for', () => {
+        const graph = graphOf(...box('1', 0, 0, 10.5, 17, { amenity: 'parking', access: 'delivery' }));
+        const { action, ids } = actionTerrace(graph, 'w1', { count: 3, space: i => ({ amenity: 'parking_space', parking_space: 'hgv', ref: String(20 - i) }) })!;
+        const after = action(graph);
+        expect(ids.map(id => after.entity(id).tags.ref)).toEqual(['20', '19', '18']);
+        expect(after.entity(ids[0]).tags).toEqual({ amenity: 'parking_space', parking_space: 'hgv', ref: '20' });
     });
 });
 
-describe('docks along a wall', () => {
+describe('one parking space', () => {
+    const square = { size, angle: 90 as const };
+    const round = (ring: number[][]) => ring.map(p => p.map(v => Math.round(v * 100) / 100 + 0));
+    const middle = (ring: number[][]) => [0, 1].map(k => Math.round(ring.reduce((sum, p) => sum + p[k], 0) / ring.length * 100) / 100 + 0);
+    const first = [[0, 0], [2.4, 0], [2.4, 4.8], [0, 4.8]] as Loc[];
+
+    it('goes beside the one before it, edge to edge, either side, in front or behind', () => {
+        expect(middle(placeSpace([3.5, 2], square, [first], []))).toEqual([3.6, 2.4]);
+        expect(middle(placeSpace([-1, 3], square, [first], []))).toEqual([-1.2, 2.4]);
+        expect(middle(placeSpace([1, 7], square, [first], []))).toEqual([1.2, 7.2]);
+        // not on one that is there, and not beside one of another size
+        const second = first.map(([x, y]) => [x + 2.4, y]) as Loc[];
+        expect(middle(placeSpace([5.9, 2], square, [first, second], []))).toEqual([6, 2.4]);
+        expect(middle(placeSpace([5, 8.5], { size: { width: 3.5, length: 17 }, angle: 90 }, [first], []))).toEqual([5, 8.5]);
+    });
+
+    it('stands against a wall or kerb near it, else square to it where it is put', () => {
+        const wall: Loc[] = [[0, 0], [30, 0]];
+        expect(round(placeSpace([10, 2], square, [], [{ line: wall }])).map(p => p[1]).sort((a, b) => a - b)).toEqual([0, 0, 4.8, 4.8]);
+        expect(middle(placeSpace([10, -2], square, [], [{ line: wall }]))).toEqual([10, -2.4]);
+        expect(middle(placeSpace([10, 12], square, [], [{ line: wall }]))).toEqual([10, 12]);
+        // turned by hand, or put just where it is, it settles on nothing
+        expect(middle(placeSpace([10, 2], { ...square, turn: 15 }, [], [{ line: wall }]))).toEqual([10, 2]);
+        expect(middle(placeSpace([3.5, 2], square, [first], [], true))).toEqual([3.5, 2]);
+    });
+});
+
+describe('numbers', () => {
+    it('go on from the last one, up or down, and back when it is undone', () => {
+        const here = graphOf(node('n1', 0, 0));
+        const gone = graphOf();
+        const count = new Counter('ref', '9');
+        expect([0, 1].map(i => count.at(here, i))).toEqual(['9', '10']);
+        count.take(here, 2, graph => !!graph.hasEntity('n1' as any));
+        expect(count.next(here)).toBe('11');
+        expect(count.next(gone)).toBe('9');
+        count.step = '-1';
+        count.take(here, 1, () => true);
+        expect(count.next(here)).toBe('8');
+        count.set(' ');
+        expect(count.next(here)).toBeUndefined();
+        expect(count.at(here, 1)).toBeUndefined();
+    });
+
+    it('of docks and spaces selected count up or down together', () => {
+        const graph = graphOf(
+            node('n1', 0, 0, { amenity: 'loading_dock', ref: '9' }), node('n2', 0, 0, { amenity: 'loading_dock' }), node('n3', 0, 0, { amenity: 'bench', ref: '4' }),
+            ...box('1', 0, 0, 2.4, 4.8, { amenity: 'parking_space', name: 'L6F-09' }), ...box('2', 5, 0, 2.4, 4.8, { amenity: 'parking_space', name: 'Jo', ref: '3' })
+        );
+        const after = actionCountNumbers(graph, ['n1', 'n2', 'n3', 'w1', 'w2'] as any, 1)!(graph);
+        expect(['n1', 'n2', 'n3', 'w1', 'w2'].map(id => [after.entity(id as any).tags.ref, after.entity(id as any).tags.name]))
+            .toEqual([['10', undefined], [undefined, undefined], ['4', undefined], [undefined, 'L6F-10'], ['4', 'Jo']]);
+        expect(actionCountNumbers(graph, ['n2', 'n3'] as any, 1)).toBeNull();
+    });
+});
+
+describe('docks', () => {
     // a warehouse whose long side has a node half way, and a neighbour sharing that side
     const graph = graphOf(
         node('n1', 0, 0), node('n2', 20, 0), node('n3', 40, 0), node('n4', 40, 30), node('n5', 0, 30), node('n6', 40, -10), node('n7', 0, -10),
@@ -163,6 +247,27 @@ describe('docks along a wall', () => {
         expect(after.entity(ids[1]).tags).toEqual({ amenity: 'loading_dock', door: 'overhead', 'dock:height': '1.2', maxweight: '44', ref: '2' });
         expect((after.entity('w1') as any).nodes).toEqual(['n1', ids[0], ids[1], 'n2', ids[2], ids[3], 'n3', 'n4', 'n5', 'n1']);
         expect((after.entity('w2') as any).nodes).toEqual(['n1', ids[0], ids[1], 'n2', ids[2], ids[3], 'n3', 'n6', 'n7', 'n1']);
+    });
+
+    it('go along the wall between two of its nodes, which a node part of the way splits', () => {
+        const first = stretchOf(graph, graph.entity('w1') as any, 1);
+        expect([first.nodes, Math.round(first.length)]).toEqual([['n1', 'n2'], 20]);
+        expect(stretchOf(graph, graph.entity('w1') as any, 2).nodes).toEqual(['n2', 'n3']);
+        // the pointer settles on a node near it
+        expect(atNode(wall(), 19.4, 1)).toBeCloseTo(20);
+        expect(atNode(wall(), 17, 1)).toBe(17);
+        expect(atNode(wall(), 19.4, 1, id => id !== 'n2')).toBe(19.4);
+        const { action, ids } = actionAddDocks(graph, first, { places: dockPlaces(0, 20, 2), tags: {}, first: '8', step: -1 });
+        const after = action(graph);
+        expect(ids.map(id => after.entity(id).tags.ref)).toEqual(['8', '7']);
+    });
+
+    it('go beside a corner that has tags of its own', () => {
+        const gate = graphOf(node('n1', 0, 0, { entrance: 'yes' }), node('n2', 20, 0), node('n3', 20, 9), way('w1', ['n1', 'n2', 'n3', 'n1'], { building: 'yes' }));
+        const { action, ids } = actionAddDocks(gate, stretchOf(gate, gate.entity('w1') as any, 1), { places: [0], tags: {} });
+        const after = action(gate);
+        expect(after.entity('n1').tags).toEqual({ entrance: 'yes' });
+        expect((after.entity('w1') as any).nodes).toEqual(['n1', ids[0], 'n2', 'n3', 'n1']);
     });
 
     it('are one point with capacity where asked, on the node already there', () => {

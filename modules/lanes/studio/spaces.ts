@@ -8,21 +8,28 @@ import type { osmWay } from '../../osm/way';
 import type { EntityId, OsmEntity, WayId } from '../../osm';
 import { actionDrawBays } from '../actions/draw_bays';
 import { alongLine, bayRoom, roadEdgeLine, sideOf } from '../geometry/bay_room';
-import { bayAngles, bayRow, countUp, regionBaySize, ringsOverlap, rowStrip, type BayAngle, type BayRow, type BaySize } from '../geometry/bays';
-import { metricFrame, type MetricFrame } from '../geometry/frame';
-import { nearestOnSegment } from '../geometry/shapes';
+import { bayAngles, bayRow, regionBaySize, ringsOverlap, rowStrip, type BayAngle, type BayRow, type BaySize } from '../geometry/bays';
+import { len, metricFrame, unit, type MetricFrame } from '../geometry/frame';
+import { cornersOf, nearestOnSegment } from '../geometry/shapes';
+import { placeSpace, spaceRing, type SpaceLine } from '../geometry/space_place';
 import { capacityKinds, carParkOutline, countSpaces, inCarPark, isCarPark, isParkingSpace, withCapacity } from '../model/car_park';
+import { Counter } from '../model/numbering';
+import { kindsOf, markedSpace, spaceKinds, toggledKind, withSpaceKinds } from '../model/space_kinds';
 import { flash } from './apply';
+import { countFields } from './count_fields';
+import { dockTags } from './docks';
 import { mapCountry } from './region_signs';
-import { applyButton, checkChoice, numberChoice, pickChoice, textChoice } from './shape_fields';
-import { pixels, type Gesture, type GestureTools, type Pointer } from './shape_mode';
+import { applyButton, checkChoice, manyChoice, numberChoice, pickChoice } from './shape_fields';
+import { eitherGesture, NEAR_PX, pixels, type Gesture, type GestureTools, type Pointer } from './shape_mode';
+import { shownLength } from './shapes_draw';
 import type { Sketch } from './sketch';
+import { accessValues, surfaceValues, tagSet, tagSetFields, yesNo } from './tag_set';
 
 type Selection = d3.Selection<any>;
 
 /*
- * Parking spaces (rework step 8d): Row of spaces, Fill with spaces, Mark spaces and Count into capacity. Each space is
- * an area of its own inside the car park's, which stays as it is (wiki: Tag:amenity=parking_space).
+ * Parking spaces (rework step 8d): one at a time or a row, Fill with spaces, Mark spaces and docks, and Count into
+ * capacity. Each space is an area of its own inside the car park's, which stays as it is (wiki: Tag:amenity=parking_space).
  */
 
 const hint = (key: string, replacements: Record<string, string | number> = {}) => t(`_lanes.shape.hint.${key}`, replacements);
@@ -37,14 +44,24 @@ interface RowOptions {
     /** both sides of an aisle */
     both: boolean;
     count?: number;
-    /** the first space's painted number */
-    first?: string;
     reversed: boolean;
     capacity: boolean;
 }
 const options: RowOptions = { angle: 90, leanBack: false, both: false, reversed: false, capacity: false };
 
-const sizeNow = (context: iD.Context) => options.size ?? regionBaySize(mapCountry(context), options.angle);
+/** whether the next spaces are added one at a time or as a row, what they are tagged with and their numbers: kept too */
+let adding: 'one' | 'row' = 'one';
+export const addSpacesAs = (how: typeof adding) => {
+    adding = how;
+};
+export const spaceTags = tagSet('spaces', [
+    { key: 'operator', usual: true }, { key: 'access', usual: true, values: accessValues },
+    { key: 'surface', values: surfaceValues }, { key: 'lit', values: yesNo }, { key: 'covered', values: yesNo }, { key: 'fee', values: yesNo },
+    { key: 'maxstay', values: ['30 minutes', '1 hour', '2 hours', '24 hours'] }, { key: 'capacity', values: ['2', '3', '4'] }, { key: 'layer', values: ['-1', '1'] }
+], {}, ['parking_space', 'goods']);
+export const spaceCount = new Counter('name');
+
+const sizeNow = (context: iD.Context) => options.size ?? regionBaySize(mapCountry(context), options.angle, kindsOf(spaceTags.tags).includes('hgv'));
 
 /** What the history has in a place's surroundings */
 function around(context: iD.Context, locs: Vec2[], metres: number): OsmEntity[] {
@@ -73,15 +90,16 @@ function addSpaces(context: iD.Context, rings: Vec2[][], annotation: string): Wa
     // (rows side by side or back to back share corners)
     const corners = around(context, rings.flat(), 1).filter(e => e.type === 'way' && isParkingSpace(e))
         .flatMap(way => graph.childNodes(way as osmWay)) as osmNode[];
-    const drawn = actionDrawBays(rings, options, [...new Set(corners)]);
+    const drawn = actionDrawBays(rings, {
+        first: spaceCount.next(graph), step: Number(spaceCount.step), numberKey: spaceCount.key, reversed: options.reversed, tags: spaceTags.tags
+    }, [...new Set(corners)]);
     const middle: Vec2 = [(rings[0][0][0] + rings[0][2][0]) / 2, (rings[0][0][1] + rings[0][2][1]) / 2];
     const park = options.capacity ? carParkAt(context, middle) : null;
     context.perform(g => {
         g = drawn.action(g);
         return park ? actionChangeTags(park.id, withCapacity(g.entity(park.id).tags, countIn(context, park, g, drawn.ids)))(g) : g;
     }, annotation);
-    // the next row's numbers go on from these
-    if (options.first) options.first = countUp(options.first, rings.length) ?? undefined;
+    spaceCount.take(context.graph(), rings.length, now => !!now.hasEntity(drawn.ids[0]));
     return drawn.ids;
 }
 
@@ -101,12 +119,26 @@ function sizeFields(context: iD.Context, body: Selection, changed: () => void) {
     if (options.angle === 60 || options.angle === 45) checkChoice(body, label('lean_back'), options.leanBack, leanBack => set({ leanBack }));
 }
 
-function numberFields(context: iD.Context, body: Selection, changed: () => void, inPark: boolean) {
-    textChoice(context, body, 'spaces-first', label('first'), options.first, text => {
-        options.first = text.trim() || undefined;
+/** What a space is for: any of the kinds, which its tags list (`hgv;delivery`) */
+function kindFields(body: Selection, id: string, kinds: readonly string[], pick: (kinds: string[]) => void) {
+    manyChoice(body, id, label('kind'), spaceKinds.map(kind => ({
+        value: kind, label: label(`kinds.${kind}`), tip: kind === 'goods' ? 'goods=designated' : `parking_space=${kind}`
+    })), kinds, kind => pick(toggledKind(kinds, kind)), 'parking_space');
+}
+
+/** What the next spaces are tagged with: what they are for, then the rest */
+function tagFields(context: iD.Context, body: Selection, changed: () => void) {
+    kindFields(body, 'spaces-kind', kindsOf(spaceTags.tags), kinds => {
+        // (an HGV's space is as long as an HGV: the size follows, unless one was typed)
+        spaceTags.tags = withSpaceKinds(spaceTags.tags, kinds);
         changed();
     });
-    if (options.first) {
+    tagSetFields(context, body, spaceTags, changed);
+}
+
+function numberFields(context: iD.Context, body: Selection, changed: () => void, inPark: boolean, row = true) {
+    countFields(context, body, 'spaces', spaceCount, changed, { keys: true });
+    if (row && spaceCount.next(context.graph())) {
         checkChoice(body, label('reversed'), options.reversed, on => {
             options.reversed = on;
             changed();
@@ -118,6 +150,27 @@ function numberFields(context: iD.Context, body: Selection, changed: () => void,
             changed();
         });
     }
+}
+
+/** The numbers a row's spaces get, to check against those painted before it is added */
+function numbersOn(context: iD.Context, rings: Vec2[][]): Sketch[] {
+    return rings.flatMap((ring, i): Sketch[] => {
+        const number = spaceCount.at(context.graph(), options.reversed ? rings.length - 1 - i : i);
+        return number ? [{ label: number, at: [(ring[0][0] + ring[2][0]) / 2, (ring[0][1] + ring[2][1]) / 2] }] : [];
+    });
+}
+
+/** What the spaces a parking area is cut into are tagged with, by where they are in the row (Terrace) */
+export const spaceTagsIn = (context: iD.Context, i: number): Tags => {
+    const number = spaceCount.at(context.graph(), i);
+    return { ...spaceTags.tags, amenity: 'parking_space', ...(number ? { [spaceCount.key]: number } : {}) };
+};
+/** How wide the next spaces are, in metres */
+export const spaceWidth = (context: iD.Context) => sizeNow(context).width;
+/** The choices of what spaces are tagged with and their numbers, for Terrace */
+export function spaceFields(context: iD.Context, body: Selection, changed: () => void) {
+    tagFields(context, body, changed);
+    countFields(context, body, 'spaces', spaceCount, changed, { keys: true });
 }
 
 const isRoad = (entity: OsmEntity | undefined): entity is osmWay => entity?.type === 'way' && !!entity.tags.highway && !(entity as osmWay).isArea() && (entity as osmWay).nodes.length > 1;
@@ -140,7 +193,7 @@ function rowRings(context: iD.Context, line: Vec2[], sides: ('left' | 'right')[]
 }
 
 /** Row of spaces: along an aisle or road (its edge, on the pointer's side), or along a line drawn, such as a kerb; Shift drags their length */
-export function rowGesture({ context, ids, changed }: GestureTools): Gesture {
+function rowGesture({ context, ids, changed }: GestureTools): Gesture {
     let from: Pointer | null = null;
     /** what the row runs along: a stretch of a road, or a line */
     let base: { road: WayId; part?: [number, number] } | { line: Vec2[] } | null = null;
@@ -212,7 +265,7 @@ export function rowGesture({ context, ids, changed }: GestureTools): Gesture {
             const made = rings();
             const line = guide();
             return [
-                { line, look: 'guide' }, ...made.map((ring): Sketch => ({ line: ring, closed: true, look: 'fill' })),
+                { line, look: 'guide' }, ...made.map((ring): Sketch => ({ line: ring, closed: true, look: 'fill' })), ...numbersOn(context, made),
                 ...(at ? [{ label: t('_lanes.shape.spaces.count_shown', { n: made.length }), at }] : [])
             ];
         },
@@ -253,6 +306,7 @@ export function rowGesture({ context, ids, changed }: GestureTools): Gesture {
             return started;
         },
         fields(body) {
+            tagFields(context, body, changed);
             sizeFields(context, body, changed);
             if (base && 'road' in base) {
                 checkChoice(body, label('both'), options.both, on => {
@@ -265,6 +319,129 @@ export function rowGesture({ context, ids, changed }: GestureTools): Gesture {
             numberFields(context, body, changed, !!line.length && !!carParkAt(context, line[Math.floor((line.length - 1) / 2)]));
         }
     };
+}
+
+/** One space at each click: beside the spaces there, against a road, a wall or the car park's edge, or as it is turned */
+function oneSpace({ context, changed }: GestureTools): Gesture {
+    let at: Pointer | null = null;
+    let turn = 0;
+    /** Shift and a drag: from the middle of its front to its back */
+    let from: Vec2 | null = null;
+    let last: { key: string; graph: coreGraph; ring: Vec2[] } | null = null;
+    const where = (p: Pointer) => context.projection.invert(p.px) as Vec2;
+
+    /** what is near a place, in metres from it: the spaces, and the lines a space stands against */
+    const surroundings = (loc: Vec2, frame: MetricFrame): { spaces: Vec2[][]; lines: SpaceLine[] } => {
+        const graph = context.graph();
+        const spaces: Vec2[][] = [];
+        const lines: SpaceLine[] = [];
+        for (const e of around(context, [loc], 40)) {
+            if (e.type !== 'way' || !graph.hasEntity(e.id)) continue;
+            const way = e as osmWay;
+            if (isRoad(e)) {
+                for (const side of ['left', 'right'] as const) lines.push({ line: roadEdgeLine(way, graph, frame, side), side });
+                continue;
+            }
+            if (!way.isClosed()) continue;
+            const ring = graph.childNodes(way).slice(0, -1).map(node => frame.toMetres(node.loc as Vec2));
+            if (isParkingSpace(way)) spaces.push(cornersOf(ring).map(i => ring[i]));
+            else if (way.tags.building || isCarPark(way)) lines.push({ line: [...ring, ring[0]] });
+        }
+        return { spaces, lines };
+    };
+    const ring = (): Vec2[] | null => {
+        if (!at) return null;
+        const loc = where(at);
+        const graph = context.graph();
+        const key = JSON.stringify([from, loc, at.alt, turn, options, sizeNow(context)]);
+        if (last?.key === key && last.graph === graph) return last.ring;
+        const frame = metricFrame(from ?? loc);
+        const size = sizeNow(context);
+        const pulled = frame.toMetres(loc);
+        const found = from && len(pulled) >= 1 ? spaceRing([0, 0], unit(pulled), { ...size, length: len(pulled) }) : null;
+        const { spaces, lines } = surroundings(loc, frame);
+        const made = (found ?? placeSpace(pulled, { size, angle: options.angle, leanBack: options.leanBack, turn }, spaces, lines, at.alt)).map(frame.toLoc);
+        last = { key, graph, ring: made };
+        return made;
+    };
+    const taken = (made: Vec2[]) => {
+        const frame = metricFrame(made[0]);
+        const metres = made.map(frame.toMetres);
+        return surroundings(made[0], frame).spaces.some(space => ringsOverlap(metres, space));
+    };
+    const add = () => {
+        const made = ring();
+        if (!made) return;
+        if (taken(made)) flash(context, t('_lanes.shape.space_here'));
+        else addSpaces(context, [made], t('_lanes.annotation.spaces', { n: 1 }));
+    };
+    const number = () => spaceCount.next(context.graph());
+    return {
+        hint: () => (number() ? hint('space_number', { number: number()! }) : hint('space')),
+        sketch(): Sketch[] {
+            const made = ring();
+            if (!made) return [];
+            const middle: Vec2 = [(made[0][0] + made[2][0]) / 2, (made[0][1] + made[2][1]) / 2];
+            const size = [1, 2].map(i => shownLength(len(metricFrame(made[i - 1]).toMetres(made[i])))).join(' × ');
+            return [{ line: made, closed: true, look: 'fill' }, { label: number() ?? size, at: middle }];
+        },
+        move(p) {
+            at = p;
+        },
+        click(p) {
+            at = p;
+            add();
+        },
+        grab(p) {
+            if (!p.shift) return false;
+            at = p;
+            from = where(p);
+            return true;
+        },
+        drag(p) {
+            at = p;
+        },
+        drop(p) {
+            at = p;
+            const made = ring();
+            // (the next ones are as long as the one drawn)
+            if (from && made && len(metricFrame(from).toMetres(where(p))) >= 1) {
+                add();
+                options.size = { width: sizeNow(context).width, length: Math.round(len(metricFrame(from).toMetres(where(p))) * 10) / 10 };
+            }
+            from = null;
+            changed();
+        },
+        key(key) {
+            if (key !== '[' && key !== ']') return false;
+            turn = (turn + (key === ']' ? -15 : 15)) % 180;
+            return true;
+        },
+        letGo() {
+            const started = !!turn || !!from;
+            turn = 0;
+            from = null;
+            return started;
+        },
+        fields(body) {
+            tagFields(context, body, changed);
+            sizeFields(context, body, changed);
+            numberFields(context, body, changed, !!at && !!carParkAt(context, where(at)), false);
+        }
+    };
+}
+
+/** Parking spaces: one at a time, or a row; along the road selected, if one is */
+export function spacesGesture(tools: GestureTools): Gesture {
+    const { context, ids } = tools;
+    let now = ids.length === 1 && isRoad(context.hasEntity(ids[0]) as OsmEntity | undefined) ? 'row' : adding;
+    return eitherGesture(tools, () => now, { one: oneSpace, row: rowGesture }, body => {
+        pickChoice(body, 'spaces-as', t('_lanes.shape.add_as'), (['one', 'row'] as const).map(value => ({ value, label: label(`as.${value}`) })), now, value => {
+            now = value;
+            adding = value;
+            tools.changed();
+        });
+    });
 }
 
 /** The roads in a car park its rows of spaces run along: its aisles, else its other service roads */
@@ -314,13 +491,14 @@ export function fillGesture({ context, ids, done, changed }: GestureTools): Gest
     const ready = () => !!park() && aislesOf(context, park()).length > 0;
     return {
         hint: () => hint('fill', { n: ready() ? rings().length : 0 }),
-        sketch: () => (ready() ? rings().map((ring): Sketch => ({ line: ring, closed: true, look: 'fill' })) : []),
+        sketch: () => (ready() ? [...rings().map((ring): Sketch => ({ line: ring, closed: true, look: 'fill' })), ...numbersOn(context, rings())] : []),
         key(key) {
             if (key !== 'Enter' || !ready()) return false;
             finish();
             return true;
         },
         fields(body) {
+            tagFields(context, body, changed);
             sizeFields(context, body, changed);
             numberFields(context, body, changed, true);
             applyButton(body, label('fill'), finish, !ready() || !rings().length);
@@ -335,34 +513,44 @@ export function fillNeeds(context: iD.Context): string | null {
     return aislesOf(context, park).length ? null : t('_lanes.shape.needs_aisles');
 }
 
-/** The kinds Mark spaces sets (wiki: Key:parking_space); `normal` takes the tag away */
-const markKinds = ['disabled', 'parent', 'charging', 'delivery', 'motorcycle', 'staff', 'normal', 'number'] as const;
-type MarkKind = typeof markKinds[number];
-let marking: MarkKind = 'disabled';
-let markNumber: string | undefined;
+/** What a click with Mark spaces and docks sets */
+const marks = ['kind', 'number', 'tags'] as const;
+let marking: typeof marks[number] = 'kind';
+let markKinds: string[] = ['disabled'];
+const markCount = new Counter('name');
 
-/** A space's tags marked as a kind, or unmarked where it is that kind already */
-export function withSpaceKind(tags: Tags, kind: Exclude<MarkKind, 'number'>): Tags {
-    const next = { ...tags };
-    if (kind === 'normal' || next.parking_space === kind) delete next.parking_space;
-    else next.parking_space = kind;
-    return next;
-}
-
-/** Mark spaces: each space clicked becomes disabled, parent, charging…, or gets the next painted number */
+/** Mark spaces and docks: each one clicked becomes what is picked, or gets the next number, or an operator and other tags */
 export function markGesture({ context, changed }: GestureTools): Gesture {
     let over: EntityId | null = null;
+    const isDock = (entity: OsmEntity) => entity.type === 'node' && entity.tags.amenity === 'loading_dock';
     const find = (p: Pointer): EntityId | null => {
         const graph = context.graph();
         const loc = context.projection.invert(p.px) as Vec2;
+        // (a space or dock mapped as a point, the nearest within a few pixels)
+        const [px] = around(context, [loc], 10).filter(e => e.type === 'node' && graph.hasEntity(e.id) && (isDock(e) || isParkingSpace(e)))
+            .map(e => ({ id: e.id, off: pixels(context, (e as osmNode).loc as Vec2, loc) })).filter(({ off }) => off < NEAR_PX).sort((a, b) => a.off - b.off);
+        if (px) return px.id;
         const frame = metricFrame(loc);
         const spaces = around(context, [loc], 1).filter(e => e.type === 'way' && isParkingSpace(e) && (e as osmWay).isClosed()) as osmWay[];
         const rings = spaces.map(way => ({ id: way.id, ring: graph.childNodes(way).slice(0, -1).map(node => frame.toMetres(node.loc as Vec2)) }));
         const dot: Vec2[] = [[-0.01, -0.01], [0.01, -0.01], [0, 0.01]];
-        return p.node && isParkingSpace(context.entity(p.node)) ? p.node : rings.find(({ ring }) => ringsOverlap(dot, ring))?.id ?? null;
+        return rings.find(({ ring }) => ringsOverlap(dot, ring))?.id ?? null;
+    };
+    const kindWords = () => markKinds.map(kind => label(`kinds.${kind}`)).join(', ') || label('kinds.normal');
+    /** what a click makes of a feature's tags, or why it can't, in words */
+    const marked = (entity: OsmEntity): Tags | string => {
+        if (marking === 'kind') return isDock(entity) ? t('_lanes.shape.no_space_here') : markedSpace(entity.tags, markKinds);
+        if (marking === 'tags') {
+            const given = isDock(entity) ? dockTags.tags : withSpaceKinds(spaceTags.tags, []);
+            return Object.keys(given).length ? { ...entity.tags, ...given } : t('_lanes.shape.needs_tags');
+        }
+        const number = markCount.next(context.graph());
+        // (a dock's number is always its ref)
+        return number ? { ...entity.tags, [isDock(entity) ? 'ref' : markCount.key]: number } : t('_lanes.shape.needs_number');
     };
     return {
-        hint: () => (marking === 'number' ? hint('mark_number', { number: markNumber ?? '…' }) : hint('mark', { kind: label(`kinds.${marking}`) })),
+        hint: () => (marking === 'number' ? hint('mark_number', { number: markCount.next(context.graph()) ?? '…' })
+            : marking === 'tags' ? hint('mark_tags') : hint('mark', { kind: kindWords() })),
         sketch(): Sketch[] {
             const space = over && context.hasEntity(over) as OsmEntity | undefined;
             if (!space) return [];
@@ -374,34 +562,33 @@ export function markGesture({ context, changed }: GestureTools): Gesture {
         },
         click(p) {
             const id = find(p);
-            if (!id) {
-                flash(context, t('_lanes.shape.no_space_here'));
-                return;
-            }
-            const { tags } = context.entity(id);
-            if (marking !== 'number') {
-                context.perform(actionChangeTags(id, withSpaceKind(tags, marking)), t('_lanes.annotation.mark_space'));
-                return;
-            }
-            if (!markNumber) {
-                flash(context, t('_lanes.shape.needs_number'));
-                return;
-            }
-            context.perform(actionChangeTags(id, { ...tags, name: markNumber }), t('_lanes.annotation.mark_space'));
-            markNumber = countUp(markNumber, 1) ?? undefined;
+            if (!id) return flash(context, t('_lanes.shape.no_space_here'));
+            const entity = context.entity(id) as OsmEntity;
+            const tags = marked(entity);
+            if (typeof tags === 'string') return flash(context, tags);
+            context.perform(actionChangeTags(id, tags), t('_lanes.annotation.mark_space'));
+            if (marking !== 'number') return;
+            const key = isDock(entity) ? 'ref' : markCount.key;
+            markCount.take(context.graph(), 1, graph => graph.hasEntity(id)?.tags[key] === tags[key]);
         },
         fields(body) {
-            pickChoice(body, 'mark-kind', label('mark_as'), markKinds.map(kind => ({
-                value: kind, label: label(`kinds.${kind}`), tip: kind === 'number' ? 'name=*' : kind === 'normal' ? undefined : `parking_space=${kind}`
-            })), marking, kind => {
-                marking = kind;
+            pickChoice(body, 'mark-sets', label('click_sets'), marks.map(value => ({ value, label: label(`sets.${value}`) })), marking, value => {
+                marking = value;
                 changed();
             });
-            if (marking !== 'number') return;
-            textChoice(context, body, 'mark-number', label('next_number'), markNumber, text => {
-                markNumber = text.trim() || undefined;
-                changed();
-            });
+            if (marking === 'kind') {
+                kindFields(body, 'mark-kind', markKinds, kinds => {
+                    markKinds = kinds;
+                    changed();
+                });
+            } else if (marking === 'number') {
+                countFields(context, body, 'mark', markCount, changed, { keys: true });
+            } else {
+                body.append('h4').text(label('spaces'));
+                tagSetFields(context, body, spaceTags, changed);
+                body.append('h4').text(label('docks'));
+                tagSetFields(context, body, dockTags, changed);
+            }
         }
     };
 }

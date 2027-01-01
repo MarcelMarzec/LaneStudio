@@ -5,34 +5,47 @@ keys: [amenity=parking_space, amenity=loading_dock, capacity]
 wiki: [Tag:amenity=parking_space, Tag:amenity=loading_dock]
 ---
 
-Parking spaces, docks and rows: many small features drawn, numbered and lined up at once.
+Parking areas, parking spaces, loading docks and copies: many small features drawn, tagged and numbered at once.
 
-![The strip of tools beside a street, with Row of spaces pointed at](../img/guide/micromapping-light.webp)
+![Single parking spaces for HGVs being added beside a street, with their kind, operator and number on the left](../img/guide/micromapping-light.webp)
 
 ## How to use
 
 1. Pick a tool beside the map. Duplicate and Align are in the bar at the bottom once something is selected.
-2. Click or drag, as the tables below say.
-3. The wheel, `[` and `]` set how many. Each row is one undo step.
+2. Say on the left what you are adding: its kind, operator and other tags. They stay set for the next one.
+3. Click or drag, as the tables below say. `Enter` adds a row, as one undo step.
 
 ### Car parks
 
 | Tool | How |
 | --- | --- |
-| Row of spaces | Click the start, the end, then the side. On an aisle it follows the edge |
+| Parking area | Click two opposite corners, or pick **Corner by corner**. Set `operator`, `access`, `hgv`, `goods` and more first |
+| Parking spaces, one at a time | Click: it settles against the last space, a road or a wall. `[` and `]` turn it, `Alt` puts it anywhere |
+| Parking spaces, a row | Click the start, the end, then the side. On an aisle it follows the edge |
 | Fill with spaces | Select a car park: fills both sides of every aisle |
-| Mark spaces | Click spaces to set `parking_space` (`disabled`, `parent`, `charging`…). **Number** counts up in `name` |
+| Terrace (`⇧Y`) | Select a car park without aisles: cuts it into a row of spaces |
+| Mark spaces and docks | Click those already there to set their kind, number or tags |
 | Count into capacity | Select a car park: sets `capacity`, `capacity:disabled` and the rest |
 
-- Spaces stand at 90°, 60°, 45° or parallel, at the country's size. Hold `Shift` to drag the length.
-- Rows leave gaps at driveways, paths and buildings.
-- **First painted number** counts up along the row (`1`, `L6F-09`, `A`).
+- **What they are for** takes several kinds: HGV and Delivery make `parking_space=hgv;delivery`. LGV or van is `goods=designated`.
+- Spaces stand at 90°, 60°, 45° or parallel, at the country's size, or 3.5 by 17 m for HGVs. Hold `Shift` and drag from front to back to draw one.
+- Rows leave gaps at driveways, paths and buildings. The wheel, `[` and `]` set how many.
 
-### Docks along a wall
+### Docks
 
-Click a building's side, or drag along part of it, then `Enter`. Each dock is an `amenity=loading_dock` numbered with `ref`, or
-**One point for all of them** with `capacity`. Doors and limits go on each: `door`, `door:height`, `door:width`,
-`dock:height`, `maxheight`, `maxlength`, `maxweight`.
+| Add | How |
+| --- | --- |
+| One at a time | Click a building's wall |
+| A row | Click a wall: the docks go between the corners or nodes either side. Drag for part of a wall, or past its nodes |
+
+Each dock is an `amenity=loading_dock`, or **One point for all of them** with `capacity`. Operator, door, platform height, size and weight limits, `hgv`, `goods` and
+`access` go on each.
+
+### Numbers
+
+- **Next number** is the first one, such as `1`, `L6F-09` or `A`. **Then count** adds 1 or 2, or takes 1 or 2 off, each time.
+- A dock's number is its `ref`. A space's is `name` when it is painted there, or `ref` when it is the operator's own.
+- Docks or spaces selected have **Number up by one** and **Number down by one** in the bar at the bottom.
 
 ### Copies, and lining up
 
@@ -49,6 +62,7 @@ As you draw, points settle square, parallel or in line with what is near; dashed
 
 | Tag | Status | Lane Studio |
 | --- | --- | --- |
-| `amenity=parking`, `amenity=parking_space` | Documented | The car park, and each space |
+| `amenity=parking`, `amenity=parking_space` | Documented | The car park, and each space with its `name` or `ref` |
 | `parking_space`, `capacity`, `capacity:disabled` | Documented | What a space is for, and how many |
+| `goods=designated` | Documented | On a space, one for LGVs and vans: `parking_space` has no value for them |
 | `amenity=loading_dock`, `door`, `maxheight` | Documented | A dock, its door and limits |

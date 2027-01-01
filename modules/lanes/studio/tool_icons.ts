@@ -26,15 +26,17 @@ const drawn: Record<string, string> = {
     curve: `<path d="M2.8 13.5C5 4 8.5 4 10 10s5 6 7.2-3.5" ${line}/>${dot(2.8, 14)}${dot(10, 10, 1.5)}${dot(17.2, 6)}`,
     // a ruler
     measure: `<path d="M2.2 13.6L13.6 2.2l4.2 4.2L6.4 17.8z" ${line}/><path d="M5.6 10.4l1.8 1.8M8.4 7.6l1.8 1.8M11.2 4.8l1.8 1.8" ${thin}/>`,
+    // a P in an area with corners to drag
+    parking_area: `<path d="M3.5 3.5h13v13h-13z" ${line}/><path d="M8.2 13.6V6.6h2.4a2.2 2.2 0 0 1 0 4.4H8.2" ${line}/>${dot(3.5, 3.5)}${dot(16.5, 3.5)}${dot(16.5, 16.5)}${dot(3.5, 16.5)}`,
     // bays along a line
-    row_of_spaces: `<path d="M2 15.5h16M3 15.5V6M7.7 15.5V6M12.3 15.5V6M17 15.5V6" ${line}/>`,
+    parking_spaces: `<path d="M2 15.5h16M3 15.5V6M7.7 15.5V6M12.3 15.5V6M17 15.5V6" ${line}/>`,
     // bays on both sides of an aisle, in a box
     fill_spaces: `<path d="M2.5 2.5h15v15h-15z" ${line}/><path d="M6.2 2.5v4.6M10 2.5v4.6M13.8 2.5v4.6M6.2 17.5v-4.6M10 17.5v-4.6M13.8 17.5v-4.6" ${line}/>`,
     // a P in its bay
     mark_spaces: `<path d="M4 17.5v-15h12v15" ${line}/><path d="M8 14.5V6h2.6a2.5 2.5 0 0 1 0 5H8" ${line}/>`,
     // bays and how many
     count_capacity: `<path d="M2.5 9V3M6 9V3M9.5 9V3M2.5 9h7" ${line}/><path d="M10.5 12.5h7M10.5 16.5h7M12.8 10.5l-1 8M16.4 10.5l-1 8" ${thin}/>`,
-    // a lorry's trailer backed on to a wall
+    // trailers backed on to a wall
     docks: `<path d="M2 4h16" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M4 7h4.5v9H4zM11.5 7H16v9h-4.5z" ${line}/>`,
 
     // a node moved to where it should be
@@ -57,6 +59,10 @@ const drawn: Record<string, string> = {
     duplicate: `<path d="M2 6.5h4.4v7H2z" fill="currentColor" stroke="currentColor" stroke-width="1.2"/><path d="M8.2 6.5h4v7h-4zM14.2 6.5h4v7h-4z" ${thin}/>`,
     // bars centred on a line
     align: `<path d="M2 10h16" ${dashed}/><path d="M3.5 4.5h3v11h-3zM8.5 7h3v6h-3zM13.5 5.5h3v9h-3z" fill="currentColor"/>`,
+
+    // a number counted on, and back
+    number_down: `<path d="M4 6.5L6.5 4.5v11M4 15.5h5" ${line}/><path d="M12 10h6" ${line}/>`,
+    number_up: `<path d="M4 6.5L6.5 4.5v11M4 15.5h5" ${line}/><path d="M12 10h6M15 7v6" ${line}/>`,
 
     // a list, with one more, one ticked, and none left
     todo_add: `<path d="M3 5h9M3 10h6M3 15h5" ${line}/><path d="M14.5 10v7M11 13.5h7" ${line}/>`,

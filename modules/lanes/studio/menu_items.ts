@@ -45,6 +45,7 @@ import {
 import { alignNeeds } from './arrange_tools';
 import { applyTo, flash, type ApplyTarget, type Applied } from './apply';
 import type { Command } from './command_list';
+import { addDocksAs } from './docks';
 import { studioKey } from './keys';
 import { junctionTools } from './mode_connect';
 import { traceRoadArea } from './mode_draw';
@@ -54,6 +55,7 @@ import { pressOnMap } from './press_on_map';
 import { addSelected, addTarget, relationName } from './relation_tools';
 import { applyRule } from './rule_panel';
 import { shape, type ToolID } from './shape_tools';
+import { addSpacesAs } from './spaces';
 import { copyTags, operationProblem, pasteTags, plainWords, runOperation, tagsCopied, type IDOperation } from './shared';
 import { laneStudio } from './studio';
 import { todoList } from './todo';
@@ -151,9 +153,9 @@ export function menuFor(context: iD.Context, click: MenuClick): MenuTarget | nul
         return operation ? [operationItem(context, operation)] : [];
     });
     const tool = (id: ToolID, more: Partial<Command> = {}): Command => ({ ...shape(context, id), heading: undefined, ...more });
-    const here = (id: ToolID, label: string): Command => {
+    const here = (id: ToolID, label: string, first?: () => void): Command => {
         const at = shape(context, id);
-        return { ...at, label, run: () => { at.run?.(); pressOnMap(context, click.loc); } };
+        return { ...at, label, run: () => { first?.(); at.run?.(); pressOnMap(context, click.loc); } };
     };
 
     const entity = ids.length === 1 ? context.hasEntity(ids[0]) as OsmEntity | undefined : undefined;
@@ -182,14 +184,17 @@ export function menuFor(context: iD.Context, click: MenuClick): MenuTarget | nul
         const outline = entity.type === 'way' ? (entity as osmWay).isClosed() : entity.type === 'relation' && (entity as osmRelation).isMultipolygon();
         if (isCarPark(entity) || entity.tags.service === 'parking_aisle' || entity.tags.amenity === 'parking_space') {
             groups.push(() => [
-                tool('fill_spaces', { label: say('fill') }), here('row_of_spaces', say('row_here')), tool('count_capacity')
+                tool('fill_spaces', { label: say('fill') }), here('parking_spaces', say('row_here'), () => addSpacesAs('row')),
+                { ...here('parking_spaces', say('space_here'), () => addSpacesAs('one')), id: 'space_here' }, tool('count_capacity')
             ]);
         }
         if (outline) {
             groups.push(() => [
                 ...take('orthogonalize'),
                 tool('terrace', { label: `${tool('terrace').label}…` }), tool('extrude'), tool('scale'),
-                ...(entity.tags.building ? [here('docks', say('docks_here'))] : []), ...take('extract')
+                ...(entity.tags.building ? [
+                    here('docks', say('docks_here'), () => addDocksAs('row')), { ...here('docks', say('dock_here'), () => addDocksAs('one')), id: 'dock_here' }
+                ] : []), ...take('extract')
             ]);
         } else if (entity.type === 'way' && !road) {
             groups.push(() => [tool('improve_way'), ...take('straighten', 'reverse', 'continue')]);

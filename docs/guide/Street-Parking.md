@@ -15,7 +15,7 @@ Where cars park along a road, who may and what it costs, and the lines where nob
 1. Press `⇧K`, pick **Parking** or **No waiting**, and click the side of each road that has it.
 2. For one road, select it and click the **+** at the kerb.
 3. Add fee, time limit and zone under its **Parking** field.
-4. For car parks and single bays, use [Row of spaces](Micromapping.md#car-parks).
+4. For car parks and single bays, use [Parking area and Parking spaces](Micromapping.md#car-parks).
 
 ### Each side's details
 
