@@ -54,11 +54,13 @@ function link(gl: WebGL2RenderingContext, shader: typeof lines | typeof paint | 
     return program;
 }
 
-export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_BYTES): LineRenderer | null {
+/** `failed` is told when the GPU stops drawing, and why: the renderer is of no more use then */
+export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_BYTES, failed: (why: string) => void = () => {}): LineRenderer | null {
     // (a stencil for iD's areas: each area's partial fill band or full fill cut to the area, and painted once; and a
     // depth buffer, which only tells the stencil which way each fill triangle counts)
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: true });
     if (!gl) return null;
+    canvas.addEventListener('webglcontextlost', () => failed('the GPU was lost'));
     const lineProgram = link(gl, lines);
     const fillProgram = link(gl, fills);
     const paintProgram = link(gl, paint);
@@ -99,7 +101,7 @@ export function webGl2Lines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_B
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
     };
     uploadPatterns({ size: 1, layers: 1, data: new Uint8Array(4) });
-    // iD's pins, cones and icons, a layer each (a transparent pixel until their pictures come), bound to unit 0 while
+    // iD's pins, cones and icons (a transparent pixel until their pictures come), bound to unit 0 while
     // the points are drawn
     const spriteTexture = gl.createTexture();
     const uploadSprites = (atlas: SpriteAtlas) => {

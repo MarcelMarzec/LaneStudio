@@ -81,6 +81,7 @@ flowchart LR
 - **The region's profile** gives lines' colours, how many a give way has, sign tables and road number plates.
 - **Signs and painted symbols** are labels whose words name a picture (`GB:616||`, `maki-bench||`). `sign_table.ts` says which
   picture each country's code has. Colours reach the GPU as whole numbers, since Safari changes some sent as floats.
+- **Icons share layers** (`sprites.ts`), 64 to each. A GPU need take only 256 layers, and refuses every frame past that.
 - **A thing drawn as itself gets no badge**: barriers and stop lines (`crossings.rs`), and what stands on track or in water
   (`fixtures.rs`). A row of trees has no line of its own: the same picture as a tree alone, again and again.
 - `why.rs` says where each lane's count, direction, width, arrows and position came from, for the Why pane.

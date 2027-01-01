@@ -39,15 +39,18 @@ const NO_DEPTH: GPUDepthStencilState = { format: DEPTH_FORMAT, depthWriteEnabled
 
 const OPAQUE: [number, number, number, number] = [1, 1, 1, 1];
 
-export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_BYTES): Promise<LineRenderer | null> {
+/** `failed` is told when the GPU stops drawing, and why: the renderer is of no more use then */
+export async function webGpuLines(canvas: HTMLCanvasElement, budget = DEFAULT_BUDGET_BYTES, failed: (why: string) => void = () => {}): Promise<LineRenderer | null> {
     const gpu = navigator.gpu;
     if (!gpu) return null;
     const adapter = await gpu.requestAdapter();
     if (!adapter) return null;
     const device = await adapter.requestDevice();
     device.lost.then(info => {
-        if (info.reason !== 'destroyed') console.warn(`Lane Studio's engine: the GPU was lost: ${info.message}`);
+        if (info.reason !== 'destroyed') failed(`the GPU was lost: ${info.message}`);
     }).catch(() => {});
+    // (WebGPU throws nothing when it refuses a frame: it draws none of it, nor of any after it while the cause lasts)
+    device.addEventListener('uncapturederror', event => failed(`the GPU refused a frame: ${event.error.message}`));
     const context = canvas.getContext('webgpu') as unknown as GPUCanvasContext | null;
     if (!context) {
         device.destroy();

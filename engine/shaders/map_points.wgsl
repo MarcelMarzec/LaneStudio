@@ -2,7 +2,7 @@
 // instance of six corners, a square of 32 CSS pixels around its node. A vertex is iD's circle (white, grey where ways
 // share it, its stroke #666), with a black dot when it is tagged, or its preset icon from zoom 17, sized by zoom as
 // iD sizes it; a point is iD's pin with its icon; a cone is one of iD's direction markers, turned its way. The pin,
-// the cones and the icons are pictures in the sprite atlas, a layer each, drawn by the page from iD's own markup.
+// the cones and the icons are pictures in the sprite atlas (sprites.ts), drawn by the page from iD's own markup.
 //
 // What changes with the view is decided here, as iD's `drawVertices` and `drawPoints` decide it: which vertices show
 // (tagged ones; the ends of ways and where ways meet, those of minor ways from zoom 18), the cones from zoom 18, a
@@ -34,7 +34,7 @@ struct Varyings {
     @builtin(position) position: vec4<f32>,
     // where in the square, in CSS pixels from its node (before a cone is turned), y downwards
     @location(0) local: vec2<f32>,
-    // its kind, its picture's layer (a pin's or a cone's), and its icon's layer (0 for none)
+    // its kind, its picture's number (a pin's or a cone's), and its icon's number (0 for none)
     @location(1) @interpolate(flat) kind: vec3<f32>,
     // a vertex's circle: its radius, its stroke's width, its dot's radius (0 for none), and its fill's grey level
     @location(2) @interpolate(flat) circle: vec4<f32>,
@@ -58,11 +58,13 @@ const POINT: u32 = 128u;
 const DIRECTIONS: u32 = 256u;
 const RENDERED: u32 = 512u;
 const STREET: u32 = 4096u;
-// the pins' layers in the atlas
+// the pins' numbers in the atlas
 const PIN_SPRITE: f32 = 1.0;
 const PIN_WIKIDATA_SPRITE: f32 = 2.0;
 // the side of a sprite, in CSS pixels
 const SPRITE_PX: f32 = 32.0;
+// each layer of the atlas is this many sprites across and down (SHEET in sprites.ts)
+const SHEET: u32 = 8u;
 
 fn clip(point: vec2<f32>) -> vec4<f32> {
     return vec4(point.x / draw.viewport.x * 2.0 - 1.0, 1.0 - point.y / draw.viewport.y * 2.0, 0.25, 1.0);
@@ -144,7 +146,7 @@ fn vs(
     } else if kind == VIEWFIELD {
         shown = zoom >= 18.0 && vertex_shown(flags, zoom, wireframe);
         top_left = vec2(-16.0, -28.0);
-        // (iD's wireframe cones are outlines: the next layers but one)
+        // (iD's wireframe cones are outlines: the next sprites but one)
         out.kind = vec3(2.0, node.w + select(0.0, 2.0, wireframe), 0.0);
     }
     if !shown {
@@ -170,8 +172,13 @@ fn inside(d: f32, edge: f32) -> f32 {
 }
 
 // a sprite's colour (premultiplied) at a point, its square's top left corner `top_left` CSS pixels from its node
-fn sprite(layer: f32, local: vec2<f32>, top_left: vec2<f32>) -> vec4<f32> {
-    return textureSampleLevel(sprites, sprite_sampler, (local - top_left) / SPRITE_PX, i32(layer), 0.0);
+fn sprite(number: f32, local: vec2<f32>, top_left: vec2<f32>) -> vec4<f32> {
+    let n = u32(number);
+    // (never past the middle of its outermost pixels, where its neighbours would show)
+    let edge = f32(SHEET) * 0.5 / f32(textureDimensions(sprites).x);
+    let at = clamp((local - top_left) / SPRITE_PX, vec2(edge), vec2(1.0 - edge));
+    let cell = vec2(f32(n % SHEET), f32(n / SHEET % SHEET));
+    return textureSampleLevel(sprites, sprite_sampler, (cell + at) / f32(SHEET), i32(n / (SHEET * SHEET)), 0.0);
 }
 
 fn over(top: vec4<f32>, under: vec4<f32>) -> vec4<f32> {

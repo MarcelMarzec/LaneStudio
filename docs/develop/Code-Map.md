@@ -72,6 +72,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | `tile_queue.ts` | Which changed tiles are sent first |
 | `held_tile.ts` | What a renderer holds of a tile, and the parts an edit replaces |
 | `canvas.ts`, `webgpu.ts`, `webgl2.ts`, `gpu.ts` | The GPU canvas, its two renderers, and what they share: zoom tiers, tile cache, picking |
+| `recover.ts` | When the GPU canvas is started again after its GPU fails |
 | `pieces.ts` | Each way's lanes, kept for what the page draws over them |
 | `text.ts`, `words.ts`, `id_labels.ts` | Labels, their language, and iD's labels |
 | `pictures.ts`, `sign_table.ts`, `direction_sign.ts` | What signs, badges, signal heads and painted symbols look like, and each country's signs by code |

@@ -26,7 +26,7 @@ The `lanes.js` (or `lanes.min.js`) bundle defines `LaneStudio` and `iD`. `lanes.
 | `options.reportUrl` | Where the Report pane posts [reports](develop/Reports.md). Default: `/report` on lanestudio.marcelmarzec.com. Elsewhere, or with `null`, the pane opens GitHub's form |
 | `LaneStudio.version` | The version |
 | `LaneStudio.memory()` | What the Memory panel shows, or `null` before Lane Studio starts |
-| `LaneStudio.engine.stats()` | Whether the engine loaded (or why not), what it holds and its edit times; under `canvas`, the GPU canvas's backend, tiles, memory and frame times |
+| `LaneStudio.engine.stats()` | Whether the engine loaded (or why not), what it holds and its edit times; under `canvas`, the GPU canvas's backend, tiles, memory and frame times, and how often its GPU was started again (`restarts`) |
 | `LaneStudio.engine.lines(on, gpu)` | Shows or hides the engine's lines (`gpu`: `'webgpu'` or `'webgl2'`); resolves with the canvas's stats |
 | `LaneStudio.engine.lanes(on, gpu)` | The same for its lane layer |
 | `LaneStudio.engine.compare(on)` | Shows or hides Compare: the old drawing left of a divider, the engine's right |
