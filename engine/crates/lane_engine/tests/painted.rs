@@ -263,3 +263,96 @@ fn a_timed_stretch_runs_between_its_cameras() {
     assert!(!tiles.update(&store, &dirty).is_empty(), "gone again");
     assert!(tiles.update(&store, &[10]).is_empty());
 }
+
+/// a road's zigzags (the lines as thin as its zigzags are drawn), in its metres
+fn zigzags(shape: &RoadShape) -> Vec<Vec<[f64; 2]>> {
+    let zigs = shape
+        .marks
+        .iter()
+        .filter(|m| m.line.is_some_and(|l| l.dash.width == -1.6));
+    zigs.map(|m| m.points.clone()).collect()
+}
+
+/// how far a point is from a line
+fn off(line: &[[f64; 2]], p: [f64; 2]) -> f64 {
+    let to = |w: &[[f64; 2]]| {
+        let d = [w[1][0] - w[0][0], w[1][1] - w[0][1]];
+        let e = [p[0] - w[0][0], p[1] - w[0][1]];
+        let t = ((e[0] * d[0] + e[1] * d[1]) / (d[0] * d[0] + d[1] * d[1]).max(1e-12)).clamp(0.0, 1.0);
+        (e[0] - d[0] * t).hypot(e[1] - d[1] * t)
+    };
+    line.windows(2).map(to).fold(f64::INFINITY, f64::min)
+}
+
+const LIGHTS: &[(&str, &str)] = &[("highway", "crossing"), ("crossing", "traffic_signals")];
+
+#[test]
+fn zigzags_follow_the_road_round_a_bend() {
+    // a crossing 8 m before a bend to the left, and another way on from the bend
+    let mut map = Map::new();
+    map.node(1, 0.0, 0.0, &[])
+        .node(2, 40.0, 0.0, LIGHTS)
+        .node(3, 48.0, 0.0, &[])
+        .node(4, 56.0, 8.0, &[])
+        .node(5, 58.0, 60.0, &[]);
+    map.way(10, &[1, 2, 3, 4], &[("highway", "secondary"), ("lanes", "2")]);
+    map.way(
+        11,
+        &[4, 5],
+        &[("highway", "secondary"), ("lanes", "2"), ("maxspeed", "30 mph")],
+    );
+    let shape = map.road();
+    let zigs = zigzags(&shape);
+    // along each kerb and the line between the two directions, both ways from the crossing, eight marks each
+    assert_eq!(zigs.len(), 6);
+    assert!(zigs.iter().all(|z| z.len() == 9), "{zigs:?}");
+    for (k, inset) in [(0, 0.3), (1, 0.0), (2, 0.3)] {
+        let line: Vec<_> = shape.lanes.iter().flat_map(|l| l.edges[k].clone()).collect();
+        let along = zigs.iter().filter(|z| {
+            let far = z.iter().map(|p| off(&line, *p));
+            far.clone().all(|d| d < inset + 0.2) && (inset == 0.0 || far.clone().all(|d| d > 0.1))
+        });
+        assert_eq!(along.count(), 2, "line {k}: {zigs:?}");
+    }
+    // and the line traffic waits at is square across the road where it is
+    let waits = shape
+        .marks
+        .iter()
+        .filter(|m| m.line.is_some_and(|l| l.dash.width == -3.0));
+    assert_eq!(waits.count(), 2);
+}
+
+#[test]
+fn zigzags_stop_at_a_junction_and_at_the_next_crossing() {
+    let road = [("highway", "secondary"), ("lanes", "2")];
+    // a crossroads 18 m after the crossing
+    let mut map = Map::new();
+    map.node(1, 0.0, 0.0, &[])
+        .node(2, 42.0, 0.0, LIGHTS)
+        .node(3, 60.0, 0.0, &[])
+        .node(4, 120.0, 0.0, &[])
+        .node(5, 60.0, 60.0, &[])
+        .node(6, 60.0, -60.0, &[]);
+    map.way(10, &[1, 2, 3], &road).way(11, &[3, 4], &road);
+    map.way(12, &[5, 3, 6], &road);
+    let mut roads = Roads::new();
+    let dirty = map.0.take_dirty();
+    let changes = roads.update(&map.0, &dirty);
+    let shapes = changes.added.iter().filter_map(|id| roads.shape(*id));
+    let shape = shapes.into_iter().find(|s| !zigzags(s).is_empty()).unwrap();
+    let mouth = shape.lanes[0].edges[0].iter().map(|p| p[0]).fold(0.0, f64::max);
+    let last = zigzags(shape).iter().flatten().map(|p| p[0]).fold(0.0, f64::max);
+    assert!(mouth < 57.0 && last > 50.0 && last < mouth, "{last} of {mouth}");
+
+    // two crossings 20 m apart: the stretch between them is marked once
+    let mut map = Map::new();
+    map.node(1, 0.0, 0.0, &[])
+        .node(2, 40.0, 0.0, LIGHTS)
+        .node(3, 60.0, 0.0, LIGHTS)
+        .node(4, 100.0, 0.0, &[]);
+    map.way(10, &[1, 2, 3, 4], &road);
+    let zigs = zigzags(&map.road());
+    let between = zigs.iter().filter(|z| z.iter().all(|p| p[0] > 40.0 && p[0] < 60.0));
+    assert_eq!(between.count(), 3);
+    assert_eq!(zigs.len(), 9);
+}

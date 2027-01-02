@@ -166,13 +166,13 @@ pub fn mapped_pictogram(p: Pictogram, tags: &Tags, spot: Spot, out: &mut Vec<Mar
 }
 
 /// A line measured along: how far each of its points is from its start
-struct Measured<'a> {
+pub(crate) struct Measured<'a> {
     points: &'a [Point],
     far: Vec<f64>,
 }
 
 impl Measured<'_> {
-    fn new(points: &[Point]) -> Measured<'_> {
+    pub(crate) fn new(points: &[Point]) -> Measured<'_> {
         let mut far = Vec::with_capacity(points.len());
         let mut total = 0.0;
         for (i, p) in points.iter().enumerate() {
@@ -184,12 +184,12 @@ impl Measured<'_> {
         Measured { points, far }
     }
 
-    fn length(&self) -> f64 {
+    pub(crate) fn length(&self) -> f64 {
         self.far.last().copied().unwrap_or(0.0)
     }
 
     /// The point `s` metres along it
-    fn at(&self, s: f64) -> Option<Point> {
+    pub(crate) fn at(&self, s: f64) -> Option<Point> {
         let k = self.far.partition_point(|f| *f <= s).max(1);
         let (Some(a), Some(b)) = (self.points.get(k - 1), self.points.get(k)) else {
             return self.points.last().copied();

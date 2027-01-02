@@ -8,7 +8,7 @@
 //!   (`crossing:island=yes`) and tactile paving at each kerb (`tactile_paving`, red at signals, buff elsewhere). With
 //!   nothing tagged, a crossing with signals has lines, or the region's mark ([`Paint::signal_crossing`], the UK's
 //!   studs). In a region with a controlled area ([`Paint::crossing_zigzags`]: the UK's), zigzags along the kerbs and
-//!   the centre line on each approach, a give way line before a zebra (a stop line before signals) unless one is
+//!   the centre line on each approach, following the lanes as drawn and stopping at a junction's mouth, a give way line before a zebra (a stop line before signals) unless one is
 //!   mapped near, and Belisha beacons at a zebra.
 //! - **Traffic calming** (`traffic_calming=*`, a `;` list, across the lanes `direction` says or all): humps, tables,
 //!   painted tables, bumps, mini bumps, rumble strips, cushions, dips, islands, chokers, chicanes, choked forms, ramps,
@@ -20,7 +20,7 @@
 //!
 //! A crossing is drawn square across the road at its node; a crossing way at an angle is not followed yet.
 
-use crate::fit::{Section, SectionLines};
+use crate::fit::{Section, SectionLines, cut_ends};
 use crate::junctions::{CONTROL_REACH_M, Control};
 use crate::limits;
 use crate::paint::{Stroke, before_kerb, control_strokes};
@@ -28,7 +28,7 @@ use crate::reference::{Point, add, dot, len, scale, sub};
 use crate::regions::tag;
 use crate::signs::{self, Sign};
 use crate::store::{Id, Store, Tags};
-use crate::symbols::{Pictogram, Spot, pictogram};
+use crate::symbols::{Measured, Pictogram, Spot, pictogram};
 use crate::tags::profile::{Dash, Paint, Profile};
 
 /// One shape of a crossing or of traffic calming, in the road's metres: filled, outlined, or both
@@ -141,6 +141,23 @@ pub(crate) fn middle_of_lanes(section: &Section, lines: &SectionLines, point: Po
     Some((c.p(0.0, (c.left() + c.right()) / 2.0), c.dir))
 }
 
+/// The place on a line nearest a point: its segment, how far along that (0 to 1), and how far off the line the point is
+fn nearest(line: &[Point], p: Point) -> Option<(usize, f64, f64)> {
+    line.windows(2)
+        .enumerate()
+        .map(|(j, w)| {
+            let d = sub(w[1], w[0]);
+            let l2 = dot(d, d);
+            let t = if l2 > 1e-12 {
+                (dot(sub(p, w[0]), d) / l2).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            (j, t, len(sub(add(w[0], scale(d, t)), p)))
+        })
+        .min_by(|a, b| a.2.total_cmp(&b.2))
+}
+
 /// The road across node `i` of its nodes, from the section holding it as laid out
 pub(crate) fn cross(section: &Section, lines: &SectionLines, node: Point, keep_left: bool) -> Option<Cross> {
     let centre = &lines.centre;
@@ -148,20 +165,7 @@ pub(crate) fn cross(section: &Section, lines: &SectionLines, node: Point, keep_l
         return None;
     }
     // the node on the centre line: its segment (every line is sampled at the same indices) and how far along it
-    let (j, t) = (0..centre.len() - 1)
-        .map(|j| {
-            let (a, b) = (centre[j], centre[j + 1]);
-            let d = sub(b, a);
-            let l2 = dot(d, d);
-            let t = if l2 > 1e-12 {
-                (dot(sub(node, a), d) / l2).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            (j, t, len(sub(add(a, scale(d, t)), node)))
-        })
-        .min_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))
-        .map(|(j, t, _)| (j, t))?;
+    let (j, t, _) = nearest(centre, node)?;
     let lerp = |line: &[Point]| -> Option<Point> {
         let (a, b) = (*line.get(j)?, *line.get(j + 1)?);
         Some(add(a, scale(sub(b, a), t)))
@@ -877,11 +881,7 @@ enum Kind {
 /// The marks of a crossing on node `index` of the road
 fn crossing(c: &Cross, tags: &Tags, paint: Option<&Paint>, out: &mut Vec<Mark>) {
     let list = marking_list(tags, paint);
-    let half = if list.first().is_some_and(|m| m == "tiger") {
-        2.5
-    } else {
-        1.5
-    };
+    let half = crossing_half(tags);
     let (left, right) = (c.left(), c.right());
     let band = c.band(-half, half, left, right);
     if list.is_empty() {
@@ -941,54 +941,206 @@ fn crossing(c: &Cross, tags: &Tags, paint: Option<&Paint>, out: &mut Vec<Mark>) 
     }
 }
 
-/// A UK-style controlled area round a crossing: zigzags along the kerbs and the centre line on each approach, the
-/// line traffic waits at unless one is mapped near, and Belisha beacons at a zebra. `room` is how far the road runs
-/// on from the node each way, and `mapped` whether a line is mapped within a distance each way
-fn controlled_area(c: &Cross, tags: &Tags, zigzags: u32, room: [f64; 2], mapped: [bool; 2], out: &mut Vec<Mark>) {
+/// A line of a road from beside one of its nodes outwards, along the road (`ahead`) or against it, through the sections
+/// that carry it on, for `reach` metres at most: `line_of` is the line in a section. It ends where the road does, at a
+/// junction's mouth short of it as all its paint is, and has nothing where junctions cover the road
+fn line_from(
+    sections: &[Section],
+    lines: &[SectionLines],
+    line_of: &dyn Fn(usize) -> Option<Vec<Point>>,
+    (k, from): (usize, Point),
+    ahead: bool,
+    reach: f64,
+) -> Vec<Point> {
+    let mut out: Vec<Point> = vec![];
+    let mut run = 0.0;
+    let mut k = k;
+    while run < reach {
+        let (Some(cut), Some(mut line)) = (lines[k].paint_cut, line_of(k)) else {
+            break;
+        };
+        line = cut_ends(&line, cut[0], cut[1]);
+        if !ahead {
+            line.reverse();
+        }
+        if out.is_empty() {
+            line = rest_of(&line, from);
+        }
+        run += line.windows(2).map(|w| len(sub(w[1], w[0]))).sum::<f64>();
+        out.extend(line);
+        let next = if ahead { k + 1 } else { k.wrapping_sub(1) };
+        let joined = sections.get(next).is_some_and(|n| {
+            if ahead {
+                n.from == sections[k].to
+            } else {
+                n.to == sections[k].from
+            }
+        });
+        if !joined {
+            break;
+        }
+        k = next;
+    }
+    out.dedup_by(|a, b| len(sub(*a, *b)) < 1e-6);
+    out
+}
+
+/// What is left of a line from its nearest place to a point on
+fn rest_of(line: &[Point], from: Point) -> Vec<Point> {
+    let Some((j, t, _)) = nearest(line, from) else {
+        return vec![];
+    };
+    let p = add(line[j], scale(sub(line[j + 1], line[j]), t));
+    std::iter::once(p).chain(line[j + 1..].iter().copied()).collect()
+}
+
+/// Zigzag marks along a line, the first `start` metres on from its beginning: up to `most` of them, each
+/// [`ZIGZAG_MARK_M`] long, `inset` metres to the right of it; none where there is no room for two
+fn zigzag_along(line: &[Point], start: f64, most: u32, inset: f64) -> Option<Vec<Point>> {
+    let along = Measured::new(line);
+    let marks = ((along.length() - start) / ZIGZAG_MARK_M + 1e-6)
+        .floor()
+        .min(f64::from(most));
+    if marks < 2.0 {
+        return None;
+    }
+    (0..=marks as usize)
+        .map(|n| {
+            let s = start + n as f64 * ZIGZAG_MARK_M;
+            // (square to the line over half a mark either side, so a kink in it doesn't throw a mark out)
+            let half = ZIGZAG_MARK_M / 2.0;
+            let d = sub(
+                along.at((s + half).min(along.length()))?,
+                along.at((s - half).max(0.0))?,
+            );
+            let l = len(d);
+            let right = (l > 1e-9).then(|| [d[1] / l, -d[0] / l])?;
+            let swing = if n % 2 == 1 { ZIGZAG_SWING_M } else { -ZIGZAG_SWING_M };
+            Some(add(along.at(s)?, scale(right, inset + swing)))
+        })
+        .collect()
+}
+
+/// each zigzag mark's length along the road, how far it swings either side, and how far in from the kerb they run
+const ZIGZAG_MARK_M: f64 = 2.0;
+const ZIGZAG_SWING_M: f64 = 0.15;
+const ZIGZAG_INSET_M: f64 = 0.3;
+
+/// Whether a crossing's tags give it a controlled area, and whether it is a zebra's: `None` without one
+fn controlled(tags: &Tags) -> Option<bool> {
     if matches!(tag(tags, "crossing"), Some("no" | "unmarked" | "informal")) {
-        return;
+        return None;
     }
-    let signals = has_signals(tags);
-    let list = marking_list(tags, None);
-    let zebra = !signals && list.iter().any(|m| m == "zebra" || m == "tiger" || m == "zebra:double");
-    if !signals && !zebra {
-        return;
+    if has_signals(tags) {
+        return Some(false);
     }
-    let half = if list.first().is_some_and(|m| m == "tiger") {
+    let zebra = |m: &String| m == "zebra" || m == "tiger" || m == "zebra:double";
+    marking_list(tags, None).iter().any(zebra).then_some(true)
+}
+
+/// How far from a crossing's node the line traffic waits at is, where its zigzags start
+fn waiting_line(tags: &Tags, zebra: bool) -> f64 {
+    crossing_half(tags) + if zebra { 1.1 } else { 1.7 }
+}
+
+/// Half a crossing's width along the road: a tiger crossing has cycles beside its zebra
+fn crossing_half(tags: &Tags) -> f64 {
+    if marking_list(tags, None).first().is_some_and(|m| m == "tiger") {
         2.5
     } else {
         1.5
-    };
-    let start = half + if zebra { 1.1 } else { 1.7 };
-    let (left, right) = (c.left(), c.right());
-    let mut across = vec![left + 0.3, right - 0.3];
-    if c.range(true).is_some() && c.range(false).is_some() {
-        across.push(c.centre());
     }
-    for (k, sign) in [(0usize, -1.0), (1, 1.0)] {
-        // `sign` 1: the approach further along the road, its traffic coming back towards the node
-        let end = (start + f64::from(zigzags) * 2.0).min(room[k] - 3.0);
-        let marks = ((end - start) / 2.0).floor();
-        if marks >= 2.0 {
-            for &u in &across {
-                let zig: Vec<Point> = (0..=marks as usize)
-                    .map(|n| {
-                        c.p(
-                            sign * (start + n as f64 * 2.0),
-                            u + if n % 2 == 1 { 0.15 } else { -0.15 },
-                        )
-                    })
-                    .collect();
+}
+
+/// What is round a crossing each way along its road (against it, then along it)
+struct Round {
+    /// how far the waiting line of the next crossing with a controlled area is
+    next: [Option<f64>; 2],
+    /// whether a line traffic stops at is mapped close by
+    mapped: [bool; 2],
+}
+
+/// A UK-style controlled area round a crossing: zigzags along the kerbs and the centre line on each approach, following
+/// the road's lanes as they are drawn through its bends and stopping at a junction's mouth, the line traffic waits at
+/// unless one is mapped near, and Belisha beacons at a zebra. `k` is the section the crossing is on
+fn controlled_area(
+    c: &Cross,
+    (sections, lines, k): (&[Section], &[SectionLines], usize),
+    tags: &Tags,
+    zigzags: u32,
+    round: &Round,
+    out: &mut Vec<Mark>,
+) {
+    let Some(zebra) = controlled(tags) else { return };
+    let half = crossing_half(tags);
+    let start = waiting_line(tags, zebra);
+    let (left, right) = (c.left(), c.right());
+    let reach = start + f64::from(zigzags) * ZIGZAG_MARK_M + 1.0;
+    // the line between the two directions, where the section has both
+    let between = |k: usize| -> Option<Vec<Point>> {
+        let of = |along: bool| -> Vec<usize> {
+            let lanes = 0..sections[k].refs().len();
+            lanes.filter(|&i| sections[k].with_road(i) == Some(along)).collect()
+        };
+        let (with, against) = (of(true), of(false));
+        let (first, second) = if c.keep_left { (with, against) } else { (against, with) };
+        let (a, b) = (*first.last()? + 1, *second.first()?);
+        let (a, b) = (lines[k].edges.get(a)?, lines[k].edges.get(b)?);
+        Some(if a == b {
+            a.clone()
+        } else {
+            crate::roads::middle_line(a, b)
+        })
+    };
+    let kerb = |k: usize, on_right: bool| {
+        let edges = &lines[k].edges;
+        (if on_right { edges.last() } else { edges.first() }).cloned()
+    };
+    for (side, ahead) in [(0usize, false), (1, true)] {
+        // `ahead`: the approach further along the road, its traffic coming back towards the node
+        let sign = if ahead { 1.0 } else { -1.0 };
+        let from = |u: f64, line_of: &dyn Fn(usize) -> Option<Vec<Point>>| {
+            line_from(sections, lines, line_of, (k, c.p(0.0, u)), ahead, reach)
+        };
+        // (two crossings close together share the stretch between them: the first along the road marks it, and the
+        // second what that leaves)
+        let most = round.next[side].map_or(zigzags, |far| {
+            let room = ((far - start) / ZIGZAG_MARK_M).max(0.0) as u32;
+            let other = if ahead { 0 } else { zigzags.min(room) };
+            zigzags.min(room - other)
+        });
+        // inwards from each kerb is to the right of the left one looking along the road, and the other way looking back
+        let both = [
+            (from(left, &|k| kerb(k, false)), sign * ZIGZAG_INSET_M),
+            (from(right, &|k| kerb(k, true)), -sign * ZIGZAG_INSET_M),
+            (from(c.centre(), &between), 0.0),
+        ];
+        for (line_on, inset) in &both {
+            if let Some(zig) = zigzag_along(line_on, start, most, *inset) {
                 out.push(line(zig, -1.6, 0.0, 0.0, WHITE, false));
             }
         }
-        let approach = c.range(sign < 0.0);
-        if let Some((a, b)) = approach
-            && !mapped[k]
-        {
+        if round.mapped[side] {
+            continue;
+        }
+        // the road across where traffic waits, which a bend turns from the road at the crossing
+        let middle = from(0.0, &|k| Some(lines[k].centre.clone()));
+        let middle = Measured::new(&middle);
+        let there = (middle.length() > start)
+            .then(|| middle.at(start))
+            .flatten()
+            .and_then(|p| {
+                let off = |l: &SectionLines| nearest(&l.centre, p).map_or(f64::INFINITY, |n| n.2);
+                let (section, laid) = sections
+                    .iter()
+                    .zip(lines)
+                    .min_by(|a, b| off(a.1).total_cmp(&off(b.1)))?;
+                cross(section, laid, p, c.keep_left)
+            });
+        let (at, along) = there.as_ref().map_or((c, sign * start), |t| (t, 0.0));
+        if let Some((a, b)) = at.range(!ahead) {
             let (w, m, g) = if zebra { (-3.0, -6.0, -4.0) } else { (-3.0, 0.0, 0.0) };
-            let at = vec![c.p(sign * start, a), c.p(sign * start, b)];
-            out.push(line(at, w, m, g, WHITE, false));
+            out.push(line(vec![at.p(along, a), at.p(along, b)], w, m, g, WHITE, false));
         }
     }
     if zebra {
@@ -1399,9 +1551,10 @@ pub fn road_marks(
             continue;
         }
         // (a node shared by two sections is drawn with the first)
-        let Some((section, laid)) = sections.iter().zip(lines).find(|(sec, _)| sec.from <= i && i <= sec.to) else {
+        let Some(k) = sections.iter().position(|sec| sec.from <= i && i <= sec.to) else {
             continue;
         };
+        let (section, laid) = (&sections[k], &lines[k]);
         let profile = store.profile(section.way);
         let keep_left = store.drive_side(section.way) == crate::tags::lanes::DriveSide::Left;
         let Some(c) = cross(section, laid, points[i], keep_left) else {
@@ -1429,21 +1582,26 @@ pub fn road_marks(
                 }
             }
             if let Some(z) = paint.and_then(|p| p.crossing_zigzags) {
-                let mapped = |sign: i64| {
-                    let mut k = i as i64 + sign;
-                    while k >= 0 && (k as usize) < nodes.len() {
-                        let ku = k as usize;
-                        if (s[ku] - s[i]).abs() > 1.5 + 1.7 + 6.0 {
-                            break;
-                        }
-                        if line_node(ku) {
-                            return true;
-                        }
-                        k += sign;
-                    }
-                    false
+                // the nodes on from this one each way, as far as `within`
+                let on = |sign: i64, within: f64| {
+                    let s = &s;
+                    (1..)
+                        .map_while(move |n| usize::try_from(i as i64 + sign * n).ok())
+                        .take_while(move |&k| k < nodes.len() && (s[k] - s[i]).abs() <= within)
                 };
-                controlled_area(&c, tags, z, [s[i], total - s[i]], [mapped(-1), mapped(1)], &mut out);
+                let mapped = |sign: i64| on(sign, 1.5 + 1.7 + 6.0).any(line_node);
+                let next = |sign: i64| {
+                    on(sign, 2.0 * f64::from(z + 3) * ZIGZAG_MARK_M).find_map(|k| {
+                        let tags = crossing_tags(store, nodes[k], &store.node(nodes[k])?.tags)?;
+                        let line = waiting_line(&tags, controlled(&tags)?);
+                        Some((s[k] - s[i]).abs() - line)
+                    })
+                };
+                let round = Round {
+                    next: [next(-1), next(1)],
+                    mapped: [mapped(-1), mapped(1)],
+                };
+                controlled_area(&c, (sections, lines, k), tags, z, &round, &mut out);
             }
         }
         if calmed {
