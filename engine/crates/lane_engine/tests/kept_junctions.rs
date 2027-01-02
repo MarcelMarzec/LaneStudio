@@ -1,10 +1,18 @@
-//! Junctions kept from one batch to the next: after each edit, the junctions worked out where it changed something are
-//! those working out every junction afresh would give, and the same tiles are drawn again.
-use lane_engine::mesh::{JunctionTiles, changed_nodes};
+//! Junctions, roads and meshes kept from one batch to the next: after each edit, those worked out where it changed
+//! something are those working everything out afresh would give, and the same tiles are drawn again.
+use std::collections::HashMap;
+
+use lane_engine::lane_colours::LaneColours;
+use lane_engine::markings::MarkingTiles;
+use lane_engine::mesh::{
+    FILL_WORDS, JunctionTiles, KeptMesh, LaneTiles, PAINT_WORDS, TIER_ZOOMS, TileMesh, changed_nodes,
+};
 use lane_engine::movements::Weights;
 use lane_engine::regions::Regions;
 use lane_engine::roads::Roads;
+use lane_engine::signs::SignTiles;
 use lane_engine::store::{Id, Member, MemberKind, Node, Relation, Store, Tags, Way};
+use lane_engine::tiles::TileKey;
 
 const M: f64 = 1.0 / 111_195.0;
 /// the grid's streets each way, and the metres between them
@@ -79,9 +87,78 @@ fn grid() -> Store {
     s
 }
 
+/// What is drawn, kept from one edit to the next
+#[derive(Default)]
+struct Drawn {
+    lanes: LaneTiles,
+    pieces: HashMap<(TileKey, usize), KeptMesh>,
+    meshes: HashMap<(TileKey, usize), TileMesh>,
+}
+
+/// Whether two meshes are alike to the bit (a colour's bits as a float may be no number, which equals nothing)
+fn alike(a: &TileMesh, b: &TileMesh) -> bool {
+    let bits = |m: &TileMesh| -> Vec<u32> {
+        let floats = m.fills.iter().chain(&m.lines).chain(&m.labels);
+        floats.map(|v| v.to_bits()).collect()
+    };
+    bits(a) == bits(b) && (&a.picks, &a.label_text, a.under, a.over) == (&b.picks, &b.label_text, b.under, b.over)
+}
+
+/// A mesh's triangles and lines in no order: roads are numbered as they come, and those alike are drawn in that order
+fn pieces_of(mesh: &TileMesh) -> Vec<Vec<u32>> {
+    let fills = mesh.fills.chunks(3 * FILL_WORDS);
+    let all = fills.chain(mesh.lines.chunks(PAINT_WORDS));
+    let mut pieces: Vec<Vec<u32>> = all.map(|p| p.iter().map(|v| v.to_bits()).collect()).collect();
+    pieces.sort_unstable();
+    pieces
+}
+
+/// Checks the roads, and every tile's mesh as it is kept in pieces, against all of it worked out afresh; and that no
+/// tile but those said to have changed did
+fn check_drawn(s: &Store, roads: &Roads, junctions: &JunctionTiles, drawn: &mut Drawn, tiles: &[TileKey], edit: &str) {
+    let mut fresh = Roads::new();
+    let mut ways: Vec<Id> = s.ways().map(|(id, _)| id).collect();
+    ways.sort_unstable();
+    let laid = fresh.update(s, &ways);
+    let (mut fresh_lanes, mut fresh_junctions) = (LaneTiles::new(), JunctionTiles::new());
+    fresh_lanes.update(&fresh, &laid);
+    fresh_junctions.update(s, &fresh, &Weights::default(), None);
+    let all = Regions::solve(s);
+    assert!(roads.regions().all().eq(all.all()), "{edit}: junctions");
+    let (markings, signs, colours) = (MarkingTiles::default(), SignTiles::default(), LaneColours::default());
+    let mut keys = [fresh_lanes.tiles(), fresh_junctions.tiles()].concat();
+    keys.sort_unstable();
+    keys.dedup();
+    for key in keys {
+        for tier in 0..TIER_ZOOMS.len() {
+            let pieces = drawn.pieces.entry((key, tier)).or_default();
+            let mesh = |kept| {
+                let lanes = &drawn.lanes;
+                lanes.mesh(roads, junctions, &markings, &signs, &colours, key, tier, kept)
+            };
+            let (mesh, plain) = (mesh(Some(pieces)), mesh(None));
+            assert!(alike(&mesh, &plain), "{edit}: tile {key}, tier {tier}, in pieces");
+            let fresh = fresh_lanes.mesh(&fresh, &fresh_junctions, &markings, &signs, &colours, key, tier, None);
+            assert!(pieces_of(&mesh) == pieces_of(&fresh), "{edit}: tile {key}, tier {tier}");
+            let was = drawn.meshes.insert((key, tier), mesh);
+            assert!(
+                was.is_some_and(|was| alike(&was, &plain)) || tiles.contains(&key),
+                "{edit}: tile {key} changed unsaid"
+            );
+        }
+    }
+}
+
 /// Tells the kept junctions what changed, and checks them against every junction worked out afresh; returns how many
 /// tiles are drawn again
-fn check(s: &mut Store, roads: &mut Roads, kept: &mut JunctionTiles, all: &mut JunctionTiles, edit: &str) -> usize {
+fn check(
+    s: &mut Store,
+    roads: &mut Roads,
+    kept: &mut JunctionTiles,
+    all: &mut JunctionTiles,
+    drawn: &mut Drawn,
+    edit: &str,
+) -> usize {
     let (ways, nodes) = (s.take_dirty(), s.take_dirty_nodes());
     let laid = roads.update(s, &ways);
     let mut changed = changed_nodes(s, &ways, &nodes);
@@ -104,6 +181,9 @@ fn check(s: &mut Store, roads: &mut Roads, kept: &mut JunctionTiles, all: &mut J
             "{edit}: {junction:?}, as drawn"
         );
     }
+    let mut redrawn = drawn.lanes.update(roads, &laid);
+    redrawn.extend(&tiles);
+    check_drawn(s, roads, kept, drawn, &redrawn, edit);
     tiles.len()
 }
 
@@ -112,8 +192,12 @@ fn keeps_the_junctions_an_edit_leaves_alone() {
     let mut s = grid();
     let mut roads = Roads::new();
     let (mut kept, mut all) = (JunctionTiles::new(), JunctionTiles::new());
-    assert!(check(&mut s, &mut roads, &mut kept, &mut all, "loaded") > 0);
-    assert_eq!(check(&mut s, &mut roads, &mut kept, &mut all, "nothing changed"), 0);
+    let mut drawn = Drawn::default();
+    assert!(check(&mut s, &mut roads, &mut kept, &mut all, &mut drawn, "loaded") > 0);
+    assert_eq!(
+        check(&mut s, &mut roads, &mut kept, &mut all, &mut drawn, "nothing changed"),
+        0
+    );
 
     type Edit = (&'static str, fn(&mut Store));
     let edits: [Edit; 12] = [
@@ -178,6 +262,6 @@ fn keeps_the_junctions_an_edit_leaves_alone() {
     ];
     for (name, edit) in edits {
         edit(&mut s);
-        check(&mut s, &mut roads, &mut kept, &mut all, name);
+        check(&mut s, &mut roads, &mut kept, &mut all, &mut drawn, name);
     }
 }

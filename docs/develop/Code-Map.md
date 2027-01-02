@@ -47,7 +47,7 @@ Where each part of Lane Studio lives, and the hooks it uses in iD.
 | Tools of every mode | `studio/shared.ts` (which), `studio/toolbox.ts` (the strip and the bar), `studio/tool_icons.ts` |
 | Shape tools | `studio/shape_mode.ts`, `studio/shapes_draw.ts`, `studio/shapes_edit.ts`, `studio/shape_tools.ts` (keys), `geometry/shapes.ts` |
 | While something moves | `studio/live_line.ts` (its line at the pointer), `studio/move_check.ts` (asks about large and quick moves) |
-| Micromapping | `studio/spaces.ts`, `studio/arrange_tools.ts`, `studio/guides.ts`, `studio/shape_fields.ts`, `geometry/bays.ts`, `geometry/arrange.ts`, `model/car_park.ts` |
+| Micromapping | `studio/spaces.ts`, `studio/docks.ts`, `studio/dock_spaces.ts`, `studio/parking_area.ts`, `studio/tag_set.ts` (tags set before adding), `studio/arrange_tools.ts`, `studio/guides.ts`, `studio/shape_fields.ts`, `geometry/bays.ts`, `geometry/space_place.ts`, `geometry/arrange.ts`, `model/car_park.ts`, `model/space_kinds.ts`, `model/numbering.ts` |
 | Keys | `studio/keys.ts` (which each mode has, and the letters shared with iD), `studio/index.ts` (the rest), `core/key_names.ts` (as a Mac or a PC has them), `studio/shortcuts_tab.ts` |
 | Menu and command palette | `studio/command_list.ts` (what both are made of), `studio/edit_menu.ts`, `studio/menu_items.ts`, `studio/palette.ts`, `studio/palette_items.ts`, `css-lanes/14_commands.css` |
 | Tag lookup | `core/tag_lookup.ts`, `studio/tag_writers.ts`, `scripts/build_lanes_tags.js` |
@@ -178,6 +178,8 @@ Small hooks that keep iD's behaviour by default, so plain iD (`index.html`) work
 | `uiSectionMapFeaturesShowCounts()`, each feature group's count in view; `uiSectionMapFeaturesSetExtra()`, an app's own groups below iD's | `modules/ui/sections/map_features.js` | no counts, none |
 | `uiFeatureInfoUseChips()`, a footer chip per hidden group (with an app's own) in place of one "N hidden features" link | `modules/ui/feature_info.js` | one link to Map Data |
 | `features.setDisabled(keys)`, which groups are hidden in one go (the map views); `rendererFeaturesSetExtraHidden()`, features hidden beyond iD's groups | `modules/renderer/features.js` | none |
+| `features.clear()` finds an entity's children by it, not by looking through all it keeps, at each step of a drag | `modules/renderer/features.js` | always on |
+| Midpoints on the ways of a selected multipolygon | `modules/svg/midpoints.ts` | always on |
 | `svgPick.drawless`: with the canvas drawing iD's map, iD makes no SVG but the highlights (`svgPick.keeps`, `svgPick.show`) | `modules/svg/pick.ts`, `areas.js`, `lines.js`, `points.js`, `vertices.js`, `midpoints.ts`, `labels.js`, `modules/renderer/map.js`, `modules/behavior/hover.js`, `modules/modes/select.js`, `modules/util/util.ts` | off: iD's SVG in full |
 | `svgPick.apart(draw)`: iD's drawing used off the map (the Turn Restrictions field's junction), made in full and not filed for picking | `modules/svg/pick.ts`, `modules/ui/fields/restrictions.js` | as the map |
 | Imagery decoded in the background and shown a few tiles to a frame; `background.follow()`, `loading()` and `retry()` | `modules/renderer/tile_layer.js`, `background.js`; no `alpha-slope5` filter in `modules/svg/defs.ts` and `css/80_app.css` | always on |

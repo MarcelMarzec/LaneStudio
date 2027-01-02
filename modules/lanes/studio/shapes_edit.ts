@@ -22,6 +22,7 @@ import { NEAR_PX, onWay, pixels, type Gesture, type GestureTools, type Pointer }
 import type { Sketch } from './sketch';
 import { applyButton, checkChoice, numberChoice } from './shape_fields';
 import { shownLength } from './shapes_draw';
+import { spaceCount, spaceFields, spaceTagsIn, spaceWidth } from './spaces';
 
 /*
  * The shared editing tools (rework step 8c): Improve way, Fillet corner, Extrude, Split here, Terrace, Create junction
@@ -346,18 +347,22 @@ export function terraceGesture({ context, ids, done, changed }: GestureTools): G
         const outline = context.graph().childNodes(way()!).map(node => metricFrame(wall[0][0]).toMetres(node.loc as Vec2));
         const around = outline.slice(1).reduce((sum, p, i) => sum + len(sub(p, outline[i])), 0);
         const depth = len(metricFrame(wall[0][0]).toMetres(wall[0][1]));
-        return Math.min(TERRACE_MAX, Math.max(TERRACE_MIN, Math.round((around / 2 - depth) / (park ? 2.4 : 5.5))));
+        return Math.min(TERRACE_MAX, Math.max(TERRACE_MIN, Math.round((around / 2 - depth) / (park ? spaceWidth(context) : 5.5))));
     };
+    /** the count is still the guess: a wider kind of space makes it another */
+    let guessed = true;
     const options: TerraceOptions = { count: guess(), first: park ? undefined : firstNumber(way()?.tags ?? {}), step: terraceStep };
     const setCount = (n: number) => {
+        guessed = false;
         options.count = Math.min(TERRACE_MAX, Math.max(TERRACE_MIN, n));
         changed();
     };
     const finish = () => {
-        const cut = cuttable() ? actionTerrace(context.graph(), wayID, options) : null;
+        const cut = cuttable() ? actionTerrace(context.graph(), wayID, { ...options, space: i => spaceTagsIn(context, i) }) : null;
         if (!cut) return;
         terraceStep = options.step ?? terraceStep;
         context.perform(cut.action, t('_lanes.annotation.terrace', { n: options.count }));
+        if (park) spaceCount.take(context.graph(), options.count, graph => !!graph.hasEntity(cut.ids[0]));
         done(cut.ids);
     };
     const label = (id: string) => t(`_lanes.shape.terrace.${id}`);
@@ -372,8 +377,9 @@ export function terraceGesture({ context, ids, done, changed }: GestureTools): G
             const middle = (a: [Vec2, Vec2]): Vec2 => [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2];
             const mids = cuts.map(middle);
             const gap: Vec2 = mids.length > 1 ? sub(mids[1], mids[0]) : [0, 0];
-            const labels = first === undefined || mids.length < 2 ? [] : Array.from({ length: count }, (_, i): Sketch => ({
-                label: String(first + step * (reversed ? count - 1 - i : i)),
+            const number = (i: number) => (park ? spaceCount.at(context.graph(), i) : first === undefined ? undefined : String(first + step * i));
+            const labels = !number(0) || mids.length < 2 ? [] : Array.from({ length: count }, (_, i): Sketch => ({
+                label: number(reversed ? count - 1 - i : i) ?? '',
                 at: [mids[0][0] + gap[0] * (i - 0.5), mids[0][1] + gap[1] * (i - 0.5)]
             }));
             return [{ line: outline }, ...cuts.map((line): Sketch => ({ line })), ...labels];
@@ -399,11 +405,16 @@ export function terraceGesture({ context, ids, done, changed }: GestureTools): G
                     options.step = Math.round(n ?? 1);
                     changed();
                 });
-                checkChoice(body, label('reversed'), !!options.reversed, on => {
-                    options.reversed = on;
+            } else {
+                spaceFields(context, body, () => {
+                    if (guessed) options.count = guess();
                     changed();
                 });
             }
+            checkChoice(body, label('reversed'), !!options.reversed, on => {
+                options.reversed = on;
+                changed();
+            });
             applyButton(body, label('apply'), finish);
         }
     };

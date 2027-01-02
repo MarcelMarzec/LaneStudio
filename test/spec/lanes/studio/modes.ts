@@ -383,7 +383,7 @@ describe('Lane Studio\'s modes', () => {
         uiToolStudioModes(context).render(container.select('.bar') as any);
         await settled();
         const ids = (where: string) => container.selectAll<HTMLButtonElement, unknown>(`${where} button`).nodes().map(node => node.dataset.tool);
-        expect(ids('.lanes-tool-strip')).toHaveLength(18);
+        expect(ids('.lanes-tool-strip')).toHaveLength(19);
         expect(ids('.lanes-tool-strip')).toEqual(expect.arrayContaining(['point', 'building', 'measure', 'improve_way', 'split_here']));
         expect(container.select('.lanes-tool-strip [data-tool=point]').attr('aria-label')).toBe('Point');
         expect(container.select('.lanes-selection-bar').classed('shown')).toBe(false);
@@ -405,7 +405,7 @@ describe('Lane Studio\'s modes', () => {
         // the same strip with a mode on, whose row leaves out what the strip has
         studio.setMode('lanes');
         await settled();
-        expect(ids('.lanes-tool-strip')).toHaveLength(18);
+        expect(ids('.lanes-tool-strip')).toHaveLength(19);
         expect(ids('.lanes-tool-row')).toContain('paint');
         expect(ids('.lanes-tool-row')).not.toContain('improve_way');
         expect(container.select('.lanes-selection-bar').classed('shown')).toBe(true);
@@ -432,7 +432,7 @@ describe('Lane Studio\'s modes', () => {
         expect(parking.textContent).toBe('Parking ▾');
         parking.click();
         const items = container.selectAll<HTMLButtonElement, unknown>('.lanes-tool-menu button').nodes();
-        expect(items.map(item => item.textContent)).toEqual(['Parallel', 'Diagonal', 'Perpendicular', 'On the kerb', expect.stringContaining('Row of spaces')]);
+        expect(items.map(item => item.textContent)).toEqual(['Parallel', 'Diagonal', 'Perpendicular', 'On the kerb', expect.stringContaining('Parking spaces')]);
         items[0].click();
         await nextFrame();
         expect(container.select('.lanes-tool-menu').empty()).toBe(true);

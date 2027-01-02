@@ -12,7 +12,8 @@ const access = new Set(accessModes.map(({ key }) => key));
 
 /** Keys and what writes them, the first that fits first; `value` where only some values are written there */
 const writers: [RegExp, TagWriter, RegExp?][] = [
-    [/^amenity$/, { mode: 'draw', tool: 'row_of_spaces' }, /^parking_space$/],
+    [/^amenity$/, { mode: 'draw', tool: 'parking_area' }, /^parking$/],
+    [/^amenity$/, { mode: 'draw', tool: 'parking_spaces' }, /^parking_space$/],
     [/^amenity$/, { mode: 'draw', tool: 'docks' }, /^loading_dock$/],
     [/^(parking_space|capacity(:.*)?)$/, { mode: 'draw', tool: 'mark_spaces' }],
     [/^building$/, { mode: 'draw', tool: 'building' }],

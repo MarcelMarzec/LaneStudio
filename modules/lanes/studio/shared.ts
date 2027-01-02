@@ -3,6 +3,7 @@ import { select as d3_select } from 'd3-selection';
 import { t } from '../../core/localizer';
 import type { EntityId } from '../../osm';
 import { uiCmd } from '../../ui/cmd';
+import { actionCountNumbers } from '../actions/count_numbers';
 import { actionPasteTags } from '../actions/paste_tags';
 import { drawMode, traceAreaTool } from './mode_draw';
 import { micromappingTools, shape } from './shape_tools';
@@ -112,6 +113,18 @@ export function pasteTags(context: iD.Context) {
     if (copied && ids.length) context.perform(actionPasteTags(ids, copied), t('_lanes.annotation.paste_tags', { n: ids.length }));
 }
 
+/** Counts the numbers of the docks and parking spaces selected up or down by one */
+function numberTool(context: iD.Context, id: 'number_up' | 'number_down'): StudioTool {
+    const action = () => actionCountNumbers(context.graph(), context.selectedIDs() as EntityId[], id === 'number_up' ? 1 : -1);
+    return studioTool(id, {
+        disabled: () => nothing(context) ?? (action() ? null : t('_lanes.shape.no_numbers')),
+        run() {
+            const counted = action();
+            if (counted) context.perform(counted, t('_lanes.annotation.count_numbers'));
+        }
+    });
+}
+
 const nothing = (context: iD.Context) => (context.selectedIDs().length ? null : t('_lanes.studio.select_feature'));
 
 /** Tools of one kind, beside each other under one name */
@@ -148,6 +161,7 @@ export function selectionTools(context: iD.Context): ToolGroup[] {
             operation('reflect-long'), operation('reflect-short'), operation('reverse'), operation('continue')
         ]),
         group('tags', [
+            numberTool(context, 'number_down'), numberTool(context, 'number_up'),
             studioTool('copy_tags', { disabled: () => nothing(context), run: () => copyTags(context) }),
             studioTool('paste_tags', {
                 key: uiCmd('⌘⇧V'), run: () => pasteTags(context),

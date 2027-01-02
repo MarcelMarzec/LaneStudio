@@ -31,7 +31,7 @@ use crate::geo::distance_m;
 use crate::junctions::highway_rank;
 use crate::movements::{Junction, arrow_exit};
 use crate::regions::tag;
-use crate::store::{Id, MemberKind, Store, Tags};
+use crate::store::{Id, MemberKind, Relation, Store, Tags};
 use crate::tags::lanes::DriveSide;
 use crate::tags::profile::Profile;
 use crate::tags::units::parse_value;
@@ -922,13 +922,23 @@ fn in_order(store: &Store, from: &[Id], mut via: Vec<Id>) -> Vec<Id> {
 
 /// The turn restrictions in the store that apply to a mode
 pub fn restrictions(store: &Store, mode: &Mode, at: Option<NaiveDateTime>) -> Vec<Restriction> {
+    restrictions_among(store, store.relations(), mode, at)
+}
+
+/// The same, of some relations
+pub(crate) fn restrictions_among<'a>(
+    store: &Store,
+    relations: impl Iterator<Item = (Id, &'a Relation)>,
+    mode: &Mode,
+    at: Option<NaiveDateTime>,
+) -> Vec<Restriction> {
     let keys = mode.keys();
     let mut out = vec![];
     // (turn restrictions are for vehicles)
     if !mode.vehicle {
         return out;
     }
-    for (id, relation) in store.relations() {
+    for (id, relation) in relations {
         if tag(&relation.tags, "type") != Some("restriction") {
             continue;
         }

@@ -16,7 +16,7 @@ use lane_engine::map_labels::NameRules;
 use lane_engine::map_lines::LineTiles;
 use lane_engine::map_points::PointTiles;
 use lane_engine::markings::MarkingTiles;
-use lane_engine::mesh::{JunctionTiles, LaneTiles, TIER_ZOOMS, TileMesh, changed_nodes};
+use lane_engine::mesh::{JunctionTiles, KeptMesh, LaneTiles, TIER_ZOOMS, TileMesh, changed_nodes};
 use lane_engine::movements::{self, Weights};
 use lane_engine::regions::Regions;
 use lane_engine::roads::Roads;
@@ -29,6 +29,9 @@ use lane_engine::tags::{conditional, hours, units};
 use lane_engine::why::lane_why;
 use lane_engine::{Batch, Id, Store, Tags, TileIndex, TileKey, tiles};
 use wasm_bindgen::prelude::*;
+
+/// How many tiles' meshes are kept in pieces while they are edited: those around a corner
+const KEPT_MESHES: usize = 4;
 
 /// The engine's copy of the map
 #[wasm_bindgen]
@@ -60,6 +63,8 @@ pub struct Engine {
     lane_colours: LaneColours,
     /// the mesh last made, handed over a part at a time
     mesh: TileMesh,
+    /// the meshes of the tiles being edited, in pieces, the latest first
+    kept_meshes: Vec<KeptMesh>,
     /// the movement solver's weights (fitted defaults; the yardstick sets others to fit them)
     weights: Weights,
     /// the weights changed since the junctions were worked out: every one is worked out again with the next batch
@@ -144,7 +149,6 @@ impl Engine {
         let regions = Regions::solve(&self.store);
         let parts: Vec<String> = regions
             .all()
-            .iter()
             .map(|r| format!("[{}]", r.iter().map(Id::to_string).collect::<Vec<_>>().join(",")))
             .collect();
         format!("[{}]", parts.join(","))
@@ -1122,9 +1126,13 @@ impl Engine {
     }
 
     /// Meshes a lane tile for a tier, for [`Engine::mesh_fills`], [`Engine::mesh_lines`] and [`Engine::mesh_picks`]
-    /// to hand over
+    /// to hand over. While it is being edited (`keep`), its pieces are kept, and only those an edit changed are made
+    /// again the next time.
     #[wasm_bindgen(js_name = meshLaneTile)]
-    pub fn mesh_lane_tile(&mut self, key: f64, tier: u32) {
+    pub fn mesh_lane_tile(&mut self, key: f64, tier: u32, keep: bool) {
+        let of = Some((key as TileKey, tier as usize));
+        let at = self.kept_meshes.iter().position(|kept| kept.of() == of);
+        let mut kept = keep.then(|| at.map_or_else(KeptMesh::default, |at| self.kept_meshes.remove(at)));
         self.mesh = self.lane_tiles.mesh(
             &self.roads,
             &self.junction_tiles,
@@ -1133,7 +1141,12 @@ impl Engine {
             &self.lane_colours,
             key as TileKey,
             tier as usize,
+            kept.as_mut(),
         );
+        if let Some(kept) = kept {
+            self.kept_meshes.truncate(KEPT_MESHES - 1);
+            self.kept_meshes.insert(0, kept);
+        }
     }
 
     /// Sets iD's look for its own map: its style rules for paths (CSS text, as the page loaded it) and its area keys

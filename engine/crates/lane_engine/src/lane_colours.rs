@@ -40,6 +40,8 @@ struct WayColours {
 pub struct LaneColours {
     on: bool,
     ways: HashMap<Id, WayColours>,
+    /// another number each time a colour changes ([`crate::stamp`])
+    stamp: u64,
 }
 
 impl LaneColours {
@@ -52,6 +54,7 @@ impl LaneColours {
         let changed = on || self.on;
         self.on = on;
         self.ways.clear();
+        self.stamp = crate::stamp();
         changed
     }
 
@@ -83,7 +86,15 @@ impl LaneColours {
                 changed.insert(id);
             }
         }
+        if !changed.is_empty() {
+            self.stamp = crate::stamp();
+        }
         changed
+    }
+
+    /// Another number whenever any colour may differ
+    pub(crate) fn stamp(&self) -> u64 {
+        self.stamp
     }
 
     /// A lane's colour, or its road's where it has none of its own; `None` for a lane that keeps its own look

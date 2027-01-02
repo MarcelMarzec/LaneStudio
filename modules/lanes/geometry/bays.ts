@@ -20,11 +20,15 @@ export interface BaySize {
 
 const FEET = 0.3048;
 
+/** A space for an articulated HGV, in metres: the least Thurrock Council asks for (Parking Strategy and Standards 2022) */
+const HGV_BAY: BaySize = { width: 3.5, length: 17 };
+
 /**
  * The size of a space where none is given. UK: 2.4 × 4.8 m, and 2.0 × 6.0 m along a kerb (Manual for Streets, 8.3.48);
- * United States and Canada: 9 × 18 ft, and 8 × 22 ft; elsewhere 2.5 × 5.0 m, and 2.0 × 5.7 m.
+ * United States and Canada: 9 × 18 ft, and 8 × 22 ft; elsewhere 2.5 × 5.0 m, and 2.0 × 5.7 m. One for HGVs is the same everywhere.
  */
-export function regionBaySize(country: string, angle: BayAngle): BaySize {
+export function regionBaySize(country: string, angle: BayAngle, hgv = false): BaySize {
+    if (hgv) return { ...HGV_BAY };
     const parallel = angle === 0;
     if (country === 'GB' || country === 'IE') return parallel ? { width: 2, length: 6 } : { width: 2.4, length: 4.8 };
     if (country === 'US' || country === 'CA') return parallel ? { width: 8 * FEET, length: 22 * FEET } : { width: 9 * FEET, length: 18 * FEET };

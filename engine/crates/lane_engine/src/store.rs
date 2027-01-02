@@ -63,6 +63,11 @@ pub struct Store {
     connects: HashMap<Id, Vec<Id>>,
     /// the direction signs (`type=destination_sign`) seen from each way, by their `from` ways
     signed: HashMap<Id, Vec<Id>>,
+    /// the relations each way is a member of
+    member_of: HashMap<Id, Vec<Id>>,
+    /// where the traffic signals are, and every place one was put or taken from, in order
+    signals: PointGrid,
+    signal_changes: Vec<(f64, f64)>,
     /// the ways each node is in, whether or not the node itself is loaded
     node_ways: HashMap<Id, Vec<Id>>,
     /// ways changed (added, reshaped, retagged or deleted) since the last [`Store::take_dirty`]
@@ -77,6 +82,52 @@ pub struct Store {
     time: Option<chrono::NaiveDateTime>,
     /// how many times its width every lane is drawn (the page's Lane width setting); `None` as tagged
     width_scale: Option<f64>,
+}
+
+/// Points filed in cells of [`PointGrid::CELL`] degrees, to find those near a place
+#[derive(Debug, Default)]
+pub(crate) struct PointGrid(HashMap<(i64, i64), Vec<(f64, f64)>>);
+
+impl PointGrid {
+    const CELL: f64 = 0.002;
+
+    fn cell(p: (f64, f64)) -> (i64, i64) {
+        ((p.0 / Self::CELL).floor() as i64, (p.1 / Self::CELL).floor() as i64)
+    }
+
+    pub(crate) fn add(&mut self, p: (f64, f64)) {
+        self.0.entry(Self::cell(p)).or_default().push(p);
+    }
+
+    fn remove(&mut self, p: (f64, f64)) {
+        let cell = Self::cell(p);
+        if let Some(points) = self.0.get_mut(&cell) {
+            if let Some(i) = points.iter().position(|q| *q == p) {
+                points.swap_remove(i);
+            }
+            if points.is_empty() {
+                self.0.remove(&cell);
+            }
+        }
+    }
+
+    /// Whether a point is within `reach` metres (reach well under a cell's size)
+    pub(crate) fn near(&self, p: (f64, f64), reach: f64) -> bool {
+        let (x, y) = Self::cell(p);
+        (x - 1..=x + 1).any(|cx| {
+            (y - 1..=y + 1).any(|cy| {
+                self.0
+                    .get(&(cx, cy))
+                    .is_some_and(|points| points.iter().any(|q| distance_m(*q, p) <= reach))
+            })
+        })
+    }
+}
+
+/// Where a node is, if it is a traffic signal
+fn signal_at(node: &Node) -> Option<(f64, f64)> {
+    let signal = node.tags.iter().any(|(k, v)| k == "highway" && v == "traffic_signals");
+    signal.then_some((node.lon, node.lat))
 }
 
 /// The via nodes of a connectivity relation; none for another relation
@@ -123,6 +174,8 @@ impl Store {
         self.relations.clear();
         self.connects.clear();
         self.signed.clear();
+        self.member_of.clear();
+        self.signals = PointGrid::default();
         self.node_ways.clear();
         self.left.clear();
         self.profiles.clear();
@@ -167,6 +220,12 @@ impl Store {
         for way in seen_from(&relation) {
             self.signed.entry(way).or_default().push(id);
         }
+        for member in relation.members.iter().filter(|m| m.kind == MemberKind::Way) {
+            let of = self.member_of.entry(member.id).or_default();
+            if !of.contains(&id) {
+                of.push(id);
+            }
+        }
         self.mark_members(id);
         self.relations.insert(id, relation);
         self.mark_members(id);
@@ -183,6 +242,49 @@ impl Store {
                 ids.retain(|&r| r != id);
             }
         }
+        let members: Vec<Id> = self.relations.get(&id).map_or(vec![], |r| {
+            let ways = r.members.iter().filter(|m| m.kind == MemberKind::Way);
+            ways.map(|m| m.id).collect()
+        });
+        for way in members {
+            if let Some(ids) = self.member_of.get_mut(&way) {
+                ids.retain(|&r| r != id);
+                if ids.is_empty() {
+                    self.member_of.remove(&way);
+                }
+            }
+        }
+    }
+
+    /// The relations a way is a member of, in no particular order
+    pub fn relations_of(&self, way: Id) -> impl Iterator<Item = (Id, &Relation)> {
+        let ids = self.member_of.get(&way).into_iter().flatten();
+        ids.filter_map(|id| Some((*id, self.relations.get(id)?)))
+    }
+
+    /// Whether traffic signals are within `reach` metres of a place, on a road or off it (on a crossing's footway, say)
+    pub(crate) fn signals_near(&self, p: (f64, f64), reach: f64) -> bool {
+        self.signals.near(p, reach)
+    }
+
+    /// Every place a traffic signal was put or taken from, in order: what comes after those already seen is new
+    pub(crate) fn signal_changes(&self) -> &[(f64, f64)] {
+        &self.signal_changes
+    }
+
+    /// Files a node's traffic signals, in place of those it was before
+    fn file_signal(&mut self, id: Id, now: Option<(f64, f64)>) {
+        let was = self.nodes.get(&id).and_then(signal_at);
+        if was == now {
+            return;
+        }
+        if let Some(p) = was {
+            self.signals.remove(p);
+        }
+        if let Some(p) = now {
+            self.signals.add(p);
+        }
+        self.signal_changes.extend(was.into_iter().chain(now));
     }
 
     /// The direction signs seen from a way, in id order
@@ -249,6 +351,7 @@ impl Store {
         if self.nodes.get(&id) == Some(&node) {
             return;
         }
+        self.file_signal(id, signal_at(&node));
         self.nodes.insert(id, node);
         self.dirty_nodes.insert(id);
         self.mark_ways_of(id);
@@ -271,6 +374,7 @@ impl Store {
 
     /// Removes a node; the ways it was in are marked
     pub fn delete_node(&mut self, id: Id) {
+        self.file_signal(id, None);
         if self.nodes.remove(&id).is_some() {
             self.dirty_nodes.insert(id);
             self.mark_ways_of(id);
