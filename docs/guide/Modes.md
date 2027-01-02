@@ -23,7 +23,7 @@ Click a feature to edit it instead. **Map › mode › feature** above the menu 
 | Mode | Key | For | Tools |
 | --- | --- | --- | --- |
 | Select | `Esc` | Selecting and editing, as in iD | The [tools of every mode](#in-every-mode) |
-| Draw | `A` | Adding features. It starts with Line on | Point, Line, Area, [shapes](Shape-Tools.md#drawing), Note, [car parks and docks](Micromapping.md), Traffic island |
+| Draw | `A` | Adding features. It starts with Line on | Point, Line, Area, [shapes](Shape-Tools.md#drawing), Note, [parking areas, spaces and docks](Micromapping.md), Traffic island |
 | Lanes | `4` | [Lanes](Lanes.md#lanes-mode) | Paint, Width, Place, Add lane, Remove lane, Lane section here |
 | Roadside | `5` | [Beside the road](Roadside.md#roadside-mode) | Pavement, Cycle lane, Cycle track, Separation, Parking, No waiting, Bus bay, Hard shoulder, Verge, Kerb, Median |
 | Markings | `6` | [Crossings and markings](Crossings-And-Markings.md) | Crossing, Stop line, Give way, Signals, Calming, Tactile paving, Arrow, Text, Symbol, Hatching, Chevrons, Box junction |
@@ -50,7 +50,7 @@ Point at an icon for its name, its key and, if it is greyed, what it needs.
 
 | Group | Has |
 | --- | --- |
-| Draw | Points, lines, areas, [shapes](Shape-Tools.md), note, [measure](Menu-And-Search.md#measure), [car parks and docks](Micromapping.md) |
+| Draw | Points, lines, areas, [shapes](Shape-Tools.md), note, [measure](Menu-And-Search.md#measure), [parking areas, spaces and docks](Micromapping.md) |
 | Shape | Improve way, fillet corner, extrude |
 | Split | Split here |
 

@@ -54,6 +54,9 @@ const AREA = 1;
 const POINT_LABEL = 2;
 const VERTEX_LABEL = 3;
 const LANES_SKIP = 1;
+/** the lane layer paints a parking space's number in it from this zoom, up to this many letters (`markings.rs`) */
+const PAINTED_ZOOM = 20;
+const PAINTED_LETTERS = 8;
 // map_points.rs: a record's kind, and a node's flags
 const VERTEX = 0;
 const TAGGED = 1;
@@ -368,6 +371,8 @@ export function placeMapLabels(tiles: TileMapLabels[], options: MapLabelOptions,
         if (cx < 0 || cy < 0 || cx > w || cy > h) return;
         const icon = r[o + 6] ? spriteName(r[o + 6]) : '';
         const skipIcon = lanes && (r[o + 10] & LANES_SKIP) !== 0;
+        // (a parking space's number is painted in it from there on, `markings.rs`)
+        if (skipIcon && zoom >= PAINTED_ZOOM && text.length <= PAINTED_LETTERS) text = '';
         const textWidthPx = text ? width(text, size) : 0;
         const padding = 2;
         const addLabel = (dy: number) => {

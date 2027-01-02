@@ -10,16 +10,12 @@ import { isCorner } from '../geometry/shapes';
 import { insertOnEdge } from './draw_shape';
 
 /*
- * Loading docks along a building's side (wiki: Tag:amenity=loading_dock): a node on the outline for each, or one for
- * several, with `capacity`. The size and weight a dock takes are the vehicle's (`max*`), the door's and the platform's
- * (`door:*`, `dock:height`), never `width` or `height`.
+ * Loading docks on a building's outline (wiki: Tag:amenity=loading_dock): a node for each, or one for several, with
+ * `capacity`. The size and weight a dock takes are the vehicle's (`max*`), the door's and the platform's (`door:*`,
+ * `dock:height`), never `width` or `height`.
  */
 
-/** What every dock of the row is tagged with, empty values left out */
-export const dockKeys = ['door', 'door:height', 'door:width', 'dock:height', 'maxheight', 'maxlength', 'maxweight'] as const;
-export type DockKey = typeof dockKeys[number];
-
-/** One straight side of a building, from corner to corner */
+/** A part of a building's outline docks go on */
 export interface Wall {
     nodes: NodeId[];
     points: Vec2[];
@@ -27,19 +23,36 @@ export interface Wall {
     length: number;
 }
 
-/** The side of a closed way its edge ending at node `index` is in: on past nodes that are in line, to a corner each way */
+const wallAlong = (graph: coreGraph, nodes: NodeId[]): Wall => {
+    const locs = nodes.map(id => (graph.entity(id) as osmNode).loc as Vec2);
+    const frame = metricFrame(locs[0]);
+    const points = locs.map(frame.toMetres);
+    return { nodes, points, frame, length: cumulativeLengths(points).at(-1)! };
+};
+
+/** The wall between two nodes of an outline next to each other: its edge ending at node `index` */
+export const stretchOf = (graph: coreGraph, way: osmWay, index: number): Wall => wallAlong(graph, [way.nodes[index - 1], way.nodes[index]]);
+
+/** The whole straight side that edge is in: on past nodes that are in line, to a corner each way */
 export function wallOf(graph: coreGraph, way: osmWay, index: number): Wall {
-    const ring = way.nodes.slice(0, -1);
+    const closed = way.isClosed();
+    const ring = closed ? way.nodes.slice(0, -1) : way.nodes;
     const n = ring.length;
-    const loc = (i: number) => (graph.entity(ring[(i + n) % n]) as osmNode).loc as Vec2;
-    const frame = metricFrame(loc(index - 1));
-    const at = (i: number) => frame.toMetres(loc(i));
+    const idAt = (i: number) => ring[((i % n) + n) % n];
+    const frame = metricFrame((graph.entity(ring[0]) as osmNode).loc as Vec2);
+    const at = (i: number) => frame.toMetres((graph.entity(idAt(i)) as osmNode).loc as Vec2);
+    const inside = (i: number) => closed || (i >= 0 && i < n);
+    const straight = (i: number) => inside(i - 1) && inside(i + 1) && !isCorner(at(i - 1), at(i), at(i + 1), 10);
     let [from, to] = [index - 1, index];
-    while (to - from < n && !isCorner(at(from - 1), at(from), at(from + 1), 10)) from--;
-    while (to - from < n && !isCorner(at(to - 1), at(to), at(to + 1), 10)) to++;
-    const span = Array.from({ length: to - from + 1 }, (_, i) => from + i);
-    const points = span.map(at);
-    return { nodes: span.map(i => ring[(i + n) % n]), points, frame, length: cumulativeLengths(points).at(-1)! };
+    while (to - from < n && straight(from)) from--;
+    while (to - from < n && straight(to)) to++;
+    return wallAlong(graph, Array.from({ length: to - from + 1 }, (_, i) => idAt(from + i)));
+}
+
+/** The place along a wall of its node nearest to one (of those to settle on), where that is within `within` metres, else the place itself */
+export function atNode(wall: Wall, along: number, within: number, settles: (id: NodeId) => boolean = () => true): number {
+    const nearest = cumulativeLengths(wall.points).filter((_, i) => settles(wall.nodes[i])).reduce((best, reach) => (Math.abs(reach - along) < Math.abs(best - along) ? reach : best), Infinity);
+    return Math.abs(nearest - along) <= within ? nearest : along;
 }
 
 /** Where `count` docks go, evenly along the wall between two distances along it, half a space in from each end */
@@ -50,8 +63,10 @@ export interface Docks {
     /** distances along the wall */
     places: number[];
     tags: Tags;
-    /** the first dock's `ref`, counted up along the wall */
+    /** the first dock's `ref`, counted on along the wall */
     first?: string;
+    /** how much each `ref` is more than the last: -1 counts down */
+    step?: number;
     /** one node stands for this many (`capacity`) */
     capacity?: number;
 }
@@ -59,14 +74,16 @@ export interface Docks {
 /** An untagged node of the wall this near a dock is used for it, in metres */
 const REUSE_M = 0.3;
 
-export function actionAddDocks(graph: coreGraph, wall: Wall, { places, tags, first, capacity }: Docks): { action: Action; ids: NodeId[] } {
+export function actionAddDocks(graph: coreGraph, wall: Wall, { places, tags, first, step = 1, capacity }: Docks): { action: Action; ids: NodeId[] } {
     const reach = cumulativeLengths(wall.points);
     const used = new Set<NodeId>();
-    const docks = places.map((along, i) => {
-        const ref = first && !capacity ? countUp(first, i) : first;
-        const own: Tags = { amenity: 'loading_dock', ...tags, ...(ref ? { ref } : {}), ...(capacity && capacity > 1 ? { capacity: String(capacity) } : {}) };
-        const k = wall.nodes.findIndex((id, j) => j > 0 && j < wall.nodes.length - 1 && !used.has(id) && Math.abs(reach[j] - along) < REUSE_M
-            && !(graph.entity(id) as osmNode).hasInterestingTags());
+    // (on a corner that has tags of its own, a dock goes beside it)
+    const beside = Math.min(0.05, wall.length / 2);
+    const docks = places.map((place, i) => {
+        const ref = first && !capacity ? countUp(first, step * i) : first;
+        const own: Tags = { ...tags, amenity: 'loading_dock', ...(ref ? { ref } : {}), ...(capacity && capacity > 1 ? { capacity: String(capacity) } : {}) };
+        const k = wall.nodes.findIndex((id, j) => !used.has(id) && Math.abs(reach[j] - place) < REUSE_M && !(graph.entity(id) as osmNode).hasInterestingTags());
+        const along = Math.min(wall.length - beside, Math.max(beside, place));
         if (k < 0) return { along, node: new osmNode({ loc: wall.frame.toLoc(pointAlong(wall.points, along).point), tags: own }), made: true };
         used.add(wall.nodes[k]);
         return { along, node: (graph.entity(wall.nodes[k]) as osmNode).mergeTags(own) as osmNode, made: false };

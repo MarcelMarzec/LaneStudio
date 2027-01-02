@@ -29,7 +29,7 @@ writes the OpenStreetMap tags (`lanes`, `turn:lanes`, `width:lanes` and the rest
 | **Routing** | See where a car, HGV, bus, bicycle or walker can go from any lane |
 | **Transit and relations** | Make bus, tram and train routes by clicking stops; edit any relation with its roles and gaps |
 | **Railways, water, building work** | Drawn from their tags, with level crossings, signals, weirs and lock gates |
-| **Shape tools** | Draw buildings, arcs and curves; split, extrude and terrace; fill car parks with spaces |
+| **Shape tools** | Draw buildings, arcs and curves; split, extrude and terrace; add numbered parking spaces and loading docks |
 | **One layout** | Modes along the top, what you edit on the left, drawing tools beside the map, and every other panel on the right from iD's icon buttons |
 | **Search** | Find any tool, feature or tag with `⌘K`, or right-click the map |
 | **Checks** | Find mistakes in lanes, limits and relations, with fixes where the answer is certain |

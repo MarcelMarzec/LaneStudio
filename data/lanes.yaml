@@ -135,7 +135,7 @@ en:
       text: |
         The **icons beside the map** draw and reshape. The **bar at the bottom** has the tools that work on what is selected. Point at an icon for its name and key.
 
-        - **Draw**: building (`Q`), arc, circle (`O`), smooth curve (`C`), measure (`M`); rows of parking spaces, whole car parks filled, docks along a wall.
+        - **Draw**: building (`Q`), arc, circle (`O`), smooth curve (`C`), measure (`M`); parking areas, parking spaces and docks, one at a time or a row.
         - **Shape**: improve way (`F`), fillet corner, extrude (`E`); iD's square, circle and straighten; trace road area.
         - **Split**: split here (`X`: drag along a road to put a limit on that stretch alone), terrace, create junction; iD's split, disconnect, combine and extract.
         - **Arrange**: scale, duplicate in a row, align and space; iD's move, rotate, reflect and reverse.
@@ -532,6 +532,24 @@ en:
     space_bus:
       name: Bus parking space
       terms: bus space, coach bay, school bus parking, parking space
+    space_hgv:
+      name: HGV parking space
+      terms: hgv space, truck parking, heavy goods vehicle, articulated, trailer park, parking space
+    space_delivery:
+      name: Delivery parking space
+      terms: delivery bay, loading bay, goods in, parking space
+    space_trailer:
+      name: Trailer parking space
+      terms: trailer bay, trailer park, parking space
+    space_staff:
+      name: Staff parking space
+      terms: employee parking, staff bay, parking space
+    space_motorcycle:
+      name: Motorcycle parking space
+      terms: motorbike bay, motorcycle bay, parking space
+    space_goods:
+      name: LGV or van parking space
+      terms: lgv, van, light goods vehicle, light commercial vehicle, van bay, parking space
     barrier_bar:
       name: Bar barrier
       terms: bar, fixed bar, horizontal bar, barrier
@@ -2112,9 +2130,11 @@ en:
     extrude: Extruded a side.
     split_stretch: Split out a stretch of a road.
     spaces: "Added parking spaces ({n})."
-    mark_space: Marked a parking space.
+    mark_space: Marked a parking space or dock.
     capacity: "Set a car park's capacity to {n}."
     docks: "Added loading docks ({n})."
+    parking_area: Added a parking area.
+    count_numbers: Counted numbers on.
     duplicate: "Copied in a row ({n})."
     align: "Lined up {n} features."
     terrace: "Cut a building into {n}."
@@ -2145,7 +2165,9 @@ en:
     junction: "Junction {roads}"
     fill: Fill with spaces…
     row_here: Row of spaces along here
+    space_here: Parking space here
     docks_here: Docks along this side…
+    dock_here: Dock here
     arrows: Arrows
     width: Width…
     width_tip: "Type a width in metres, or pick one"
@@ -2411,14 +2433,17 @@ en:
       extrude: Extrude
       split_here: Split here
       terrace: Terrace
-      row_of_spaces: Row of spaces
+      parking_area: Parking area
+      parking_spaces: Parking spaces
       fill_spaces: Fill with spaces
-      mark_spaces: Mark spaces
+      mark_spaces: Mark spaces and docks
       count_capacity: Count into capacity
-      docks: Docks along a wall
+      docks: Docks
+      number_up: Number up by one
+      number_down: Number down by one
       duplicate: Duplicate in a row
       align: Align and space
-      car_parks: Car parks and docks
+      car_parks: Parking and docks
       create_junction: Create junction
       scale: Scale
       note: Note
@@ -2547,14 +2572,17 @@ en:
       extrude: Drag a side out into an L or in as a notch; Ctrl moves it, Alt makes a new way
       split_here: Drag along a road to split out a stretch, which takes the value picked; click to split it once
       terrace: Cut a building with four corners into 2 to 50 strips, numbered if you like
-      row_of_spaces: Draw parking spaces along an aisle, road or kerb, with gaps at driveways and crossings (amenity=parking_space)
+      parking_area: "Draw a parking area with its operator, who may use it and which vehicles (amenity=parking)"
+      parking_spaces: "Add parking spaces one at a time, or a row along an aisle, road or kerb (amenity=parking_space)"
       fill_spaces: Fill the selected car park with spaces, both sides of every aisle in it
-      mark_spaces: Click spaces to mark them disabled, parent, charging and so on, or to number them
+      mark_spaces: "Click spaces and docks to say what they are for, number them, or set an operator and other tags"
       count_capacity: Set the selected car park's capacity to the spaces mapped in it, by kind too
-      docks: Add loading docks evenly along a building's side (amenity=loading_dock)
+      docks: "Add loading docks to a building, one at a time or a row along a wall (amenity=loading_dock)"
+      number_up: "Count the selected docks' and spaces' numbers up (ref, or a space's name)"
+      number_down: "Count the selected docks' and spaces' numbers down (ref, or a space's name)"
       duplicate: Copy the selection along a line, edge to edge or with a gap
       align: Line up the selected features with the first, and space them evenly
-      car_parks: Rows of parking spaces, their kinds and numbers, and loading docks
+      car_parks: "Parking areas, parking spaces, their kinds and numbers, and loading docks"
       create_junction: Join the selected ways where they cross without a shared node
       scale: Resize the selection about its centre
       note: Leave a note for other mappers
@@ -2780,7 +2808,7 @@ en:
     scope: Only some lanes, directions or times
     scope_title: Where and when
     tools_title: Tools
-    micromapping: Car parks and docks
+    micromapping: Parking and docks
     scopes:
       road: Whole road
       direction: One direction
@@ -2835,11 +2863,62 @@ en:
     no_crossing: They cross nowhere without a shared node (bridges, tunnels and other layers are left alone)
     needs_four_corners: Select a building or area with four corners
     needs_car_park: Select a car park's area
-    needs_aisles: Draw its aisles first (highway=service with service=parking_aisle)
-    needs_number: Type the number painted on the space first
+    needs_aisles: "Draw its aisles first (highway=service with service=parking_aisle), or use Terrace to cut it into a row"
+    needs_number: Type the next number first
+    needs_tags: Set a tag to give them first
+    no_numbers: Select docks or parking spaces with a number
     needs_two: Select two or more features
     no_room: No room for a space there
     no_space_here: No parking space there
+    space_here: There is a parking space there already
+    no_wall_here: No building's wall there
+    dock_here: There is a dock there already
+    add_as: Add
+    area:
+      draw: Draw it as
+      as:
+        box: A box
+        corners: Corner by corner
+    count:
+      next_ref: Next number (ref)
+      next_name: Next painted number (name)
+      step: Then count
+      key: The number is
+      keys:
+        name: Painted (name)
+        ref: The operator's (ref)
+    tags:
+      operator: Operator
+      name: Name
+      access: Who may use it (access)
+      parking: Kind of parking (parking)
+      hgv: HGVs (hgv)
+      goods: LGVs and vans (goods)
+      motorcar: Cars (motorcar)
+      trailer: Trailers (trailer)
+      bus: Buses (bus)
+      motorcycle: Motorcycles (motorcycle)
+      capacity: Number of spaces (capacity)
+      capacity_disabled: Disabled spaces (capacity:disabled)
+      capacity_hgv: HGV spaces (capacity:hgv)
+      surface: Surface
+      lit: Lit
+      covered: Covered
+      fee: Fee
+      maxstay: Longest stay (maxstay)
+      layer: Layer
+      door: Door (door)
+      door_height: Door height (m, door:height)
+      door_width: Door width (m, door:width)
+      dock_height: Platform height (m, dock:height)
+      dock_width: Platform width (m, dock:width)
+      maxheight: Tallest vehicle (m, maxheight)
+      maxwidth: Widest vehicle (m, maxwidth)
+      maxlength: Longest vehicle (m, maxlength)
+      maxweight: Heaviest vehicle (t, maxweight)
+      other: Another tag
+      other_example: key=value
+      other_form: "Write it as key=value, such as lit=yes"
     no_spaces: No parking spaces are mapped in it
     capacity_right: "It says {n} already"
     not_roads: Roads and railways are drawn, never copied or moved
@@ -2853,34 +2932,46 @@ en:
       both: Both sides of the road
       count: Number of spaces
       count_shown: "Spaces: {n}"
-      first: First painted number (name)
+      as:
+        one: One at a time
+        row: A row
+      kind: What they are for
       reversed: Number from the other end
       capacity: Count them into the car park's capacity
       fill: Add the spaces
-      mark_as: Mark as
-      next_number: Next painted number (name)
+      click_sets: A click sets
+      sets:
+        kind: What it is for
+        number: Its number
+        tags: Other tags
+      spaces: Parking spaces
+      docks: Docks
       kinds:
+        hgv: HGV
+        goods: LGV or van
+        trailer: Trailer
+        bus: Bus
         disabled: Disabled
         parent: Parent and child
         charging: Charging
         delivery: Delivery
         motorcycle: Motorcycle
         staff: Staff
-        normal: Ordinary
-        number: Number
+        normal: ordinary
     docks:
+      as:
+        one: One at a time
+        row: A row
       count: Number of docks
       spacing: Apart (m)
-      first: First dock's number (ref)
       one: One point for all of them (capacity)
-      door: Door (door)
-      door_height: Door height (m, door:height)
-      door_width: Door width (m, door:width)
-      dock_height: Platform height (m, dock:height)
-      maxheight: Tallest vehicle (m, maxheight)
-      maxlength: Longest vehicle (m, maxlength)
-      maxweight: Heaviest vehicle (t, maxweight)
       add: Add the docks
+      with:
+        spaces: A parking space in front of each
+        area: A parking area round the row
+        numbered: Each space has its dock's number (ref)
+      the_spaces: The parking spaces
+      the_area: The parking area
     duplicate:
       count: Number of copies
       step: Apart (m)
@@ -2929,8 +3020,18 @@ en:
       row_side: "Spaces: {n}. Move to the side they are on and click. The wheel, [ and ] change how many; Shift drags how long they are."
       fill: "Spaces that fit along the aisles: {n}. Press Enter to add them."
       mark: "Click spaces to mark them: {kind}. Click again to unmark."
-      mark_number: "Click the space with number {number} painted on it, then the next."
-      docks_wall: Click a building's side, or drag along part of it.
+      mark_number: "Click the space or dock that is number {number}, then the next."
+      mark_tags: Click spaces and docks to give them these tags.
+      space: "Click to add a space. It settles beside spaces, roads and walls: hold Alt for anywhere, [ and ] turn it, Shift and a drag from its front to its back draws it."
+      space_number: "Click to add space {number}. It settles beside spaces, roads and walls: hold Alt for anywhere, [ and ] turn it, Shift and a drag from its front to its back draws it."
+      area_box_from: Click a corner of the parking area.
+      area_box_to: Click the opposite corner. It lines up with the nearest road or building; hold Alt for north, Shift to turn it yourself.
+      area_from: Click a corner of the parking area.
+      area_next: Click the next corner.
+      area_more: Click more corners. Click the first one again (or press Enter) to finish.
+      dock_one: Click a building's wall to add a dock there.
+      dock_one_number: "Click a building's wall to add dock {number} there."
+      docks_wall: "Click a wall: a row goes between the corners or nodes either side. Drag for part of a wall, or past its nodes."
       docks: "Docks: {n}, {length} apart. The wheel, [ and ] change it. Press Enter to add them."
       duplicate: "Move to set how far apart, then click. Copies: {n}. The wheel, [ and ] change it. It settles edge to edge; hold Alt not to."
       align: "The {n} features line up with the first one selected. Press Enter to move them."
@@ -3597,6 +3698,8 @@ en:
       single_red: "Single red: no stopping at the times signed"
   info_link: "{page} on the OpenStreetMap wiki"
   info:
+    parking_space: "What a parking space is for (parking_space=*), such as disabled, charging or hgv, with semicolons between where it is for several: hgv;delivery. One for LGVs and vans is goods=designated."
+    loading_dock: "An entrance to a building where goods vehicles are loaded (amenity=loading_dock), as a point on the building's outline. ref is its number, door the kind of door, dock:height how high its platform is."
     address: "The address as it is written here, a tag for each part (addr:*). Your country's usual parts come first; Add to address finds the rest: flats, floors, districts, a second or an old address, post. Only add the parts local addresses use."
     osmc_symbol: "The route's waymark, written so maps can draw it (osmc:symbol): the colour of its line, the background, one or two figures and a short text. It is what is painted or signed along the route, never a design of your own."
     route_network: "Which road network the route belongs to (network=*), such as FR:A-road or US:I. The country's own networks are listed first."

@@ -103,4 +103,24 @@ describe('iD.svgMidpoints', function () {
         expect(surface.selectAll('.midpoint').nodes()).toHaveLength(0);
     });
 
+    // Lane Studio hook: an area mapped as a multipolygon is selected by its relation
+    it('creates midpoints on the ways of a selected multipolygon, and no other relation\'s', function () {
+        var a = new iD.osmNode({loc: [0, 0]});
+        var b = new iD.osmNode({loc: [1, 0]});
+        var line = new iD.osmWay({nodes: [a.id, b.id]});
+        var members = [{ id: line.id, type: 'way', role: 'outer' }];
+        var area = new iD.osmRelation({tags: { type: 'multipolygon', building: 'yes' }, members: members});
+        var route = new iD.osmRelation({tags: { type: 'route' }, members: members});
+        var graph = new iD.coreGraph([a, b, line, area, route]);
+        var extent = iD.geoExtent([0, 0], [1, 1]);
+
+        _selectedIDs = [area.id];
+        surface.call(iD.svgMidpoints(projection, context), graph, [line], filter, extent);
+        expect(surface.selectAll('.midpoint').datum().edge).toEqual([a.id, b.id]);
+
+        _selectedIDs = [route.id];
+        surface.call(iD.svgMidpoints(projection, context), graph, [line], filter, extent);
+        expect(surface.selectAll('.midpoint').nodes()).toHaveLength(0);
+    });
+
 });

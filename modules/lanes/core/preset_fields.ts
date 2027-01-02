@@ -125,6 +125,12 @@ export const featurePresets: Record<string, FeaturePreset> = Object.fromEntries(
     parking('lane'), parking('layby'), parking('on_kerb'), parking('half_on_kerb'), parking('shoulder'),
     // parking spaces (wiki: Key:parking_space)
     space('charging', 'fas-charging-station'), space('parent'), space('pregnant'), space('veteran'), space('bus', 'temaki-bus'),
+    space('hgv', 'pinhead-box_truck'), space('delivery', 'pinhead-box_truck'), space('trailer'), space('staff'), space('motorcycle', 'pinhead-motorcycle'),
+    // (LGVs and vans have no value there: model/space_kinds.ts)
+    ['lanes/amenity/parking_space/goods', {
+        strings: 'space_goods', tags: { amenity: 'parking_space', goods: 'designated' }, geometry: anywhere, like: 'amenity/parking_space',
+        icon: 'pinhead-compact_box_truck'
+    }],
     // barriers on roads and paths (wiki: Key:barrier)
     barrier('bar', point), barrier('debris', point), barrier('barrier_board', pointLine), barrier('sump_buster', point),
     barrier('sliding_beam', point, 'temaki-lift_gate'), barrier('barricade', point), barrier('parking_lock', point),
@@ -206,12 +212,16 @@ function addPaintedAreaPreset() {
     });
 }
 
+/** The vehicles a parking area, space or dock can be for, which iD has no fields for (wiki: Key:hgv, Key:goods) */
+const vehicleFields = ['hgv', 'goods'] as const;
+
 /**
  * Adds the fields Lane Studio's drawing reads to iD's presets, so everything about a road feature is set in its
  * fields (the Road markings section that did this is gone):
  * - every crossing: Traffic signals (`crossing:signals`)
  * - every kind of traffic calming: its Type, as a dropdown, and Direction Affected (`direction=*`)
  * - a passing place or emergency bay: Direction Affected, the side it is on (forward, backward or both)
+ * - a parking space: its number (`ref`) and operator; a parking area, space or dock: HGVs and LGVs, in Add field
  */
 export function laneStudioPresetFields() {
     Promise.all([presetManager.ensureLoaded(), localizer.ensureLoaded()]).then(() => {
@@ -221,6 +231,13 @@ export function laneStudioPresetFields() {
         if (signals) {
             signals.label = () => t.append('_lanes.fields.crossing_signals');
             signals.title = () => t('_lanes.fields.crossing_signals');
+        }
+        for (const key of vehicleFields) {
+            presetManager.merge({ fields: { [`lanes/${key}`]: { key, type: 'combo', label: key, options: ['yes', 'no', 'designated', 'private', 'delivery'], autoSuggestions: false } } } as any);
+            const field = presetManager.field(`lanes/${key}`);
+            if (!field) continue;
+            field.label = () => t.append(`_lanes.shape.tags.${key}`);
+            field.title = () => t(`_lanes.shape.tags.${key}`);
         }
         const add = (fields: string[], id: string, after?: string) => {
             if (fields.includes(id)) return;
@@ -237,6 +254,11 @@ export function laneStudioPresetFields() {
             if (tags.traffic_calming) {
                 if (!fields.includes('traffic_calming')) fields.unshift('traffic_calming');
                 add(fields, 'direction_vertex');
+            }
+            if (tags.amenity === 'parking_space') for (const id of ['operator', 'ref']) add(fields, id);
+            if (['parking', 'parking_space', 'loading_dock'].includes(tags.amenity)) {
+                preset.originalMoreFields ??= [];
+                for (const key of vehicleFields) add(preset.originalMoreFields, `lanes/${key}`);
             }
             if (tags.highway === 'passing_place' || tags.highway === 'emergency_bay') add(fields, 'direction_vertex');
         }

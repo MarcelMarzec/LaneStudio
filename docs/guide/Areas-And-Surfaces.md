@@ -15,6 +15,7 @@ The ground round the lanes: surfaces, paths, mapped road areas, buildings, bridg
 2. To map a road's outline, select the road and use **Trace road area**. Drag its corners to match the imagery: the road
    follows.
 3. For anything else, search **Add Area** or **Add Line**.
+4. To add a corner to an area, select it and drag the arrow in the middle of a side, or double-click the side.
 
 ## What's drawn
 

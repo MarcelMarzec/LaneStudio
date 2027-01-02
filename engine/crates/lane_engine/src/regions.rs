@@ -18,10 +18,11 @@
 //!
 //! The rules were tuned on the whole labelled set at once, never per junction.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
 use crate::geo::distance_m;
-use crate::store::{Id, MemberKind, Store, Tags, Way};
+use crate::store::{Id, MemberKind, PointGrid, Store, Tags, Way};
 
 /// How far beyond the roads' overlapping widths two nodes still join, in metres
 pub const WIDTH_SLACK_M: f64 = 5.0;
@@ -122,29 +123,34 @@ pub(crate) fn junction_arms(store: &Store) -> HashMap<Id, Vec<Arm>> {
 pub(crate) fn arms_of(store: &Store, road: fn(&Way) -> bool) -> HashMap<Id, Vec<Arm>> {
     let mut arms: HashMap<Id, Vec<Arm>> = HashMap::new();
     for (id, way) in store.ways().filter(|(_, w)| road(w)) {
-        let last = way.nodes.len() - 1;
-        for (at, node) in way.nodes.iter().enumerate() {
-            let entry = arms.entry(*node).or_default();
-            if at > 0 {
-                entry.push(Arm {
-                    way: id,
-                    at,
-                    forward: false,
-                });
-            }
-            if at < last {
-                entry.push(Arm {
-                    way: id,
-                    at,
-                    forward: true,
-                });
-            }
-        }
+        add_arms(&mut arms, id, way);
     }
     for list in arms.values_mut() {
         list.sort_unstable_by_key(|a| (a.way, a.at, a.forward));
     }
     arms
+}
+
+/// Adds a way's arms at each of its nodes
+fn add_arms(arms: &mut HashMap<Id, Vec<Arm>>, id: Id, way: &Way) {
+    let last = way.nodes.len() - 1;
+    for (at, node) in way.nodes.iter().enumerate() {
+        let entry = arms.entry(*node).or_default();
+        if at > 0 {
+            entry.push(Arm {
+                way: id,
+                at,
+                forward: false,
+            });
+        }
+        if at < last {
+            entry.push(Arm {
+                way: id,
+                at,
+                forward: true,
+            });
+        }
+    }
 }
 
 /// Where an arm leads: the next junction node along it within [`WALK_MAX_M`] (if any), how far, and the nodes on the
@@ -196,22 +202,95 @@ pub(crate) fn walk(store: &Store, arms: &HashMap<Id, Vec<Arm>>, arm: &Arm) -> Wa
     }
 }
 
+/// The arms of each node on some of the roads, kept from one batch to the next
+#[derive(Debug)]
+pub(crate) struct Arms {
+    road: fn(&Way) -> bool,
+    at: HashMap<Id, Vec<Arm>>,
+    /// each of the roads' nodes when last read
+    nodes: HashMap<Id, Vec<Id>>,
+}
+
+impl Arms {
+    pub fn new(road: fn(&Way) -> bool) -> Self {
+        Self {
+            road,
+            at: HashMap::new(),
+            nodes: HashMap::new(),
+        }
+    }
+
+    pub fn at(&self) -> &HashMap<Id, Vec<Arm>> {
+        &self.at
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.nodes.is_empty()
+    }
+
+    /// Reads the ways a batch changed again, and returns every node they have or had
+    pub fn update(&mut self, store: &Store, dirty: &[Id]) -> HashSet<Id> {
+        let mut touched: HashSet<Id> = HashSet::new();
+        let mut gone: HashSet<Id> = HashSet::new();
+        for id in dirty {
+            if let Some(nodes) = self.nodes.remove(id) {
+                touched.extend(nodes);
+                gone.insert(*id);
+            }
+        }
+        for node in &touched {
+            if let Some(arms) = self.at.get_mut(node) {
+                arms.retain(|arm| !gone.contains(&arm.way));
+            }
+        }
+        for &id in dirty {
+            let Some(way) = store.way(id).filter(|w| (self.road)(w)) else {
+                continue;
+            };
+            if self.nodes.insert(id, way.nodes.clone()).is_some() {
+                continue;
+            }
+            touched.extend(&way.nodes);
+            add_arms(&mut self.at, id, way);
+        }
+        for node in &touched {
+            match self.at.get_mut(node) {
+                Some(arms) if !arms.is_empty() => arms.sort_unstable_by_key(|a| (a.way, a.at, a.forward)),
+                Some(_) => {
+                    self.at.remove(node);
+                }
+                None => {}
+            }
+        }
+        touched
+    }
+}
+
 /// The junctions found, each as its junction nodes in id order
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default)]
 pub struct Regions {
-    regions: Vec<Vec<Id>>,
-    region_of: HashMap<Id, usize>,
+    /// each by its first node
+    regions: BTreeMap<Id, Vec<Id>>,
+    /// the first node of the junction each junction node is in
+    first_of: HashMap<Id, Id>,
+    /// how many of the store's changes of traffic signals have been looked at
+    signals_seen: usize,
 }
 
 impl Regions {
-    /// Every junction node's junction, in order of each junction's first node
-    pub fn all(&self) -> &[Vec<Id>] {
-        &self.regions
+    /// Every junction, in order of its first node, as its junction nodes
+    pub fn all(&self) -> impl ExactSizeIterator<Item = &Vec<Id>> {
+        self.regions.values()
+    }
+
+    /// The junction whose first node this is
+    pub(crate) fn get(&self, first: Id) -> Option<&Vec<Id>> {
+        self.regions.get(&first)
     }
 
     /// The junction a junction node is in (a junction of its own if no rule joins it to another)
     pub fn of(&self, node: Id) -> Option<&[Id]> {
-        self.region_of.get(&node).map(|&i| self.regions[i].as_slice())
+        self.regions.get(self.first_of.get(&node)?).map(Vec::as_slice)
     }
 
     /// Every node of the junction a node is in: its junction nodes, and those between them along the roads inside it
@@ -242,188 +321,212 @@ impl Regions {
     /// Finds every junction in the store by the module's rules
     pub fn solve(store: &Store) -> Self {
         let arms = junction_arms(store);
-        let is_junction = |n: &Id| arms.get(n).is_some_and(|a| a.len() >= 3);
-        let mut junctions: Vec<Id> = arms.keys().copied().filter(is_junction).collect();
-        junctions.sort_unstable();
-        let index: HashMap<Id, usize> = junctions.iter().enumerate().map(|(i, n)| (*n, i)).collect();
-        let mut sets = UnionFind::new(junctions.len());
+        let mut regions = Self::default();
+        regions.update(store, &arms, &arms.keys().copied().collect());
+        regions
+    }
 
-        let at = |n: Id| store.node(n).map(|node| (node.lon, node.lat));
-        let way = |id: Id| store.way(id).expect("arms are of stored ways");
-
-        // rings: every junction node on a roundabout of up to RING_MAX_M round
-        let mut ring_ways: Vec<Id> = store
-            .ways()
-            .filter(|(_, w)| is_junction_road(w) && is_ring(&w.tags))
-            .map(|(id, _)| id)
-            .collect();
-        ring_ways.sort_unstable();
-        let mut ring_of: HashMap<Id, usize> = HashMap::new();
-        for &start in &ring_ways {
-            if ring_of.contains_key(&start) {
+    /// Finds the junctions again where a batch changed something: `touched` are the nodes of the roads it changed, as
+    /// they were and as they are. Returns the nodes whose junction is another than before.
+    pub(crate) fn update(&mut self, store: &Store, arms: &HashMap<Id, Vec<Arm>>, touched: &HashSet<Id>) -> HashSet<Id> {
+        let mut again: Vec<Id> = touched.iter().copied().collect();
+        // (and the junctions where signals appeared or went)
+        let changes = store.signal_changes();
+        if changes.len() > self.signals_seen {
+            let mut signals = PointGrid::default();
+            changes[self.signals_seen..].iter().for_each(|p| signals.add(*p));
+            self.signals_seen = changes.len();
+            again.extend(self.first_of.keys().filter(|n| {
+                store
+                    .node(**n)
+                    .is_some_and(|at| signals.near((at.lon, at.lat), SIGNAL_REACH_M))
+            }));
+        }
+        again.sort_unstable();
+        let mut before: HashMap<Id, Vec<Id>> = HashMap::new();
+        let mut found: HashSet<Id> = HashSet::new();
+        let mut finder = Finder::new(store, arms);
+        while let Some(node) = again.pop() {
+            if found.contains(&node) {
                 continue;
             }
-            let ring = ring_of.len();
-            let mut queue = vec![start];
-            ring_of.insert(start, ring);
-            let mut members = vec![];
-            while let Some(w) = queue.pop() {
-                members.push(w);
-                for node in &way(w).nodes {
-                    for &other in store.ways_of(*node) {
-                        if ring_ways.binary_search(&other).is_ok() && !ring_of.contains_key(&other) {
-                            ring_of.insert(other, ring);
-                            queue.push(other);
-                        }
+            let nodes = finder.junction(node);
+            // (what it was part of, and what it now takes in, are found again too)
+            for member in nodes.iter().chain([&node]) {
+                let Some(first) = self.first_of.get(member).copied() else {
+                    continue;
+                };
+                if let Some(was) = self.regions.remove(&first) {
+                    for n in &was {
+                        self.first_of.remove(n);
+                    }
+                    again.extend(&was);
+                    before.insert(first, was);
+                }
+            }
+            let Some(&first) = nodes.first() else { continue };
+            found.extend(&nodes);
+            self.first_of.extend(nodes.iter().map(|n| (*n, first)));
+            self.regions.insert(first, nodes);
+        }
+        let mut changed: HashSet<Id> = HashSet::new();
+        for node in &found {
+            let first = self.first_of[node];
+            if before.get(&first) != self.regions.get(&first) {
+                changed.insert(*node);
+            }
+        }
+        for (first, was) in before {
+            if self.regions.get(&first) != Some(&was) {
+                changed.extend(was);
+            }
+        }
+        changed
+    }
+}
+
+/// Finds junctions by the module's rules, one at a time from any of their nodes
+struct Finder<'a> {
+    store: &'a Store,
+    arms: &'a HashMap<Id, Vec<Arm>>,
+    /// what junction nodes are like, and the junction nodes on each ring by its ways, once asked
+    nodes: HashMap<Id, Like>,
+    rings: HashMap<Id, Rc<Vec<Id>>>,
+}
+
+/// What a junction node is like: how wide its widest road is, and whether it is signalled, and on a major one-way road
+#[derive(Clone, Copy)]
+struct Like {
+    width: f64,
+    signalled: bool,
+    on_carriageway: bool,
+}
+
+impl<'a> Finder<'a> {
+    fn new(store: &'a Store, arms: &'a HashMap<Id, Vec<Arm>>) -> Self {
+        Self {
+            store,
+            arms,
+            nodes: HashMap::new(),
+            rings: HashMap::new(),
+        }
+    }
+
+    fn is_junction(&self, node: Id) -> bool {
+        self.arms.get(&node).is_some_and(|a| a.len() >= 3)
+    }
+
+    /// Every node of the junction a node is in, in id order; none where it is no junction
+    fn junction(&mut self, node: Id) -> Vec<Id> {
+        if !self.is_junction(node) {
+            return vec![];
+        }
+        let mut nodes = HashSet::from([node]);
+        let mut next = vec![node];
+        while let Some(node) = next.pop() {
+            for other in self.joined_to(node) {
+                if nodes.insert(other) {
+                    next.push(other);
+                }
+            }
+        }
+        let mut nodes: Vec<Id> = nodes.into_iter().collect();
+        nodes.sort_unstable();
+        nodes
+    }
+
+    /// The junction nodes the rules join one to: those on its roundabout's ring, and the next along each of its arms
+    fn joined_to(&mut self, node: Id) -> Vec<Id> {
+        let (store, arms) = (self.store, self.arms);
+        let mut out = vec![];
+        for arm in &arms[&node] {
+            let way = store.way(arm.way).expect("arms are of stored ways");
+            if is_ring(&way.tags) {
+                out.extend(self.ring(arm.way).iter());
+                continue;
+            }
+            if is_raised(&way.tags) {
+                continue;
+            }
+            let Walk {
+                to: Some(to), length, ..
+            } = walk(store, arms, arm)
+            else {
+                continue;
+            };
+            let (u, v) = (self.like(node), self.like(to));
+            let joins = length <= (u.width + v.width) / 2.0 + WIDTH_SLACK_M
+                || (u.on_carriageway && v.on_carriageway && !is_oneway(&way.tags) && length <= DUAL_JOIN_M)
+                || (length <= VIA_JOIN_M && is_via(store, arm.way))
+                || (u.signalled && v.signalled && length <= SIGNALS_JOIN_M)
+                || tag(&way.tags, "junction") == Some("intersection");
+            if joins {
+                out.push(to);
+            }
+        }
+        out
+    }
+
+    fn like(&mut self, node: Id) -> Like {
+        if let Some(like) = self.nodes.get(&node) {
+            return *like;
+        }
+        let tags = || {
+            let ways = self.arms[&node].iter().filter_map(|a| self.store.way(a.way));
+            ways.map(|w| &w.tags)
+        };
+        let like = Like {
+            width: tags().map(width).fold(0.0, f64::max),
+            signalled: self
+                .store
+                .node(node)
+                .is_some_and(|n| self.store.signals_near((n.lon, n.lat), SIGNAL_REACH_M)),
+            on_carriageway: tags().any(|tags| {
+                is_oneway(tags) && tag(tags, "highway").is_some_and(|h| MAJOR.contains(&h)) && !is_ring(tags)
+            }),
+        };
+        self.nodes.insert(node, like);
+        like
+    }
+
+    /// The junction nodes on the roundabout a way is part of the ring of; none on one over [`RING_MAX_M`] round
+    fn ring(&mut self, way: Id) -> Rc<Vec<Id>> {
+        if let Some(ring) = self.rings.get(&way) {
+            return ring.clone();
+        }
+        let on_ring = |id: Id| self.store.way(id).filter(|w| is_junction_road(w) && is_ring(&w.tags));
+        let mut members = HashSet::from([way]);
+        let mut next = vec![way];
+        let mut nodes = vec![];
+        while let Some(way) = next.pop().and_then(on_ring) {
+            for node in &way.nodes {
+                nodes.push(*node);
+                for &other in self.store.ways_of(*node) {
+                    if !members.contains(&other) && on_ring(other).is_some() {
+                        members.insert(other);
+                        next.push(other);
                     }
                 }
             }
-            let length: f64 = members.iter().filter_map(|w| store.way_length_m(*w)).sum();
-            if length > RING_MAX_M {
-                continue;
-            }
-            let mut nodes: Vec<usize> = members
+        }
+        let length: f64 = members.iter().filter_map(|w| self.store.way_length_m(*w)).sum();
+        nodes.retain(|n| length <= RING_MAX_M && self.is_junction(*n));
+        nodes.sort_unstable();
+        nodes.dedup();
+        let ring = Rc::new(nodes);
+        self.rings.extend(members.into_iter().map(|w| (w, ring.clone())));
+        ring
+    }
+}
+
+/// Whether a way is the via way of a turn restriction
+fn is_via(store: &Store, way: Id) -> bool {
+    store.relations_of(way).any(|(_, r)| {
+        tag(&r.tags, "type") == Some("restriction")
+            && r.members
                 .iter()
-                .flat_map(|w| way(*w).nodes.iter())
-                .filter_map(|n| index.get(n).copied())
-                .collect();
-            nodes.sort_unstable();
-            nodes.dedup();
-            for pair in nodes.windows(2) {
-                sets.union(pair[0], pair[1]);
-            }
-        }
-
-        // what each junction node is like
-        let signals = SignalGrid::new(store);
-        let signalled: Vec<bool> = junctions
-            .iter()
-            .map(|n| at(*n).is_some_and(|p| signals.near(p, SIGNAL_REACH_M)))
-            .collect();
-        let width_at: Vec<f64> = junctions
-            .iter()
-            .map(|n| arms[n].iter().map(|a| width(&way(a.way).tags)).fold(0.0, f64::max))
-            .collect();
-        let on_carriageway: Vec<bool> = junctions
-            .iter()
-            .map(|n| {
-                arms[n].iter().any(|a| {
-                    let tags = &way(a.way).tags;
-                    is_oneway(tags) && tag(tags, "highway").is_some_and(|h| MAJOR.contains(&h)) && !is_ring(tags)
-                })
-            })
-            .collect();
-        let mut vias: Vec<Id> = store
-            .relations()
-            .filter(|(_, r)| tag(&r.tags, "type") == Some("restriction"))
-            .flat_map(|(_, r)| {
-                r.members
-                    .iter()
-                    .filter(|m| m.kind == MemberKind::Way && m.role == "via")
-                    .map(|m| m.id)
-            })
-            .collect();
-        vias.sort_unstable();
-
-        // the rules, along each arm to the next junction node
-        for (u, node) in junctions.iter().enumerate() {
-            for arm in &arms[node] {
-                let w = way(arm.way);
-                let Walk {
-                    to: Some(b), length, ..
-                } = walk(store, &arms, arm)
-                else {
-                    continue;
-                };
-                let v = index[&b];
-                if is_raised(&w.tags) || is_ring(&w.tags) {
-                    continue;
-                }
-                let both = |f: &[bool]| f[u] && f[v];
-                let joins = length <= (width_at[u] + width_at[v]) / 2.0 + WIDTH_SLACK_M
-                    || (both(&on_carriageway) && !is_oneway(&w.tags) && length <= DUAL_JOIN_M)
-                    || (vias.binary_search(&arm.way).is_ok() && length <= VIA_JOIN_M)
-                    || (both(&signalled) && length <= SIGNALS_JOIN_M)
-                    || tag(&w.tags, "junction") == Some("intersection");
-                if joins {
-                    sets.union(u, v);
-                }
-            }
-        }
-
-        let mut by_root: HashMap<usize, usize> = HashMap::new();
-        let mut regions: Vec<Vec<Id>> = vec![];
-        let mut region_of = HashMap::new();
-        for (i, node) in junctions.iter().enumerate() {
-            let root = sets.find(i);
-            let region = *by_root.entry(root).or_insert_with(|| {
-                regions.push(vec![]);
-                regions.len() - 1
-            });
-            regions[region].push(*node);
-            region_of.insert(*node, region);
-        }
-        Regions { regions, region_of }
-    }
-}
-
-struct UnionFind(Vec<usize>);
-
-impl UnionFind {
-    fn new(n: usize) -> Self {
-        Self((0..n).collect())
-    }
-
-    fn find(&mut self, mut i: usize) -> usize {
-        while self.0[i] != i {
-            self.0[i] = self.0[self.0[i]];
-            i = self.0[i];
-        }
-        i
-    }
-
-    fn union(&mut self, a: usize, b: usize) {
-        let (a, b) = (self.find(a), self.find(b));
-        if a != b {
-            self.0[a.max(b)] = a.min(b);
-        }
-    }
-}
-
-/// The store's traffic signals, filed in cells of [`SignalGrid::CELL`] degrees
-struct SignalGrid(HashMap<(i64, i64), Vec<(f64, f64)>>);
-
-impl SignalGrid {
-    const CELL: f64 = 0.002;
-
-    fn cell(p: (f64, f64)) -> (i64, i64) {
-        ((p.0 / Self::CELL).floor() as i64, (p.1 / Self::CELL).floor() as i64)
-    }
-
-    fn new(store: &Store) -> Self {
-        let mut cells: HashMap<(i64, i64), Vec<(f64, f64)>> = HashMap::new();
-        // signals off the roads count too (on a crossing's footway, say): every loaded node is looked at
-        for (_, node) in store
-            .nodes()
-            .filter(|(_, n)| tag(&n.tags, "highway") == Some("traffic_signals"))
-        {
-            let p = (node.lon, node.lat);
-            cells.entry(Self::cell(p)).or_default().push(p);
-        }
-        Self(cells)
-    }
-
-    /// Whether a signal is within `reach` metres (reach well under a cell's size)
-    fn near(&self, p: (f64, f64), reach: f64) -> bool {
-        let (x, y) = Self::cell(p);
-        (x - 1..=x + 1).any(|cx| {
-            (y - 1..=y + 1).any(|cy| {
-                self.0
-                    .get(&(cx, cy))
-                    .is_some_and(|s| s.iter().any(|q| distance_m(p, *q) <= reach))
-            })
-        })
-    }
+                .any(|m| m.kind == MemberKind::Way && m.id == way && m.role == "via")
+    })
 }
 
 #[cfg(test)]

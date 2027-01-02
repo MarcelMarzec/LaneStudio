@@ -85,9 +85,9 @@ function labelsOf(engine: Engine, key: number): MapLabels | undefined {
     return { records: all.slice(0, end), coords: all.slice(end, end + 2 * m), text: words.split('\u0001'), ids: ids.split('\u0001') };
 }
 
-/** a tile's lanes at a zoom tier, growing the box around them */
-function laneTier(engine: Engine, key: number, tier: number, box: number[]): LaneTier {
-    engine.meshLaneTile(key, tier);
+/** a tile's lanes at a zoom tier, growing the box around them; `keep`: it is being edited, so what an edit leaves alone is kept */
+function laneTier(engine: Engine, key: number, tier: number, box: number[], keep = false): LaneTier {
+    engine.meshLaneTile(key, tier, keep);
     const over = engine.meshOver(), [under, underLines] = engine.meshUnder();
     const fills = engine.meshFills();
     const labels = engine.meshLabels();
@@ -119,11 +119,11 @@ function mapPart(engine: Engine, key: number, box: number[]): Partial<EngineTile
     };
 }
 
-/** some parts of a tile of the lane layer, which the page puts with the rest it has */
-function tileParts(engine: Engine, key: number, parts: Set<TilePart>): EngineTile {
+/** some parts of a tile of the lane layer, which the page puts with the rest it has (`keep`: see `laneTier`) */
+function tileParts(engine: Engine, key: number, parts: Set<TilePart>, keep = false): EngineTile {
     const [x, y] = tileOrigin(key);
     const box = [Infinity, Infinity, -Infinity, -Infinity];
-    const tiers = Array.from(Engine.laneTierZooms(), (_, tier) => (parts.has(tier) ? laneTier(engine, key, tier, box) : null));
+    const tiers = Array.from(Engine.laneTierZooms(), (_, tier) => (parts.has(tier) ? laneTier(engine, key, tier, box, keep) : null));
     const map = parts.has('map') ? mapPart(engine, key, box) : { keepMap: true as const };
     return { key, origin: [x, y], bounds: box as EngineTile['bounds'], segments: new Float32Array(), tiers, ...map };
 }
@@ -198,7 +198,7 @@ function sendEdited(engine: Engine, lanes: ArrayLike<number>, map: ArrayLike<num
         for (const part of [...Array.from(Engine.laneTierZooms(), (_, tier) => tier), 'map' as const]) later.add(part);
         for (const part of now) later.delete(part);
         resting.set(key, later);
-        sent.push(tileParts(engine, key, now));
+        sent.push(tileParts(engine, key, now, true));
         laneKeys.delete(key);
         mapKeys.delete(key);
     }

@@ -350,11 +350,11 @@ fn bearing(store: &Store, segment: &Segment, last: bool) -> f64 {
     let mut to = (0.0, 0.0);
     for i in 1..count {
         let (x, y) = metres(store, nth(0), nth(i));
-        let length = x.hypot(y);
+        let length = crate::hypot(x, y);
         if length >= BEARING_M {
             let (dx, dy) = (x - to.0, y - to.1);
             // the point BEARING_M away on this piece, near enough
-            let step = ((BEARING_M - to.0.hypot(to.1)) / dx.hypot(dy).max(1e-9)).clamp(0.0, 1.0);
+            let step = ((BEARING_M - crate::hypot(to.0, to.1)) / crate::hypot(dx, dy).max(1e-9)).clamp(0.0, 1.0);
             to = (to.0 + dx * step, to.1 + dy * step);
             break;
         }
@@ -735,13 +735,13 @@ fn nearest(points: &[(f64, f64)], at: (f64, f64)) -> (f64, f64) {
     for pair in points.windows(2) {
         let (a, b) = (local(pair[0]), local(pair[1]));
         let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-        let length = dx.hypot(dy);
+        let length = crate::hypot(dx, dy);
         let t = if length > 0.0 {
             (-(a.0 * dx + a.1 * dy) / (length * length)).clamp(0.0, 1.0)
         } else {
             0.0
         };
-        let away = (a.0 + dx * t).hypot(a.1 + dy * t);
+        let away = crate::hypot(a.0 + dx * t, a.1 + dy * t);
         if away < best.0 {
             best = (away, along + length * t);
         }
